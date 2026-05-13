@@ -1,0 +1,106 @@
+# Contracts
+
+**Folder**: `contracts/`
+**Colour**: Amber `#f59e0b`
+
+Supplier and contract lifecycle management with configurable rich-text terms, supplier register, contact directory, and an AI-powered **RFP Builder** for procurement-led tendering.
+
+## Dashboard (`index.php`)
+
+Left sidebar with:
+- **Overview stats**: contracts, active, expiring (90 day), suppliers, contacts
+- **Quick Links**: Suppliers, Contacts, RFP Builder, Settings
+- **Universal search** modal across contracts, suppliers, and contacts
+
+Main pane is a full-width contracts table with column sorting and a *+ New Contract* CTA.
+
+## Add / Edit (`edit.php`)
+
+Sectioned form covering:
+- Contract details (number, title, status, description, supplier, owner)
+- Dates (start, end, notice period, notice date)
+- Financial (value, currency, payment schedule, cost centre)
+- Documents (DMS link)
+- Terms & data protection (terms status, personal data transferred, DPIA required + completed date + DPIA DMS link)
+
+Below the main form, a **Contract Terms Detail** section displays configurable TinyMCE rich-text tabs (e.g. Special terms, KPIs, SLAs) — the tab set is configured in Settings.
+
+Save / Cancel pinned in a sticky footer at the bottom of the scrolling main pane so they're always within reach on long forms.
+
+## View (`view.php`)
+
+Read-only detail view with all fields organised into sections. Contract-terms content displayed in read-only tabs. Header buttons:
+- **Task** — opens an inline modal that prefills sensible defaults (title, description, due date = notice date or end date, assignee = contract owner) and links the new [task](Tasks) back via `contract_id`
+- **Calendar** — same pattern for a new [calendar event](Calendar)
+
+Below the contract details: **Related Tasks** and **Related Calendar Events** sections list everything currently linked.
+
+## Suppliers (`suppliers/`)
+
+Supplier register with:
+- Legal / trading names
+- Registration number / VAT / tax ID
+- Address (line 1 / 2 / city / county / postcode / country)
+- Supplier type, supplier status (both configurable)
+- Questionnaire tracking (date issued, date received)
+- Comments
+- Active flag
+
+**Layout**: left sidebar with *Overview* totals broken down by supplier type and status; full-width section-card table on the right. Eye icon per row links to a dedicated **supplier view page** at `suppliers/view/?id=X` showing every field in the same grouping as the edit modal but rendered inline — with the edit modal embedded so the pencil icon opens it in place.
+
+## Contacts (`contacts/`)
+
+Supplier contacts with:
+- Name (first / surname)
+- Job title
+- Email (clickable `mailto:` link)
+- Mobile, direct dial, switchboard
+- Linked supplier (clickable through to the supplier view)
+- Active flag
+
+Same sidebar pattern as Suppliers — *Overview* groups contacts by supplier with Active / Inactive counts per supplier.
+
+## Settings (`settings/`)
+
+Tabbed management of:
+- **Supplier types** (e.g. *Software vendor*, *Hardware reseller*, *Telecoms*)
+- **Supplier statuses** (e.g. *Active*, *Pending review*, *Cease use*)
+- **Contract statuses**
+- **Payment schedules** (e.g. *Monthly*, *Quarterly*, *Annual upfront*)
+- **Contract term tabs** — the tab set that appears in the contract editor's Terms Detail section
+
+## RFP Builder (`rfp-builder/`)
+
+AI-powered procurement requirements builder for end-to-end RFP generation.
+
+- **Phase 1**: Upload departmental feedback documents (one per department) — DOCX, PDF, plain text
+- **Phase 2**: AI extracts every requirement / pain point / challenge from each document
+- **Phase 3**: A single AI consolidation pass deduplicates across departments, proposes 8–20 RFP categories, assigns priorities, and flags genuine contradictions
+- **Phase 4 — Generation**: Introduction + scope + response instructions framing plus per-category sections, all streamed live (claude.ai-style SSE) with live progress trackers, TinyMCE editing per section, version history with restore, Pass 4 *restyle* that re-applies the style guide without changing meaning, and a print-friendly preview page for PDF export
+- **Phase 5 — Supplier scoring**: Click-to-light 0–5 score boxes (red→green gradient), per-category running averages, full-screen radar chart, multi-analyst rollup
+- **Cross-supplier compare**: Big-number cards, multi-supplier radar overlay, category winners table marking the leader and gap
+
+Manual editing tools — edit / split / merge / add custom / conflict resolve — refine the consolidated set. Lock to gate Phase 4 generation so consolidation is finalised before the AI starts drafting.
+
+Additional surfaces:
+- **Coverage heatmap** — category × department visualisation
+- **AI activity panel** + full filterable audit trail
+- **In-app help guide** with the same scroll-spy pattern as other help pages
+
+## Help (`help.php`)
+
+Guided help page with left-pane navigation, scroll-spy, and 7 sections covering contract management, rich-text terms, suppliers, contacts, settings configuration, and best practice tips.
+
+## Key Tables
+
+| Table | Purpose |
+|-------|---------|
+| `contracts` | Core contract record |
+| `contract_terms` | Per-term-tab rich-text content per contract |
+| `contract_term_tabs` | Configurable tab definitions |
+| `contract_statuses` | Status lookup |
+| `payment_schedules` | Schedule lookup |
+| `suppliers` | Supplier register |
+| `supplier_types`, `supplier_statuses` | Lookups |
+| `contacts` | Supplier contacts |
+| `rfp_*` | RFP Builder tables (uploads, requirements, categories, drafts, versions, scoring) |

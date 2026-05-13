@@ -1,1 +1,54 @@
-Welcome to the FreeITSM wiki!
+# FreeITSM Wiki
+
+**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 18 integrated modules covering everything a small-to-mid IT team needs to run a service desk.
+
+🌐 Website: [freeitsm.co.uk](https://freeitsm.co.uk)
+📦 Repository: [github.com/edmozley/freeitsm](https://github.com/edmozley/freeitsm)
+📜 Licence: MIT
+
+---
+
+## Quick Links
+
+- 🚀 **[Installation](Installation)** — Docker or manual setup, prerequisites, configuration files
+- 🏗️ **[Architecture](Architecture)** — Technology stack, directory layout, shared components
+- 🔐 **[Security](Security)** — Encryption, MFA, password policies, brute-force protection
+- 🧩 **[Browser Extension](Browser-Extension)** — Chrome/Edge Watchtower extension
+- 🔌 **[API Reference](API-Reference)** — REST API endpoint summary
+
+## Modules
+
+| Module | Purpose |
+|--------|---------|
+| [Watchtower](Watchtower) | Unified attention dashboard across all modules |
+| [Tickets](Tickets) | Outlook-style ticket inbox with email integration |
+| [Tasks](Tasks) | Kanban-style internal task management |
+| [Assets](Assets) | IT asset register with vCenter and Intune sync |
+| [Knowledge](Knowledge) | Rich-text articles with AI chat and vector search |
+| [Change Management](Change-Management) | ITIL changes with CAB workflow and risk matrix |
+| [Calendar](Calendar) | Event calendar with categories and scheduling |
+| [Morning Checks](Morning-Checks) | Daily RAG health checks with trend charts |
+| [Reporting](Reporting) | System logs, audit trails, and Intune analytics |
+| [Software](Software) | Software inventory, dashboards, and licence management |
+| [Forms](Forms) | Dynamic form builder with AI assist |
+| [Contracts](Contracts) | Supplier and contract lifecycle + RFP Builder |
+| [Service Status](Service-Status) | Service health dashboard with incident tracking |
+| [Self-Service Portal](Self-Service-Portal) | End-user portal for ticket submission |
+| [LMS](LMS) | SCORM course player with learning groups |
+| [Process Mapper](Process-Mapper) | Visual flowchart builder |
+| [CMDB](CMDB) | Configuration Management Database with relationships and AI |
+| [System](System) | Encryption, module access, demo data |
+
+## Screenshots
+
+A full screenshot tour is available on the project website: [freeitsm.co.uk/screenshots.html](https://freeitsm.co.uk/screenshots.html)
+
+## Project Status
+
+FreeITSM is actively developed by a single maintainer ([@edmozley](https://github.com/edmozley)). New features and fixes ship continuously — see the [CHANGELOG](https://github.com/edmozley/freeitsm/blob/main/CHANGELOG.local.md) on the main repository for the full history, and the [Updates page](https://freeitsm.co.uk/updates.html) on the website for published releases.
+
+## Contributing & Support
+
+- ⭐ **Star the repo** if you find it useful — it genuinely helps with discoverability
+- 🐛 **Bug reports & feature requests** via [GitHub Issues](https://github.com/edmozley/freeitsm/issues)
+- 💬 **Discussion** — mention it on Reddit, Hacker News, Spiceworks, LinkedIn wherever IT pros hang out

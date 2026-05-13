@@ -1,0 +1,92 @@
+# API Reference
+
+All endpoints live under `api/` and return JSON. Every endpoint requires an active session (`$_SESSION['analyst_id']`), except `api/external/*` and `api/watchtower/*` which use API-key authentication for external integrations and the browser extension.
+
+## Standard Pattern
+
+```php
+session_start();
+require_once '../../config.php';
+require_once '../../includes/functions.php';
+
+header('Content-Type: application/json');
+
+if (!isset($_SESSION['analyst_id'])) {
+    echo json_encode(['success' => false, 'error' => 'Not authenticated']);
+    exit;
+}
+```
+
+All endpoints return either `{ "success": true, ... }` or `{ "success": false, "error": "..." }`.
+
+## Endpoint Groups (~140 endpoints)
+
+| Folder | Count | Purpose |
+|--------|------:|---------|
+| `api/tickets/` | ~54 | Tickets, mailboxes, email templates, analysts, teams, rota, dashboard widgets |
+| `api/assets/` | 8 | Assets, user assignments, vCenter sync, server inventory |
+| `api/knowledge/` | 16 | Articles, AI chat, OpenAI embeddings, email settings, review workflow |
+| `api/change-management/` | 15 | Changes, attachments, calendar, approvals, CAB workflow, settings |
+| `api/calendar/` | 7 | Events and categories |
+| `api/morning-checks/` | 8 | Check definitions, daily results, trend charts, reorder |
+| `api/reporting/` | 2 | System logs |
+| `api/software/` | 5 | Software inventory and licence management |
+| `api/forms/` | 10 | Forms CRUD, submissions, settings, AI-generate (streaming SSE) |
+| `api/contracts/` | ~28 | Contracts, suppliers, contacts, RFP Builder, terms, payment schedules |
+| `api/service-status/` | 7 | Services CRUD, incident management, dashboard aggregation |
+| `api/self-service/` | ~12 | End-user portal: register, login, MFA, new ticket, ticket detail |
+| `api/lms/` | 9 | Courses, learning groups, assignments, progress, SCORM data |
+| `api/process-mapper/` | 4 | List/get/save/delete process maps |
+| `api/cmdb/` | ~20 | Classes, properties, objects, relationships, AI suggest, AI summary, impact, search |
+| `api/tasks/` | ~12 | Tasks, subtasks, comments, ticket/change linking |
+| `api/watchtower/` | 1 | Cross-module attention aggregation (also used by browser extension) |
+| `api/system/` | 4 | Encryption status, module access |
+| `api/settings/` | 2 | Global system settings (auto-encrypts sensitive keys) |
+| `api/myaccount/` | 6 | Password change, MFA setup/verify/disable |
+| `api/auth/` | 2 | Password reset request/confirm (public) |
+| `api/external/system-info/submit/` | 1 | External — full asset inventory ingestion (hardware, disks, network, software) |
+| `api/external/software-inventory/submit/` | 1 | External — software inventory only |
+| `api/external/device-manager/submit/` | 1 | External — Windows Device Manager device enumeration |
+
+## Authentication
+
+### Analyst session
+Every internal endpoint checks `$_SESSION['analyst_id']` after `session_start()`. Sessions are established by `login.php` after username/password + (optional) TOTP verification.
+
+### Self-service session
+The self-service portal uses a separate session key — `$_SESSION['ss_user_id']` — so analyst sessions and end-user portal sessions don't collide on the same browser.
+
+### API key
+For external integrations and the browser extension. Generated at **Software → Settings → API Keys**, sent as a bearer token in the `Authorization` header. Rate limited (60 requests/min per key by default).
+
+## Common Conventions
+
+### Success / error shape
+```json
+{ "success": true, "data": { ... } }
+{ "success": false, "error": "Human-readable error" }
+```
+
+### Identity
+After insert, PHP-side returns the new id via `lastInsertId()`:
+```json
+{ "success": true, "id": 1234 }
+```
+
+### Soft delete
+User-facing records use `is_active` flags rather than physical deletion. APIs typically filter by `is_active = 1` unless an `include_inactive=1` query param is provided.
+
+### Sensitive settings
+- `api/settings/get_system_settings.php` returns masked values (`****<last4>`) for keys in `MASKED_SETTING_KEYS`
+- `api/settings/save_system_settings.php` treats blank or asterisk-prefixed submissions as "leave unchanged" — re-saving the form doesn't wipe the secret
+
+## Module-Specific Endpoints
+
+Each module's page lists its key endpoints inline — see for example:
+- [Tickets](Tickets) — ticket lifecycle, email integration, dashboard widgets, rota
+- [CMDB](CMDB) — class/property CRUD, object relationships, AI suggest, impact
+- [Contracts](Contracts) — supplier register, contract terms, payment schedules, RFP Builder
+- [Forms](Forms) — form definition, AI-generate streaming, submissions
+- [LMS](LMS) — SCORM data API, assignments, progress
+
+For the comprehensive endpoint list see the **API Reference** section of [README.md](https://github.com/edmozley/freeitsm/blob/main/README.md#api-reference) in the main repo.

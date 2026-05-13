@@ -1,0 +1,117 @@
+# CMDB
+
+**Folder**: `cmdb/`
+**Colour**: Magenta gradient
+
+**Configuration Management Database** — model your IT estate as a graph of typed objects (servers, databases, applications, etc.) with a strict containment hierarchy and a separate user-defined relationships layer. The full design and roadmap lives at [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md) in the main repo.
+
+## Browse Page (`cmdb/`)
+
+Class sidebar with each class's object count → table of objects in the selected class showing name, parent, child count, last updated. A name-filter search box at the top. **+ New** creates an object inline and opens it for editing — for classes with required properties, the modal also collects those up front.
+
+## Object Detail Page (`cmdb/object.php?id=X`)
+
+Name editable inline (click and type, save on Enter/blur). Class badge + parent breadcrumb + class/created/updated meta. Then three sections:
+
+### Properties
+Dynamic form built from the class's property definitions. **Type-aware inline editors**:
+
+| Type | Editor |
+|------|--------|
+| `text` | Single-line input |
+| `number` | Numeric input |
+| `date` | Date picker |
+| `boolean` | Yes-No select |
+| `dropdown` | Coloured pill dropdown (colours come from the property's option definitions) |
+| `object_ref` | Autocomplete picker scoped to the property's target class — renders the value as a clickable pink pill that navigates to the referenced object |
+
+Click any value to edit in place. Saves on Enter / blur. Escape cancels. Required-field validation server-side.
+
+The ⚙ cog next to each property's type tag opens a **floating draggable modal** to edit the property's *definition* (label, dropdown options, etc.) without leaving the object detail page.
+
+### Hierarchy
+Parent shown as a clickable card with class context. Children listed with class context — both navigate by clicking. Cycle-prevention on parent assignment refuses *"the parent is a descendant"* mistakes.
+
+### Relationships
+Outgoing and incoming columns side-by-side, each link clickable to navigate, X button to remove with confirmation. **+ Add relationship** opens a modal with a verb dropdown (shows the inverse verb hint live) and global object autocomplete.
+
+## AI Summary
+
+Pink-tinted card at the top of every detail page with a sparkle ✨ label. Click *Generate* (or *Regenerate*) to have Claude produce a 2-3 sentence prose synthesis covering class + hierarchy + owner + what depends on it.
+
+Locked-down prompt — factual prose only, no speculation, no markdown, no bullets. Pulls the full context (properties with resolved object_ref names, parent, children, both directions of relationships, impact references). Cached on the row in `ai_summary` + `ai_summary_generated_at` so no AI call per page view.
+
+## Impact Panel ("what depends on this object")
+
+Three buckets:
+
+| Bucket | What it shows |
+|--------|---------------|
+| **Descendants** | Children + their descendants in the hierarchy, with depth shown when >1 level deep |
+| **Referenced by property** | Other objects whose object_ref properties point at this one (e.g. databases whose Host Server property = this server, with the property label noted) |
+| **Things that link in** | Incoming relationships rendered with the inverse verb so they read naturally — *"X depends on this"*, *"Y is hosted by this"* |
+
+Pure graph traversal — no AI required for the data — but the AI summary uses the same info to write its prose.
+
+## Inline Mini-Graph
+
+Between the header and properties — pure CSS visualisation showing parent above (with a connector line), this object centre as a pink gradient node, direct children below, and outgoing / incoming relationships in left/right columns underneath. Capped at 6 nodes per group with an overflow hint. Click any node to navigate.
+
+## Settings (`settings/`)
+
+Three tabs:
+
+### Classes
+Define types of things (e.g. *Server*, *Database*, *Application*).
+
+- Each class has its own auto-generated immutable `class_key` plus an editable display name (so renaming labels never breaks references)
+- Click the property-count badge to manage that class's properties:
+  - **Property fields**: label, immutable key, type (`text` / `number` / `date` / `boolean` / `dropdown` / `object_ref`), target class for object references, required flag, dropdown options, display order
+  - Property keys are immutable — renaming labels is safe
+- **Dropdown options** use a row-based editor with per-option colours (click a swatch to set, × to clear); colours render as tinted pills on the object detail page
+
+### Relationship Types
+Define the verbs that link objects (e.g. *depends on* ↔ *is depended on by*). Three defaults seeded on first run: *depends on*, *connects to*, *managed by*.
+
+### AI Integration
+Provider / key / model + custom-instructions textarea + Test connection button — mirroring the established per-feature Anthropic key pattern (separate from RFP AI / Knowledge AI / Reply Cleanup for granular billing visibility).
+
+## AI Suggest Properties
+
+Two-stage wizard in the Properties manager:
+
+1. **Stage 1 — clarifying questions**: Claude is given the class name + description + existing properties and asks 3-5 short questions about the analyst's specific environment (e.g. for *Database*: *"What kind — SQL Server / Postgres / Mongo?"*, *"Do you track schemas separately?"*)
+2. **Stage 2 — suggestions**: answers are sent back; Claude returns 6-12 property suggestions, each with label / immutable `property_key` / type / required-flag / one-line *why* rationale. Dropdown suggestions include generated option lists; object_ref suggestions include a target-class hint
+
+**Auto-creates missing target classes** for object_ref suggestions — if Claude proposes *Owner → Person* on a Database class but no Person class exists, the flow auto-creates the class with sensible defaults and points the property at it.
+
+The analyst sees a checked-by-default list with the AI's reasoning visible inline, unticks anything unwanted, and clicks **Add Selected** — properties are bulk-created via the existing `save_class_property.php` endpoint.
+
+## Tickets ↔ CMDB Linking
+
+Tickets get an **Affected CMDB Objects** section in the reading pane — type to search across every CMDB object, click to link, X to unlink. Each linked object renders as a clickable info card showing class + parent context.
+
+The CMDB object detail page reciprocally gets an **Activity** panel between Impact and Map: open tickets (live) and recent closed tickets (capped at 20, total count shown) — each rendered as a card with status pill in the lookup colour, priority, assignee, department, and last-updated/closed date. Clicking any ticket card deep-links via `tickets/?ticket_id=X`.
+
+The AI summary prompt also pulls open + closed ticket counts so the synthesis can mention things like *"currently has 2 open tickets including a P1 backup failure"* — turning the CMDB into a live operational map rather than a static inventory.
+
+## Data Model
+
+8 tables, all prefixed `cmdb_`:
+
+| Table | Purpose |
+|-------|---------|
+| `cmdb_icons` | Curated icon lookup |
+| `cmdb_classes` | Class definitions |
+| `cmdb_class_properties` | Property definitions per class |
+| `cmdb_class_property_options` | Dropdown options (with optional colour) |
+| `cmdb_objects` | Object instances (incl. `parent_id` for the containment hierarchy) |
+| `cmdb_object_properties` | Property values per object |
+| `cmdb_relationship_types` | Verb definitions (verb + inverse) |
+| `cmdb_object_relationships` | Edges between objects |
+
+**Strict cascade-delete on `parent_id`** (per the design's *ontological dependency* parent semantics — if the parent goes, the children go too). **Cycle prevention** on parent assignment walks up to 100 hops.
+
+## Help
+
+Interactive help guide at `cmdb/help.php` with sticky scroll-spy navigation and 12 sections covering the five core concepts, classes & properties, AI Suggest Properties, adding objects, parent & children, relationships, the synthesis layer (AI summary / Impact / Map), linking tickets, settings tour, and tips & conventions.
