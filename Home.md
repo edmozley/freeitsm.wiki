@@ -1,2 +1,1 @@
-Welcome to the freeitsm wiki!
-jkhkjhkjh
+Welcome to the FreeITSM wiki!
