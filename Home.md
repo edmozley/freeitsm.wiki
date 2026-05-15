@@ -35,7 +35,7 @@
 | [Service Status](Service-Status) | Service health dashboard with incident tracking |
 | [Self-Service Portal](Self-Service-Portal) | End-user portal for ticket submission |
 | [LMS](LMS) | SCORM course player with learning groups |
-| [Process Mapper](Process-Mapper) | Visual flowchart builder |
+| [Process Mapper](Process-Mapper) | Flowchart builder with swimlanes, groups, and Mermaid export |
 | [CMDB](CMDB) | Configuration Management Database with relationships and AI |
 | [System](System) | Encryption, module access, demo data |
 
