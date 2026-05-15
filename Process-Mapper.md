@@ -3,7 +3,7 @@
 **Folder**: `process-mapper/`
 **Colour**: Indigo `#6366f1`
 
-Visual flowchart builder for documenting processes and workflows. Lightweight, drag-and-drop, snap-to-grid canvas with a slide-in detail panel for editing step attributes.
+Visual flowchart builder for documenting processes and workflows. Drag-and-drop, snap-to-grid canvas with a slide-in detail panel, structured swimlanes, free-form groups, gradient fills, autosave, and Mermaid export.
 
 ## Canvas
 
@@ -23,6 +23,7 @@ Visual flowchart builder for documenting processes and workflows. Lightweight, d
 
 - Drag from a step's **edge handles** to draw an arrow to another step
 - **Optional text labels** on connectors — double-click to edit (e.g. *"Yes"* / *"No"* on decision branches)
+- Connectors are stored as `{from_step_id, to_step_id}` only — endpoints are recomputed from step coordinates at every render, so they re-route automatically when steps move (including across lane reorders)
 
 ## Multi-Select
 
@@ -33,19 +34,76 @@ Visual flowchart builder for documenting processes and workflows. Lightweight, d
 ## Keyboard
 
 - **Arrow keys** nudge selected steps by one grid unit (20px)
+- **Delete** / **Backspace** deletes the current selection (step, connector, group, or lane)
 
 ## Slide-in Detail Panel
 
-Click any step to open a panel for editing:
-- Label
-- Type (Process / Decision / Terminal / Document)
-- Colour
-- Description
-- Its incoming and outgoing connectors
+Click any item to open a context-aware panel. Three bodies share the same panel container, swapped by the type of the selection:
+
+- **Step**: label, type (Process / Decision / Terminal / Document), colour + optional gradient, description, x/y position, and a list of incoming/outgoing connectors with editable labels and a delete button per connector
+- **Group**: label, colour + optional gradient, x/y, width/height
+- **Lane**: label, colour + optional gradient, height, display order
+
+The panel **survives autosave** — when the canvas is reloaded after a save, the previously-selected item is re-found by stable identity (step `x/y`, group `x/y/w/h`, lane `display_order`) and the panel re-populates without flicker. If the item was deleted in the meantime, the panel closes gracefully.
+
+## Groups (visual underlays + container)
+
+Optional labelled coloured rectangles that sit behind steps. Useful for marking a phase ("Resolution", "Triage"), a team's area of responsibility, or any free-form cluster.
+
+- Click **Group** in the toolbar to drop one at the canvas centre (240×160, pale blue dashed border by default)
+- Drag to move, drag the bottom-right corner handle to resize, double-click to rename
+- Groups **own their contents** via a nullable `group_id` on `process_steps`:
+  - Drop a step inside a group → step gets the group's id
+  - Drag the group → contained steps move with it
+  - Resize the group so a step falls outside → that step's `group_id` clears on mouseup
+  - Delete the group → contained steps survive untouched but lose their `group_id`
+- When groups overlap, the **smallest by area wins** for ownership (so an inner group inside a wider one claims the steps that visually fall inside it)
+- Groups can sit inside a lane and will move with the lane on reorder/resize/delete, derived from each group's vertical centre at the start of the lane drag
+
+## Swimlanes
+
+Horizontal bands stacked top-to-bottom across the canvas, with a left-edge vertical label header showing each lane's name.
+
+- Click **Lane** in the toolbar to add a 180px-tall band at the bottom of the stack
+- **Reorder** by dragging the lane's left-edge header up/down — lanes snap between slots as the cursor crosses each neighbour's midline. Every step (and group) belonging to a reordering lane comes along, anchored to its lane's band via a `yWithinLane` snapshot taken before the swap
+- **Resize** by dragging the bottom edge (the divider). Snaps to the 20px grid so the divider and its contents move in lockstep. Lanes below shift to make room, and steps/groups in those lanes follow so they stay anchored to their own band
+- **Delete** by selecting (click the header) and pressing Delete — contained steps lose `lane_id` but keep their position, lanes below shift up to close the gap, their contents follow
+- **Step ownership**: every step has a nullable `lane_id`. After any step drag, `lane_id` auto-assigns based on the step's vertical centre. At the start of any lane drag, an `autoAssignAllStepLanes()` pass tags every step with its current lane so the upcoming reorder/resize math operates on a fully-tagged set (catches steps that pre-existed the lanes)
+
+## Gradient fills
+
+Steps, groups, and lanes can render as a two-stop `linear-gradient(135deg, color, color2)` instead of a flat fill. Each shape's detail panel has a **Gradient** checkbox that reveals a second-colour picker (pre-seeded with a 40-unit darker shade of the primary colour, but you can pick anything). Null `color2` = solid, matching pre-feature behaviour.
+
+## Autosave
+
+Toolbar toggle persists per-analyst via `user_preferences` (key `process_mapper_autosave`).
+
+- When on: debounces a save **~2 seconds** after the last edit (no wasted writes on an untouched diagram, no half-finished-drag captures)
+- Status indicator beside the toggle cycles through `✓ Saved` / `Unsaved` / `Saving…` / `⚠ Save failed — retry`. `Saving…` is held visible for at least 400ms so it doesn't flash on fast saves
+- The save fire **defers itself while any drag is in progress** so the user's in-flight drag never gets clobbered by a mid-drag reload
+- Manual Save button and `Ctrl+S` still work in both modes
+
+## Export to Mermaid
+
+Toolbar **Export** button opens a modal showing the current process as [Mermaid](https://mermaid.js.org/) flowchart markup, ready to paste into any Markdown editor that supports it (GitHub READMEs, GitHub/GitLab wikis, Notion, Confluence, Obsidian, Mermaid Live Editor).
+
+- `flowchart LR` direction so lanes-as-subgraphs stack vertically into proper horizontal swimlanes
+- Each lane becomes a `subgraph laneN["Label"] ... end` block in `display_order`, with its steps nested inside
+- Unlaned steps emit at the top level
+- Step shapes use classic Mermaid syntax for maximum renderer compatibility:
+  - Process → `id["label"]`
+  - Decision → `id{"label"}`
+  - Terminal → `id(["label"])`
+  - Document → `id[/"label"/]`
+- Connectors become `-->` arrows, gaining `-->|"label"|` when labelled — Mermaid resolves IDs across subgraph boundaries so cross-lane connectors render correctly
+- Labels are HTML-entity-escaped (`&`, `"`, `<`, `>` → entities; `\n` → `<br/>`)
+- Copy button uses the Clipboard API with a Ctrl-A → Ctrl-C fallback
+
+**What doesn't survive**: hand-placed positions, colours, gradients, and groups. Mermaid auto-layouts and only has subgraphs (already used for lanes). **Lossy on visuals, faithful on structure** — the *meaning* of the diagram (what steps exist, what flows where, which lane each step is in) translates faithfully.
 
 ## Save / Load
 
-Full persistence with a sidebar listing all saved processes. Saving stores the canvas state (steps + connectors + positions) as JSON.
+Full persistence with a sidebar listing all saved processes. The save flow inserts lanes and groups first, builds `laneIdMap` and `groupIdMap` (`oldTempId → realId`) tables, then inserts steps with `lane_id` and `group_id` translated through those maps. Connectors translate `from_step_id`/`to_step_id` through a similar `idMap` for steps. After save, the canvas reloads to pick up the fresh real IDs — `preserveDetail` keeps the detail panel open across that reload (see *Slide-in Detail Panel* above).
 
 ## Demo Data
 
@@ -55,6 +113,8 @@ The System → Demo Data importer includes a **Process Mapper** module with auto
 
 | Table | Purpose |
 |-------|---------|
-| `processes` | Process metadata (name, description, created/updated datetimes) |
-| `process_steps` | Step records (label, type, colour, position) |
-| `process_connectors` | Edges with optional label |
+| `processes` | Process metadata (title, description, created/updated datetimes) |
+| `process_steps` | Step records — label, type, colour, optional `color2` for gradient, position, nullable `lane_id` and `group_id` for ownership |
+| `process_connectors` | Edges with optional label; endpoints recomputed at render time |
+| `process_groups` | Free-form labelled rectangles that own steps via `process_steps.group_id` |
+| `process_lanes` | Horizontal swimlane bands (label, colour, `color2`, `display_order`, `height`) that own steps via `process_steps.lane_id` |
