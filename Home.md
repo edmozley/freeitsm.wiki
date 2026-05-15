@@ -1,6 +1,6 @@
 # FreeITSM Wiki
 
-**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 18 integrated modules covering everything a small-to-mid IT team needs to run a service desk.
+**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 18 integrated modules covering everything a small-to-mid IT team needs to run a service desk. **Now multi-lingual** — native i18n with 18 starter locales (English, French, German, Spanish, Brazilian Portuguese, Dutch, Italian, Polish, Russian, plus nine Indian languages: Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi). See [Architecture → i18n](Architecture#i18n).
 
 🌐 Website: [freeitsm.co.uk](https://freeitsm.co.uk)
 📦 Repository: [github.com/edmozley/freeitsm](https://github.com/edmozley/freeitsm)
@@ -11,10 +11,11 @@
 ## Quick Links
 
 - 🚀 **[Installation](Installation)** — Docker or manual setup, prerequisites, configuration files
-- 🏗️ **[Architecture](Architecture)** — Technology stack, directory layout, shared components
+- 🏗️ **[Architecture](Architecture)** — Technology stack, directory layout, shared components, **i18n layer**
 - 🔐 **[Security](Security)** — Encryption, MFA, password policies, brute-force protection
 - 🧩 **[Browser Extension](Browser-Extension)** — Chrome/Edge Watchtower extension
 - 🔌 **[API Reference](API-Reference)** — REST API endpoint summary
+- 🌐 **i18n** — 18 languages; locale per analyst via System → Preferences; see [Architecture → i18n](Architecture#i18n)
 
 ## Modules
 

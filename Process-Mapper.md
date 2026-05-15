@@ -2,8 +2,11 @@
 
 **Folder**: `process-mapper/`
 **Colour**: Indigo `#6366f1`
+**Languages**: 🌐 18 (en, fr, de, es, pt-BR, nl, it, pl, ru + hi, bn, ta, te, mr, kn, ml, gu, pa)
 
-Visual flowchart builder for documenting processes and workflows. Drag-and-drop, snap-to-grid canvas with a slide-in detail panel, structured swimlanes, free-form groups, gradient fills, autosave, and Mermaid export.
+Visual flowchart builder for documenting processes and workflows. Drag-and-drop, snap-to-grid canvas with a slide-in detail panel, structured swimlanes, free-form groups, gradient fills, autosave, Mermaid export, and full **native multi-language support** across 18 locales.
+
+> **Multi-lingual**: Every visible string in this module &mdash; toolbar, sidebar, detail panel labels, dropdowns, placeholders, autosave status, export modal, the lot &mdash; resolves through the i18n layer. Switch locale in **System &rarr; Preferences** and the whole module re-renders in the chosen language. See [Architecture &rarr; i18n](Architecture#i18n) for how the layer works.
 
 ## Canvas
 

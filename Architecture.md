@@ -103,6 +103,29 @@ Each module's `includes/header.php`:
 
 Global notification system. Four types: success (green), error (red), warning (amber), info (blue). 9 configurable screen positions via visual grid picker in System Settings → General. Position persisted per-browser in localStorage. Slide-in animations, auto-dismiss after 4s, manual close button.
 
+### i18n (`includes/i18n.php`, `assets/js/i18n.js`, `lang/`)
+
+Native multi-language support with a `t('namespace.path.to.key')` call pattern in both PHP and JavaScript. The first dot-separated segment of the key maps to a file (`lang/<locale>/<namespace>.php`); everything after walks a nested PHP array inside that file.
+
+```php
+return [
+    'toolbar' => [
+        'process'  => 'Prozess',
+        'decision' => 'Entscheidung',
+    ],
+];
+```
+
+**Fallback is per key, not per file.** If `lang/de/tickets.php` has 80% of keys translated, you get 80% in German and the missing 20% in English. Last-resort behaviour returns the key itself so unfilled strings are visible during development.
+
+**Locale resolution chain**: logged-in analyst's `interface_language` user preference → browser `Accept-Language` header (with primary-subtag matching — `pt` resolves to `pt-BR`) → `'en'` default. Selectable in **System → Preferences**; on change, persists to `user_preferences` and reloads the page.
+
+**JS bridge**: each page declares the namespaces it needs (`$translationNamespaces = ['common', 'process-mapper']`) and PHP renders `window.translations` with English fallback already merged into the active locale per key. The JS `t()` helper does a flat dotted walk — no fallback logic on the client.
+
+**Supported locales** (18 as of phase 1, May 2026): `en`, `fr`, `de`, `es`, `pt-BR`, `nl`, `it`, `pl`, `ru`, `hi`, `bn`, `ta`, `te`, `mr`, `kn`, `ml`, `gu`, `pa`. BCP 47 codes match the HTML `lang` attribute. Adding a new language is a 2-step code change: add to `I18n::SUPPORTED_LOCALES` (with native-script display name), and drop `.php` translation files into `lang/<code>/`. The System → Preferences dropdown picks the new locale up automatically.
+
+**Pilot module**: [Process Mapper](Process-Mapper) is fully translated end-to-end across all 18 locales. Other modules will follow in phased sweeps — the infrastructure is the hard part and it's done.
+
 ## Database Conventions
 
 - **MySQL 8.0+** with `AUTO_INCREMENT` for primary keys
