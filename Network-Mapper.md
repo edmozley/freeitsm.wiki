@@ -5,7 +5,7 @@
 
 **Visual architecture diagrams that stay bound to the CMDB.** Every node on the canvas references a real `cmdb_objects` row — not a free-floating label — so the diagram can't drift from reality. Rename an object in CMDB and the diagram updates. Mark it as planned and it renders with a dashed amber border. Decommission it and the diagram says so.
 
-<img width="1910" height="993" alt="network_1" src="https://github.com/user-attachments/assets/68efa5d0-8163-4c19-abc3-7f83e47455b6" />
+<img width="600" height="400" alt="network_1" src="https://github.com/user-attachments/assets/68efa5d0-8163-4c19-abc3-7f83e47455b6" />
 
 The killer feature is **Add related objects** — pick any placed node, click one button, and the modal lists every CMDB neighbour (outgoing relationships, incoming relationships, property references). Tick the ones you want, hit Add, and they land in a ring around the source with connectors auto-drawn — guided graph exploration rather than blank-canvas overwhelm.
 
