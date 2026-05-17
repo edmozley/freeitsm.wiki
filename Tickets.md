@@ -3,9 +3,11 @@
 **Folder**: `tickets/`
 **Colour**: Blue `#0078d4`
 
-The primary module — an Outlook-style three-panel ticket inbox with email integration, departments, teams, audit trails, AI reply cleanup, drag-and-drop triage, a customisable dashboard, and a staff rota.
+The primary module — an Outlook-style three-panel ticket inbox with email integration, departments, teams, audit trails, AI reply cleanup, drag-and-drop triage, time recording, right-click quick actions, business-hours-aware SLAs, a customisable dashboard, and a staff rota.
 
 <img width="600" height="350" alt="tickets_1" src="https://github.com/user-attachments/assets/33b173cf-333b-483c-9a37-c47e27dea035" />
+
+> 📑 **[SLA Management](SLA-Management)** — business calendars, per-priority response and resolution targets, pause-the-clock statuses, breach notifications, and cron worker setup. Meaty enough to deserve its own wiki page.
 
 ## Interface
 
@@ -27,6 +29,33 @@ Drag any ticket from the list onto a folder to update it:
 - **Analyst view**: drop on an analyst folder to assign that analyst as owner (sets both `assigned_analyst_id` and `owner_id` so the right-pane Owner field stays in sync); drop on analyst + status to update both; drop on Unassigned to clear the analyst.
 
 Hovering a collapsed folder during a drag auto-expands it (Outlook-style spring-loaded folders) so any nested status is reachable.
+
+## Time Recording
+
+Granular per-ticket time logging in the reading pane. Inline form (minutes + optional description) appends entries to a list showing who logged what and when, with a running total at the top. Each entry is soft-deletable but only by the analyst who logged it, so deleted rows stay in the audit history.
+
+- **Backdating** — the right-click context menu's *Record time* modal includes a datetime picker, so you can log time you forgot earlier in the day
+- **Storage** — plain integer minutes (no decimal-hour rounding pain); rendered as `45m` or `1h 30m` in the UI
+- **Ownership** — your own entries are deletable from the inline list; other analysts' entries are read-only
+- **Per-analyst timesheet view** — not in the UI yet, but the data is keyed by `analyst_id` and `entry_datetime` ready for one
+
+Backed by the `ticket_time_entries` table.
+
+## Right-Click Context Menu
+
+Right-click any ticket in the email list to open a fixed-position popover with quick actions. The popover operates on the right-clicked ticket *without* changing the current reading-pane selection — handy when you're reading ticket A but need to log time or link CMDB objects against ticket B without losing your place.
+
+**Two actions for v1**:
+- **Link CMDB object** — opens a search-as-you-type modal hitting `api/cmdb/search_objects.php`. Click to link, and a "Recently linked (this session)" footer log shows the running list of confirmations. Multi-link in one sitting without re-opening the modal.
+- **Record time** — opens a modal with minutes + description + a datetime picker (defaults to "now"). Useful for backdating.
+
+The popover closes on outside-click, Escape, window blur, or scroll. If the affected ticket happens to be the one currently open in the reading pane, the relevant section there (CMDB objects or time entries) auto-refreshes when the modal closes.
+
+## Pop-Out (Full-Screen) View
+
+Icon button on the ticket subject row toggles a popout mode where the folder list and email list disappear and the reading pane fills the full width, with the ticket properties container floating as a 340px right-hand panel. Same `renderTicket()` markup — just a body class (`.ticket-popout`) toggled by JS, with the CSS doing the layout work via `display: none` on the side panes and `position: absolute` on the properties panel.
+
+**Double-click** an email row to open it straight into popout mode without changing the persisted preference. The dedicated popout icon persists across reloads via localStorage tied to actual reading-pane state.
 
 ## AI Reply Cleanup
 
@@ -77,12 +106,16 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Departments
 - Ticket types
 - Ticket origins
+- Statuses (with Pause-SLA flag per status — see [SLA Management](SLA-Management))
+- Priorities (with response and resolution targets per priority — see [SLA Management](SLA-Management))
+- Rota locations
 - Mailboxes (M365 + Google) — OAuth tokens, whitelists, import/reject actions, folder verification
 - Email templates
-- Analysts
-- Teams
-- Rota shift definitions
+- Rota shifts
+- Analysts (with per-analyst Reply Cleanup, password reset, team assignment)
+- General (department-default mapping)
 - Reply Cleanup AI (key, model, tone)
+- **SLA** — business calendars, per-priority targets, behaviour settings, breach notification rules, cron activity log (see [SLA Management](SLA-Management))
 
 ## Activity Log
 
@@ -100,4 +133,7 @@ Searchable, paginated log of imported and rejected emails per mailbox with click
 | `ticket_email_templates` | Auto-response templates with merge codes |
 | `ticket_audit` | Field-level change history |
 | `ticket_notes` | Internal notes |
-| `user_preferences` | Per-analyst settings (e.g. inbox grouping) |
+| `ticket_time_entries` | Granular time logs (analyst + minutes + datetime + notes) |
+| `user_preferences` | Per-analyst settings (e.g. inbox grouping, popout mode) |
+
+SLA-related tables (`sla_calendars`, `sla_calendar_hours`, `sla_calendar_holidays`, `sla_notification_rules`, `sla_notifications_sent`, `sla_cron_runs`) are documented separately on the [SLA Management](SLA-Management) page.
