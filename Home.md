@@ -1,6 +1,6 @@
 # FreeITSM Wiki
 
-**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 18 integrated modules covering everything a small-to-mid IT team needs to run a service desk. **Now multi-lingual** — native i18n with 18 starter locales (English, French, German, Spanish, Brazilian Portuguese, Dutch, Italian, Polish, Russian, plus nine Indian languages: Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi). See [Architecture → i18n](Architecture#i18n).
+**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 19 integrated modules covering everything a small-to-mid IT team needs to run a service desk. **Now multi-lingual** — native i18n with 18 starter locales (English, French, German, Spanish, Brazilian Portuguese, Dutch, Italian, Polish, Russian, plus nine Indian languages: Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi). See [Architecture → i18n](Architecture#i18n).
 
 🌐 Website: [freeitsm.co.uk](https://freeitsm.co.uk)
 📦 Repository: [github.com/edmozley/freeitsm](https://github.com/edmozley/freeitsm)
@@ -38,6 +38,7 @@
 | [LMS](LMS) | SCORM course player with learning groups |
 | [Process Mapper](Process-Mapper) | Flowchart builder with swimlanes, groups, and Mermaid export |
 | [CMDB](CMDB) | Configuration Management Database with relationships and AI |
+| [Network Mapper](Network-Mapper) | Visual architecture diagrams bound to the CMDB |
 | [System](System) | Encryption, module access, demo data |
 
 ## Screenshots
