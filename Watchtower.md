@@ -5,6 +5,8 @@
 
 Unified attention dashboard — a single pane of glass showing actionable items across all modules. Designed for the *start-your-day* view: open Watchtower, scan the cards, click into whatever needs you.
 
+<img width="600" height="350" alt="watchtower_1" src="https://github.com/user-attachments/assets/8931ecad-5ea0-4f8d-adf8-6c09e4c12313" />
+
 ## Attention Cards
 
 Eight module-themed cards, each showing **only items that need attention** (not totals):
