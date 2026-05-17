@@ -122,9 +122,9 @@ return [
 
 **JS bridge**: each page declares the namespaces it needs (`$translationNamespaces = ['common', 'process-mapper']`) and PHP renders `window.translations` with English fallback already merged into the active locale per key. The JS `t()` helper does a flat dotted walk — no fallback logic on the client.
 
-**Supported locales** (18 as of phase 1, May 2026): `en`, `fr`, `de`, `es`, `pt-BR`, `nl`, `it`, `pl`, `ru`, `hi`, `bn`, `ta`, `te`, `mr`, `kn`, `ml`, `gu`, `pa`. BCP 47 codes match the HTML `lang` attribute. Adding a new language is a 2-step code change: add to `I18n::SUPPORTED_LOCALES` (with native-script display name), and drop `.php` translation files into `lang/<code>/`. The System → Preferences dropdown picks the new locale up automatically.
+**Supported locales** (20 as of May 2026): `en`, `af`, `fr`, `de`, `es`, `pt-BR`, `nl`, `it`, `pl`, `ru`, `id`, `hi`, `bn`, `ta`, `te`, `mr`, `kn`, `ml`, `gu`, `pa`. BCP 47 codes match the HTML `lang` attribute. Spans Europe (en/fr/de/es/pt-BR/nl/it/pl/ru), Africa (af &mdash; Afrikaans, South Africa), South Asia (the nine Indian languages), and Southeast Asia (id &mdash; Bahasa Indonesia). Adding a new language is a 2-step code change: add to `I18n::SUPPORTED_LOCALES` (with native-script display name), and drop `.php` translation files into `lang/<code>/`. The System → Preferences dropdown picks the new locale up automatically.
 
-**Pilot module**: [Process Mapper](Process-Mapper) is fully translated end-to-end across all 18 locales. Other modules will follow in phased sweeps — the infrastructure is the hard part and it's done.
+**Pilot module**: [Process Mapper](Process-Mapper) is fully translated end-to-end across all 20 locales. Other modules will follow in phased sweeps — the infrastructure is the hard part and it's done.
 
 ## Database Conventions
 
