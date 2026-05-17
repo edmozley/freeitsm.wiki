@@ -4,6 +4,8 @@
 
 Kanban-style task management for tracking internal work — separate from tickets, which represent end-user-raised issues. Tasks are for the IT team's own work: project follow-ups, admin items, things spawned out of a ticket but tracked separately.
 
+<img width="600" height="350" alt="tasks_1" src="https://github.com/user-attachments/assets/50c1a896-3c93-4a39-941a-949a5b23d361" />
+
 ## Views
 
 - **Board view** — three-column Kanban (To Do / In Progress / Done) with drag-and-drop card movement
