@@ -8,41 +8,117 @@ Kanban-style task management for tracking internal work — separate from ticket
 
 ## Views
 
-- **Board view** — three-column Kanban (To Do / In Progress / Done) with drag-and-drop card movement
-- **List view** — sortable table with all task fields
+The same tasks are presented through four views. A change made in one is reflected in all of them.
 
-## Quick Create
+- **Board** (`tasks/`) — a Kanban board with **one column per status** (see below), drag-and-drop card movement, and drag-to-reorder columns
+- **List** (`tasks/`, View toggle) — a sortable table; click any column header to sort, click again to reverse
+- **Calendar** (`tasks/calendar/`) — a month grid placing tasks by due date, coloured by status
+- **Timeline** (`tasks/timeline/`) — a Gantt-style chart, one bar per task from start date to due date
 
-Inline task creation from each board column header. Type a title, press Enter, done. Open the detail panel later for description, assignees, etc.
+## The Board
+
+### Columns are statuses
+
+The board generates **one column per active status** from Settings → Statuses, in display order, each headed with the status's colour. Adding a status adds a column — there is no separate "column" concept. The three hardcoded To Do / In Progress / Done columns were replaced by this dynamic model, so custom statuses (e.g. *Blocked*, an *Icebox*) get their own column and nothing silently falls off the board.
+
+Drag a **column header** left or right to reorder the columns — this rewrites the underlying `task_statuses.display_order` (via `reorder_task_statuses.php`), so the board and the Settings tab stay in sync.
+
+### Cards
+
+- **Drag** a card to another column to change its status, or up/down within a column to reorder. Dropping into a *Closed* status stamps the completion time.
+- **Quick create** — the `+` on a column header opens an inline box; type a title, press Enter, and the task is created in that column's status, assigned to you.
+- **Right-click** any card for a context menu — assign analyst, assign team, change status, change priority, or create a subtask — without opening the card.
+- **Configurable card fields** — Settings → Card toggles which extras each card shows: priority dot, assignee initials, team, start date, due date, a description excerpt (first 250 chars), subtask progress, and a linked-item indicator.
+
+### Search
+
+A search box at the top of the sidebar filters the board and list **as you type**, matching task title and description (and tag names, if enabled). Multi-word queries are AND-matched. Filtering is client-side on the loaded task set, so it is instant.
+
+## Calendar View
+
+A month grid (Monday-first) with prev / next / today navigation and a status-colour legend. How a **multi-day task** (start date earlier than due date) is drawn is configurable per-install in Settings → Calendar:
+
+| Mode | Behaviour |
+|------|-----------|
+| **Deadline chip** (default) | One chip on the due date only — tidiest |
+| **Spanning bar** | One continuous bar across the range, wrapping at week rows, lane-stacked so bars never overlap |
+| **Every day** | A chip in every day cell the task covers |
+
+A task with only a due date always shows as a single chip whatever the mode. Clicking a task deep-links to the board with its panel open (`?task=N`).
+
+## Timeline View
+
+A Gantt-style chart. Each task with at least one date is a horizontal bar from its start date to its due date (a due-date-only task is a single-day bar). Rows group by **assignee**, **status**, or flat; a dashed marker shows today; the task-name column and date header stay put while scrolling; and a zoom control switches the day-column width.
 
 ## Detail Panel
 
-Slide-in panel with:
-- Inline editing with auto-save (no save button)
-- TinyMCE rich-text description
-- Status, priority, due date
-- Assigned analyst, assigned team
-- Linked ticket / change (searchable dropdowns)
-- Threaded comments
+A slide-in panel; every field auto-saves the moment it changes (no save button):
+
+- **Title**, **Status**, **Priority** — status/priority dropdowns are built from the configured lookups
+- **Assignee** and **Team**
+- **Start Date** and **Due Date** — together they define the span shown on the calendar and timeline
+- **Tags** — a type-to-filter picker (see below)
+- **Description** — TinyMCE rich text
+- **Links** — searchable attach of related tickets / changes
+- **Subtasks** and **Comments**
+
+The delete button removes the task and all its subtasks (with confirmation).
+
+## Tags
+
+Multi-value labels for cross-cutting themes — e.g. *Security*, *ISO*, *Environment* (seeded as defaults). Status answers "what stage?", priority "how urgent?", and a tag "what is this *about*?" A task can carry any number of tags.
+
+Tags are managed in **Settings → Tags** (each a name + colour). Five **Display options** there govern tagging:
+
+- **Allow new tags from a task** — off = a fixed, governed vocabulary (tags added only in Settings); on = analysts can create tags inline from the task picker
+- **Card chips** — coloured tag chips on board/list cards
+- **Sidebar filter** — a tag filter dropdown in the board/list sidebar
+- **Search matching** — the search box also matches tag names
+- **Calendar & timeline** — small tag dots on task bars in those views
 
 ## Subtasks
 
-Two-level hierarchy. Parent cards on the board show a progress indicator (e.g. *3/5*) as subtasks complete. Each subtask is a checkbox; toggle directly from the detail panel.
+Two-level hierarchy (a subtask is a `tasks` row with a `parent_task_id`). Parent cards show a progress indicator (e.g. *3/5*). Each subtask is a checkbox toggled from the detail panel.
 
 ## Linking
 
 Tasks can be linked to:
-- **Tickets** — useful when a ticket spawns an internal action (e.g. *"raise a PO for the cable"*)
+
+- **Tickets** — when a ticket spawns an internal action (e.g. *"raise a PO for the cable"*)
 - **Changes** — pre-implementation prep tasks tied to a [change request](Change-Management)
 
 The link is bidirectional: from the linked ticket / change you can see the tasks attached to it.
 
 ## Filtering
 
-Filter the board by:
-- Team
-- Analyst
-- *Personal* (just yours)
+Every view shares the sidebar filters:
+
+- **My Tasks** / **All Tasks**
+- **Team**
+- **Analyst**
+- **Tag** (when the sidebar-filter tag option is enabled)
+
+## Settings
+
+`tasks/settings/` has five tabs:
+
+| Tab | Configures |
+|-----|-----------|
+| **Statuses** | Workflow states (= board columns) — name, colour, display order, default, *Closed* flag, active flag |
+| **Priorities** | Priority bands — name, colour, default |
+| **Calendar** | Multi-day render mode — deadline chip / spanning bar / every day |
+| **Card** | Which extra fields appear on board cards |
+| **Tags** | The tag list, plus the five tag display options |
+
+Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`) are stored as keys in the shared `system_settings` table.
+
+## Internationalisation
+
+The whole module — PHP pages and JavaScript — runs through the shared i18n system. Strings resolve through `t('tasks.*')`, with `lang/<locale>/tasks.php` files for **all 20 supported locales** and per-key fallback to English. The active language follows the analyst's interface-language preference. Date formatting follows the page locale, so month and weekday names localise too.
+
+## Help Guide
+
+`tasks/help.php` — a built-in scroll-spy guide (reachable from the **Help** link in the module header) covering the board, list, calendar, timeline, the task panel, tags and settings.
 
 ## Watchtower Integration
 
@@ -56,7 +132,9 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 
 | Table | Purpose |
 |-------|---------|
-| `tasks` | Core task record |
-| `task_subtasks` | Two-level subtask records |
+| `tasks` | Core task record (subtasks are rows with `parent_task_id`) |
+| `task_statuses` | Status lookup — drives the board columns |
+| `task_priorities` | Priority lookup |
 | `task_comments` | Threaded comments |
-| `task_audit` | Field-level change history |
+| `task_tags` | Tag lookup (name, colour) |
+| `task_tag_map` | Task ↔ tag many-to-many junction |
