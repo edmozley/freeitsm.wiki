@@ -124,7 +124,7 @@ return [
 
 **Supported locales** (20 as of May 2026): `en`, `af`, `fr`, `de`, `es`, `pt-BR`, `nl`, `it`, `pl`, `ru`, `id`, `hi`, `bn`, `ta`, `te`, `mr`, `kn`, `ml`, `gu`, `pa`. BCP 47 codes match the HTML `lang` attribute. Spans Europe (en/fr/de/es/pt-BR/nl/it/pl/ru), South Africa (af &mdash; Afrikaans), South Asia (the nine Indian languages), and Indonesia (id &mdash; Bahasa Indonesia). Adding a new language is a 2-step code change: add to `I18n::SUPPORTED_LOCALES` (with native-script display name), and drop `.php` translation files into `lang/<code>/`. The System → Preferences dropdown picks the new locale up automatically.
 
-**Pilot module**: [Process Mapper](Process-Mapper) is fully translated end-to-end across all 20 locales. Other modules will follow in phased sweeps — the infrastructure is the hard part and it's done.
+**Translated modules**: [Process Mapper](Process-Mapper) was the pilot; [Tickets](Tickets) and [Tasks](Tasks) are now fully translated end-to-end (PHP pages and JavaScript) across all 20 locales. Remaining modules follow in phased sweeps — the infrastructure is the hard part and it's done.
 
 ## Database Conventions
 
