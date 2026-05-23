@@ -47,32 +47,89 @@ The toolbar, the detail-panel **Type** dropdown and the right-click *Create new&
 
 ## Right-click menu
 
-Right-clicking any step opens a context menu with five actions:
+Right-clicking any step opens a dense context menu grouped into four sections by separator. `showContextMenu()` enables/disables and shows/hides items based on current state.
+
+**Per-step shortcuts**
 
 | Action | What it does |
 |-------|--------------|
-| **Create new&hellip;** | Submenu of every active step type. Picks one, drops a new step of that type just to the right of the clicked step, already connected from it, with the detail panel open and the cursor in the label box. Placement nudges downward in grid steps to avoid overlapping an existing step; lane / group membership is inherited from where it lands. The fastest way to build a flow out left-to-right. |
-| **Change to&hellip;** | Same submenu of types. Turns the step into the chosen type, picking up the new type's default colour and shape (gradient cleared) so a Process box becomes a Decision diamond in one click. |
-| **Connect to&hellip;** | Arms a one-shot click-to-connect mode: the cursor turns to a crosshair, a blue toast prompts *"Click a step to connect to — or press Esc to cancel"*, and the next click on any step pairs them up. A click on empty canvas / a lane background / a group, a right-click, or pressing **Esc** cancels. Self-connect is refused with a clear error. |
-| **Copy formatting** | Stashes the right-clicked step's colour + gradient second-stop into an in-memory clipboard. |
-| **Apply formatting** | Only revealed in the menu once something has been copied. Paints the stashed colour + gradient onto the right-clicked step (the detail panel live-updates if it's open). Position, label, type and size aren't copied — just the &ldquo;paint job&rdquo;. |
+| **Edit label** | Alias for double-click inline rename. Reuses the same `onStepDblClick` code path. |
+| **Add note** | Drops a free-floating sticky-note annotation next to the step. Annotations live in their own table (`process_annotations`) and are drag/resize-able, with their own detail-panel body for text and colour. See *Sticky-note annotations* below. |
+| **Link to URL&hellip;** | Prompts for a URL (`http(s)://` only, validated client-side). Stored on the step's nullable `url` column. Steps with a URL get a small chain-link badge in their top-right corner; click the badge to open in a new tab (`target="_blank" rel="noopener noreferrer"`, with `stopPropagation` so it doesn't kick off a step drag). |
 
-The menu clamps to the viewport, the submenu flips leftward when there isn't room on the right, and the menu dismisses on outside click / Escape / canvas scroll / window blur.
+**Type &amp; connectors**
+
+| Action | What it does |
+|-------|--------------|
+| **Create new&hellip;** | Submenu of every active step type. Picks one, drops a new step of that type just to the right of the clicked step, already connected from it, with the detail panel open and the cursor in the label box. Placement nudges downward in grid steps to avoid overlapping; lane / group membership is inherited from where it lands. |
+| **Change to&hellip;** | Same submenu of types. Turns the step into the chosen type, picking up the new type's default colour and shape (gradient cleared) so a Process box becomes a Decision diamond in one click. |
+| **Connect to&hellip;** | Arms a one-shot click-to-connect mode: the cursor turns to a crosshair, a blue toast prompts *"Click a step to connect to — or press Esc to cancel"*, and the next click on any step pairs them up. Click on empty canvas / a lane background / a group, right-click, or press **Esc** to cancel. Self-connect is refused. |
+| **Reverse connection&hellip;** | Submenu listing every connector incident to the step, each row showing an arrow indicating direction + the other end's label. Picking one flips just that connector's direction. Greyed when the step has no connectors. The submenu is rebuilt from current state at menu-open time. |
+| **Delete all connections** | Confirms then removes every connector incident to the step. Greyed when the step has no connectors. |
+
+**Clipboard &amp; formatting**
+
+| Action | What it does |
+|-------|--------------|
+| **Cut** | Visually fades the source step via `.pm-step.is-cut` (opacity 0.4) and stashes its data into `stepClipboard` with `mode: 'cut'`. The source isn't removed until a Paste happens &mdash; so cut+paste behaves like a move. **Esc** un-cuts and clears the clipboard. |
+| **Copy** | Same as Cut but without fading the source; `mode: 'copy'` so you can paste repeatedly. |
+| **Paste** | Hidden when the clipboard is empty. Drops the new step at the original right-click cursor position (`ctxRightClickPos` stashed by `onStepContextMenu`). For cut-paste, also removes the source and clears the clipboard. |
+| **Duplicate** | Same as Copy+Paste in one step &mdash; drops a copy offset 40&times;40 from the original. |
+| **Copy formatting** | Stashes the right-clicked step's `color` + `color2` into a *separate* paint-job clipboard (`copiedFormat`), independent of the step clipboard so they don't trample each other. |
+| **Apply formatting** | Hidden until something is copied. Paints the stashed colour + gradient onto the right-clicked step; the detail panel live-updates if it's open. |
+
+**Destructive**
+
+| Action | What it does |
+|-------|--------------|
+| **Delete&hellip;** | Red-tinted via `.pm-ctx-danger`. Asks for confirmation, then removes the step and every connector attached to it. (Multi-select bulk delete still uses the **Delete** key as before.) |
+
+`placeClonedStep(data, x, y)` is the shared helper behind Paste / Duplicate &mdash; it picks a non-overlapping spot starting at the requested coords and seeds `lane_id` / `group_id` from where the new step lands. `cloneStepData(step)` captures the cloneable shape (type / label / description / url / size / colour / gradient, but not position / connectors / temp IDs).
+
+The menu clamps to the viewport, the submenus flip leftward when there isn't room on the right, and the menu dismisses on outside click / Escape / canvas scroll / window blur.
 
 ## Keyboard
 
 - **Arrow keys** nudge selected steps by one grid unit (20px)
 - **Delete** / **Backspace** deletes the current selection (step, connector, group, or lane)
 
+## URL links per step
+
+Steps carry an optional URL (`process_steps.url`, `VARCHAR(500) NULL`) that turns into a small chain-link badge in the step's top-right corner. The badge is an `<a target="_blank" rel="noopener noreferrer">` so clicks open in a new tab; `mousedown` and `click` are `stopPropagation`-ed on the badge so they don't trip the step's own drag handlers. Set via the right-click *Link to URL&hellip;* prompt or the detail panel's *Link (URL)* input. The `.is-exporting` chrome-hider strips the badge from PNG / PDF exports.
+
+## Sticky-note annotations
+
+Free-form sticky notes that float above the canvas (z-index 4), independent of any step. They have their own table:
+
+```sql
+process_annotations (
+  id, process_id, text, x, y, width, height,
+  color    DEFAULT '#fff59d',   -- sticky yellow
+  color2   NULL                 -- optional gradient second stop
+)
+```
+
+- **Add** via the step's right-click *Add note* item &mdash; the new note lands just above and to the right of the clicked step and the detail panel slides in with the text area focused
+- **Move** by dragging the note body; **resize** via the bottom-right corner handle; **double-click** the body to re-focus the text area
+- **Detail panel**: dedicated *Note* body with text / colour / position / size (the four bodies in the panel container are now Step / Group / Lane / Annotation, swapped by selection)
+- **Delete** by selecting + pressing **Delete** / **Backspace**
+- **Persistence**: saved in the same transaction as steps / connectors / groups / lanes. Defensive try/catch in `save.php` and `get.php` so older installs that haven't run `db_verify` still round-trip the rest of the diagram
+- **Cross-save selection**: after autosave reloads with fresh real IDs, the selected annotation is re-found by stable identity (`x, y, width, height`) so the panel stays on it without flicker
+
+Stickies don't participate in connectors or lane / group ownership &mdash; they're pure visual annotation.
+
 ## Slide-in Detail Panel
 
-Click any item to open a context-aware panel. Three bodies share the same panel container, swapped by the type of the selection:
+Click any item to open a context-aware panel &mdash; but only on click-*release*, not mousedown. Picking a step up to drag it deliberately doesn't flash the panel in; the panel only opens at mouseup if `dragging.moved` is false. Ctrl+click selection-toggle is unaffected (that path doesn't start a drag).
 
-- **Step**: label, type (Process / Decision / Terminal / Document), colour + optional gradient, description, x/y position, and a list of incoming/outgoing connectors with editable labels and a delete button per connector
+Four bodies share the same panel container, swapped by the type of the selection:
+
+- **Step**: label, type (any from the user-configurable palette), colour + optional gradient, description, **link URL**, x/y position, and a list of incoming/outgoing connectors with editable labels and a delete button per connector
 - **Group**: label, colour + optional gradient, x/y, width/height
+- **Annotation** (sticky note): text, colour + optional gradient, x/y, width/height &mdash; see *Sticky-note annotations* above
 - **Lane**: label, colour + optional gradient, height, display order
 
-The panel **survives autosave** — when the canvas is reloaded after a save, the previously-selected item is re-found by stable identity (step `x/y`, group `x/y/w/h`, lane `display_order`) and the panel re-populates without flicker. If the item was deleted in the meantime, the panel closes gracefully.
+The panel **survives autosave** — when the canvas is reloaded after a save, the previously-selected item is re-found by stable identity (step `x/y`, group `x/y/w/h`, lane `display_order`, annotation `x/y/w/h`) and the panel re-populates without flicker. If the item was deleted in the meantime, the panel closes gracefully.
 
 ## Groups (visual underlays + container)
 
@@ -160,7 +217,8 @@ The System → Demo Data importer includes a **Process Mapper** module with auto
 | Table | Purpose |
 |-------|---------|
 | `processes` | Process metadata (title, description, created/updated datetimes) |
-| `process_steps` | Step records — label, type slug, colour, optional `color2` for gradient, position, nullable `lane_id` and `group_id` for ownership |
+| `process_steps` | Step records — label, type slug, description, **optional URL** (nullable VARCHAR(500)), colour, optional `color2` for gradient, position, nullable `lane_id` and `group_id` for ownership |
+| `process_annotations` | Free-form sticky-note records: `id, process_id, text, x, y, width, height, color, color2`. Independent of any step — saved alongside steps in the same transaction. Used for canvas-level annotations / callouts |
 | `process_connectors` | Edges with optional label; endpoints recomputed at render time |
 | `process_groups` | Free-form labelled rectangles that own steps via `process_steps.group_id` |
 | `process_lanes` | Horizontal swimlane bands (label, colour, `color2`, `display_order`, `height`) that own steps via `process_steps.lane_id` |
