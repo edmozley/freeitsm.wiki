@@ -4,7 +4,7 @@
 **Colour**: Indigo `#6366f1`
 **Languages**: 🌐 20 (en, af, fr, de, es, pt-BR, nl, it, pl, ru, id + hi, bn, ta, te, mr, kn, ml, gu, pa)
 
-Visual flowchart builder for documenting processes and workflows. Drag-and-drop, snap-to-grid canvas with a slide-in detail panel, structured swimlanes, free-form groups, gradient fills, autosave, Mermaid export, and full **native multi-language support** across 20 locales.
+Visual flowchart builder for documenting processes and workflows. Drag-and-drop, snap-to-grid canvas with a slide-in detail panel, structured swimlanes, free-form groups, gradient fills, autosave, **user-definable step types** managed from a Settings page, a rich **right-click menu** (create / change / connect / copy formatting), **PNG / PDF / Mermaid export**, bookmarkable per-process URLs, and full **native multi-language support** across 20 locales.
 
 > **Multi-lingual**: Every visible string in this module &mdash; toolbar, sidebar, detail panel labels, dropdowns, placeholders, autosave status, export modal, the lot &mdash; resolves through the i18n layer. Switch locale in **System &rarr; Preferences** and the whole module re-renders in the chosen language. See [Architecture &rarr; i18n](Architecture#i18n) for how the layer works.
 
@@ -13,14 +13,24 @@ Visual flowchart builder for documenting processes and workflows. Drag-and-drop,
 - **Dot-grid** background — 20px grid
 - **Snap-to-grid** on every movement so layouts stay tidy without manual alignment
 
-## Shape Types
+## Step Types (user-definable)
 
-| Shape | Use |
-|-------|-----|
-| **Process** (rounded rect) | A step in the process |
-| **Decision** (diamond) | A branch point |
-| **Terminal** / Start-End (pill) | The start or end of the flow |
-| **Document** (wavy bottom) | A document / output |
+The toolbar, the detail-panel **Type** dropdown and the right-click *Create new&hellip;* / *Change to&hellip;* submenus are all rendered from the `process_step_types` lookup table — managed from **Process Mapper → Settings**. Each type is a name + a shape + a default colour.
+
+**Four built-in types** ship out of the box and are protected from deletion (but can be renamed and recoloured):
+
+| Type | Default shape | Use |
+|-------|-----|-----|
+| **Process** | Rounded rectangle | A step in the process |
+| **Decision** | Diamond | A branch point |
+| **Terminal** / Start-End | Pill | The start or end of the flow |
+| **Document** | Wavy-bottomed rectangle | A document / output |
+
+**Twelve shape primitives** are available when defining a custom type — `rectangle`, `rounded`, `pill`, `circle`, `diamond`, `parallelogram`, `trapezoid`, `hexagon`, `document`, `cylinder`, `cloud`, `subroutine`. Geometry lives in `assets/css/process-mapper.css` as size-independent `[data-shape="..."]` rules; the cloud shape uses an `objectBoundingBox` SVG `clipPath`, the subroutine uses inset pseudo-element bars. Canvas steps carry `data-shape="<key>"` and `data-type="<slug>"` so the renderer is fully data-driven.
+
+**Settings page** at `process-mapper/settings/` matches the tickets-settings layout exactly (shared `.tab-content`, `.section-header`, `.add-btn`, `.table-action-btn`, `.status-badge`, `.modal` / `.btn` primitives from `inbox.css`). Add / edit / reorder / deactivate any user-defined type. Deactivating a type hides it from the toolbar and the right-click menu but keeps it in the detail-panel **Type** dropdown (marked with a `*`) so existing steps that reference it stay editable.
+
+`process_steps.type` stores the slug as free-text — no FK — so the four built-in slugs (`process`, `decision`, `start`, `document`) line up with legacy data and no migration was needed when the palette became configurable.
 
 ## Connectors
 
@@ -31,8 +41,23 @@ Visual flowchart builder for documenting processes and workflows. Drag-and-drop,
 ## Multi-Select
 
 - **Ctrl+click** to toggle individual steps in/out of the selection
-- **Rubber-band drag** across an empty area to select every step inside
+- **Rubber-band drag** across the dot-grid background — and over lane backgrounds, so it still works on processes that fill the canvas with swimlanes
 - **Ctrl+A** to select all
+- Once selected, dragging any one step moves the whole group together; arrow keys nudge them all by one grid unit
+
+## Right-click menu
+
+Right-clicking any step opens a context menu with five actions:
+
+| Action | What it does |
+|-------|--------------|
+| **Create new&hellip;** | Submenu of every active step type. Picks one, drops a new step of that type just to the right of the clicked step, already connected from it, with the detail panel open and the cursor in the label box. Placement nudges downward in grid steps to avoid overlapping an existing step; lane / group membership is inherited from where it lands. The fastest way to build a flow out left-to-right. |
+| **Change to&hellip;** | Same submenu of types. Turns the step into the chosen type, picking up the new type's default colour and shape (gradient cleared) so a Process box becomes a Decision diamond in one click. |
+| **Connect to&hellip;** | Arms a one-shot click-to-connect mode: the cursor turns to a crosshair, a blue toast prompts *"Click a step to connect to — or press Esc to cancel"*, and the next click on any step pairs them up. A click on empty canvas / a lane background / a group, a right-click, or pressing **Esc** cancels. Self-connect is refused with a clear error. |
+| **Copy formatting** | Stashes the right-clicked step's colour + gradient second-stop into an in-memory clipboard. |
+| **Apply formatting** | Only revealed in the menu once something has been copied. Paints the stashed colour + gradient onto the right-clicked step (the detail panel live-updates if it's open). Position, label, type and size aren't copied — just the &ldquo;paint job&rdquo;. |
+
+The menu clamps to the viewport, the submenu flips leftward when there isn't room on the right, and the menu dismisses on outside click / Escape / canvas scroll / window blur.
 
 ## Keyboard
 
@@ -86,27 +111,45 @@ Toolbar toggle persists per-analyst via `user_preferences` (key `process_mapper_
 - The save fire **defers itself while any drag is in progress** so the user's in-flight drag never gets clobbered by a mid-drag reload
 - Manual Save button and `Ctrl+S` still work in both modes
 
-## Export to Mermaid
+## Export — PNG / PDF / Mermaid
 
-Toolbar **Export** button opens a modal showing the current process as [Mermaid](https://mermaid.js.org/) flowchart markup, ready to paste into any Markdown editor that supports it (GitHub READMEs, GitHub/GitLab wikis, Notion, Confluence, Obsidian, Mermaid Live Editor).
+Toolbar **Export** button opens a chooser with three format tiles:
+
+### PNG image
+
+Captures the canvas at **2× resolution** via vendored `html2canvas` (`assets/js/vendor/html2canvas.min.js`, 1.4.1), ideal for slides, screenshots and embedding in tickets/changes. File names slugify the process title (*Incident triage* → `incident-triage.png`).
+
+### PDF document
+
+Same capture wrapped onto an **A4 page** via vendored `jsPDF` (`assets/js/vendor/jspdf.umd.min.js`, 2.5.2). Portrait or landscape is auto-picked from the diagram's aspect ratio; proportional fit-to-page with a 24pt margin so big diagrams aren't stretched. Print-ready.
+
+### Mermaid markup
+
+Generates [Mermaid](https://mermaid.js.org/) flowchart syntax ready to paste into any Markdown editor that supports it (GitHub READMEs, GitHub/GitLab wikis, Notion, Confluence, Obsidian, Mermaid Live Editor).
 
 - `flowchart LR` direction so lanes-as-subgraphs stack vertically into proper horizontal swimlanes
 - Each lane becomes a `subgraph laneN["Label"] ... end` block in `display_order`, with its steps nested inside
 - Unlaned steps emit at the top level
-- Step shapes use classic Mermaid syntax for maximum renderer compatibility:
-  - Process → `id["label"]`
-  - Decision → `id{"label"}`
-  - Terminal → `id(["label"])`
-  - Document → `id[/"label"/]`
+- Each step's **shape** (not type name) decides the Mermaid syntax — so custom user-defined types map cleanly via their chosen shape: `rectangle → ["label"]`, `rounded → ("label")`, `pill → (["label"])`, `circle → (("label"))`, `cylinder → [("label")]`, `subroutine → [["label"]]`, `diamond → {"label"}`, `hexagon → {{"label"}}`, `parallelogram → [/"label"/]`, `trapezoid → [/"label"\]`. Mermaid has no document or cloud primitive in classic syntax, so `document → parallelogram` and `cloud → circle` as the closest visual matches
 - Connectors become `-->` arrows, gaining `-->|"label"|` when labelled — Mermaid resolves IDs across subgraph boundaries so cross-lane connectors render correctly
 - Labels are HTML-entity-escaped (`&`, `"`, `<`, `>` → entities; `\n` → `<br/>`)
 - Copy button uses the Clipboard API with a Ctrl-A → Ctrl-C fallback
 
-**What doesn't survive**: hand-placed positions, colours, gradients, and groups. Mermaid auto-layouts and only has subgraphs (already used for lanes). **Lossy on visuals, faithful on structure** — the *meaning* of the diagram (what steps exist, what flows where, which lane each step is in) translates faithfully.
+### Capture rect
+
+For PNG/PDF the export rect is the bounding box of all steps + groups with **40px padding**. When swimlanes are present the rect extends to `x=0, y=0` so lane headers and the top of the first lane aren't cropped. During capture an `.is-exporting` class hides edit-time chrome (edge handles, selection rings, rubber-band, temp connector, empty-state placeholder, the dot-grid background) so the file shows what you'd want to share, not what you're editing.
+
+`.pm-canvas` is a scroll container, so the capture pass temporarily expands its CSS `width`/`height` to fit the full content + sets `overflow: visible` (and pins the connectors SVG to the same dimensions) — without that, steps reachable only by scrolling sideways would be clipped by html2canvas's render bounds. All mutations are stashed and restored in `finally`.
+
+**Mermaid is lossy on visuals, faithful on structure**: hand-placed positions, colours, gradients, and groups don't translate (Mermaid only has subgraphs, already used for lanes). PNG/PDF preserve everything visible.
 
 ## Save / Load
 
 Full persistence with a sidebar listing all saved processes. The save flow inserts lanes and groups first, builds `laneIdMap` and `groupIdMap` (`oldTempId → realId`) tables, then inserts steps with `lane_id` and `group_id` translated through those maps. Connectors translate `from_step_id`/`to_step_id` through a similar `idMap` for steps. After save, the canvas reloads to pick up the fresh real IDs — `preserveDetail` keeps the detail panel open across that reload (see *Slide-in Detail Panel* above).
+
+## Deep-linkable URLs
+
+Selecting a process from the sidebar (or creating a new one) updates the address bar to `process-mapper/?id=<n>` via `history.pushState`, so each open diagram has a copyable URL you can share or bookmark. Loading the page with `?id=N` auto-opens that diagram once the sidebar list has loaded (silently no-ops if the id doesn't exist any more). Browser **back / forward** buttons step through previously-opened processes via a `popstate` handler that reloads whichever diagram the URL points at, or clears the canvas if `?id` is gone. Deleting the currently-open process drops `?id` from the URL. Same-URL `pushState` calls are no-ops, so the post-save reload (which re-opens the diagram to pick up real IDs in place of temp negatives) doesn't bloat the history stack.
 
 ## Demo Data
 
@@ -117,7 +160,8 @@ The System → Demo Data importer includes a **Process Mapper** module with auto
 | Table | Purpose |
 |-------|---------|
 | `processes` | Process metadata (title, description, created/updated datetimes) |
-| `process_steps` | Step records — label, type, colour, optional `color2` for gradient, position, nullable `lane_id` and `group_id` for ownership |
+| `process_steps` | Step records — label, type slug, colour, optional `color2` for gradient, position, nullable `lane_id` and `group_id` for ownership |
 | `process_connectors` | Edges with optional label; endpoints recomputed at render time |
 | `process_groups` | Free-form labelled rectangles that own steps via `process_steps.group_id` |
 | `process_lanes` | Horizontal swimlane bands (label, colour, `color2`, `display_order`, `height`) that own steps via `process_steps.lane_id` |
+| `process_step_types` | User-definable step-type palette: `id`, `name`, `slug`, `shape`, `color`, `display_order`, `is_active`, `is_builtin`. Slugs are immutable; the four built-ins (`process`, `decision`, `start`, `document`) are protected from deletion. Referenced by `process_steps.type` as free-text (no FK) so legacy data round-trips without migration |
