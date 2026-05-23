@@ -1,0 +1,163 @@
+# Workflows
+
+**Folder**: `workflow/`
+**Theme colour**: Amber `#f59e0b`
+**DB tables**: `workflows`, `workflow_executions`
+
+Cross-module automation engine. Other modules fire events when things happen ("a ticket was just created", "a priority just changed"); the Workflows module listens for those events, evaluates user-defined conditions against the event's payload, and runs an ordered list of actions when the conditions pass. The strategic answer to *"why pick FreeITSM over Halo / ServiceNow"* on the automation axis.
+
+A workflow has three parts: a single **trigger** (the event), zero or more **conditions** (filters, AND semantics), and one or more **actions** (what to do).
+
+## Anatomy
+
+| Part | What it is |
+|------|------------|
+| **Trigger** | One of the catalogued events. Examples: `ticket.created`, `ticket.status_changed`, `ticket.priority_changed`, `ticket.assigned`. Exactly one per workflow. Adding a new trigger = one entry in `WorkflowEngine::availableTriggers()` + one `dispatch()` call from the host module's save flow. |
+| **Conditions** | Each condition is `{field, op, value}`. The engine reads `field` from the dispatch payload via dot-notation (`ticket.priority_id`). All conditions must match (AND); if empty the workflow always fires. |
+| **Actions** | Each action is `{type, args}`. Execute in order; if one fails the chain stops and the rest are marked unrun. The engine's per-step try/catch logs every failure to the execution row's `step_log` without bubbling the exception out to the host module. |
+
+Conditions and actions are stored as JSON-in-TEXT columns on the `workflows` table — so the schema doesn't need a migration every time the engine grows a new operator or action kind.
+
+## Visual canvas builder
+
+Process Mapper-style canvas with a dot-grid background, 20px snap-to-grid, and auto-routed SVG connectors. Three node shapes:
+
+- **Trigger node** — amber pill, pinned to top-centre. One per workflow; can't be deleted.
+- **Condition node** — orange diamond (clip-path).
+- **Action node** — blue rounded rectangle.
+
+**Position IS the order.** Execution flow at save time is trigger → conditions (sorted top-to-bottom by y) → actions (sorted top-to-bottom by y). Drag a condition above another to swap them. No branching in v1 — purely linear visual.
+
+The toolbar has Back / Add condition / Add action / Status pip (idle / unsaved / saving / saved) / Test fire / Save / AI co-author.
+
+The detail panel slides in from the right with four bodies swapped by selection:
+
+| Body | Shown when |
+|------|------------|
+| Workflow | Nothing selected (click empty canvas) — name / description / active flag / recent runs |
+| Trigger | Trigger node clicked — event dropdown sourced from `WorkflowEngine::availableTriggers()` |
+| Condition | Condition node clicked — field / operator / value |
+| Action | Action node clicked — type dropdown + per-arg form |
+
+Right-click or `Delete` removes the selected node (except the trigger). Same mouseup-no-drag pattern Process Mapper landed in #335 so a drag never flashes the detail panel in.
+
+## Conditions
+
+The condition value control adapts to the chosen field type — driven by two const maps on `WorkflowEngine`:
+
+- `FIELD_LOOKUP_TABLES` — normalised id fields (`ticket.priority_id`, `ticket.status_id`, etc.) get a checkbox list of real values from the joined table. Multi-tick gives OR semantics — *"priority is Critical OR High"* is one condition with `op: in, value: ["4", "3"]` rather than two AND-ed conditions which doesn't actually express OR.
+- `FIELD_TYPES` — drives operator filtering. Numeric fields offer `equals` / `not_equals` / `in` / `not_in` / `gt` / `lt` / `is_empty` / `is_not_empty` (no `contains` — substring search on a number is meaningless). Text fields offer the same minus `gt` / `lt` (lexicographic string compare is a footgun) plus `contains` / `not_contains`. Lookup fields collapse to `is` / `is not` / `is empty` / `is not empty` — the multi-select handles the rest.
+
+The editor's field dropdown is populated from `WorkflowEngine::availableFields($trigger)` — every `ticket.*` trigger exposes the full ticket field set (id / subject / priority_id / status_id / department_id / type_id / assigned_analyst_id / owner_id / origin_id / created_by / requester_email) plus event-specific extras (`old_status_id` / `new_status_id` / `old_priority_id` / `new_priority_id` / `analyst_id` / `team_id`).
+
+## Actions
+
+Eight handlers ship today. Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
+
+| Type | What it does | Key args |
+|------|--------------|----------|
+| `log_message` | Writes a message into the workflow's execution log. Placeholder while scaffolding rules. | `message` |
+| `set_ticket_status` | Changes a ticket's status. Auto-stamps / clears `closed_datetime` when the new status's `is_closed` flag flips. | `ticket_id`, `status_id` |
+| `set_ticket_priority` | Sets a ticket's priority. | `ticket_id`, `priority_id` |
+| `assign_ticket` | Sets a ticket's owner/assignee. Updates both `assigned_analyst_id` and `owner_id` to mirror `assign_ticket.php`'s explicit-analyst branch. | `ticket_id`, `analyst_id` |
+| `add_ticket_note` | Appends a `Workflow Note` row to `ticket_audit` with `analyst_id = NULL` so the UI can render workflow-generated notes distinctly. | `ticket_id`, `note` |
+| `send_email` | Sends an email using the ticket's mailbox. Reuses every helper in `includes/template_email.php` — mailbox lookup, token refresh, Graph / Gmail dispatch, `templateSaveSentEmail`, the `[SDREF:XXX-NNN-NNNNN]` reply-marker so replies thread back. Defaults the recipient to the requester. | `ticket_id`, `to`, `subject`, `body` |
+| `create_task` | Inserts into `tasks` mirroring `api/tasks/save.php` — `is_default` fallback for status/priority, `MAX(board_position) + 1` calc, auto-links the source ticket. | `title`, `description`, `status_id`, `priority_id`, `assignee_id`, `ticket_id` |
+| `create_ticket` | Full transactional mirror of `api/tickets/create_ticket.php` — upserts the user row by email, generates a unique `XXX-NNN-NNNNN` number, inserts the ticket, creates an initial Manual-direction email entry so the new ticket appears in the inbox, writes an audit row. | `subject`, `body`, `priority_id`, `department_id`, `type_id`, `assigned_analyst_id`, `from_email`, `from_name` |
+
+Action lookups (status / priority / analyst / department / ticket_type / task_status / task_priority) reuse `FIELD_LOOKUP_TABLES` via the `ACTION_ARG_LOOKUPS` map and `availableActionLookup($key)` so action dropdowns and condition value dropdowns share one source of truth.
+
+## Variable substitution
+
+Any free-text action arg supports `{{path.to.field}}` placeholders, resolved against the dispatch payload at execution time via the engine's `renderTemplate()` helper. The editor shows an inline hint *"Supports variables like {{ticket.id}}"* under each variable-friendly field.
+
+Common variables for ticket triggers:
+
+- `{{ticket.id}}`, `{{ticket.subject}}`, `{{ticket.priority_id}}`, `{{ticket.status_id}}`
+- `{{ticket.department_id}}`, `{{ticket.type_id}}`, `{{ticket.assigned_analyst_id}}`
+- `{{ticket.owner_id}}`, `{{ticket.created_by}}`, `{{ticket.requester_email}}`
+- For `ticket.status_changed` / `ticket.priority_changed`: also `{{old_status_id}}`, `{{new_status_id}}`, `{{old_priority_id}}`, `{{new_priority_id}}`
+- For `ticket.assigned`: also `{{analyst_id}}`, `{{team_id}}`
+
+In `ticket_id` fields, the default `{{ticket.id}}` is pre-filled — leave it as-is so the workflow operates on whichever ticket triggered it. Specifying a literal id hard-codes the workflow to one ticket.
+
+## AI co-author
+
+Toolbar button (amber-tinted, sparkle icon) opens a modal where the user describes the workflow in plain English. The backend (`api/workflow/_ai_helpers.php` + `api/workflow/ai_compose.php`) sends a system prompt that contains the **live engine catalogues** — every trigger, condition operator, action, and the per-action arg schemas with the first 8 `id=label` pairs of every lookup table — so the AI can only propose things the engine actually understands.
+
+The model returns a JSON proposal that's validated server-side against the same catalogues. Unknown triggers fall back to the first known one, unknown operators / actions are dropped with warnings surfaced to the client. The modal shows the AI's explanation, a colour-coded preview of the proposed workflow, any warnings. *Apply* replaces the canvas nodes with the proposal; *Discard* lets the user try again. When the canvas already has content, the AI **iterates** on it — *"now only match Finance"* / *"add an action to log the ticket id too"* edits what's there rather than starting over.
+
+**Provider-aware** — works with both Anthropic and OpenAI (and falls back to either if you have one of them configured). Settings page at `workflow/settings/` lets you pick the provider, model, API key (encrypted, masked) and verify-SSL toggle per module, so installs can route different modules' AI calls to different accounts for granular billing.
+
+## Test fire
+
+The Test fire button runs the workflow with a synthetic payload built from its own conditions — the editor sets `payload[field] = condition.value` for each equality op (or sentinels for `is_empty` etc.), so the conditions trivially pass and the action path actually executes. The result lands in *Recent runs* on the workflow detail panel with status (`success` / `failed` / `skipped`) and full step log.
+
+To test against real data, just do the thing that triggers the workflow — assign a ticket, change its priority, etc.
+
+## Host module trigger wiring
+
+Triggers are dispatched from host modules' save flows. Currently wired:
+
+| Trigger | Wired from | Notes |
+|---------|------------|-------|
+| `ticket.created` | `api/tickets/create_ticket.php` | After commit; reads back resolved status_id/priority_id so the payload carries real ids (the INSERT uses name-based subselects). |
+| `ticket.status_changed` | `api/tickets/assign_ticket.php` | When the status_id changes. Payload carries the full post-update ticket state plus `old_status_id` / `new_status_id`. |
+| `ticket.priority_changed` | `api/tickets/assign_ticket.php` | When the priority_id changes. Payload carries the full post-update ticket state plus `old_priority_id` / `new_priority_id`. |
+| `ticket.assigned` | `api/tickets/assign_ticket.php` | When the assigned_analyst_id changes. |
+
+Each dispatch is wrapped in a defensive try/catch on the host-module side (engine already swallows internally — belt+braces so an engine outage can't break the host module's response that's already been echoed).
+
+Still to wire: `form.submitted` (Forms), `task.completed` (Tasks), `change.approved` (Changes). Same one-line-in-host-module pattern.
+
+## Engine internals
+
+```
+WorkflowEngine::dispatch($event, $payload)        ← host modules call this
+   → SELECT * FROM workflows WHERE trigger_event = ? AND is_active = 1
+   → for each matching workflow:
+       → insert workflow_executions row (status = 'running')
+       → evaluate conditions (AND); if any fail, status = 'skipped'
+       → else: foreach action, executeAction(type, args, payload)
+           → renderTemplate() resolves {{vars}} in free-text args
+           → handler (one of the 8) does the work
+           → if it throws, mark step failed, stop the chain
+       → update workflow_executions with final status + step_log
+       → update workflows.last_run_* + run_count
+```
+
+**Failures are isolated.** A buggy workflow cannot break the host module's request. Engine-level errors go to PHP `error_log`; per-action errors go to the execution row's `step_log`; neither propagates.
+
+**Synchronous execution** in v1 — no job queue. Keep actions fast and idempotent. Async + retry land when the first slow external action (Microsoft Graph) requires them.
+
+## Key files
+
+| File | Purpose |
+|------|---------|
+| `workflow/includes/engine.php` | The whole engine: dispatch / manualFire / 4 catalogue methods / 8 action handlers / variable substitution. |
+| `workflow/editor.php` | Canvas page. Exports engine catalogues + lookup values + action lookups to JS. |
+| `workflow/index.php` | List view (tickets-settings chrome). |
+| `workflow/settings/index.php` | Per-module AI settings tab (provider / model / key / Test). |
+| `workflow/help.php` | The user-facing help guide. |
+| `assets/js/workflow-editor.js` | Canvas state, render loop, drag/snap, selection, detail panel, action arg form renderer, AI co-author modal. |
+| `assets/css/workflow.css` | Canvas / node / detail-panel / status-pip / AI modal styling. |
+| `api/workflow/list.php` / `get.php` / `save.php` / `delete.php` / `fire.php` | List CRUD + Test fire. |
+| `api/workflow/_ai_helpers.php` / `ai_compose.php` / `get_ai_settings.php` / `save_ai_settings.php` / `test_ai_key.php` | AI co-author + per-module AI settings. |
+
+## Key tables
+
+| Table | Columns of note |
+|-------|-----------------|
+| `workflows` | `id`, `name`, `description`, `trigger_event`, `conditions` (TEXT, JSON), `actions` (TEXT, JSON), `is_active`, `created_by`, `last_run_datetime`, `last_run_status`, `run_count`, `created_datetime`, `updated_datetime` |
+| `workflow_executions` | `id`, `workflow_id`, `trigger_event`, `trigger_payload` (TEXT, JSON), `status` (`running` / `success` / `failed` / `skipped`), `step_log` (TEXT, JSON — per-step audit), `error_message`, `started_datetime`, `finished_datetime` |
+
+## What's still ahead
+
+- **Tier 3 actions** — Microsoft Graph: `graph_add_to_group`, `graph_assign_license`, `graph_disable_user`. The new-starter / leaver automations that justify the module's existence vs paid ITSM suites. Reuses the existing tenant OAuth scaffolding from the mailbox integration.
+- **Teams / Slack messages** — channel pings on important events.
+- **Wire the remaining triggers** — `form.submitted`, `task.completed`, `change.approved`.
+- **Dry-run mode** — run a workflow against a real event but *log* the actions rather than execute them.
+- **Starter recipes** — clonable templates for new-starter onboarding, P1 incident response, SLA-breach escalation, license-renewal reminder.
+- **Watchtower integration** — failed runs surface as attention cards.
+- **Workflow versioning** — draft / publish / rollback.
+- **Streaming AI co-author** — claude.ai-style live output as the canvas builds.

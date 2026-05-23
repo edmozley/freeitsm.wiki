@@ -31,6 +31,7 @@
 - [Process Mapper](Process-Mapper)
 - [CMDB](CMDB)
 - [Network Mapper](Network-Mapper)
+- [Workflows](Workflows)
 - [System](System)
 
 ### Links
