@@ -115,6 +115,7 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Analysts (with per-analyst Reply Cleanup, password reset, team assignment)
 - General (department-default mapping)
 - Reply Cleanup AI (key, model, tone)
+- **CSAT** — survey mode (off / auto on close / manual only), delay, one-survey-per-ticket toggle, scale (stars or emojis) &mdash; see *Customer Satisfaction Surveys* below
 - **SLA** — business calendars, per-priority targets, behaviour settings, breach notification rules, cron activity log (see [SLA Management](SLA-Management))
 
 ## User Management
@@ -135,6 +136,45 @@ Leaving the password blank creates a **passwordless** account — exactly the sa
 
 The modal disables browser autocomplete on every field (including `autocomplete="new-password"` on the password input, which Chrome respects for create-account flows) so the analyst's own email / saved password isn't suggested into a form whose entire purpose is creating *someone else's* record.
 
+## Customer Satisfaction Surveys (CSAT)
+
+Email a 1&ndash;5 satisfaction survey to the requester when a ticket is resolved, capture the response on a no-login landing page, and track per-analyst trends. Off by default; the master switch lives under **Tickets &rarr; Settings &rarr; CSAT**.
+
+### Settings
+
+- **Send mode** — `off` (disabled), `auto on close` (survey is queued automatically when the ticket transitions into any closed status), or `manual only` (analyst clicks the ⭐ *Request feedback* button in the ticket toolbar when they want to ask).
+- **Delay (minutes)** — `0`&ndash;`10080`. Wait this many minutes after close before sending. *v1 stores the value but always sends immediately; honouring the delay needs a worker, deferred to a follow-up.*
+- **One survey per ticket** — default on; stops survey-spamming a flaky ticket that reopens and re-closes several times. The manual button always bypasses this guard.
+- **Survey scale** — `stars` (5 outline stars with classic fill-on-hover trailing behaviour, click to lock) or `emojis` (5 greyscale faces 😡 🙁 😐 🙂 😀; hovered/selected one returns to full colour at 1.25&times; scale). Both modes store the same 1&ndash;5 number so dashboards and averages work identically.
+
+### Email template
+
+The survey email content comes from the existing **Email templates** machinery &mdash; create a template with event **CSAT survey** (a new option alongside *New ticket from email*, *Ticket assigned*, *Ticket closed*) and embed the new `[csat_link]` merge code wherever you want the rating URL. Standard merge codes (`[requester_name]`, `[ticket_reference]`, `[analyst_name]`, etc.) are available as usual.
+
+The button in the ticket toolbar (and the auto-trigger in `assign_ticket.php`) refuse with a clear error if no active template exists &mdash; you can't silently produce dead survey links.
+
+### Token & security
+
+Each survey request creates a row in `ticket_csat_responses` with a per-response token (24 random bytes hex-encoded, 48 chars). The public landing page (`/csat.php?token=…`) looks the token up &mdash; an invalid or already-responded token shows a friendly generic error so token existence isn't leaked. Tokens are one-shot: once `responded_datetime` is set, the same URL refuses subsequent submissions. A per-install HMAC secret (`csat_token_secret` in `system_settings`, auto-generated on db_verify) is reserved for verification flows where the DB isn't queried.
+
+### Triggers
+
+- **Auto** — fires from `api/tickets/assign_ticket.php` in the same block that sends the `ticket_closed` template email, but only when the status transitions FROM not-closed TO closed and `csat_mode === 'auto'`. Pre-flight checks (template exists, mailbox reachable) run BEFORE the row is inserted, so failed sends don't leave orphan tokens.
+- **Manual** — `api/tickets/request_csat.php` powers the ⭐ *Request feedback* button in the toolbar. Bypasses both the close-transition trigger and the one-per-ticket guard (an analyst clicking the button is a deliberate ask), but still respects `csat_mode = off` as the master switch.
+
+### Analytics page
+
+`tickets/csat/` &mdash; reachable from the ⭐ CSAT button in the Tickets nav. Shows:
+
+- **KPI tiles**: average rating (out of 5), response count, response rate (responded ÷ sent)
+- **Score distribution**: bar chart of 1&ndash;5 with percentages
+- **Per-analyst leaderboard**: avg rating + response count, ordered by avg desc. Attribution survives ticket reassignment because `analyst_id` is denormalised onto the response row at survey-send time.
+- **Recent responses**: 25 most-recent ratings with their free-text comments, linked back to the source ticket
+
+Window selectable: 7 / 30 / 90 / 365 days.
+
+v1 ships as a standalone page rather than a dashboard widget because the existing widget library models *"group X by Y"* which doesn't fit CSAT's average-of-ratings semantics cleanly. Widget-library integration is a follow-up.
+
 ## Activity Log
 
 Searchable, paginated log of imported and rejected emails per mailbox with clickable processing log details. Stored in `mailbox_activity_log`.
@@ -148,7 +188,8 @@ Searchable, paginated log of imported and rejected emails per mailbox with click
 | `target_mailboxes` | Configured mailboxes with OAuth credentials |
 | `mailbox_email_whitelist` | Per-mailbox sender whitelist |
 | `mailbox_activity_log` | Audit of imports and rejections |
-| `ticket_email_templates` | Auto-response templates with merge codes |
+| `ticket_email_templates` | Auto-response templates with merge codes — now includes the `csat_request` event for survey emails |
+| `ticket_csat_responses` | One row per CSAT survey sent (token, sent / responded timestamps, 1–5 rating, free-text comment, denormalised `analyst_id`) |
 | `ticket_audit` | Field-level change history |
 | `ticket_notes` | Internal notes |
 | `ticket_time_entries` | Granular time logs (analyst + minutes + datetime + notes) |
