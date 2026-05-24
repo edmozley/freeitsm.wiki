@@ -98,7 +98,7 @@ Weekly grid showing analyst shift patterns, WFH/office location, and on-call sta
 
 ## Help
 
-Each module has an interactive help guide at `tickets/help.php` — scroll-spy sidebar, sectioned content covering inbox navigation, ticket lifecycle, comments and attachments, dashboard widgets, calendar, rota, and settings.
+Each module has an interactive help guide at `tickets/help.php` — scroll-spy sidebar, sectioned content. 11 sections: Overview, The inbox, Working with tickets (including drag-and-drop triage, full-screen view, right-click menu with Status / Priority / Assign-to / Link-CMDB / Record-time submenus, time recording), Comments &amp; attachments, **AI tools** (Reply Cleanup ✨ + Ask AI 🤖), **CSAT surveys** (both trigger modes, the analytics page, attribution semantics), **User management** (Add / Edit / Delete on `tickets/users.php`), Dashboard, Calendar &amp; rota, Settings (with a prominent callout to the dedicated [SLA Management](SLA-Management) help page), Quick tips.
 
 ## Settings
 

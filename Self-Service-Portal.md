@@ -110,6 +110,20 @@ Users can:
 
 TOTP-based MFA using the same core libraries as the analyst system (`includes/totp.php`, `includes/encryption.php`). Users can enable / disable MFA from their account menu. Secrets are encrypted at rest with AES-256-GCM.
 
+## Help (`help.php`)
+
+The portal has its own help guide aimed at end users (deliberately separate from the analyst-focused [Tickets help page](Tickets#help) &mdash; same audience separation as the rest of the portal). Reachable from a *Help* link in the portal nav (visible from dashboard, new-ticket, ticket detail, and the help page itself). 7 sections:
+
+1. **Welcome** — what the portal is for
+2. **Signing in** — the three ways an account exists (self-register, claim an inbound-email-created account, IT pre-creates), forgotten password flow
+3. **Raising a ticket** — mailbox / subject / priority / description / attachments
+4. **Recording your screen** — full step-by-step walkthrough including the *Use this / Discard* submit guard and the iOS Safari gap
+5. **Viewing &amp; tracking your tickets** — dashboard cards, recent tickets, system status, ticket detail (conversation thread + recordings + non-internal notes), how email replies thread back in
+6. **Account &amp; security** — preferred name, password change, MFA, plus a heads-up that a CSAT survey may arrive on close
+7. **Tips for a fast resolution** — one issue per ticket, reproducibility info, mention what you've tried, check system status, reply by email
+
+End-user tone throughout (no jargon, no analyst-side concepts). Same visual chrome as the rest of the portal &mdash; blue sticky header, numbered section bubbles, tip callouts.
+
 ## Key Tables
 
 | Table | Purpose |
