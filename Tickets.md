@@ -117,6 +117,24 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Reply Cleanup AI (key, model, tone)
 - **SLA** — business calendars, per-priority targets, behaviour settings, breach notification rules, cron activity log (see [SLA Management](SLA-Management))
 
+## User Management
+
+The `tickets/users.php` page lists every **end user** known to the system (people who raise tickets, not analysts) alongside their ticket history. Users land in the `users` table four reactive ways: portal self-registration, inbound email from a new sender, the mailbox poller, and the workflow engine creating one from a triggered ticket. That covers most cases, but analysts also need to be able to **pre-create** a user (a new starter who's about to need access, or a contractor) and **edit** or **delete** existing rows — which is what this surface adds.
+
+**Add user** — *Add* button in the users-list header opens a modal with:
+- Email (required, validated, must not collide with another user *or* an analyst account)
+- Display name
+- Preferred name
+- Password (optional)
+
+Leaving the password blank creates a **passwordless** account — exactly the same state inbound-ticket users start in. The user can then later claim the account by visiting `self-service/register.php` with that email and choosing their own password (the register endpoint detects the existing passwordless row and updates it rather than creating a duplicate). Setting the password from the analyst side is the shortcut path — useful when you want to hand a fresh login over to someone in person.
+
+**Edit user** — *Edit* button on the user detail panel re-opens the same modal pre-filled. Saving without a password leaves the existing hash untouched; supplying one resets it.
+
+**Delete user** — *Delete* button next to Edit. The API (`api/tickets/delete_user.php`) is **FK-safe**: it refuses to delete if the user is the requester on any tickets *or* has any rows in `users_assets`, returning a clear *"Cannot delete: this user is the requester on N ticket(s). Reassign or close those tickets first"* message. Audit history can't silently break, but it also means you can't tidy up a user account if they have ticket history — soft-delete is on the roadmap if that becomes painful.
+
+The modal disables browser autocomplete on every field (including `autocomplete="new-password"` on the password input, which Chrome respects for create-account flows) so the analyst's own email / saved password isn't suggested into a form whose entire purpose is creating *someone else's* record.
+
 ## Activity Log
 
 Searchable, paginated log of imported and rejected emails per mailbox with clickable processing log details. Stored in `mailbox_activity_log`.
@@ -134,6 +152,7 @@ Searchable, paginated log of imported and rejected emails per mailbox with click
 | `ticket_audit` | Field-level change history |
 | `ticket_notes` | Internal notes |
 | `ticket_time_entries` | Granular time logs (analyst + minutes + datetime + notes) |
+| `users` | End users (ticket requesters) — `tickets.user_id` FK; created reactively (portal, inbound email, workflow) or manually via `tickets/users.php` |
 | `user_preferences` | Per-analyst settings (e.g. inbox grouping, popout mode) |
 
 SLA-related tables (`sla_calendars`, `sla_calendar_hours`, `sla_calendar_holidays`, `sla_notification_rules`, `sla_notifications_sent`, `sla_cron_runs`) are documented separately on the [SLA Management](SLA-Management) page.

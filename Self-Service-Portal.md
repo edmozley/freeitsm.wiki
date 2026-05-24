@@ -26,8 +26,64 @@ Submit a new support ticket with:
 - Priority
 - Description (rich text)
 - Drag-and-drop file attachments
+- **One-click screen recording** — see below
 
 Creates a ticket in the [Tickets](Tickets) module with the portal user recorded as the requester.
+
+## Screen Recordings
+
+End users can record their screen straight from the new-ticket form — no Loom, no Snagit, no plugin. The capability uses the browser's native `getDisplayMedia()` + `MediaRecorder` APIs, available in Chrome / Edge / Firefox / desktop Safari. **iOS Safari has no support at all** for `getDisplayMedia`, so the *Record screen* button is hidden entirely on those browsers — mobile users just don't see the option rather than getting a confusing error.
+
+### User flow
+
+1. Click **Record screen** — an inline capture panel expands
+2. Tick **Include microphone audio** if the user wants to narrate the issue verbally (off by default for privacy; the browser will show a separate mic permission prompt on top of the screen-share prompt)
+3. Click **Start** → pick a tab / window / whole screen from the browser's native picker
+4. Demonstrate the issue (max 5 minutes; a live `0:00` countdown appears next to the Stop button)
+5. Click **Stop** (or hit the browser's own *"Stop sharing"* bar — both work)
+6. A preview `<video>` appears inline so the user can re-record if they messed up
+7. Click **Use this** to upload the recording; it appears as a 🎥 row in the attachments list
+8. Submit the ticket
+
+### Submit guard
+
+Forgetting to click *Use this* after recording used to silently drop the recording on submit (it lived in JS memory as `recordedBlob` but never made it to the server). The submit handler now blocks if there's an unclaimed recording in the preview, expands the panel back open, scrolls it into view, and shows a red instruction line — no silent loss.
+
+### Format negotiation
+
+`MediaRecorder.isTypeSupported()` is probed in this order, picking the first match:
+1. `video/mp4; codecs=avc1.42E01E,mp4a.40.2`
+2. `video/mp4; codecs=avc1`
+3. `video/mp4`
+4. `video/webm; codecs=vp9,opus`
+5. `video/webm; codecs=vp9`
+6. `video/webm; codecs=vp8,opus`
+7. `video/webm`
+
+Modern Chrome / Edge 134+ produces real **MP4 / H.264** in-browser. Firefox + older Chrome falls back to **WebM / VP9**. The analyst's `<video>` element plays either natively, so cross-browser is invisible. No server-side transcode required — the file lands on disk in whatever format the browser produced.
+
+### Storage
+
+Files live on disk under `recordings/{ticket_id}/{uuid}.{mp4|webm}` — **never as DB blobs**. The `ticket_recordings` table stores metadata only (`filename`, `content_type`, `file_path`, `file_size`, `duration_seconds`, `has_audio`). 50MB cap per recording, MIME whitelist with a magic-byte sniff fallback (so a browser sending `video/x-matroska` doesn't crash the upload).
+
+### Pending → claimed lifecycle
+
+Recordings have to be uploaded *before* the ticket exists, because the user can re-record several times before submitting:
+
+1. **Upload** — `POST api/self-service/upload_recording.php` (multipart) writes to `recordings/pending/{uuid}.{ext}` and inserts a `ticket_recordings` row with `ticket_id = NULL` and `recorded_by_user_id` = current session user. Returns a `recording_id`.
+2. **Hold in memory** — the new-ticket form keeps the array of `recording_id`s alongside the file attachments.
+3. **Claim** — on ticket submit, `create_ticket.php` reads the `recording_ids` array, then for each row: validates `ticket_id IS NULL AND recorded_by_user_id = current user` (so a malicious user can't claim someone else's pending recording), `rename()`s the file from `recordings/pending/` to `recordings/{ticket_id}/`, and sets `ticket_id` on the row. Rename failures are logged but the row is still claimed so analysts can see what's broken.
+
+Orphan pending rows (user abandons the form) sit in `recordings/pending/` indefinitely — a garbage-collect cron is a follow-up.
+
+### Streaming + auth
+
+`api/self-service/get_recording.php` does **dual auth** (an analyst session OR the ticket owner) and supports HTTP `Range` requests, so the `<video>` element can seek without downloading the entire file first. Direct web access to `recordings/` is blocked by an `.htaccess` *Require all denied* (same pattern `contracts/rfp-builder/uploads/` uses); everything goes through the PHP endpoint with the auth check.
+
+### Display
+
+- **Self-service ticket detail page** — recordings render as full-width `<video controls>` cards in a *Screen recordings* section above the conversation, with filename / size / duration / *with audio* metadata
+- **Analyst inbox reading pane** — same data renders as a horizontal-scrolling strip between the email header and the action toolbar (320px-wide cards, 200px max height)
 
 ## Ticket Detail (`ticket.php`)
 
@@ -58,6 +114,5 @@ TOTP-based MFA using the same core libraries as the analyst system (`includes/to
 
 | Table | Purpose |
 |-------|---------|
-| `ss_users` | Self-service portal users (separate from `analysts`) |
-| `ss_user_sessions` | Active portal sessions |
-| `requesters` | Linked to `tickets.requester_email` — populated either by the portal or by inbound email processing |
+| `users` | End users (shared with the Tickets module); `password_hash` is NULL for accounts auto-created by inbound email — those users can later claim the row by registering via the portal |
+| `ticket_recordings` | Screen recordings attached to tickets — metadata only (`file_path`, `file_size`, `duration_seconds`, `has_audio`); files live on disk under `recordings/{ticket_id}/` |
