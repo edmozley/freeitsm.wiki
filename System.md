@@ -49,13 +49,26 @@ Populates:
 
 Designed for **fresh installations** — each module can be imported once. Existing data is preserved.
 
+## Preferences (`system/preferences/`)
+
+Per-analyst preferences page surfaced via the **avatar menu** (top-right). Replaces the older browser-local approach — every preference is now stored in `user_preferences` keyed by analyst, so settings follow the user across devices and browsers.
+
+Consolidated panel covers:
+
+- **Toast position** — visual 3×3 grid picker (top-left through bottom-right) and animation choice (slide / fade)
+- **Knowledge sidebar** — collapsed / expanded default
+- **Process Mapper sidebar** — collapsed / expanded default
+- **Morning Checks chart fill** — plain vs gradient bar style (mirrored on Morning Checks → Settings → Chart)
+
+Module-specific preferences (e.g. the Morning Checks chart split percentage, Forms editor tab memory) live in the same `user_preferences` table but are managed from each module's own UI rather than this central page.
+
 ## General Settings
 
 Other system-wide settings live at the **Tickets → Settings** or appropriate per-module locations. The System module specifically covers cross-cutting administration.
 
 ## Toast Notifications
 
-Global notification system shipped at `assets/js/toast.js` — used across every module. Four types (success, error, warning, info), nine configurable screen positions via a visual grid picker in System Settings → General. Position is saved per-browser in localStorage. Slide-in animations, 4s auto-dismiss, manual close button.
+Global notification system shipped at `assets/js/toast.js` — used across every module. Four types (success, error, warning, info), nine configurable screen positions via a visual grid picker in **avatar menu → Preferences**. The position and animation are stored per-analyst in `user_preferences`; pages emit them as `window.TOAST_POSITION` / `window.TOAST_ANIMATION` so the toast library picks them up without an extra round-trip. Falls back to localStorage on pages that haven't been signed into yet. Slide-in / fade animations, 4s auto-dismiss, manual close button.
 
 ## Key Tables
 
@@ -63,4 +76,5 @@ Global notification system shipped at `assets/js/toast.js` — used across every
 |-------|---------|
 | `system_settings` | Key-value store for global config (sensitive values encrypted) |
 | `analyst_module_access` | Per-analyst module access toggles |
+| `user_preferences` | Per-analyst preferences (toast position / animation, sidebar collapsed states, module-specific UI prefs) |
 | `system_event_logs` | Administrative action audit |

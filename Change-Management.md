@@ -3,7 +3,7 @@
 **Folder**: `change-management/`
 **Colour**: Teal `#00897b`
 
-ITIL-aligned change request tracking with risk assessment, multi-member CAB workflow, configurable form fields, an activity timeline, and a calendar view.
+ITIL-aligned change request tracking with risk assessment, multi-member CAB workflow, a fully data-driven form builder (sections + fields, drag-and-drop), an activity timeline, and a calendar view.
 
 ## Change Lifecycle
 
@@ -13,7 +13,7 @@ Draft → Pending Approval → Approved → In Progress → Completed
                                        → Cancelled
 ```
 
-All transitions logged in the audit trail.
+All transitions logged in the audit trail. The status / priority / type / impact lookups themselves are admin-configurable — add a new type or rename a status without touching code.
 
 ## Calendar View
 
@@ -60,9 +60,39 @@ Single timeline in the detail view combining:
 
 Both render chronologically so the change's whole story sits in one column.
 
+## Configurable Form Layout
+
+The change form itself is data-driven — sections and field placement are managed under **Settings → Form fields**, not hardcoded.
+
+### Sections
+
+- **Add / rename / reorder / delete sections** — each section is its own card with a drag handle. Rename inline by clicking the title. Delete prompts you to pick a destination section for that section's fields so nothing is orphaned.
+- **Drag fields between sections** — each field is a row inside its section card with its own drag handle and a *Visible* toggle. Drop it into another section to re-home it; the change form picks up the new placement on next render.
+- **Auto-save** — every change (add section, rename, reorder, toggle visibility, move a field) debounces at 350ms and saves the whole layout in one transaction. No *Save* button to forget.
+- **Unplaced fields** — catalogue keys that aren't in any section yet (e.g. after a future field-catalogue addition) surface as their own row under the section list so an admin can drag them into place.
+- **Empty sections auto-hide** on the change form, so toggling every field off in a section hides the section heading too.
+
+### Field width pairing
+
+Each field in the catalogue has a fixed **width**: `half` or `full`. Dropdowns, datetime pickers and short text fields are `half`; textareas, composite widgets (CAB, risk-scoring) and headline fields like *Title* are `full`. The change form is a flex-wrap row per section, so:
+
+- Two `half` fields next to each other in display order **pair on one row**
+- A `half` field whose neighbour is `full` (or which trails at the end of a section) stretches back to full width — no awkward whitespace
+- **Reordering in settings controls the pairing** — put two halves adjacent to pair them, or drop a full between two halves to break them apart
+
+The field's width is a property of the field, not the slot, so moving a field to a different section keeps its width.
+
 ## Settings
 
-Configurable **form field visibility** — show/hide individual fields per section. Useful for simpler change cultures where the full ITIL field set is overkill, or stricter ones that need everything mandatory.
+Five tabs:
+
+- **Form fields** — configurable sections + field placement (see above)
+- **Statuses** — workflow states the change can be in; *Closed* flag drives terminal-state behaviour (reports, watchtower counters); exactly one is the default for new changes
+- **Priorities** — priority bands shown on change records
+- **Types** — categories of change request (typically Standard, Normal, Emergency)
+- **Impacts** — impact bands describing how widely a change affects the business; combines with priority to drive risk scoring
+
+Each of the four lookup tabs (Statuses / Priorities / Types / Impacts) uses the canonical sentence-case settings layout with a single-word *Add* button and pencil / trash row icons.
 
 ## Help
 
@@ -73,6 +103,9 @@ Interactive guide at `change-management/help.php` covering change types, lifecyc
 | Table | Purpose |
 |-------|---------|
 | `changes` | Core change record |
+| `change_statuses` / `change_priorities` / `change_types` / `change_impacts` | Configurable lookups (Name, Colour, IsDefault, IsActive, DisplayOrder; statuses also carry `is_closed`) |
+| `change_field_sections` | Configurable form sections (id, name, display_order) |
+| `change_field_layout` | Per-field placement (field_key, section_id, display_order, is_visible) — unique on field_key, FK to `change_field_sections` with `ON DELETE CASCADE` |
 | `change_cab_members` | CAB reviewer assignments per change |
 | `change_cab_votes` | Vote records |
 | `change_audit` | Field-level change history |

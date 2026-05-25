@@ -3,57 +3,84 @@
 **Folder**: `forms/`
 **Colour**: Teal `#00897b`
 
-Dynamic form builder and submission system with a unified sidebar + editor layout, AI-assisted form generation, A4-style fillable rendering, and CSV-exportable submissions.
+Dynamic form builder and submission system. Eight field types (including validated email + numeric), AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.
 
-## Form List & Builder (`index.php`)
+## Dashboard (`index.php`)
 
-Unified sidebar + editor layout:
+Full-width table of every form (one row per form chain — see *Versioning* below). Sortable columns and instant search.
 
-- **Sidebar** shows a searchable list of all forms with quick actions per form (*Fill In*, *Submissions*, *Delete*)
-- **Main area** has full-width title/description inputs and a tabbed editor:
-  - **Fields tab** — drag-and-drop field reordering, type-aware editors
-  - **Preview tab** — live preview of the filler-style rendering
+- **Columns**: Title (description shown muted underneath) · Version pill · Status (Active / Inactive) · Fields count · Submissions count · Last modified (friendly *5 min ago* with tooltip showing the exact timestamp) · Modified by · Actions.
+- **Sort**: click any column header to sort; click again to flip direction. Default sort is *Last modified ↓*.
+- **Search**: client-side filter as you type, matching against both title and description.
+- **Click any row** to open the editor.
+- **Per-row actions**: Fill / Submissions / Delete icons. Delete prompts a confirmation that warns it will wipe the whole version chain and all submissions across all versions.
 
-Click a form in the sidebar to edit it inline. Unsaved-changes indicator + browser leave warning. Toast notifications on save and delete.
+## Editor (`edit/index.php`)
 
-## AI Assist
+Pretty URL `/forms/edit/?id=X` (or `/forms/edit/` for a new form). Real bookmarkable, refreshable, shareable URLs.
 
-Toolbar button opens a modal where the analyst describes the form in **plain English**. A streaming Claude call (claude.ai-style live token output via SSE) generates a complete form definition:
-- Title
-- Description
-- Field types
-- Labels
-- Required flags
-- Dropdown options
+### Layout
 
-…and applies it to the builder. Three example prompts on the modal for quick starts.
+- **Top toolbar** — inspection tools: *AI Assist* · *Versions* dropdown · *Save as new version* · *Properties*. Also shows the current v-pill next to the title.
+- **Editor body** — title + description card, then a tabbed Fields / Preview pane.
+- **Sticky footer** — completion actions: *Cancel* · *Save*. The scrollbar in the editor body stops at the footer's top edge so Save is always one click away on long forms.
+- **Properties drawer** — right-side slide-out (open via the Properties button or by clicking the v-pill). Shows the version pill, author, created date, last modified date, modified by. Closes via X / backdrop click / ESC.
 
-Reuses the Anthropic API key configured for the RFP Builder under **Contracts → Settings → RFP AI**.
+### Field Types
+
+Eight field types, each with its own colour-coded badge in the add-field menu (with a fixed-width badge column so the labels line up):
+
+| Type | Use for |
+|------|---------|
+| `text` | Single-line free text — names, short answers, reference numbers, phone numbers |
+| `textarea` | Multi-line text — descriptions, comments, notes, justifications |
+| `email` | Email addresses — `<input type="email">` with browser format validation + server-side `FILTER_VALIDATE_EMAIL` |
+| `number` | Numeric input — quantities, ages, counts. Rejects letters in the browser + `is_numeric` server-side |
+| `checkbox` | A SINGLE yes/no toggle — consent flags, agreements, single boolean answer |
+| `checkboxes` | MULTI-SELECT from a list — "tick everything that applies". 2–12 options |
+| `radio` | Single-select from a small visible list — for 2–5 mutually-exclusive options |
+| `dropdown` | Single-select from a collapsed list — for 6+ mutually-exclusive options or tight space |
+
+### AI Assist
+
+Top-toolbar button opens a modal where the analyst describes the form (or, when editing an existing form, the change they want) in plain English. A streaming Claude SSE call generates a complete form definition with live token output (claude.ai-style).
+
+**Context-aware** — detects whether you're building a new form or modifying an existing one and adjusts its behaviour:
+
+- **New form mode**: *"What's the form for?"* — AI builds from scratch.
+- **Edit mode**: *"What would you like to change?"* — AI sees the current form as a *Current form* JSON block and applies your request to it. System prompt's *MODIFICATION MODE* section enforces "every field the user didn't ask you to change MUST come back identical".
+
+**Preview-and-apply** — after the AI stream completes a coloured proposal panel appears inside the modal listing every proposed field with a per-row badge (`added` · `changed` · `unchanged` · `removed` vs the current form). The *Generate* button is swapped for an *Apply* button. **Nothing is written to the editor until you click Apply.** Cancel discards the proposal; your form stays exactly as it was.
+
+### Versioning
+
+A form's history is a chain of rows in the `forms` table — each pointing back at its predecessor via `parent_form_id`. The leaf (no children) is the current editable version; older rows are frozen snapshots.
+
+- **Save** (in the footer) — in-place update of the current version. Refreshes `modified_by/date`. Does NOT bump `version_number`.
+- **Save as new version** (in the toolbar) — clones the current form forward into a new chain entry with `version_number = source + 1`. The current version becomes a frozen historical snapshot; the new one is the editable current.
+- **Versions dropdown** — lists every version in the chain with the current row badged green. Click any to navigate. Latest at the top.
+- **Read-only mode** — when viewing a frozen version, an orange banner appears, the Save button is disabled, and the *Save as new version* button is hidden. The banner links to the current version. Server-side guard rejects in-place saves of non-leaf rows so a stale tab can't mutate history.
 
 ## Filler (`fill.php`)
 
-A4-style form rendering with company logo (alignment configurable in settings — left / centre / right). Required field validation. Submissions are saved to the database and immediately visible on the Submissions page.
+A4-style form rendering with company logo (alignment configurable in settings — left / centre / right).
+
+Per-type validation: required-empty for text/textarea/email/number/checkbox/dropdown/radio (must pick one); for `checkboxes` requires at least one tick; for `email` validates address format; for `number` rejects non-numeric.
 
 ## Submissions (`submissions.php`)
 
-- Table view of all submissions
-- **Click any row** for a detail modal with all field values
-- **Date range filtering**
-- **CSV export** with UTF-8 BOM so Excel handles non-ASCII correctly
+- Table view of all submissions for the form.
+- Multi-select (`checkboxes`) values display as comma-joined in the table, as a bullet list in the detail modal, and semicolon-joined in CSV export.
+- Click any row for a detail modal with all field values.
+- Date range filtering.
+- CSV export with UTF-8 BOM so Excel handles non-ASCII correctly.
 
-## Settings
+## Settings (`settings/`)
 
-Gear icon in the sidebar opens a settings modal:
-- **Logo alignment** (left / centre / right) — applied to both Preview and Fill-In views
+Two-tab settings page:
 
-## Field Types
-
-| Type | Notes |
-|------|-------|
-| `text` | Single-line input |
-| `textarea` | Multi-line input |
-| `checkbox` | Boolean |
-| `dropdown` | Single select with configurable options |
+- **Layout** — company-logo alignment for the filler view (left / centre / right).
+- **AI** — per-module AI billing. Provider (Anthropic / OpenAI) · model (text input + datalist of suggested IDs per provider) · API key (encrypted at rest, masked when displayed) · Verify SSL toggle. *Test connection* button fires a tiny "say ok" prompt and reports provider · model · latency · tokens in / out. Saved settings drive the form builder's AI Assist via `forms_ai_*` keys in `system_settings`, so the Forms feature's spend lands separately on the provider's console from other modules' AI usage.
 
 ## Help
 
@@ -63,7 +90,8 @@ Full-page guide at `forms/help.php` with left-pane navigation, scroll-spy, and 7
 
 | Table | Purpose |
 |-------|---------|
-| `forms` | Form definitions |
-| `form_fields` | Per-form field definitions (type, label, options, required, display order) |
+| `forms` | Form definitions. `parent_form_id` chains versions; `version_number` is set on create/clone, never bumped by an in-place save; `created_by` + `modified_by` track authorship per version |
+| `form_fields` | Per-form field definitions (type, label, options JSON, required, sort order). Cloned forward on *Save as new version* |
 | `form_submissions` | One row per submission |
-| `form_submission_values` | Per-field values per submission |
+| `form_submission_data` | Per-field values per submission. Multi-select values stored as JSON-encoded arrays |
+| `system_settings` | Houses `forms_ai_provider`, `forms_ai_model`, `forms_ai_api_key` (encrypted), `forms_ai_verify_ssl` for the per-module AI billing |
