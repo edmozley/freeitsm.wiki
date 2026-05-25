@@ -174,6 +174,17 @@ Each survey request creates a row in `ticket_csat_responses` with a per-response
 - **Auto** — fires from `api/tickets/assign_ticket.php` in the same block that sends the `ticket_closed` template email, but only when the status transitions FROM not-closed TO closed and `csat_mode === 'auto'`. Pre-flight checks (template exists, mailbox reachable) run BEFORE the row is inserted, so failed sends don't leave orphan tokens.
 - **Manual** — `api/tickets/request_csat.php` powers the ⭐ *Request feedback* button in the toolbar. Bypasses both the close-transition trigger and the one-per-ticket guard (an analyst clicking the button is a deliberate ask), but still respects `csat_mode = off` as the master switch.
 
+### Public survey page
+
+`/csat.php?token=…` — deliberately gorgeous, full-bleed gradient background, no analyst chrome. The rating *is* the UI: borderless, no surrounding box, no per-item labels.
+
+- **Stars mode** — 5 outline SVG stars in a row. Hovering star #3 fills #1+#2+#3 in gold (classic fill-trail). Click locks the score in; the hover effect clears on the next move.
+- **Emojis mode** — 5 faces 😡 🙁 😐 🙂 😀 in greyscale at 40% opacity. The hovered or active one returns to full colour at 1.25× scale (the fill-trail model doesn't make conceptual sense for distinct icons).
+- **Live caption** under the rating updates on hover (*"3 / 5 — Neutral"*) and locks on click.
+- **Submit** enables on first click; optional comment box underneath.
+- **Thanks screen** on submit is branded and matches the survey page's gradient.
+- **Error states** — invalid token, already-responded token, or expired template all render the same friendly *"link not valid"* page so token existence is never leaked.
+
 ### Analytics page
 
 `tickets/csat/` &mdash; reachable from the ⭐ CSAT button in the Tickets nav. Shows:
