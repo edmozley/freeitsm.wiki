@@ -22,6 +22,12 @@ FreeITSM ships with several layers of defence covering authentication, sensitive
 - Token expires after a short window
 - Token comparison uses `hash_equals()` (timing-safe)
 
+### Single sign-on (SSO / OIDC)
+- Optional OpenID Connect SSO alongside local login — works with Keycloak, Microsoft Entra ID, Okta, Google Workspace, Authentik, etc.
+- Authorization Code + PKCE (S256), with `state` and `nonce` validation; ID-token signature verified against the provider's JWKS (vendored `firebase/php-jwt`)
+- Client secrets encrypted at rest; local login retained as a break-glass fallback so a down IdP can't lock anyone out
+- Full details: **[Single Sign-On (SSO / OIDC)](Single-Sign-On)**
+
 ### IP-based brute-force protection
 - Repeated failed login attempts from the same IP are throttled
 - Both username and IP-level lockouts to defend against credential stuffing

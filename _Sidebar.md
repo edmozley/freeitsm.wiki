@@ -7,6 +7,8 @@
 - [Installation](Installation)
 - [Architecture](Architecture)
 - [Security](Security)
+- [Single Sign-On (SSO)](Single-Sign-On)
+  - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [Browser Extension](Browser-Extension)
 - [API Reference](API-Reference)
 
