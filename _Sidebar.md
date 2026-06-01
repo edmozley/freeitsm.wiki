@@ -6,6 +6,7 @@
 
 - [Installation](Installation)
 - [Architecture](Architecture)
+- [Internationalisation (i18n)](Internationalisation)
 - [Security](Security)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
