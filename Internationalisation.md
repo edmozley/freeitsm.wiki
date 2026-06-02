@@ -28,32 +28,32 @@ Adding a language is a code change (add it to `I18n::SUPPORTED_LOCALES` and crea
 
 ## Module coverage
 
-Internationalising a module happens in two phases: first its **pages are wired** (strings extracted to keys, the `t()` / `window.t()` bridge added), then the **19 locale files** are generated. The tracker below shows both at a glance. ⏳ marks modules whose translations are being generated right now.
+Internationalising a module happens in two phases: first its **pages are wired** (strings extracted to keys, the `t()` / `window.t()` bridge added), then the **19 locale files** are generated. The tracker below shows both at a glance.
 
 | Module | 🔧 Pages wired | 🌍 Translations (19 locales) |
 |--------|:--------------:|:----------------------------:|
 | ✅ **Watchtower** | `█████` 2 / 2 | `█████` 19 / 19 |
-| 🟡 **Tickets** | `██░░░` 5 / 11 | `█████` 19 / 19 |
-| 🟡 **Tasks** | `████░` 5 / 6 | `█████` 19 / 19 |
+| ✅ **Tickets** | `█████` 11 / 11 | `█████` 19 / 19 |
+| ✅ **Tasks** | `█████` 6 / 6 | `█████` 19 / 19 |
 | ✅ **Assets** | `█████` 7 / 7 | `█████` 19 / 19 |
 | ✅ **Knowledge** | `█████` 4 / 4 | `█████` 19 / 19 |
 | ✅ **Change Management** | `█████` 6 / 6 | `█████` 19 / 19 |
 | ✅ **Calendar** | `█████` 4 / 4 | `█████` 19 / 19 |
 | ✅ **Morning Checks** | `█████` 3 / 3 | `█████` 19 / 19 |
 | ✅ **Reporting** | `█████` 5 / 5 | `█████` 19 / 19 |
-| 🟡 **Software** | `█████` 6 / 6 | `████░` 17 / 19 |
-| 🟡 **Forms** | `█████` 6 / 6 | `████░` 15 / 19 |
+| 🟡 **Software** | `█████` 6 / 6 | `█████` 18 / 19 |
+| 🟡 **Forms** | `█████` 6 / 6 | `████░` 17 / 19 |
 | ✅ **Service Status** | `█████` 3 / 3 | `█████` 19 / 19 |
 | ✅ **LMS** | `█████` 3 / 3 | `█████` 19 / 19 |
-| 🟡 **Process Mapper** | `███░░` 2 / 3 | `█████` 19 / 19 |
+| ✅ **Process Mapper** | `█████` 3 / 3 | `█████` 19 / 19 |
 | ✅ **CMDB** | `█████` 4 / 4 | `█████` 19 / 19 |
-| 🟡 **Workflows** | `████░` 3 / 4 | `█████` 19 / 19 |
+| ✅ **Workflows** | `█████` 4 / 4 | `█████` 19 / 19 |
+| 🟡 **System** | `█████` 11 / 11 | `░░░░░` 0 / 19 |
+| 🟡 **Network Mapper** | `█████` 3 / 3 | `░░░░░` 0 / 19 |
+| 🟡 **Self-Service** | `█████` 6 / 6 | `░░░░░` 0 / 19 |
 | ⬜ **Contracts** | `░░░░░` 0 / 21 | `░░░░░` 0 / 19 |
-| ⬜ **Network Mapper** | `░░░░░` 0 / 3 | `░░░░░` 0 / 19 |
-| ⬜ **System** | `░░░░░` 0 / 11 | `░░░░░` 0 / 19 |
-| ⬜ **Self-Service** | `░░░░░` 0 / 6 | `░░░░░` 0 / 19 |
 
-**Legend** — ✅ fully done · 🟡 in progress · ⬜ not started · ⏳ translations generating now. _Pages wired_ counts full-document pages routed through `t()` (data pages such as uploaded course/SCORM content are excluded); _Translations_ counts the non-English `lang/<locale>/<module>.php` files present, out of 19. Per-key English fallback means any gap simply shows English, so nothing ever renders blank. _Updated 2026-06-02 — Software & Forms have a few Indic locale files (kn/ml, gu/pa) still to generate; everything else shown is final._
+**Legend** — ✅ fully done · 🟡 in progress · ⬜ not started. _Pages wired_ counts full-document pages initialised for i18n (data pages such as uploaded course/SCORM content are excluded); _Translations_ counts the non-English `lang/<locale>/<module>.php` files present, out of 19. Per-key English fallback means any gap simply shows English, so nothing ever renders blank. _Updated 2026-06-02 — System, Network Mapper and Self-Service are wired in English with translations to follow; Software/Forms have 1–2 Indic locale files left; Contracts is the last module still to convert._
 
 **What is *not* translated, by design:** user-authored and configurable data &mdash; CMDB CI values and user-defined class/property names, knowledge-article content, supplier/contract records, incident update text, etc. These are data, not UI chrome, so they always display as entered.
 
