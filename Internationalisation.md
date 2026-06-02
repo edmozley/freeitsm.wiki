@@ -51,9 +51,11 @@ Internationalising a module happens in two phases: first its **pages are wired**
 | 🟡 **System** | `█████` 11 / 11 | `░░░░░` 0 / 19 |
 | 🟡 **Network Mapper** | `█████` 3 / 3 | `░░░░░` 0 / 19 |
 | 🟡 **Self-Service** | `█████` 6 / 6 | `░░░░░` 0 / 19 |
-| ⬜ **Contracts** | `░░░░░` 0 / 21 | `░░░░░` 0 / 19 |
+| 🟡 **Contracts** | `█████` 21 / 21 | `░░░░░` 0 / 19 |
+| 🟡 **System Wiki** | `█████` 7 / 7 | `░░░░░` 0 / 19 |
+| 🟡 **Setup** | `█████` 1 / 1 | `░░░░░` 0 / 19 |
 
-**Legend** — ✅ fully done · 🟡 in progress · ⬜ not started. _Pages wired_ counts full-document pages initialised for i18n (data pages such as uploaded course/SCORM content are excluded); _Translations_ counts the non-English `lang/<locale>/<module>.php` files present, out of 19. Per-key English fallback means any gap simply shows English, so nothing ever renders blank. _Updated 2026-06-02 — System, Network Mapper and Self-Service are wired in English with translations to follow; Software/Forms have 1–2 Indic locale files left; Contracts is the last module still to convert._
+**Legend** — ✅ fully done · 🟡 in progress · ⬜ not started. _Pages wired_ counts full-document pages initialised for i18n (data pages such as uploaded course/SCORM content are excluded); _Translations_ counts the non-English `lang/<locale>/<module>.php` files present, out of 19. Per-key English fallback means any gap simply shows English, so nothing ever renders blank. _Updated 2026-06-03 — **English page-wiring is now complete for every module.** Contracts, System Wiki and the Setup installer were the final three to convert. The only remaining i18n work is translations: System, Network Mapper, Self-Service, Contracts, System Wiki and Setup still need their 19 locale files, and Software/Forms have 1–2 Indic locales left._
 
 **What is *not* translated, by design:** user-authored and configurable data &mdash; CMDB CI values and user-defined class/property names, knowledge-article content, supplier/contract records, incident update text, etc. These are data, not UI chrome, so they always display as entered.
 
