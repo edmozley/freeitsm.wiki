@@ -6,6 +6,7 @@
 
 - [Installation](Installation)
 - [Architecture](Architecture)
+- [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
 - [Security](Security)
 - [Single Sign-On (SSO)](Single-Sign-On)

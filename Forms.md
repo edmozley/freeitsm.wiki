@@ -43,7 +43,7 @@ Eight field types, each with its own colour-coded badge in the add-field menu (w
 
 ### AI Assist
 
-Top-toolbar button opens a modal where the analyst describes the form (or, when editing an existing form, the change they want) in plain English. A streaming Claude SSE call generates a complete form definition with live token output (claude.ai-style).
+Top-toolbar button opens a modal where the analyst describes the form (or, when editing an existing form, the change they want) in plain English. The AI generates a complete form definition; with Anthropic this streams live token-by-token (claude.ai-style SSE), with OpenAI / OpenRouter it arrives as a single result. Provider / model / key are configured per the shared [AI Providers](AI-Providers) panel.
 
 **Context-aware** — detects whether you're building a new form or modifying an existing one and adjusts its behaviour:
 

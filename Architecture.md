@@ -12,7 +12,7 @@ FreeITSM is a classic LAMP-style web application: PHP server-side with vanilla J
 | Rich text editing | TinyMCE 6+ |
 | Email integration | Microsoft Graph API + Gmail API (OAuth 2.0) |
 | Encryption at rest | AES-256-GCM for sensitive values |
-| AI features | Anthropic Claude API (per-feature keys) + OpenAI embeddings (Knowledge) |
+| AI features | Pluggable providers — Anthropic Claude / OpenAI / OpenRouter, per-feature keys ([AI Providers](AI-Providers)) + OpenAI embeddings (Knowledge) |
 | Web server | Apache (WAMP/XAMPP/LAMP) or any PHP server |
 
 ## Directory Layout
@@ -155,14 +155,15 @@ See [API Reference](API-Reference) for a per-module endpoint summary.
 
 ## AI Integration Pattern
 
-Several modules integrate Anthropic Claude with per-feature API keys (separate from each other for granular billing visibility on the Anthropic dashboard):
+AI features share a single provider-agnostic building block — drop `renderAiSettingsPanel('<ns>')` on a settings page and call `aiProviderChat()` in the backend. Each feature is configured independently with its own **provider** (Anthropic / OpenAI / OpenRouter), **model** and **key**, kept separate for granular billing visibility:
 
-| Feature | Settings location |
-|---------|-------------------|
-| Knowledge AI chat | Knowledge → Settings → AI |
-| Reply Cleanup | Tickets → Settings → Reply Cleanup |
-| RFP Builder | Contracts → Settings → RFP AI |
-| Form generation | Reuses RFP AI key |
-| CMDB AI summary + Suggest Properties | CMDB → Settings → AI Integration |
+| Feature | Namespace | Settings location |
+|---------|-----------|-------------------|
+| Knowledge AI chat | `knowledge_ai` | Knowledge → Settings → AI |
+| Reply Cleanup | `tickets_reply_cleanup` | Tickets → Settings → Reply Cleanup |
+| Form generation | `forms_ai` | Forms → Settings → AI |
+| CMDB AI summary + Suggest Properties | `cmdb_ai` | CMDB → Settings → AI Integration |
+| Workflow co-author | `workflow_ai` | Workflows → Settings → AI |
+| RFP Builder | *(deferred)* | Contracts → Settings → RFP AI |
 
-All keys are encrypted at rest. Most AI features stream output via SSE (claude.ai-style live tokens) for long-running calls.
+All keys are encrypted at rest. Most AI features stream output via SSE (claude.ai-style live tokens) for long-running calls. **OpenRouter** adds a single key reaching hundreds of models across vendors. See **[AI Providers](AI-Providers)** for the full reference.

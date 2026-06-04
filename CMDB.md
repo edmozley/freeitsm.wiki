@@ -74,7 +74,7 @@ Define types of things (e.g. *Server*, *Database*, *Application*).
 Define the verbs that link objects (e.g. *depends on* ↔ *is depended on by*). Three defaults seeded on first run: *depends on*, *connects to*, *managed by*.
 
 ### AI Integration
-Provider / key / model + custom-instructions textarea + Test connection button — mirroring the established per-feature Anthropic key pattern (separate from RFP AI / Knowledge AI / Reply Cleanup for granular billing visibility).
+The shared [AI Providers](AI-Providers) panel (provider / model / key + Test connection) plus a custom-instructions textarea — pick Anthropic, OpenAI or OpenRouter. Kept as its own per-feature key (separate from Knowledge AI / Reply Cleanup / Forms / Workflows) for granular billing visibility.
 
 ## AI Suggest Properties
 

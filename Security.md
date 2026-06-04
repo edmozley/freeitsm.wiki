@@ -61,7 +61,7 @@ AES-256-GCM authenticated encryption for sensitive database values.
 - `vcenter_server`, `vcenter_user`, `vcenter_password`
 - `knowledge_ai_api_key`, `knowledge_openai_api_key`
 - `intune_tenant_id`, `intune_client_id`, `intune_client_secret`
-- *(Per-feature AI keys for Reply Cleanup, RFP Builder, CMDB AI — separate settings)*
+- *(Per-feature AI keys — `<ns>_api_key` for `knowledge_ai`, `cmdb_ai`, `workflow_ai`, `forms_ai`, `tickets_reply_cleanup`, plus RFP Builder — each encrypted and masked separately; see [AI Providers](AI-Providers))*
 
 `target_mailboxes`:
 - `azure_tenant_id`, `azure_client_id`, `azure_client_secret`

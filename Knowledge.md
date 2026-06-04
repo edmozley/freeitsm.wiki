@@ -20,7 +20,7 @@ Rich-text knowledge base with AI chat and vector search. Articles are written in
 
 ## Ask AI
 
-AI chat panel powered by **Anthropic Claude**. The user asks a question; Claude searches the knowledge base via vector similarity, picks relevant articles, and answers grounded in those articles' content. Sources are cited so the user can verify and read deeper.
+AI chat panel powered by your chosen provider — **Anthropic Claude, OpenAI, or any model via OpenRouter** (see [AI Providers](AI-Providers)). The user asks a question; the model searches the knowledge base via vector similarity, picks relevant articles, and answers grounded in those articles' content. Sources are cited so the user can verify and read deeper.
 
 Also accessible from the [Tickets](Tickets) reading pane via the *Ask AI* button — useful when triaging an unfamiliar incident.
 
@@ -35,7 +35,7 @@ Articles can be emailed externally via the configured mail provider — handy fo
 ## Settings
 
 - **Email settings**: SMTP / Graph configuration for outbound article emails
-- **AI settings**: Anthropic API key (Ask AI), OpenAI API key (embeddings), model selection (Haiku / Sonnet / Opus)
+- **AI settings**: provider / model / key for Ask AI (Anthropic, OpenAI or OpenRouter — see [AI Providers](AI-Providers)), plus a separate OpenAI API key for embeddings (semantic search)
 
 API keys are encrypted at rest and masked in API responses.
 
