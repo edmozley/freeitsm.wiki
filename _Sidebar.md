@@ -38,6 +38,18 @@
 - [Workflows](Workflows)
 - [System](System)
 
+### Multi-tenancy (planned)
+
+- [Overview](Multi-Tenancy)
+  - [↳ Concepts & vocabulary](Multi-Tenancy-Concepts)
+  - [↳ Email routing & mailboxes](Multi-Tenancy-Email-Routing)
+  - [↳ Settings: global vs per-company](Multi-Tenancy-Settings)
+  - [↳ Users & self-service](Multi-Tenancy-Users-and-Self-Service)
+  - [↳ Staff cross-company access](Multi-Tenancy-Staff-Access)
+  - [↳ Worked examples](Multi-Tenancy-Worked-Examples)
+  - [↳ Pitfalls & gotchas](Multi-Tenancy-Pitfalls)
+  - [↳ Scope: what it's for](Multi-Tenancy-Scope)
+
 ### Links
 
 - [🌐 freeitsm.co.uk](https://freeitsm.co.uk)
