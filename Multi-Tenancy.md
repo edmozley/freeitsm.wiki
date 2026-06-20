@@ -1,6 +1,6 @@
 # Multi-tenancy
 
-> ⚠️ **Status: planned / in active design — not yet shipped.** These pages capture the design as it's being worked out, in the open. Follow progress and leave feedback on the pinned **Multi-tenancy roadmap issue** on [GitHub](https://github.com/edmozley/freeitsm/issues).
+> ⚠️ **Status: planned / in active design — not yet shipped.** These pages capture the design as it's being worked out, in the open. Follow progress and leave feedback on the pinned **[Multi-tenancy roadmap issue (#24)](https://github.com/edmozley/freeitsm/issues/24)**.
 >
 > 🟢 **If you run FreeITSM for a single company, none of this will affect you.** Multi-tenancy is *opt-in and invisible* unless you deliberately add a second company (see below).
 
