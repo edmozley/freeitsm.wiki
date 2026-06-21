@@ -31,6 +31,7 @@ Every install starts with a single, silent **Default company** that quietly owns
 | [Staff cross-company access](Multi-Tenancy-Staff-Access) | The company switcher, "all companies" search, and assigning staff to clients |
 | [Worked examples](Multi-Tenancy-Worked-Examples) | Real-world organisations, from a one-person IT team to a multi-client MSP |
 | [Pitfalls & gotchas](Multi-Tenancy-Pitfalls) | The traps to avoid and how the design protects you |
+| [Data isolation & the audit](Multi-Tenancy-Isolation) | How one company's data is walled off from another — the mechanism, and the three-sweep audit that hardened it |
 | [Scope: what it's for (and isn't)](Multi-Tenancy-Scope) | Where FreeITSM fits, and the enterprise needs we deliberately don't chase |
 
 > **A note on terminology:** "tenant" is the technical word for a separate client company. In the interface you'll mostly see friendlier words like **company** or **client**. This wiki uses them interchangeably.

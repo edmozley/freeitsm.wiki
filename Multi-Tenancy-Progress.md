@@ -29,7 +29,7 @@ Making the tickets module company-aware.
 - ✅ Ticket **list** scopes to the active company
 - ✅ New tickets are stamped with the active company
 - ✅ **Folder count badges** (departments / statuses / analysts / unassigned) scope to the active company
-- ⬜ Ticket detail / remaining ticket endpoints scoped (defence-in-depth)
+- ✅ **Full ticket-layer isolation (Phase 1.5)** — every ticket endpoint (detail, thread, attachments, notes, time, audit, CMDB, SLA, CSAT, and every action) is now access-checked, verified by a [three-sweep audit](Multi-Tenancy-Isolation). The tickets module is safe for real multi-company use.
 
 ## Phase 2 — Per-company mailboxes & email routing ✅ *core complete*
 
