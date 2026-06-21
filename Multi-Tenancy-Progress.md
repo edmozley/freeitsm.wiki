@@ -47,11 +47,11 @@ So an MSP can receive each client's email and have it land under the right compa
 
 **Routing rule (first match wins):** reply to an existing ticket → inherits its company; otherwise a **pinned** mailbox → its company (sender ignored); otherwise a **shared** mailbox → matched by the exact **sender address**, then the **sender domain** → that company, or **triage** if nothing matches. On a single-company install this is invisible — everything lands under the one Default company exactly as before.
 
-## Phase 3+ — Roll scoping through the other modules ⬜ *not started*
+## Phase 3+ — Roll scoping through the other modules 🚧 *started*
 
+- 🚧 Per-module **Settings**: global default + per-company override (the [add + hide](Multi-Tenancy-Settings) model). **Built: ticket types, ticket origins.** Next: categories, departments (with extra wiring), SLAs. Statuses/priorities/teams/mailboxes stay global on purpose — see [Settings rationale](Multi-Tenancy-Settings#why-some-settings-stay-global).
 - ⬜ Assets, CMDB, Change Management, Calendar, Forms, Network Mapper
 - ⬜ Knowledge — per-company **and** global articles (two-axis visibility)
-- ⬜ Per-module **Settings**: split into global vs per-company
 
 ## Self-service portal ⬜ *not started (design done)*
 

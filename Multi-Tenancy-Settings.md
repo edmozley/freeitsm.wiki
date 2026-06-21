@@ -1,6 +1,6 @@
 # Multi-tenancy: settings — global vs per-company
 
-> Part of the [Multi-tenancy](Multi-Tenancy) section. **Planned / in design.**
+> Part of the [Multi-tenancy](Multi-Tenancy) section. **In active development** — the per-company override model is built for **ticket types** and **ticket origins**; the rest of the tabs follow the rules on this page.
 
 Once you have more than one company, settings naturally split into **two tiers**. A single-company install never sees this split — the two tiers collapse into one flat **Settings**, exactly as today.
 
@@ -15,9 +15,11 @@ Once you have more than one company, settings naturally split into **two tiers**
 **Per-company** — things that legitimately differ from client to client (reached by selecting the company in the [company switcher](Multi-Tenancy-Staff-Access)):
 - The company's email domains and reply identity
 - SLAs and business hours
-- Ticket categories, priorities, request types
+- Ticket **types**, **origins**, categories, request types
 - Branding
 - Custom fields, forms, and knowledge-base publishing
+
+*(Note: **statuses** and **priorities** stay global on purpose — see [Why some settings stay global](#why-some-settings-stay-global) below.)*
 
 ## The principle: no global "mode" switches
 
@@ -46,3 +48,38 @@ Mailboxes show the split neatly:
 - **Connecting and authenticating** a mailbox is a **global** action — it's infrastructure, and a shared intake mailbox doesn't belong to any single client anyway. The only new choice on that screen is *pinned (pick a company) or shared*.
 - A **company's page** owns only its genuinely company-specific bits — its **domains** and **reply identity** — and shows a plain-English, read-only summary like:
   > *"Mail arrives via the shared MyMSP intake (matched on acme.com, acme.co.uk) and a dedicated helpdesk-acme@themsp.com; replies are sent from helpdesk-acme@themsp.com."*
+
+## How a per-company list works in practice (add + hide)
+
+For the settings that *are* lists of options a ticket points at — **ticket types**, **ticket origins**, and (coming) categories — the override works like this, while you're in a client company's context:
+
+- **Shared defaults** you defined once are listed, each with a **hide / show** toggle (an eye icon). Hiding one removes it from *that* company's pickers only — every other company keeps it. The default itself is never deleted, so closed/old tickets still show the right label, and you can un-hide any time.
+- **The company's own** items sit in their own group — add, edit and delete freely; only that company ever sees them.
+- A safety rule (the **in-use guard**): you can't hide or delete an option while **open tickets in that company still use it** — reassign or close them first.
+
+So a client that wants the standard set does nothing; a client that needs to drop one default and add two of its own takes ten seconds — without touching any other client. The shared defaults themselves are edited from the **MSP / Default company** context.
+
+## Why some settings stay global
+
+Not everything *should* be per-company, even though it could technically be made so. Three reasons a setting is deliberately kept global:
+
+1. **Cross-company reporting and analyst sanity.** Your analysts work across many clients, and "all open tickets" reporting only makes sense if a word means the same thing everywhere. Anything that fragments that shared meaning costs more than it gives.
+2. **Structural invariants.** Some settings carry rules the simple add/hide model can't protect — e.g. there must always be at least one "closed" status, and exactly one default. Letting a company freely hide/replace these could leave it with no way to close a ticket.
+3. **It's the MSP's own operation, or shared infrastructure — not a client's.** An analyst team, a rota, or a connected mailbox isn't owned by any one client.
+
+### What's customisable per company — and what isn't
+
+| Setting | Per company? | Why |
+|---|---|---|
+| **Ticket types** | ✅ add + hide | a plain list of options; clients genuinely differ |
+| **Ticket origins** | ✅ add + hide | same |
+| **Categories / request types** | ✅ (planned) | same |
+| **Departments** | ✅ (planned, with extra care) | a department is *inside* a client — but it's wired to teams, mailbox routing and SLAs, so it needs more than a simple list |
+| **SLAs & business hours** | ✅ (planned) | contractual per client — the headline per-company setting |
+| **Statuses** | ❌ global | structural invariants (closed/default) + cross-company reporting needs shared meaning |
+| **Priorities** | ❌ global | a default priority + the SLA targets hang off them, so they're the stable axis SLAs vary against |
+| **Teams, analysts, rota** | ❌ global | the MSP's own operation; *who sees which client* is handled by [staff access](Multi-Tenancy-Staff-Access), not by copying teams per client |
+| **Mailboxes, AI keys, outbound mail** | ❌ global | shared infrastructure; a shared intake mailbox spans every client |
+| **General / CSAT / reply-cleanup** | ❌ global (per-company *value* override later if needed) | these are single settings, not lists — a different override shape |
+
+The guiding rule: **default to global; add a per-company override only where a client genuinely needs to differ — and pick the override shape that fits** (add/hide for option-lists, a per-company *value* for single settings, nothing for things the MSP owns).
