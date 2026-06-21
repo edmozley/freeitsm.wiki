@@ -5,7 +5,7 @@
 
 **Legend:** ✅ done &nbsp;·&nbsp; 🚧 in progress / next &nbsp;·&nbsp; ⬜ not started
 
-**Where things stand:** the **foundation is complete**, **tickets scope by company**, and **per-company email routing now works end-to-end** — pin a mailbox to a company, or run a shared inbox sorted by the sender's domain (or by an individual address for personal/webmail senders), with a **triage queue** safely catching anything unmatched and **diagnostics** to check routing before you rely on it. A per-company reply identity, and rolling scoping through the other modules, are what's left.
+**Where things stand:** the **tickets module is now solid for real multi-company use.** The foundation is complete; tickets scope by company; **per-company email routing** works end-to-end (pinned/shared mailboxes, sender-domain *and* individual-address routing, a triage safety net, and diagnostics); the first **per-company settings** are live (ticket types & origins); the whole ticket layer is **fully isolated** (every ticket read/write is access-checked — see [Data isolation & the audit](Multi-Tenancy-Isolation)); and you can now **control which companies each analyst may access**. What's left is rolling per-company scoping through the *other* modules, plus per-company departments/SLAs and the self-service portal.
 
 ---
 
@@ -15,7 +15,7 @@ The invisible plumbing. None of this changes anything on a single-company instal
 
 - ✅ `tenants` table + a silent **Default** company that owns all existing data
 - ✅ `tenant_domains` table (for future email-domain routing)
-- ✅ Analyst → company access model (which staff can see which companies, + an "all companies" flag)
+- ✅ Analyst → company access model (which staff can see which companies, + an "all companies" flag) — **now with an admin UI** to grant/deny it per analyst (Settings → Analysts; see [Staff access](Multi-Tenancy-Staff-Access))
 - ✅ `tenant_id` on tickets (every existing ticket assigned to the Default company)
 - ✅ Shared tenancy helper — the single choke-point all tenant logic routes through
 - ✅ Active-company session context
@@ -63,9 +63,11 @@ So an MSP can receive each client's email and have it land under the right compa
 
 ## Cross-cutting / housekeeping
 
-- ⬜ README documentation (deferred until the feature nears release)
+- ✅ README — an "in development" multi-tenancy section is now in the project README
+- ⬜ **Isolation beyond the tickets module** — other modules that read tickets (self-service portal, CMDB→tickets, Tasks↔tickets, Watchtower, the SLA cron, the workflow engine, templated/CSAT email) are **not yet company-scoped**; only matters at N>1, fix as each module gets its Phase-3 scoping. See [Data isolation](Multi-Tenancy-Isolation).
 - ⬜ Companies: delete / archive management (today you can only deactivate)
 - ⬜ Automated isolation tests (guarding against one company seeing another's data)
+- ⬜ Tidy-up: remove the `api/tickets/debug_get_attachment.php` diagnostic (discloses server paths)
 
 ---
 
