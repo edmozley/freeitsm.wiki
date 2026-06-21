@@ -1,8 +1,8 @@
 # Multi-tenancy: email routing & mailboxes
 
-> Part of the [Multi-tenancy](Multi-Tenancy) section. **Planned / in design.**
+> Part of the [Multi-tenancy](Multi-Tenancy) section. **Built — live on the `multi-tenancy` branch.** See the [progress tracker](Multi-Tenancy-Progress).
 
-When a multi-tenant install receives an email, it has to decide **which company the ticket belongs to**. This page explains how — and how it bends to very different ways of working.
+When a multi-tenant install receives an email, it has to decide **which company the ticket belongs to**. This page explains how — and how it bends to very different ways of working. Everything below is now implemented (the only routing piece still to come is outbound *reply* identity).
 
 ## Domains belong to the company, not the mailbox
 
@@ -45,4 +45,6 @@ When a shared-intake email matches no company domain, it lands in a **Triage / U
 - **Assign it to an existing company** — e.g. a client that just started using a new domain.
 
 ### Free-email senders
-Addresses like `gmail.com` or `outlook.com` also land in triage — but you should **never map a free-email domain to a company** (two different clients will both have users on Gmail). Those tickets are assigned by hand, one at a time. See [Pitfalls](Multi-Tenancy-Pitfalls).
+Addresses like `gmail.com` or `outlook.com` also land in triage — but you should **never map a free-email domain to a company** (two different clients will both have users on Gmail). In the queue these are tagged **Public email** and the "route this domain" option is disabled, so they can only be filed by hand, one at a time. See [Pitfalls](Multi-Tenancy-Pitfalls).
+
+> The triage queue is reached from the **company switcher** in the header, which shows a count badge when mail is waiting.
