@@ -41,6 +41,7 @@
 ### Multi-tenancy (planned)
 
 - [Overview](Multi-Tenancy)
+  - [↳ 📊 Progress tracker](Multi-Tenancy-Progress)
   - [↳ Concepts & vocabulary](Multi-Tenancy-Concepts)
   - [↳ Email routing & mailboxes](Multi-Tenancy-Email-Routing)
   - [↳ Settings: global vs per-company](Multi-Tenancy-Settings)
