@@ -26,7 +26,6 @@ The tell is always a requirement about **isolation, assurance, certification, or
 
 These are real, but solvable, and on the radar rather than ruled out:
 
-- **Clients without their own email domain** (everyone on free email). Today the workaround is a **pinned mailbox** per such client; routing by individual sender address is a possible future option.
 - **Cross-company collaboration** — a single ticket or asset shared between two clients isn't possible under strict isolation.
 - **Per-client branded portals on the client's own web address** — possible later as a white-label feature; not required for the core experience.
 

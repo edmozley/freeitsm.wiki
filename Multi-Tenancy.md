@@ -1,6 +1,6 @@
 # Multi-tenancy
 
-> 🛠️ **Status: in active development on the `multi-tenancy` branch — not yet in a release.** The foundation, ticket scoping, and **per-company email routing (pinned/shared mailboxes, domain routing, triage queue) are now built**; outbound reply identity and the other modules are still to come. See the **[progress tracker](Multi-Tenancy-Progress)** for the live state, and the pinned **[roadmap issue (#24)](https://github.com/edmozley/freeitsm/issues/24)** for discussion.
+> 🛠️ **Status: in active development on the `multi-tenancy` branch — not yet in a release.** The foundation, ticket scoping, and **per-company email routing (pinned/shared mailboxes, domain *and* individual-sender routing, a triage queue, and routing diagnostics) are now built**; a per-company reply identity and the other modules are still to come. See the **[progress tracker](Multi-Tenancy-Progress)** for the live state, and the pinned **[roadmap issue (#24)](https://github.com/edmozley/freeitsm/issues/24)** for discussion.
 >
 > 🟢 **If you run FreeITSM for a single company, none of this will affect you.** Multi-tenancy is *opt-in and invisible* unless you deliberately add a second company (see below).
 

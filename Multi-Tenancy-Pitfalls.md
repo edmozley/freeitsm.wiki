@@ -8,7 +8,7 @@ Multi-tenancy is powerful, but a few traps are worth knowing about. Most are han
 The single most dangerous mistake for staff: you're working "as" Acme, but you meant to reply to a Globex ticket. The defence is in the UI — the **active company is shown loudly at all times**, and cross-company search results are **badged** with their client. Always glance at the current-company indicator before replying.
 
 ## Mapping a free-email domain to a company
-**Never** map `gmail.com`, `outlook.com`, `yahoo.com`, etc. to a company. Two different clients will both have users on those domains, so mapping one would wrongly pull *everyone* on Gmail into a single client. Free-email senders go to **triage** and are assigned by hand.
+**Never** map `gmail.com`, `outlook.com`, `yahoo.com`, etc. to a company. Two different clients will both have users on those domains, so mapping one would wrongly pull *everyone* on Gmail into a single client. The app blocks this — public-email domains can't be registered. Instead, free-email senders go to **triage**, and if a particular person should always route to a company you map their **exact address** as a [specific sender](Multi-Tenancy-Email-Routing) (e.g. `jane@gmail.com` → Acme) — that one address, not the whole domain.
 
 ## Forgetting to set a client's domain up
 If a client emails in before you've registered their domain, their message doesn't error or vanish — it lands in the **triage queue**, ready to be assigned (and the domain remembered for next time). See [Email Routing](Multi-Tenancy-Email-Routing).

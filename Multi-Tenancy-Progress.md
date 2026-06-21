@@ -1,11 +1,11 @@
 # Multi-tenancy: progress tracker
 
 > Part of the [Multi-tenancy](Multi-Tenancy) section. **Planned / in active development.**
-> Tracks the build against the plan. **Last updated: 2026-06-21.**
+> Tracks the build against the plan. **Last updated: 2026-06-22.**
 
 **Legend:** ✅ done &nbsp;·&nbsp; 🚧 in progress / next &nbsp;·&nbsp; ⬜ not started
 
-**Where things stand:** the **foundation is complete**, **tickets scope by company**, and **per-company email routing now works end-to-end** — you can pin a mailbox to a company or run a shared inbox sorted by the sender's domain, and anything that matches no company waits safely in a **triage queue**. Outbound reply identity and rolling scoping through the other modules are what's left.
+**Where things stand:** the **foundation is complete**, **tickets scope by company**, and **per-company email routing now works end-to-end** — pin a mailbox to a company, or run a shared inbox sorted by the sender's domain (or by an individual address for personal/webmail senders), with a **triage queue** safely catching anything unmatched and **diagnostics** to check routing before you rely on it. A per-company reply identity, and rolling scoping through the other modules, are what's left.
 
 ---
 
@@ -38,13 +38,14 @@ So an MSP can receive each client's email and have it land under the right compa
 - ✅ Link mailboxes to companies (**pinned** = one mailbox per company, **shared intake** = one inbox sorted by sender) — set in Tickets → Settings → Mailboxes
 - ✅ Register each company's email domains — managed in System → Companies
 - ✅ Route incoming email to the right company by sender domain (covers both Microsoft & Gmail import)
-- ✅ **Triage queue** for unmatched / unknown senders — reached from the company switcher, with one-click filing and "route this domain" (which sweeps the domain's other queued mail and auto-routes future mail)
-- ✅ Public-email (Gmail/Outlook/…) addresses are tagged and filed individually — never auto-mapped (different clients share them)
-- ⬜ Replies sent **from the company's own mailbox** (outbound identity) *(next up)*
+- ✅ **Specific senders** — map an individual address to a company (e.g. `jane@gmail.com` → Acme), matched before the domain, so personal/webmail senders route correctly
+- ✅ **Triage queue** for unmatched / unknown senders — reached from the company switcher, with one-click filing and "route this domain" *or* "always file this sender" (each sweeps the other queued mail and auto-routes future mail)
+- ✅ Public-email (Gmail/Outlook/…) domains are never auto-mapped (different clients share them); the built-in list is **customisable** (add-only — extend it, can't un-protect a built-in)
+- ✅ **"How email reaches this company"** — a read-only routing summary on each company's editor
+- ✅ **Email routing test** — a dry-run diagnostic: type a sender + mailbox, see where it would land and why
+- ⬜ A per-company **reply-identity override** (replies already go out from the mailbox the ticket arrived on; this is the only outbound piece left) *(next up)*
 
-**Routing rule (first match wins):** reply to an existing ticket → inherits its company; otherwise a **pinned** mailbox → its company (sender ignored); otherwise a **shared** mailbox → matched by sender domain → that company, or **triage** if nothing matches. On a single-company install this is invisible — everything lands under the one Default company exactly as before.
-
-*Ideas parked for later: an **email routing visualiser** (type a From/To and see where it would land and why) and a **customisable public-email domain list**.*
+**Routing rule (first match wins):** reply to an existing ticket → inherits its company; otherwise a **pinned** mailbox → its company (sender ignored); otherwise a **shared** mailbox → matched by the exact **sender address**, then the **sender domain** → that company, or **triage** if nothing matches. On a single-company install this is invisible — everything lands under the one Default company exactly as before.
 
 ## Phase 3+ — Roll scoping through the other modules ⬜ *not started*
 

@@ -57,8 +57,8 @@ The sandwich team wants their *own* `itsupport@tastysandwiches.com`.
 
 → Both run on the **same install with no "mode" to choose** — staff access is simply a property of each analyst. You can even mix the two.
 
-## 9. The client with no domain (a known limitation)
+## 9. The client with no domain (a sole trader on Gmail)
 
 A tiny client is a sole trader using a personal `gmail.com` address.
 
-→ Sender-domain routing **can't** separate them from anyone else on Gmail. The workaround is to give them a **pinned mailbox** of their own, so the mailbox identifies them. See [Pitfalls](Multi-Tenancy-Pitfalls) and [Scope](Multi-Tenancy-Scope).
+→ Sender-*domain* routing can't separate them from anyone else on Gmail — so you map their **exact address** as a [specific sender](Multi-Tenancy-Email-Routing) (`joe@gmail.com` → that company), which is checked before the domain. Their mail routes correctly while everyone else on Gmail is unaffected. You can set it up on the company's page, or in one click from the triage queue the first time they email. (A dedicated **pinned mailbox** is the alternative if you'd rather give them their own address.) See [Pitfalls](Multi-Tenancy-Pitfalls) and [Scope](Multi-Tenancy-Scope).
