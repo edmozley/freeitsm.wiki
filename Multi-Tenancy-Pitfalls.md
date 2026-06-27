@@ -7,6 +7,9 @@ Multi-tenancy is powerful, but a few traps are worth knowing about. Most are han
 ## Replying in the wrong company's context
 The single most dangerous mistake for staff: you're working "as" Acme, but you meant to reply to a Globex ticket. The defence is in the UI — the **active company is shown loudly at all times**, and cross-company search results are **badged** with their client. Always glance at the current-company indicator before replying.
 
+## A ticket ended up under the wrong company
+It happens — a shared mailbox mis-files something, or a client emails from a personal address. A misrouted ticket is **not** stuck: open it and use the **Company** picker in the reading-pane properties panel to move it to the right company. The move is access-gated (you must be able to access both the ticket and the destination company) and recorded in the ticket's audit trail. FreeITSM also shows a **soft warning** on a ticket when the requester's email domain points at a *different* company than the one it's filed under — *"Filed under X, but the requester looks like Y"* — with a one-click **Move to Y**. (All of this only appears once you have more than one company.)
+
 ## Mapping a free-email domain to a company
 **Never** map `gmail.com`, `outlook.com`, `yahoo.com`, etc. to a company. Two different clients will both have users on those domains, so mapping one would wrongly pull *everyone* on Gmail into a single client. The app blocks this — public-email domains can't be registered. Instead, free-email senders go to **triage**, and if a particular person should always route to a company you map their **exact address** as a [specific sender](Multi-Tenancy-Email-Routing) (e.g. `jane@gmail.com` → Acme) — that one address, not the whole domain.
 
