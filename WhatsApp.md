@@ -58,7 +58,7 @@ Choose per channel under **Tickets → Settings → Messaging**:
 
 Both implement the same `MessagingProvider` interface (`includes/messaging/`), so switching is just a channel setting.
 
-> **Tip — Test connection.** Each channel row has a **Test** button that checks the saved credentials against the provider with a read-only API call (no message is sent). Use it after entering credentials to confirm they're valid before you wire up the webhook.
+> **Tip — Test button.** Each channel row has a **Test** button that runs three checks and shows a ✅/❌ report (no real message is sent): **Credentials** (read-only provider call), **Webhook reachability** (FreeITSM calls the channel's own public webhook URL and confirms it round-trips — catches a down tunnel or wrong Public base URL), and **Inbound handling** (a synthetic message is run through ingest to confirm it becomes a ticket, then removed). Run it after entering credentials and after setting the webhook to confirm the whole path works.
 
 ### Credentials
 - **Twilio:** Account SID + Auth Token. The channel's *WhatsApp number* is the "From".
