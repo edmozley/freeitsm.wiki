@@ -19,6 +19,7 @@
 - [Watchtower](Watchtower)
 - [Tickets](Tickets)
   - [↳ SLA Management](SLA-Management)
+  - [↳ WhatsApp channel](WhatsApp)
 - [Tasks](Tasks)
 - [Assets](Assets)
 - [Knowledge](Knowledge)
