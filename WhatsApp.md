@@ -58,6 +58,8 @@ Choose per channel under **Tickets → Settings → Messaging**:
 
 Both implement the same `MessagingProvider` interface (`includes/messaging/`), so switching is just a channel setting.
 
+> **Tip — Test connection.** Each channel row has a **Test** button that checks the saved credentials against the provider with a read-only API call (no message is sent). Use it after entering credentials to confirm they're valid before you wire up the webhook.
+
 ### Credentials
 - **Twilio:** Account SID + Auth Token. The channel's *WhatsApp number* is the "From".
 - **Meta:** Phone number ID + Access token + App secret, plus a *Verify token* you choose (used for Meta's webhook subscription handshake).
