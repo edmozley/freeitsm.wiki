@@ -117,7 +117,7 @@ Twilio's sandbox is ideal for trying the channel out, but for production direct 
 6. Back in the Meta app, under **WhatsApp → Configuration → Webhook**, set the **Callback URL** to that webhook URL and the **Verify token** to the same string you entered in FreeITSM, then click **Verify and save**. Meta calls the URL with a `GET` handshake; FreeITSM echoes the challenge automatically.
 7. Still under Webhook, **subscribe** to the **`messages`** field. Inbound messages will now arrive.
 
-> The Graph API version defaults to a recent one and is bumped over time. To pin or update it without a code change, add `"graph_version": "v21.0"` to the channel credentials.
+> The Graph API version defaults to a recent one (currently `v21.0`) and Meta retires a version ~2 years after release. When that day comes you can move to a newer version **without a code change**: edit the Meta channel and set the optional **Graph API version** field (under the Meta credentials) to e.g. `v22.0`. Leave it blank to use the built-in default.
 
 ## Files
 
