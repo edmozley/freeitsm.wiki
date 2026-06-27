@@ -20,6 +20,7 @@
 - [Tickets](Tickets)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)
+- [Problem Management](Problem-Management)
 - [Tasks](Tasks)
 - [Assets](Assets)
 - [Knowledge](Knowledge)
