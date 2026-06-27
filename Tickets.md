@@ -30,6 +30,27 @@ Drag any ticket from the list onto a folder to update it:
 
 Hovering a collapsed folder during a drag auto-expands it (Outlook-style spring-loaded folders) so any nested status is reachable.
 
+You can also **drag a ticket onto the Trash folder** to soft-delete it (see [Trash](#trash) below).
+
+## Trash
+
+Deleting a ticket is no longer permanent. The reading-pane **Delete** button is now **"Move to trash"** — a soft-delete that sets `deleted_datetime` / `deleted_by` and removes nothing.
+
+- **Trash folder** — pinned to the bottom of the inbox folder list with a count. It lists trashed tickets, each with per-row **↩ Restore** and **✕ Delete forever** buttons.
+- **Hidden everywhere else** — trashed tickets are filtered out of the inbox list, all folder / department / analyst counts, search, the calendar, per-user ticket counts, dashboard widgets, and the System Topology / Orphaned-tickets screens (a `deleted_datetime IS NULL` filter was added to all of them). They appear **only** in the Trash folder.
+- **In-pane banner** — opening a trashed ticket shows a **"This ticket is in the trash"** banner with Restore / Delete-forever and greys out the normal workflow actions until it's restored.
+- **SLA cron** — the breach cron skips trashed tickets, so no notifications fire on a deleted ticket.
+
+**Four ways to trash a ticket**:
+- the reading-pane **Delete** (Move to trash) button
+- **drag** a ticket onto the Trash folder
+- **right-click** a ticket → *Move to trash*
+- **right-click the Trash folder → Empty trash** — permanently purges all trashed tickets in the active company (confirm prompt + count toast)
+
+Every trash and restore writes a `ticket_audit` entry. **Permanent deletion** (the old irreversible removal + attachment-file cleanup, behind *Delete forever* / *Empty trash*) only ever acts on a ticket that's already in the trash.
+
+Endpoints: `delete_ticket.php` (now soft-deletes), `restore_ticket.php`, `permanently_delete_ticket.php`, `empty_trash.php`; `get_ticket_counts.php` returns `trash_count`. Schema adds `tickets.deleted_datetime` + `deleted_by`.
+
 ## Time Recording
 
 Granular per-ticket time logging in the reading pane. Inline form (minutes + optional description) appends entries to a list showing who logged what and when, with a running total at the top. Each entry is soft-deletable but only by the analyst who logged it, so deleted rows stay in the audit history.
@@ -61,6 +82,8 @@ Right-click any ticket in the email list to open a fixed-position popover with q
 - **Link CMDB object** — opens a search-as-you-type modal hitting `api/cmdb/search_objects.php`. Click to link, and a "Recently linked (this session)" footer log shows the running list of confirmations. Multi-link in one sitting without re-opening the modal.
 - **Record time** — opens a modal with minutes + description + a datetime picker (defaults to "now"). Useful for backdating.
 
+The popover also offers **Move to trash** (soft-delete the right-clicked ticket — see [Trash](#trash)). Right-clicking the **Trash folder** itself offers **Empty trash**.
+
 The popover closes on outside-click, Escape, window blur, or scroll. If the affected ticket happens to be the one currently open in the reading pane, the relevant section there (CMDB objects or time entries) auto-refreshes when the modal closes.
 
 ## Pop-Out (Full-Screen) View
@@ -90,6 +113,21 @@ The reading pane has an **Affected CMDB Objects** section between the email thre
 - **Mailbox whitelist** — per-mailbox domain and email-address whitelisting; non-whitelisted senders are rejected and logged
 - **Email actions** — configurable per-mailbox: reject actions (delete / move to Deleted Items / mark as read) and import actions (delete / move to folder) with folder verification
 - **Email templates** — automated responses triggered by ticket events (new ticket from email, assigned, closed) with merge codes: `[ticket_reference]`, `[requester_name]`, `[analyst_name]`, etc.
+
+### Send-from mailbox on manual tickets
+
+A ticket's send-from mailbox is resolved from its emails' `mailbox_id`. Emailed tickets get this for free, but a manually-raised ("on behalf of someone") ticket used to leave it NULL — so replying failed with *"Could not determine mailbox for this ticket."*
+
+The **New Ticket** modal now has a **"Send replies from"** dropdown so a manual ticket is paired with a mailbox up front. `create_ticket.php` stamps the chosen `mailbox_id` on the initial email, so replies just work.
+
+- The list (via `api/tickets/get_sendable_mailboxes.php`) is scoped to the company the ticket is being raised in — its **pinned** mailbox(es) **plus shared-intake** ones — and only those that are **active and signed-in** (so the choice can actually send).
+- **Multi-tenant safe** — a read-only company label sits next to the field at N>1 so it's clear which company's mailboxes these are, and the server **rejects** a mailbox that doesn't belong to that company.
+- **N=1 unaffected** — it simply lists all active, signed-in mailboxes.
+- If there are no sendable mailboxes the ticket can still be created; it just can't email a reply yet.
+
+### Reply modal
+
+The reply / forward modal's **To** and **Cc** fields have browser autocomplete turned off (no saved-value dropdowns over them) and sit **side by side** on a single two-column row, matching the New Ticket modal's requester name / email row.
 
 ## Dashboard
 

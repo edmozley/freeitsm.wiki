@@ -1,7 +1,7 @@
 # Multi-tenancy: progress tracker
 
 > Part of the [Multi-tenancy](Multi-Tenancy) section. **Planned / in active development.**
-> Tracks the build against the plan. **Last updated: 2026-06-22.**
+> Tracks the build against the plan. **Last updated: 2026-06-27.**
 
 **Legend:** ✅ done &nbsp;·&nbsp; 🚧 in progress / next &nbsp;·&nbsp; ⬜ not started
 
@@ -53,17 +53,18 @@ So an MSP can receive each client's email and have it land under the right compa
 - ⬜ Assets, CMDB, Change Management, Calendar, Forms, Network Mapper
 - ⬜ Knowledge — per-company **and** global articles (two-axis visibility)
 
-## Self-service portal ⬜ *not started (design done)*
+## Self-service portal 🚧 *SSO built; ticket isolation still pending*
 
 - ⬜ Global requester identity — one login, tickets across companies, each badged
 - ⬜ Portal scoping + the "only your own tickets" guardrails
-- ⬜ Per-company branded portals / per-company SSO *(optional, later)*
+- ✅ **Per-company SSO** — requesters sign in via their **own company's** identity provider, routed by email domain (0 / 1 / 2+ IdPs → local / straight-through / picker); single-company and MSP both supported, invisible at N=1. Uses each provider's own credentials today; the credential-free "MSP multi-tenant app + consent" model is designed but not built. See [Single Sign-On](Single-Sign-On).
 
 ---
 
 ## Cross-cutting / housekeeping
 
 - ✅ README — an "in development" multi-tenancy section is now in the project README
+- ✅ **Admin visibility tools** — System → **Topology** (a company-rooted tree of mailboxes, domains, providers, analysts, ticket/requester counts across every company) and System → **Orphaned tickets** (find + rehome tickets stuck in a deleted department, which are hidden from every team queue). See [System](System).
 - ⬜ **Isolation beyond the tickets module** — other modules that read tickets (self-service portal, CMDB→tickets, Tasks↔tickets, Watchtower, the SLA cron, the workflow engine, templated/CSAT email) are **not yet company-scoped**; only matters at N>1, fix as each module gets its Phase-3 scoping. See [Data isolation](Multi-Tenancy-Isolation).
 - ⬜ Companies: delete / archive management (today you can only deactivate)
 - ⬜ Automated isolation tests (guarding against one company seeing another's data)

@@ -1,6 +1,6 @@
 # Single Sign-On (SSO / OIDC)
 
-FreeITSM supports **single sign-on via OpenID Connect (OIDC)**, letting analysts sign in through an external identity provider (IdP) instead of — or alongside — a local username and password.
+FreeITSM supports **single sign-on via OpenID Connect (OIDC)**, letting analysts — and self-service portal requesters — sign in through an external identity provider (IdP) instead of — or alongside — a local username and password.
 
 It's a **generic OIDC implementation**: one code path works with any compliant provider, including **Keycloak, Microsoft Entra ID (Azure AD), Okta, Auth0, Google Workspace and Authentik**. You can configure **several providers at once**, which makes phased rollouts and side-by-side pilots straightforward (e.g. most users on Keycloak while a group trials Entra).
 
@@ -81,6 +81,65 @@ Signing out of FreeITSM also ends the session at the identity provider via its `
 - Client secrets **encrypted at rest** and never sent to the browser (the config UI shows only whether a secret is stored).
 - The email-resolver endpoint returns "local" for unknown emails, so it doesn't reveal whether an account exists.
 
+## Self-service portal SSO
+
+SSO isn't just for analysts — the **same providers** can sign requesters into the **self-service portal** too. The portal login page gets the identical experience as the analyst login: an **email-first** box (type your email → routed to your provider), a **"Sign in with …"** button per enabled provider, and a **local-account break-glass**. Turning **Allow local login** off — and the `?local=1` URL — behave exactly as on the analyst login.
+
+Under the hood there's still **one OIDC flow and one callback**, made **portal-aware**: `oidc_login.php`, `oidc_callback.php` and `resolve_login.php` carry a `portal=self-service` flag (stashed in the session so the single IdP redirect URI serves both portals). On the way back, the callback resolves against the requester **`users`** table — not `analysts` — sets the **self-service session**, and lands the user in the portal (`self-service/index.php`).
+
+### Account mapping for requesters
+
+Requester mapping mirrors the analyst flow one layer down, with one deliberate difference:
+
+1. **Existing identity link** — a stored link between the provider and the IdP's `sub` (subject) claim.
+2. **Email match** — a requester whose email matches the token's (the email must be **verified** at the IdP).
+3. **Just-in-time (JIT) provisioning** — if the provider has *Auto-create users* enabled, a brand-new requester is created (passwordless) and assigned to the provider.
+
+**The difference:** because requesters **self-onboard** (a ticket-created contact starts passwordless and unassigned), a requester matched by **verified email** who is still **unassigned** is **auto-claimed** onto the provider on first sign-in. Analysts, being privileged, still require **explicit enrolment** — they're never auto-claimed. An already-assigned requester is still strictly isolated to their own provider.
+
+### Separate identity spaces
+
+Analysts and requesters are **separate identity spaces**, so the **same email resolves independently per portal** — a person can be an analyst on one provider and a requester on another (or neither). **Single logout** works on the portal too: signing out of self-service also ends the session at the IdP.
+
+### Database (self-service layer)
+
+These mirror the analyst SSO tables one layer down:
+
+- **`user_sso_identities`** — links a requester (`users` row) to their identity at a provider (the `sub` claim), unique per `(provider, subject)`.
+- **`users.auth_provider_id`** — which provider a requester is assigned to (`NULL` = local password / unassigned).
+
+## Multi-company (MSP) SSO routing
+
+On a **multi-company (MSP) install**, a provider can be **owned by a client company** (`auth_providers.tenant_id`; **`NULL` = global / MSP-internal**, serving every company). This lets each client company route its own requesters to its own IdP.
+
+### Email-first only on the portal
+
+When more than one company exists, the **portal login is email-first only** — no provider buttons up front, because showing every client's "Sign in with …" button would **leak every client's IdP** to everyone. You type your email and the resolver routes by **email domain → company → that company's enabled IdP(s)**, reusing the existing `tenant_domains` / `tenant_sender_addresses` routing (via a `resolveTenantIdForAddress()` helper). The company may have:
+
+| IdPs for the company | What happens |
+|----------------------|--------------|
+| **0** | Local password (fall through to the local form) |
+| **1** | Routed straight through to that IdP |
+| **2+** | A **tenant-scoped picker** — *"Choose how to sign in"* — for a company mid-migration between, say, Entra and Okta |
+
+A **per-user pin** (`users.auth_provider_id`) routes a returning requester straight to their provider, so the picker is a **once-only first-login** step.
+
+### Analyst login stays global
+
+The **analyst login only ever shows global providers** (`tenant_id IS NULL`) — a client's IdP never appears there.
+
+### Invisible at N=1
+
+This whole layer is **gated on `isMultiTenant()`**: a single-company install keeps the original buttons-up-front behaviour and is completely unaffected.
+
+> **Note:** this routes per company using **each provider's own credentials** (the working handshake — each client registers FreeITSM as a client app in their own IdP). The credential-free **"MSP multi-tenant app + consent"** onboarding model is **designed but not yet built**.
+
+## Providers list: Company column
+
+On a **multi-company install**, **System → Single Sign-On** shows an extra **Company** column in the providers table — the client company a provider is pinned to, or **Global** for an MSP-internal / all-companies provider. It makes it obvious at a glance why (e.g.) a client's IdP doesn't appear on the analyst login. `get_sso_providers.php` returns each provider's `tenant_name` (LEFT JOIN tenants), and the **edit dialog gains a Company dropdown** to set the owner (`get` / `save_sso_provider` carry `tenant_id`).
+
+The column is **hidden at N=1** (single company), consistent with the rest of multi-tenancy. The **issuer** column truncates with an ellipsis and shows the full issuer URL on hover (a title tooltip).
+
 ## Issuer URLs by provider
 
 | Provider | Issuer URL pattern |
@@ -99,6 +158,8 @@ Provider-specific concepts (Entra tenant + app registration, Keycloak realm, Okt
 - **`auth_providers`** — one row per configured IdP (display name, issuer, client ID, encrypted secret, scopes, enabled, JIT toggle, default modules).
 - **`analyst_sso_identities`** — links an analyst to their identity at a provider (the `sub` claim), unique per `(provider, subject)`.
 - **`analysts.auth_provider_id`** — which provider an analyst is assigned to (`NULL` = local password user).
+- **`auth_providers.tenant_id`** — on a multi-company install, the client company that owns a provider (`NULL` = global / MSP-internal). See [Multi-company (MSP) SSO routing](#multi-company-msp-sso-routing).
+- **`user_sso_identities`** / **`users.auth_provider_id`** — the self-service requester equivalents of the two analyst tables above. See [Self-service portal SSO](#self-service-portal-sso).
 
 ## Related
 

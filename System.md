@@ -62,6 +62,56 @@ Consolidated panel covers:
 
 Module-specific preferences (e.g. the Morning Checks chart split percentage, Forms editor tab memory) live in the same `user_preferences` table but are managed from each module's own UI rather than this central page.
 
+## Help (`system/help/`)
+
+In-app, step-by-step guides for every System area — written in plain English (System is English-only).
+
+- **Searchable landing card** (`system/help/index.php`) — a card per System area, driven by the same `system/includes/areas.php` registry as the System landing, so the two stay in step
+- **A dedicated help page per area** — encryption, modules, database verification, module colours, branding, security, preferences, demo data, debug tools, companies, email routing test, and a flagship **Single Sign-On** guide
+- The **SSO guide** spells out the two paths clearly: **single-company** (one IdP, three steps) vs **multi-company / MSP** (per-client domains + company-owned providers, the email-first router, the 0/1/2+ picker, what to collect from each client, break-glass safety)
+- All pages share one indigo layout (`_init`/`_top`/`_bottom`) with a left-nav + scroll-spy, matching the existing module help style
+- **Discoverability**: the System landing has a distinct **Help & guides** card (rendered directly so it doesn't recurse onto the help landing), and the **Companies** page carries a banner linking straight to the SSO guide
+
+## Topology (`system/topology/`)
+
+A read-only, collapsible **company-rooted tree** that pulls the whole configuration into one screen so you can see how everything fits together.
+
+- Each **company** expands to its:
+  - **Mailboxes** — with signed-in / active badges, and expandable address / kind / folder detail
+  - **Domains** & specific senders
+  - **Sign-in providers**
+  - **Analysts with access**
+  - **Requester** count (by email domain) and **ticket** totals
+- A **Global / shared** node for things that serve every company — shared mailboxes, global SSO providers, all-access analysts. Honours the model's many-to-many shape rather than faking a strict hierarchy
+- **Health hints** — a company with no sendable mailbox is flagged, and mailboxes show a *not signed in* badge
+- Totals bar, company filter, expand / collapse-all, and **deep-links** out to the relevant editors (Companies, Single Sign-On, Analyst settings)
+- Aggregation endpoint `api/system/get_topology.php`; searchable System landing card (*map / overview / relationships / structure*). *v1 is read-only*
+
+## Orphaned Tickets (`system/orphaned-tickets/`)
+
+Finds and rehomes tickets stuck in a deleted department.
+
+- A ticket whose `department_id` points at a department that no longer exists is **invisible to every team-filtered queue** (neither "no department" nor in anyone's departments), so it silently disappears from the inbox — exactly what the Topology view surfaced
+- Lists every such ticket (ticket #, subject, company at N>1, requester, status, the dead department id)
+- **Reassign** them to a real department — or to "No department" — **one at a time or in bulk** (select-all + assign)
+- Writes a `ticket_audit` entry per change. Shows a clean "✅ none" state when everything resolves
+- Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Searchable System landing card (*orphaned / stuck / deleted department / reassign*)
+
+## Debug Tools (`system/debug-tools/`)
+
+A **searchable catalogue** of diagnostics, restructured so each tool lives on its own page.
+
+- A **registry** (`system/debug-tools/includes/tools.php`) drives a grid of cards (ID badge, icon, category, short description) that **filters live on every keypress**, like the System landing
+- Each card opens that tool on **its own page** at `system/debug-tools/<slug>/index.php` (e.g. `d001/`, `d002/`) instead of everything stacked inline. A per-tool page is two lines — set the slug and include the shared `includes/tool-page.php` renderer; the diagnostic's metadata lives in the registry. Backend scripts (`api/system/debug-tools/Dnnn_*.php`) are unchanged
+- **Adding a tool is now: a registry entry + a two-line page + the API script**
+
+Tools:
+
+- **D001 — Demo Core Data Import**
+- **D002 — Delete Ticket** (SQL trace; keeps its destructive-delete warning)
+- **D003 — Self-Service SSO check** (by email). Type a requester's email and it traces the whole self-service SSO path end to end and prints a verdict with blockers: schema readiness, global SSO config, single- vs multi-tenant mode, how the email maps to a company (sender override → domain mapping → freemail detection), the user account state (exists / passwordless / TOTP / pinned provider / linked identities), the **predicted login outcome** — local / sso / choose (mirroring `resolve_login.php`), **provider health with a live, secret-free OIDC discovery test** (issuer match + authorization/token/jwks/end-session endpoints reachable, *without* the client secret), and the exact **redirect URI** to register. **Read-only and safe to share** — secrets/hashes reported as present/absent only, IdP subject masked, and identifiers (client IDs, tenant GUIDs) partially masked (first/last chars). Backend `api/system/debug-tools/D003_selfservice_sso.php`; registry slot `d003/`
+- **D004 — Local login check** (password / hash). Diagnoses why a username/email + password sign-in fails — built for the *"I bulk-imported password hashes but accounts can't log in"* case. Pick the account type (analyst / self-service user), enter the username/email, and **optionally** the password. Runs **hash forensics** — detects bcrypt/argon vs an imported **MD5 / SHA-1 / SHA-256 / phpass / Django / LDAP** hash that PHP's `password_verify()` can never read — flags whitespace/length anomalies, checks account-state blockers (inactive, locked, password expired, SSO-pinned, TOTP required, IP bans), and for MFA users whether the **encryption key** can decrypt the TOTP secret. Prints a plain-English verdict + fix. If you supply the password it runs `password_verify()` and, when that fails on a raw digest, **pinpoints the wrong-hash-type import** (e.g. the stored hash equals `MD5(password)`). **Safe to share:** **POST-only** (never in the URL/logs), the password is never echoed, and the stored hash is never printed (only its format/cost/length). Backend `api/system/debug-tools/D004_local_login.php`; registry entry + `d004/` page. The **multi-field debug-tools input framework** (text / password / select over POST) was added for D004
+
 ## General Settings
 
 Other system-wide settings live at the **Tickets → Settings** or appropriate per-module locations. The System module specifically covers cross-cutting administration.

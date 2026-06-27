@@ -19,11 +19,11 @@ if (!isset($_SESSION['analyst_id'])) {
 
 All endpoints return either `{ "success": true, ... }` or `{ "success": false, "error": "..." }`.
 
-## Endpoint Groups (~140 endpoints)
+## Endpoint Groups (~155 endpoints)
 
 | Folder | Count | Purpose |
 |--------|------:|---------|
-| `api/tickets/` | ~54 | Tickets, mailboxes, email templates, analysts, teams, rota, dashboard widgets |
+| `api/tickets/` | ~59 | Tickets, mailboxes, email templates, analysts, teams, rota, dashboard widgets, trash (soft-delete/restore/purge) |
 | `api/assets/` | 8 | Assets, user assignments, vCenter sync, server inventory |
 | `api/knowledge/` | 16 | Articles, AI chat, OpenAI embeddings, email settings, review workflow |
 | `api/change-management/` | 15 | Changes, attachments, calendar, approvals, CAB workflow, settings |
@@ -40,13 +40,48 @@ All endpoints return either `{ "success": true, ... }` or `{ "success": false, "
 | `api/cmdb/` | ~20 | Classes, properties, objects, relationships, AI suggest, AI summary, impact, search |
 | `api/tasks/` | ~12 | Tasks, subtasks, comments, ticket/change linking |
 | `api/watchtower/` | 1 | Cross-module attention aggregation (also used by browser extension) |
-| `api/system/` | 4 | Encryption status, module access |
+| `api/system/` | ~10 | Encryption status, module access, SSO providers, multi-tenant topology, orphaned-ticket reassignment |
+| `api/system/debug-tools/` | 4 | Self-contained diagnostics (demo import, ticket delete, self-service SSO, local login forensics) |
 | `api/settings/` | 2 | Global system settings (auto-encrypts sensitive keys) |
 | `api/myaccount/` | 6 | Password change, MFA setup/verify/disable |
-| `api/auth/` | 2 | Password reset request/confirm (public) |
+| `api/auth/` | 5 | Password reset request/confirm, login resolution + OIDC SSO login/callback (portal-aware) (public) |
 | `api/external/system-info/submit/` | 1 | External — full asset inventory ingestion (hardware, disks, network, software) |
 | `api/external/software-inventory/submit/` | 1 | External — software inventory only |
 | `api/external/device-manager/submit/` | 1 | External — Windows Device Manager device enumeration |
+
+## Recently Added Endpoints
+
+### Tickets — trash & mailboxes (`api/tickets/`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `get_sendable_mailboxes.php` | Mailboxes the active company can send replies from (pinned + shared, active + signed-in). Powers the New Ticket mailbox picker. |
+| POST | `delete_ticket.php` | Moves a ticket to the trash (soft-delete) — no longer a hard delete. |
+| POST | `restore_ticket.php` | Restores a ticket from the trash. |
+| POST | `permanently_delete_ticket.php` | Permanently deletes a trashed ticket and all its data (irreversible). |
+| POST | `empty_trash.php` | Permanently purges all trashed tickets in the active company. |
+
+### System — topology & orphaned tickets (`api/system/`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `get_topology.php` | Aggregated company-rooted topology (companies, mailboxes, domains, providers, analyst access, ticket/requester counts) for System → Topology. |
+| GET  | `get_orphaned_tickets.php` | Tickets whose department no longer exists, plus the valid departments available for reassignment. |
+| POST | `assign_ticket_department.php` | Reassigns one or many tickets to a department (or none); used by Orphaned tickets. |
+| GET  | `get_sso_providers.php` | Lists SSO providers; each row now includes its owning company (`tenant_name`). |
+
+### System debug tools (`api/system/debug-tools/`)
+
+Self-contained diagnostics with their own authentication. Read-only unless stated; never print secrets.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `D003_selfservice_sso.php` | Self-service SSO check by `email` — reports end-to-end whether self-service sign-in is correctly wired for a requester. |
+| POST | `D004_local_login.php` | Local login / password-hash forensics. |
+
+### Auth — portal-aware SSO (`api/auth/`)
+
+`resolve_login.php`, `oidc_login.php` and `oidc_callback.php` now accept a `portal=self-service` flag so SSO login can be driven from the end-user portal as well as the analyst login.
 
 ## Authentication
 

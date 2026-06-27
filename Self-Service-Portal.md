@@ -11,6 +11,18 @@ End-user portal allowing ticket requesters to register, log in, and interact wit
 - **Separate session key** — `$_SESSION['ss_user_id']` (analysts use `$_SESSION['analyst_id']`) so the two don't collide
 - **MFA (TOTP)** — same TOTP library as the analyst system, optional per-user
 
+## Single sign-on for requesters
+
+The portal login used to be email + password only. It now also supports **SSO** using the **same identity providers as the analyst login** (configured in [System → Single Sign-On](Single-Sign-On)). The portal login page gains the same **email-first router** (type your email → routed to your provider automatically) plus **provider buttons** and a **local-account break-glass** — turning *Allow local login* off (or `?local=1`) behaves exactly as it does on the analyst login.
+
+Under the hood the existing OIDC flow is made **portal-aware**: requesters resolve against the **`users`** table (a separate identity space from analysts — the same email resolves independently per portal), with a **`user_sso_identities`** link table and a **`users.auth_provider_id`** pin mirroring the analyst SSO tables one layer down. A requester matched by **verified email** who is unassigned is **auto-claimed** onto the provider on first sign-in (analysts, being privileged, still need explicit enrolment), and the provider's **auto-create** toggle can JIT-create brand-new requesters. Self-service **logout** now also ends the IdP session (single logout).
+
+### Multi-company (MSP)
+
+A provider can be **owned by a client company**. On a multi-company install the portal login becomes **email-first only** (no provider buttons up front — they'd leak every client's IdP): your email **domain → company → that company's enabled IdP(s)**. A company can have **0 providers** (→ local password), **1** (→ straight through), or **2+** (→ a tenant-scoped picker, e.g. a client mid-migration between Entra and Okta). A returning requester is routed instantly by their per-user pin, so the picker is a once-only first-login step. **Invisible at N=1** — single-company installs keep the buttons-up-front behaviour.
+
+See the **[Single Sign-On](Single-Sign-On)** page for full detail (provider config, the email-first router, the 0/1/2+ picker, and break-glass safety).
+
 ## Dashboard (`index.php`)
 
 Personalised overview showing:
