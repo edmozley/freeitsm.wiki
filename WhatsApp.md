@@ -2,7 +2,7 @@
 
 Let customers chat with an analyst over **WhatsApp** — every message becomes a normal FreeITSM ticket. It sits alongside email as another inbound channel and reuses the whole ticket pipeline: the reading-pane thread, multi-tenancy routing/isolation, origins and the requester record.
 
-> **Status:** Phase 1 — Twilio end-to-end (inbound → ticket, in-window replies, AI summary/suggest), plus a Meta Cloud provider behind the same interface. Templates (for replying outside the 24h window), media download, and the hosted relay are later phases.
+> **Status:** Live. Twilio end-to-end (inbound → ticket, in-window replies, AI summary/suggest) and the **Meta WhatsApp Cloud API** both work behind the same interface. Production firewall delivery is via **Cloudflare Tunnel** (direct mode). Still to come: **templates** (replying outside the 24h window), media download, and an optional **hosted relay**.
 
 ## How it works
 
@@ -17,16 +17,35 @@ Inbound and outbound messages live in the same `emails` table as email (with a `
 
 ## Why a webhook (and what that means for self-hosting)
 
-Email works by FreeITSM **polling** a mailbox. WhatsApp is the opposite: the provider **pushes** inbound messages to a public HTTPS URL — there is no polling option. So the install must be reachable from the internet on that URL.
+Email works by FreeITSM **polling** a mailbox. WhatsApp is the opposite: the provider **pushes** inbound messages to a public HTTPS URL — there is no polling option. So the install must be reachable from the internet on that URL. Pick the option that matches your deployment:
 
-- **Hosted / public server:** point the provider at `https://yourdomain/api/messaging/webhook.php?channel=<id>`. Done.
-- **Local / behind a firewall (dev or self-host):** run a tunnel and use the public URL it gives you:
-  ```
-  ngrok http 80
-  ```
-  Then the webhook is e.g. `https://abc123.ngrok-free.app/freeitsm-app/api/messaging/webhook.php?channel=<id>`.
+| Your setup | How to expose the webhook |
+|---|---|
+| **Hosted on a public server with a domain** | Nothing extra — point the provider at `https://yourdomain/api/messaging/webhook.php?channel=<id>`. |
+| **Self-hosted behind a firewall/NAT (production)** | **Cloudflare Tunnel** — a free, **persistent** public hostname, outbound-only (firewall-friendly). See below. |
+| **Local laptop, just testing** | **ngrok** — quickest, but the free URL changes on every restart, so it's dev-only: `ngrok http 80`. |
 
-> **Tip — set the Public base URL once.** At the top of **Settings → Messaging** there's a **Public base URL** field. Put your public domain there (or your `ngrok` address while testing) and every channel's webhook URL shown below becomes copy-paste-ready — no hand-editing `localhost`. Leave it blank to fall back to whatever address you're browsing from.
+Whichever you use, set it **once** in the **Public base URL** field at the top of **Settings → Messaging** and every channel's webhook URL below becomes copy-paste-ready (no hand-editing `localhost`). Leave it blank to fall back to whatever address you're browsing from.
+
+### Cloudflare Tunnel (recommended for firewalled self-hosters)
+
+Unlike ngrok's rotating free URL, a Cloudflare Tunnel gives you a **stable** hostname and runs as a background service, so it survives reboots — which is what production needs. It connects *outbound* from your box to Cloudflare, so no inbound firewall holes or port-forwarding are required.
+
+1. Create a free Cloudflare account and add a domain (or use a free `*.trycloudflare.com` quick tunnel for trials).
+2. Install `cloudflared` on the server running FreeITSM.
+3. Authenticate and create a named tunnel:
+   ```
+   cloudflared tunnel login
+   cloudflared tunnel create freeitsm
+   cloudflared tunnel route dns freeitsm itsm.yourdomain.com
+   ```
+4. Point the tunnel at your local web server (port 80) in `~/.cloudflared/config.yml`, then run it as a service:
+   ```
+   cloudflared tunnel run freeitsm     # or: cloudflared service install
+   ```
+5. In FreeITSM, set **Public base URL** to `https://itsm.yourdomain.com`, copy each channel's webhook URL, and paste it into your provider.
+
+Because the hostname is stable, you set it once and never touch it again — the key advantage over ngrok.
 
 ## Providers
 
@@ -49,8 +68,8 @@ Credentials are encrypted at rest (AES-256-GCM, same as mailbox secrets).
 
 Each channel has an **ingress mode**:
 
-- **Direct** — the provider hits this install's webhook URL directly. Authenticated by the provider's own request signature (Twilio's `X-Twilio-Signature`, Meta's `X-Hub-Signature-256`).
-- **Relay** — a hosted relay forwards the verbatim request to this install. Authenticated by a shared secret (`X-FreeITSM-Relay-Secret`). For self-hosters who can't expose a public endpoint. *(The relay component itself is a later phase; the endpoint already accepts relayed requests.)*
+- **Direct** *(recommended)* — the provider reaches this install's webhook URL directly, authenticated by the provider's own request signature (Twilio's `X-Twilio-Signature`, Meta's `X-Hub-Signature-256`). Combined with **Cloudflare Tunnel** (above), this is the recommended setup even for firewalled self-hosters: the tunnel gives you a public URL without exposing a port, and message content flows only between you and the provider.
+- **Relay** — a small hosted service forwards messages on to installs that can't be reached at all. Authenticated by a shared secret (`X-FreeITSM-Relay-Secret`). The webhook endpoint already accepts relayed requests, but the relay service itself is **not built yet** — it's a future option for the rare case a Cloudflare Tunnel won't do. Trade-off worth knowing: a relay means message content transits a third-party service, so direct + tunnel is preferred wherever possible.
 
 ## Routing to a company (multi-tenancy)
 
@@ -85,6 +104,20 @@ Both reuse the **Tickets → Settings → Reply Cleanup** AI key/provider, so us
 4. Paste that URL into the Twilio sandbox's "When a message comes in" field.
 5. Join the sandbox from your phone (send the join code), then message it — a ticket appears in the inbox.
 6. Open the ticket and reply from the composer; the reply lands on your phone.
+
+## Setting up Meta WhatsApp Cloud API (production)
+
+Twilio's sandbox is ideal for trying the channel out, but for production direct from Meta (no middleman, cheapest per message) use the Cloud API. It needs a Meta developer app and business verification, so it's more setup than Twilio — do it once you're ready to go live.
+
+1. At [developers.facebook.com](https://developers.facebook.com), create an app of type **Business**, then add the **WhatsApp** product to it.
+2. In **WhatsApp → API Setup**, note the **Phone number ID** and a **temporary access token**. For production, generate a **permanent** token via a System User in **Business Settings** (a temporary token expires in 24h).
+3. Find your **App Secret** under **App settings → Basic**.
+4. In FreeITSM: **Settings → Messaging → Add**, Provider = **Meta**. Enter the **Phone number ID**, **Access token**, **App secret**, and a **Verify token** of your choosing (any random string). Set the channel's **WhatsApp number** to your business number. Save.
+5. Copy the channel's **webhook URL** (set your **Public base URL** first — a real domain or Cloudflare Tunnel host).
+6. Back in the Meta app, under **WhatsApp → Configuration → Webhook**, set the **Callback URL** to that webhook URL and the **Verify token** to the same string you entered in FreeITSM, then click **Verify and save**. Meta calls the URL with a `GET` handshake; FreeITSM echoes the challenge automatically.
+7. Still under Webhook, **subscribe** to the **`messages`** field. Inbound messages will now arrive.
+
+> The Graph API version defaults to a recent one and is bumped over time. To pin or update it without a code change, add `"graph_version": "v21.0"` to the channel credentials.
 
 ## Files
 
