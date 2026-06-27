@@ -2,7 +2,7 @@
 
 Let customers chat with an analyst over **WhatsApp** — every message becomes a normal FreeITSM ticket. It sits alongside email as another inbound channel and reuses the whole ticket pipeline: the reading-pane thread, multi-tenancy routing/isolation, origins and the requester record.
 
-> **Status:** Live. Twilio end-to-end (inbound → ticket, in-window replies, AI summary/suggest) and the **Meta WhatsApp Cloud API** both work behind the same interface. Production firewall delivery is via **Cloudflare Tunnel** (direct mode). **Templates** (replying after the 24h window) are supported. Still to come: media download, and an optional **hosted relay**.
+> **Status:** Live. Twilio end-to-end (inbound → ticket, in-window replies, AI summary/suggest) and the **Meta WhatsApp Cloud API** both work behind the same interface. Production firewall delivery is via **Cloudflare Tunnel** (direct mode). **Templates** (replying after the 24h window) and **inbound media** (images/files attached to the ticket) are supported, and an open channel ticket **auto-refreshes every 15s**. Still to come: an optional **hosted relay**.
 
 ## How it works
 
@@ -113,6 +113,11 @@ From the composer on a WhatsApp ticket:
 - **Summarise** — summarises the conversation and saves it as an internal note on the ticket.
 
 Both reuse the **Tickets → Settings → Reply Cleanup** AI key/provider, so usage shows on that billing line.
+
+## Media and live updates
+
+- **Inbound media** (images, documents, voice notes, etc.) is downloaded from the provider and stored as a normal ticket attachment — it shows in the reading-pane attachment bar and downloads like any email attachment. Any caption becomes the message body. (Twilio fetches the media URL with account auth; Meta does the media-id → URL → bytes two-step.) If a download fails, the message still arrives with a clear marker.
+- **Live refresh:** while you're viewing a channel ticket, the conversation polls for new inbound messages every **15 seconds**, so replies appear without reloading. It won't disturb a reply you're typing.
 
 ## Setting up a channel (Twilio sandbox, quickest)
 
