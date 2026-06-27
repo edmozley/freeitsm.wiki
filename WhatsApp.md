@@ -2,7 +2,7 @@
 
 Let customers chat with an analyst over **WhatsApp** — every message becomes a normal FreeITSM ticket. It sits alongside email as another inbound channel and reuses the whole ticket pipeline: the reading-pane thread, multi-tenancy routing/isolation, origins and the requester record.
 
-> **Status:** Live. Twilio end-to-end (inbound → ticket, in-window replies, AI summary/suggest) and the **Meta WhatsApp Cloud API** both work behind the same interface. Production firewall delivery is via **Cloudflare Tunnel** (direct mode). Still to come: **templates** (replying outside the 24h window), media download, and an optional **hosted relay**.
+> **Status:** Live. Twilio end-to-end (inbound → ticket, in-window replies, AI summary/suggest) and the **Meta WhatsApp Cloud API** both work behind the same interface. Production firewall delivery is via **Cloudflare Tunnel** (direct mode). **Templates** (replying after the 24h window) are supported. Still to come: media download, and an optional **hosted relay**.
 
 ## How it works
 
@@ -87,7 +87,23 @@ On a single-company install none of this is visible — it behaves exactly as to
 
 WhatsApp only allows free-text replies within **24 hours** of the customer's last message. Outside that window, providers block free text and require a **pre-approved template message**.
 
-FreeITSM tracks this per conversation (`tickets.last_inbound_at`). Inside the window, the composer works normally. Once it closes, the composer is disabled with a notice — template support is a later phase.
+FreeITSM tracks this per conversation (`tickets.last_inbound_at`). Inside the window, the composer works normally. Once it closes, the composer swaps the free-text box for a **template picker** (see below) so the analyst can still re-open the conversation with an approved template.
+
+## Message templates (replying after the 24h window)
+
+A template is a message format **pre-approved by Meta/Twilio**. FreeITSM can't approve templates — you create and approve each one at your provider, then add its definition here so analysts can pick and fill it.
+
+Manage them under **Tickets → Settings → Messaging → Message templates**:
+
+| Field | Notes |
+|---|---|
+| **Name** | A label for analysts, e.g. "Ticket update nudge". |
+| **Provider** | Twilio or Meta — must match the channel it'll be used on. |
+| **Reference** | Twilio: the **Content SID** (`HX…`) of the approved template. Meta: the approved **template name**. |
+| **Language** | Used by Meta (e.g. `en`, `en_US`). Ignored by Twilio. |
+| **Body** | The approved text, with `{{1}}`, `{{2}}` … where the analyst fills variables. Must match what the provider approved. |
+
+When a ticket's 24h window has closed, the reading-pane composer shows a **template picker**: the analyst chooses a template (only those matching the channel's provider are offered), fills the `{{n}}` values (with a live preview), and sends. The filled message is stored in the thread. The customer's reply re-opens the free-text window.
 
 ## AI helpers
 
@@ -124,5 +140,5 @@ Twilio's sandbox is ideal for trying the channel out, but for production direct 
 ## Files
 
 - `includes/messaging/` — `MessagingProvider` (interface), `TwilioProvider`, `MetaCloudProvider`, `messaging.php` (factory + helpers), `ingest.php` (message → ticket).
-- `api/messaging/` — `webhook.php` (inbound), `send_message.php` (analyst reply), `ai_summary.php`, `ai_suggest_reply.php`, `get_channels.php` / `save_channel.php` / `delete_channel.php`.
-- Tables: `messaging_channels`, `tenant_channel_senders`; plus `emails.channel` / `emails.channel_id` and `tickets.last_inbound_at`.
+- `api/messaging/` — `webhook.php` (inbound), `send_message.php` (analyst reply), `send_template.php`, `ai_summary.php`, `ai_suggest_reply.php`, `test_channel.php`, `get_channels.php` / `save_channel.php` / `delete_channel.php`, `get_templates.php` / `save_template.php` / `delete_template.php`, `save_base_url.php`.
+- Tables: `messaging_channels`, `tenant_channel_senders`, `messaging_templates`; plus `emails.channel` / `emails.channel_id` and `tickets.last_inbound_at`.
