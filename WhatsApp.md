@@ -24,7 +24,9 @@ Email works by FreeITSM **polling** a mailbox. WhatsApp is the opposite: the pro
   ```
   ngrok http 80
   ```
-  Then the webhook is e.g. `https://abc123.ngrok-free.app/freeitsm-app/api/messaging/webhook.php?channel=<id>`. Each channel row in **Settings → Messaging** shows its exact webhook URL to copy.
+  Then the webhook is e.g. `https://abc123.ngrok-free.app/freeitsm-app/api/messaging/webhook.php?channel=<id>`.
+
+> **Tip — set the Public base URL once.** At the top of **Settings → Messaging** there's a **Public base URL** field. Put your public domain there (or your `ngrok` address while testing) and every channel's webhook URL shown below becomes copy-paste-ready — no hand-editing `localhost`. Leave it blank to fall back to whatever address you're browsing from.
 
 ## Providers
 
