@@ -8,6 +8,7 @@
 - [Architecture](Architecture)
 - [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
+- [Theming & Dark Mode](Theming-and-Dark-Mode)
 - [Security](Security)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
