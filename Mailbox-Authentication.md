@@ -86,8 +86,22 @@ FreeITSM requests it so it can resolve **aliases**: the access token only carrie
 
 > It is **not** needed for app-only mode (which uses Application permissions and doesn't sign anyone in).
 
-### Why "least privilege" matters
-Only ask for what you need. FreeITSM deliberately doesn't request `User.Read`, directory access, or anything beyond mail. Fewer scopes = smaller blast radius if a secret ever leaks, and an easier conversation with whoever approves the Azure app.
+### Prefer not to grant `User.Read`?
+
+It's **optional, not unavoidable** — and it's worth being clear-eyed about the trade-off rather than hand-waving it:
+
+- `User.Read` is the single **lowest-privilege** delegated Graph permission. It reads the **signed-in user's own** basic profile (name, email, alias list) — it grants **no** access to other users, the directory, groups, or anything beyond the person who just signed in. Granting it is a very small ask, and a user can self-consent (no admin).
+- The **only** thing FreeITSM uses it for is reading that account's own `proxyAddresses` so a mailbox **alias** can be recognised as the same inbox. Nothing else.
+
+If your org would still rather not grant it, you have two clean alternatives that need **zero** extra permission:
+
+1. **Point the mailbox at its primary address** (the `…@` you actually sign in with / the primary SMTP), not a friendlier alias. Exact-match then works off the token alone — no `User.Read`.
+2. **Use app-only mode**, which sidesteps the whole "who signed in" question — it reads the exact target mailbox directly and never touches `User.Read`.
+
+So it's a convenience/cleanliness trade-off, not a forced compromise: grant a tiny scope to use aliases freely, or skip it and use the primary address (or app-only).
+
+### Why "least privilege" still matters
+Only ask for what you need. Beyond `User.Read` (for alias resolution) and the `Mail.*` scopes (the actual job), FreeITSM requests **no** directory access or anything broader. Fewer scopes = smaller blast radius if a secret ever leaks, and an easier conversation with whoever approves the Azure app.
 
 ---
 
