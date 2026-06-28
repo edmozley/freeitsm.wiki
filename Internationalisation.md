@@ -28,6 +28,8 @@ Adding a language is a code change (add it to `I18n::SUPPORTED_LOCALES` and crea
 
 ## Module coverage
 
+> **🇧🇷 Português (Brasil) — 100% complete (2026-06-28).** pt-BR has been brought to full key parity with English across all 23 modules: the six modules that had no pt-BR file (System, Contracts, Network Mapper, Self-Service, System Wiki, Setup) were translated, and every later-added key in the already-translated modules (notably the Tickets/Tasks/Workflows/Process-Mapper in-app help & SLA documentation) was filled in. Verified lint-clean with zero missing keys and zero placeholder mismatches. The per-locale tracker below still reflects the broader multi-locale rollout.
+
 Internationalising a module happens in two phases: first its **pages are wired** (strings extracted to keys, the `t()` / `window.t()` bridge added), then the **19 locale files** are generated. The tracker below shows both at a glance.
 
 | Module | 🔧 Pages wired | 🌍 Translations (19 locales) |
