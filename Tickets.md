@@ -109,7 +109,7 @@ The reading pane has an **Affected CMDB Objects** section between the email thre
 ## Email Integration
 
 - **Microsoft 365** (via Microsoft Graph API) and **Google Workspace** (via Gmail API)
-- **OAuth 2.0** authentication — no plaintext mailbox passwords
+- **OAuth 2.0** authentication — no plaintext mailbox passwords. Microsoft mailboxes support **two modes** — *delegated* (sign in as the mailbox) and *app-only* (client credentials, no sign-in) — plus safeguards that ensure you're reading the **right** inbox. See **[Mailbox Authentication](Mailbox-Authentication)** for when to use which, Azure setup, an OAuth scopes/permissions 101, and troubleshooting.
 - **Mailbox whitelist** — per-mailbox domain and email-address whitelisting; non-whitelisted senders are rejected and logged
 - **Email actions** — configurable per-mailbox: reject actions (delete / move to Deleted Items / mark as read) and import actions (delete / move to folder) with folder verification
 - **Email templates** — automated responses triggered by ticket events (new ticket from email, assigned, closed) with merge codes: `[ticket_reference]`, `[requester_name]`, `[analyst_name]`, etc.

@@ -18,6 +18,7 @@
 
 - [Watchtower](Watchtower)
 - [Tickets](Tickets)
+  - [↳ Mailbox Authentication](Mailbox-Authentication)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)
 - [Problem Management](Problem-Management)
