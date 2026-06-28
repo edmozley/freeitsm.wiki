@@ -43,8 +43,8 @@ Delegated mode has a sharp edge: the token belongs to **whoever signed in**, and
 
 FreeITSM guards against that:
 
-1. **It records who actually signed in.** On authentication, the signed-in identity is captured into `authenticated_as`. It's read **from the access token itself** (the token is a JWT whose `upn` / `preferred_username` claim is the user) — so it works without any extra Graph permission. (See *Scopes 101* below for why we don't use `/me` for this.)
-2. **It checks before every read and send.** If the recorded identity doesn't match the configured **target mailbox**, the operation is **blocked** with a clear message rather than silently reading the wrong inbox.
+1. **It records who actually signed in — and every address that account owns.** On authentication, FreeITSM captures the signed-in account's **full set of addresses**: the primary SMTP, the UPN, and all **aliases** (read from Graph `proxyAddresses`). The primary is shown in the UI; the whole set is stored for matching.
+2. **It checks before every read and send.** If the configured **target mailbox** isn't **any** of the signed-in account's addresses, the operation is **blocked** with a clear message rather than silently reading the wrong inbox. Because the whole alias set is checked, pointing a mailbox at an **alias** (e.g. `ed@` on the `edmozley@` mailbox) works fine — but a genuinely *different* mailbox (e.g. `support@` while signed in as `edmozley@`) is correctly caught.
 3. **Changing the address invalidates the sign-in.** Edit a mailbox's target address (or switch its auth mode) and the stored identity is cleared, forcing a fresh sign-in. A stale token can't keep reading the old inbox.
 4. **The list shows you the truth.** Each mailbox row carries a plain-language status:
 
@@ -66,7 +66,7 @@ If "scopes", "delegated vs application permissions", and "admin consent" make yo
 ### What's a scope?
 A **scope** (a.k.a. a permission) is a single capability you're asking Microsoft for, like `Mail.Read` ("read mail") or `Mail.Send` ("send mail as"). When FreeITSM connects, it asks for a **list** of scopes; Microsoft issues a token that is *stamped* with exactly those capabilities and nothing more. The token is like a backstage pass that lists which doors it opens.
 
-FreeITSM asks for: `Mail.Read`, `Mail.ReadWrite`, `Mail.Send`, plus `openid`, `email`, `offline_access` (the last three are sign-in plumbing — identity + "keep me signed in").
+FreeITSM asks for: `Mail.Read`, `Mail.ReadWrite`, `Mail.Send`, the lightweight `User.Read`, plus `openid`, `email`, `offline_access` (the last three are sign-in plumbing — identity + "keep me signed in").
 
 ### Delegated permission vs Application permission
 This is the part everyone trips on. **Same-sounding permission, two completely different flavours:**
@@ -79,11 +79,12 @@ The same scope name (e.g. `Mail.ReadWrite`) appears in **both** lists in Azure. 
 ### What is "admin consent"?
 Some permissions are powerful enough that an ordinary user isn't allowed to approve them for the whole organisation — a **Global Administrator** has to click **"Grant admin consent"** in Azure. **All application permissions need admin consent** (there's no user to consent, so an admin must). Many delegated permissions a user can consent to themselves at sign-in.
 
-### So... do I need `User.Read`?
-**No.** This is the one that caused confusion. `User.Read` is the permission to read a user's **profile** via the Graph `/me` endpoint. FreeITSM does **not** require it:
+### What about `User.Read`?
+`User.Read` is a **delegated** permission to read a user's **own** basic profile (including their `proxyAddresses` — the alias list) via Graph `/me`. It's about as low-privilege as a permission gets, and a normal user can consent to it themselves — **no admin consent needed.**
 
-- For reading/sending mail, the `Mail.*` scopes are all that's needed.
-- For working out *who signed in* (the safeguard above), FreeITSM reads the identity **straight out of the access token's own claims** — which needs no permission at all. An earlier build briefly called `/me` for this, which *does* need `User.Read` and returned **403** without it; that dependency has been removed. **You do not need to grant `User.Read`.**
+FreeITSM requests it so it can resolve **aliases**: the access token only carries the account's UPN/primary address, so the only way to know that `ed@` is just an alias of the `edmozley@` mailbox is to ask Graph for the alias list — which needs `User.Read`. With it, pointing a mailbox at an alias works correctly. **Without it** (older mailboxes, or if you trim it from the scopes), FreeITSM falls back to matching the token's primary identity only — everything still works, you just can't use a non-primary alias as the target.
+
+> It is **not** needed for app-only mode (which uses Application permissions and doesn't sign anyone in).
 
 ### Why "least privilege" matters
 Only ask for what you need. FreeITSM deliberately doesn't request `User.Read`, directory access, or anything beyond mail. Fewer scopes = smaller blast radius if a secret ever leaks, and an easier conversation with whoever approves the Azure app.
@@ -101,7 +102,7 @@ You need an **App registration** in Microsoft Entra ID (Azure AD). The same regi
 
 **For delegated**
 4. **Authentication → Add a platform → Web**, and set the **Redirect URI** to your install's `oauth_callback.php` (FreeITSM pre-fills this).
-5. **API permissions → Microsoft Graph → Delegated**: add `Mail.Read`, `Mail.ReadWrite`, `Mail.Send`, `offline_access`, `openid`, `email`.
+5. **API permissions → Microsoft Graph → Delegated**: add `Mail.Read`, `Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`, `openid`, `email`. (`User.Read` lets FreeITSM recognise mailbox **aliases** — see the scopes primer above; it's optional but recommended.)
 6. Save, then in FreeITSM click **Authenticate** and **sign in as the target mailbox**.
 
 **For app-only**
@@ -123,7 +124,8 @@ Google mailboxes use the **Gmail API** with OAuth 2.0 and behave like delegated 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Badge stuck on **Unverified** | `authenticated_as` not populated yet | Click **Check emails** once — it back-fills from the token |
-| **⚠ Wrong account** / *"Authentication mismatch"* | The signed-in token belongs to a different account than the target | Re-authenticate signing in **as the target**, set the target back to the account you actually signed in as, or switch to **app-only** |
+| **⚠ Wrong account** / *"Authentication mismatch"* | The signed-in account doesn't own the target address | Re-authenticate signing in **as the target**, set the target back to an address the account owns, or switch to **app-only** |
+| **⚠ Wrong account** but it *is* the right mailbox (target is an **alias**) | The mailbox was authenticated **without `User.Read`**, so FreeITSM couldn't read the alias list and only knows the primary address | Add `User.Read` to the delegated scopes and **re-authenticate** (the alias list is then fetched and the alias is accepted), or set the target to the mailbox's **primary** address instead of the alias |
 | App-only: *"client-credentials token request failed"* | Secret wrong/expired, or **admin consent not granted** | Check the client secret value; grant admin consent on the **Application** permissions |
 | App-only reads nothing / 404 on the mailbox | App not allowed to access that mailbox | Confirm the target address is correct and (if you set one) the Application Access Policy includes it |
 | Delegated: *"Mailbox is not authenticated"* | No stored token | Click **Authenticate** and sign in |
