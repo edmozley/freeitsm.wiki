@@ -18,6 +18,7 @@
   - [↳ 🎫 REST API: Tickets](REST-API-Tickets)
   - [↳ 💻 REST API: Assets](REST-API-Assets)
   - [↳ 🔴 REST API: Problems](REST-API-Problems)
+  - [↳ 🟠 REST API: Changes](REST-API-Changes)
 
 ### Modules
 

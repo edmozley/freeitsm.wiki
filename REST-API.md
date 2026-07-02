@@ -3,7 +3,7 @@
 FreeITSM has a **versioned, public REST API** at `/api/v1/` for integrations — monitoring tools, RMM platforms, scripts, portals, anything that can make an HTTP request. This page explains the machinery: every file, the request lifecycle, security, error handling, parameters, JSON building, pagination — the lot.
 
 > [!NOTE]
-> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)** and **[Problems](REST-API-Problems)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
+> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)** and **[Changes](REST-API-Changes)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
 
 **Design goals:**
 
@@ -60,6 +60,7 @@ api/v1/
     ├── tickets.php        ← the tickets module surface
     ├── assets.php         ← the assets module surface
     ├── problems.php       ← the problem-management surface
+    ├── changes.php        ← the change-management surface (incl. CAB voting)
     ├── users.php          ← requesters (end users)
     └── reference.php      ← statuses, priorities, types, origins, departments, analysts, companies
 ```
@@ -283,7 +284,7 @@ The admin endpoints behind the System → API page are ordinary session-authenti
 
 ## 🧩 Extending the API (the per-module recipe)
 
-The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, then changes, knowledge…). Adding a module touches four places:
+The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, changes ✅, then knowledge…). Adding a module touches four places:
 
 1. **`lib/permissions.php`** — add the module's resources + actions to the catalog (they appear in the key-creation matrix automatically).
 2. **`resources/<module>.php`** — the handlers, reusing the serialiser/loader/audit patterns from `tickets.php` and **mirroring the module's own UI endpoints** for write parity.
@@ -294,4 +295,4 @@ No changes to auth, rate limiting, scoping, error handling or the admin UI are n
 
 ---
 
-*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** · **[REST API: Problems](REST-API-Problems)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy).*
+*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** · **[REST API: Problems](REST-API-Problems)** · **[REST API: Changes](REST-API-Changes)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy).*
