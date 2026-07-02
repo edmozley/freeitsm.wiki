@@ -3,7 +3,7 @@
 FreeITSM has a **versioned, public REST API** at `/api/v1/` for integrations — monitoring tools, RMM platforms, scripts, portals, anything that can make an HTTP request. This page explains the machinery: every file, the request lifecycle, security, error handling, parameters, JSON building, pagination — the lot.
 
 > [!NOTE]
-> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[REST API: Tickets](REST-API-Tickets)** and **[REST API: Assets](REST-API-Assets)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
+> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)** and **[Problems](REST-API-Problems)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
 
 **Design goals:**
 
@@ -59,6 +59,7 @@ api/v1/
 └── resources/
     ├── tickets.php        ← the tickets module surface
     ├── assets.php         ← the assets module surface
+    ├── problems.php       ← the problem-management surface
     ├── users.php          ← requesters (end users)
     └── reference.php      ← statuses, priorities, types, origins, departments, analysts, companies
 ```
@@ -179,14 +180,14 @@ One atomic upsert per request against a `UNIQUE(api_key_id, window_start)` index
 | Helper | Mirrors | Used for |
 |--------|---------|----------|
 | `apiKeyCanAccessTenant()` | `analystCanAccessTenant()` | validating `company_id` inputs |
-| `apiKeyCanAccessTicket()` | `analystCanAccessTicket()` | every by-id read/write |
-| `apiKeyTicketFilter()` | `ticketTenantFilter()` | every list query (returns a SQL fragment + params) |
-| `apiKeyDefaultTenantId()` | `getActiveTenantId()` | which company a new ticket lands in |
+| `apiKeyCanAccessTicket()` / `apiKeyCanAccessProblem()` | `analystCanAccessTicket()` / `analystCanAccessProblem()` | every by-id read/write (both thin wrappers over the generic `apiKeyCanAccessTenantRow()`) |
+| `apiKeyTenantFilter()` | `ticketTenantFilter()` | every list query on a tenant-scoped table (returns a SQL fragment + params) |
+| `apiKeyDefaultTenantId()` | `getActiveTenantId()` | which company a new ticket/problem lands in |
 
 Same semantics as the UI: a ticket with `tenant_id NULL` belongs to the Default company; on a **single-company install nothing is filtered at all** (multi-tenancy stays invisible at N=1); a key scoped to specific companies simply cannot see, list, create in, or move tickets outside them.
 
 > [!NOTE]
-> Company scoping applies to **tickets** (and anything else with a `tenant_id`). Assets have no company column — they are install-wide, exactly as in the UI — so a key's company scope doesn't restrict `/assets` routes.
+> Company scoping applies to **tickets and problems** (and any future module with a `tenant_id`). Assets have no company column — they are install-wide, exactly as in the UI — so a key's company scope doesn't restrict `/assets` routes. Cross-module rules are enforced too: linking an incident to a problem requires both to belong to the same company.
 
 ### `resources/*.php` — the handlers
 
@@ -282,7 +283,7 @@ The admin endpoints behind the System → API page are ordinary session-authenti
 
 ## 🧩 Extending the API (the per-module recipe)
 
-The rollout plan is **one module at a time** (tickets ✅, assets ✅, then problems, changes…). Adding a module touches four places:
+The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, then changes, knowledge…). Adding a module touches four places:
 
 1. **`lib/permissions.php`** — add the module's resources + actions to the catalog (they appear in the key-creation matrix automatically).
 2. **`resources/<module>.php`** — the handlers, reusing the serialiser/loader/audit patterns from `tickets.php` and **mirroring the module's own UI endpoints** for write parity.
@@ -293,4 +294,4 @@ No changes to auth, rate limiting, scoping, error handling or the admin UI are n
 
 ---
 
-*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy).*
+*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** · **[REST API: Problems](REST-API-Problems)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy).*
