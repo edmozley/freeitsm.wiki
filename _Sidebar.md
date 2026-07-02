@@ -16,6 +16,7 @@
 - [API Reference](API-Reference)
 - [🔌 REST API — how it works](REST-API)
   - [↳ 🎫 REST API: Tickets](REST-API-Tickets)
+  - [↳ 💻 REST API: Assets](REST-API-Assets)
 
 ### Modules
 

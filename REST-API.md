@@ -3,7 +3,7 @@
 FreeITSM has a **versioned, public REST API** at `/api/v1/` for integrations — monitoring tools, RMM platforms, scripts, portals, anything that can make an HTTP request. This page explains the machinery: every file, the request lifecycle, security, error handling, parameters, JSON building, pagination — the lot.
 
 > [!NOTE]
-> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — start with **[REST API: Tickets](REST-API-Tickets)**. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
+> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[REST API: Tickets](REST-API-Tickets)** and **[REST API: Assets](REST-API-Assets)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
 
 **Design goals:**
 
@@ -58,6 +58,7 @@ api/v1/
 │   └── auth.php           ← key auth, rate limiting, permission + company enforcement
 └── resources/
     ├── tickets.php        ← the tickets module surface
+    ├── assets.php         ← the assets module surface
     ├── users.php          ← requesters (end users)
     └── reference.php      ← statuses, priorities, types, origins, departments, analysts, companies
 ```
@@ -184,6 +185,9 @@ One atomic upsert per request against a `UNIQUE(api_key_id, window_start)` index
 
 Same semantics as the UI: a ticket with `tenant_id NULL` belongs to the Default company; on a **single-company install nothing is filtered at all** (multi-tenancy stays invisible at N=1); a key scoped to specific companies simply cannot see, list, create in, or move tickets outside them.
 
+> [!NOTE]
+> Company scoping applies to **tickets** (and anything else with a `tenant_id`). Assets have no company column — they are install-wide, exactly as in the UI — so a key's company scope doesn't restrict `/assets` routes.
+
 ### `resources/*.php` — the handlers
 
 Shared plumbing in `tickets.php`:
@@ -278,7 +282,7 @@ The admin endpoints behind the System → API page are ordinary session-authenti
 
 ## 🧩 Extending the API (the per-module recipe)
 
-The rollout plan is **one module at a time** (tickets ✅, then assets, problems, changes…). Adding a module touches four places:
+The rollout plan is **one module at a time** (tickets ✅, assets ✅, then problems, changes…). Adding a module touches four places:
 
 1. **`lib/permissions.php`** — add the module's resources + actions to the catalog (they appear in the key-creation matrix automatically).
 2. **`resources/<module>.php`** — the handlers, reusing the serialiser/loader/audit patterns from `tickets.php` and **mirroring the module's own UI endpoints** for write parity.
@@ -289,4 +293,4 @@ No changes to auth, rate limiting, scoping, error handling or the admin UI are n
 
 ---
 
-*See also: **[REST API: Tickets](REST-API-Tickets)** (the endpoint usage guide) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy).*
+*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy).*
