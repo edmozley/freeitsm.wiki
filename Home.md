@@ -14,7 +14,8 @@
 - 🏗️ **[Architecture](Architecture)** — Technology stack, directory layout, shared components, **i18n layer**
 - 🔐 **[Security](Security)** — Encryption, MFA, password policies, brute-force protection
 - 🧩 **[Browser Extension](Browser-Extension)** — Chrome/Edge Watchtower extension
-- 🔌 **[API Reference](API-Reference)** — REST API endpoint summary
+- 🔌 **[REST API](REST-API)** — public key-authenticated API: [how it works](REST-API) + per-module guides, starting with [Tickets](REST-API-Tickets); keys with granular permissions under System → API
+- 🧩 **[API Reference](API-Reference)** — internal session-based AJAX endpoint summary
 - 🌐 **i18n** — 20 languages; locale per analyst via System → Preferences; see [Architecture → i18n](Architecture#i18n)
 
 ## Modules

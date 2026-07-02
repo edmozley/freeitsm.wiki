@@ -1,6 +1,9 @@
 # API Reference
 
-All endpoints live under `api/` and return JSON. Every endpoint requires an active session (`$_SESSION['analyst_id']`), except `api/external/*` and `api/watchtower/*` which use API-key authentication for external integrations and the browser extension.
+> [!TIP]
+> **Building an integration?** You probably want the public **[REST API](REST-API)** (`/api/v1/`, key-authenticated, versioned) and its per-module guides such as **[REST API: Tickets](REST-API-Tickets)**. This page documents the *internal* AJAX endpoints the FreeITSM UI itself uses.
+
+All endpoints live under `api/` and return JSON. Every endpoint requires an active session (`$_SESSION['analyst_id']`), except `api/v1/*` (the [public REST API](REST-API)) and `api/external/*` / `api/watchtower/*` which use API-key authentication for external integrations and the browser extension.
 
 ## Standard Pattern
 

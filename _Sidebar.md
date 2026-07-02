@@ -14,6 +14,8 @@
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [Browser Extension](Browser-Extension)
 - [API Reference](API-Reference)
+- [🔌 REST API — how it works](REST-API)
+  - [↳ 🎫 REST API: Tickets](REST-API-Tickets)
 
 ### Modules
 
