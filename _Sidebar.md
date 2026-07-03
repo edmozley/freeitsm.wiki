@@ -19,6 +19,7 @@
   - [↳ 💻 REST API: Assets](REST-API-Assets)
   - [↳ 🔴 REST API: Problems](REST-API-Problems)
   - [↳ 🟠 REST API: Changes](REST-API-Changes)
+  - [↳ 📚 REST API: Knowledge](REST-API-Knowledge)
 
 ### Modules
 
