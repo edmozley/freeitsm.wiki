@@ -3,7 +3,7 @@
 FreeITSM has a **versioned, public REST API** at `/api/v1/` for integrations — monitoring tools, RMM platforms, scripts, portals, anything that can make an HTTP request. This page explains the machinery: every file, the request lifecycle, security, error handling, parameters, JSON building, pagination — the lot.
 
 > [!NOTE]
-> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)**, **[Changes](REST-API-Changes)**, **[Knowledge](REST-API-Knowledge)**, **[Tasks](REST-API-Tasks)** and **[CMDB](REST-API-CMDB)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
+> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)**, **[Changes](REST-API-Changes)**, **[Knowledge](REST-API-Knowledge)**, **[Tasks](REST-API-Tasks)**, **[CMDB](REST-API-CMDB)** and **[Contracts](REST-API-Contracts)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
 
 **Design goals:**
 
@@ -64,6 +64,7 @@ api/v1/
     ├── knowledge.php      ← the knowledge-base surface (articles, versions, recycle bin)
     ├── tasks.php          ← the kanban tasks surface (incl. board moves)
     ├── cmdb.php           ← the CMDB surface (classes, objects, relationships, impact)
+    ├── contracts.php      ← contracts, term tabs, suppliers + contacts (RFP Builder excluded)
     ├── users.php          ← requesters (end users)
     └── reference.php      ← statuses, priorities, types, origins, departments, analysts, companies
 ```
@@ -287,7 +288,7 @@ The admin endpoints behind the System → API page are ordinary session-authenti
 
 ## 🧩 Extending the API (the per-module recipe)
 
-The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, changes ✅, knowledge ✅, tasks ✅, cmdb ✅, then contracts…). Adding a module touches four places:
+The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, changes ✅, knowledge ✅, tasks ✅, cmdb ✅, contracts ✅, then calendar, software, service-status…). Adding a module touches four places:
 
 1. **`lib/permissions.php`** — add the module's resources + actions to the catalog (they appear in the key-creation matrix automatically).
 2. **`resources/<module>.php`** — the handlers, reusing the serialiser/loader/audit patterns from `tickets.php` and **mirroring the module's own UI endpoints** for write parity.
@@ -298,4 +299,4 @@ No changes to auth, rate limiting, scoping, error handling or the admin UI are n
 
 ---
 
-*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** · **[REST API: Problems](REST-API-Problems)** · **[REST API: Changes](REST-API-Changes)** · **[REST API: Knowledge](REST-API-Knowledge)** · **[REST API: Tasks](REST-API-Tasks)** · **[REST API: CMDB](REST-API-CMDB)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy).*
+*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** · **[REST API: Problems](REST-API-Problems)** · **[REST API: Changes](REST-API-Changes)** · **[REST API: Knowledge](REST-API-Knowledge)** · **[REST API: Tasks](REST-API-Tasks)** · **[REST API: CMDB](REST-API-CMDB)** · **[REST API: Contracts](REST-API-Contracts)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy) · [Database Integrity](Database-Integrity).*
