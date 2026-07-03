@@ -25,6 +25,7 @@
   - [↳ 🗄️ REST API: CMDB](REST-API-CMDB)
   - [↳ 📜 REST API: Contracts](REST-API-Contracts)
   - [↳ 🗓️ REST API: Calendar](REST-API-Calendar)
+  - [↳ 💿 REST API: Software](REST-API-Software)
 
 ### Modules
 
