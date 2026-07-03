@@ -24,6 +24,7 @@
   - [↳ ✅ REST API: Tasks](REST-API-Tasks)
   - [↳ 🗄️ REST API: CMDB](REST-API-CMDB)
   - [↳ 📜 REST API: Contracts](REST-API-Contracts)
+  - [↳ 🗓️ REST API: Calendar](REST-API-Calendar)
 
 ### Modules
 
