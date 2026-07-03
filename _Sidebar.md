@@ -21,6 +21,7 @@
   - [↳ 🟠 REST API: Changes](REST-API-Changes)
   - [↳ 📚 REST API: Knowledge](REST-API-Knowledge)
   - [↳ ✅ REST API: Tasks](REST-API-Tasks)
+  - [↳ 🗄️ REST API: CMDB](REST-API-CMDB)
 
 ### Modules
 
