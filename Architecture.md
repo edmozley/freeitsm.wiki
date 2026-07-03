@@ -130,7 +130,7 @@ return [
 
 - **MySQL 8.0+** with `AUTO_INCREMENT` for primary keys
 - **`$conn->lastInsertId()`** to retrieve new IDs after INSERT
-- **Foreign keys with cascading** where ownership is real (e.g. `cmdb_objects.parent_id` cascade-deletes descendants)
+- **Foreign keys with cascading** where ownership is real (e.g. `cmdb_objects.parent_id` cascade-deletes descendants) — but delete endpoints also remove children *explicitly* rather than trusting cascades, because installs grown via Database Verification may lack backfilled FKs. Full story, delete-rule conventions, orphan-hunting SQL and the schema-change checklist: **[Database Integrity](Database-Integrity)**
 - **Soft delete** via `is_active` flags rather than physical deletion for user-facing records
 - **Datetime columns**: `created_datetime`, `last_modified_datetime`, etc. (PHP-side defaults)
 

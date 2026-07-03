@@ -6,6 +6,7 @@
 
 - [Installation](Installation)
 - [Architecture](Architecture)
+  - [↳ 🔗 Database Integrity (FKs & constraints)](Database-Integrity)
 - [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
