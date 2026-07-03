@@ -3,7 +3,7 @@
 FreeITSM has a **versioned, public REST API** at `/api/v1/` for integrations — monitoring tools, RMM platforms, scripts, portals, anything that can make an HTTP request. This page explains the machinery: every file, the request lifecycle, security, error handling, parameters, JSON building, pagination — the lot.
 
 > [!NOTE]
-> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)**, **[Changes](REST-API-Changes)**, **[Knowledge](REST-API-Knowledge)**, **[Tasks](REST-API-Tasks)**, **[CMDB](REST-API-CMDB)**, **[Contracts](REST-API-Contracts)**, **[Calendar](REST-API-Calendar)** and **[Software](REST-API-Software)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
+> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)**, **[Changes](REST-API-Changes)**, **[Knowledge](REST-API-Knowledge)**, **[Tasks](REST-API-Tasks)**, **[CMDB](REST-API-CMDB)**, **[Contracts](REST-API-Contracts)**, **[Calendar](REST-API-Calendar)**, **[Software](REST-API-Software)** and **[Service Status](REST-API-Service-Status)** so far. The interactive version (with a live "Try it" tester) is built into the product at **System → API → Documentation**.
 
 **Design goals:**
 
@@ -67,6 +67,7 @@ api/v1/
     ├── contracts.php      ← contracts, term tabs, suppliers + contacts (RFP Builder excluded)
     ├── calendar.php       ← team-calendar events (naive-local datetimes; generated events read-only)
     ├── software.php       ← inventory reads + licences CRUD w/ computed compliance
+    ├── service_status.php ← health board (derived status) + monitoring-driven incidents
     ├── users.php          ← requesters (end users)
     └── reference.php      ← statuses, priorities, types, origins, departments, analysts, companies
 ```
@@ -290,7 +291,7 @@ The admin endpoints behind the System → API page are ordinary session-authenti
 
 ## 🧩 Extending the API (the per-module recipe)
 
-The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, changes ✅, knowledge ✅, tasks ✅, cmdb ✅, contracts ✅, calendar ✅, software ✅, then service-status, morning-checks…). Adding a module touches four places:
+The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, changes ✅, knowledge ✅, tasks ✅, cmdb ✅, contracts ✅, calendar ✅, software ✅, service-status ✅, then morning-checks, forms…). Adding a module touches four places:
 
 1. **`lib/permissions.php`** — add the module's resources + actions to the catalog (they appear in the key-creation matrix automatically).
 2. **`resources/<module>.php`** — the handlers, reusing the serialiser/loader/audit patterns from `tickets.php` and **mirroring the module's own UI endpoints** for write parity.
@@ -301,4 +302,4 @@ No changes to auth, rate limiting, scoping, error handling or the admin UI are n
 
 ---
 
-*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** · **[REST API: Problems](REST-API-Problems)** · **[REST API: Changes](REST-API-Changes)** · **[REST API: Knowledge](REST-API-Knowledge)** · **[REST API: Tasks](REST-API-Tasks)** · **[REST API: CMDB](REST-API-CMDB)** · **[REST API: Contracts](REST-API-Contracts)** · **[REST API: Calendar](REST-API-Calendar)** · **[REST API: Software](REST-API-Software)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy) · [Database Integrity](Database-Integrity).*
+*See also: **[REST API: Tickets](REST-API-Tickets)** · **[REST API: Assets](REST-API-Assets)** · **[REST API: Problems](REST-API-Problems)** · **[REST API: Changes](REST-API-Changes)** · **[REST API: Knowledge](REST-API-Knowledge)** · **[REST API: Tasks](REST-API-Tasks)** · **[REST API: CMDB](REST-API-CMDB)** · **[REST API: Contracts](REST-API-Contracts)** · **[REST API: Calendar](REST-API-Calendar)** · **[REST API: Software](REST-API-Software)** · **[REST API: Service Status](REST-API-Service-Status)** (the endpoint usage guides) · [API Reference](API-Reference) (the internal session-based AJAX endpoints) · [Security](Security) · [Multi-Tenancy](Multi-Tenancy) · [Database Integrity](Database-Integrity).*

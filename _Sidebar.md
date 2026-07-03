@@ -26,6 +26,7 @@
   - [↳ 📜 REST API: Contracts](REST-API-Contracts)
   - [↳ 🗓️ REST API: Calendar](REST-API-Calendar)
   - [↳ 💿 REST API: Software](REST-API-Software)
+  - [↳ 🚦 REST API: Service Status](REST-API-Service-Status)
 
 ### Modules
 
