@@ -20,6 +20,7 @@
   - [↳ 🔴 REST API: Problems](REST-API-Problems)
   - [↳ 🟠 REST API: Changes](REST-API-Changes)
   - [↳ 📚 REST API: Knowledge](REST-API-Knowledge)
+  - [↳ ✅ REST API: Tasks](REST-API-Tasks)
 
 ### Modules
 
