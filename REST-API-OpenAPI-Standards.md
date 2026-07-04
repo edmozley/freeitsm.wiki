@@ -76,4 +76,47 @@ php api/v1/dev/openapi_verify.php <read_key>
 
 See `api/v1/dev/README.md` for the full workflow, including how to bring the typed schemas back in line after changing a module.
 
+---
+
+## Engineering notes: the pitfalls, and how the tooling was hardened
+
+The document and its checks were built against a running install, and a few problems only surfaced through validation — first the built-in checks, then an external linter. They are recorded here because each one changed the tooling, and the same traps catch most hand-built OpenAPI documents.
+
+### The core lesson: meta-schema conformance is necessary, not sufficient
+
+An OpenAPI document is defined by a meta-schema (itself a JSON Schema), and validating against it is the formal definition of "conforms to the standard". But the meta-schema is deliberately permissive — it allows constructs the specification's prose forbids and that linters reject. So "validates against the meta-schema with zero errors" is a true and meaningful statement, but it is not the same as "no tool will complain". The tooling therefore does both: meta-schema validation **and** a self-check that encodes the linter-style rules the meta-schema leaves out. When an external validator later flags something, the first question is which of the two it is — a genuine meta-schema violation, or a stricter linter opinion — and the fix in the second case is to add that rule to the self-check so it cannot recur.
+
+### Pitfall 1 — `nullable` without a `type`
+
+In OpenAPI 3.0, `nullable` only has meaning beside a `type`; a schema that is `nullable` with no `type` is meaningless, and most linters reject it. The meta-schema permits it, so it passed meta-schema validation and the first version of the self-check missed it entirely. It arose two different ways, each fixed at the source:
+
+- **Fields that were `null` in the sampled data.** The schema fixer infers a field's type from a live value; when the only value it saw was `null`, it wrote `nullable: true` with no type. Two changes fixed this: the fixer now **upgrades a typeless node to a concrete type the moment any non-null value appears** (so a list with many rows reveals most types), and the fields that are `null` across *all* sampled data were typed from their serializers — ids to `integer`, money to `number`, tri-state flags to `boolean`, lookup sub-objects to `object`, dates and text to `string`, and genuinely polymorphic values (a CMDB property value, a form answer) to an untyped "any".
+
+- **The nullable-reference idiom.** A field that references another schema but can also be null is commonly written `{allOf: [{$ref: …}], nullable: true}`, because in 3.0 a `$ref` ignores its siblings so `{$ref, nullable}` cannot work. But `allOf` is not a `type` either, so a strict linter still rejects it. The fix is the documented one: give it the composed type, `{type: object, allOf: [{$ref: …}], nullable: true}`.
+
+### Pitfall 2 — the guard has to match the linter exactly
+
+The self-check's first `nullable` rule skipped any node that carried `allOf`/`anyOf`/`oneOf`, on the assumption that a composition keyword supplied the type. It does not — which is exactly why the nullable-reference idiom above slipped past. The rule now flags `nullable` without `type` **unconditionally**, matching how a linter reads it. The general lesson: a lint-style guard that is even slightly looser than the real linter produces false all-clears, so each guard is confirmed with an independent recount using the linter's own predicate rather than trusting the guard that is being written.
+
+### Pitfall 3 — an object field serialising as `[]`
+
+An "object" with no properties is an empty array in PHP, and `json_encode` turns an empty PHP array into `[]`, not `{}`. Anywhere the specification requires an object — a schema's `properties`, an operation's `responses`, a media type's `content` — an accidental `[]` is invalid. This appeared when the fixer inferred a schema for a field whose sampled value was an empty list, leaving `items: []`. A first check for it used a spaced grep and missed the compact JSON; the self-check now inspects the encoded document and fails on any object-typed field emitted as `[]`, and empty `items`/`properties` are stripped at the source.
+
+### Pitfall 4 — a single sample is not enough to type a field
+
+Verifying a schema against one response has two failure modes the tooling had to handle. A field that is `null` in the sampled record looks untyped even though the code clearly types it — resolved by sampling across every row of a list and by falling back to the serializer for always-null fields. And a genuinely **polymorphic** field looks wrongly concrete: a CMDB object's property `value` is a string on a text CI and an integer on a numeric one, so a single text sample typed it `string` until a numeric CI's response contradicted it. Live verification caught the contradiction, and the field is now typed as an untyped "any" with a description, which is the honest representation.
+
+### How the dev tools evolved
+
+| Tool | Role, and how it changed |
+|---|---|
+| `openapi_verify.php` | Fetches every `GET` endpoint and checks the live `data` against its schema. Gained OpenAPI-aware handling of `$ref`, `allOf` and `nullable`, resolution of `{id}` parameters from sibling collections, and detection of response fields the schema fails to document. |
+| `openapi_fix.php` | Auto-patches the schemas from live responses. Its original `null` handling was the source of Pitfall 1; it now upgrades typeless nodes to concrete types on the first real value, and strips the empty `items`/`properties` behind Pitfall 3. |
+| `jsonschema4.php` | A dependency-free draft-04 validator for checking the document against the official meta-schema without Node or Python. Kept honest by first proving it **rejects** deliberately broken documents (missing `openapi`, missing `responses`, an out-of-range version), so a clean pass is meaningful. |
+| `openapi_check.php` | The permanent self-check. Grew from five invariants to six as the `nullable` rule was added, and the sixth rule itself was tightened once (Pitfall 2) to stop excluding composition keywords. |
+
+Every one of these traps is now caught by `openapi_check.php` or the meta-schema validator, so re-running the checks after a change surfaces a regression rather than shipping it.
+
+---
+
 *See also: **[REST API: OpenAPI specification](REST-API-OpenAPI)** (getting and using it) · **[REST API](REST-API)** (how the API works).*
