@@ -30,6 +30,7 @@
   - [↳ ☀️ REST API: Morning Checks](REST-API-Morning-Checks)
   - [↳ 📝 REST API: Forms](REST-API-Forms)
   - [↳ ⚙️ REST API: Workflow](REST-API-Workflow)
+  - [↳ 🗺️ REST API: Network Mapper](REST-API-Network-Mapper)
 
 ### Modules
 
