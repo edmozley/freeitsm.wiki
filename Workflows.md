@@ -2,7 +2,7 @@
 
 **Folder**: `workflow/`
 **Theme colour**: Amber `#f59e0b`
-**DB tables**: `workflows`, `workflow_executions`
+**DB tables**: `workflows`, `workflow_executions`, `webhook_deliveries`
 
 Cross-module automation engine. Other modules fire events when things happen ("a ticket was just created", "a priority just changed"); the Workflows module listens for those events, evaluates user-defined conditions against the event's payload, and runs an ordered list of actions when the conditions pass. The strategic answer to *"why pick FreeITSM over Halo / ServiceNow"* on the automation axis.
 
@@ -64,7 +64,7 @@ Eight handlers ship today. Each action's args spec drives the editor UI dynamica
 | `send_email` | Sends an email using the ticket's mailbox. Reuses every helper in `includes/template_email.php` — mailbox lookup, token refresh, Graph / Gmail dispatch, `templateSaveSentEmail`, the `[SDREF:XXX-NNN-NNNNN]` reply-marker so replies thread back. Defaults the recipient to the requester. | `ticket_id`, `to`, `subject`, `body` |
 | `create_task` | Inserts into `tasks` mirroring `api/tasks/save.php` — `is_default` fallback for status/priority, `MAX(board_position) + 1` calc, auto-links the source ticket. | `title`, `description`, `status_id`, `priority_id`, `assignee_id`, `ticket_id` |
 | `create_ticket` | Full transactional mirror of `api/tickets/create_ticket.php` — upserts the user row by email, generates a unique `XXX-NNN-NNNNN` number, inserts the ticket, creates an initial Manual-direction email entry so the new ticket appears in the inbox, writes an audit row. | `subject`, `body`, `priority_id`, `department_id`, `type_id`, `assigned_analyst_id`, `from_email`, `from_name` |
-| `send_webhook` | **Outbound webhook** — POSTs a JSON payload to an external URL, the universal way to push events into Slack, Teams, Discord, PagerDuty, Zapier/Make, n8n or any endpoint that accepts an incoming webhook. `preset` = Slack/Teams/Discord (wraps the templated `message` in that platform's JSON) or Custom (sends the raw templated `body`, which must be valid JSON). An optional `secret` HMAC-SHA256-signs the body as `X-FreeITSM-Signature: sha256=…` for authenticity. Delivery is synchronous with a 5s connect / 10s total timeout; a non-2xx or transport error fails the step (visible in the log) and the URL is redacted to its host in the audit — the secret and full body are never logged. | `preset`, `url`, `message`, `body`, `secret` |
+| `send_webhook` | **Outbound webhook** — POSTs a JSON payload to an external URL, the universal way to push events into Slack, Teams, Discord, PagerDuty, Zapier/Make, n8n or any endpoint that accepts an incoming webhook. `preset` = Slack/Teams/Discord (wraps the templated `message` in that platform's JSON) or Custom (sends the raw templated `body`, which must be valid JSON). An optional `secret` HMAC-SHA256-signs the body as `X-FreeITSM-Signature: sha256=…` for authenticity. Delivery is **asynchronous** — the action enqueues to `webhook_deliveries` and returns instantly; a background worker sends it with retries + backoff and dead-lettering. The signing secret is computed at enqueue time and only the header stored (secret never persisted). Track every send under **Workflows → Webhook deliveries** (status, attempts, response, Replay). | `preset`, `url`, `message`, `body`, `secret` |
 
 Action lookups (status / priority / analyst / department / ticket_type / task_status / task_priority) reuse `FIELD_LOOKUP_TABLES` via the `ACTION_ARG_LOOKUPS` map and `availableActionLookup($key)` so action dropdowns and condition value dropdowns share one source of truth.
 
@@ -79,7 +79,7 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 **Verifying authenticity (signing secret).** Set a **secret** and FreeITSM adds `X-FreeITSM-Signature: sha256=<hex>`, where the hex is `HMAC-SHA256(raw_body, secret)`. The receiver recomputes the HMAC over the exact bytes received and compares — a match proves the call came from your install and wasn't tampered with. (PHP receiver: `hash_equals('sha256='.hash_hmac('sha256', file_get_contents('php://input'), $secret), $_SERVER['HTTP_X_FREEITSM_SIGNATURE'])`.)
 
 > [!NOTE]
-> Delivery is **synchronous** today (it runs inside the request, with a 5s/10s timeout so a dead URL fails fast). That's fine for the current triggers, but the roadmap is an **async delivery queue with retries** and a wider event catalogue before webhooks are sprinkled across every module — so a slow endpoint can never touch a user's save. See *What's still ahead*.
+> Delivery is **asynchronous** (shipped): the action enqueues to `webhook_deliveries` and returns instantly; the cron worker `cron/webhook_deliveries.php` sends with retries + exponential backoff (1m→5m→15m→1h→6h) and dead-letters after `max_attempts`. Schedule it every minute (`docs/webhook-cron-setup.md`); latency ≈ the cron interval. **Workflows → Webhook deliveries** logs every send with a Replay button. Still ahead: a *wider event catalogue* so webhooks fire from across the whole product (see *What's still ahead*).
 
 ## Variable substitution
 
@@ -167,7 +167,7 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 
 ## What's still ahead
 
-- **Webhooks phase 2** — the `send_webhook` action shipped (Slack/Teams/Discord/custom + HMAC signing, synchronous). Next: an **async delivery queue with retries + backoff** and a **delivery log UI**, so a slow/dead endpoint never touches a user's save; then a **wider event catalogue** (asset/contract/service-status/CMDB events) so webhooks — and every workflow action — can fire from across the whole product.
+- **Webhooks** — the `send_webhook` action + **async delivery** (queue, retries/backoff, dead-letter, delivery-log UI with Replay) are **shipped**. Still ahead: a **"send test" button** + **full-object payloads**, then a **wider event catalogue** (asset/contract/service-status/CMDB/SLA events) so webhooks — and every workflow action — fire from across the whole product (emitted from the shared write path).
 - **Tier 3 actions** — Microsoft Graph: `graph_add_to_group`, `graph_assign_license`, `graph_disable_user`. The new-starter / leaver automations that justify the module's existence vs paid ITSM suites. Reuses the existing tenant OAuth scaffolding from the mailbox integration.
 - ~~Teams / Slack messages~~ — **done** via the `send_webhook` action (Slack/Teams/Discord presets).
 - **Dry-run mode** — run a workflow against a real event but *log* the actions rather than execute them.
