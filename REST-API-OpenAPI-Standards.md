@@ -9,10 +9,12 @@ This page describes how the [OpenAPI document](REST-API-OpenAPI) is generated, v
 The document is produced on each request by a generator that reads three sources already maintained as part of the API:
 
 - **the route table** — the authoritative list of paths, methods, permissions and handler functions the front controller dispatches;
-- **the documentation catalogue** — endpoint summaries, descriptions, parameters, request examples and endpoint-specific errors, shared with the interactive docs page;
+- **the documentation catalogue** (`api/v1/spec.json`) — endpoint summaries, descriptions, parameters, request examples and endpoint-specific errors;
 - **the typed schemas** — reusable component schemas describing every response object.
 
 Because it is derived from the live route table, the specification describes the API the install is actually running. There is no separate file to fall out of date.
+
+The catalogue is a **single source of truth**: the same `spec.json` drives both this document and the interactive docs page, so adding or changing an endpoint is one edit that updates both. A dev tool (`api/v1/dev/openapi_stub.php`) scaffolds a starter entry for any undocumented route, and the self-check (below) fails if a route has no catalogue entry — so the two cannot silently diverge as the API grows.
 
 ---
 
@@ -41,11 +43,13 @@ The types are read directly from the serializers, which cast every value explici
 
 A self-check (`api/v1/lib/openapi_check.php`) verifies a set of invariants and exits non-zero on any failure, so it can gate CI:
 
-- **drift** — every route in the table has a specification entry and every specification entry maps to a real route (a clean one-to-one match);
+- **drift** — every route in the table has a catalogue entry and every catalogue entry maps to a real route (a clean one-to-one match);
 - **references** — every `$ref` resolves to a defined component schema;
 - **operationIds** — present and unique across all operations;
 - **responses** — every operation declares at least one response;
-- **shape** — no object-typed field is emitted as an empty array.
+- **shape** — no object-typed field is emitted as an empty array;
+- **nullable** — no schema uses `nullable` without a `type` (a strict-linter rule the meta-schema does not enforce);
+- **catalogue** — every `spec.json` entry is well-formed (valid method, path, summary, permission and parameters) and every examples/errors key matches a real endpoint.
 
 ---
 

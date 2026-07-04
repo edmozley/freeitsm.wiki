@@ -89,7 +89,7 @@ Then, as you browse:
 
 ## 🧩 For contributors — where the content lives
 
-The page is data-driven with no build step: the `SPEC` array in `system/api/docs.php` defines every endpoint (kept in step with `api/v1/index.php`'s route table), and `system/api/docs-extras.js` carries the worked examples and endpoint-specific error notes, keyed `"METHOD /path"`. Adding an API module means adding a SPEC section and a handful of extras entries — the navigation, search, code generation in all seven languages, and error derivation come free.
+The page is data-driven with no build step: it reads the endpoint catalogue from **`api/v1/spec.json`** — the single source of truth, shared with the [OpenAPI generator](REST-API-OpenAPI). Each entry carries a method, path, permission, summary, description, parameters, worked examples and endpoint-specific errors, keyed `"METHOD /path"`. Adding an API endpoint means adding one entry to `spec.json` (scaffold a starter with `php api/v1/dev/openapi_stub.php`); the navigation, search, code generation in all seven languages, error derivation, and the OpenAPI document all update from that one edit. The self-check (`api/v1/lib/openapi_check.php`) validates every entry is well-formed and matches a real route.
 
 ---
 
