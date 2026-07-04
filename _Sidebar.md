@@ -32,6 +32,8 @@
   - [↳ ⚙️ REST API: Workflow](REST-API-Workflow)
   - [↳ 🗺️ REST API: Network Mapper](REST-API-Network-Mapper)
   - [↳ 🧭 Using the API docs page](REST-API-Documentation-Page)
+  - [↳ 📐 OpenAPI specification](REST-API-OpenAPI)
+  - [↳ ✅ OpenAPI: kept correct](REST-API-OpenAPI-Standards)
 
 ### Modules
 
