@@ -29,6 +29,7 @@
   - [↳ 🚦 REST API: Service Status](REST-API-Service-Status)
   - [↳ ☀️ REST API: Morning Checks](REST-API-Morning-Checks)
   - [↳ 📝 REST API: Forms](REST-API-Forms)
+  - [↳ ⚙️ REST API: Workflow](REST-API-Workflow)
 
 ### Modules
 
