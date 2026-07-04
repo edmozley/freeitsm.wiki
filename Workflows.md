@@ -64,8 +64,22 @@ Eight handlers ship today. Each action's args spec drives the editor UI dynamica
 | `send_email` | Sends an email using the ticket's mailbox. Reuses every helper in `includes/template_email.php` — mailbox lookup, token refresh, Graph / Gmail dispatch, `templateSaveSentEmail`, the `[SDREF:XXX-NNN-NNNNN]` reply-marker so replies thread back. Defaults the recipient to the requester. | `ticket_id`, `to`, `subject`, `body` |
 | `create_task` | Inserts into `tasks` mirroring `api/tasks/save.php` — `is_default` fallback for status/priority, `MAX(board_position) + 1` calc, auto-links the source ticket. | `title`, `description`, `status_id`, `priority_id`, `assignee_id`, `ticket_id` |
 | `create_ticket` | Full transactional mirror of `api/tickets/create_ticket.php` — upserts the user row by email, generates a unique `XXX-NNN-NNNNN` number, inserts the ticket, creates an initial Manual-direction email entry so the new ticket appears in the inbox, writes an audit row. | `subject`, `body`, `priority_id`, `department_id`, `type_id`, `assigned_analyst_id`, `from_email`, `from_name` |
+| `send_webhook` | **Outbound webhook** — POSTs a JSON payload to an external URL, the universal way to push events into Slack, Teams, Discord, PagerDuty, Zapier/Make, n8n or any endpoint that accepts an incoming webhook. `preset` = Slack/Teams/Discord (wraps the templated `message` in that platform's JSON) or Custom (sends the raw templated `body`, which must be valid JSON). An optional `secret` HMAC-SHA256-signs the body as `X-FreeITSM-Signature: sha256=…` for authenticity. Delivery is synchronous with a 5s connect / 10s total timeout; a non-2xx or transport error fails the step (visible in the log) and the URL is redacted to its host in the audit — the secret and full body are never logged. | `preset`, `url`, `message`, `body`, `secret` |
 
 Action lookups (status / priority / analyst / department / ticket_type / task_status / task_priority) reuse `FIELD_LOOKUP_TABLES` via the `ACTION_ARG_LOOKUPS` map and `availableActionLookup($key)` so action dropdowns and condition value dropdowns share one source of truth.
+
+### Outbound webhooks in practice
+
+A webhook is FreeITSM making other systems do things: when a rule fires, it POSTs to a URL you provide. FreeITSM stays deliberately ignorant of the target — the receiving system publishes an "incoming webhook URL," you paste it in, and (for anything beyond the presets) you shape the payload to match what that system expects. This is why one action reaches *thousands* of tools without a per-integration build.
+
+**Slack / Teams / Discord (preset).** In the target app, create an Incoming Webhook and copy its URL. In the workflow, add *Send a webhook*, set **Format** to the platform, paste the **URL**, and write the **Message** (templated, e.g. `P1 raised: {{ticket.subject}} (#{{ticket.id}})`). FreeITSM wraps it in the platform's shape — Slack `{"text": …}`, Discord `{"content": …}`, Teams a MessageCard.
+
+**Anything else (Custom).** Set **Format** to *Custom (raw JSON body)* and write the exact JSON the target wants, with `{{variables}}` filled in. For maximum reach, point it at a **Zapier / Make / n8n** webhook and let that fan out to any app.
+
+**Verifying authenticity (signing secret).** Set a **secret** and FreeITSM adds `X-FreeITSM-Signature: sha256=<hex>`, where the hex is `HMAC-SHA256(raw_body, secret)`. The receiver recomputes the HMAC over the exact bytes received and compares — a match proves the call came from your install and wasn't tampered with. (PHP receiver: `hash_equals('sha256='.hash_hmac('sha256', file_get_contents('php://input'), $secret), $_SERVER['HTTP_X_FREEITSM_SIGNATURE'])`.)
+
+> [!NOTE]
+> Delivery is **synchronous** today (it runs inside the request, with a 5s/10s timeout so a dead URL fails fast). That's fine for the current triggers, but the roadmap is an **async delivery queue with retries** and a wider event catalogue before webhooks are sprinkled across every module — so a slow endpoint can never touch a user's save. See *What's still ahead*.
 
 ## Variable substitution
 
@@ -153,9 +167,9 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 
 ## What's still ahead
 
+- **Webhooks phase 2** — the `send_webhook` action shipped (Slack/Teams/Discord/custom + HMAC signing, synchronous). Next: an **async delivery queue with retries + backoff** and a **delivery log UI**, so a slow/dead endpoint never touches a user's save; then a **wider event catalogue** (asset/contract/service-status/CMDB events) so webhooks — and every workflow action — can fire from across the whole product.
 - **Tier 3 actions** — Microsoft Graph: `graph_add_to_group`, `graph_assign_license`, `graph_disable_user`. The new-starter / leaver automations that justify the module's existence vs paid ITSM suites. Reuses the existing tenant OAuth scaffolding from the mailbox integration.
-- **Teams / Slack messages** — channel pings on important events.
-- **Wire the remaining triggers** — `form.submitted`, `task.completed`, `change.approved`.
+- ~~Teams / Slack messages~~ — **done** via the `send_webhook` action (Slack/Teams/Discord presets).
 - **Dry-run mode** — run a workflow against a real event but *log* the actions rather than execute them.
 - **Starter recipes** — clonable templates for new-starter onboarding, P1 incident response, SLA-breach escalation, license-renewal reminder.
 - **Watchtower integration** — failed runs surface as attention cards.
