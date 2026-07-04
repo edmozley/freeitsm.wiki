@@ -5,6 +5,14 @@ FreeITSM publishes a machine-readable [OpenAPI 3.0.3](https://spec.openapis.org/
 > [!NOTE]
 > For a human, browsing walkthrough use the interactive docs page inside the product (**System → API → Documentation**, [how to use it](REST-API-Documentation-Page)). The OpenAPI document is the same surface in a form tools consume.
 
+> [!IMPORTANT]
+> **`openapi.json` is not the same file as `spec.json`** — and it's an easy mix-up. `api/v1/spec.json` is FreeITSM's *own* internal catalogue format (the file a developer edits, described in **[Maintaining the API catalogue](REST-API-Maintaining-the-Catalogue)**). `openapi.json` is the *standard* OpenAPI document **generated from it** — the format Postman and code generators understand. You edit `spec.json`; `openapi.json` regenerates itself. Nobody edits `openapi.json` by hand.
+>
+> ```
+> spec.json  ──(generator: api/v1/lib/openapi.php)──►  /api/v1/openapi.json
+> (our format, hand-edited)                            (standard OpenAPI, generated, tool-facing)
+> ```
+
 ---
 
 ## Where to get it

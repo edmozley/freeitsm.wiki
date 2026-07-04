@@ -34,6 +34,7 @@
   - [↳ 🧭 Using the API docs page](REST-API-Documentation-Page)
   - [↳ 📐 OpenAPI specification](REST-API-OpenAPI)
   - [↳ ✅ OpenAPI: kept correct](REST-API-OpenAPI-Standards)
+  - [↳ 🛠️ Maintaining the catalogue](REST-API-Maintaining-the-Catalogue)
 
 ### Modules
 
