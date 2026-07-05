@@ -11,6 +11,7 @@
   - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
 - [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
+- [Timezones & Time Handling](Timezones-and-Time-Handling)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
 - [Security](Security)
 - [Single Sign-On (SSO)](Single-Sign-On)
