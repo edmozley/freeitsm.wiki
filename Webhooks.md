@@ -100,6 +100,7 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 | `ticket.priority_changed` | its priority moves | above + `old_priority_id`, `new_priority_id` |
 | `ticket.assigned` | it's assigned to an analyst | above + `analyst_id`, `team_id` |
 | `ticket.deleted` / `ticket.restored` | moved to / restored from the trash | the full ticket payload |
+| `ticket_status.*` / `ticket_priority.*` / `ticket_type.*` / `ticket_origin.*` | a ticket settings lookup is added / edited / removed | `<entity>.name` |
 
 ### Problems
 | Event | Fires when | Key payload fields |
@@ -107,6 +108,7 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 | `problem.created` | a problem is raised | `problem.problem_number`, `problem.title`, `problem.status_id`, `problem.priority_id`, `problem.assigned_analyst_id`, `problem.is_known_error`, `problem.company_id` |
 | `problem.status_changed` | its status moves (e.g. → Resolved) | as above, with the new `problem.status_id` |
 | `problem.deleted` | a problem is deleted | `problem.problem_number`, `problem.title` |
+| `problem_status.*` / `problem_priority.*` | a problem settings lookup is added / edited / removed | `<entity>.name` |
 
 ### Changes
 | Event | Fires when | Key payload fields |
@@ -114,6 +116,7 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 | `change.created` | a change request is raised | `change.title`, `change.status_id`, `change.priority_id`, `change.type_id`, `change.risk`, `change.assigned_to_id` |
 | `change.approved` | it's approved (manual or CAB vote) | `change.title`, `change.risk`, `approver.id` |
 | `change.deleted` | a change request is deleted | `change.title` |
+| `change_status.*` / `change_type.*` / `change_priority.*` / `change_impact.*` | a change settings lookup is added / edited / removed | `<entity>.name` |
 
 ### Tasks
 | Event | Fires when | Key payload fields |
@@ -121,17 +124,20 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 | `task.created` | a task is created | `task.title`, `task.status_id`, `task.priority_id`, `task.assignee_id` |
 | `task.completed` | a task is marked done | `task.title`, `task.priority_id`, `task.assignee_id` |
 | `task.deleted` | a task is deleted | `task.title`, `task.priority_id`, `task.assignee_id` |
+| `task_status.*` / `task_priority.*` / `task_tag.*` | a task settings lookup is added / edited / removed | `<entity>.name` |
 
 ### Assets
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `asset.assigned` | an asset is assigned to a user | `asset.hostname`, `user.id`, `user.name` |
 | `asset.unassigned` | an asset is unassigned | `asset.hostname`, `user.id`, `user.name` |
+| `asset_type.*` / `asset_status.*` / `asset_location.*` | an asset settings lookup is added / edited / removed | `<entity>.name` |
 
 ### CMDB
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `cmdb.object.created` / `.updated` / `.deleted` | a configuration item is created / edited / removed | `object.name`, `object.class_id` |
+| `cmdb_class.*` / `cmdb_property.*` / `cmdb_relationship_type.*` | a CMDB model definition is added / edited / removed | `<entity>.name` |
 
 ### Knowledge
 | Event | Fires when | Key payload fields |
@@ -145,6 +151,8 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 |-------|-----------|--------------------|
 | `contract.created` / `.updated` / `.deleted` | a contract is added / edited / removed | `contract.title`, `contract.status_id`, `contract.supplier_id` |
 | `supplier.created` / `.updated` / `.deleted` | a supplier is added / edited / removed | `supplier.name`, `supplier.status_id`, `supplier.type_id` |
+| `supplier_contact.*` | a supplier contact is added / edited / removed | `supplier_contact.name` |
+| `contract_status.*` / `contract_term_tab.*` / `payment_schedule.*` / `supplier_status.*` / `supplier_type.*` | a contracts settings lookup is added / edited / removed | `<entity>.name` |
 
 ### Calendar
 | Event | Fires when | Key payload fields |
@@ -166,6 +174,7 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `software.application_discovered` | a new application first appears in inventory (agent sync) | `application.name`, `application.publisher` |
+| `software_licence.created` / `.updated` / `.deleted` | a software licence record is added / edited / removed | `software_licence.name` (the licence type) |
 
 ### Morning Checks
 | Event | Fires when | Key payload fields |
@@ -174,7 +183,10 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 | `morning_check.created` / `.updated` / `.deleted` | a check is added / edited / removed | `morning_check.name` |
 | `morning_check_status.*` | a check status setting is added / edited / removed | `morning_check_status.name` |
 
-> **More settings triggers coming.** The other modules' settings lookups — ticket / asset / change / problem / task statuses & priorities, CMDB classes, etc. — follow the same `<entity>.created/.updated/.deleted` pattern and are being wired module by module (registered only once they actually fire).
+### Network Mapper
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `network_diagram.created` / `.updated` / `.deleted` | a network diagram (or a new version of one) is created / saved / removed | `network_diagram.name` (the diagram title) |
 
 ### Forms
 | Event | Fires when | Key payload fields |
