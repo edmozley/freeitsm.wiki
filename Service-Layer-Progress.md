@@ -58,9 +58,10 @@ Record each convergence here so nothing is a silent surprise.
 ## Deferred / follow-up work
 
 - **Display-layer UTC parsing** — storage is now consistently UTC, but module JS parses
-  `"Y-m-d H:i:s"` as *local* (`new Date(...)`), so UTC data can render an hour off. Needs a
-  parse-as-UTC helper across every timestamp-rendering module (service-status, calendar,
-  morning-checks are known offenders). See [issue #2](Service-Layer-Architecture#knotty-issue-2--timestamps-and-the-20-offices-test).
+  `"Y-m-d H:i:s"` as *local* (`new Date(...)`), so UTC data can render an hour off. Fix is a
+  small per-module `parseUtc()` helper (mark the naive string UTC before `toLocale*`). Done for
+  **service-status** (#719); still to do on calendar, morning-checks and other timestamp-rendering
+  modules. See [issue #2](Service-Layer-Architecture#knotty-issue-2--timestamps-and-the-20-offices-test).
 - **Webhook events from the write path** — once a module is on its service, emitting lifecycle
   events (for outbound webhooks) is one line from the single write path, firing identically for
   UI, API and automation. This is the webhooks "wider event catalogue" phase.
