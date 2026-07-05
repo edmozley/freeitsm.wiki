@@ -16,7 +16,7 @@ harness proves the API is byte-identical.
 | **Morning Checks** | ✅ **Done** (#720) | 424 removed / 94 kept (10 files) | ✅ byte-identical | Unified *documented* UI/API drift. Added `ActorContext.actorName` + shared `apiFailFromService()`. |
 | **Software** | ✅ **Done** (#722) | 175 removed / 40 kept (3 files) | ✅ byte-identical | Only licences overlap UI+API; inventory is read-only and widgets/apikeys are UI-only (no twin), so left untouched. |
 | **Calendar** | ✅ **Done** (#723) | 302 removed / 70 kept (5 files) | ✅ byte-identical | Events overlap UI+API; UI-only categories folded in. Naïve-local datetime contract **preserved** (not converted to UTC). |
-| Forms | ⬜ Planned | — | — | |
+| **Forms** | ✅ **Done** (#724) | 722 removed / 55 kept (6 files) | ✅ byte-identical | Largest so far. Positional field sync + version chains + the `form.submitted` workflow dispatch all in one write path. |
 | Contracts | ⬜ Planned | — | — | |
 | Knowledge | ⬜ Planned | — | — | |
 | Tasks | ⬜ Planned | — | — | |
@@ -50,6 +50,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Calendar: adapter logic removed | −302 |
 | Calendar: adapters kept (thin) | +70 |
 | Calendar: service (events + UI-only categories) | +251 |
+| Forms: adapter logic removed | −722 |
+| Forms: adapters kept (thin) | +55 |
+| Forms: service (forms + versions + submissions + dispatch) | +445 |
 
 ## Convergence log
 
@@ -82,6 +85,14 @@ Record each convergence here so nothing is a silent surprise.
 - **Generated events** (`source = 'asset_warranty'` etc.): the UI let you edit/delete one, only for it to reappear on the next sync → now **refused (409)** on both edit and delete, matching the API.
 - Saving or deleting a missing event: silent success → **"Event not found."** (matches the API's 404).
 - *Categories* are a UI-only operation (no API twin) — moved into the service with behaviour preserved verbatim (name required, `#RRGGBB` colour check, in-use delete guard).
+
+**Forms (#724):**
+- Field validation: a blank label was **silently dropped**, an unrecognised field type **blindly stored** → both now **422**.
+- Submission with an unknown field id: raw FK error → **422 with a clear message**.
+- Editing a frozen (non-leaf) version → **409**; deleting a form that still has newer versions → **409** (was a raw FK error). Whole-chain delete stays an API-only option (`?chain=true`).
+- Submitting to an inactive form → **409** (the UI merged not-found + inactive into one message; now split into 404 / 409).
+- Saving/deleting a missing form or submission → **404** (was a silent success).
+- The **`form.submitted` workflow dispatch** now fires from the shared write path, so UI and API submissions trigger workflows identically — the first webhook-relevant side effect to land on a service (see the eventing note above).
 
 ## Deferred / follow-up work
 
