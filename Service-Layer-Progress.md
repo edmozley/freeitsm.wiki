@@ -109,7 +109,7 @@ Record each convergence here so nothing is a silent surprise.
   `"Y-m-d H:i:s"` as *local* (`new Date(...)`), so UTC data can render an hour off. Fix is a
   small per-module `parseUtc()` helper (mark the naive string UTC before `toLocale*`). Done for
   **service-status** (#719); still to do on calendar, morning-checks and other timestamp-rendering
-  modules. See [issue #2](Service-Layer-Architecture#knotty-issue-2--timestamps-and-the-20-offices-test).
+  modules. See [Watch out for #2](Service-Layer-Architecture#watch-out-for-2--timestamps-and-the-20-offices-test).
 - **Webhook events from the write path** — once a module is on its service, emitting lifecycle
   events (for outbound webhooks) is one line from the single write path, firing identically for
   UI, API and automation. This is the webhooks "wider event catalogue" phase.
@@ -124,4 +124,4 @@ Record each convergence here so nothing is a silent surprise.
 6. Ship as one commit. Update this page.
 
 See [Service Layer — architecture](Service-Layer-Architecture) for the conventions and the full
-list of knotty issues.
+"Watch out for…" list.

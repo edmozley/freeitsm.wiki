@@ -25,7 +25,7 @@ header comment on `api/v1/resources/tickets.php` says it out loud:
 Two copies of the same rules is a **drift surface**. Change one and forget the other, and the UI
 and API quietly diverge. Several past bugs were exactly this (the Forms submission break, the
 foreign-key series). Worse, the two copies were *never quite identical to begin with* — see
-[Knotty issue #1](#knotty-issue-1--the-two-copies-already-disagreed) below.
+[Watch out for #1](#watch-out-for-1--the-two-copies-already-disagreed) below.
 
 ## Why only the *writes* are refactored
 
@@ -54,7 +54,7 @@ In short: the careful, parity-harnessed work goes where a bug corrupts data or s
 integration. A read drift, worst case, shows a slightly different field somewhere visible — so the
 read paths stay exactly as they are. (This is also *why* the API's serializers are kept untouched
 during a migration: it's what makes the API output provably byte-identical — see
-[Knotty issue #4](#knotty-issue-4--proving-byte-identical).)
+[Watch out for #4](#watch-out-for-4--proving-byte-identical).)
 
 ## The shape of the fix (ports & adapters)
 
@@ -142,15 +142,16 @@ function apiStatusServicesCreate(PDO $conn, array $apiKey, $params, array $body)
 
 One implementation of the rule. Two thin edges. Notice the service returns the **id** and each
 adapter decides how much to send — the API re-loads and serialises with its **existing,
-untouched** serialiser; the UI returns `{success:true}`. (Why that matters: [issue #4](#knotty-issue-4--proving-byte-identical).)
+untouched** serialiser; the UI returns `{success:true}`. (Why that matters: [#4](#watch-out-for-4--proving-byte-identical).)
 
 ---
 
-## The knotty issues (read this before migrating a module)
+## Watch out for… (read this before migrating a module)
 
-These are the traps we hit doing the first module. They will recur on every module.
+These are the traps we've hit across the modules migrated so far (service-status, morning-checks,
+software, calendar, forms, contracts). Most recur on every module — read them before you start.
 
-### Knotty issue #1 — the two copies already disagreed
+### Watch out for #1 — the two copies already disagreed
 
 "Unify the UI and API into one path" sounds like pure de-duplication, but the two copies were
 **never byte-identical** — so unifying *forces a choice* about which behaviour wins. For
@@ -169,7 +170,7 @@ behaviour shifts to match. Every convergence here made the UI **more** correct. 
 enumerate these before you touch code, and get sign-off** — a silent behaviour change to a
 working UI is exactly what erodes trust.
 
-### Knotty issue #2 — timestamps and the "20 offices" test
+### Watch out for #2 — timestamps and the "20 offices" test
 
 Convergence #1 (server-local → UTC) isn't cosmetic; it's the storage half of getting time right
 across time zones. The rule the whole app is moving toward:
@@ -187,7 +188,15 @@ JS does `new Date("2026-07-05 12:00:00")`, which JavaScript parses as **local**,
 render an hour off. Fixing that means a parse-as-UTC helper across every timestamp-rendering
 module. Tracked on the [progress page](Service-Layer-Progress).
 
-### Knotty issue #3 — error *ordering* is part of the contract
+**But "always stamp UTC" has an exception — respect a module's deliberate time model.** The
+**calendar** stores *naive server-local* datetimes on purpose: it writes exactly what the browser
+sends and its ICS feed reads them back in the server's zone. Blindly converting it to UTC would
+have shifted every event. So its service keeps the naive contract — it validates
+`YYYY-MM-DD HH:MM:SS`, still *rejects* `Z`/offset values, and does **not** convert. The lesson:
+before you "converge to UTC", check whether the module's current behaviour is a bug (most are) or
+a deliberate model (a few are). Converge the bugs; preserve the models, and say which is which.
+
+### Watch out for #3 — error *ordering* is part of the contract
 
 The old API update did existence-check **first** (404), then the empty-body check (422). If you
 move the empty-body guard into the adapter (before the service runs), you reverse that order and
@@ -202,53 +211,123 @@ if (!array_diff_key($in, ['id' => true])) {
 }
 ```
 
-### Knotty issue #4 — proving byte-identical
+### Watch out for #4 — proving byte-identical
 
 The promise "the API doesn't change" has to be *proven*, not hoped for. Two things make it hold:
 
 - **Don't touch the serialisers.** The service returns an id; the API adapter re-loads and
   serialises with the *same* functions as before. Identical input to an unchanged serialiser →
   identical output, trivially.
-- **A before/after parity harness** (see [issue #8](#knotty-issue-8--the-parity-harness-and-its-traps)).
+- **A before/after parity harness** (see [#8](#watch-out-for-8--the-parity-harness-and-its-traps)).
 
-### Knotty issue #5 — `ServiceError::$code` collides with `Exception::$code`
+### Watch out for #5 — `ServiceError::$code` collides with `Exception::$code`
 
 `Exception` already has a `$code` property (an int). Declaring `public string $code` in a
 subclass is a fatal error (`Type of ServiceError::$code must not be defined`). Name it
 **`$errorCode`** instead. The constructor can still *accept* `$code` — just assign it to
 `$this->errorCode`.
 
-### Knotty issue #6 — deletes stop being idempotent (on purpose)
+### Watch out for #6 — deletes stop being idempotent (on purpose)
 
 The old UI delete was idempotent: deleting a non-existent id returned `success`. The API delete
 404s. Converging to the API means the UI now 404s too — so double-clicking delete shows an error
 the second time. This is a real, if minor, UX change; **flag it**, don't let it surprise you.
 
-### Knotty issue #7 — tiny response-shape fidelity
+### Watch out for #7 — tiny response-shape fidelity
 
 Byte-identical means byte-identical. The old API delete responds with `['id' => $params[0], …]`
 where `$params[0]` is the **string** captured from the URL. Keep passing `$params[0]` (not
 `(int)`) into that response, or the JSON type flips from `"5"` to `5` and the harness (rightly)
 fails.
 
-### Knotty issue #8 — the parity harness and its traps
+### Watch out for #8 — the parity harness and its traps
 
 The harness seeds a temp API key **and** a real PHP session, drives every endpoint over HTTP,
-normalises volatile ids/timestamps, and diffs golden-before vs golden-after. Traps we hit:
+normalises volatile ids/timestamps, and diffs golden-before vs golden-after. A reusable template
+lives at `docs/design/parity-harness-example.php` — copy it to a scratchpad and adapt. Traps we
+hit, in rough order of how often they bit us:
 
 - **Seeding both auths.** API: insert a row into `api_keys` (act as an existing analyst) with the
   right `permissions` JSON. UI: write a session with `session_id($fixed); session_start();
   $_SESSION['analyst_id']=…; session_write_close();` and send `Cookie: PHPSESSID=$fixed`.
-- **Id-normalisation can corrupt unrelated text.** Replacing the created id `10` with a
-  placeholder via `\b10\b` also rewrote "10-15 minutes" inside an *unrelated demo incident's*
-  comment, producing a fake diff. Fix: on list endpoints, **filter to just the test rows** before
-  normalising, so real data can't collide.
 - **Re-capturing "before" after you've refactored.** You need the golden-before on the *original*
   code. `git stash push -- <the changed files>` (note: **not** `-u`, or it drags in the new
-  untracked service files), run the harness, then `git stash pop`.
+  untracked service files), run the harness, then `git stash pop`. Always confirm the stash worked
+  (`grep -c <Module>Service <resource>` should print `0`) before capturing.
 - **Sessions overwrite `$_SESSION`.** A CLI script that seeds `$_SESSION` then calls an endpoint
   that does its own `session_start()` won't share state — drive the endpoint over HTTP with the
   cookie, don't try to fake it in-process.
+
+**The id-collision trap — this bit us on *five* of six modules, so it gets its own guidance.** The
+harness normalises volatile auto-increment ids (which differ between the before and after runs) to
+placeholders like `<CON>`. The naïve way — a regex that swaps the id *digits* anywhere in the
+response text — corrupts unrelated data that happens to share those digits, producing a **fake
+diff**. Every variant we saw:
+
+- The created id `10` rewrote `"10-15 minutes"` in an unrelated demo comment.
+- A created status id equalled a `sort_order` **value** in the same payload.
+- A seeded lookup id (say `9`) equalled a created contract id — because **every table has its own
+  auto-increment**, ids from different tables collide freely.
+- A supplier id `11` matched the `11` **inside a date string** `"2024-11-01"`.
+- A term-tab id `3` matched the literal `3` in the message `"must be a 3-letter code"`.
+
+Three defences, apply all of them:
+
+1. **Force seeded ids to be distinctive-large.** When *you* insert the fixtures (lookups, seed
+   rows), give them explicit ids like `900001+` (`INSERT (id, …) VALUES (900001, …)`). They can't
+   collide with real auto-increment ids, and — because they're identical across both runs — you
+   don't need to normalise them at all.
+2. **Use distinctive-large numbers for test *data* too** (a `sort_order` of `90001`, a
+   `notice_period_days` of `90060`), so no data value can equal a small created id.
+3. **Normalise structurally, not textually.** Instead of a blunt string-regex, `json_decode` the
+   response and walk it: replace an id only where it appears as an integer **value**, and mask
+   date/timestamp **strings** to `<DATE>`/`<TS>`. Digits inside strings are then untouchable. Keep
+   a narrow value-regex pass *only* for ids embedded in error-message text (e.g. a 409 that names
+   the conflicting row). This is the go-to for any module whose responses carry dates or numbers.
+
+- **Capture child ids that are created implicitly.** Forms clone their fields on every version
+  fork, so the new version's field ids are *new*. Query them (`SELECT id FROM form_fields WHERE
+  form_id = ? ORDER BY sort_order`) right after the create **and** after the fork, and add them to
+  the normalise map — otherwise every serialized field id reads as a diff.
+- **Filter list endpoints to your test rows** before comparing — a list also returns the install's
+  real rows, whose count/content you don't control.
+- **`DELETE … WHERE … (SELECT … FROM same_table)` fails with MySQL error 1093.** Cleaning a
+  self-referencing table (forms' `parent_form_id`) can't sub-select the table it deletes from.
+  Rewrite as a self-join: `DELETE f FROM forms f LEFT JOIN forms c ON c.parent_form_id = f.id
+  WHERE … AND c.id IS NULL`, looped until no rows remain.
+
+### Watch out for #9 — a module doesn't have to be migrated whole
+
+The goal is to kill **drift**, and drift only exists where the *same* write logic lives in *two*
+places. So migrate the cleanly-duplicated overlaps and be willing to leave the rest alone — say so
+out loud when you do:
+
+- **UI-only settings with no API twin.** Software's dashboard widgets and legacy api-keys, and
+  contracts' five lookup tables (statuses, types, schedules, term tabs), exist only in the UI —
+  there's nothing to de-duplicate, and dragging them into the service is churn on battle-tested
+  code for zero benefit. Leave them.
+- **Sub-entities whose UI and API models genuinely differ in shape.** Contracts' supplier
+  *contacts* are modelled *flat* by the UI (a `supplier_id` in the body, and a contact can be
+  moved between suppliers) but *nested under a supplier* by the API. Forcing those into one method
+  risks subtle behaviour changes for little gain, so they stayed on their own code.
+- **Do fold in UI-only ops when they're small and cohesive to one entity** — e.g. calendar
+  categories, or morning-checks' statuses. The test is "is this the same entity's settings, or a
+  separate sub-system?"
+
+The consistent rule isn't "migrate everything", it's "migrate the duplication, and flag every
+deliberate leave-out" so the scope is a decision, not an accident.
+
+### Watch out for #10 — side effects belong in the service, not the adapter
+
+A write is more than a row: it can fire a workflow, send a templated email, recompute an SLA,
+trigger CSAT. Those **must** move into the service with the write, or a UI action and an API action
+stop behaving the same — which is the whole problem we're solving. Forms' `form.submitted`
+workflow dispatch is the model: it now runs from the single `submitForm()` path, so a submission
+made through the browser and one made through the API kick off identical automation. Two rules
+carried over from the original endpoints: fire the side effect **after** the DB commit, and wrap it
+so its failure **can't** roll back or break the write (`try { … } catch (Throwable) { error_log(…) }`).
+This is also the hook the outbound-webhooks work plugs into later — one `events.emit(...)` from the
+service covers UI, API and automation at once.
 
 ---
 
@@ -259,7 +338,11 @@ normalises volatile ids/timestamps, and diffs golden-before vs golden-after. Tra
 
 1. Put the rule in `includes/services/<module>.php` as a static method
    `method(PDO $conn, ActorContext $ctx, array $input)`. Validate, write, and **return the id**
-   (or throw `ServiceError`). No `echo`/`header`/superglobals.
+   (or throw `ServiceError`). No `echo`/`header`/superglobals. For a create-or-update method,
+   return `['id' => …, 'created' => true|false]` so the API adapter can pick `201` vs `200` and the
+   UI adapter can pick its "created" vs "updated" message from one code path. Map the UI's field
+   names to the service's canonical keys **in the adapter** (e.g. the calendar UI's
+   `start_datetime` → the service's `start_at`), so the service speaks one vocabulary.
 2. UI endpoint: check the session, build `ActorContext::fromSession($conn)`, call the service,
    emit `{success:true,…}`; `catch (Exception $e)` → `{success:false, error:…}`.
 3. API handler: build `ActorContext::fromApiKey($apiKey)`, call the service, serialise + respond;
