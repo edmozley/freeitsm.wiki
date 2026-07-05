@@ -21,7 +21,6 @@ harness proves the API is byte-identical.
 | **Knowledge** | ✅ **Done** (#726) | 453 removed / 53 kept (4 files) | ✅ byte-identical | Articles + tags + save-as-version + archive/restore/purge. Embedding regen (side effect) preserved with its `decryptValue()` guard. |
 | **Tasks** | ✅ **Done** (#728) | 619 removed / 51 kept (4 files) | ✅ byte-identical | Task CRUD + move + comments + subtasks + `task.completed` dispatch. **First service to use `ActorContext.companyScope`** (ticket-link scope). reorder/toggle/lookups left UI-only. |
 | **CMDB** | ✅ **Done** (#729) | 638 removed / 50 kept (5 files) | ✅ byte-identical | Object CRUD (typed property system, 6 types) + descendant-tree delete + relationships. Service normalises **both** property shapes (API key-map + UI id-list). Classes/rel-types read-only, ticket-links API-only. |
-| CMDB | ⬜ Planned | — | — | |
 | Network Mapper | ⬜ Planned | — | — | |
 | Assets | ⬜ Planned | — | — | |
 | Changes | ⬜ Planned | — | — | |
