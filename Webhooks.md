@@ -57,7 +57,19 @@ From then on, every Critical ticket — whether it was raised in the inbox, by t
 
 ### The payload
 
-The webhook body is JSON. With a **preset** (Slack/Teams/Discord) it's shaped to that platform's message format. With **Custom**, you control it entirely, interpolating fields from the event with `{{ticket.subject}}`-style placeholders. The available fields per event are listed in the [catalogue below](#event-catalogue) and surfaced in the editor's field dropdown.
+The webhook body is JSON. You pick one of four **formats** for the Send-webhook action:
+
+- **Slack / Teams / Discord presets** — shape a templated `message` into that platform's exact chat-message JSON, so a delivery lands as a proper formatted message with no work on your side.
+- **Custom** — you control the body entirely, interpolating fields from the event with `{{ticket.subject}}`-style placeholders. The available fields per event are listed in the [catalogue below](#event-catalogue) and surfaced in the editor's field dropdown.
+- **Full record** — sends the entire object as JSON, in **exactly the shape the REST API returns** for `GET /<resource>/{id}` (it reuses the same serialisers, so a webhook payload and an API response for the same record are byte-for-byte identical and share the OpenAPI schema).
+
+#### Full record / `{{entity.full}}` — the whole object, for free
+
+Any event that carries a real record can attach that record's **full API-shaped object**. The **Full record** preset sends it wholesale; in **Custom** mode you can embed it anywhere with `{{entity.full}}` (e.g. `{{ticket.full}}`, `{{change.full}}`) and the template engine JSON-encodes it inline. It's loaded lazily — only when the Full-record preset is chosen or the body references `.full` — so a plain Slack ping never pays for an extra query.
+
+Supported today (one per resource whose API `GET /{id}` is a clean single fetch): **`ticket.full`, `change.full`, `problem.full`, `task.full`, `asset.full`, `article.full`** (knowledge), **`contract.full`, `supplier.full`, `calendar_event.full`, `software_licence.full`, and `incident.full`** (service-status). Because it reuses the REST serialisers, each is automatically as rich, typed and consistent as the API — and lights up for every module the moment its serialiser exists.
+
+> Not (yet) full-record: `cmdb.object.*` and `network_diagram.*` — their API GET hydrates deep child collections (typed CI properties / nodes + connectors) beyond a single fetch, so their events carry id + name inline rather than a `.full` object.
 
 ---
 
