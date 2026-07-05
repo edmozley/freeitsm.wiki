@@ -427,8 +427,14 @@ private static function ticketAccessible(PDO $conn, ActorContext $ctx, int $tick
 ```
 
 Tasks (#728) proved this: the same `ticketAccessible()` now gives the UI the tenant isolation on
-task→ticket links it never had, while the API stays byte-identical. This is the pattern for the
-tenant-scoped modules still to come (problems, changes, tickets).
+task→ticket links it never had, while the API stays byte-identical. Problems (#733) and then
+**Change Management (Phase 3, #744)** were scoped by transplanting exactly this gate — and that's
+the point: **because the logic lives once in the service, making a module company-aware is a
+copy-paste of the by-id gate rather than a bespoke, two-places-to-keep-in-sync job.** That dividend
+— and its honest caveat (the service only unifies the core CRUD; a module's perimeter read
+endpoints still need hand-guarding) — is written up in full in
+[Multi-tenancy: data isolation](Multi-Tenancy-Isolation#rolling-isolation-to-the-other-modules-phase-3--and-why-the-service-layer-made-it-nearly-free).
+It's the concrete payoff of paying down the UI/API duplication.
 
 ---
 
@@ -457,4 +463,5 @@ calling the service.
 ## Related
 
 - [📊 Service-Layer progress tracker](Service-Layer-Progress) — per-module status + line savings
+- [Multi-tenancy: data isolation](Multi-Tenancy-Isolation) — how this refactor made per-module company-scoping nearly free (the payoff)
 - [Architecture](Architecture) · [REST API — how it works](REST-API) · [SLA Management](SLA-Management)

@@ -78,6 +78,27 @@ Isolation was completed for the **tickets module**. Other modules that read the 
 
 There's also a small **non-tenancy** cleanup outstanding: the `debug_get_attachment` diagnostic still discloses server paths and should simply be removed.
 
+## Rolling isolation to the other modules (Phase 3) — and why the service layer made it nearly free
+
+Tickets was the hard, hand-audited proving ground. Every module after it follows the **same two-part mechanism** (list filter + by-id guard), and by the time Phase 3 started the groundwork from two *other* projects — the [service-layer refactor](Service-Layer-Architecture) and the REST-API rollout — had turned each module into a largely **copy-paste** job. Change Management was the first (after tickets and problems), and it's the template for the rest.
+
+**The per-module recipe** (generalised from the tickets work into reusable helpers):
+
+1. **Schema** — add `tenant_id INT NULL` to the module's main table (+ index + FK to `tenants`). `NULL` normalises to the Default company on every read, so existing rows need no data migration and single-company installs are unaffected.
+2. **The write path** — the module's **service** (`includes/services/<module>.php`) gets the company gate in **one** place: its by-id loader checks `ctx->companyScope` and 404s anything out of scope; its `create` takes an adapter-resolved company id and stamps it. Because the UI and the API both call that one service, **every** write (update, delete, comments, sub-objects…) inherits isolation from a single ~10-line gate.
+3. **The read perimeter** — a generic `analystCanAccessChange()`-style guard (twin of `analystCanAccessTicket`) on each direct-read endpoint that sits *outside* the service, plus `activeTenantFilter()` (the generic `ticketTenantFilter`) on the list/aggregate queries.
+4. **The REST API** — the resource gains a `?company_id=` filter, key-scope enforcement (`apiKeyTenantFilter` on the list, `apiKeyCanAccessTenantRow` in its `apiLoadX`), a `company` field in the response, and `company_id`/default resolution on create. About five mechanical edits, because the API framework was **built tenancy-aware from day one** (keys already carry their company scope).
+
+**Why the earlier architecture work paid off here** (this is the important bit):
+
+- **One write path, not two.** Pre-refactor, "create/update/delete a change" existed *twice* — once in the UI endpoint, once in the REST resource. Isolating a module would have meant adding the same `tenant_id` stamp + scope gate in **both** copies and keeping them in lockstep forever (drift being the exact bug class the refactor killed). Post-refactor it goes in the service **once**, and both transports inherit it.
+- **`ActorContext.companyScope` already existed and was proven.** The service layer had already introduced the normalised "who is acting + what companies may they see" object, and Problems had already been scoped through it. So there was **nothing to design** — the new module's loader is Problems' loader, transplanted. The adapters (`ActorContext::fromSession` / `fromApiKey`) already compute the right scope from the session or the API key.
+- **The API was tenancy-first.** `apiKeyCanAccessTenantRow`, `apiKeyTenantFilter`, `apiKeyDefaultTenantId` already existed and were in use by tickets/problems, so the API side really was a five-line transplant.
+
+**The honest caveat.** The service layer only unified each module's **core CRUD**. A module's *perimeter* — audit/comments/roster/attachment endpoints that were left as UI-only direct queries during the refactor — gets **no** automatic protection from the service gate and must be guarded by hand, one endpoint at a time (exactly the completeness discipline the tickets audit taught). That perimeter sweep is the bulk of the file count in a Phase-3 diff. So the refactor didn't make *everything* free — it made the **risky, easy-to-get-wrong part** (the shared business rules) a copy-paste, and left only the mechanical perimeter to enumerate.
+
+**Rough magnitude:** scoping Change Management was on the order of **60–70% less work than it would have been pre-refactor**, and — more importantly — **lower risk**, because the isolation logic lives in one audited place per module rather than being duplicated across two drift-prone copies. The same dividend applies to every remaining Phase-3 module (CMDB, Calendar, Forms, Network Mapper, Assets, Knowledge). It's a concrete payoff of paying down the duplication earlier.
+
 ## The takeaway
 
-The mechanism is simple — one filter for lists, one access check for by-id — but **completeness** is everything: a single missed endpoint is a leak. The value of auditing in widening passes (rather than trusting the first sweep) is concrete here: passes 2 and 3 each caught real, exploitable gaps — including a cross-company *delete* and an attachment-content read — that a single look would have shipped.
+The mechanism is simple — one filter for lists, one access check for by-id — but **completeness** is everything: a single missed endpoint is a leak. The value of auditing in widening passes (rather than trusting the first sweep) is concrete here: passes 2 and 3 each caught real, exploitable gaps — including a cross-company *delete* and an attachment-content read — that a single look would have shipped. And the value of the **service-layer + tenancy-first-API** groundwork is equally concrete: it turned "isolate a module" from a bespoke, error-prone, two-places-to-keep-in-sync job into transplant-a-template-and-sweep-the-perimeter.
