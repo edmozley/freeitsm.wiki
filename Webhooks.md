@@ -88,7 +88,9 @@ Because sending is asynchronous, a slow or dead endpoint **never blocks** the th
 
 ## Event catalogue
 
-These are the events you can trigger a workflow (and therefore a webhook) on today. They're defined in `WorkflowEngine::availableTriggers()`; each carries a payload whose fields are usable in conditions and in custom webhook templates.
+These are the events you can trigger a workflow (and therefore a webhook) on. They're defined in `WorkflowEngine::availableTriggers()`; each carries a payload whose fields are usable in conditions and in custom webhook templates. With the catalogue now dozens of entries deep, the workflow editor's **trigger picker is searchable** — start typing (`resolved`, `contract`, `supplier`, `delete`…) to filter the list.
+
+> **CRUD + settings entities.** Alongside the rich domain events below, several entities get explicit **`.created` / `.updated` / `.deleted`** triggers, each with an `<entity>.id` and `<entity>.name` you can condition on — e.g. `calendar_category.created`, `incident_status.deleted`, `contract.updated`. They're generated from `WorkflowEngine::crudEntities()`, so the trigger list stays maintainable while every entity+action is still its own explicit trigger. Only entities that are **actually wired to fire** are registered (no dead triggers).
 
 ### Tickets
 | Event | Fires when | Key payload fields |
@@ -97,24 +99,28 @@ These are the events you can trigger a workflow (and therefore a webhook) on tod
 | `ticket.status_changed` | its status moves | above + `old_status_id`, `new_status_id` |
 | `ticket.priority_changed` | its priority moves | above + `old_priority_id`, `new_priority_id` |
 | `ticket.assigned` | it's assigned to an analyst | above + `analyst_id`, `team_id` |
+| `ticket.deleted` / `ticket.restored` | moved to / restored from the trash | the full ticket payload |
 
 ### Problems
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `problem.created` | a problem is raised | `problem.problem_number`, `problem.title`, `problem.status_id`, `problem.priority_id`, `problem.assigned_analyst_id`, `problem.is_known_error`, `problem.company_id` |
 | `problem.status_changed` | its status moves (e.g. → Resolved) | as above, with the new `problem.status_id` |
+| `problem.deleted` | a problem is deleted | `problem.problem_number`, `problem.title` |
 
 ### Changes
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `change.created` | a change request is raised | `change.title`, `change.status_id`, `change.priority_id`, `change.type_id`, `change.risk`, `change.assigned_to_id` |
 | `change.approved` | it's approved (manual or CAB vote) | `change.title`, `change.risk`, `approver.id` |
+| `change.deleted` | a change request is deleted | `change.title` |
 
 ### Tasks
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `task.created` | a task is created | `task.title`, `task.status_id`, `task.priority_id`, `task.assignee_id` |
 | `task.completed` | a task is marked done | `task.title`, `task.priority_id`, `task.assignee_id` |
+| `task.deleted` | a task is deleted | `task.title`, `task.priority_id`, `task.assignee_id` |
 
 ### Assets
 | Event | Fires when | Key payload fields |
@@ -125,12 +131,50 @@ These are the events you can trigger a workflow (and therefore a webhook) on tod
 ### CMDB
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
-| `cmdb.object.created` | a configuration item is created | `object.name`, `object.class_id`, `object.is_planned` |
+| `cmdb.object.created` / `.updated` / `.deleted` | a configuration item is created / edited / removed | `object.name`, `object.class_id` |
 
 ### Knowledge
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `knowledge.published` | a knowledge article goes live | `article.id`, `article.title` |
+| `knowledge.updated` | an article is edited | `article.id`, `article.title` |
+| `knowledge.archived` | an article is sent to the recycle bin | `article.id`, `article.title` |
+
+### Contracts
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `contract.created` / `.updated` / `.deleted` | a contract is added / edited / removed | `contract.title`, `contract.status_id`, `contract.supplier_id` |
+| `supplier.created` / `.updated` / `.deleted` | a supplier is added / edited / removed | `supplier.name`, `supplier.status_id`, `supplier.type_id` |
+
+### Calendar
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `calendar_event.created` / `.updated` / `.deleted` | a calendar event is added / edited / removed | `calendar_event.title`, `calendar_event.category_id` |
+| `calendar_category.created` / `.updated` / `.deleted` | a category is added / edited / removed | `calendar_category.name` |
+
+### Service Status (status page)
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `service_status.incident_created` | a status-page incident is opened | `incident.title`, `incident.status_id` |
+| `service_status.incident_updated` | an incident is edited | `incident.title`, `incident.status_id` |
+| `service_status.incident_resolved` | an incident is resolved | `incident.title`, `incident.status_id` |
+| `service_status.incident_deleted` | an incident is deleted | `incident.title` |
+| `status_service.created` / `.updated` / `.deleted` | a monitored service is added / edited / removed | `status_service.name` |
+| `incident_status.*` / `impact_level.*` | those settings are added / edited / removed | `<entity>.name` |
+
+### Software
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `software.application_discovered` | a new application first appears in inventory (agent sync) | `application.name`, `application.publisher` |
+
+### Morning Checks
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `morning_check.recorded` | a check result is recorded (pass, fail, whatever the status) | `check.name`, `result.status_id`, `result.status_name`, `result.date` |
+| `morning_check.created` / `.updated` / `.deleted` | a check is added / edited / removed | `morning_check.name` |
+| `morning_check_status.*` | a check status setting is added / edited / removed | `morning_check_status.name` |
+
+> **More settings triggers coming.** The other modules' settings lookups — ticket / asset / change / problem / task statuses & priorities, CMDB classes, etc. — follow the same `<entity>.created/.updated/.deleted` pattern and are being wired module by module (registered only once they actually fire).
 
 ### Forms
 | Event | Fires when | Key payload fields |
