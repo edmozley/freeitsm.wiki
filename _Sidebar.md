@@ -63,6 +63,7 @@
 - [CMDB](CMDB)
 - [Network Mapper](Network-Mapper)
 - [Workflows](Workflows)
+  - [↳ 🪝 Webhooks](Webhooks)
 - [System](System)
 
 ### Multi-tenancy (planned)

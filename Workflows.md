@@ -12,7 +12,7 @@ A workflow has three parts: a single **trigger** (the event), zero or more **con
 
 | Part | What it is |
 |------|------------|
-| **Trigger** | One of the catalogued events. Examples: `ticket.created`, `ticket.status_changed`, `ticket.priority_changed`, `ticket.assigned`. Exactly one per workflow. Adding a new trigger = one entry in `WorkflowEngine::availableTriggers()` + one `dispatch()` call from the host module's save flow. |
+| **Trigger** | One of the catalogued events, e.g. `ticket.created`, `problem.status_changed`, `change.approved`, `asset.assigned`, `cmdb.object.created`, `knowledge.published` — see the full [event catalogue](Webhooks#event-catalogue). Exactly one per workflow. Adding a new trigger = one entry in `WorkflowEngine::availableTriggers()` + one `dispatch()` call from the host module's **service** (the single write path shared by the UI and the API, so the event fires no matter how the change was made). |
 | **Conditions** | Each condition is `{field, op, value}`. The engine reads `field` from the dispatch payload via dot-notation (`ticket.priority_id`). All conditions must match (AND); if empty the workflow always fires. |
 | **Actions** | Each action is `{type, args}`. Execute in order; if one fails the chain stops and the rest are marked unrun. The engine's per-step try/catch logs every failure to the execution row's `step_log` without bubbling the exception out to the host module. |
 

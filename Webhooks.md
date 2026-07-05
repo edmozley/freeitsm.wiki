@@ -1,0 +1,194 @@
+# Webhooks
+
+**Where they live**: the [Workflows](Workflows) module (a webhook is a workflow *action*)
+**DB tables**: `workflows`, `workflow_executions`, `webhook_deliveries`
+**Related**: [Service Layer](Service-Layer-Architecture) — the single write path that lets any change, from the UI *or* the API, fire a webhook.
+
+Webhooks are how FreeITSM tells **other systems** that something happened — post a message to Slack when a P1 ticket is raised, ping a monitoring tool when a change is approved, kick off a script when a new asset is assigned. This page explains what a webhook is, how you build one here, the full catalogue of events you can hook into, and why the recent service-layer refactor is what makes the catalogue able to grow cleanly.
+
+---
+
+## Webhooks 101 (the "for dummies" version)
+
+A **webhook** is the reverse of a normal API call.
+
+- With a normal API, *you* ask the server for data: "hey FreeITSM, any new tickets?" — over and over. That's **polling**, and it's wasteful (you ask 1,000 times to catch the one time the answer changed).
+- A webhook flips it around: *FreeITSM* calls *you*, once, the instant something happens. It sends an HTTP `POST` to a URL you own, with a JSON body describing the event. "A ticket was just created — here are its details." No polling, no delay.
+
+That URL is called the **endpoint** — it's just a web address that's ready to receive a `POST`. Slack, Teams and Discord all publish "incoming webhook" URLs for exactly this; so does Zapier, Make, n8n, or any small script you host yourself.
+
+> **Mental model:** a webhook is a doorbell. You give FreeITSM your doorbell's address once; it presses the button whenever the thing you care about happens. You don't stand at the door checking.
+
+That's the whole idea. Everything below is *which* doorbells exist, *when* they ring, and how to make them reliable and secure.
+
+---
+
+## How webhooks work in FreeITSM
+
+FreeITSM doesn't have a separate "webhooks" screen. A webhook is simply an **action inside a [Workflow](Workflows)**. That's deliberate — it means every webhook gets the workflow module's full power for free: triggers, conditions, ordering, logging, and test-firing.
+
+A workflow has three parts, and a webhook plugs into the last one:
+
+```
+   TRIGGER              CONDITIONS                 ACTIONS
+"a ticket is    →   "…and its priority is   →   Send webhook  →  Slack
+ created"            Critical"                    Send email
+                                                  Assign to team
+```
+
+1. **Trigger** — the event you want to react to (e.g. `ticket.created`). Exactly one per workflow.
+2. **Conditions** *(optional)* — filters on the event's data (`ticket.priority_id is Critical`). All must pass (AND).
+3. **Actions** — an ordered list of things to do. **Send webhook** is one of them.
+
+So a "webhook" in practice is: *pick an event → optionally filter it → add a Send-webhook action pointing at your URL.* Done.
+
+### Building one — a worked example
+
+**Goal:** post to a Slack channel whenever a **Critical** ticket is created.
+
+1. **Workflows → New workflow.**
+2. Click the **trigger** node → choose **"A ticket is created"** (`ticket.created`).
+3. **Add condition** → field `ticket.priority_id`, operator *equals*, value **Critical** (the editor shows a dropdown of real priorities — no guessing ids).
+4. **Add action** → **Send webhook**. Choose the **Slack** preset and paste your Slack incoming-webhook URL. (Presets for **Slack / Teams / Discord** pre-shape the JSON body into the format each expects; **Custom** lets you write your own JSON template with `{{placeholders}}` pulled from the payload.)
+5. **Test fire** (toolbar) sends a synthetic event through the whole chain so you can confirm the message lands *before* a real ticket ever triggers it.
+6. **Save**, make sure the workflow is **Active**.
+
+From then on, every Critical ticket — whether it was raised in the inbox, by the email pipeline, via the REST API, or by another workflow — fires that webhook.
+
+### The payload
+
+The webhook body is JSON. With a **preset** (Slack/Teams/Discord) it's shaped to that platform's message format. With **Custom**, you control it entirely, interpolating fields from the event with `{{ticket.subject}}`-style placeholders. The available fields per event are listed in the [catalogue below](#event-catalogue) and surfaced in the editor's field dropdown.
+
+---
+
+## Security — signed payloads (HMAC)
+
+Anyone who learns your endpoint URL could POST fake events to it. To prove a delivery genuinely came from your FreeITSM instance, the Send-webhook action can **HMAC-sign** every request: it computes a SHA-256 signature of the body using a shared secret you configure, and sends it in a header. Your receiver recomputes the same signature with the same secret and rejects anything that doesn't match.
+
+**On your side:** read the raw request body, compute `HMAC-SHA256(body, your_secret)`, and compare (constant-time) against the signature header. If they differ, drop the request — it wasn't us.
+
+Keep the secret out of source control; treat it like a password.
+
+---
+
+## Reliability — the async delivery engine
+
+Networks fail. The receiver might be down for 30 seconds, or rate-limit you. A naive "POST and hope" webhook would silently lose those events. FreeITSM doesn't do that.
+
+Every webhook send is **queued** into `webhook_deliveries` and handed to a background worker (`cron/webhook_deliveries.php`), which gives you:
+
+- **Retries with backoff** — a failed delivery is retried on an increasing delay, not hammered.
+- **Dead-letter** — after the retry budget is exhausted, the delivery is parked as failed rather than lost or retried forever.
+- **A delivery log** — **Workflows → Webhook deliveries** shows every attempt: which workflow, target URL, response code, and body.
+- **Replay** — re-send any delivery by hand from that log (great for "the receiver was down, send it again once it's back").
+
+Because sending is asynchronous, a slow or dead endpoint **never blocks** the thing that triggered it — a ticket still saves instantly even if your Slack workspace is on fire.
+
+---
+
+## Event catalogue
+
+These are the events you can trigger a workflow (and therefore a webhook) on today. They're defined in `WorkflowEngine::availableTriggers()`; each carries a payload whose fields are usable in conditions and in custom webhook templates.
+
+### Tickets
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `ticket.created` | a ticket is raised (any source) | `ticket.subject`, `ticket.priority_id`, `ticket.status_id`, `ticket.department_id`, `ticket.type_id`, `ticket.assigned_analyst_id`, `ticket.requester_email` |
+| `ticket.status_changed` | its status moves | above + `old_status_id`, `new_status_id` |
+| `ticket.priority_changed` | its priority moves | above + `old_priority_id`, `new_priority_id` |
+| `ticket.assigned` | it's assigned to an analyst | above + `analyst_id`, `team_id` |
+
+### Problems
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `problem.created` | a problem is raised | `problem.problem_number`, `problem.title`, `problem.status_id`, `problem.priority_id`, `problem.assigned_analyst_id`, `problem.is_known_error`, `problem.company_id` |
+| `problem.status_changed` | its status moves (e.g. → Resolved) | as above, with the new `problem.status_id` |
+
+### Changes
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `change.created` | a change request is raised | `change.title`, `change.status_id`, `change.priority_id`, `change.type_id`, `change.risk`, `change.assigned_to_id` |
+| `change.approved` | it's approved (manual or CAB vote) | `change.title`, `change.risk`, `approver.id` |
+
+### Tasks
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `task.created` | a task is created | `task.title`, `task.status_id`, `task.priority_id`, `task.assignee_id` |
+| `task.completed` | a task is marked done | `task.title`, `task.priority_id`, `task.assignee_id` |
+
+### Assets
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `asset.assigned` | an asset is assigned to a user | `asset.hostname`, `user.id`, `user.name` |
+| `asset.unassigned` | an asset is unassigned | `asset.hostname`, `user.id`, `user.name` |
+
+### CMDB
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `cmdb.object.created` | a configuration item is created | `object.name`, `object.class_id`, `object.is_planned` |
+
+### Knowledge
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `knowledge.published` | a knowledge article goes live | `article.id`, `article.title` |
+
+### Forms
+| Event | Fires when | Key payload fields |
+|-------|-----------|--------------------|
+| `form.submitted` | a form submission is received | `form.id`, `form.name`, `submission.id`, `submission.email` |
+
+> Fields that are ids (status, priority, analyst, class…) render as **dropdowns** of real values in the condition editor, backed by `WorkflowEngine::FIELD_LOOKUP_TABLES`, so you never have to know an internal id.
+
+---
+
+## Why the service layer unlocks all this
+
+This is the important architectural bit, and it's why the catalogue above could grow from a handful of ticket events to a cross-module set **safely**.
+
+An event is only useful if it fires **every time** the thing happens — no matter how it happened. A problem can be created in the UI *or* through the REST API. If those are two separate code paths (which they were, before the [service-layer refactor](Service-Layer-Architecture)), then adding `problem.created` means remembering to fire it in **both** places and keeping them in sync forever. Miss one, and half your problems silently don't trigger the webhook. That's exactly the kind of drift the refactor eliminated.
+
+After the refactor, every module has **one** write path — the service — that both the UI and the API call:
+
+```
+Session (UI)  ─┐                                   ┌─ UI JSON
+               ├─►  <Module>Service::method()  ─────┤
+API key       ─┘        (the one write path)        └─ API envelope
+                              │
+                              └──►  WorkflowEngine::dispatch('problem.created', …)
+```
+
+So emitting an event is **one line, in one place**:
+
+```php
+// inside ProblemsService::createProblem(), after the insert
+WorkflowEngine::dispatch('problem.created', [
+    'problem' => ['id' => $problemId, 'title' => $title, /* … */],
+]);
+```
+
+That single `dispatch()` fires identically whether the problem was raised by an analyst in the browser, by a script hitting `POST /api/v1/problems`, or by another workflow. It **cannot** drift, because there's only one path. The dispatch is best-effort and wrapped — if the engine has a bad day it logs and moves on, and the problem still saves.
+
+That's the payoff line for the whole refactor: *"wider event catalogue" = "emit one line as each module lands on its service."* All 14 modules are now on the service layer, so this is now just… adding lines.
+
+---
+
+## Extending the catalogue (for contributors)
+
+To add a new event:
+
+1. **Register it** in `workflow/includes/engine.php`:
+   - add `'module.thing_happened' => 'Human label'` to `availableTriggers()`;
+   - add its payload field paths to `availableFields()`;
+   - *(optional but nice)* add id-fields to `FIELD_LOOKUP_TABLES` (dropdowns) and scalar fields to `FIELD_TYPES` (operator hints).
+2. **Emit it** from the module's service method, wrapped best-effort:
+   ```php
+   try {
+       WorkflowEngine::dispatch('module.thing_happened', ['thing' => [ /* fields */ ]]);
+   } catch (Exception $e) {
+       error_log('Workflow dispatch error: ' . $e->getMessage());
+   }
+   ```
+
+That's it — the new event immediately appears in the workflow editor's trigger dropdown, conditions work against its fields, and any Send-webhook action attached to it starts delivering (with retries, logging and replay) automatically.
+
+See also: [Workflows](Workflows) · [Service Layer](Service-Layer-Architecture) · [Service-Layer progress](Service-Layer-Progress)
