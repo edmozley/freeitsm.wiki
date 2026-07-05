@@ -295,6 +295,15 @@ Three defences, apply all of them:
   self-referencing table (forms' `parent_form_id`) can't sub-select the table it deletes from.
   Rewrite as a self-join: `DELETE f FROM forms f LEFT JOIN forms c ON c.parent_form_id = f.id
   WHERE … AND c.id IS NULL`, looped until no rows remain.
+- **Opcache serves stale code across the `git stash` swap.** WAMP runs with
+  `opcache.validate_timestamps=On, revalidate_freq=2`, so for ~2s after a stash push/pop the web
+  server can still execute the *previous* version of a swapped file — which silently corrupts the
+  golden (we saw two UI cases "fail to converge" that were actually the pre-refactor code still
+  cached). **Reset opcache right after each stash operation** before running the harness: drop a
+  one-liner `<?php opcache_reset();` in the web root and `curl` it after `git stash push` and again
+  after `git stash pop`. A byte-identical *API* result alone doesn't prove the new code ran — it
+  can also mean the old code ran for *both* captures; the opcache reset is what makes the run
+  trustworthy.
 
 ### Watch out for #9 — a module doesn't have to be migrated whole
 

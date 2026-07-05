@@ -18,7 +18,7 @@ harness proves the API is byte-identical.
 | **Calendar** | ✅ **Done** (#723) | 302 removed / 70 kept (5 files) | ✅ byte-identical | Events overlap UI+API; UI-only categories folded in. Naïve-local datetime contract **preserved** (not converted to UTC). |
 | **Forms** | ✅ **Done** (#724) | 722 removed / 55 kept (6 files) | ✅ byte-identical | Largest so far. Positional field sync + version chains + the `form.submitted` workflow dispatch all in one write path. |
 | **Contracts** | ✅ **Done** (#725) | 462 removed / 56 kept (6 files) | ✅ byte-identical | Contracts + suppliers + term upsert. Lookup settings (UI-only) and supplier contacts (UI-flat vs API-nested mismatch) left on their own code. |
-| Knowledge | ⬜ Planned | — | — | |
+| **Knowledge** | ✅ **Done** (#726) | 453 removed / 53 kept (4 files) | ✅ byte-identical | Articles + tags + save-as-version + archive/restore/purge. Embedding regen (side effect) preserved with its `decryptValue()` guard. |
 | Tasks | ⬜ Planned | — | — | |
 | CMDB | ⬜ Planned | — | — | |
 | Network Mapper | ⬜ Planned | — | — | |
@@ -56,6 +56,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Contracts: adapter logic removed | −462 |
 | Contracts: adapters kept (thin) | +56 |
 | Contracts: service (contracts + suppliers + terms) | +341 |
+| Knowledge: adapter logic removed | −453 |
+| Knowledge: adapters kept (thin) | +53 |
+| Knowledge: service (articles + recycle bin) | +299 |
 
 ## Convergence log
 
@@ -96,6 +99,11 @@ Record each convergence here so nothing is a silent surprise.
 - Submitting to an inactive form → **409** (the UI merged not-found + inactive into one message; now split into 404 / 409).
 - Saving/deleting a missing form or submission → **404** (was a silent success).
 - The **`form.submitted` workflow dispatch** now fires from the shared write path, so UI and API submissions trigger workflows identically — the first webhook-relevant side effect to land on a service (see the eventing note above).
+
+**Knowledge (#726):**
+- A title is now required and capped at 255 characters; the owner must be a real active analyst (was a raw FK error); the review date is validated.
+- Editing an article that's in the recycle bin is refused (**409** — restore it first); restoring a live article, or permanently-deleting one that isn't archived, returns a clear **409** instead of silently doing nothing.
+- The **OpenAI embedding regeneration** (a best-effort side effect after each save) moved into the service *with its guard intact*: it no-ops unless `decryptValue()` is loaded **and** a key is configured. The UI adapter keeps its `encryption.php` require so the UI still regenerates; the key-less API path stays a no-op exactly as before. (A separate, deliberate improvement could load `encryption.php` in the API path so API-written articles get embeddings too — but that's a behaviour change, out of scope for a byte-identical refactor.)
 
 **Contracts (#725):**
 - A contract now needs a `contract_number` + `title`; its supplier / status / schedule / owner id must exist (were raw FK errors); dates are validated; the value must be numeric and the currency a 3-letter code.
