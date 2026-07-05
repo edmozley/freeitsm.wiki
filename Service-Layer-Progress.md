@@ -15,8 +15,8 @@ harness proves the API is byte-identical.
 | **Service Status** | ✅ **Done** (#718) | 474 removed / 75 kept (9 files) | ✅ byte-identical | Pilot. Established the primitives + pattern. Display-UTC fix #719. |
 | **Morning Checks** | ✅ **Done** (#720) | 424 removed / 94 kept (10 files) | ✅ byte-identical | Unified *documented* UI/API drift. Added `ActorContext.actorName` + shared `apiFailFromService()`. |
 | **Software** | ✅ **Done** (#722) | 175 removed / 40 kept (3 files) | ✅ byte-identical | Only licences overlap UI+API; inventory is read-only and widgets/apikeys are UI-only (no twin), so left untouched. |
+| **Calendar** | ✅ **Done** (#723) | 302 removed / 70 kept (5 files) | ✅ byte-identical | Events overlap UI+API; UI-only categories folded in. Naïve-local datetime contract **preserved** (not converted to UTC). |
 | Forms | ⬜ Planned | — | — | |
-| Calendar | ⬜ Planned | — | — | Naïve server-local datetimes — good UTC candidate. |
 | Contracts | ⬜ Planned | — | — | |
 | Knowledge | ⬜ Planned | — | — | |
 | Tasks | ⬜ Planned | — | — | |
@@ -47,6 +47,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Software: adapter logic removed | −175 |
 | Software: adapters kept (thin) | +40 |
 | Software: service (licences only) | +168 |
+| Calendar: adapter logic removed | −302 |
+| Calendar: adapters kept (thin) | +70 |
+| Calendar: service (events + UI-only categories) | +251 |
 
 ## Convergence log
 
@@ -72,6 +75,13 @@ Record each convergence here so nothing is a silent surprise.
 - Quantity / cost / dates: silently coerced → **validated (422)** — a negative quantity, a non-numeric cost or a malformed date is rejected.
 - Empty optional fields (`licence_key`, `portal_url`, `vendor_contact`, `notes`): stored as `""` → **`null`**; missing `currency`/`status` fall back to **GBP / Active**.
 - Saving or deleting a missing licence: silent success → **"Licence not found."** (matches the API's 404).
+
+**Calendar (#723):**
+- Event category id: no check (raw FK error on a bad id) → **the category must exist, 422**.
+- Event times: no check → **`end_at` before `start_at` is rejected (422)**; naive-datetime format is validated (Z/offset rejected) — *the naive-local contract is kept, not converted to UTC*.
+- **Generated events** (`source = 'asset_warranty'` etc.): the UI let you edit/delete one, only for it to reappear on the next sync → now **refused (409)** on both edit and delete, matching the API.
+- Saving or deleting a missing event: silent success → **"Event not found."** (matches the API's 404).
+- *Categories* are a UI-only operation (no API twin) — moved into the service with behaviour preserved verbatim (name required, `#RRGGBB` colour check, in-use delete guard).
 
 ## Deferred / follow-up work
 
