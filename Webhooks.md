@@ -91,8 +91,9 @@ Every webhook send is **queued** into `webhook_deliveries` and handed to a backg
 
 - **Retries with backoff** — a failed delivery is retried on an increasing delay, not hammered.
 - **Dead-letter** — after the retry budget is exhausted, the delivery is parked as failed rather than lost or retried forever.
-- **A delivery log** — **Workflows → Webhook deliveries** shows every attempt: which workflow, target URL, response code, and body.
+- **A delivery log** — **Workflows → Webhook deliveries** (a.k.a. **System → Webhooks**) shows every attempt: which workflow, target URL, response code, and body.
 - **Replay** — re-send any delivery by hand from that log (great for "the receiver was down, send it again once it's back").
+- **An overview dashboard** — the same page opens with an at-a-glance health panel: 7-day success rate, volume and average delivery time, how many are queued or dead-lettered, a 14-day delivered-vs-failed chart, and which endpoints and workflows send the most (each with its own success rate) — so you can spot a failing integration without reading the log line by line.
 
 Because sending is asynchronous, a slow or dead endpoint **never blocks** the thing that triggered it — a ticket still saves instantly even if your Slack workspace is on fire.
 
