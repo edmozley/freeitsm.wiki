@@ -17,7 +17,7 @@ harness proves the API is byte-identical.
 | **Software** | ✅ **Done** (#722) | 175 removed / 40 kept (3 files) | ✅ byte-identical | Only licences overlap UI+API; inventory is read-only and widgets/apikeys are UI-only (no twin), so left untouched. |
 | **Calendar** | ✅ **Done** (#723) | 302 removed / 70 kept (5 files) | ✅ byte-identical | Events overlap UI+API; UI-only categories folded in. Naïve-local datetime contract **preserved** (not converted to UTC). |
 | **Forms** | ✅ **Done** (#724) | 722 removed / 55 kept (6 files) | ✅ byte-identical | Largest so far. Positional field sync + version chains + the `form.submitted` workflow dispatch all in one write path. |
-| Contracts | ⬜ Planned | — | — | |
+| **Contracts** | ✅ **Done** (#725) | 462 removed / 56 kept (6 files) | ✅ byte-identical | Contracts + suppliers + term upsert. Lookup settings (UI-only) and supplier contacts (UI-flat vs API-nested mismatch) left on their own code. |
 | Knowledge | ⬜ Planned | — | — | |
 | Tasks | ⬜ Planned | — | — | |
 | CMDB | ⬜ Planned | — | — | |
@@ -53,6 +53,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Forms: adapter logic removed | −722 |
 | Forms: adapters kept (thin) | +55 |
 | Forms: service (forms + versions + submissions + dispatch) | +445 |
+| Contracts: adapter logic removed | −462 |
+| Contracts: adapters kept (thin) | +56 |
+| Contracts: service (contracts + suppliers + terms) | +341 |
 
 ## Convergence log
 
@@ -93,6 +96,12 @@ Record each convergence here so nothing is a silent surprise.
 - Submitting to an inactive form → **409** (the UI merged not-found + inactive into one message; now split into 404 / 409).
 - Saving/deleting a missing form or submission → **404** (was a silent success).
 - The **`form.submitted` workflow dispatch** now fires from the shared write path, so UI and API submissions trigger workflows identically — the first webhook-relevant side effect to land on a service (see the eventing note above).
+
+**Contracts (#725):**
+- A contract now needs a `contract_number` + `title`; its supplier / status / schedule / owner id must exist (were raw FK errors); dates are validated; the value must be numeric and the currency a 3-letter code.
+- A **duplicate `contract_number`** is refused (409) on create and update — the raw UI allowed duplicates.
+- Deleting a supplier cleanly unlinks every referrer (assets, contacts, contracts, RFP invites/scores) before the delete, and created timestamps are stamped **UTC** (the UI relied on the server-local column default).
+- **Scope:** only the cleanly-duplicated overlaps (contracts, suppliers, term values) were migrated. The lookup *settings* (contract/supplier statuses, supplier types, payment schedules, term tabs) are UI-only (the API exposes them read-only) and stay on their own endpoints; supplier *contacts* are modelled flat by the UI (a `supplier_id` in the body, movable) but nested under a supplier by the API — a structural mismatch not worth forcing into one shape — so they stay separate too.
 
 ## Deferred / follow-up work
 
