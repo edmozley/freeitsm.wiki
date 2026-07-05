@@ -27,6 +27,35 @@ and API quietly diverge. Several past bugs were exactly this (the Forms submissi
 foreign-key series). Worse, the two copies were *never quite identical to begin with* — see
 [Knotty issue #1](#knotty-issue-1--the-two-copies-already-disagreed) below.
 
+## Why only the *writes* are refactored
+
+This refactor deliberately unifies **write** logic (create / update / delete) and leaves the
+**read** paths (lists, detail views, serializers) untouched. That's not laziness — it's where the
+risk and the payoff actually are:
+
+- **The drift danger lives in writes.** A write isn't just a SQL statement; it carries *business
+  rules and side effects* — validation, audit-log rows, workflow dispatch, template emails, SLA
+  recalculation, CSAT triggers, UTC stamping. That's the logic that was copied twice and that
+  silently drifts when one copy changes. A read is essentially "`SELECT` + shape the output" —
+  there's no side effect to keep in sync, so there's very little that *can* drift.
+- **Reads aren't duplicated in the dangerous way.** The UI read and the API read deliberately
+  produce **different shapes** and always will: the API returns a frozen public JSON contract
+  (`{data:{…}}`, typed fields), while the UI read returns whatever its own front-end needs. They
+  aren't two copies of one thing — they're two different outputs over the same table. Forcing them
+  through one function would mean either rewriting the UI to consume the API's JSON (huge churn,
+  zero user benefit) or having the service return raw rows for each side to shape itself — which is
+  effectively what already happens. Low payoff, real risk on battle-tested code.
+- **The next feature plugs into the write path.** Once a module's writes go through one service,
+  emitting a lifecycle event (`licence.created`, `ticket.updated`) for outbound webhooks is one
+  line from that single write path — firing identically for UI, API and automation. Reads emit
+  nothing, so there's nothing to gain there.
+
+In short: the careful, parity-harnessed work goes where a bug corrupts data or silently breaks an
+integration. A read drift, worst case, shows a slightly different field somewhere visible — so the
+read paths stay exactly as they are. (This is also *why* the API's serializers are kept untouched
+during a migration: it's what makes the API output provably byte-identical — see
+[Knotty issue #4](#knotty-issue-4--proving-byte-identical).)
+
 ## The shape of the fix (ports & adapters)
 
 ```
