@@ -12,8 +12,8 @@ harness proves the API is byte-identical.
 
 | Module | Status | Adapter lines removed | Parity | Notes |
 |--------|--------|----------------------|--------|-------|
-| **Service Status** | ✅ **Done** (#718) | 474 removed / 75 kept (9 files) | ✅ byte-identical | Pilot. Established the primitives + pattern. |
-| Morning Checks | ⬜ Planned | — | — | Candidate next (small, low risk). |
+| **Service Status** | ✅ **Done** (#718) | 474 removed / 75 kept (9 files) | ✅ byte-identical | Pilot. Established the primitives + pattern. Display-UTC fix #719. |
+| **Morning Checks** | ✅ **Done** (#720) | 424 removed / 94 kept (10 files) | ✅ byte-identical | Unified *documented* UI/API drift. Added `ActorContext.actorName` + shared `apiFailFromService()`. |
 | Software | ⬜ Planned | — | — | Candidate next (small, low risk). |
 | Forms | ⬜ Planned | — | — | |
 | Calendar | ⬜ Planned | — | — | Naïve server-local datetimes — good UTC candidate. |
@@ -37,10 +37,13 @@ heavily-mirrored modules migrate — **tickets** above all.
 
 | | Lines |
 |---|---|
-| One-time primitives (`includes/service_context.php`) | +105 (paid once, for all modules) |
+| One-time primitives (`includes/service_context.php` + `apiFailFromService`) | +122 (paid once, for all modules) |
 | Service Status: adapter logic removed | −474 |
 | Service Status: adapters kept (thin) | +75 |
 | Service Status: service (incl. UI-only ops) | +390 |
+| Morning Checks: adapter logic removed | −424 |
+| Morning Checks: adapters kept (thin) | +94 |
+| Morning Checks: service (incl. UI-only ops) | +310 |
 
 ## Convergence log
 
@@ -54,6 +57,12 @@ Record each convergence here so nothing is a silent surprise.
 - Affected-service validation: silently-skip unknowns → **strict 422**.
 - Incident status: name-only → **name or id**.
 - UI deletes: idempotent → **404 on missing** (matches the API).
+
+**Morning Checks (#720):**
+- Result date: malformed silently-swapped-for-today → **strict 422**.
+- Unknown check id on a result: raw FK 500 → **422 with a clear message**.
+- Result `CreatedBy`: left **NULL** by the UI → **the recording analyst's name** (attribution; the API already did this).
+- Check validation messages align with the API wording; updating/deleting a missing check → **404** (was a silent no-op).
 
 ## Deferred / follow-up work
 
