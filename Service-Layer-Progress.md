@@ -8,6 +8,11 @@ before/after parity harness.
 (biggest, most integrations). Each module is its own revertable commit; nothing ships unless the
 harness proves the API is byte-identical.
 
+> ✅ **COMPLETE (2026-07-05).** All 14 modules are on the service layer — every write that a
+> feature exposes both in the UI and the REST API now runs through one business-logic layer behind
+> two thin adapters. Roughly **8,600 lines of duplicated adapter logic** collapsed into shared
+> services. Every module shipped behind a before/after parity harness proving the API byte-identical.
+
 ## Per-module status
 
 | Module | Status | Adapter lines removed | Parity | Notes |
@@ -26,7 +31,7 @@ harness proves the API is byte-identical.
 | **Change Management** | ✅ **Done** (#732) | 1252 removed / 124 kept (8 files) | ✅ byte-identical | Seven writes (create/update, inline field edit, delete, comments, CAB roster + vote) in one service. Audit trail, risk scoring, and the change.approved event fire from one path. Attachments / lookup settings / field-layout / share-email are UI-only and stay put. Biggest de-dup so far. |
 | **Problem Management** | ✅ **Done** (#733) | 467 removed / 98 kept (8 files) | ✅ byte-identical | **First company-scoped module.** Seven writes (create/update, delete, notes, link/unlink incident & change) in one service; every by-id op gated by `ctx->companyScope`. Proven with a scoped-key isolation battery. AI helpers / lookup settings / linkable pickers are UI-only and stay put. |
 | Service Status settings | ✅ folded into pilot | — | n/a | Incident-statuses + impact-levels are UI-only; moved into the service. |
-| **Tickets** | ⬜ **Last** | — | — | Biggest payoff, most integrations — deliberately last. |
+| **Tickets** | ✅ **Done** (#734) | 1272 removed / 186 kept (10 files) | ✅ byte-identical | The last + biggest. Seven writes (create, unified update, delete/restore, notes, time entries) in one company-scoped service. UI update endpoints (assign/owner/schedule) flow through one path; audit is a toggle (UI client-side, API server-side). Vast UI-only surface (mailboxes/SLA/rota/teams/CSAT/dashboards/email) untouched. |
 
 ## Line savings — the honest picture
 
@@ -77,6 +82,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Problem Management: adapter logic removed | −467 |
 | Problem Management: adapters kept (thin) | +98 |
 | Problem Management: service (problem + notes + links, tenant-gated) | +465 |
+| Tickets: adapter logic removed | −1272 |
+| Tickets: adapters kept (thin) | +186 |
+| Tickets: service (create + unified update + delete/restore + notes + time, tenant-gated) | +691 |
 
 ## Convergence log
 
@@ -169,6 +177,17 @@ Record each convergence here so nothing is a silent surprise.
 - UI convergences: unknown status / priority / analyst → 422 (were stored blindly); an empty description → `null`; a **duplicate link → 409** (the UI's `INSERT IGNORE` silently succeeded); unlinking or editing something already gone → **404** (was a silent success).
 - **Scope:** the AI helpers (root-cause, suggestions), the lookup *settings* (statuses / priorities), and the linkable-item pickers are UI-only (no API twin) and stay on their own code.
 - This establishes the pattern for the remaining tenant-scoped module (**tickets**): gate via `ctx->companyScope` in the service, resolve the acting company in the adapter.
+
+**Tickets (#734) — the last + biggest, company-scoped:**
+- The UI's **fragmented update** — `assign_ticket`, `update_ticket_owner`, `schedule_ticket` were three separate endpoints — now flows through **one** `updateTicket`, so an owner change fires the same workflow events (`ticket.assigned`) that an assignment does. Previously the event depended on which endpoint the UI happened to call; that drift is gone.
+- **Audit is a per-call toggle.** The API writes the `ticket_audit` trail server-side; the UI writes it **client-side** (JS → `log_ticket_audit.php`). So the API adapters pass `writeAudit=true` (byte-identical trail) and the UI update adapters pass `false` (the JS keeps auditing) — while delete/restore, which the UI *does* audit server-side, pass `true`. The shared rules (closed-datetime, owner sync, template emails, CSAT, workflow dispatches) run either way.
+- **Two other legitimate behaviour differences are preserved as params**, defaulting per transport: a manually-created ticket auto-assigns to its creator (`$defaultAnalystId`; the API leaves it unassigned), and a UI analyst may delete only their **own** time entry (`$restrictToOwner`; an API key may delete any entry on a ticket it can see).
+- UI convergences: unknown status / priority / lookup / analyst → 422 (were raw DB failures); a note now bumps the ticket's `updated_datetime`; date fields validated.
+- **Scope:** the enormous UI-only surface — mailboxes, SLA config, rota, teams, departments, CSAT settings, dashboards, triage, email sending, the trash's permanent-delete — has no API twin and is untouched. The company-move endpoint (its own bespoke dual-company screen + response) and the client-side audit logger keep their own code and are flagged rather than forced through the service.
+
+## The rollout, in one line
+
+All 14 modules — service-status, morning-checks, software, calendar, forms, contracts, knowledge, tasks, CMDB, network-mapper, assets, change management, problems, tickets — now run one business-logic layer behind two thin adapters. The single write path is what makes the webhooks "wider event catalogue" phase a one-liner per module, and it's why UI and API can never drift again.
 
 ## Deferred / follow-up work
 
