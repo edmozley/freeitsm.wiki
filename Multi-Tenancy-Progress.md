@@ -1,7 +1,7 @@
 # Multi-tenancy: progress tracker
 
 > Part of the [Multi-tenancy](Multi-Tenancy) section. **Planned / in active development.**
-> Tracks the build against the plan. **Last updated: 2026-06-27.**
+> Tracks the build against the plan. **Last updated: 2026-07-05.**
 
 **Legend:** ✅ done &nbsp;·&nbsp; 🚧 in progress / next &nbsp;·&nbsp; ⬜ not started
 
@@ -50,8 +50,8 @@ So an MSP can receive each client's email and have it land under the right compa
 ## Phase 3+ — Roll scoping through the other modules 🚧 *started*
 
 - 🚧 Per-module **Settings**: global default + per-company override (the [add + hide](Multi-Tenancy-Settings) model). **Built: ticket types, ticket origins.** Next: categories, departments (with extra wiring), SLAs. Statuses/priorities/teams/mailboxes stay global on purpose — see [Settings rationale](Multi-Tenancy-Settings#why-some-settings-stay-global).
-- ⬜ Assets, CMDB, Change Management, Calendar, Forms, Network Mapper
-- ⬜ Knowledge — per-company **and** global articles (two-axis visibility)
+- ✅ **Change Management** — company-scoped like tickets/problems (list + calendar scope to the active company; new changes stamped with it; every by-id read/write, UI **and** REST API, isolated by company; a change in one company is a 404 to another). `changes.tenant_id`, NULL = Default; invisible at N=1.
+- ⬜ CMDB, Calendar, Forms, Network Mapper, then Assets (hostname-per-company) + Knowledge (two-axis global/per-company)
 
 ## Self-service portal 🚧 *SSO built; ticket isolation still pending*
 
