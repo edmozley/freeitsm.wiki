@@ -14,7 +14,7 @@ harness proves the API is byte-identical.
 |--------|--------|----------------------|--------|-------|
 | **Service Status** | ✅ **Done** (#718) | 474 removed / 75 kept (9 files) | ✅ byte-identical | Pilot. Established the primitives + pattern. Display-UTC fix #719. |
 | **Morning Checks** | ✅ **Done** (#720) | 424 removed / 94 kept (10 files) | ✅ byte-identical | Unified *documented* UI/API drift. Added `ActorContext.actorName` + shared `apiFailFromService()`. |
-| Software | ⬜ Planned | — | — | Candidate next (small, low risk). |
+| **Software** | ✅ **Done** (#722) | 175 removed / 40 kept (3 files) | ✅ byte-identical | Only licences overlap UI+API; inventory is read-only and widgets/apikeys are UI-only (no twin), so left untouched. |
 | Forms | ⬜ Planned | — | — | |
 | Calendar | ⬜ Planned | — | — | Naïve server-local datetimes — good UTC candidate. |
 | Contracts | ⬜ Planned | — | — | |
@@ -44,6 +44,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Morning Checks: adapter logic removed | −424 |
 | Morning Checks: adapters kept (thin) | +94 |
 | Morning Checks: service (incl. UI-only ops) | +310 |
+| Software: adapter logic removed | −175 |
+| Software: adapters kept (thin) | +40 |
+| Software: service (licences only) | +168 |
 
 ## Convergence log
 
@@ -63,6 +66,12 @@ Record each convergence here so nothing is a silent surprise.
 - Unknown check id on a result: raw FK 500 → **422 with a clear message**.
 - Result `CreatedBy`: left **NULL** by the UI → **the recording analyst's name** (attribution; the API already did this).
 - Check validation messages align with the API wording; updating/deleting a missing check → **404** (was a silent no-op).
+
+**Software (#722):**
+- Licence app id: no check (raw FK error on a bad id) → **the app must exist, 422 with a clear message**.
+- Quantity / cost / dates: silently coerced → **validated (422)** — a negative quantity, a non-numeric cost or a malformed date is rejected.
+- Empty optional fields (`licence_key`, `portal_url`, `vendor_contact`, `notes`): stored as `""` → **`null`**; missing `currency`/`status` fall back to **GBP / Active**.
+- Saving or deleting a missing licence: silent success → **"Licence not found."** (matches the API's 404).
 
 ## Deferred / follow-up work
 
