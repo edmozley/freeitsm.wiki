@@ -21,7 +21,7 @@ harness proves the API is byte-identical.
 | **Knowledge** | ✅ **Done** (#726) | 453 removed / 53 kept (4 files) | ✅ byte-identical | Articles + tags + save-as-version + archive/restore/purge. Embedding regen (side effect) preserved with its `decryptValue()` guard. |
 | **Tasks** | ✅ **Done** (#728) | 619 removed / 51 kept (4 files) | ✅ byte-identical | Task CRUD + move + comments + subtasks + `task.completed` dispatch. **First service to use `ActorContext.companyScope`** (ticket-link scope). reorder/toggle/lookups left UI-only. |
 | **CMDB** | ✅ **Done** (#729) | 638 removed / 50 kept (5 files) | ✅ byte-identical | Object CRUD (typed property system, 6 types) + descendant-tree delete + relationships. Service normalises **both** property shapes (API key-map + UI id-list). Classes/rel-types read-only, ticket-links API-only. |
-| Network Mapper | ⬜ Planned | — | — | |
+| **Network Mapper** | ✅ **Done** (#730) | 610 removed / 79 kept (5 files) | ✅ byte-identical | Diagram-level writes (create / full node+connector replace / delete / version). The API's incremental node/connector endpoints are API-only and stay put; service holds its own copy of the shared validators. |
 | Assets | ⬜ Planned | — | — | |
 | Changes | ⬜ Planned | — | — | |
 | Problems | ⬜ Planned | — | — | |
@@ -65,6 +65,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | CMDB: adapter logic removed | −638 |
 | CMDB: adapters kept (thin) | +50 |
 | CMDB: service (objects + properties + relationships) | +472 |
+| Network Mapper: adapter logic removed | −610 |
+| Network Mapper: adapters kept (thin) | +79 |
+| Network Mapper: service (diagrams + full-replace + versions) | +485 |
 
 ## Convergence log
 
@@ -105,6 +108,12 @@ Record each convergence here so nothing is a silent surprise.
 - Submitting to an inactive form → **409** (the UI merged not-found + inactive into one message; now split into 404 / 409).
 - Saving/deleting a missing form or submission → **404** (was a silent success).
 - The **`form.submitted` workflow dispatch** now fires from the shared write path, so UI and API submissions trigger workflows identically — the first webhook-relevant side effect to land on a service (see the eventing note above).
+
+**Network Mapper (#730):**
+- The diagram save gains the API's strict validation (nodes bind to a real CMDB object with valid size/icon; connector endpoints resolve, no self-link; line style validated) — the raw UI silently dropped anything it couldn't place.
+- Leaf-only rules now apply in the UI too: saving a frozen (non-current) version, or deleting a version that still has newer ones after it, is refused (409).
+- **Scope:** only the diagram-level writes were duplicated. The API's *incremental* node/connector endpoints (add/move/delete one item — the agent editing surface) have no UI twin, so they keep their own handlers; the service holds its own throwing copies of the validators they share, rather than migrating those API-only ops for no drift benefit.
+- The UI adapter maps the UI's payload shape onto the service's canonical form (node id/tempId → `ref`, connector node-id → `from_ref`/`to_ref`, flat branding keys → nested) — an instance of the "normalise both shapes" resolution.
 
 **CMDB (#729):**
 - Dropdown property values are validated against the option list; date properties are parsed (both were previously stored as-is). Numbers, object_ref (existence / target-class / no-self-ref), required-property and parent-cycle rules were already shared behaviour.
