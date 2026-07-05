@@ -19,7 +19,7 @@ harness proves the API is byte-identical.
 | **Forms** | ✅ **Done** (#724) | 722 removed / 55 kept (6 files) | ✅ byte-identical | Largest so far. Positional field sync + version chains + the `form.submitted` workflow dispatch all in one write path. |
 | **Contracts** | ✅ **Done** (#725) | 462 removed / 56 kept (6 files) | ✅ byte-identical | Contracts + suppliers + term upsert. Lookup settings (UI-only) and supplier contacts (UI-flat vs API-nested mismatch) left on their own code. |
 | **Knowledge** | ✅ **Done** (#726) | 453 removed / 53 kept (4 files) | ✅ byte-identical | Articles + tags + save-as-version + archive/restore/purge. Embedding regen (side effect) preserved with its `decryptValue()` guard. |
-| Tasks | ⬜ Planned | — | — | |
+| **Tasks** | ✅ **Done** (#728) | 619 removed / 51 kept (4 files) | ✅ byte-identical | Task CRUD + move + comments + subtasks + `task.completed` dispatch. **First service to use `ActorContext.companyScope`** (ticket-link scope). reorder/toggle/lookups left UI-only. |
 | CMDB | ⬜ Planned | — | — | |
 | Network Mapper | ⬜ Planned | — | — | |
 | Assets | ⬜ Planned | — | — | |
@@ -59,6 +59,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Knowledge: adapter logic removed | −453 |
 | Knowledge: adapters kept (thin) | +53 |
 | Knowledge: service (articles + recycle bin) | +299 |
+| Tasks: adapter logic removed | −619 |
+| Tasks: adapters kept (thin) | +51 |
+| Tasks: service (tasks + move + comments) | +506 |
 
 ## Convergence log
 
@@ -99,6 +102,12 @@ Record each convergence here so nothing is a silent surprise.
 - Submitting to an inactive form → **409** (the UI merged not-found + inactive into one message; now split into 404 / 409).
 - Saving/deleting a missing form or submission → **404** (was a silent success).
 - The **`form.submitted` workflow dispatch** now fires from the shared write path, so UI and API submissions trigger workflows identically — the first webhook-relevant side effect to land on a service (see the eventing note above).
+
+**Tasks (#728):**
+- Status / priority / tags / assignee / team are validated (unknown values were silently accepted or defaulted); dates validated; a task can't be its own parent.
+- **task→ticket links are now company-scoped in the UI too** — the first use of `ActorContext.companyScope` in the service layer. A generic `ticketAccessible($conn, $ctx, $id)` mirrors `apiKeyCanAccessTicket` using the actor's scope (null = all, else the accessible tenant ids), so a UI session and an API key both enforce the same isolation. The UI previously stored any ticket id unchecked (a known MT gap) — now closed.
+- The `task.completed` workflow fires from the shared write path exactly as before: on a PATCH that moves an open task into a closed status, **not** on a kanban move (the product's asymmetry, preserved).
+- **Scope:** the UI drag (`reorder.php`) sends client-computed positions while the API's `/move` re-packs the column server-side — a structural mismatch — so it stays UI-only, along with the subtask-toggle convenience and the lookup settings.
 
 **Knowledge (#726):**
 - A title is now required and capped at 255 characters; the owner must be a real active analyst (was a raw FK error); the review date is validated.
