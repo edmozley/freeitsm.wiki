@@ -24,7 +24,7 @@ harness proves the API is byte-identical.
 | **Network Mapper** | ✅ **Done** (#730) | 610 removed / 79 kept (5 files) | ✅ byte-identical | Diagram-level writes (create / full node+connector replace / delete / version). The API's incremental node/connector endpoints are API-only and stay put; service holds its own copy of the shared validators. |
 | **Assets** | ✅ **Done** (#731) | 499 removed / 67 kept (4 files) | ✅ byte-identical | Field update + assign + unassign (and API-only create) share one service. Two UI-only behaviours (`previous_user_id` re-assign chain, `skip_audit`) preserved as optional input so the API stays byte-identical. Dashboard/vCenter/reference-settings are UI-only and stay put. |
 | **Change Management** | ✅ **Done** (#732) | 1252 removed / 124 kept (8 files) | ✅ byte-identical | Seven writes (create/update, inline field edit, delete, comments, CAB roster + vote) in one service. Audit trail, risk scoring, and the change.approved event fire from one path. Attachments / lookup settings / field-layout / share-email are UI-only and stay put. Biggest de-dup so far. |
-| Problems | ⬜ Planned | — | — | |
+| **Problem Management** | ✅ **Done** (#733) | 467 removed / 98 kept (8 files) | ✅ byte-identical | **First company-scoped module.** Seven writes (create/update, delete, notes, link/unlink incident & change) in one service; every by-id op gated by `ctx->companyScope`. Proven with a scoped-key isolation battery. AI helpers / lookup settings / linkable pickers are UI-only and stay put. |
 | Service Status settings | ✅ folded into pilot | — | n/a | Incident-statuses + impact-levels are UI-only; moved into the service. |
 | **Tickets** | ⬜ **Last** | — | — | Biggest payoff, most integrations — deliberately last. |
 
@@ -74,6 +74,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Change Management: adapter logic removed | −1252 |
 | Change Management: adapters kept (thin) | +124 |
 | Change Management: service (change + comments + CAB) | +709 |
+| Problem Management: adapter logic removed | −467 |
+| Problem Management: adapters kept (thin) | +98 |
+| Problem Management: service (problem + notes + links, tenant-gated) | +465 |
 
 ## Convergence log
 
@@ -158,6 +161,14 @@ Record each convergence here so nothing is a silent surprise.
 - The **change.approved** workflow event fires from the one write path on both triggers: a manual status move into Approved, and a CAB vote that tips the required-member threshold.
 - **Scope:** only the seven cleanly-duplicated writes were unified. Attachments, the lookup *settings* (statuses / types / priorities / impacts / categories), the field-layout customiser, and share-by-email are UI-only (no API twin) and stay on their own code. The single-field inline edit (`update_field.php`) and the unscoped comment delete map onto the same service methods (one-key update; optional change-id on delete).
 - One rare cosmetic quirk: a CAB vote by a non-member now shows the API's wording ("The analyst this key acts as is not a CAB member…") in the UI too — the UI only surfaces the vote control to members, so it's an edge path.
+
+**Problem Management (#733) — the first company-scoped module:**
+- **Tenant isolation now lives in shared code.** Every by-id read/write loads the problem and checks its owning company against the caller's `ctx->companyScope` (null = all companies, else the accessible tenant ids). A problem in another company is a clean **404** — indistinguishable from "doesn't exist" — for an API key and a UI analyst alike. The generic check mirrors `apiKeyCanAccessTenantRow` / `analystCanAccessProblem` exactly (a NULL `tenant_id` normalises to the Default company), so the API stays byte-identical while the UI's session-scoped check routes through the same code.
+- The incident-link **same-company rule** (the incident and the problem must belong to the same company) moved into the service too.
+- The **acting company for a create** is transport-specific and stays with the adapter (the API's explicit `company_id` / key default; the UI's active tenant) — it's resolved there and passed to the service as a parameter, exactly like the acting analyst id. Auth (who + which company) is the adapter's job; the rules are the service's.
+- UI convergences: unknown status / priority / analyst → 422 (were stored blindly); an empty description → `null`; a **duplicate link → 409** (the UI's `INSERT IGNORE` silently succeeded); unlinking or editing something already gone → **404** (was a silent success).
+- **Scope:** the AI helpers (root-cause, suggestions), the lookup *settings* (statuses / priorities), and the linkable-item pickers are UI-only (no API twin) and stay on their own code.
+- This establishes the pattern for the remaining tenant-scoped module (**tickets**): gate via `ctx->companyScope` in the service, resolve the acting company in the adapter.
 
 ## Deferred / follow-up work
 
