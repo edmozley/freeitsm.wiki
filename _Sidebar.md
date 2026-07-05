@@ -7,6 +7,8 @@
 - [Installation](Installation)
 - [Architecture](Architecture)
   - [↳ 🔗 Database Integrity (FKs & constraints)](Database-Integrity)
+  - [↳ 🧩 Service Layer (UI + API share code)](Service-Layer-Architecture)
+  - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
 - [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)

@@ -153,6 +153,12 @@ if (!isset($_SESSION['analyst_id'])) {
 
 See [API Reference](API-Reference) for a per-module endpoint summary.
 
+> **Business logic belongs in a shared service, not in the endpoint.** These UI endpoints and
+> their REST API v1 counterparts are thin **adapters** over a per-module service class, so a rule
+> is written once and can't drift between the UI and the API. If you add a feature with both a UI
+> action and an API endpoint, read **[Service Layer — one implementation, two interfaces](Service-Layer-Architecture)**
+> first (rollout status: [progress tracker](Service-Layer-Progress)).
+
 ## AI Integration Pattern
 
 AI features share a single provider-agnostic building block — drop `renderAiSettingsPanel('<ns>')` on a settings page and call `aiProviderChat()` in the backend. Each feature is configured independently with its own **provider** (Anthropic / OpenAI / OpenRouter), **model** and **key**, kept separate for granular billing visibility:
