@@ -103,7 +103,7 @@ Record each convergence here so nothing is a silent surprise.
 **Knowledge (#726):**
 - A title is now required and capped at 255 characters; the owner must be a real active analyst (was a raw FK error); the review date is validated.
 - Editing an article that's in the recycle bin is refused (**409** — restore it first); restoring a live article, or permanently-deleting one that isn't archived, returns a clear **409** instead of silently doing nothing.
-- The **OpenAI embedding regeneration** (a best-effort side effect after each save) moved into the service *with its guard intact*: it no-ops unless `decryptValue()` is loaded **and** a key is configured. The UI adapter keeps its `encryption.php` require so the UI still regenerates; the key-less API path stays a no-op exactly as before. (A separate, deliberate improvement could load `encryption.php` in the API path so API-written articles get embeddings too — but that's a behaviour change, out of scope for a byte-identical refactor.)
+- The **OpenAI embedding regeneration** (a best-effort side effect after each save) moved into the service. **Follow-up #727:** the service now `require`s `encryption.php`, so the embedding regenerates on **both** the UI and the API — previously the API path lacked `decryptValue()` and silently skipped it, leaving API-written articles invisible to AI search. It stays best-effort (runs after commit, swallows failures), so a missing/blank/invalid key never blocks the save.
 
 **Contracts (#725):**
 - A contract now needs a `contract_number` + `title`; its supplier / status / schedule / owner id must exist (were raw FK errors); dates are validated; the value must be numeric and the currency a 3-letter code.
