@@ -295,6 +295,27 @@ Three defences, apply all of them:
   self-referencing table (forms' `parent_form_id`) can't sub-select the table it deletes from.
   Rewrite as a self-join: `DELETE f FROM forms f LEFT JOIN forms c ON c.parent_form_id = f.id
   WHERE … AND c.id IS NULL`, looped until no rows remain.
+- **Responses are wrapped in `{data: …}` — read the wrapped level.** When you capture an id from a
+  response (`$id = decode($r)['data']['id']`, not `['id']`) or build a normalise map from a
+  response's arrays, look under `data`. Getting this wrong gives you `id = 0`, which then sends the
+  *next* request to `/…/0/…` and produces a cascade of fake diffs. (Bit network-mapper twice.)
+- **Ids that regenerate can't be captured — normalise them positionally.** Network-mapper's
+  full-replace deletes and re-inserts every node/connector on each save, so their ids change every
+  call — there's no stable id to add to the map. Instead build the map *from the response itself*:
+  walk `data.nodes` in order and map `node[i].id → <N{i}>`, same for connectors, then let the same
+  map rewrite the `from_node_id`/`to_node_id` that reference them. Deterministic input → identical
+  order → a clean before/after match that still verifies the wiring.
+
+### Watch out for #14 — don't add a guard the original API didn't have
+
+When a service method serves both a URL-addressed API (id always a valid `\d+`) and a
+body-addressed UI (id might be `0`/absent), it's tempting to open with `if ($id <= 0) throw
+ServiceError('validation', …)`. Resist it. The original API had no such guard — it just called
+`loadDiagram($id)`, which 404s for a missing id (including `0`). Your well-meaning pre-check returns
+a **422** where the contract says **404**, and the harness rightly fails. Reproduce the API's *exact*
+error path for every input, degenerate ones included — let the existing load/validation raise the
+same error rather than short-circuiting it. (If the UI wants a friendlier "id required" message,
+that's a UI-only convergence to flag — but the shared method must not change the API's status.)
 - **Opcache serves stale code across the `git stash` swap.** WAMP runs with
   `opcache.validate_timestamps=On, revalidate_freq=2`, so for ~2s after a stash push/pop the web
   server can still execute the *previous* version of a swapped file — which silently corrupts the
