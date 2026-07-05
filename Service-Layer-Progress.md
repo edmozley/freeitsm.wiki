@@ -20,6 +20,7 @@ harness proves the API is byte-identical.
 | **Contracts** | ✅ **Done** (#725) | 462 removed / 56 kept (6 files) | ✅ byte-identical | Contracts + suppliers + term upsert. Lookup settings (UI-only) and supplier contacts (UI-flat vs API-nested mismatch) left on their own code. |
 | **Knowledge** | ✅ **Done** (#726) | 453 removed / 53 kept (4 files) | ✅ byte-identical | Articles + tags + save-as-version + archive/restore/purge. Embedding regen (side effect) preserved with its `decryptValue()` guard. |
 | **Tasks** | ✅ **Done** (#728) | 619 removed / 51 kept (4 files) | ✅ byte-identical | Task CRUD + move + comments + subtasks + `task.completed` dispatch. **First service to use `ActorContext.companyScope`** (ticket-link scope). reorder/toggle/lookups left UI-only. |
+| **CMDB** | ✅ **Done** (#729) | 638 removed / 50 kept (5 files) | ✅ byte-identical | Object CRUD (typed property system, 6 types) + descendant-tree delete + relationships. Service normalises **both** property shapes (API key-map + UI id-list). Classes/rel-types read-only, ticket-links API-only. |
 | CMDB | ⬜ Planned | — | — | |
 | Network Mapper | ⬜ Planned | — | — | |
 | Assets | ⬜ Planned | — | — | |
@@ -62,6 +63,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Tasks: adapter logic removed | −619 |
 | Tasks: adapters kept (thin) | +51 |
 | Tasks: service (tasks + move + comments) | +506 |
+| CMDB: adapter logic removed | −638 |
+| CMDB: adapters kept (thin) | +50 |
+| CMDB: service (objects + properties + relationships) | +472 |
 
 ## Convergence log
 
@@ -102,6 +106,11 @@ Record each convergence here so nothing is a silent surprise.
 - Submitting to an inactive form → **409** (the UI merged not-found + inactive into one message; now split into 404 / 409).
 - Saving/deleting a missing form or submission → **404** (was a silent success).
 - The **`form.submitted` workflow dispatch** now fires from the shared write path, so UI and API submissions trigger workflows identically — the first webhook-relevant side effect to land on a service (see the eventing note above).
+
+**CMDB (#729):**
+- Dropdown property values are validated against the option list; date properties are parsed (both were previously stored as-is). Numbers, object_ref (existence / target-class / no-self-ref), required-property and parent-cycle rules were already shared behaviour.
+- The service accepts **both** property input shapes and normalises them: the API's `properties` `{key: value}` map, and the UI's `property_values` `[{property_id, value}]` id-list (unknown ids dropped, as the UI did). Neither transport had to change its payload.
+- **Scope:** class + property-definition design and relationship-type management stay UI-only admin (the API exposes classes + rel-types read-only); the object↔ticket link endpoints are API-only (no UI twin). Both keep their own code.
 
 **Tasks (#728):**
 - Status / priority / tags / assignee / team are validated (unknown values were silently accepted or defaulted); dates validated; a task can't be its own parent.

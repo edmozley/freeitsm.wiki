@@ -326,6 +326,20 @@ out loud when you do:
 The consistent rule isn't "migrate everything", it's "migrate the duplication, and flag every
 deliberate leave-out" so the scope is a decision, not an accident.
 
+**When the shapes differ but the *write* is genuinely the same, you have three moves — pick the
+cheapest that stays honest:**
+
+1. **Leave it out** (above) — when the operations are different enough that unifying invites bugs
+   (tasks' `reorder.php`: client-computed positions vs the API's server-side re-pack).
+2. **One method, an optional parameter** — when only a scope differs. `deleteSubmission($id,
+   $formId = null)` and `deleteRelationship($relId, $objectId = null)`: the API passes the scoping
+   id (and gets a 404 on a miss), the UI passes `null` (unscoped). One body of logic, two callers.
+3. **Normalise both input shapes at the service boundary** — when the two sides *address* the same
+   data differently. CMDB properties arrive as the API's `{key: value}` map or the UI's
+   `[{property_id, value}]` id-list; the service accepts either and normalises to one internal form
+   before validating. Neither transport had to change its payload, and there's still exactly one
+   set of rules. Prefer this over leaving a core write unmigrated.
+
 ### Watch out for #10 — side effects belong in the service, not the adapter
 
 A write is more than a row: it can fire a workflow, send a templated email, recompute an SLA,
@@ -337,6 +351,63 @@ carried over from the original endpoints: fire the side effect **after** the DB 
 so its failure **can't** roll back or break the write (`try { … } catch (Throwable) { error_log(…) }`).
 This is also the hook the outbound-webhooks work plugs into later — one `events.emit(...)` from the
 service covers UI, API and automation at once.
+
+### Watch out for #11 — not every API error is a 422
+
+`ServiceError`'s default maps to `422`, which is right for almost everything. But when you lift a
+helper that returned a *different* status, you have to preserve it or you silently change the API's
+contract. CMDB's date-property validator used the shared `apiParseDate()`, which returns **`400`
+`invalid_parameter`** (it's a query-param parser). Turning that into a plain
+`ServiceError('validation', …)` would have downgraded it to `422` — an observable, harness-failing
+change. The fix was to teach the kind→status map a new case and throw with it:
+
+```php
+// serviceErrorHttpStatus(): case 'bad_request': return 400;
+throw new ServiceError('bad_request', 'invalid_parameter', "… not a valid date/time …");
+```
+
+Before you lift a validator, check the exact status **and** error `code` it emitted (grep the
+original `apiError(` call) and reproduce both. The status is part of the contract, not an
+implementation detail.
+
+### Watch out for #12 — `catch (Exception)` will swallow your ServiceError
+
+A subtle one. The old code often wrapped a DB probe in `try { … apiError(422, …) } catch
+(Exception $e) { apiError(422, "not available") }` — where `apiError` *exits*, so the "not
+available" branch only ever caught a real driver error. Lift that verbatim into a service and the
+inner `apiError` becomes a **`throw ServiceError`** — which *is* an `Exception`, so your own
+validation error gets caught by that `catch` and re-thrown as the wrong message. Catch the **specific
+driver exception** instead:
+
+```php
+try {
+    $stmt->execute([$id]);
+    if (!$stmt->fetchColumn()) throw new ServiceError('validation','invalid_field', "Unknown … id");
+} catch (PDOException $e) {                 // NOT catch (Exception) — that'd eat the ServiceError
+    throw new ServiceError('validation','invalid_field', "… not available on this install.");
+}
+```
+
+### Watch out for #13 — company scope goes through ActorContext, not the transport helper
+
+Tenant-scoped checks (can this caller see ticket X?) exist twice in the codebase:
+`apiKeyCanAccessTicket()` (API-key side) and `analystCanAccessTicket()` (session side). A service
+must call **neither** — it has no key and no session. Instead read the one fact both adapters
+already distilled into the `ActorContext`: `companyScope` (`null` = all companies, else the allowed
+tenant-id list). Write a tiny scope-based check against that and it works for both callers:
+
+```php
+private static function ticketAccessible(PDO $conn, ActorContext $ctx, int $ticketId): bool {
+    // … load the row's tenant_id …
+    if (!isMultiTenant($conn) || $ctx->companyScope === null) return true;
+    $tid = $tenantId ?? getDefaultTenantId($conn);
+    return in_array($tid, $ctx->companyScope, true);
+}
+```
+
+Tasks (#728) proved this: the same `ticketAccessible()` now gives the UI the tenant isolation on
+task→ticket links it never had, while the API stays byte-identical. This is the pattern for the
+tenant-scoped modules still to come (problems, changes, tickets).
 
 ---
 
