@@ -22,7 +22,7 @@ harness proves the API is byte-identical.
 | **Tasks** | ✅ **Done** (#728) | 619 removed / 51 kept (4 files) | ✅ byte-identical | Task CRUD + move + comments + subtasks + `task.completed` dispatch. **First service to use `ActorContext.companyScope`** (ticket-link scope). reorder/toggle/lookups left UI-only. |
 | **CMDB** | ✅ **Done** (#729) | 638 removed / 50 kept (5 files) | ✅ byte-identical | Object CRUD (typed property system, 6 types) + descendant-tree delete + relationships. Service normalises **both** property shapes (API key-map + UI id-list). Classes/rel-types read-only, ticket-links API-only. |
 | **Network Mapper** | ✅ **Done** (#730) | 610 removed / 79 kept (5 files) | ✅ byte-identical | Diagram-level writes (create / full node+connector replace / delete / version). The API's incremental node/connector endpoints are API-only and stay put; service holds its own copy of the shared validators. |
-| Assets | ⬜ Planned | — | — | |
+| **Assets** | ✅ **Done** (#731) | 499 removed / 67 kept (4 files) | ✅ byte-identical | Field update + assign + unassign (and API-only create) share one service. Two UI-only behaviours (`previous_user_id` re-assign chain, `skip_audit`) preserved as optional input so the API stays byte-identical. Dashboard/vCenter/reference-settings are UI-only and stay put. |
 | Changes | ⬜ Planned | — | — | |
 | Problems | ⬜ Planned | — | — | |
 | Service Status settings | ✅ folded into pilot | — | n/a | Incident-statuses + impact-levels are UI-only; moved into the service. |
@@ -68,6 +68,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Network Mapper: adapter logic removed | −610 |
 | Network Mapper: adapters kept (thin) | +79 |
 | Network Mapper: service (diagrams + full-replace + versions) | +485 |
+| Assets: adapter logic removed | −499 |
+| Assets: adapters kept (thin) | +67 |
+| Assets: service (create + field update + assign/unassign) | +360 |
 
 ## Convergence log
 
@@ -136,6 +139,14 @@ Record each convergence here so nothing is a silent surprise.
 - A **duplicate `contract_number`** is refused (409) on create and update — the raw UI allowed duplicates.
 - Deleting a supplier cleanly unlinks every referrer (assets, contacts, contracts, RFP invites/scores) before the delete, and created timestamps are stamped **UTC** (the UI relied on the server-local column default).
 - **Scope:** only the cleanly-duplicated overlaps (contracts, suppliers, term values) were migrated. The lookup *settings* (contract/supplier statuses, supplier types, payment schedules, term tabs) are UI-only (the API exposes them read-only) and stay on their own endpoints; supplier *contacts* are modelled flat by the UI (a `supplier_id` in the body, movable) but nested under a supplier by the API — a structural mismatch not worth forcing into one shape — so they stay separate too.
+
+**Assets (#731):**
+- Editing a field on an asset that no longer exists is refused (**404**) — the UI used to run an `UPDATE` that matched 0 rows yet still wrote a history entry for the ghost id.
+- Lookup ids (type / status / location / supplier) and dates are validated (were stored blindly); a **no-op edit records no history row** (the UI logged one every time you re-picked the same value).
+- Assigning a user requires the requester to exist (**422** — was a raw insert relying on the FK).
+- **Two UI-only behaviours are preserved as optional input**, defaulting to the API's behaviour so the API bytes don't move: on a re-assign the UI passes `previous_user_id` so the audit records the "was X, now Y" transition (the API always logs `null`), and it passes `skip_audit` so the intermediate removal is logged silently before the assign logs the transition.
+- The UI keeps its **narrower editable-field whitelist** — the service's field map is broader (it also covers agent-synced hardware/OS columns for the API), but `update_asset_field.php` still rejects anything outside its classification/lifecycle set rather than silently widening the UI surface.
+- **Scope:** assets have no UI create path (they're agent-maintained), and the dashboard-widget / vCenter / asset type-status-location settings are UI-only — all stay on their own code. `apiParseDateOnly` stayed in the resource because contracts + tasks share it; the service carries its own copy with the identical message.
 
 ## Deferred / follow-up work
 
