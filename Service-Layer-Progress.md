@@ -23,7 +23,7 @@ harness proves the API is byte-identical.
 | **CMDB** | ✅ **Done** (#729) | 638 removed / 50 kept (5 files) | ✅ byte-identical | Object CRUD (typed property system, 6 types) + descendant-tree delete + relationships. Service normalises **both** property shapes (API key-map + UI id-list). Classes/rel-types read-only, ticket-links API-only. |
 | **Network Mapper** | ✅ **Done** (#730) | 610 removed / 79 kept (5 files) | ✅ byte-identical | Diagram-level writes (create / full node+connector replace / delete / version). The API's incremental node/connector endpoints are API-only and stay put; service holds its own copy of the shared validators. |
 | **Assets** | ✅ **Done** (#731) | 499 removed / 67 kept (4 files) | ✅ byte-identical | Field update + assign + unassign (and API-only create) share one service. Two UI-only behaviours (`previous_user_id` re-assign chain, `skip_audit`) preserved as optional input so the API stays byte-identical. Dashboard/vCenter/reference-settings are UI-only and stay put. |
-| Changes | ⬜ Planned | — | — | |
+| **Change Management** | ✅ **Done** (#732) | 1252 removed / 124 kept (8 files) | ✅ byte-identical | Seven writes (create/update, inline field edit, delete, comments, CAB roster + vote) in one service. Audit trail, risk scoring, and the change.approved event fire from one path. Attachments / lookup settings / field-layout / share-email are UI-only and stay put. Biggest de-dup so far. |
 | Problems | ⬜ Planned | — | — | |
 | Service Status settings | ✅ folded into pilot | — | n/a | Incident-statuses + impact-levels are UI-only; moved into the service. |
 | **Tickets** | ⬜ **Last** | — | — | Biggest payoff, most integrations — deliberately last. |
@@ -71,6 +71,9 @@ heavily-mirrored modules migrate — **tickets** above all.
 | Assets: adapter logic removed | −499 |
 | Assets: adapters kept (thin) | +67 |
 | Assets: service (create + field update + assign/unassign) | +360 |
+| Change Management: adapter logic removed | −1252 |
+| Change Management: adapters kept (thin) | +124 |
+| Change Management: service (change + comments + CAB) | +709 |
 
 ## Convergence log
 
@@ -147,6 +150,14 @@ Record each convergence here so nothing is a silent surprise.
 - **Two UI-only behaviours are preserved as optional input**, defaulting to the API's behaviour so the API bytes don't move: on a re-assign the UI passes `previous_user_id` so the audit records the "was X, now Y" transition (the API always logs `null`), and it passes `skip_audit` so the intermediate removal is logged silently before the assign logs the transition.
 - The UI keeps its **narrower editable-field whitelist** — the service's field map is broader (it also covers agent-synced hardware/OS columns for the API), but `update_asset_field.php` still rejects anything outside its classification/lifecycle set rather than silently widening the UI surface.
 - **Scope:** assets have no UI create path (they're agent-maintained), and the dashboard-widget / vCenter / asset type-status-location settings are UI-only — all stay on their own code. `apiParseDateOnly` stayed in the resource because contracts + tasks share it; the service carries its own copy with the identical message.
+
+**Change Management (#732):**
+- The UI's audit trail becomes more correct to match the API: **people changes** (Requester / Assigned To / Approver) are recorded by **name**, not raw id; a **category_id change is now audited** (the UI only audited the legacy free-text category); and the creation entry reads **"Created as _<status>_"** instead of a hard-coded "Draft".
+- Validation the UI lacked: an unknown lookup value → 422 (was a silent fall-back to the default row); an analyst must exist and be active; dates are validated; editing/deleting a missing change or comment → 404 (was a silent success).
+- Schedule/PIR datetimes are **not** shifted — a naive `datetime-local` value (no offset) parses to the same wall-clock string, so stored times are unchanged.
+- The **change.approved** workflow event fires from the one write path on both triggers: a manual status move into Approved, and a CAB vote that tips the required-member threshold.
+- **Scope:** only the seven cleanly-duplicated writes were unified. Attachments, the lookup *settings* (statuses / types / priorities / impacts / categories), the field-layout customiser, and share-by-email are UI-only (no API twin) and stay on their own code. The single-field inline edit (`update_field.php`) and the unscoped comment delete map onto the same service methods (one-key update; optional change-id on delete).
+- One rare cosmetic quirk: a CAB vote by a non-member now shows the API's wording ("The analyst this key acts as is not a CAB member…") in the UI too — the UI only surfaces the vote control to members, so it's an edge path.
 
 ## Deferred / follow-up work
 
