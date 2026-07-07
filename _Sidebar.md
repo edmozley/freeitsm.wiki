@@ -13,6 +13,8 @@
 - [Internationalisation (i18n)](Internationalisation)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
+- [Mobile‑Friendly](Mobile-Friendly)
+  - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
 - [Security](Security)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
