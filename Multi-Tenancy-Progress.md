@@ -15,7 +15,7 @@ The invisible plumbing. None of this changes anything on a single-company instal
 
 - ✅ `tenants` table + a silent **Default** company that owns all existing data
 - ✅ `tenant_domains` table (for future email-domain routing)
-- ✅ Analyst → company access model (which staff can see which companies, + an "all companies" flag) — **now with an admin UI** to grant/deny it per analyst (Settings → Analysts; see [Staff access](Multi-Tenancy-Staff-Access))
+- ✅ Analyst → company access model (which staff can see which companies, + an "all companies" flag) — **now with an admin UI** to grant/deny it per analyst (System → Analysts; see [Staff access](Multi-Tenancy-Staff-Access))
 - ✅ `tenant_id` on tickets (every existing ticket assigned to the Default company)
 - ✅ Shared tenancy helper — the single choke-point all tenant logic routes through
 - ✅ Active-company session context

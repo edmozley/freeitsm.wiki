@@ -62,7 +62,7 @@ An analyst may **only** sign in via the provider they're assigned to (`analysts.
 
 ## Assigning existing users to a provider
 
-JIT only assigns *brand-new* users. To move **existing** analysts onto SSO, open **Tickets → Settings → Analysts**, edit the analyst, and set **Sign-in method** to the provider. On their next SSO sign-in their identity is linked automatically (matched by email).
+JIT only assigns *brand-new* users. To move **existing** analysts onto SSO, open **System → Analysts**, edit the analyst, and set **Sign-in method** to the provider. On their next SSO sign-in their identity is linked automatically (matched by email).
 
 ## Break-glass & SSO-only mode
 

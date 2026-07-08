@@ -3,7 +3,29 @@
 **Folder**: `system/`
 **Colour**: Blue-grey `#546e7a`
 
-System administration and configuration — encryption keys, module access control, demo data, and global settings.
+System administration and configuration — analyst accounts, teams, encryption keys, module access control, demo data, and global settings.
+
+## Analysts (`system/analysts/`)
+
+Manage the analyst accounts that staff sign in with. Promoted out of Tickets → Settings because analysts are the app's users and work across every module, not just tickets. Each row supports:
+
+- **Create / edit / deactivate** an analyst (username, full name, email, active flag)
+- **Password reset**
+- **Sign-in method** — assign a single sign-on provider (or leave as local password); this is how existing analysts are migrated to SSO (see [Single Sign-On](Single-Sign-On))
+- **Team membership** — pick which teams the analyst belongs to
+- **Per-company access** (multi-company installs only) — an *"Access all companies"* toggle, or tick specific companies; the control is hidden at N=1 (see [Staff access](Multi-Tenancy-Staff-Access))
+
+The endpoints stay under `api/tickets/` — the move is UI-only, no data migration.
+
+## Teams (`system/teams/`)
+
+Manage the teams analysts belong to. Teams are a shared entity consumed by Tickets, Tasks, Contracts and the Workflow engine (assignment + access), so they live at the install level rather than inside one module's settings. Teams are **global** — no per-company scoping — so there's no company filter even on a multi-company install (see [Settings rationale](Multi-Tenancy-Settings#why-some-settings-stay-global)).
+
+- **Create / edit / deactivate** a team, with live department + analyst counts
+- **Manage departments** — pick which departments the team serves
+- **Manage members** — pick which analysts belong to the team
+
+The department↔team and analyst↔team links are many-to-many and editable **from either side**: here on the team side, from the analyst side on Analysts (above), and from the department side on Tickets → Settings → Departments (departments are a ticket concept and stay there). Every side writes the same join tables (`department_teams` / `analyst_teams`).
 
 ## Encryption (`system/encryption/`)
 

@@ -21,7 +21,7 @@ Different MSPs run their teams differently, and FreeITSM accommodates both **wit
 
 You can even mix the two — a few all-access seniors plus account-aligned juniors.
 
-### Setting it — Tickets → Settings → Analysts
+### Setting it — System → Analysts
 Each analyst's add/edit dialog has an **"Access all companies"** toggle. Leave it **on** for an all-access analyst; switch it **off** and a checklist appears to tick exactly which companies they may work in. New analysts default to all-access. The analyst list flags anyone restricted with a small *"N companies"* chip. *(The control only appears once you have more than one company — a single-company install never sees it.)*
 
 This is the **key that the [isolation locks](Multi-Tenancy-Isolation) turn.** Restricting an analyst takes effect everywhere at once: their **company switcher** only lists their companies, their ticket lists / search / dashboards scope to those, and any attempt to reach another client's ticket by id is denied. There is no install-wide mode — access is simply a property of each analyst.

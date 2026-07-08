@@ -162,11 +162,12 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Mailboxes (M365 + Google) — OAuth tokens, whitelists, import/reject actions, folder verification
 - Email templates
 - Rota shifts
-- Analysts (with per-analyst Reply Cleanup, password reset, team assignment)
 - General (department-default mapping)
 - Reply Cleanup AI (key, model, tone)
 - **CSAT** — survey mode (off / auto on close / manual only), delay, one-survey-per-ticket toggle, scale (stars or emojis) &mdash; see *Customer Satisfaction Surveys* below
 - **SLA** — business calendars, per-priority targets, behaviour settings, breach notification rules, cron activity log (see [SLA Management](SLA-Management))
+
+> **Analysts and teams are no longer here.** They're app-wide — analysts work across every module, and teams are used by tickets, tasks, contracts and the workflow engine — so they moved to **System → Analysts** and **System → Teams** (see [System](System)). Ticket **departments** stay under Tickets → Settings; the department↔team link is editable from both the Departments tab here and System → Teams.
 
 ## User Management
 
