@@ -1,8 +1,8 @@
 # Mobile‑Friendly FreeITSM
 
-How FreeITSM is being made usable on a phone — the strategy, the one hard rule that keeps it safe, the reusable patterns, and how to bring a new page along. Like [Theming & Dark Mode](Theming-and-Dark-Mode), this is a **gradual, non‑breaking** rollout layered on top of the existing desktop app rather than a rewrite or a separate mobile site.
+How FreeITSM is being made usable on a phone — the strategy, the one hard rule that keeps it safe, the reusable patterns, the hard‑won device lessons, and how to bring a new page along. Like [Theming & Dark Mode](Theming-and-Dark-Mode), this is a **gradual, non‑breaking** rollout layered on top of the existing desktop app rather than a rewrite or a separate mobile site.
 
-> **Status:** early. [Tickets](Mobile-Friendly-Tickets) (the inbox) is the first module and the reference implementation. It works and is genuinely usable on a phone, but there is a long tail of polish — squeezing a full ITSM ticket onto a small screen is a lot to ask.
+> **Status:** [Tickets](Mobile-Friendly-Tickets) (the inbox) is done deep and is the reference implementation — the master‑detail stack, the drawers, and every reading‑pane action panel (note, reply, forward, schedule, Ask‑AI) work on a phone. The **landing page** (module launcher) and the **waffle menu** are mobile‑friendly on *every* page. **Honest state: good for the core "on‑the‑go analyst" flow, not yet mobile‑complete** — see [Where it stands](#where-it-stands-honest) at the bottom.
 
 ---
 
@@ -20,7 +20,7 @@ This is the north star, and it's what makes the rollout safe to do incrementally
 
 > **Every mobile style lives inside a `@media (max-width: 768px)` block, and every mobile behaviour is gated on `matchMedia('(max-width: 768px)')`.**
 
-The whole feature is two shared files:
+The core is two shared files:
 
 | File | What it is | Safety |
 | --- | --- | --- |
@@ -29,34 +29,38 @@ The whole feature is two shared files:
 
 This mirrors the [dark‑mode safety net](Theming-and-Dark-Mode): just as `var(--token, #fallback)` made tokenising a stylesheet non‑breaking, the `@media`/`matchMedia` gate makes adding mobile behaviour non‑breaking. You can convert a page and know with certainty you changed nothing for desktop users.
 
-**Corollary — injected chrome must be hidden off‑mobile.** `mobile.js` injects DOM (a back/folders sub‑bar, a views hamburger, section sheets). Because `mobile.css` is `@media`‑only it *cannot* set a desktop default of `display:none`. So injected elements are either created with an inline `style="display:none"` (sheets) or toggled by a `syncBar()` function that runs on load and on every `matchMedia` change:
+**Verify the CSS gate holds** — this should print nothing:
 
-```js
-function syncBar() {
-    var on = mq.matches;
-    bar.style.display = on ? 'flex' : 'none';        // Back/Folders sub-bar
-    var vb = document.querySelector('.mobile-views-btn');
-    if (vb) vb.style.display = on ? '' : 'none';      // views hamburger
-    if (!on) document.body.classList.remove('mobile-views-open');
-}
+```bash
+grep -nE "^[^[:space:]/}].*\{" assets/css/mobile.css | grep -v "@media"
 ```
+
+**Corollary — injected chrome must be hidden off‑mobile.** `mobile.js` injects DOM (a back/folders sub‑bar, a views hamburger, section sheets). Because `mobile.css` is `@media`‑only it *cannot* set a desktop default of `display:none`. So injected elements are either created with an inline `style="display:none"` (sheets) or toggled by a `syncBar()` function that runs on load and on every `matchMedia` change.
+
+### Where mobile CSS actually lives — two placements
+
+`mobile.css` is the home for **page‑specific** mobile rules (the tickets inbox links it). But there are two important exceptions, both learned in practice:
+
+- **Shared components put their mobile `@media` in the component's own file.** The waffle menu is on every page; its mobile drawer rules live in `includes/waffle-menu.php`'s own `<style>` (behind an `@media` block), *not* in `mobile.css` — otherwise the drawer only works on the one page that links `mobile.css`. Rule of thumb: **if a shared component needs mobile treatment app‑wide, gate it in the component's file.**
+- **A standalone page can carry its own `@media` block** rather than link `mobile.css`. The landing page (module launcher) does this — because `mobile.css` carries tickets‑inbox `body`/pane rules (`body{height:100dvh}`, `.main-container{overflow:hidden}`) that would *clip* a scrolling launcher page. When `mobile.css`'s baggage would fight a page, a self‑contained block is cleaner.
 
 ---
 
 ## Rollout model
 
-Exactly like theming: **per‑page opt‑in**. A page joins the mobile experience by linking `mobile.css` (and, where it needs behaviour, `mobile.js`) in its `<head>`, after its own stylesheet so the `@media` rules win on ties:
+**Per‑page opt‑in.** A page joins the mobile experience by linking `mobile.css` (and, where it needs behaviour, `mobile.js`) in its `<head>`, after its own stylesheet so the `@media` rules win on ties:
 
 ```html
-<link rel="stylesheet" href="../assets/css/theme.css?v=18">
 <link rel="stylesheet" href="../assets/css/inbox.css?v=37">
-<link rel="stylesheet" href="../assets/css/mobile.css?v=6">   <!-- opt in -->
+<link rel="stylesheet" href="../assets/css/mobile.css?v=18">   <!-- opt in -->
 ...
-<script src="../assets/js/inbox.js?v=52"></script>
-<script src="../assets/js/mobile.js?v=4"></script>            <!-- after the page's JS -->
+<script src="../assets/js/inbox.js?v=53"></script>
+<script src="../assets/js/mobile.js?v=9"></script>            <!-- after the page's JS -->
 ```
 
-`mobile.js` loads **after** the page's own script so it can *wrap* the globals that page already exposes (see below) rather than editing them.
+`mobile.js` loads **after** the page's own script so it can *wrap* the globals that page already exposes (see below) rather than editing them. Bump the `?v=` query whenever you change a file.
+
+> ⚠️ **Safari caches the HTML page itself.** Bumping `?v=` busts the CSS/JS, but Mobile Safari also caches `index.php`, so it may keep requesting the *old* version numbers until you hard‑clear. A stale mix (new JS + old CSS) produces baffling "it got worse" symptoms. **Always full‑clear Safari before judging a fix on‑device.**
 
 ---
 
@@ -66,17 +70,17 @@ The hardest conceptual problem on mobile is navigation: how do you move **betwee
 
 | Layer | Desktop | Mobile |
 | --- | --- | --- |
-| **Between modules** | the waffle app‑launcher (top‑left) | the same waffle panel, restyled into a **full‑height left slide‑in drawer** |
+| **Between modules** | the waffle app‑launcher (top‑left) | the same waffle panel, restyled into a **full‑height left slide‑in drawer** (with a ✕ close button) — on **every** page |
 | **Between views** in a module (e.g. Inbox / Dashboard / Calendar) | the `.header-nav` button row | a ☰ **hamburger at the top‑right** opening a **right slide‑in drawer** |
 | **Between panes** in a view (e.g. folders / list / conversation) | side‑by‑side split panes | an Outlook‑style **master‑detail stack** — one pane on screen, slide between them |
 
-The two drawers are symmetric — **modules left, views right** — which keeps them easy to tell apart. The waffle drawer needed almost no new code: the app‑launcher panel already existed with open/close JS, so mobile.css just turns the absolute dropdown into a fixed, full‑height, slide‑in drawer.
+The two drawers are symmetric — **modules left, views right** — which keeps them easy to tell apart.
 
 ---
 
 ## Reusable patterns
 
-These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary.
+These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–9)**.
 
 ### 1. Master‑detail pane stack
 A multi‑pane split becomes a **one‑pane‑at‑a‑time slide stack**. State lives in a single attribute on `<body>` (`data-mobile-pane`), and the panes are absolutely positioned and slid with `transform: translateX(...)`. Wiring it to `history.pushState` makes the **device back button** pop the stack, which is what makes it feel native rather than like a resized website.
@@ -84,26 +88,88 @@ A multi‑pane split becomes a **one‑pane‑at‑a‑time slide stack**. State
 ### 2. Modal → full‑screen sheet
 The canonical `.modal-content` (used app‑wide) fills the screen on mobile — so the reply composer, pickers and forms get room instead of a cramped centred box. One rule, every modal benefits.
 
-### 3. Section → its own sheet
-When a section crowds a small screen, **relocate its DOM node into a full‑screen sheet** opened by a button. Tickets does this for Links, Properties, Time entries and Affected objects. It's config‑driven, so adding another panel is one line.
+### 3. Full‑panel fill for a compose/edit modal
+The sheet from #2 is full‑screen, but the modals were built as centred desktop boxes, so their single field sits at a fixed height with dead space below. **Make the modal a flex column and let its main field grow to fill** (scoped by `#id` so multi‑field forms keep their sizing). Done for the note box, the reply/forward editor (TinyMCE, found via `:has(#emailBody)`), etc.
 
-### 4. Bottom action bar
-Action buttons drop their text labels to **icons only** and move to a **bottom bar** (via flex `order`) below the scrolling content — the mobile‑app convention.
+### 4. Section → its own sheet
+When a section crowds a small screen, **relocate its DOM node into a full‑screen sheet** opened by a button. Config‑driven, so adding another panel is one line.
 
-### 5. Collapsible sections
+### 5. Bottom action bar + overflow
+Action buttons drop their text labels to **icons only** and move to a **bottom bar** (via flex `order`) below the scrolling content. When there are too many, keep the first few and push the rest into a **"⋯" overflow popover** so it stays a single row.
+
+### 6. Collapsible sections
 Verbose blocks (e.g. a ticket's From/To/Date/Cc) **start collapsed** behind a tappable summary + chevron, Gmail‑app style.
+
+### 7. Side‑panel → full‑width
+A fixed‑width desktop side panel (e.g. the 420px Ask‑AI chat) becomes **full‑width `100dvh`** on a phone. If it's already a flex column, the body scrolls and the input bar stays pinned for free.
+
+---
+
+## Device reality: the iOS lessons
+
+These are the bugs that separate "works in DevTools device mode" from "works on an actual iPhone." **Every one of them cost a test‑loop round; bank them.**
+
+### 1. The <16px focus‑zoom cascade (the big one)
+iOS Safari **auto‑zooms** when you focus any form field whose font is **smaller than 16px**. In a full‑screen modal sheet this cascades disastrously: the zoom makes the sheet **spill wide** → Safari **reflows the page to a desktop‑width layout** → the `max-width: 768px` rules **stop matching** → the phone modal reverts to the big centred **desktop box**. It looks like everything "went to desktop mode."
+
+**Fix: force 16px on every focusable field on mobile.**
+
+```css
+.modal-content .form-input,
+.modal-content .form-textarea,
+.modal-content .form-select { font-size: 16px; }
+```
+
+For rich‑text editors the content lives in an **iframe** CSS can't reach, so fix it in the editor's config — and key it off the device, not width, so desktop is untouched:
+
+```js
+// TinyMCE content_style — 14px desktop, 16px on touch so iOS doesn't zoom.
+content_style: 'body { font-size: 14px; } @media (pointer: coarse) { body { font-size: 16px; } }'
+```
+
+`@media (pointer: coarse)` reflects a touch device (phones) vs `pointer: fine` (mouse), so desktop stays byte‑identical — cleaner than a width query, which is unreliable inside an iframe.
+
+### 2. Native `date`/`time` inputs spill off the right
+iOS gives native date/time inputs an **intrinsic width that ignores `width: 100%`**, so the grey field pushes past the right edge of a narrow sheet. A `max-width` cap alone doesn't tame it. **Fix:** `-webkit-appearance: none` (makes iOS honour the box model) + `max-width: 100%` + reset the internal value margin. The native picker still opens on tap.
+
+```css
+.modal-content input[type="date"],
+.modal-content input[type="time"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+.modal-content input[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: left; }
+```
+
+### 3. The keyboard doesn't shrink a `position: fixed` sheet
+A bottom‑anchored input (note box, chat input) can end up **behind the on‑screen keyboard**, because the keyboard overlays a fixed full‑height sheet rather than resizing it. A `visualViewport` JS handler to fit the sheet above the keyboard was **tried and made things worse** (unpredictable on iOS) and was removed. This is the **top remaining rough edge** — it needs a safer approach, not the naive one.
+
+### 4. Desktop `localStorage` modes leak onto mobile
+A desktop‑only body class driven by a saved preference can be re‑applied on the phone and break the mobile layout. The real example: a saved `tickets_popout` (full‑screen reading‑pane mode) made `inbox.js` add `body.ticket-popout` on **every** ticket open — including on a phone — and its `.email-list-container { display:none }` **hid the list**, so the mobile **Back button had nothing to return to**. Fix: neutralise the mode on mobile **at the source** — wrap the function that manages the class and strip it when `mq.matches`, with a CSS backstop. **Watch for other desktop‑only body classes doing the same.**
+
+---
+
+## Reaching a page's JS without editing it
+
+`mobile.js` never edits the big `inbox.js`. Top‑level `let`/`function` declarations in a classic script share the **global lexical environment**, so `mobile.js` can:
+
+- **Read** the page's state directly — `currentEmail`, `ticketAttachments` (bare identifiers, `typeof`‑guarded).
+- **Wrap** the page's global functions to add mobile behaviour after they run — `selectEmail`, `selectFolder`, `renderAttachmentInfoBar`, `syncPopoutToTicketState`.
+
+This keeps the renderer untouched (desktop safe) while layering mobile behaviour on top. The **one** justified `inbox.js` edit so far was a single `content_style` string (see iOS lesson #1) — because CSS genuinely can't reach inside a TinyMCE iframe — and even that is gated on `pointer: coarse`.
 
 ---
 
 ## How to make a page mobile‑friendly
 
-1. **Link `mobile.css`** (and `mobile.js` if it needs behaviour) in the page `<head>`, after the page's own CSS/JS. Bump the version query when you change them.
-2. **Fix the height model.** Desktop shells often use `height: calc(100vh - 48px)`, which assumes a 48px header — wrong once the header wraps. Switch the body to a flex column on mobile so the header takes its natural height and the content area flexes to fill (`flex: 1; min-height: 0`). Use `100dvh`, not `100vh`, so mobile browser chrome is accounted for.
-3. **Collapse side‑by‑side layouts** into the master‑detail stack (or stack them vertically if there are only two).
-4. **Relocate crowded sections** into sheets; **tighten padding**; **icon‑only** dense button rows; **collapse** verbose blocks.
-5. **Wrap, don't edit.** If you need behaviour, wrap the page's existing global handlers from `mobile.js` rather than editing the page's large JS file.
-6. **Keep every rule inside the `@media` block and every behaviour behind `mq.matches`.** Verify: `grep -nE "^[^[:space:]/}].*\{" mobile.css | grep -v "@media"` should print nothing.
-7. **Test on a real device / DevTools device mode.** There is no substitute — see the note below.
+1. **Link `mobile.css`** (and `mobile.js` if it needs behaviour) in the page `<head>`, after the page's own CSS/JS. Bump the version query. *(For a shared component, put the `@media` in the component's own file instead — see [placement](#where-mobile-css-actually-lives--two-placements).)*
+2. **Fix the height model.** Desktop shells often use `height: calc(100vh - 48px)`, which assumes a fixed header — wrong once the header wraps. Switch the body to a flex column so the header takes its natural height and the content flexes (`flex: 1; min-height: 0`). Use `100dvh`, not `100vh`.
+3. **Collapse side‑by‑side layouts** into the master‑detail stack (or stack vertically if there are only two).
+4. **Relocate crowded sections** into sheets; **tighten padding**; **icon‑only** dense button rows (+ overflow); **collapse** verbose blocks; **fill** compose modals.
+5. **16px every focusable field** (iOS lesson #1). Check native `date`/`time` inputs (lesson #2).
+6. **Wrap, don't edit.** Wrap the page's existing global handlers from `mobile.js`.
+7. **Keep every rule inside the `@media` block and every behaviour behind `mq.matches`.**
+8. **Test on a real device** — full‑clear Safari first — there is no substitute.
 
 ---
 
@@ -112,26 +178,49 @@ Verbose blocks (e.g. a ticket's From/To/Date/Cc) **start collapsed** behind a ta
 | Challenge | Solution |
 | --- | --- |
 | The whole app is a **fixed‑height desktop shell** (`100vh`, `overflow:hidden`, split panes). | Per‑pattern collapse to single‑column / master‑detail; replace fragile `calc()` heights with flexbox + `100dvh`. |
-| **Drag‑based** surfaces (canvas editors, Gantt, Kanban) don't map to touch. | Out of scope for mobile; they stay desktop‑first (documented per module). |
-| **Data tables** overflow narrow screens. | Become card lists or horizontal‑scroll containers (per module, as they're reached). |
-| **Can't self‑verify visually** — pages need auth and there's no headless browser in the dev box, so screenshots aren't possible. | Build to the spec + prove desktop safety statically (the `@media`/`matchMedia` gate), then a **tight test loop** with a human on a real device. Expect iteration. |
-| Injected mobile chrome **leaking onto desktop**. | `syncBar()` mq‑toggle + inline `display:none` defaults on injected nodes. |
+| **Drag‑based** surfaces (canvas editors, Gantt, Kanban) don't map to touch. | Out of scope; stay desktop‑first. |
+| **iOS focus‑zoom** wrecks full‑screen sheets. | 16px on every focusable field (+ `pointer: coarse` for iframe editors). See iOS lessons. |
+| Native **date/time inputs** spill off the right. | `-webkit-appearance: none` + `max-width: 100%`. |
+| The **on‑screen keyboard** hides a bottom‑anchored input. | Open rough edge — naive `visualViewport` fix made it worse and was reverted. |
+| Desktop **localStorage modes** leak onto mobile and break layout. | Neutralise at the source (wrap the state function, strip the class when `mq.matches`) + CSS backstop. |
+| **Injected mobile chrome** leaking onto desktop. | `syncBar()` mq‑toggle + inline `display:none` defaults on injected nodes. |
+| **Can't self‑verify visually** — pages need auth and there's no headless browser. | Build to spec + prove desktop safety statically, then a **tight test loop** with a human on a real device. Expect iteration. |
+| **Safari caches the HTML page**, so `?v=` bumps don't fully bust it. | Hard‑clear Safari before judging any on‑device fix. |
 
 ---
 
 ## Module status
 
-| Module | State | Page |
+| Area | State | Page |
 | --- | --- | --- |
-| **Tickets** (inbox) | In progress — usable, polishing | [Mobile: Tickets](Mobile-Friendly-Tickets) |
+| **Tickets** (inbox) | Done deep — the reference implementation | [Mobile: Tickets](Mobile-Friendly-Tickets) |
+| **Landing** (module launcher) | Done — adaptive icon grid | — |
+| **Waffle menu** (module nav) | Done — drawer on every page | — |
+| Other tickets pages (dashboard/calendar/users/settings/help) | Shell only — bodies not reflowed | — |
 | Everything else | Not started | — |
 
 When another module is brought along, add a `Mobile-Friendly-<Module>.md` page here and a row above.
 
 ---
 
+## Where it stands (honest)
+
+For a free, solo‑built product this is a **genuinely strong mobile experience on the core journey** — better than most free ITSM tools, which have no mobile or a broken responsive layout. But it's **good for the core flow, not mobile‑complete**:
+
+- **One module deep, not broad** — only Tickets is reflowed; other modules have the shell (waffle/landing) but not their bodies.
+- **Bottom inputs vs the keyboard** — the top remaining rough edge (see iOS lesson #3).
+- **Accessibility** — icon‑only buttons and injected chrome need an `aria-label` sweep.
+- **No PWA / offline / push** — "on the go" would eventually want installable + push.
+- **All hand‑crafted per page** — no systematic responsive framework, so breadth keeps costing per‑page effort.
+- **Can't self‑verify** — rides entirely on the device‑test loop.
+
+**Recommended next move:** finish Tickets to a defensible "done" (kill the keyboard‑input issue + an aria sweep), then make a deliberate **breadth‑vs‑depth** call — either bring 2–3 more high‑mobile‑value journeys (approvals / morning checks / service status) or invest in a **PWA shell**. The pitch decides: "tickets from your pocket" (depth) vs "your whole ITSM in your pocket" (breadth/PWA).
+
+---
+
 ## Reference
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, organised into numbered LAYERS.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–9.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
+- Shared‑component mobile CSS: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
 - Related: [Theming & Dark Mode](Theming-and-Dark-Mode) (the same gradual, non‑breaking philosophy), [Architecture](Architecture).

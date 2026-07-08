@@ -11,8 +11,8 @@ The tickets **inbox** is the first module made mobile‑friendly and the referen
 Everything below is gated to phone‑width (≤768px); desktop is unchanged.
 
 ### App shell / navigation
-- **Top bar reflows.** The waffle app‑launcher (top‑left) opens a **full‑height left drawer** to switch **modules**.
-- **Views hamburger.** A ☰ button at the **top‑right** opens a **right slide‑in drawer** with the tickets views (Inbox / Dashboard / Users / Calendar / Rota / CSAT / Settings / Help) — with a dim backdrop that closes it.
+- **Waffle module drawer** (top‑left) — a full‑height left slide‑in to switch **modules**, with a ✕ close button. (This lives in the shared waffle component, so it works on every page.)
+- **Views hamburger** (top‑right) — a ☰ button opens a **right slide‑in drawer** with the tickets views (Inbox / Dashboard / Users / Calendar / Rota / CSAT / Settings / Help), with a dim backdrop that closes it.
 
 ### The inbox itself
 - **Master‑detail stack.** The desktop 3‑pane split (folders / list / conversation) becomes a **one‑pane‑at‑a‑time slide stack**, defaulting to the ticket list.
@@ -21,20 +21,31 @@ Everything below is gated to phone‑width (≤768px); desktop is unchanged.
   - A **☰ Folders** control opens the folder list; picking a folder returns to the list.
 
 ### The open ticket (reading pane)
-- **Collapsible header** — the From/To/Date/Cc block starts **collapsed** behind the subject + a ▾ chevron (Gmail‑app style); tap to expand.
-- **Bottom action bar** — the action buttons are **icon‑only** and pinned to a **two‑row bar at the bottom**, below the scrolling ticket body.
-- **Section panels** — crowded sections are relocated out of the ticket into their own **full‑screen sheets**, each opened by an icon button in the bottom bar:
+- **Ticket reference in the sub‑bar** — the ticket number (e.g. `LUN‑779‑88063`) sits at the **top‑right of the sub‑bar**, on the same row as **‹ Back** and in the same colour/size, so it's out of the subject's way.
+- **Subject‑only heading** — the heading drops the "Ticket &lt;ref&gt; –" prefix and shows **just the subject**, truncated to one line.
+- **Attachment badge** — the full‑width yellow "…has N attachments" bar is squished into a compact **📎 badge with a count**, right‑aligned on the subject row (taps through to the attachment list).
+- **Email‑details chevron** — the ▾ that reveals From/To/Date sits **right after the subject** (moved away from the attachment badge, which was easy to mis‑tap). The whole subject line toggles the details; the badge is a separate tap target.
+- **Collapsible header** — the From/To/Date/Cc block starts **collapsed** behind the subject + ▾ chevron (Gmail‑app style); tap to expand.
+- **Single‑row bottom action bar** — the action buttons are **icon‑only** and pinned to a **single row at the bottom**; the first five show and the rest live behind a **"⋯" overflow popover** (with their word labels).
+- **Section panels** — crowded sections are relocated out of the ticket into their own **full‑screen sheets**, each opened by an icon button:
   - 🔗 **Links** — problem / change linking
   - ⚙ **Properties** — status / priority / owner …
   - ⏱ **Time entries**
   - 🖥 **Affected objects** (CMDB)
-- **Reply / compose** — opens as a **full‑screen sheet** (via the app‑wide modal‑sheet rule), with the To/Cc row stacked.
+- **Company (tenant) switcher** — on multi‑company installs, moved out of the cramped top bar **into the module/waffle drawer**, restyled for the light panel.
+
+### The action panels (all full‑screen on a phone)
+Every reading‑pane action opens as a proper full‑screen panel with a real working area:
+- **Add note** — full‑screen sheet; the note box **flexes to fill** the whole panel.
+- **Reply / forward** — full‑screen sheet; the To/Cc row stacks and the **rich‑text editor grows to fill** between the fields and the Send bar.
+- **Schedule** — full‑screen sheet; native date/time inputs tamed so they don't spill off the right.
+- **Ask AI** — the 420px side panel becomes **full‑width `100dvh`**, message list scrolling, input pinned at the bottom.
 
 ---
 
 ## How it works
 
-`mobile.js` loads **after** `inbox.js` and **wraps the globals inbox.js already exposes** — it never edits the large `inbox.js`.
+`mobile.js` loads **after** `inbox.js` and **wraps the globals inbox.js already exposes** — it never edits the large `inbox.js` (the one exception being a single TinyMCE `content_style` string; see below).
 
 ### Pane state on `<body>`
 The active pane is a single attribute, so CSS ancestor selectors drive the whole layout:
@@ -42,10 +53,6 @@ The active pane is a single attribute, so CSS ancestor selectors drive the whole
 ```css
 body[data-mobile-pane="reading"] .email-list-container { transform: translateX(-100%); }
 body[data-mobile-pane="reading"] .reading-pane         { transform: translateX(0); }
-```
-
-```js
-function setPane(p) { document.body.setAttribute('data-mobile-pane', p); }
 ```
 
 ### Wrapping the existing handlers
@@ -56,12 +63,12 @@ var _selectEmail = window.selectEmail;
 window.selectEmail = function () {
     var r = _selectEmail.apply(this, arguments);
     if (mq.matches && currentPane() !== 'reading') pushPane('reading');   // slide to conversation
-    if (r && typeof r.then === 'function') r.then(relocateSections);      // then move sections to sheets
+    if (r && typeof r.then === 'function') r.then(afterTicketRender);     // relocate sections + refinements
     return r;
 };
 ```
 
-`pushPane` calls `history.pushState`, and a `popstate` listener restores the pane — so the **device back button** pops conversation → list.
+`pushPane` calls `history.pushState`, and a `popstate` listener restores the pane — so the **device back button** pops conversation → list. It also reads the page's own state directly (`currentEmail`, `ticketAttachments` are top‑level `let`s, shared across classic scripts) to build the reference badge, subject‑only heading and attachment badge, and wraps `renderAttachmentInfoBar` to refresh the badge when attachments load async.
 
 ### Section sheets are config‑driven
 Each crowded section is one entry in a list; a sheet is built for each, and after every ticket render the nodes are moved in and a toolbar button added:
@@ -78,17 +85,21 @@ var SECTIONS = [
 Adding another panel later is **one line** in this array.
 
 ### `mobile.css` layers
-The stylesheet is one `@media (max-width: 768px)` block, organised into numbered layers so it's easy to navigate:
+The stylesheet is one `@media (max-width: 768px)` block, organised into numbered layers:
 
 | Layer | Purpose |
 | --- | --- |
-| 1 | App shell — top bar, waffle module drawer, views hamburger + right drawer |
+| 1 | App shell — top bar, views hamburger + right drawer, `.user-menu` clamp |
 | 2 | Inbox master‑detail pane stack + the Back/Folders sub‑bar |
-| 3 | Modals → full‑screen sheets (reply composer, forms) |
+| 3 | Modals → full‑screen sheets; **per‑modal fill** (note box, reply/forward TinyMCE); 16px anti‑zoom fields; native date/time fix |
 | 4 | Reading‑pane density (tighter side padding, smaller subject) |
-| 5 | Action toolbar → icon‑only two‑row **bottom bar** |
+| 5 | Action toolbar → icon‑only **bottom bar** (single row + "⋯" overflow) |
 | 6 | Collapsible ticket header |
 | 7 | Section sheets (Links / Properties / Time / Objects) |
+| 8 | **Opened‑ticket refinements** — ref in sub‑bar, subject‑only heading, 📎 badge, chevron reorder, tenant switcher in drawer, `body.ticket-popout` backstop |
+| 9 | **Ask‑AI chat panel** → full‑width `100dvh` |
+
+*(The waffle drawer itself lives in `includes/waffle-menu.php`, not `mobile.css`, so it works on every page.)*
 
 ---
 
@@ -97,29 +108,34 @@ The stylesheet is one `@media (max-width: 768px)` block, organised into numbered
 | Challenge | Solution |
 | --- | --- |
 | **A 3‑pane split is a non‑starter on a phone.** | Master‑detail stack: absolutely‑positioned panes slid with `transform`, one visible at a time, state in `body[data-mobile-pane]`. |
-| The reading pane's **`height: calc(100vh - 48px)`** assumed a 48px header — but the mobile header wraps and is taller, pushing the conversation off‑screen. | On mobile the body becomes a **flex column**; the header takes its natural height and `.main-container` uses `flex: 1; min-height: 0`. `100dvh` instead of `100vh` for browser chrome. |
-| The **device back button** would otherwise leave the app instead of closing the conversation. | Each in‑pane navigation `history.pushState`s; a `popstate` listener restores the pane. |
-| **Too much crowds the open ticket** — properties, links, time, CMDB objects, a long action row. | Relocate each into its **own full‑screen sheet**; collapse the header; make the action bar icon‑only at the bottom. |
-| The reading pane **re‑renders on every open** (its HTML is rebuilt), so anything moved gets recreated inline. | `relocateSections` runs **after each render** (hooked onto the promise `selectEmail` returns) and re‑moves the nodes + (idempotently) adds the toolbar buttons. Moving a node keeps its `id`, so async loaders (time entries, CMDB) still find it by `getElementById`. |
-| **Properties** is normally an *absolute collapsible dropdown*; dropped into a sheet it would be invisible/clipped. | In the sheet its panel is forced `position: static; max-height: none; opacity: 1` so it renders inline and fully expanded — no toggle needed. |
-| **Injected mobile chrome** (sub‑bar, hamburger, sheets) must not appear on desktop, but `mobile.css` is `@media`‑only and can't set a desktop `display:none`. | Sheets are created with inline `display:none`; the sub‑bar and hamburger are toggled by `syncBar()` on load and on `matchMedia` change. |
-| **No way to self‑verify visually** — the inbox needs a login and there's no headless browser in the dev box. | Build to spec, prove desktop safety statically, and iterate in a **tight loop on a real device**. Most of the reading‑pane refinements came directly from that testing. |
+| The reading pane's **`height: calc(100vh - 48px)`** assumed a fixed 48px header — but the mobile header wraps and is taller, pushing the conversation off‑screen. | On mobile the body becomes a **flex column**; the header takes its natural height and `.main-container` uses `flex: 1; min-height: 0`. `100dvh` instead of `100vh`. |
+| The **device back button** would leave the app instead of closing the conversation. | Each in‑pane navigation `history.pushState`s; a `popstate` listener restores the pane. |
+| **Back didn't return to the list** (a real bug, #762). | Root cause: a saved desktop `tickets_popout` pref made `inbox.js` add `body.ticket-popout` on every open — including on the phone — and its `.email-list-container { display:none }` **hid the list**. Fixed by **neutralising pop‑out on mobile at the source**: wrap `syncPopoutToTicketState` to strip the class when `mq.matches`, with a CSS backstop; Back also forces the list pane directly. *(General lesson: desktop `localStorage` modes leak onto mobile — watch for other body classes doing this.)* |
+| **Too much crowds the open ticket.** | Relocate each section into its **own full‑screen sheet**; collapse the header; single‑row icon bottom bar + overflow. |
+| The reading pane **re‑renders on every open**, so anything moved gets recreated inline. | `afterTicketRender` runs **after each render** (hooked onto the promise `selectEmail` returns) and re‑moves the nodes + (idempotently) rebuilds the toolbar. Moving a node keeps its `id`, so async loaders still find it. |
+| **Properties** is normally an *absolute collapsible dropdown*; in a sheet it would be invisible. | In the sheet its panel is forced `position: static; max-height: none; opacity: 1`. |
+| The add‑note / reply sheets had a **small field with dead space** below (built as centred desktop boxes). | Make the modal a flex column and let the field grow to fill (scoped by `#id`); the TinyMCE editor is found via `.form-group:has(#emailBody)` and set to `flex: 1; height: auto !important` to beat its inline height. |
+| **iOS zoomed and the sheet "went to desktop mode"** when you tapped a field. | iOS auto‑zooms fields under **16px**, which spills the sheet wide → Safari reflows to desktop width → the `max-width:768px` rules stop matching. Fix: **16px on every modal field**; for the reply editor (iframe, CSS can't reach), set the TinyMCE `content_style` to 16px on `@media (pointer: coarse)` only, so desktop mouse users stay 14px. |
+| The **schedule** panel's native `date`/`time` inputs **spilled off the right**. | iOS gives them an intrinsic width that ignores `width:100%`. Fix: `-webkit-appearance: none` + `max-width: 100%` + reset `::-webkit-date-and-time-value` margin; the native picker still opens on tap. |
+| **Injected mobile chrome** must not appear on desktop, but `mobile.css` can't set a desktop `display:none`. | Sheets created with inline `display:none`; sub‑bar and hamburger toggled by `syncBar()` on load and on `matchMedia` change. |
+| **No way to self‑verify visually** — the inbox needs a login and there's no headless browser. | Build to spec, prove desktop safety statically, iterate in a **tight loop on a real device** (full‑clear Safari each time — it caches the HTML page, so `?v=` bumps don't fully bust it). Most refinements came directly from that testing. |
 
 ---
 
 ## Known rough edges / future polish
 
-- The collapsed header shows the subject only — **not** a Gmail‑style one‑line sender+date summary (that would need editing the shared ticket renderer). Can be added if wanted.
-- The bottom action bar carries **12 icons** across two rows; a primary‑actions + overflow (⋯) split may read better long‑term.
-- Icon‑only buttons rely on the emoji being recognisable; `aria-label`s / long‑press titles could be added.
+- **Bottom‑anchored inputs vs the keyboard** — the note/reply/Ask‑AI compose inputs can sit **behind the iOS keyboard**. A `visualViewport` fix was tried and made it worse, so it was reverted. **This is the top remaining rough edge** and needs a safer approach.
+- **Accessibility** — icon‑only action buttons rely on the emoji being recognisable; an `aria-label` sweep across the injected chrome is still owed.
+- The collapsed header shows the **subject only** — not a Gmail‑style one‑line sender+date summary (that would need editing the shared ticket renderer).
 - The other tickets pages (dashboard, calendar, users, settings, help) have the shell but their **bodies aren't reflowed** yet.
-- General density/spacing polish across the reading pane is ongoing.
+- General density/spacing polish is ongoing.
 
 ---
 
 ## Reference
 
-- `assets/css/mobile.css` (layers 1–7), `assets/js/mobile.js`.
-- Opt‑in wiring lives in `tickets/index.php` (`<head>` link + script tag, versioned).
-- Changelog: mobile inbox shipped across a run of entries (master‑detail + shell, modal sheets, reading‑pane polish, views/bottom‑bar/section‑panels).
+- `assets/css/mobile.css` (LAYERS 1–9), `assets/js/mobile.js`.
+- Waffle drawer: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
+- Opt‑in wiring lives in `tickets/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=18`, `mobile.js?v=9`, `inbox.js?v=53`).
+- Changelog: mobile inbox shipped across entries **#756–#768** (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI).
 - Parent: [Mobile‑Friendly](Mobile-Friendly).
