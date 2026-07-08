@@ -106,6 +106,15 @@ Button in ticket detail view opens a slide-in chat panel that searches the [Know
 
 The reading pane has an **Affected CMDB Objects** section between the email thread and the notes — type to search across every CMDB object, click to link, X to unlink. Each linked object renders as a clickable info card showing class + parent context. See [CMDB](CMDB) for the reverse view (Activity panel on the CMDB object detail page).
 
+## Ticket-to-Ticket Linking
+
+Link tickets to each other as **Related**, **Duplicate of**, or **Parent/Child** — the same way tickets link to problems and changes. Right-click a ticket (or use the reading-pane **Link to ticket** button), pick a relationship, and search the target. The open ticket shows a **Linked tickets** strip grouped by relationship (Parent / Children / Duplicates / Related); each badge jumps to that ticket, with an ✕ to unlink.
+
+- Directional links read correctly from both ends — a *Parent of TKT-x* on one ticket appears as *Child of TKT-y* on the other.
+- **Cardinality:** a ticket has at most **one parent** (a parent can have many children) and can be a **duplicate of at most one** master; self-links and parent/child loops are rejected.
+- **Informational (v1):** links display and are audited on both tickets, but change nothing automatically — behaviours (e.g. auto-closing a duplicate, cascading a parent close) are a future workflow-driven phase.
+- **Multi-tenancy:** links are **same-company only** — the picker is scoped to the source ticket's company, and a cross-company link is rejected. Stored in a self-referential `ticket_links` table (`source_ticket_id`, `target_ticket_id`, `relation_type` ∈ related/duplicate/parent).
+
 ## Email Integration
 
 - **Microsoft 365** (via Microsoft Graph API) and **Google Workspace** (via Gmail API)
