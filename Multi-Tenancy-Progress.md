@@ -16,6 +16,7 @@ The invisible plumbing. None of this changes anything on a single-company instal
 - ✅ `tenants` table + a silent **Default** company that owns all existing data
 - ✅ `tenant_domains` table (for future email-domain routing)
 - ✅ Analyst → company access model (which staff can see which companies, + an "all companies" flag) — **now with an admin UI** to grant/deny it per analyst (System → Analysts; see [Staff access](Multi-Tenancy-Staff-Access))
+- ✅ **Team → company access** — a team can grant its members access to specific companies (or all), *additive* to each analyst's own access, set on System → Teams → Manage companies. Enforced through the same `getAccessibleTenantIds()` choke-point; defaults to granting nothing so upgrades never widen access. System → Analysts shows *effective* (direct + team-inherited) access. New table `team_tenant_access` + `teams.can_access_all_tenants`.
 - ✅ `tenant_id` on tickets (every existing ticket assigned to the Default company)
 - ✅ Shared tenancy helper — the single choke-point all tenant logic routes through
 - ✅ Active-company session context

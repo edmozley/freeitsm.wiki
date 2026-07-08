@@ -24,8 +24,11 @@ Manage the teams analysts belong to. Teams are a shared entity consumed by Ticke
 - **Create / edit / deactivate** a team, with live department + analyst counts
 - **Manage departments** — pick which departments the team serves
 - **Manage members** — pick which analysts belong to the team
+- **Manage companies** (multi-company installs only) — grant the team access to specific companies, or toggle *Access all companies*
 
 The department↔team and analyst↔team links are many-to-many and editable **from either side**: here on the team side, from the analyst side on Analysts (above), and from the department side on Tickets → Settings → Departments (departments are a ticket concept and stay there). Every side writes the same join tables (`department_teams` / `analyst_teams`).
+
+**Team company access is additive** — an analyst can reach a company if their own access *or any team they belong to* grants it (see [Staff access](Multi-Tenancy-Staff-Access)). Team grants **default to nothing** (unlike the analyst all-access default), so existing teams never widen access on upgrade; access is enforced through the single `getAccessibleTenantIds()` choke-point in `includes/tenancy.php`, so it applies to every company-scoped surface at once. The team stays global — it isn't *owned* by a company, it just carries company grants (new table `team_tenant_access` + a `teams.can_access_all_tenants` flag).
 
 ## Encryption (`system/encryption/`)
 

@@ -78,7 +78,7 @@ Not everything *should* be per-company, even though it could technically be made
 | **SLAs & business hours** | ✅ (planned) | contractual per client — the headline per-company setting |
 | **Statuses** | ❌ global | structural invariants (closed/default) + cross-company reporting needs shared meaning |
 | **Priorities** | ❌ global | a default priority + the SLA targets hang off them, so they're the stable axis SLAs vary against |
-| **Teams, analysts, rota** | ❌ global | the MSP's own operation; *who sees which client* is handled by [staff access](Multi-Tenancy-Staff-Access), not by copying teams per client |
+| **Teams, analysts, rota** | ❌ global | the MSP's own operation; *who sees which client* is handled by [staff access](Multi-Tenancy-Staff-Access), not by copying teams per client. (A global team can *grant* its members access to specific clients — additive access, not a per-client copy of the team.) |
 | **Mailboxes, AI keys, outbound mail** | ❌ global | shared infrastructure; a shared intake mailbox spans every client |
 | **General / CSAT / reply-cleanup** | ❌ global (per-company *value* override later if needed) | these are single settings, not lists — a different override shape |
 

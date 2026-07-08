@@ -14,17 +14,23 @@ They can also step up to an **"All companies"** view to search across every clie
 
 ## Who can see which clients — your call, no "mode" required
 
-Different MSPs run their teams differently, and FreeITSM accommodates both **without an install-wide switch** — because access is a property of each *analyst*:
+Different MSPs run their teams differently, and FreeITSM accommodates all of them **without an install-wide switch** — because access is a property of your *analysts and teams*, not a global mode:
 
-- **Generalist team** ("everyone supports everyone") → give all analysts access to all companies.
-- **Account-aligned team** ("Jo looks after Acme and Globex; Sam looks after Initech") → assign each analyst only to their clients.
+- **Generalist desk** ("everyone supports everyone") → give all analysts access to all companies.
+- **Account-aligned analyst** ("Jo looks after Acme and Globex; Sam looks after Initech") → grant each analyst only their clients.
+- **Account-aligned team** ("the Acme team handles Acme + Globex") → grant a **team** its clients and drop analysts into it; they inherit that access — one grant instead of ticking companies on every member.
 
-You can even mix the two — a few all-access seniors plus account-aligned juniors.
+You can mix all of these freely. Access is **additive**: an analyst can reach a company if their own grant *or any of their teams* allows it.
 
 ### Setting it — System → Analysts
 Each analyst's add/edit dialog has an **"Access all companies"** toggle. Leave it **on** for an all-access analyst; switch it **off** and a checklist appears to tick exactly which companies they may work in. New analysts default to all-access. The analyst list flags anyone restricted with a small *"N companies"* chip. *(The control only appears once you have more than one company — a single-company install never sees it.)*
 
-This is the **key that the [isolation locks](Multi-Tenancy-Isolation) turn.** Restricting an analyst takes effect everywhere at once: their **company switcher** only lists their companies, their ticket lists / search / dashboards scope to those, and any attempt to reach another client's ticket by id is denied. There is no install-wide mode — access is simply a property of each analyst.
+This is the **key that the [isolation locks](Multi-Tenancy-Isolation) turn.** Restricting an analyst takes effect everywhere at once: their **company switcher** only lists their companies, their ticket lists / search / dashboards scope to those, and any attempt to reach another client's ticket by id is denied. There is no install-wide mode — access is simply a property of your analysts and their teams.
+
+### Setting it for a team — System → Teams
+On a multi-company install each team gets a **Manage companies** action: an **"Access all companies"** toggle, or a checklist of specific companies. Every analyst in the team inherits that access **on top of** whatever they're granted directly. Team grants **default to nothing** — a team (new or pre-existing) grants no company access until you set it — so enabling this never silently widens anyone's access on upgrade.
+
+Because it's additive and funnels through the same choke-point (`getAccessibleTenantIds()` in `includes/tenancy.php` unions an analyst's own grants with their teams'), the **System → Analysts** screen shows each analyst's *effective* access — direct + inherited — and team-granted companies appear there read-only, with a pointer back to Teams. The team itself stays global: it isn't *owned* by a company, it just carries company grants.
 
 ## Auditing
 
