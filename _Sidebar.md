@@ -48,6 +48,7 @@
   - [↳ Mailbox Authentication](Mailbox-Authentication)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)
+  - [↳ 🔗 Linking tickets](Linking-Tickets)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
 - [Assets](Assets)

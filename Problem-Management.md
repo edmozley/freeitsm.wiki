@@ -16,7 +16,7 @@ Mark a problem a **known error** once a workaround exists, so the service desk c
 
 The incident↔problem link works from **either side**:
 
-- **From a ticket** — the reading pane has a **Problem** strip with a **Link to problem** button, *and* a **Link to problem…** action on the ticket right-click menu (works on whichever ticket you right-clicked, even if a different one is open). Both open a searchable picker listing the company's open problems — click one to link, or **Create a new problem from this incident** in a single step.
+- **From a ticket** — the reading pane's **Links** section has a **Link to…** button (choose *Problem*), *and* there's a **Link to problem…** action on the ticket right-click menu (works on whichever ticket you right-clicked, even if a different one is open). Both open a searchable picker listing the company's open problems — click one to link, or **Create a new problem from this incident** in a single step. See [Linking tickets](Linking-Tickets) for the full picture.
 - **From the problem** — **Link incident** opens a large picker that lists the open incidents in the problem's company (excluding any already linked), with a search box and **checkboxes** so you can tick several and link them all at once.
 
 Linked incidents are shown in a table (Reference / Subject / Status) with **open-in-new-tab** and **unlink** icons; unlinking asks for confirmation (the incident itself isn't deleted). On a multi-company install, an incident and a problem must belong to the **same company** to be linked.
