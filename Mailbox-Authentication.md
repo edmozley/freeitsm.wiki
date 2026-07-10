@@ -133,6 +133,12 @@ Google mailboxes use the **Gmail API** with OAuth 2.0 and behave like delegated 
 
 ---
 
+## Not on Microsoft 365 or Google Workspace?
+
+Both providers above require an OAuth app registration (Azure/Entra or Google Cloud). For a **plain mailbox** — a hosting/cPanel inbox, Fastmail, or any server that speaks IMAP + SMTP with a username and password — see **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)**. *(Planned — not yet built.)*
+
+---
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -150,6 +156,7 @@ Google mailboxes use the **Gmail API** with OAuth 2.0 and behave like delegated 
 ## Related pages
 
 - **[Tickets](Tickets)** — the module these mailboxes feed
+- **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)** — connecting a plain username/password mailbox (planned)
 - **[Multi-Tenancy: Email routing & mailboxes](Multi-Tenancy-Email-Routing)** — pinned vs shared-intake mailboxes, sender-domain routing
 - **[Security](Security)** — how mailbox secrets and tokens are encrypted at rest
 - **[Installation](Installation)** — first-run setup

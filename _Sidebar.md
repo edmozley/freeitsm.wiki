@@ -46,6 +46,7 @@
 - [Watchtower](Watchtower)
 - [Tickets](Tickets)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
+  - [↳ Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)
   - [↳ 🔗 Linking tickets](Linking-Tickets)
