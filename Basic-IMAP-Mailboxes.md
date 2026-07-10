@@ -1,60 +1,80 @@
 # Basic IMAP / SMTP Mailboxes
 
-Connecting a **plain mailbox** — a hosting/cPanel inbox, Fastmail, a generic `mail.example.com` account with a **username and password** — instead of Microsoft 365 or Google Workspace.
+Connect the ticketing inbox to a **plain mailbox** — a hosting/cPanel inbox, Fastmail, Zoho, mxroute, Migadu, or any server that speaks **IMAP + SMTP** — using just a **username and password**, with no OAuth app registration.
 
-> [!NOTE]
-> **Status: planned (roadmap).** As of this writing FreeITSM connects mailboxes **only** via Microsoft 365 (Microsoft Graph API) or Google Workspace (Gmail API), both of which require an OAuth app registration. Basic IMAP/SMTP is **not built yet**. This page captures the design so it can be built and then turned into a setup guide. See **[Mailbox Authentication](Mailbox-Authentication)** for what exists today.
+> Configure this under **Tickets → Settings → Mailboxes** → **Provider: Basic IMAP**. For the Microsoft 365 / Google Workspace connection modes, see **[Mailbox Authentication](Mailbox-Authentication)**.
 
 ---
 
-## Why add it
+## Why use it
 
-Both current providers assume an **enterprise identity platform** — an Azure/Entra app registration or a Google Cloud OAuth client. That's the right choice for Microsoft 365 and Workspace tenants, but it's overkill (or simply unavailable) for a smaller operation whose support address lives on:
+Microsoft 365 and Google Workspace both authenticate through an **enterprise identity platform** — an Azure/Entra app registration or a Google Cloud OAuth client. That's the right choice for those tenants, but it's overkill (or simply unavailable) when your support address lives on:
 
 - a **web-hosting mailbox** (cPanel/Plesk, `mail.yourdomain.com`)
 - an independent provider (Fastmail, Zoho, mxroute, Migadu, …)
-- any server that speaks **IMAP + SMTP** with a username and password
+- any server that speaks IMAP for reading and SMTP for sending
 
-For these, there's no OAuth to configure — you just want to hand FreeITSM a host, a login, and a password.
+For these there's no OAuth to configure — you hand FreeITSM a host, a login and a password, and it reads mail into tickets and sends replies like any other mailbox.
 
-## How it will work (design)
+## How it works
 
-The mailbox pipeline is already **provider-branched** end to end (`$mailbox['provider']` is `microsoft` or `google` today). Adding `imap` as a third provider follows the exact pattern the **Gmail connector** established: a self-contained helper whose functions **normalise every message to the same internal shape**, so nothing downstream (ticket creation, attachments, whitelist, multi-tenancy routing) needs to change.
+Once connected, a basic IMAP mailbox behaves like every other one — inbound email becomes tickets, replies thread back, whitelisting and (on multi-company installs) sender-domain routing all apply. Under the hood:
 
-| Concern | Microsoft / Google (today) | Basic IMAP (planned) |
+| Concern | Microsoft / Google | Basic IMAP |
 |---|---|---|
-| **Auth** | OAuth 2.0 — app registration, client ID/secret, sign-in or client-credentials | **Username + password**, per connection. No app registration, no sign-in dance |
-| **Reading mail** | Graph API / Gmail API over HTTPS | PHP **`imap_*`** functions (`imap_open`, search `UNSEEN`, fetch, flag) |
-| **Sending replies** | Graph / Gmail send endpoints | **SMTP** with auth (STARTTLS/SSL) |
-| **Credentials stored** | Client secret + OAuth tokens (encrypted) | IMAP/SMTP password (encrypted at rest, same as the client secret) |
+| **Auth** | OAuth 2.0 — app registration, client ID/secret, sign-in or client-credentials | **Username + password**, per connection. No app registration, no sign-in |
+| **Reading mail** | Graph API / Gmail API over HTTPS | PHP **`imap_*`** functions (search UNSEEN, fetch, flag) |
+| **Sending replies** | Graph / Gmail send endpoints | **SMTP** with auth (SSL or STARTTLS) |
+| **Credentials stored** | Client secret + OAuth tokens (encrypted) | Password (encrypted at rest, same as the client secret) |
 | **"Right inbox" safeguards** | Alias/identity checks (Graph `/me`) — see auth page | Not applicable — the login *is* the mailbox |
 
-### The one genuinely new piece: sending
-Reading over IMAP is straightforward. **Sending is not** — IMAP is receive-only, so replies go out over **SMTP**, and correct SMTP (auth, STARTTLS, MIME multipart, attachments) is the part worth getting right rather than hand-rolling. The intended approach is a small, self-contained SMTP sender (e.g. PHPMailer) invoked from the same provider branch the Gmail send path already uses.
+Inbound mail is fetched with a *peek* (messages aren't marked read until your configured post-import action runs), MIME bodies and attachments are decoded, and everything is normalised to the same internal shape the Microsoft/Google connectors produce — so nothing downstream needs to know which provider a ticket came from.
 
-### Server dependency
-Basic IMAP requires PHP's **`imap` extension** to be enabled — neither current provider needs it (both are pure HTTPS/cURL). On WAMP/most hosts this is a one-line `php.ini` toggle, but self-hosters should expect to enable it.
+## Setting one up
 
-## What you'll enter (planned UI)
+1. **Tickets → Settings → Mailboxes → Add mailbox.**
+2. Set **Provider** to **Basic IMAP / SMTP**. The OAuth fields (client ID/secret, redirect URI, scopes, Authenticate button) disappear — basic IMAP needs none of them.
+3. Fill in:
+   - **Display name** and **Target mailbox** (the address, e.g. `support@yourdomain.com`)
+   - **IMAP server / port / encryption** — e.g. `imap.yourhost.com`, `993`, **SSL/TLS** (STARTTLS on `143` and plaintext are also supported)
+   - **Username** and **Password** — usually the full email address and its mailbox password
+   - **SMTP server / port / encryption** — e.g. `smtp.yourhost.com`, `587`, **STARTTLS** (implicit SSL on `465` also supported)
+   - The usual shared settings: **folder** (default `INBOX`), **max emails per check**, and the **post-import / rejected-email actions**
+4. **Save.** There's no sign-in step — click the **Check emails** (envelope) icon to pull mail immediately, or let the scheduled poll do it. The mailbox shows a **Connected** badge and reads straight from the target inbox.
 
-Under **Tickets → Settings → Mailboxes**, choosing **Provider = Basic IMAP** will show a simpler form than the OAuth providers — **no** redirect URI, scopes, or Authenticate button:
+> **App passwords.** If your provider offers an **app-specific password** (many do for IMAP/SMTP access), prefer it over your main account password — it's scoped to mail and easy to revoke.
 
-- **IMAP:** server, port (usually `993`), encryption (`ssl`)
-- **Login:** username + password
-- **SMTP (for replies):** server, port (usually `587`), encryption (`tls`)
-- The usual shared settings: display name, target address, folder, max emails per check, post-import action
+## Server requirement
 
-## Trade-offs to be aware of
+Basic IMAP needs PHP's **`imap` extension** enabled — neither current provider requires it (both are pure HTTPS/cURL). On most hosts this is a one-line change:
 
-- **Passwords, not tokens.** A stored mailbox password is a long-lived credential. FreeITSM encrypts it at rest (as it does client secrets), but unlike OAuth there's no scoped, revocable token — if the provider offers an **app-specific password**, prefer that.
-- **No alias/identity safeguards.** The Microsoft delegated-mode protections against "reading the wrong inbox" don't apply here: the login you give *is* the mailbox, full stop.
-- **Provider quirks.** IMAP folder naming and SMTP submission ports vary between hosts; expect a little per-provider tuning.
+- **cPanel / WHM** → *MultiPHP INI Editor* → enable `imap`
+- **Debian/Ubuntu** → `sudo apt install php-imap && sudo phpenmod imap`, then restart PHP-FPM/Apache
+- **WAMP/XAMPP** → uncomment `extension=imap` in `php.ini` and restart
+
+If the extension is missing, the mailbox reports a clear error on the first check rather than failing silently.
+
+## Things to be aware of
+
+- **Passwords, not tokens.** A stored mailbox password is a long-lived credential. FreeITSM encrypts it at rest (as it does OAuth client secrets) and never sends it back to the browser, but unlike OAuth there's no scoped, revocable token — use an **app-specific password** where you can.
+- **No alias/identity safeguards.** The Microsoft delegated-mode protections against "reading the wrong inbox" don't apply here: the login you give *is* the mailbox.
+- **Sending is HTML, no outbound attachments.** Replies, SLA-breach notifications and template emails send as HTML (the same as the Gmail path). Attaching files to outbound replies isn't supported on the basic-IMAP path.
+- **Provider quirks.** IMAP folder naming and SMTP submission ports vary between hosts; expect a little per-provider tuning (e.g. the folder name for "move imported mail here").
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| *"The PHP IMAP extension is not enabled…"* | `imap` extension missing | Enable it (see **Server requirement** above) and re-check |
+| *"IMAP connection failed…"* | Wrong host/port/encryption, or bad credentials | Verify the IMAP server/port, try an **app password**, confirm SSL vs STARTTLS matches the port (993 = SSL, 143 = STARTTLS) |
+| Replies fail: *"SMTP connection … failed"* / *"SMTP error"* | Wrong SMTP host/port/encryption, or the provider blocks the submission port | Check the SMTP server/port (587 = STARTTLS, 465 = SSL); some hosts require the "authenticated SMTP" / submission service to be enabled |
+| Mail read but never leaves the inbox | Post-import action is *mark read* | Expected — set the imported-email action to delete or move-to-folder if you'd rather it left the inbox |
 
 ---
 
 ## Related pages
 
-- **[Mailbox Authentication](Mailbox-Authentication)** — the Microsoft 365 & Google Workspace connection modes that exist today
+- **[Mailbox Authentication](Mailbox-Authentication)** — the Microsoft 365 & Google Workspace OAuth connection modes
 - **[Tickets](Tickets)** — the module these mailboxes feed
 - **[Security](Security)** — how mailbox credentials are encrypted at rest
-- **[Multi-Tenancy: Email routing & mailboxes](Multi-Tenancy-Email-Routing)** — pinned vs shared-intake mailboxes
+- **[Multi-Tenancy: Email routing & mailboxes](Multi-Tenancy-Email-Routing)** — pinned vs shared-intake mailboxes, sender-domain routing
