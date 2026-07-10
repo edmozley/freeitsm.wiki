@@ -52,6 +52,16 @@ Basic IMAP needs PHP's **`imap` extension** enabled — neither current provider
 - **Debian/Ubuntu** → `sudo apt install php-imap && sudo phpenmod imap`, then restart PHP-FPM/Apache
 - **WAMP/XAMPP** → uncomment `extension=imap` in `php.ini` and restart
 
+### PHP 8.4+ (Windows / WAMP / XAMPP)
+
+The `imap` extension was **removed from PHP core in PHP 8.4** (it wrapped an abandoned C library), so it's no longer bundled — there's no `php_imap.dll` in your PHP `ext\` folder and nothing to uncomment. You have to add it manually:
+
+1. Download the extension from PECL: **https://pecl.php.net/package/imap/1.0.3/windows**
+2. **Pick the build that matches your PHP** exactly. Check yours with `php -i | findstr /C:"Thread Safety" /C:"Architecture" /C:"Zend Extension Build"`. **WAMP and XAMPP run Apache, which on Windows is always the Thread Safe (TS) build** — so choose the **TS**, **x64**, **VS17** DLL (e.g. `php_imap-1.0.3-8.4-ts-vs17-x64`). The Non-Thread-Safe (NTS) build will *not* load under Apache.
+3. Copy `php_imap.dll` into your PHP `ext\` folder (e.g. `C:\wamp64\bin\php\php8.4.0\ext\`).
+4. Add `extension=imap` to the **Apache** `php.ini`. On WAMP that's `phpForApache.ini` in the PHP version folder (the `bin\php.ini` under Apache is a symlink to it).
+5. Restart Apache (WAMP tray → *Restart All Services*).
+
 If the extension is missing, the mailbox reports a clear error on the first check rather than failing silently.
 
 ## Things to be aware of
