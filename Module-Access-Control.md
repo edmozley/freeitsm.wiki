@@ -25,7 +25,7 @@ The tables mirror company access precisely:
 |---|---|
 | `analysts.can_access_all_tenants` | `analysts.can_access_all_modules` (default 1) |
 | `analyst_tenant_access` | `analyst_modules` |
-| `teams.can_access_all_tenants` | `teams.can_access_all_modules` (default 1) |
+| `teams.can_access_all_tenants` | `teams.can_access_all_modules` (default 0) |
 | `team_tenant_access` | `team_modules` |
 
 The two **`can_access_all_modules` flags** replace the old fragile rule where *"an analyst with no rows means full access"*. Access is now explicit — an **all** flag, or a specific set — which is what makes multi-source resolution and the strict mode below well-defined. Defaults of `1` mean *"unrestricted until someone restricts you"*.
@@ -54,7 +54,7 @@ Worked examples — analyst in teams **A** and **B**:
 | Tickets | *(none)* | all | Tickets | **nothing** |
 
 > [!WARNING]
-> **The strict-mode foot-gun.** Under `least`, a team with **no modules granted** removes **all** access from its members — even modules they were granted individually (the last row above). Granting a module to a person will *not* give them access if any of their teams lacks it. This is intentional and powerful, but surprising — so the management screen shows a **prominent, persistent explainer** whenever strict mode is on, and the [effective-access tool](#effective-access-the-why) is the way to see what anyone can actually reach. (Teams default to granting **no** modules — the same conservative default as team *company* access — because under the default `most` mode a team defaulting to *all* would instead silently hand every member every module. Under `least`, that same "empty team" is the lock-out case, which is why the strict-mode explainer and a save-time "this would leave someone with zero modules" warning matter.)
+> **The strict-mode foot-gun.** Under `least`, a team with **no modules granted** removes **all** access from its members — even modules they were granted individually (the last row above). Granting a module to a person will *not* give them access if any of their teams lacks it. This is intentional and powerful, but surprising — so the management screen shows a **prominent, persistent explainer** whenever strict mode is on, and the [effective-access tool](#effective-access-the-why) is the way to see what anyone can actually reach. (Teams default to granting **no** modules — the same conservative default as team *company* access — because under the default `most` mode a team defaulting to *all* would instead silently hand every member every module. Under `least`, that same "empty team" is the lock-out case, which is why the strict-mode explainer is shown and the effective-access checker exists.)
 
 ## Resolution is one choke-point
 
@@ -73,10 +73,13 @@ This per-module sweep is the largest part of the work, rolled out and verified m
 
 ## The management screen
 
-Under **System → Modules** (admins only):
+Under **System → Modules** (admins only), everything lives on one full-width page so you never have to leave it to answer "who can use what, and why":
 
-- **Modules as rows** (a small, fixed axis), with two columns — **Teams with access** and **Analysts with access** — shown as pills, with a **"+N more"** chip that opens a modal to view and edit the full set (add/remove teams and analysts, or flip a module to all-access).
-- **The mode toggle** (`most` / `least`) with the persistent strict-mode explainer described above, and a confirm-with-impact prompt when switching.
+- **The mode toggle** (`most` / `least`) with the persistent strict-mode explainer described above.
+- **Access level** — a panel listing every active team and analyst with an **all-modules toggle**, so you can grant or revoke all-module access *in place* (off = restrict them to specific modules, which you then grant below). This is the same `can_access_all_modules` flag the Analyst/Team forms edit — it just saves you the round-trip to those screens — and it's name-filterable for larger installs. Toggling saves immediately and live-updates the summary pills and the effective-access checker.
+- **The summary table** — **modules as rows** (a small, fixed axis), with two columns — **Teams with access** and **Analysts with access** — shown as pills, with a **"+N more"** chip. Clicking a row opens a per-module modal to tick exactly which teams and analysts get *that* module. Anyone who is all-modules shows as always-on there (change that with the Access-level toggles, not the modal).
+
+The screen uses the shared settings chrome throughout — the canonical modal and the global toast — so it feels like the rest of System.
 
 ## Effective access — the "why"
 
