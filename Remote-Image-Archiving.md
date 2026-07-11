@@ -60,6 +60,7 @@ This feature ships **only** if the safe‑fetch helper is implemented and review
 
 ## Related pages
 
+- **[Blue sky thinking](Blue-Sky-Thinking)** — the holding area this idea lives in
 - **[Email Rendering & Images](Email-Rendering-and-Images)** — inline vs remote images, the serving pipeline, CSS isolation
 - **[Security](Security)** — encryption and access control
 - **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)**

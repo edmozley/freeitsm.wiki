@@ -85,6 +85,11 @@
   - [↳ Pitfalls & gotchas](Multi-Tenancy-Pitfalls)
   - [↳ Scope: what it's for](Multi-Tenancy-Scope)
 
+### Blue sky thinking
+
+- [What this is](Blue-Sky-Thinking)
+  - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
+
 ### Links
 
 - [🌐 freeitsm.co.uk](https://freeitsm.co.uk)
