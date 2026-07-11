@@ -147,7 +147,7 @@ A sandboxed `<iframe srcdoc>` is even *more* isolated (fresh document, app CSS c
 ## Security & privacy notes
 
 - **Sanitisation.** `safeEmailHtml()` strips `<style>`, `<script>`, `<link>`, `<base>`, `<meta>` via `DOMParser` before render. Shadow DOM does **not** sandbox scripts — the sanitiser is what does. (Inline event‑handler attributes remain a known, pre‑existing surface; a sandboxed iframe would be the way to close that if ever needed.)
-- **Remote images = tracking.** Because remote images load directly from the sender, opening a ticket fetches them, which can signal an "open" to the sender. This mirrors every webmail client; a future enhancement could proxy or block remote images.
+- **Remote images = tracking.** Because remote images load directly from the sender, opening a ticket fetches them, which can signal an "open" to the sender. This mirrors every webmail client. A parked idea to fetch and localise them at import (for privacy + archival) is written up — along with the SSRF danger that keeps it parked — in **[Remote Image Archiving](Remote-Image-Archiving)**.
 - **Attachment access is tenant‑gated.** `get_attachment.php` checks the analyst can access the attachment's ticket (via its email → ticket → company) before serving, so inline‑image URLs can't be used to enumerate another company's files.
 
 ---
@@ -171,5 +171,6 @@ Changelog references: **#777** (inline image sub‑path URL fix), **#778** (`box
 
 - **[Mailbox Authentication](Mailbox-Authentication)** — Microsoft 365 & Google Workspace connection modes
 - **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)** — plain username/password mailboxes
+- **[Remote Image Archiving](Remote-Image-Archiving)** — parked idea to localise remote images (and why it's risky)
 - **[Tickets](Tickets)** — the module this all feeds
 - **[Security](Security)** — encryption of mailbox secrets and attachment access control
