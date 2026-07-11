@@ -54,7 +54,7 @@ Worked examples — analyst in teams **A** and **B**:
 | Tickets | *(none)* | all | Tickets | **nothing** |
 
 > [!WARNING]
-> **The strict-mode foot-gun.** Under `least`, a team with **no modules granted** removes **all** access from its members — even modules they were granted individually (the last row above). Granting a module to a person will *not* give them access if any of their teams lacks it. This is intentional and powerful, but surprising — so the management screen shows a **prominent, persistent explainer** whenever strict mode is on, and the [effective-access tool](#effective-access-the-why) is the way to see what anyone can actually reach. New teams default to **all**-access precisely so they don't silently lock their members out the moment strict mode is switched on.
+> **The strict-mode foot-gun.** Under `least`, a team with **no modules granted** removes **all** access from its members — even modules they were granted individually (the last row above). Granting a module to a person will *not* give them access if any of their teams lacks it. This is intentional and powerful, but surprising — so the management screen shows a **prominent, persistent explainer** whenever strict mode is on, and the [effective-access tool](#effective-access-the-why) is the way to see what anyone can actually reach. (Teams default to granting **no** modules — the same conservative default as team *company* access — because under the default `most` mode a team defaulting to *all* would instead silently hand every member every module. Under `least`, that same "empty team" is the lock-out case, which is why the strict-mode explainer and a save-time "this would leave someone with zero modules" warning matter.)
 
 ## Resolution is one choke-point
 
@@ -90,7 +90,7 @@ Once access can come from several places and be cancelled by a strict-mode confl
 
 ## Safe upgrade
 
-- On the upgrade that adds `can_access_all_modules`, existing analysts and teams are **grandfathered**: everyone keeps exactly what they had. Analysts who were *unrestricted* stay all-access; analysts who were *restricted* (had `analyst_modules` rows) get `can_access_all_modules = 0` and keep those rows; all teams start all-access (they had no module concept before).
+- On the upgrade that adds `can_access_all_modules`, existing analysts are **grandfathered**: everyone keeps exactly what they had. Analysts who were *unrestricted* stay all-access (the column defaults to `1`); analysts who were *restricted* (had `analyst_modules` rows) get `can_access_all_modules = 0` and keep those rows. Teams start with **no** module grants (default `0`) — which, under the default `most` mode, changes nothing (a team grants access, it never removes it), so members keep exactly the access they had until an admin deliberately grants modules to a team.
 - The mode defaults to **`most`**, so an upgrade never silently tightens anyone.
 - Because System is gated separately by `is_admin`, an administrator can always reach **System → Modules** to fix a misconfiguration — the built-in safety net against locking people (or yourself) out.
 
