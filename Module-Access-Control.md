@@ -96,6 +96,20 @@ Once access can come from several places and be cancelled by a strict-mode confl
 
 ---
 
+## Implementation phases
+
+The feature is deliberately built and shipped in verified phases — the foundation everything hangs off first, then the tools to configure it, then the enforcement that gives it teeth. Each phase is safe to ship on its own.
+
+| Phase | What it delivers | State |
+|---|---|---|
+| **1 — Data model + resolver** | `can_access_all_modules` flags (analysts + teams), the `team_modules` table, the `module_permission_mode` setting, and `getAnalystAllowedModules()` rewritten to combine every source under most/least. One-time grandfather so nobody's access changes on upgrade. | **Done** |
+| **2 — Configuration UI** | The **System → Modules** summary (modules × team/analyst pills + per-module edit modal), the most/least toggle with the strict-mode explainer, the all-access flag on the Analyst/Team forms, and the **effective-access** tool. | **In progress** |
+| **3 — Server-side enforcement** | A per-module guard (`requireModuleAccess`) on **every** module's pages and write-APIs — the point at which a denied analyst is actually *stopped*, not just hidden from. Rolled out and verified module by module. | **Planned** |
+
+Until Phase 3 lands, module access is configurable and resolvable but still only drives launcher/landing visibility — the same as before this work began. Phase 3 is where it becomes real access control. Nothing in phases 1–2 changes anyone's effective access on upgrade (grandfather + `most` default + no team grants yet).
+
+---
+
 ## Related pages
 
 - **[Admin Access Control](Admin-Access-Control)** — the `is_admin` System gate + the guard pattern this reuses
