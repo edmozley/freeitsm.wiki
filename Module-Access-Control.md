@@ -65,10 +65,11 @@ All of the above lives in a single function, `getAnalystAllowedModules($conn, $a
 Historically, module access only decided which cards appeared in the launcher and on the landing page — which meant a "restricted" analyst could simply type the module's URL and walk in. That is **not** access control. So enforcement is real:
 
 - A helper `analystCanAccessModule()` and page/JSON guards (`requireModuleAccess()` / `requireModuleAccessJson()`) mirror the admin gate from [Admin Access Control](Admin-Access-Control).
-- **Every module's pages and write-APIs** carry the guard — a denied analyst gets redirected (pages) or a `403` (APIs), not the module.
-- As with the admin sweep, **shared read endpoints that other modules or the login page depend on are deliberately not gated** — guarding those would break normal flows. Each module gets the same "guard the mutations, not the shared reads" judgement.
+- **Every module's pages and write/mutation APIs** carry the guard — a denied analyst gets redirected (pages) or a `403` (APIs), not the module. That's ~230 write endpoints across the 20 user-facing modules, plus every module entry page.
+- As with the admin sweep, **shared read endpoints that other modules or the login page depend on are deliberately not gated** — guarding those would break normal flows (analyst/team/department pickers, KB suggestions, CMDB object reads, calendar feeds, login-event logging). The rule is "guard the mutations, not the shared reads".
+- **Known follow-up:** read-only endpoints are *not yet* individually gated (only pages + writes are). A denied analyst can't load a module's UI or change its data, but a hand-crafted `GET` to a module's own read endpoint would still return JSON. Closing that means mapping each module's cross-module read dependencies first — a deliberate, separate hardening pass rather than a risky blanket gate.
 
-This per-module sweep is the largest part of the work and is rolled out (and verified) module by module.
+This per-module sweep is the largest part of the work, rolled out and verified module by module.
 
 ## The management screen
 
@@ -103,10 +104,10 @@ The feature is deliberately built and shipped in verified phases — the foundat
 | Phase | What it delivers | State |
 |---|---|---|
 | **1 — Data model + resolver** | `can_access_all_modules` flags (analysts + teams), the `team_modules` table, the `module_permission_mode` setting, and `getAnalystAllowedModules()` rewritten to combine every source under most/least. One-time grandfather so nobody's access changes on upgrade. | **Done** |
-| **2 — Configuration UI** | The **System → Modules** summary (modules × team/analyst pills + per-module edit modal), the most/least toggle with the strict-mode explainer, the all-access flag on the Analyst/Team forms, and the **effective-access** tool. | **In progress** |
-| **3 — Server-side enforcement** | A per-module guard (`requireModuleAccess`) on **every** module's pages and write-APIs — the point at which a denied analyst is actually *stopped*, not just hidden from. Rolled out and verified module by module. | **Planned** |
+| **2 — Configuration UI** | The **System → Modules** summary (modules × team/analyst pills + per-module edit modal), the most/least toggle with the strict-mode explainer, the all-access flag on the Analyst/Team forms, and the **effective-access** tool. | **Done** |
+| **3 — Server-side enforcement** | Page + write-API guards (`requireModuleAccess` / `requireModuleAccessJson`) on **every** module — the point at which a denied analyst is actually *stopped*, not just hidden from. ~230 write endpoints + all module entry pages, verified module by module. Read-only endpoints are a documented follow-up (see above). | **Done** |
 
-Until Phase 3 lands, module access is configurable and resolvable but still only drives launcher/landing visibility — the same as before this work began. Phase 3 is where it becomes real access control. Nothing in phases 1–2 changes anyone's effective access on upgrade (grandfather + `most` default + no team grants yet).
+All three phases have shipped. Nothing in the rollout changes anyone's effective access on upgrade (grandfather + `most` default + no team grants yet) — access only tightens once an admin deliberately restricts an analyst or switches to `least`.
 
 ---
 
