@@ -15,6 +15,7 @@ Everything here has had real thought put into it — enough to understand the sh
 ## Parked ideas
 
 - **[Remote Image Archiving](Remote-Image-Archiving)** — download remote (`https://`) email images into FreeITSM at import, for archival integrity, anti‑tracking privacy and offline rendering. Genuinely useful, but the naive form is a **Server‑Side Request Forgery** risk (the server fetching attacker‑supplied URLs from inside the firewall). Ships only with a fully hardened safe‑fetch helper — may never.
+- **[Content Security Policy hardening](Content-Security-Policy-Hardening)** — making FreeITSM run under a *strict* CSP (no inline script). A legitimate defence‑in‑depth goal, but the app (like most server‑rendered PHP) relies on ~1,300 inline handlers and 159 inline script blocks, so full strict‑CSP is a large, phased, per‑module refactor — not a bug fix. A working `'unsafe-inline'` policy is documented for today. Raised in [#43](https://github.com/edmozley/freeitsm/issues/43).
 
 ---
 

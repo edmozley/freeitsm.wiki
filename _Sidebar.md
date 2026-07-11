@@ -89,6 +89,7 @@
 
 - [What this is](Blue-Sky-Thinking)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
+  - [↳ 🔒 CSP hardening](Content-Security-Policy-Hardening)
 
 ### Links
 
