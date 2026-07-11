@@ -47,6 +47,7 @@
 - [Tickets](Tickets)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
   - [↳ Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
+  - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)
   - [↳ 🔗 Linking tickets](Linking-Tickets)
