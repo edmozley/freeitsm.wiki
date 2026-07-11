@@ -16,6 +16,7 @@
 - [Mobile‑Friendly](Mobile-Friendly)
   - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
 - [Security](Security)
+  - [↳ 🔑 Admin Access Control](Admin-Access-Control)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [Browser Extension](Browser-Extension)
