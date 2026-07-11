@@ -18,6 +18,7 @@
 - [Security](Security)
   - [↳ 🔑 Admin Access Control](Admin-Access-Control)
   - [↳ 🧩 Module Access Control](Module-Access-Control)
+  - [↳ 🛠️ Module Access — Developer Guide](Module-Access-Developer-Guide)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [Browser Extension](Browser-Extension)

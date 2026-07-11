@@ -116,6 +116,7 @@ All three phases have shipped. Nothing in the rollout changes anyone's effective
 
 ## Related pages
 
+- **[Module Access — Developer Guide](Module-Access-Developer-Guide)** — how to wire a new module / page / endpoint into this enforcement (the contributor checklist)
 - **[Admin Access Control](Admin-Access-Control)** — the `is_admin` System gate + the guard pattern this reuses
 - **[Multi-Tenancy](Multi-Tenancy)** — the company-access model this mirrors
 - **[Security](Security)**
