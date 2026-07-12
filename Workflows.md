@@ -34,13 +34,15 @@ But it means **the worker has to be scheduled, or nothing ever leaves the buildi
 >
 > **System → Webhooks** shows a red banner when the worker isn't running, with the exact command to schedule. Set it to run **every minute**. Setup: `docs/webhook-cron-setup.md`.
 
-### 3. Time-based conditions — not supported yet
+### 3. Time passed — a scheduled job goes looking
 
 *"The SLA is about to breach."* *"This contract expires in 30 days."*
 
-These are **not events**. Nothing happened — **time passed**. There's no write to hang a `dispatch()` off, so there's nothing for the engine to react to.
+These are **not events**. Nothing happened — **time passed**. There's no write to hang a `dispatch()` off, so a scheduled job has to go and *find* them.
 
-Supporting them needs a scheduled job that goes *looking* for the condition, which is a different shape from everything above. It isn't built — see *What's still ahead*. It's also why no starter template offers SLA escalation or licence-renewal reminders: the trigger doesn't exist, and shipping a recipe that can never fire would be worse than shipping none.
+Four triggers work this way: `sla.warning`, `sla.breached`, `contract.expiring`, `asset.warranty_expiring`.
+
+> ⚠️ **If the crons aren't scheduled, these triggers never fire.** The workflow sits there, active, doing nothing, and nothing tells you why. See [Time-based triggers](#time-based-triggers--and-the-problem-of-not-firing-twice) below.
 
 ### The summary
 
@@ -48,7 +50,51 @@ Supporting them needs a scheduled job that goes *looking* for the condition, whi
 |---|---|
 | **Something happened** (ticket created, priority changed, form submitted) | **No.** Instant, event-driven, in-process. |
 | **A webhook needs sending** | **Yes** — the delivery worker, every minute. |
-| **Time passed** (SLA breach, contract expiry) | **Not supported yet.** Needs a scheduler we haven't built. |
+| **Time passed** (SLA breach, contract expiry) | **Yes** — the SLA cron and/or `cron/workflow_scheduled.php`. |
+
+## Time-based triggers — and the problem of not firing twice
+
+| Trigger | Emitted by | Schedule |
+|---|---|---|
+| `sla.warning` | `cron/sla_breach_check.php` | every 5 min |
+| `sla.breached` | `cron/sla_breach_check.php` | every 5 min |
+| `contract.expiring` | `cron/workflow_scheduled.php` | hourly |
+| `asset.warranty_expiring` | `cron/workflow_scheduled.php` | hourly |
+
+The SLA events piggyback the **existing** breach-check cron, which already walks every open ticket and computes its SLA state — so emitting there costs nothing extra and can't drift from what the SLA emails believe.
+
+They're emitted **before** the email-rule lookup, deliberately: **a workflow must fire whether or not anyone configured a notification rule.** Rules decide who gets an *email*; they have nothing to say about automation.
+
+Expiries fire at **90 / 30 / 7 / 1 days** out. Each is a separate emission carrying `window_days`, so *"only remind me at 30 days"* is a plain condition (`window_days equals 30`) rather than something your workflow has to schedule for itself.
+
+### The hard part isn't the detectors
+
+Finding a breached SLA is easy. **Not telling you about it 300 times is the feature.**
+
+A time-based condition **stays true**. A breached SLA is still breached five minutes later, and five minutes after that. Naive detection would re-fire the same escalation *on every cron run, forever* — which is worse than not having the feature at all, because now you've also trained everyone to ignore the channel.
+
+So every emission goes through a ledger, `workflow_scheduled_emissions`, keyed `UNIQUE (trigger_event, entity_key, fingerprint)` and written with `INSERT IGNORE`. **Only the insert that actually created a row dispatches.** The *database* is the arbiter, not the application — so two overlapping cron runs cannot double-fire.
+
+### The fingerprint — why plain "fire once" is wrong
+
+The **fingerprint** is the *state* the emission was recorded against: an SLA's target in minutes, a contract's end date.
+
+Change it, and the situation is allowed to fire again:
+
+- **Raise a ticket's priority** → its SLA target shrinks → new fingerprint → the *new, tighter* deadline can breach and escalate. Fingerprint on the ticket alone and the workflow would **go quiet at exactly the moment the ticket got more urgent.**
+- **Renew a contract** → new end date → new fingerprint → next year's reminders still fire.
+
+Without it, "fire once" would silently mean *"fire once **ever**, even if the thing you were watching changed underneath you."*
+
+### Nothing is burned on an audience of nobody
+
+If **no active workflow is listening** for an event, **no ledger row is written**.
+
+This was a real bug in the first implementation, caught in testing. If we recorded emissions with nothing listening, the ledger would say *"already fired"* for every contract currently inside its window — and switching on a renewal workflow tomorrow would leave it **silent for all of them**, for a reason you could never see. Enabling a workflow would appear to do nothing.
+
+Instead, the first cron run after you activate a workflow fires for everything currently in-window. Which is what anyone would expect.
+
+Setup: `docs/workflow-scheduled-cron-setup.md`.
 
 ## Anatomy
 
