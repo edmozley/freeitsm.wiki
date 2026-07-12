@@ -122,15 +122,11 @@ So they aren't a `switch` in PHP any more. They're rows in `webhook_message_form
 | **URL pattern** | Regex matching that platform's webhook URLs. The editor warns when a workflow's URL doesn't match — which catches *"pasted a Discord URL but left the format on Slack"*, otherwise an unexplained HTTP 400. |
 | **Formatting hint** | One line shown under the Message box. Worth filling in: Discord reads `*one asterisk*` as **italic** where Slack reads it as **bold**. |
 
-**Built-ins are locked.** Editing Slack's template in place would break every Slack webhook on the install, with no obvious cause — so **Copy** gives you an editable clone instead. Same add-only model as the freemail domain list. Deleting a format that workflows still reference is refused, and names them.
+**Built-ins are locked** (editing Slack's template in place would break every Slack webhook on the install) — **Copy** gives you an editable clone. **Escaping is handled for you**: the template is decoded, substitution happens inside the string *values*, and `json_encode` does the escaping, so a message containing quotes or newlines can never break the payload or inject structure. And the engine keeps the built-ins as a **hardcoded fallback**, so a mangled setting can't stop webhooks going out.
 
-### Two design points worth knowing
+**`Custom` and `Full record` are not formats** and aren't listed there. They don't wrap a message — one sends the exact JSON you write, the other sends the whole record — so they stay in the engine rather than pretending to be rows.
 
-**Escaping is handled for you, and it's the load-bearing detail.** We do **not** string-substitute into the raw template text — a message containing a quote, a backslash or a newline would produce invalid JSON, or let a crafted message inject structure into the payload. Instead the template is **decoded**, substitution happens inside the string **values**, and `json_encode` does the escaping. A message containing `"}, {"injected": "yes` comes out as valid JSON with exactly one key. You can write templates without thinking about any of this.
-
-**The engine keeps a hardcoded fallback.** If `webhook_message_formats` is missing, empty or unreadable, the engine uses its built-in Slack/Teams/Discord definitions. A mangled setting must never be able to stop webhooks going out. A workflow pointing at a *deleted* format, though, fails **loudly** — silently falling back to some other shape would post a payload the receiver rejects for no visible reason.
-
-**`Custom` and `Full record` are not formats** and aren't listed here. They don't wrap a message — one sends the exact JSON you write, the other sends the whole record — so they stay in the engine rather than pretending to be rows.
+→ **[Webhook Message Formats](Webhook-Message-Formats)** — the full guide, with ready-to-paste templates for Google Chat, Mattermost, Rocket.Chat, ntfy, Telegram, PagerDuty and a Discord rich embed.
 
 ---
 
