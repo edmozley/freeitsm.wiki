@@ -3,66 +3,86 @@
 **Folder**: `lms/`
 **Colour**: Blue `#2563eb`
 
-Learning Management System with SCORM course player, learning groups, assignments with deadlines, and per-user progress tracking. Supports **SCORM 1.1, 1.2, and 2004**.
+A learning platform built into the service desk. Two kinds of course live side by side:
 
-## Course Management
+- **Authored courses** — written *in* FreeITSM: lessons in a rich-text editor, quiz questions, a pass mark you set. No external tool needed. See **[LMS Authoring](LMS-Authoring)** and the **[AI Authoring](LMS-AI-Authoring)** deep dive.
+- **SCORM courses** — uploaded packages (SCORM 1.1 / 1.2 / 2004) authored in Articulate, Rise, iSpring and the like, played in a sandboxed runtime.
 
-- Upload SCORM ZIP packages — the **manifest is auto-parsed** to detect SCORM version and launch URL
-- Each course's files are extracted to `lms/content/<course-id>/`
-- Courses can be deactivated without deleting (keeps historical progress data intact)
+Both are assigned to learning groups, taken by analysts, and tracked through the same progress model — so an admin's Progress tab and a learner's My Courses page work identically whichever kind a course is.
 
-## SCORM Player (`player.php`)
+A course's **kind is a column**, `lms_courses.content_type` (`'native'` | `'scorm'`), and `player.php` dispatches on it. Everything downstream (groups, assignments, progress, the learner drill-down) is shared.
 
-- Full-viewport iframe rendering the course's launch page
-- **Dual JavaScript API bridge** — exposes both `window.API` (SCORM 1.x) and `window.API_1484_11` (SCORM 2004) so courses find whichever they look for
-- All CMI calls (`LMSInitialize`, `LMSGetValue`, `LMSSetValue`, `LMSCommit`, `LMSFinish` and their 2004 equivalents) are bridged to the LMS backend
-- **Resume support** — `cmi.suspend_data` and `cmi.location` are persisted so courses pick up where they left off
+---
 
-## Progress Tracking
+## Who can do what — learner vs manager
 
-Per-user state per course:
-- Status: *Not started*, *Incomplete*, *Completed*, *Passed*, *Failed*
-- Score (raw, min, max, scaled)
-- Bookmark (`cmi.location`)
-- Suspend data (`cmi.suspend_data`)
-- All raw CMI key/value pairs
+The LMS is the first module split by the **[Roles](Roles-and-Permissions)** system. There are two distinct things a person can do:
 
-## Learning Groups
+| Role | Needs | Can |
+|---|---|---|
+| **Learner** | the `lms` module (Layer 1 access) | Take the courses assigned to them, and only those. Lands on **My Courses**. |
+| **Manager** | the `lms.manage` capability (a Role, or `is_admin`) | Author, upload, run groups, assign training, and see everyone's progress. Lands on the **admin dashboard**. |
 
-- Create groups of analysts (e.g. *"Service Desk L1"*, *"Engineers"*)
-- Many-to-many membership — an analyst can be in multiple groups
-- **Assign courses to groups** with optional deadlines — gives everyone in the group the assignment, with a single deadline policy
+This is enforced server-side, not just hidden: the management pages and APIs sit behind `lms.manage`; playback and the learner content APIs are gated to *assigned-to-me-or-manager*. A learner can neither reach the admin screens nor open — or pull the content and answer key of — a course that wasn't assigned to them, by URL or by direct API call. Managers and admins may open any course, which is how **Preview** works. See **[LMS Authoring → The learner/manager split](LMS-Authoring#the-learnermanager-split)**.
 
-## Admin Dashboard
+---
 
-Four tabs:
+## Authored courses (`content_type = 'native'`)
 
-| Tab | Purpose |
-|-----|---------|
-| **Courses** | List uploaded courses, version info, total assignments |
-| **Groups** | Manage learning groups and membership |
-| **Assignments** | Assign courses to groups or individuals, with deadlines |
-| **Progress** | Every assigned analyst's completion status with overdue highlighting. Filterable by course, group, or status |
+A course is **ordered lessons**, each carrying optional **questions**:
 
-## Learner Data Viewer
+- **Lessons** are TinyMCE HTML, exactly as a knowledge article is — including inline images, so a lesson is self-contained. Drag to reorder.
+- **Questions** are single-choice, multiple-choice or true/false, each with an explanation shown to the learner afterwards.
+- The **pass mark belongs to FreeITSM** (`lms_courses.pass_mark`), not to the package. Score is the percentage of questions correct across the course; the learner is marked *passed* / *failed* against the mark, or simply *completed* if there is no mark.
+- **Grading is server-side and authoritative.** The learner's content feed never sends `is_correct`, so the answer key never reaches the browser — closing the hole that makes a SCORM quiz trivially cheatable.
 
-For each learner × course pair, a **View** button shows:
-- Quiz responses with correct / incorrect badges
-- Objectives and their status
-- Scores (raw, scaled, mastery)
-- Suspend data with **syntax-highlighted JSON** (when the content vendor stores JSON in suspend_data)
-- All raw CMI elements
+Full detail: **[LMS Authoring](LMS-Authoring)**. The three AI helpers (article → lesson, topic → outline, lesson → quiz): **[LMS AI Authoring](LMS-AI-Authoring)**.
 
-Useful for diagnosing *"why did this person fail"* and for compliance audits.
+> The database is the source of truth for authored content, so fixing a typo is instant and nobody's progress resets. *"Export as SCORM"* is a possible future feature (generate a package on demand for portability), deliberately **not** the runtime.
 
-## Key Tables
+## SCORM courses (`content_type = 'scorm'`)
+
+- Upload a SCORM **ZIP** — the `imsmanifest.xml` is parsed for the SCORM version and launch URL.
+- Files extract to `lms/content/<course-id>/`. **Uploads are vetted before extraction** — an allowlist of course file types (never `.php`), zip-slip rejection, and size/ratio caps against zip bombs, plus an `.htaccess` that disables code execution for the whole tree. See **[LMS Authoring → SCORM upload safety](LMS-Authoring#scorm-upload-safety)**.
+- **Player** (`player.php`): a sandboxed full-viewport iframe with a **dual JavaScript API bridge** — both `window.API` (SCORM 1.x) and `window.API_1484_11` (2004) — so a package finds whichever it looks for. CMI calls bridge to the backend; `cmi.suspend_data` / `cmi.location` persist for **resume**.
+
+## Learning groups & assignments
+
+- Create groups of analysts (*"Service Desk L1"*, *"Engineers"*). Membership is many-to-many.
+- **Assign a course to a group** with an optional deadline — everyone in the group gets the assignment. Assignment is by group, so training one person means a group of one.
+
+## Progress tracking
+
+Per learner, per course: status (*not started · incomplete · completed · passed · failed*), score (raw/min/max), total time, bookmark, completion date, attempt count. Authored courses write their quiz results as SCORM `cmi.interactions.*` rows, so they populate the admin **Progress** tab and the **Learner Data** drill-down with no separate code path.
+
+---
+
+## Key tables
 
 | Table | Purpose |
-|-------|---------|
-| `lms_courses` | Course metadata (title, SCORM version, launch URL, active flag) |
-| `lms_groups` | Learning groups |
-| `lms_group_members` | Many-to-many group membership |
-| `lms_assignments` | Course assignments to individuals or groups (with deadlines) |
-| `lms_progress` | Per-user per-course status, score, bookmark |
-| `lms_cmi_data` | All raw CMI key/value pairs |
-| `lms_quiz_responses` | Captured quiz responses for the learner data viewer |
+|---|---|
+| `lms_courses` | Course metadata — `title`, `content_type` (`native`/`scorm`), `pass_mark`, SCORM `scorm_version` / `launch_url`, `is_active` |
+| `lms_lessons` | Ordered lessons of a native course (`body` = TinyMCE HTML) |
+| `lms_questions` | Questions on a lesson (`question_type`: `single` / `multiple` / `truefalse`) |
+| `lms_answers` | A question's options; `is_correct` is the answer key — **never sent to a learner** |
+| `lms_learning_groups` | Learning groups |
+| `lms_learning_group_members` | Many-to-many group membership |
+| `lms_course_assignments` | Course → group assignments, with an optional `deadline` |
+| `lms_progress` | Per-learner per-course status, score, bookmark, times |
+| `lms_cmi_data` | Raw CMI key/value pairs (SCORM runtime *and* authored-quiz results) |
+
+> The three authored-content tables cascade: deleting a course removes its lessons, their questions and those questions' answers, so no orphaned answer key is ever left behind.
+
+## Settings
+
+**LMS → Settings** holds the **AI provider** used by the authoring helpers (the `lms_ai` namespace — see [AI Providers](AI-Providers); the key is encrypted at rest). Leave it unconfigured and the editor still works — you just author by hand.
+
+---
+
+## Related pages
+
+- **[LMS Authoring](LMS-Authoring)** — native courses, the editor, the native player, server-side grading, and the learner/manager split
+- **[LMS AI Authoring](LMS-AI-Authoring)** — how the AI turns a knowledge article into a lesson, drafts an outline, and writes quiz questions
+- **[Roles & Permissions](Roles-and-Permissions)** — the `lms.manage` capability and how it's granted
+- **[AI Providers](AI-Providers)** — the shared provider/config the AI helpers use
+- **[Knowledge](Knowledge)** — the article source the AI can turn into a lesson
