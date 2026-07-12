@@ -101,6 +101,39 @@ Because sending is asynchronous, a slow or dead endpoint **never blocks** the th
 
 ---
 
+## Message formats — add your own platform
+
+Look closely at what a "preset" actually is:
+
+```
+Slack    → {"text": "{{message}}"}
+Discord  → {"content": "{{message}}"}
+Teams    → {"@type": "MessageCard", …, "text": "{{message}}"}
+```
+
+**A chat format is nothing but a JSON body template with a `{{message}}` slot.** Which means the **Custom (raw JSON)** mode already does everything a preset does — a preset is just a custom body someone saved and named.
+
+So they aren't a `switch` in PHP any more. They're rows in `webhook_message_formats`, managed under **Workflows → Settings → Message formats**. Add Google Chat, Mattermost, Rocket.Chat, Zulip, ntfy — anything that accepts an incoming webhook — with **no code change and no release**.
+
+| Field | What it's for |
+|---|---|
+| **Key** | Stored inside every workflow using the format. Don't change it later. |
+| **Body template** | The exact JSON the platform expects, with `{{message}}` where the message goes. Any merge code works here too (`{{ticket.number}}`). |
+| **URL pattern** | Regex matching that platform's webhook URLs. The editor warns when a workflow's URL doesn't match — which catches *"pasted a Discord URL but left the format on Slack"*, otherwise an unexplained HTTP 400. |
+| **Formatting hint** | One line shown under the Message box. Worth filling in: Discord reads `*one asterisk*` as **italic** where Slack reads it as **bold**. |
+
+**Built-ins are locked.** Editing Slack's template in place would break every Slack webhook on the install, with no obvious cause — so **Copy** gives you an editable clone instead. Same add-only model as the freemail domain list. Deleting a format that workflows still reference is refused, and names them.
+
+### Two design points worth knowing
+
+**Escaping is handled for you, and it's the load-bearing detail.** We do **not** string-substitute into the raw template text — a message containing a quote, a backslash or a newline would produce invalid JSON, or let a crafted message inject structure into the payload. Instead the template is **decoded**, substitution happens inside the string **values**, and `json_encode` does the escaping. A message containing `"}, {"injected": "yes` comes out as valid JSON with exactly one key. You can write templates without thinking about any of this.
+
+**The engine keeps a hardcoded fallback.** If `webhook_message_formats` is missing, empty or unreadable, the engine uses its built-in Slack/Teams/Discord definitions. A mangled setting must never be able to stop webhooks going out. A workflow pointing at a *deleted* format, though, fails **loudly** — silently falling back to some other shape would post a payload the receiver rejects for no visible reason.
+
+**`Custom` and `Full record` are not formats** and aren't listed here. They don't wrap a message — one sends the exact JSON you write, the other sends the whole record — so they stay in the engine rather than pretending to be rows.
+
+---
+
 ## Data protection — what's stored, and for how long
 
 Three things about a webhook end up on disk. It's worth knowing what happens to each.
