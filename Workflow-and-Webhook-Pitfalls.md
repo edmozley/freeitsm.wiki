@@ -212,15 +212,54 @@ This is **[bug #1](#1-event-silently-rendered-as-an-empty-string) reached from t
 
 ---
 
+## 9. A fire-once ledger that burned the emission on an audience of nobody
+
+**Symptom:** you switch on a contract-renewal workflow. It is active, correctly configured, and **never fires** — not for any of the contracts already expiring. Months later it starts working, for new contracts only. Nothing errors.
+
+Time-based triggers ([SLA, contract, warranty](Time-Based-Triggers)) have a problem the write-path triggers never have: **the condition stays true.** A breached SLA is still breached five minutes later. So detection alone would re-escalate on every cron run, forever — and the fix is a ledger, `workflow_scheduled_emissions`, that records *(event, thing, state)* and only dispatches on the insert that actually creates the row.
+
+The first implementation wrote that ledger row **whenever the detector found something in-window** — which reads as obviously correct, and is quietly catastrophic:
+
+```php
+foreach ($contractsInWindow as $c) {
+    workflowEmitOnce($conn, 'contract.expiring', …);   // records, THEN dispatches
+}
+```
+
+The cron runs hourly from the moment you install FreeITSM. So by the time you get round to *building* your renewal workflow — next week, next month — the ledger already says **"already fired"** for every contract currently inside its 90/30/7/1-day windows. Those emissions were spent on a system where **nothing was listening**.
+
+Switch the workflow on, and it is permanently silent for exactly the contracts you built it for. It only ever works for contracts that enter a window *after* the switch-on date. And there is nothing to see: the workflow is active, the cron is running, the log is empty because no run ever happened. **Enabling a workflow appears to do nothing, for a reason you cannot observe.**
+
+**Fix:** check for a listener *before* touching the ledger. No active workflow for this event → **record nothing**, so the situation stays un-fired and available.
+
+```php
+$listening = $conn->prepare("SELECT COUNT(*) FROM workflows WHERE trigger_event = ? AND is_active = 1");
+$listening->execute([$event]);
+if ((int)$listening->fetchColumn() === 0) {
+    return false;   // NOT an optimisation — a correctness fix
+}
+```
+
+Now the first cron run after you activate a workflow fires for everything currently in-window. Which is what anyone would expect.
+
+**A sibling trap, avoided by accident of asking "what does this table actually mean?":** the obvious ledger to reuse for the SLA events was the one that already existed — `sla_notifications_sent`. It's right there, and it already means *"we told someone about this SLA"*. Except it doesn't: it's only written when an **email actually goes out**, so on any install with no notification rules configured — which is most of them — it stays empty, and a workflow keyed off it would re-escalate **every five minutes, forever**. The table's name describes what it *contains*, not what it *means*.
+
+**How it was found:** by asking what happens on a **fresh install** — the cron runs from day one, but nobody has built a workflow yet. The happy path (build workflow, wait, watch it fire) never exercises it.
+
+> **Takeaway.** A cache or ledger that records *"I have dealt with this"* is only correct if something actually **dealt with it**. Recording work that nobody consumed doesn't just waste the row — it **actively suppresses the real thing later**, and suppression is invisible by construction. Ask of every dedupe table: *what happens if this fires when no-one is listening?* And never inherit a table's meaning from its name — read what writes to it.
+
+---
+
 ## Meta-lesson
 
-Six of these eight were **invisible in production**. Nothing crashed; nothing 500'd; no test would have failed. They were bugs of the form *"the system quietly did less than you thought it was doing"*:
+Seven of these nine were **invisible in production**. Nothing crashed; nothing 500'd; no test would have failed. They were bugs of the form *"the system quietly did less than you thought it was doing"*:
 
 - a variable that resolved to nothing,
 - a link that navigated nowhere,
 - a credential that wasn't encrypted,
 - a payload retained longer than anyone intended,
-- an error that explained nothing.
+- an error that explained nothing,
+- an automation suppressed by a ledger entry nobody consumed.
 
 These don't get caught by testing that the happy path works. They get caught by **enumerating what the system claims to support and checking each claim** — which is exactly what building a picker, a catalogue, or a diagnosis table forces you to do.
 

@@ -54,47 +54,13 @@ Four triggers work this way: `sla.warning`, `sla.breached`, `contract.expiring`,
 
 ## Time-based triggers — and the problem of not firing twice
 
-| Trigger | Emitted by | Schedule |
-|---|---|---|
-| `sla.warning` | `cron/sla_breach_check.php` | every 5 min |
-| `sla.breached` | `cron/sla_breach_check.php` | every 5 min |
-| `contract.expiring` | `cron/workflow_scheduled.php` | hourly |
-| `asset.warranty_expiring` | `cron/workflow_scheduled.php` | hourly |
+Four triggers — `sla.warning`, `sla.breached`, `contract.expiring`, `asset.warranty_expiring` — don't hang off a write path. **Nothing happened; time passed.** A scheduled job has to go looking for them, and once it does, the hard part isn't *finding* a breached SLA — it's **not telling you about it 300 times**, because a time-based condition stays true.
 
-The SLA events piggyback the **existing** breach-check cron, which already walks every open ticket and computes its SLA state — so emitting there costs nothing extra and can't drift from what the SLA emails believe.
+A fire-once ledger (`workflow_scheduled_emissions`, unique key + `INSERT IGNORE`) makes the database the arbiter, and a **fingerprint** of the state it fired against lets a situation re-arm when the thing underneath it changes — so raising a ticket's priority, which shrinks its SLA target, is allowed to escalate again against the new deadline.
 
-They're emitted **before** the email-rule lookup, deliberately: **a workflow must fire whether or not anyone configured a notification rule.** Rules decide who gets an *email*; they have nothing to say about automation.
+> ⚠️ **These four need crons scheduled, or they never fire at all** — the workflow sits there, active, doing nothing, and nothing tells you why.
 
-Expiries fire at **90 / 30 / 7 / 1 days** out. Each is a separate emission carrying `window_days`, so *"only remind me at 30 days"* is a plain condition (`window_days equals 30`) rather than something your workflow has to schedule for itself.
-
-### The hard part isn't the detectors
-
-Finding a breached SLA is easy. **Not telling you about it 300 times is the feature.**
-
-A time-based condition **stays true**. A breached SLA is still breached five minutes later, and five minutes after that. Naive detection would re-fire the same escalation *on every cron run, forever* — which is worse than not having the feature at all, because now you've also trained everyone to ignore the channel.
-
-So every emission goes through a ledger, `workflow_scheduled_emissions`, keyed `UNIQUE (trigger_event, entity_key, fingerprint)` and written with `INSERT IGNORE`. **Only the insert that actually created a row dispatches.** The *database* is the arbiter, not the application — so two overlapping cron runs cannot double-fire.
-
-### The fingerprint — why plain "fire once" is wrong
-
-The **fingerprint** is the *state* the emission was recorded against: an SLA's target in minutes, a contract's end date.
-
-Change it, and the situation is allowed to fire again:
-
-- **Raise a ticket's priority** → its SLA target shrinks → new fingerprint → the *new, tighter* deadline can breach and escalate. Fingerprint on the ticket alone and the workflow would **go quiet at exactly the moment the ticket got more urgent.**
-- **Renew a contract** → new end date → new fingerprint → next year's reminders still fire.
-
-Without it, "fire once" would silently mean *"fire once **ever**, even if the thing you were watching changed underneath you."*
-
-### Nothing is burned on an audience of nobody
-
-If **no active workflow is listening** for an event, **no ledger row is written**.
-
-This was a real bug in the first implementation, caught in testing. If we recorded emissions with nothing listening, the ledger would say *"already fired"* for every contract currently inside its window — and switching on a renewal workflow tomorrow would leave it **silent for all of them**, for a reason you could never see. Enabling a workflow would appear to do nothing.
-
-Instead, the first cron run after you activate a workflow fires for everything currently in-window. Which is what anyone would expect.
-
-Setup: `docs/workflow-scheduled-cron-setup.md`.
+📖 **Full write-up: [Time-Based Triggers](Time-Based-Triggers)** — the triggers and their crons, the ledger, the fingerprint, the four starter recipes, cron setup, and how to test the whole thing by hand without waiting for a scheduler.
 
 ## Anatomy
 
@@ -422,6 +388,7 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 
 ## See also
 
+- **[Time-Based Triggers](Time-Based-Triggers)** — SLA, contract and warranty triggers: the crons they need, the fire-once ledger, and how to add one of your own.
 - **[Webhooks](Webhooks)** — the outbound-webhook deep dive (formats, signing, delivery engine, data protection).
 - **[HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)** — why `unable to get local issuer certificate` is almost never your webhook's fault.
 - **[Workflow & Webhook Pitfalls](Workflow-and-Webhook-Pitfalls)** — real bugs found in this code, what caused them, and the general shape of each.
