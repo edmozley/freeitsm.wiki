@@ -399,7 +399,7 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 - ~~**Dry-run mode**~~ — **done**. See *Dry run* above.
 - ~~**Starter recipes**~~ — **done**. See *Starter templates* above. (SLA-breach escalation and licence-renewal reminders are not in the shipped set — neither has a wired trigger yet; see below.)
 - **Tier 3 actions** — Microsoft Graph: `graph_add_to_group`, `graph_assign_license`, `graph_disable_user`. The new-starter / leaver automations that justify the module's existence vs paid ITSM suites. Reuses the existing tenant OAuth scaffolding from the mailbox integration.
-- **SLA + contract-renewal triggers** — there is no `sla.breached` or `contract.expiring` event yet, which is why no starter template offers them. Both are time-based rather than write-path events, so they need a scheduled emitter rather than a `dispatch()` call from a save flow.
+- ~~**SLA + contract-renewal triggers**~~ — **done**. Four time-based triggers (`sla.warning`, `sla.breached`, `contract.expiring`, `asset.warranty_expiring`), a fire-once ledger, and the four starter templates that were previously impossible. See *Time-based triggers* above.
 - ~~**Cross-workflow execution log**~~ — **done**. See *The execution log* above.
 - ~~**Watchtower integration**~~ — **done**. Failed runs, loop-protection aborts and dead-lettered webhooks surface as an attention card.
 - **Workflow versioning** — draft / publish / rollback.
