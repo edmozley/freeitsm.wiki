@@ -156,6 +156,21 @@ The twins are **derived from the same `FIELD_LOOKUP_TABLES` registry** that powe
 
 Resolution happens **once per run** (`enrichWithLookupNames()`, cached), before conditions and actions — so the step log, the dry-run preview and every action all see the same enriched payload. It **never clobbers** a value the host module set deliberately: `form.submitted` already ships a real `form.name`, and that wins over anything derived from `form.id`.
 
+### Quote the reference, not the row id
+
+Same idea, one level up. `{{ticket.id}}` is the **internal database id** (`83`). The thing a requester quotes back at you — and the thing that belongs in an email subject or a chat alert — is the **ticket number** (`ETC-623-64409`).
+
+| Code | Renders |
+|---|---|
+| `{{ticket.id}}` | `83` |
+| `{{ticket.number}}` | `ETC-623-64409` |
+
+Also `{{problem.number}}`. Changes and tasks have no reference column, so they're correctly offered none — their id *is* their identity today.
+
+Named **number**, not "ref": the app and the schema already call it a number (`tickets.ticket_number`), and a third word for the same concept is just a synonym to learn.
+
+> ⚠️ **One exception, and it matters.** A **Ticket ID** *action argument* must stay `{{ticket.id}}`. That field tells the engine **which record to act on**, and it looks it up by row id — feed it a ticket number and the action fails. The rule: **the number goes in the words a person reads; the id stays in the plumbing.** The starter templates follow exactly this split.
+
 It also offers:
 
 - **`{{event}}`** — the name of the trigger that fired.
