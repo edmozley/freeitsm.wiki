@@ -173,6 +173,17 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 
 A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of ready-made recipes for the jobs most service desks automate first: auto-acknowledge a new ticket, thank the requester when it closes, P1 incident response, alert when a ticket is *escalated* to P1 (the case a create-time rule misses), broadcast a status-page incident, **new-starter form → IT + HR + Facilities tickets + a task to chase them**, raise an implementation task when a change is approved, announce a published knowledge article.
 
+Four are **time-based** — the recipes that were impossible before the scheduled triggers landed:
+
+| Recipe | Trigger | What it does |
+|---|---|---|
+| **Escalate before the SLA breaches** | `sla.warning` | Raises priority and alerts the team while there's still time to save it. |
+| **Alert when an SLA is breached** | `sla.breached` | Says so out loud, rather than letting it pass unremarked. |
+| **Contract renewal reminder** | `contract.expiring` | Raises a ticket 30 days out, so renewal is a decision rather than a discovery. |
+| **Asset warranty expiry reminder** | `asset.warranty_expiring` | Extend it or plan the replacement while the machine is still covered. |
+
+> ⚠️ These four need **the crons scheduled** — see [Time-based triggers](#time-based-triggers--and-the-problem-of-not-firing-twice). Without them the workflow sits there, active, and never fires. The two expiry recipes fire at **90 / 30 / 7 / 1 days** out and each ships filtered to the 30-day window (`window_days equals 30`); change or drop that condition to be told at every window.
+
 Pick one and it's copied in as a normal, fully editable workflow. There's nothing special about it afterwards — rename it, rewire it, delete it.
 
 ### The design problem a recipe library has to solve
