@@ -139,6 +139,23 @@ So a workflow on `knowledge.published` whose message says `{{ticket.subject}}` d
 
 This catalogue is deliberately **distinct from `availableFields()`**, which answers a different question — *"what can I write a **condition** on"* (scalars only). `{{event}}` is a valid merge code and a useless condition field; `{{ticket.full}}` is a whole JSON object, meaningless in a comparison.
 
+### Use the name, not the id
+
+`{{ticket.priority_id}}` renders as `4`. That's fine for a receiving system that expects an id, and **useless in a message a person reads** — nobody in your Slack channel knows what priority 4 is.
+
+So every lookup field has a **readable twin**:
+
+| Code | Renders |
+|---|---|
+| `{{ticket.priority_id}}` | `4` |
+| `{{ticket.priority_name}}` | `Critical` |
+
+The picker gives the **name** the plain label (*Ticket · Priority*) and marks the numeric one *(id)*. Labelling them the other way round would hand the natural-sounding name to the field that renders a meaningless number.
+
+The twins are **derived from the same `FIELD_LOOKUP_TABLES` registry** that powers the condition dropdowns — so adding a new lookup field gets you its name code for free, with no second list to maintain. That includes `{{old_priority_name}}` / `{{new_priority_name}}` on the change triggers, so *"escalated from High to Critical"* writes itself.
+
+Resolution happens **once per run** (`enrichWithLookupNames()`, cached), before conditions and actions — so the step log, the dry-run preview and every action all see the same enriched payload. It **never clobbers** a value the host module set deliberately: `form.submitted` already ships a real `form.name`, and that wins over anything derived from `form.id`.
+
 It also offers:
 
 - **`{{event}}`** — the name of the trigger that fired.

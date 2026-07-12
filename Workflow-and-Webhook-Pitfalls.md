@@ -185,9 +185,36 @@ It diagnoses **at render time from the stored error**, so historic failed delive
 
 ---
 
+## 8. The Send-test preview showed variables that don't exist in production
+
+**Symptom:** none, until production. The worst kind.
+
+The **Send test** button builds a sample payload so `{{variables}}` render to realistic values. That sample invented fields the **real** dispatch payload never carries:
+
+```php
+'status'    => 'Open',          // real payload has status_id only
+'priority'  => 'High',          // real payload has priority_id only
+'company'   => 'Example Ltd',   // not in the payload at all
+'requester' => 'Jane Requester',
+'assignee'  => 'Alex Analyst',
+'url'       => '…/tickets/?ticket=1024',
+```
+
+So you'd write `{{ticket.priority}}`, press **Send test**, watch it render **"High"**, conclude your webhook was correct, and switch it on. In production the identical code renders an **empty string** — because there is no `ticket.priority` in a real ticket event.
+
+This is **[bug #1](#1-event-silently-rendered-as-an-empty-string) reached from the opposite direction.** #1 was a template referencing a variable the payload lacked. This is a *preview* offering a variable the payload lacks. Both end in a silent blank; both were invisible.
+
+**Fix:** the sample now mirrors the real payload **key for key** — the canonical shape being `WorkflowEngine::availableFields('ticket.created')` — and runs through the same `enrichWithLookupNames()` the engine applies at run time. What Send test previews is now exactly what production sends. (`{{ticket.full}}` was always genuine and is unchanged.)
+
+**How it was found:** a user asked *"can we insert the priority's **name**, not just its id?"* Building that meant looking at what the sample payload actually contained — and it contained fiction.
+
+> **Takeaway.** A preview that can show values production won't produce is worse than no preview: it manufactures false confidence and then hands you a silent failure. **Generate previews from the same definition the real thing uses**, never from a hand-written mock that can drift.
+
+---
+
 ## Meta-lesson
 
-Five of these seven were **invisible in production**. Nothing crashed; nothing 500'd; no test would have failed. They were bugs of the form *"the system quietly did less than you thought it was doing"*:
+Six of these eight were **invisible in production**. Nothing crashed; nothing 500'd; no test would have failed. They were bugs of the form *"the system quietly did less than you thought it was doing"*:
 
 - a variable that resolved to nothing,
 - a link that navigated nowhere,
