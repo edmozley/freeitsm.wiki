@@ -207,6 +207,47 @@ The Test fire button runs the workflow with a synthetic payload built from its o
 
 To test against real data, just do the thing that triggers the workflow — assign a ticket, change its priority, etc.
 
+## The execution log — and why it has to exist
+
+The engine **deliberately swallows its own errors**. A broken workflow must never break the ticket save that triggered it, so `dispatch()` catches everything and writes it to the execution row rather than letting it propagate.
+
+That is the right call. It also means a workflow can fail **on every single fire** and *nothing anywhere tells you*.
+
+Two things break that silence.
+
+### `workflow/executions.php`
+
+Every run of every workflow. Before this, the only view of a run was the editor's *Recent runs* panel — the last 20 runs of **one** workflow, no filters, no search, no history. That's the wrong shape for the question you actually ask when something breaks (*"what failed, and why?"*), because **you don't yet know which workflow to open**.
+
+- Filter by **workflow, status, trigger, date range, dry-run vs real**, or free text over the workflow name / trigger / error message.
+- **Status tallies double as one-click filters** — the failure count is also the button that shows you the failures.
+- **Filters live in the URL**, so a view is bookmarkable and shareable. That's what lets the Watchtower card link straight to *today's failures* instead of dropping you at an unfiltered list.
+
+Open a run and you get **what the engine actually did**:
+
+| | |
+|---|---|
+| **Conditions** | Which matched and which didn't — **with the actual value it compared against**. So a skipped run finally explains itself: `ticket.subject contains "urgent" | actual "x"`. Previously "skipped" was all you got. |
+| **Actions** | What each one returned, or exactly how it failed. Dry runs show `would_run` + the resolved args. |
+| **Webhooks** | Any deliveries the run queued, with their status — bridging the execution log and the delivery log, which are otherwise two separate hunts. |
+| **Trigger payload** | The snapshot captured at run time: exactly what the conditions were tested against and what the `{{variables}}` resolved from. Usually the single most useful thing on the page. |
+
+Runs stay attributable **after their workflow is deleted** — the workflow name is snapshotted onto the row (`workflow_name`), so history survives and remains searchable by name even though `workflow_id` goes NULL.
+
+### The Watchtower card
+
+The dashboard-level answer to the same problem. Over the **last 24 hours**:
+
+- **Failed runs** — the workflow errored.
+- **Aborted runs** — loop protection refused to run it (see *Engine internals*).
+- **Dead-lettered webhooks** — and this one is easy to miss: the **workflow succeeded**. It queued the send. The message simply never arrived, after every retry. Nothing else in the product would ever surface that.
+
+Red on failures or aborts, amber on dead webhooks alone, green when clear.
+
+It doesn't just count — it **names the failing workflows and shows what the error said**. *"3 failures"* sends you hunting; *"Unknown status_id: 999999"* usually answers the question where you're standing. Every line deep-links into the pre-filtered execution log.
+
+**Dry runs are excluded.** A dry run is a person testing something, and its failures are expected — not an incident.
+
 ## Host module trigger wiring
 
 Triggers are dispatched from host modules' save flows. Currently wired:
@@ -271,8 +312,8 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 - ~~**Starter recipes**~~ — **done**. See *Starter templates* above. (SLA-breach escalation and licence-renewal reminders are not in the shipped set — neither has a wired trigger yet; see below.)
 - **Tier 3 actions** — Microsoft Graph: `graph_add_to_group`, `graph_assign_license`, `graph_disable_user`. The new-starter / leaver automations that justify the module's existence vs paid ITSM suites. Reuses the existing tenant OAuth scaffolding from the mailbox integration.
 - **SLA + contract-renewal triggers** — there is no `sla.breached` or `contract.expiring` event yet, which is why no starter template offers them. Both are time-based rather than write-path events, so they need a scheduled emitter rather than a `dispatch()` call from a save flow.
-- **Cross-workflow execution log** — today you can only see one workflow's last 20 runs, inside the editor. A filterable, paginated log across all workflows (with step-log drill-down) is the obvious next step.
-- **Watchtower integration** — failed runs surface as attention cards.
+- ~~**Cross-workflow execution log**~~ — **done**. See *The execution log* above.
+- ~~**Watchtower integration**~~ — **done**. Failed runs, loop-protection aborts and dead-lettered webhooks surface as an attention card.
 - **Workflow versioning** — draft / publish / rollback.
 - **Streaming AI co-author** — claude.ai-style live output as the canvas builds.
 
