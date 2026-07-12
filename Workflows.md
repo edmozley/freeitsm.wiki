@@ -171,7 +171,9 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 
 ## Starter templates
 
-A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of ready-made recipes for the jobs most service desks automate first: auto-acknowledge a new ticket, thank the requester when it closes, P1 incident response, alert when a ticket is *escalated* to P1 (the case a create-time rule misses), broadcast a status-page incident, **new-starter form → IT + HR + Facilities tickets + a task to chase them**, raise an implementation task when a change is approved, announce a published knowledge article.
+A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of **24 ready-made recipes** for the jobs most service desks automate first, across 13 categories — filterable by category and searchable (the search reaches the description, trigger and actions too, so *expiry*, *slack* or *wipe* find the right card even when the name doesn't contain the word).
+
+Tickets and incidents: auto-acknowledge a new ticket, thank the requester when it closes, P1 incident response, alert when a ticket is *escalated* to P1 (the case a create-time rule misses), broadcast a status-page incident, **sound the all-clear when it's resolved** (teams remember the outage and never hear it ended), log every ticket that's binned. Onboarding: **new-starter form → IT + HR + Facilities tickets + a task to chase them**. Change: flag a high-risk change for CAB review, raise an implementation task when one is approved. Assets: chase the acceptable-use paperwork when kit is issued, wipe-and-restock when it comes back. Also: root-cause investigation on a new problem, supplier due diligence, contract setup, a ticket when a morning check fails, a shadow-IT alert on newly discovered software, an alert when a CI is deleted, an orphaned-link check when an article is archived, and announcing a published article.
 
 Four are **time-based** — the recipes that were impossible before the scheduled triggers landed:
 
