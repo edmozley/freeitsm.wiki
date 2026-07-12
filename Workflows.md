@@ -8,6 +8,48 @@ Cross-module automation engine. Other modules fire events when things happen ("a
 
 A workflow has three parts: a single **trigger** (the event), zero or more **conditions** (filters, AND semantics), and one or more **actions** (what to do).
 
+## What makes a workflow run — and what you have to schedule
+
+The most common question, and the one it's easiest to get a wrong mental model of. **There are three different cases, and they behave differently.**
+
+### 1. Detecting the event — nothing is scheduled
+
+**Making a ticket P1 fires the workflow immediately.** Nothing polls. Nothing checks on a timer.
+
+When a ticket is saved, the code that writes it calls `WorkflowEngine::dispatch('ticket.priority_changed', …)` **in the same request, synchronously**. The engine finds the active workflows for that event, evaluates their conditions, and runs their actions — all before the browser gets its response back. It's a phone call, not a letter.
+
+That's why every trigger in the catalogue hangs off a **write path**: something has to *happen* for an event to exist. No scheduled task is involved, and none is needed.
+
+### 2. Delivering a webhook — this DOES need a scheduled task ⚠️
+
+Here's the part that catches people.
+
+The `send_webhook` action **does not POST to Slack or Discord**. It **queues** the message into `webhook_deliveries` and returns instantly. A **background worker** — `cron/webhook_deliveries.php` — does the actual sending, with retries and backoff.
+
+That's deliberate and it's the right design: if Discord is down or slow, your **ticket still saves instantly**. Nobody should wait on someone else's outage to file a ticket.
+
+But it means **the worker has to be scheduled, or nothing ever leaves the building.** A workflow will fire perfectly, queue its message, and the message will sit there forever.
+
+> **The trap.** The editor's **Send test** button is *synchronous* — it bypasses the queue deliberately, so you get an immediate answer. So Send test can work perfectly while every real webhook silently piles up unsent. If your test posts to Discord but your live P1 doesn't, this is why.
+>
+> **System → Webhooks** shows a red banner when the worker isn't running, with the exact command to schedule. Set it to run **every minute**. Setup: `docs/webhook-cron-setup.md`.
+
+### 3. Time-based conditions — not supported yet
+
+*"The SLA is about to breach."* *"This contract expires in 30 days."*
+
+These are **not events**. Nothing happened — **time passed**. There's no write to hang a `dispatch()` off, so there's nothing for the engine to react to.
+
+Supporting them needs a scheduled job that goes *looking* for the condition, which is a different shape from everything above. It isn't built — see *What's still ahead*. It's also why no starter template offers SLA escalation or licence-renewal reminders: the trigger doesn't exist, and shipping a recipe that can never fire would be worse than shipping none.
+
+### The summary
+
+| | Scheduled task needed? |
+|---|---|
+| **Something happened** (ticket created, priority changed, form submitted) | **No.** Instant, event-driven, in-process. |
+| **A webhook needs sending** | **Yes** — the delivery worker, every minute. |
+| **Time passed** (SLA breach, contract expiry) | **Not supported yet.** Needs a scheduler we haven't built. |
+
 ## Anatomy
 
 | Part | What it is |

@@ -13,7 +13,9 @@ Webhooks are how FreeITSM tells **other systems** that something happened — po
 A **webhook** is the reverse of a normal API call.
 
 - With a normal API, *you* ask the server for data: "hey FreeITSM, any new tickets?" — over and over. That's **polling**, and it's wasteful (you ask 1,000 times to catch the one time the answer changed).
-- A webhook flips it around: *FreeITSM* calls *you*, once, the instant something happens. It sends an HTTP `POST` to a URL you own, with a JSON body describing the event. "A ticket was just created — here are its details." No polling, no delay.
+- A webhook flips it around: *FreeITSM* calls *you*, once, the instant something happens. It sends an HTTP `POST` to a URL you own, with a JSON body describing the event. "A ticket was just created — here are its details." **You** never have to poll.
+
+> ⚠️ **One thing to be clear about, because it bites everyone.** *Detecting* the event needs no scheduling — saving the ticket fires the workflow instantly, in-process. But **sending** the webhook does: the action **queues** the message and a **background worker** delivers it (so a dead endpoint can never slow down a ticket save). **If that worker isn't scheduled, your webhooks queue up and never leave.** The editor's **Send test** button bypasses the queue, so it can work perfectly while every real webhook silently piles up unsent. See [Reliability](#reliability--the-async-delivery-engine) below, and the banner on **System → Webhooks**.
 
 That URL is called the **endpoint** — it's just a web address that's ready to receive a `POST`. Slack, Teams and Discord all publish "incoming webhook" URLs for exactly this; so does Zapier, Make, n8n, or any small script you host yourself.
 
