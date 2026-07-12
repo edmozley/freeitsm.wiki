@@ -73,6 +73,8 @@
 - [Network Mapper](Network-Mapper)
 - [Workflows](Workflows)
   - [↳ 🪝 Webhooks](Webhooks)
+  - [↳ 🔒 HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)
+  - [↳ 🐞 Workflow & Webhook Pitfalls](Workflow-and-Webhook-Pitfalls)
 - [System](System)
 
 ### Multi-tenancy (planned)

@@ -81,6 +81,8 @@ Anyone who learns your endpoint URL could POST fake events to it. To prove a del
 
 Keep the secret out of source control; treat it like a password.
 
+**On our side:** the secret is **encrypted at rest** (AES-256-GCM) rather than sitting in the database in plain text — a reader of the database could otherwise forge our signature, which would defeat the entire point of signing. It's also redacted in a dry run's output, so the debugging surface can't be used to read it back out of a saved workflow. See *Data protection* below.
+
 ---
 
 ## Reliability — the async delivery engine
@@ -96,6 +98,83 @@ Every webhook send is **queued** into `webhook_deliveries` and handed to a backg
 - **An overview dashboard** — the same page opens with an at-a-glance health panel: 7-day success rate, volume and average delivery time, how many are queued or dead-lettered, a 14-day delivered-vs-failed chart, and which endpoints and workflows send the most (each with its own success rate) — so you can spot a failing integration without reading the log line by line.
 
 Because sending is asynchronous, a slow or dead endpoint **never blocks** the thing that triggered it — a ticket still saves instantly even if your Slack workspace is on fire.
+
+---
+
+## Data protection — what's stored, and for how long
+
+Three things about a webhook end up on disk. It's worth knowing what happens to each.
+
+### The URL and the signing secret — encrypted at rest
+
+A webhook URL is a **credential in its own right**: anyone holding your Discord or Slack URL can post into that channel. The signing secret is a true secret — its whole purpose is proving a message really came from you, which anyone able to read it could forge.
+
+Both are **AES-256-GCM encrypted** (reusing `includes/encryption.php`, the same facility that protects the AI API keys), in **two** places: the workflow itself (`workflows.actions`) and the delivery queue (`webhook_deliveries.url`).
+
+The URL is additionally **redacted in the delivery log**:
+
+```
+https://discord.com/api/webhooks/…/••••
+```
+
+The tail of a webhook URL *is* the token. Printing it in a screen every analyst can open would undo encrypting it in the first place.
+
+**Best-effort by design.** The encryption key is a file an admin creates (`ENCRYPTION_KEY_PATH`), and not every install has one. If it's missing, FreeITSM stores the values as it always did rather than breaking your webhooks outright — and shows a plain warning at the top of **System → Webhooks** rather than implying a protection it isn't providing. Configure the key and re-save each webhook workflow to encrypt the stored values.
+
+Migration is free: `decryptValue()` passes non-`ENC:` values straight through, so rows written before encryption keep working and are encrypted on their next save. No backfill, no migration window.
+
+> ⚠️ **`webhook_deliveries.url` is `VARCHAR(2000)`, not 1000.** Encryption inflates a string by ~⅓ + 28 bytes, so a max-length 1000-char URL becomes ~1377. At the old width MySQL would have **silently truncated the ciphertext** — which can then never be decrypted. See **[Pitfalls #3](Workflow-and-Webhook-Pitfalls)**.
+
+**Not hidden behind `****` in the editor** — unlike an AI API key. This is a deliberate divergence from that convention, and it's worth understanding before anyone "fixes" the inconsistency.
+
+Masking a field means the browser sends back a placeholder meaning *"leave mine as it was"*, and the server has to work out **which stored secret that refers to**. For a settings page with one API key, that's trivial. On the workflow canvas it isn't: actions are **boxes you drag around**, and the engine reads them **top to bottom** — so an action's position *is* its identity. Drag a box, and "the first action" becomes a different action. Restore the secrets by position and you attach **Slack's secret to the Discord webhook**, breaking both, silently, because someone moved a box.
+
+So the values come back in the clear instead, and there's nothing to map. Encryption at rest still does its job — it's protecting against a stolen database, not against an admin reading a workflow they own and could edit anyway.
+
+Full worked example: **[Pitfalls #4](Workflow-and-Webhook-Pitfalls)**.
+
+### The payload — kept only as long as you choose
+
+The delivery log stores **the exact payload that was sent**, so you can see what went out. With the **Full record** preset that is an **entire ticket** — subject, requester, the lot — copied into `webhook_deliveries.request_body` in plain text.
+
+That's a real data-at-rest question, so it gets an explicit answer rather than an accidental one. **System → Webhooks → Data protection** sets how long payload bodies are kept:
+
+| Setting | Effect |
+|---|---|
+| **Don't store them at all** | Body scrubbed the instant the delivery settles. |
+| **1 / 7 / 30 days** | Body scrubbed once the window passes. **7 days is the default.** |
+| **As long as the delivery record lasts** | Body lives until the row itself is pruned. |
+
+When the window passes, the request and response bodies are scrubbed but the **delivery record is kept** — endpoint, status, attempts, timing, errors — so the dashboard KPIs and your audit trail survive intact.
+
+Two retention settings, doing different jobs:
+
+- `webhook_payload_retention_days` (**new**, default **7**) — blanks the *bodies*, keeps the row.
+- `webhook_delivery_retention_days` (default **30**) — deletes the whole *row*.
+
+The payload clock is deliberately the shorter of the two: the sensitive part goes early, the part you'd actually audit lives on.
+
+> **The trade-off, stated plainly.** *Replay* re-sends the **stored** payload. Once it's been scrubbed there is nothing to re-send, so that delivery can no longer be replayed — and FreeITSM says exactly that, rather than quietly POSTing an **empty body** to a live endpoint. In practice you replay a webhook within hours of it failing, not weeks, which is why the payload window is shorter than the record's.
+
+Enforced by the cron worker after each queue run, and applied **immediately** when an admin tightens the setting rather than waiting for the next sweep.
+
+---
+
+## Troubleshooting: `unable to get local issuer certificate`
+
+The single most common first-webhook failure, especially on Windows:
+
+```
+Transport error: SSL certificate problem: unable to get local issuer certificate
+```
+
+**This is almost never a problem with your webhook.** It means the *server* has no list of trusted certificate authorities, so it can't confirm it's really talking to Slack or Discord. A stock Windows/WAMP install ships PHP with no CA bundle configured, so **every** outbound HTTPS call fails this way.
+
+FreeITSM recognises it (`webhookDiagnoseError()`), explains it in plain English in both the Send-test panel and the delivery log, and deep-links to the fix.
+
+→ **[HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)**
+
+**One gotcha worth repeating here:** WAMP has *two* `php.ini` files. Apache's serves the browser (and the **Send test** button); the CLI's runs scheduled tasks (and the **background delivery worker**). Fix only Apache's and Send test will pass while every real delivery keeps failing.
 
 ---
 

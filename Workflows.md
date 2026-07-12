@@ -81,9 +81,73 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 > [!NOTE]
 > Delivery is **asynchronous** (shipped): the action enqueues to `webhook_deliveries` and returns instantly; the cron worker `cron/webhook_deliveries.php` sends with retries + exponential backoff (1m→5m→15m→1h→6h) and dead-letters after `max_attempts`. Schedule it every minute (`docs/webhook-cron-setup.md`); latency ≈ the cron interval. **Workflows → Webhook deliveries** logs every send with a Replay button. Still ahead: a *wider event catalogue* so webhooks fire from across the whole product (see *What's still ahead*).
 
-## Variable substitution
+## Starter templates
 
-Any free-text action arg supports `{{path.to.field}}` placeholders, resolved against the dispatch payload at execution time via the engine's `renderTemplate()` helper. The editor shows an inline hint *"Supports variables like {{ticket.id}}"* under each variable-friendly field.
+A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of ready-made recipes for the jobs most service desks automate first: auto-acknowledge a new ticket, thank the requester when it closes, P1 incident response, alert when a ticket is *escalated* to P1 (the case a create-time rule misses), broadcast a status-page incident, **new-starter form → IT + HR + Facilities tickets + a task to chase them**, raise an implementation task when a change is approved, announce a published knowledge article.
+
+Pick one and it's copied in as a normal, fully editable workflow. There's nothing special about it afterwards — rename it, rewire it, delete it.
+
+### The design problem a recipe library has to solve
+
+Action args like `status_id` are **numeric IDs that differ per install**. A recipe cannot hardcode `status_id: 5` — your "Closed" might be 5, mine might be 9, and someone else calls it "Done".
+
+So a template declares its lookups **by name**, and the resolver maps them to *this* install's real IDs at clone time:
+
+```php
+'value' => ['$lookup' => 'ticket_status', 'names' => ['Closed', 'Resolved', 'Complete', 'Done']],
+```
+
+Candidate names are tried **in order**, so a desk with both *Critical* and *High* correctly gets Critical for P1. Values only the user can supply (a Slack webhook URL) use a `['$configure' => '…']` marker instead.
+
+Anything that can't be resolved is cloned **blank** and reported in an `unresolved` list, which the editor renders as a *"these fields still need you"* banner. **A recipe always clones** — it just tells you honestly what it couldn't fill in, rather than silently half-working.
+
+Cloned workflows arrive **inactive**. Nothing a recipe contains can fire until it's been read, filled in and switched on.
+
+Every template's trigger and action types are checked against the live engine catalogues — a recipe that couldn't actually run would be worse than no recipe.
+
+**Key file:** `workflow/includes/templates.php`
+
+---
+
+## Dry run
+
+**Dry run** (toolbar, beside Test fire) evaluates the workflow's conditions **for real**, then *describes* each action instead of executing it.
+
+The run is logged like any other but flagged `is_dry_run`, and each step records `would_run` (the action's catalogue label) plus `would_args` — **the args with `{{variables}}` already substituted**. So you read the actual email subject, the actual chat message, the actual note. Not the template: the finished text.
+
+Nothing is written, emailed, queued or sent — no ticket mutations, no notes, no `webhook_deliveries` rows — and the workflow's `run_count` / `last_run_datetime` are untouched. **A dry run is not a run.** Any signing `secret` is redacted rather than echoed back, so the debugging surface can't be used to read a secret out of a saved workflow.
+
+That makes it safe to point at a **live** workflow, and it's the sensible first thing to do with a freshly cloned template.
+
+> **Dry run vs Test fire.** Test fire *actually executes* — it will genuinely send that email. Dry run won't. The help page separates them explicitly, because the distinction matters the first time you point one at production.
+
+---
+
+## Variable substitution (merge codes)
+
+Any free-text action arg supports `{{path.to.field}}` placeholders, resolved against the dispatch payload at execution time via the engine's `renderTemplate()` helper.
+
+You don't type them by hand. Every variable-friendly field has an **Edit with variables** button that opens a roomy editor with a **searchable variable list** beside it — click one and it drops in at the cursor. A live preview shows the finished text with each code swapped for what it stands for.
+
+### The list is scoped to the trigger — and that's load-bearing
+
+**`renderTemplate()` resolves an unknown path to an empty string. It does not error.**
+
+So a workflow on `knowledge.published` whose message says `{{ticket.subject}}` doesn't fail — it quietly posts a **blank** where the subject should be, and nobody notices. There is no ticket in a knowledge event.
+
+`WorkflowEngine::availableVariables($trigger)` is the catalogue of codes a given trigger can actually resolve. The picker offers only those, and a hand-typed code that can't resolve is flagged under the field ("will come out blank — not available on this trigger").
+
+This catalogue is deliberately **distinct from `availableFields()`**, which answers a different question — *"what can I write a **condition** on"* (scalars only). `{{event}}` is a valid merge code and a useless condition field; `{{ticket.full}}` is a whole JSON object, meaningless in a comparison.
+
+It also offers:
+
+- **`{{event}}`** — the name of the trigger that fired.
+- **`{{<object>.full}}`** — e.g. `{{ticket.full}}`, the entire record as JSON, in the exact shape the REST API returns it (for objects the engine can hydrate whole).
+- **`{{submission.fields.<your form's label>}}`** — an open-ended shape for form answers, which can't be enumerated because they're keyed by whatever the form author called them.
+
+Labels are **derived from the path** (`ticket.requester_email` → *"Ticket · Requester email"*) rather than hand-mapped, so they can't rot as the 138-trigger catalogue grows.
+
+> See **[Workflow & Webhook Pitfalls #1 and #2](Workflow-and-Webhook-Pitfalls)** — the `send_webhook` action's own *default* body template shipped referencing `{{event}}`, which the engine never populated, so every custom webhook built from the default had been sending `"event": ""`. That bug was found *by building this picker*.
 
 Common variables for ticket triggers:
 
@@ -94,6 +158,8 @@ Common variables for ticket triggers:
 - For `ticket.assigned`: also `{{analyst_id}}`, `{{team_id}}`
 
 In `ticket_id` fields, the default `{{ticket.id}}` is pre-filled — leave it as-is so the workflow operates on whichever ticket triggered it. Specifying a literal id hard-codes the workflow to one ticket.
+
+**Key methods:** `WorkflowEngine::availableVariables($trigger)` (the merge-code catalogue), `variablePrefixes($trigger)` (open-ended shapes like `submission.fields.`).
 
 ## AI co-author
 
@@ -167,11 +233,21 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 
 ## What's still ahead
 
-- **Webhooks** — the `send_webhook` action + **async delivery** (queue, retries/backoff, dead-letter, delivery-log UI with Replay) are **shipped**. Still ahead: a **"send test" button** + **full-object payloads**, then a **wider event catalogue** (asset/contract/service-status/CMDB/SLA events) so webhooks — and every workflow action — fire from across the whole product (emitted from the shared write path).
-- **Tier 3 actions** — Microsoft Graph: `graph_add_to_group`, `graph_assign_license`, `graph_disable_user`. The new-starter / leaver automations that justify the module's existence vs paid ITSM suites. Reuses the existing tenant OAuth scaffolding from the mailbox integration.
+- ~~**Webhooks**~~ — **done**, all phases: the `send_webhook` action, async delivery (queue, retries/backoff, dead-letter, delivery log with Replay), Send-test button, full-object payloads, the 138-trigger catalogue, and the overview dashboard. See **[Webhooks](Webhooks)**.
 - ~~Teams / Slack messages~~ — **done** via the `send_webhook` action (Slack/Teams/Discord presets).
-- **Dry-run mode** — run a workflow against a real event but *log* the actions rather than execute them.
-- **Starter recipes** — clonable templates for new-starter onboarding, P1 incident response, SLA-breach escalation, license-renewal reminder.
+- ~~**Dry-run mode**~~ — **done**. See *Dry run* above.
+- ~~**Starter recipes**~~ — **done**. See *Starter templates* above. (SLA-breach escalation and licence-renewal reminders are not in the shipped set — neither has a wired trigger yet; see below.)
+- **Tier 3 actions** — Microsoft Graph: `graph_add_to_group`, `graph_assign_license`, `graph_disable_user`. The new-starter / leaver automations that justify the module's existence vs paid ITSM suites. Reuses the existing tenant OAuth scaffolding from the mailbox integration.
+- **SLA + contract-renewal triggers** — there is no `sla.breached` or `contract.expiring` event yet, which is why no starter template offers them. Both are time-based rather than write-path events, so they need a scheduled emitter rather than a `dispatch()` call from a save flow.
+- **Cross-workflow execution log** — today you can only see one workflow's last 20 runs, inside the editor. A filterable, paginated log across all workflows (with step-log drill-down) is the obvious next step.
 - **Watchtower integration** — failed runs surface as attention cards.
 - **Workflow versioning** — draft / publish / rollback.
 - **Streaming AI co-author** — claude.ai-style live output as the canvas builds.
+
+---
+
+## See also
+
+- **[Webhooks](Webhooks)** — the outbound-webhook deep dive (formats, signing, delivery engine, data protection).
+- **[HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)** — why `unable to get local issuer certificate` is almost never your webhook's fault.
+- **[Workflow & Webhook Pitfalls](Workflow-and-Webhook-Pitfalls)** — real bugs found in this code, what caused them, and the general shape of each.
