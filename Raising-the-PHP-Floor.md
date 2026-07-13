@@ -775,21 +775,69 @@ That last point is the one thing constants genuinely cannot do, and it's worth b
 
 ### The bridge: build now, swap cheaply later
 
-The decision is therefore to **build RBAC phase 3 on `Cap` constants, shaped so that the enum conversion is mechanical.** Concretely, the 7.4 code deliberately mirrors the enum API one-for-one:
+This is the part that makes the decision safe rather than merely defensible, so it's worth being concrete about.
 
-| 7.4 (what we're building) | 8.1 (what it becomes) | Swap |
+The whole "cost compounds with every module" fear in §6 rests on one assumption: that every new module scatters more **string literals** across the codebase, and that converting to enums later means hunting all of them down. **That is only true if you write string literals.** So we don't.
+
+`includes/capabilities.php` is deliberately built as an **enum wearing 7.4 clothing**. Every helper is named after the enum method it will one day become, and every call site names a *symbol*, never a string:
+
+| 7.4 — what we build today | 8.1 — what it becomes | The swap |
 |---|---|---|
-| `Cap::ASSETS_VCENTER` | `Capability::AssetsVcenter` | rename |
-| `capLabel(Cap::X)` | `$cap->label()` | mechanical |
-| `capModule(Cap::X)` | `$cap->module()` | mechanical |
-| `capIsSensitive(Cap::X)` | `$cap->isSensitive()` | mechanical |
-| `capAll()` (reflection over constants) | `Capability::cases()` | one line |
-| `capFromKey($s): ?string` (null if unknown) | `Capability::tryFrom($s)` | one line |
-| `requireCapability(string $cap)` | `requireCapability(Capability $cap)` | signature only |
+| `Cap::ASSETS_VCENTER` | `Capability::AssetsVcenter` | find-and-replace the symbol |
+| `capAll()` | `Capability::cases()` | one line, inside the helper |
+| `capFromKey($s)` → `?string` | `Capability::tryFrom($s)` → `?Capability` | one line |
+| `capLabel($c)` | `$c->label()` | mechanical |
+| `capModule($c)` | `$c->module()` | mechanical |
+| `capIsSensitive($c)` | `$c->isSensitive()` | mechanical |
+| `capsForModule($m)` | `Capability::forModule($m)` | mechanical |
+| `requireCapability(string $cap)` | `requireCapability(Capability $cap)` | the signature only |
 
-Every helper is named after the enum method it will become, and takes the constant rather than a literal. Nothing in the call sites has to change shape — only the symbol they name. **The two-hundred-call-site retrofit that this page warns about never materialises**, because the call sites are already written against a symbol rather than a string. What's left is a find-and-replace and a handful of signatures.
+#### What the migration actually looks like
 
-That is the *real* answer to the "cost compounds with every module" argument in §6. The cost only compounds if you write the string literals. Don't write the string literals.
+The ~200 **call sites** — the guards scattered across every module's endpoints, which is where the volume is — change like this:
+
+```php
+// today (7.4)
+requireCapabilityJson(Cap::ASSETS_VCENTER);
+
+// after the swap (8.1)
+requireCapabilityJson(Capability::AssetsVcenter);
+```
+
+That is a **rename of a symbol**, and it is the kind of thing an IDE does correctly across a whole repository in one action, or that `sed` does in a line. Crucially it is **verifiable**: if you miss one, or fat-finger one, the constant no longer exists and PHP **fatals**. You cannot silently half-finish it. Compare that with hunting `'assets.vcenter'` through 200 files, where a missed one keeps working and a mistyped one 403s in silence.
+
+The *real* work is confined to **one file** — `includes/capabilities.php` — where `capRegistry()`'s parallel arrays collapse onto the enum as methods:
+
+```php
+// 7.4: the label lives in a side array, keyed by the constant
+Cap::ASSETS_VCENTER => ['module' => 'assets', 'sensitive' => true, 'label' => 'Configure the vCenter connection…'],
+
+// 8.1: the label lives on the type itself
+enum Capability: string {
+    case AssetsVcenter = 'assets.vcenter';
+
+    public function label(): string {
+        return match ($this) {
+            Capability::AssetsVcenter => 'Configure the vCenter connection…',
+            // …and if you forget an arm, match() THROWS. You cannot half-add a capability.
+        };
+    }
+    public function isSensitive(): bool { … }
+    public function module(): Module    { … }
+}
+```
+
+The helpers' *bodies* change; their *names and call sites don't*. `capLabel($cap)` can even survive as a one-line shim (`return $cap->label();`) if you want the swap to touch nothing but `capabilities.php` on day one, and unwind the shims later at leisure.
+
+#### So the honest summary
+
+> **Choosing constants does not defer the enum migration's cost — it removes most of it.**
+>
+> The expensive part of retrofitting a type onto a string-keyed system is *finding every string*. By never writing the string, we've already done that work, permanently, and the compiler enforces it. What's left is a symbol rename the tooling can do, plus one file of real work.
+
+That is the *real* answer to §6's "cost compounds with every module". **The cost only compounds if you write the string literals. Don't write the string literals.**
+
+*(One caveat, so this isn't oversold: constants make the right thing easy and the typo loud, but they don't make the wrong thing **impossible**. `requireCapabilityJson('anything')` remains syntactically legal, because the parameter is still typed `string` — it just isn't how anyone would write it. An enum's signature would refuse it outright. That gap is real, and it is the one thing the swap genuinely buys beyond tidiness.)*
 
 ### When to revisit
 

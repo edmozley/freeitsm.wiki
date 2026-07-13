@@ -35,15 +35,38 @@ FreeITSM ships with several layers of defence covering authentication, sensitive
 
 ## Authorisation
 
-### Module access control
-- Per-analyst module access matrix at **System → Modules**
-- Permissions enforced both on the **homepage cards** and in the **waffle menu**
-- API endpoints check `$_SESSION['analyst_id']` and (where applicable) `$_SESSION['allowed_modules']`
-- The System module cannot be disabled — it's always accessible to active analysts
+Authorisation is **three layers**, each answering a different question, each enforced **server-side and failing closed**. Hiding a button is never the control; it is at most a courtesy on top of one.
 
-### Team-based filtering
-- Tickets module filters department visibility by analyst's team membership
-- See `get_my_departments.php` vs `get_departments.php`
+| Layer | Question | Gate | Default |
+|---|---|---|---|
+| **1 — Module access** | Can they *enter* this module? | `requireModuleAccess()` / `requireModuleAccessJson()` | **Absence = everything** (an analyst with no restriction gets all modules) |
+| **2 — Capabilities (Roles)** | Can they *administer this part of* it? | `requireCapability(Cap::X)` / `requireCapabilityJson(Cap::X)` | **Deny by default** (no role, no settings) |
+| **3 — Administrator** | Can they run the **System** module? | `requireAdminJson()` / the page gate | **Deny by default** (`analysts.is_admin`) |
+
+`is_admin` is a superset: an administrator implicitly holds every capability, which is what makes Layer 2's deny-by-default safe to switch on — the tightening can never lock the instance owner out.
+
+### Layer 1 — Module access control
+- Per-analyst and per-team module grants, managed at **System → Analysts** / **Teams**; unioned at one choke-point (`getAnalystAllowedModules()`).
+- Enforced on the launcher cards, the waffle menu, **and** on the pages and APIs themselves — a restricted analyst cannot simply type the URL.
+- Checks are **authoritative** (re-read from the database per request), so a just-revoked analyst is stopped even on a stale session.
+- See **[Module Access Control](Module-Access-Control)**.
+
+### Layer 2 — Capabilities / Roles
+- Permission goes down to the **individual settings tab**, so someone can maintain the ticket statuses without reaching the mailbox OAuth credentials two tabs along.
+- A settings tab you lack is **not rendered into the page at all** — absent, not hidden. There is no DOM to un-hide.
+- Every settings **write** endpoint carries its own guard. **Operational reads are deliberately not guarded** — they are what the everyday module needs to function.
+- Settings that share the generic `save_system_settings.php` endpoint are authorised **per setting key** (`includes/settings_keys.php`), because one guard cannot cover five callers with five audiences. **A key no module claims cannot be written through it.**
+- See **[Roles & Permissions](Roles-and-Permissions)** and the **[Developer Guide](Roles-Developer-Guide)**.
+
+### Layer 3 — Administrator (System)
+- `analysts.is_admin` gates the whole System module — page **and** API (`includes/admin_api_guard.php`). Before this, every analyst was effectively an administrator and could self-escalate.
+- The last administrator is protected from removal.
+- See **[Admin Access Control](Admin-Access-Control)**.
+
+### Multi-tenancy and team filtering
+- Company (tenant) access is scoped per analyst and per team, unioned the same way, and applied at the query level.
+- The Tickets module filters department visibility by team membership (`get_my_departments.php` vs `get_departments.php`).
+- See **[Multi-Tenancy](Multi-Tenancy)**.
 
 ## Encryption at Rest
 
