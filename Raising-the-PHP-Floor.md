@@ -295,6 +295,9 @@ This is the whole reason for the page. Everything in §2 is nice-to-have. This o
 
 ### 3.1 What we built last week
 
+> [!NOTE]
+> **Since this section was written, the code moved on** — but the argument didn't. The registry is no longer the hand-written `rbacCapabilities()` shown below; capabilities are now `Cap::` class constants, and the registry, the module list and the setting-key map are all *derived* from each module's settings manifest. The code samples here are kept as the "before" they were written as, because they show the string-keyed shape the enum argument is about — and **that shape is exactly what the constants replaced.** See [Roles — Developer Guide](Roles-Developer-Guide) for what the code looks like today.
+
 `includes/rbac.php` is deliberately good design. It has a registry, a resolver, a page guard, an API guard, deny-by-default, an `is_admin` bypass, and it fails closed. The design doc (`docs/design/rbac.md`) is explicit that **the code registry is the source of truth and the DB merely references it.**
 
 But the *type* of a capability is `string`. That is the one soft spot, and it's structural.
