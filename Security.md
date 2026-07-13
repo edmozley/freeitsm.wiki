@@ -63,6 +63,14 @@ Authorisation is **three layers**, each answering a different question, each enf
 - The last administrator is protected from removal.
 - See **[Admin Access Control](Admin-Access-Control)**.
 
+### Auditing it — the guard nobody wrote
+
+Type-safe permissions catch a **misspelled** check. Nothing catches a check somebody simply **forgot to write** — no language feature saves you from a line that isn't there, and that omission has repeatedly turned out to be the real hole.
+
+**System → Debug tools → D005 (Endpoint permission coverage)** reads every endpoint under `api/` and reports what actually guards each one — a capability, administrator-only, module access, an API key, a webhook signature, a URL token, "logged in and nothing more", or **nothing at all** — ranked by how much damage the gap allows. It also flags capabilities offered on System → Roles that no endpoint enforces (a tick-box granting nothing), and capabilities passed as a bare string instead of a `Cap::` constant.
+
+Run it after adding endpoints and before a release. Endpoints that are public by design (login, self-service, the REST API, inbound webhooks) and those acting only on the caller's own account (your own password, your own MFA) are declared as exclusions **with reasons**, so the findings stay short enough to act on.
+
 ### Multi-tenancy and team filtering
 - Company (tenant) access is scoped per analyst and per team, unioned the same way, and applied at the query level.
 - The Tickets module filters department visibility by team membership (`get_my_departments.php` vs `get_departments.php`).

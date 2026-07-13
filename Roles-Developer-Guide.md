@@ -44,50 +44,60 @@ That is the whole reason `includes/capabilities.php` exists. **Always `Cap::`.**
 
 ## The moving parts
 
+**The manifest is the single declaration.** A module states its settings tabs — and therefore its capabilities — in exactly one file, and everything else is *derived* from it. There is no second list to keep in step.
+
 | Piece | Where | Job |
 |---|---|---|
-| **Constants** | `Cap` class in `includes/capabilities.php` | **The type.** Every guard call site names one of these. |
-| **Registry** | `capRegistry()` | Each capability's module, label, umbrella flag and sensitivity. Generates the Roles picker. |
-| **Aliases** | `capAliases()` | Retired key → current key, so a rename doesn't strip existing grants. |
-| **Resolver** | `getAnalystCapabilities()` / `analystHasCapability()` | What an analyst holds: union of their + their teams' roles, expanded for umbrellas, filtered through the registry. `is_admin` → all. |
-| **Guards** | `requireCapability()` / `requireCapabilityJson()` | Enforce on a page / API. Authoritative, fail closed. |
-| **Manifest** | `<module>/settings/manifest.php` | The **only** place a settings tab may be declared. The tab bar is rendered from it. |
+| **Manifest** | `<module>/settings/manifest.php` | **THE declaration.** Tabs, their capabilities, descriptions, sensitivity, and the settings they write. Found by a glob — nothing to register. |
+| **Constants** | `Cap` class in `includes/capabilities.php` | **The type.** The one thing that can't be derived. Every guard names one of these. |
+| **Registry** | `capRegistry()`, `capModules()` | *Derived* from the manifests. Generates the Roles picker. |
+| **Setting keys** | `settingKeyOwners()` in `includes/settings_keys.php` | *Derived* from the manifests, plus a shrinking residual list for modules not yet converted. |
 | **Renderer** | `includes/settings_manifest.php` | `settingsVisibleTabs()`, `settingsTabVisible()`, `renderSettingsTabBar()`. |
-| **Setting keys** | `includes/settings_keys.php` | Who owns each `system_settings` key, for tabs that share the generic save endpoint. |
-| **Self-checks** | `capSelfCheck()`, `settingsManifestSelfCheck()` | Prove the registry, the manifest and the key map agree. |
+| **Aliases** | `capAliases()` | Retired key → current key, so a rename doesn't strip existing grants. |
+| **Resolver** | `getAnalystCapabilities()` / `analystHasCapability()` | What an analyst holds: union of their + their teams' roles, expanded for umbrellas. `is_admin` → all. Cached per request. |
+| **Guards** | `requireCapability()` / `requireCapabilityJson()` | Enforce on a page / API. Authoritative, fail closed. |
+| **Self-check** | `capSelfCheck()` | Guards the one seam derivation doesn't cross (below). |
+| **Audit** | **D005** (System → Debug tools) | Finds the guard nobody wrote. See [the audit](#the-audit-d005). |
+
+> **This used to be four hand-written lists** — the permission, its description, the tab layout, and the setting-key map — with a self-check to catch them drifting apart. Needing that check *was* the bug. Don't reintroduce it: if you find yourself writing a capability's details in two places, derive one from the other.
 
 ---
 
 ## Adding a capability
 
-Two halves, **in the same commit** — a constant without a registry entry is grantable by nobody, which means a permanent silent 403.
+Two halves, **in the same commit**: the constant, and the manifest entry that claims it.
 
 ```php
-// includes/capabilities.php
-
+// 1. includes/capabilities.php — the TYPE (hand-written; it cannot be derived)
 final class Cap
 {
-    const ASSETS_VCENTER = 'assets.vcenter';        // 1. the constant
-}
-
-function capRegistry(): array
-{
-    return [
-        Cap::ASSETS_VCENTER => [                    // 2. the registry entry
-            'module'    => 'assets',
-            'umbrella'  => false,
-            'sensitive' => true,                    // reaches credentials
-            'label'     => 'Configure the vCenter connection, including its credentials',
-        ],
-    ];
+    const ASSETS_VCENTER = 'assets.vcenter';
 }
 ```
 
-That's all it takes to appear on **System → Roles** — the picker is generated from `capRegistry()`. No migration, no schema change.
+```php
+// 2. asset-management/settings/manifest.php — the DECLARATION (everything else derives from this)
+[
+    'id'           => 'vcenter',
+    'cap'          => Cap::ASSETS_VCENTER,
+    'label_key'    => 'asset-management.settings.tab_vcenter',   // the TAB's name
+    'grant'        => 'Configure the vCenter connection, including its credentials',  // the PERMISSION's description, in System → Roles
+    'sensitive'    => true,                                       // reaches credentials → badged
+    'setting_keys' => ['vcenter_server', 'vcenter_user', 'vcenter_password'],
+]
+```
 
-Mark `'sensitive' => true` for anything reaching **credentials, email, money, or the audit trail**. It badges the tick-box.
+That's it. The tick-box appears on **System → Roles**, the tab appears for anyone who holds it, and those three setting keys become writable only by holders. No migration, no schema change, and no other file to edit.
 
-Run `capSelfCheck()` — it catches a half-added capability, an unknown module, a missing label, two umbrellas in one module, and a dangling alias.
+Mark `'sensitive' => true` for anything reaching **credentials, email, money, or the audit trail**.
+
+### The one thing that can still go wrong
+
+A `Cap::` constant that **no manifest claims**. Derivation can't catch it, because the constant is the hand-written half.
+
+It is not cosmetic. An unclaimed constant is a capability nobody can be granted — so any guard using it **403s everyone except administrators, permanently**, and *invisibly to the administrator*, who bypasses the check. It is the same silent-denial failure as a typo, arriving through a different door.
+
+`capSelfCheck()` catches exactly this (plus a manifest inventing a capability with no constant, a missing description, two umbrellas in one module, and a dangling alias). It runs inside **D005**.
 
 ## Renaming a capability
 
@@ -191,25 +201,17 @@ requireCapabilityJson(Cap::ASSETS_VCENTER);      // Layer 2 — before any write
 > [!WARNING]
 > **The "list before the guard" trap.** A GET that returns early — a catalogue list, say — placed *above* the guard line is effectively ungated. When an endpoint is management-only, put the guard **before** any early-returning branch. This bit the LMS's `courses.php`: its list sat above the guard, so any logged-in analyst could enumerate every course.
 
-### 5. Promote the setting keys
+### 5. Move the setting keys into the manifest
 
-For tabs that save through the shared `save_system_settings.php`, move that module's rows in `includes/settings_keys.php` from the module-access fallback to the real capability:
+If the module's tabs save through the shared `save_system_settings.php`, list those keys under `'setting_keys'` on the tab that owns them, and **delete that module's block from the residual list** in `includes/settings_keys.php`. The ownership map derives the rest.
 
-```php
-'vcenter_password' => ['module' => 'assets', 'cap' => Cap::ASSETS_VCENTER, 'tab' => 'vcenter'],
-//                                            ^^^ was null (= plain module access)
-```
+A key that **no module claims is refused outright**, which is what keeps the generic writer out of the ~70 other keys in `system_settings` that have their own dedicated endpoints (branding, cron tokens, `local_login_enabled`, `module_permission_mode`). If you add a new setting to a tab and forget to declare it, **saving that tab fails loudly** — which is the intended direction. Loud beats open.
 
-A key that **no module claims is refused outright**, which is what keeps the generic writer out of the ~70 other keys in `system_settings` that have their own dedicated endpoints (branding, cron tokens, `local_login_enabled`, `module_permission_mode`). If you add a new setting to a tab, add it here or **saving that tab will fail loudly** — which is the intended direction. Loud beats open.
+The residual list in `settings_keys.php` is a to-do list: it shrinks to nothing as the last module converts.
 
-### 6. Run the self-checks
+### 6. Run the audit
 
-```php
-capSelfCheck();                                   // registry ↔ constants ↔ modules
-settingsManifestSelfCheck($manifest);             // manifest ↔ registry ↔ settings_keys
-```
-
-Three lists that must agree is exactly the shape of bug this design exists to prevent. Don't keep them in step by hand — check them.
+**D005** (System → Debug tools) runs `capSelfCheck()` and re-scans every endpoint. It will tell you if you left a capability nobody enforces, a guard nobody wrote, or a constant no manifest claims.
 
 ---
 
@@ -237,6 +239,24 @@ Before you start, list the module's endpoints and classify every one: capability
 ### A side-effecting endpoint in a happy-path test
 
 When testing "does the admin still get a 200", **pick a read**. Calling `api/intune/sync.php` as an admin runs a *real sync against the live tenant*. (Ask me how I know.)
+
+---
+
+## The audit (D005)
+
+**System → Debug tools → Endpoint permission coverage.** Run it after adding endpoints, after converting a module, and before a release.
+
+Here is the thing worth internalising: **making capabilities type-safe catches a *misspelled* permission. Nothing catches one somebody simply forgot to write.** No language feature saves you from a line that isn't there. And that omission is not hypothetical — it is how, in this codebase:
+
+- any logged-in analyst could rewrite the vCenter credentials and switch off brute-force lockout (`save_system_settings.php`, #829);
+- any analyst could trigger a full sync of the Intune tenant (#830);
+- **all 49** of the RFP Builder's endpoints were reachable by anyone logged in, while its *pages* were correctly gated (#833);
+- an unauthenticated caller could forge audit-log entries attributed to any analyst (#834);
+- an LMS *learner* could open the course-authoring settings (#836).
+
+Every one of those was found **by hand, by accident, while looking for something else.** D005 is the systematic version: it reads ~590 endpoints in about two seconds and reports what actually guards each — a capability, administrator-only, module access, an API key, a webhook signature, a URL token, "logged in and nothing more", or **nothing at all** — ranked by how much damage the gap allows.
+
+**If you add an auth mechanism, teach D005 about it.** Its first run produced five criticals of which *four were false alarms* — endpoints that were perfectly well guarded by a method it didn't recognise. A scanner that cries wolf is ignored within a week, and then it protects nothing. The same goes for `d005ByDesign()`: an endpoint that legitimately only needs "is a human logged in" (your own password, your own MFA) is declared there **with a reason**, so the finding list stays short enough to act on. Add to it only when the endpoint genuinely acts on the *caller's own account* — if you're adding something because "it's probably fine", it isn't; guard it instead.
 
 ---
 
@@ -274,15 +294,14 @@ Adding a capability needs **no database change at all** — the registry is code
 
 ## Checklist — converting a module
 
-- [ ] One `Cap::` constant **and** one `capRegistry()` entry per settings tab, in the same commit; `sensitive` set on anything touching credentials/email/money.
-- [ ] A `<module>.manage` umbrella (`'umbrella' => true`).
-- [ ] `<module>/settings/manifest.php` written; personal-preference tabs declared `'cap' => null`.
+- [ ] One `Cap::` constant per settings tab, plus a `<module>.manage` umbrella.
+- [ ] `<module>/settings/manifest.php` written: every tab has a `cap`, a `label_key` and a `grant`; `sensitive` set on anything touching credentials/email/money; personal-preference tabs declared `'cap' => null`.
 - [ ] Settings page renders the tab bar from the manifest; each panel wrapped in `settingsTabVisible()`; **`active` class conditional on `$activeTabId`**.
 - [ ] Every settings **write** endpoint guarded — **above** any early return.
-- [ ] Every module endpoint classified; anything found unguarded is fixed, not ignored.
+- [ ] Every module endpoint classified in D005; anything unguarded is fixed, not ignored.
 - [ ] Operational **reads** left on module access. Callers checked, not names.
-- [ ] `settings_keys.php` rows promoted from `null` to the real capability.
-- [ ] `capSelfCheck()` and `settingsManifestSelfCheck()` clean.
+- [ ] Setting keys listed on their tab; the module's block removed from the residual list in `settings_keys.php`.
+- [ ] **D005 clean** (registry self-check passes; no new findings).
 - [ ] Verified over HTTP with three actors + the umbrella.
 - [ ] Changelog the tightening, and any hole you closed on the way.
 
