@@ -64,7 +64,11 @@ A **capability** is an atomic permission, keyed `<module>.<tab>` (e.g. `assets.v
 | `rbac_analyst_roles` | Roles assigned to an analyst |
 | `rbac_team_roles` | Roles assigned to a team (every member inherits) |
 
-**Valid capabilities live in code, not the database** — declared as constants in `includes/capabilities.php`. So the database can never hold a capability the app doesn't define, the Roles picker is *generated* from the code (it can't drift), and retiring a capability retires it everywhere with no data migration.
+**Valid capabilities live in code, not the database.** Each module declares its settings tabs — and therefore its capabilities — in a single file, `<module>/settings/manifest.php`. Everything else is *derived* from that one declaration: the tab bar you see, the tick-boxes on System → Roles, and which stored settings each tab may write.
+
+So the database can never hold a capability the app doesn't define, the Roles picker cannot drift from the code (it is generated from it), and retiring a capability retires it everywhere with no data migration.
+
+> Earlier this was four separate lists that had to agree, with an automatic check to catch them drifting apart. Needing that check *was* the problem, so they were collapsed into one. Detail in the **[Developer Guide](Roles-Developer-Guide)**.
 
 ## The two core rules
 
@@ -119,6 +123,22 @@ A guard at the top of *that* file would be meaningless — it's the same file fo
 ### What is deliberately *not* guarded
 
 **Reads.** `get_asset_types.php` is called by the settings page *and* by the everyday asset list, which needs type names to render its filters. Gate it and the module breaks for everyone who isn't a manager. Capabilities guard **writes**; operational reads stay on plain module access.
+
+### 4. And the one thing none of that can catch
+
+Type-safe permissions catch a **misspelled** check. **Nothing catches a check somebody simply forgot to write** — no language feature saves you from a line that isn't there.
+
+So there is an audit: **System → Debug tools → D005 (Endpoint permission coverage)**. It reads every endpoint in the product and reports what actually guards each one, ranked by how much damage the gap allows. Run it before a release.
+
+It is not theoretical. Every one of these was a real hole, and every one was found *by hand, by accident, while looking for something else* — which is precisely why the tool now exists:
+
+| What was open | Who could do it |
+|---|---|
+| The shared settings endpoint (#829) | **Any** analyst could rewrite the vCenter and Intune credentials, every AI API key, the SSO config — and set `max_failed_logins` to 9999, switching off brute-force lockout |
+| Six Intune endpoints (#830) | Any analyst could trigger a full sync of the Intune tenant |
+| **All 49** RFP Builder endpoints (#833) | Any analyst could read, edit or delete any RFP, or overwrite its AI key — while the *pages* were correctly gated |
+| An audit-log endpoint (#834) | Anyone **not even logged in** could forge audit entries attributed to any analyst |
+| The LMS settings page (#836) | A **learner** could open the course-authoring settings by typing the URL |
 
 ---
 

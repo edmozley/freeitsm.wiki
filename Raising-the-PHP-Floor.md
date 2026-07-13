@@ -4,11 +4,18 @@
 
 > ## The decision actually taken (July 2026)
 >
-> **We are staying on the PHP 7.4 floor, and building RBAC phase 3 on class constants instead of enums** — deliberately shaped so that swapping to enums later is a mechanical find-and-replace rather than a redesign. See [§7](#7-the-decision-and-the-bridge).
+> **We are staying on the PHP 7.4 floor, and building RBAC phase 3 on class constants instead of enums** — deliberately shaped so that swapping to enums later is a mechanical find-and-replace rather than a redesign. See [§5](#5-the-decision-and-the-bridge).
 >
-> This page still argues the case for 8.1, because the case is real and the decision is worth revisiting. But read §7 first if you want to know what we're doing *now*, and why the safety argument turned out to be weaker than the elegance argument.
+> This page still argues the case for 8.1, because the case is real and the decision is worth revisiting. But read §5 first if you want to know what we're doing *now*, and why the safety argument turned out to be weaker than the elegance argument.
 
 ---
+
+> ### This page is the decision. The detail lives next door.
+>
+> - **[PHP 8: the language features we can't use](PHP-8-Language-Features)** — the 101 tour of 8.0/8.1, with before/after from real FreeITSM code, and what else in the codebase would visibly improve.
+> - **[PHP enums and the RBAC capability system](PHP-Enums-and-RBAC)** — the one feature the argument turns on, in depth. Read it if you want to know *why a capability is a `Cap::` constant and never a string.*
+>
+> Everything below is the case for moving, the honest cost of moving, and what we actually decided.
 
 ## 1. Where we are today, and why 7.4 was the right call once
 
@@ -56,7 +63,7 @@ To be precise about the dates, because this is where people get vague:
 
 - **PHP 7.4** — active support ended 28 November 2021; **security support ended 28 November 2022.** It has had **no upstream security fixes for over three and a half years.**
 - **PHP 8.0** — **security support ended 26 November 2023.** Also dead.
-- **PHP 8.1** — security support ended **31 December 2025**. *(See the honesty note in §5: 8.1 is a floor, not a recommendation.)*
+- **PHP 8.1** — security support ended **31 December 2025**. *(See the honesty note in §3: 8.1 is a floor, not a recommendation.)*
 - PHP 8.2 → end of 2026, 8.3 → end of 2027, 8.4 → end of 2028, on the published three-year cycle.
 
 Anyone running FreeITSM on 7.4 today is running an unpatched interpreter. That's true whether or not we raise the floor — and it's *their* interpreter, not ours, so it isn't really our security problem. Which brings us to the honest framing:
@@ -67,581 +74,16 @@ It doesn't make the app slower for anyone (a user on 8.3 already gets 8.3's perf
 
 ---
 
-## 2. The 101: what 8.0 and 8.1 actually added
+## 2. What we'd gain
 
-This section assumes you've never written PHP 8 code. Each feature gets: what it *is*, what problem it solves, and a short before/after drawn from FreeITSM's real code where a real example exists. Where a feature genuinely wouldn't help us much, I say so rather than padding.
+Two pages, so this one stays about the decision:
 
-### 2.1 `match` expressions (PHP 8.0)
+- **[The language features](PHP-8-Language-Features)** — `match`, enums, constructor promotion, `readonly`, union types, named arguments, `throw` as an expression, `never`, and the small stuff we currently hand-roll. Includes an honest list of the ones that **wouldn't** help us much (`?->` earns us almost nothing in an array-heavy procedural codebase).
+- **[Enums and the RBAC capability system](PHP-Enums-and-RBAC)** — the killer app, and the only *correctness* argument on offer.
 
-**What it is.** `switch`'s replacement. Three differences that matter:
+The rest of this page prices it.
 
-1. It's an **expression** — it *returns a value*, so you can assign it. `switch` is a statement; it can only *do* things.
-2. It compares with `===`, not `==`. No type juggling. `switch ("0")` matching `case 0` cannot happen.
-3. **There is no fall-through and no implicit default.** If nothing matches and you wrote no `default`, PHP throws `\UnhandledMatchError`. A `switch` with a forgotten case silently does nothing; a `match` with a forgotten case *shouts*.
-
-That third point is the real prize. Silent-nothing is how permission bugs and routing bugs live for months.
-
-**Real example — `includes/messaging/messaging.php:32-42`:**
-
-```php
-// BEFORE (7.4)
-function messagingProvider(array $channel): MessagingProvider
-{
-    switch ($channel['provider'] ?? 'twilio') {
-        case 'twilio':
-            return new TwilioProvider($channel);
-        case 'meta':
-            return new MetaCloudProvider($channel);
-        default:
-            throw new Exception('Unknown messaging provider: ' . ($channel['provider'] ?? '?'));
-    }
-}
-```
-
-```php
-// AFTER (8.0)
-function messagingProvider(array $channel): MessagingProvider
-{
-    return match ($channel['provider'] ?? 'twilio') {
-        'twilio' => new TwilioProvider($channel),
-        'meta'   => new MetaCloudProvider($channel),
-        default  => throw new Exception('Unknown messaging provider: ' . ($channel['provider'] ?? '?')),
-    };
-}
-```
-
-Shorter, but more importantly: `break` can no longer be forgotten, and (see 8.7) `throw` is now an *expression* so it fits inside the match arm.
-
-Other `switch` blocks that are pure value-mapping and would become `match`: `includes/ticket_links.php:208`, `workflow/includes/engine.php:855`, `:1396`, `:1450`, `includes/service_context.php:101`, `api/tickets/request_csat.php:46`.
-
-### 2.2 Enums (PHP 8.1) — the big one
-
-**What it is.** A type whose values are a **closed, named set**. Not a class of constants, not an array of strings — a genuine type the engine enforces.
-
-```php
-enum LinkRelation: string          // "string-backed": each case has a string value
-{
-    case Related   = 'related';
-    case Duplicate = 'duplicate';
-    case Parent    = 'parent';
-}
-```
-
-Things you get, for free, that a `const` or an array of strings can never give you:
-
-- **`LinkRelation::Duplicate`** is a *value of type `LinkRelation`*. A function typed `f(LinkRelation $r)` **cannot be called with `'dupllicate'`**. It's a `TypeError` — at the call site, immediately, loudly.
-- **`LinkRelation::cases()`** returns every case, in declaration order. One place to add a case; every dropdown, validator and picker updates itself.
-- **`LinkRelation::from('parent')`** returns the case, or throws `ValueError` for an unknown string. **`::tryFrom('parent')`** returns the case or `null`. This is your DB-boundary converter: rows in, typed values out, garbage rejected at the door.
-- **Enums can have methods.** The value, its human label, its module, its icon and its danger flag can all live on one type instead of being scattered across four arrays in three files.
-- **String-backed enums are JSON-serializable automatically** — `json_encode(LinkRelation::Parent)` gives `"parent"`. (Pure enums, without a `: string` backing, are not.)
-
-The catch, and it's a small one: **PDO cannot bind an enum directly.** You pass `$relation->value`. That's a one-token cost at exactly one layer (the query), and it's the layer where the string belongs anyway.
-
-Enums are the reason this page exists. §3 is the full argument.
-
-### 2.3 Constructor property promotion (PHP 8.0)
-
-**What it is.** Declaring a constructor parameter as a property, in one place, instead of three (declare, param, assign).
-
-**Real example — `includes/messaging/MessagingProvider.php:24-31`:**
-
-```php
-// BEFORE (7.4) — three lines saying "channel" for one idea
-abstract class MessagingProvider
-{
-    /** @var array decrypted messaging_channels row */
-    protected $channel;
-
-    public function __construct(array $channel)
-    {
-        $this->channel = $channel;
-    }
-}
-```
-
-```php
-// AFTER (8.0)
-abstract class MessagingProvider
-{
-    public function __construct(protected array $channel) {}
-}
-```
-
-The visibility keyword in the parameter list is what promotes it. Note also that the promoted version is **typed** (`array`), where the 7.4 version could only say so in a docblock the engine ignores.
-
-### 2.4 `readonly` properties (PHP 8.1)
-
-**What it is.** A property that can be written exactly once, from inside the declaring class (in practice: in the constructor), and never again. Any later write is an `Error`. It's immutability enforced by the engine rather than by everyone remembering.
-
-Combined with promotion:
-
-```php
-abstract class MessagingProvider
-{
-    public function __construct(protected readonly array $channel) {}
-}
-```
-
-`$this->channel` now holds **decrypted Twilio credentials**. `readonly` makes it structurally impossible for a subclass, a trait or a careless method to mutate them mid-request. That's not a stylistic win — for a credentials bag it's a small, real safety property.
-
-### 2.5 Union types (PHP 8.0)
-
-**What it is.** `int|string` in a signature: "this parameter is one of these types, and the engine will check it." Before 8.0, if a parameter could legitimately be two types, your only option was to **type nothing at all** and describe it in a comment.
-
-**Real example — `includes/messaging/messaging.php:49`:**
-
-```php
-function loadMessagingChannel(PDO $conn, $channelId): ?array   // 7.4: $channelId is a mystery
-function loadMessagingChannel(PDO $conn, int|string $channelId): ?array   // 8.0
-```
-
-The `?array` return type there is 7.1+, so we already had *half* of this. Unions close the other half. 8.0 also adds `static` as a return type (for fluent APIs) and `mixed` as an explicit "yes, really, anything."
-
-### 2.6 Named arguments (PHP 8.0)
-
-**What it is.** Passing arguments by parameter name instead of by position:
-
-```php
-$stmt = someHelper(conn: $conn, ticketId: 42, includeDeleted: false);
-```
-
-Why it matters here specifically: FreeITSM is full of **options arrays**, which are a poor man's named arguments. `includes/ai_provider.php:45`:
-
-```php
-// BEFORE (7.4) — $opts is a bag; its keys are documented in a comment and validated nowhere
-function aiProviderChat(array $cfg, array $opts): array
-{
-    $opts['max_tokens']  = $opts['max_tokens']  ?? 1024;
-    $opts['temperature'] = $opts['temperature'] ?? 0.0;
-    ...
-}
-aiProviderChat($cfg, ['system' => $sys, 'user' => $prompt, 'max_tokens' => 2048]);
-```
-
-```php
-// AFTER (8.0) — real parameters, real types, real defaults, and you still get
-// to skip the middle ones and label what you're passing
-function aiProviderChat(
-    AiConfig $cfg,
-    string $system,
-    string $user,
-    int $maxTokens = 1024,
-    float $temperature = 0.0,
-    ?string $referer = null,
-    ?string $title = null,
-): AiResult { ... }
-
-aiProviderChat($cfg, system: $sys, user: $prompt, maxTokens: 2048);
-```
-
-A typo'd `'max_token'` key in the old form is silently ignored and you quietly get 1024 tokens. A typo'd `maxToken:` argument is an immediate `Error: Unknown named parameter`. Same shape of bug as the RBAC one in §3; same fix.
-
-### 2.7 `throw` as an expression (PHP 8.0)
-
-**What it is.** In 7.4, `throw` is a *statement* — it can't go where a value is expected. In 8.0 it's an expression, so it slots into `??`, `?:`, arrow functions and `match` arms. This is what makes the "validate or die" one-liner possible, and it pairs directly with enums (§3):
-
-```php
-$cap = Capability::tryFrom($row['capability_key'])
-    ?? throw new RuntimeException('Unknown capability: ' . $row['capability_key']);
-```
-
-### 2.8 The nullsafe operator `?->` (PHP 8.0)
-
-**What it is.** `$a?->b()?->c` short-circuits to `null` the moment anything in the chain is null, instead of fatalling on "call to a member function on null."
-
-**Honest assessment: this one earns us almost nothing.** FreeITSM is an array-heavy, procedural codebase — data comes out of PDO as associative arrays and stays that way. `?->` is for deep object graphs, which we don't have. `??` already covers the `$row['x'] ?? default` pattern we actually use, and that's been available since 7.0. Listing it for completeness; not selling it.
-
-### 2.9 First-class callable syntax (PHP 8.1)
-
-**What it is.** `strlen(...)` — with a literal `...` — creates a `Closure` from a function or method, replacing the stringly-typed `'strlen'` or `[$obj, 'method']` array form. The string form has no IDE support, no rename-refactor, and no error until it's invoked.
-
-```php
-$ids = array_map('intval', $raw);         // 7.4 — 'intval' is just a string
-$ids = array_map(intval(...), $raw);      // 8.1 — a real callable; a typo is a fatal at creation
-```
-
-Genuinely useful, genuinely minor for us. We mostly use arrow functions (`fn($c) => ...`, e.g. `setup/index.php:123`) which have been fine since 7.4.
-
-### 2.10 The `never` return type (PHP 8.1)
-
-**What it is.** A return type meaning "**this function does not return.**" It either throws, `exit`s, or loops forever. It is not `void` — `void` means "returns nothing"; `never` means "control never reaches the line after the call."
-
-This one is tailor-made for our guard helpers, which all end in `exit`. Today `requireCapabilityJson()` (`includes/rbac.php:150`) inlines its 401 and 403 bodies. Extracted:
-
-```php
-function denyJson(int $status, string $message): never
-{
-    http_response_code($status);
-    header('Content-Type: application/json');
-    echo json_encode(['success' => false, 'error' => $message]);
-    exit;
-}
-```
-
-Now both the engine and any static analyser know that code after `denyJson(...)` is unreachable, `if (!$ok) denyJson(403, '…');` needs no `else`, and a reviewer reading a guard cannot misread it as "logs a warning and carries on" — which is precisely the misreading that produces an auth bypass.
-
-### 2.11 The small stuff you'd stop hand-rolling
-
-- `str_contains()`, `str_starts_with()`, `str_ends_with()` (8.0) — the end of `strpos($h, $n) !== false`, whose `0`-is-falsy trap has bitten every PHP codebase ever written.
-- `array_is_list()` (8.1) — one call for "is this a JSON array or a JSON object", which we currently answer by hand in a couple of API validators.
-- Non-capturing `catch (Throwable)` (8.0) — for the `catch (Throwable $e) { return []; }` fail-closed blocks in `includes/rbac.php:103` where `$e` is never used.
-- Attributes (8.0) — structured metadata on declarations. Interesting long-term (route/permission annotations), not something to reach for now.
-
----
-
-## 3. The killer app: RBAC capabilities as a backed enum
-
-This is the whole reason for the page. Everything in §2 is nice-to-have. This one is a **correctness** argument.
-
-### 3.1 What we built last week
-
-> [!NOTE]
-> **Since this section was written, the code moved on** — but the argument didn't. The registry is no longer the hand-written `rbacCapabilities()` shown below; capabilities are now `Cap::` class constants, and the registry, the module list and the setting-key map are all *derived* from each module's settings manifest. The code samples here are kept as the "before" they were written as, because they show the string-keyed shape the enum argument is about — and **that shape is exactly what the constants replaced.** See [Roles — Developer Guide](Roles-Developer-Guide) for what the code looks like today.
-
-`includes/rbac.php` is deliberately good design. It has a registry, a resolver, a page guard, an API guard, deny-by-default, an `is_admin` bypass, and it fails closed. The design doc (`docs/design/rbac.md`) is explicit that **the code registry is the source of truth and the DB merely references it.**
-
-But the *type* of a capability is `string`. That is the one soft spot, and it's structural.
-
-```php
-// includes/rbac.php:38-49 — the registry: a nested array of strings
-function rbacCapabilities(): array {
-    return [
-        'lms' => [
-            'label' => 'LMS',
-            'capabilities' => [
-                'lms.manage' => 'Manage courses, learning groups and assignments, and view everyone\'s progress',
-            ],
-        ],
-    ];
-}
-
-// :52  flattened by hand, because nothing else knows the shape
-function rbacAllCapabilityKeys(): array {
-    $keys = [];
-    foreach (rbacCapabilities() as $group) {
-        foreach ($group['capabilities'] as $key => $_label) $keys[] = $key;
-    }
-    return $keys;
-}
-
-// :61  a validator that exists ONLY because the type doesn't validate itself
-function rbacCapabilityExists(string $key): bool {
-    return in_array($key, rbacAllCapabilityKeys(), true);
-}
-
-// :66  a label lookup that exists ONLY because the label lives elsewhere than the key
-function rbacCapabilityLabel(string $key): string {
-    foreach (rbacCapabilities() as $group) {
-        if (isset($group['capabilities'][$key])) return $group['capabilities'][$key];
-    }
-    return $key;   // ← silently returns the raw key for anything unknown
-}
-
-// :116, :129, :150 — the guards. Every one takes a bare string.
-function analystHasCapability(PDO $conn, int $analystId, string $capability): bool
-function requireCapability(string $capability, ?PDO $conn = null): void
-function requireCapabilityJson(string $capability, ?PDO $conn = null): void
-```
-
-And the call sites — **14 of them today**, one per LMS endpoint plus the editor. That number is about to move a great deal. Phase 3's granularity decision (`docs/design/rbac.md` §5) is **one capability per settings tab, not per module**, because a single `tickets.manage` would hand whoever holds it both the ticket-type lookup list *and* the mailbox OAuth credentials. That means:
-
-| | Capabilities | Guard call sites |
-|---|---|---|
-| Today (LMS only) | 1 | 14 |
-| If phase 3 were per-module | ~16 | ~50 |
-| **Phase 3 as actually designed (per-tab)** | **~70** | **150–250** |
-
-So the string-literal surface this section is about is not going to grow by a factor of three. It is going to grow by a factor of **ten to twenty**.
-
-```php
-// api/lms/course.php:28, api/lms/lessons.php:21, api/lms/groups.php:38, … ×13
-requireCapabilityJson('lms.manage');
-
-// lms/editor.php:21
-requireCapability('lms.manage');
-
-// lms/index.php:21 — the learner/manager fork
-if (!analystHasCapability(connectToDatabase(), (int)$_SESSION['analyst_id'], 'lms.manage')) {
-    header('Location: my-courses.php');
-    exit;
-}
-
-// api/system/role.php:64 — the write-side guard
-if (!rbacCapabilityExists($cap)) throw new Exception('Unknown capability: ' . $cap);
-```
-
-Thirty-plus places today, and **on the order of two hundred once phase 3 lands**, where the correctness of the permission system rests on a **string literal being spelled identically**, verified by nothing but grep.
-
-### 3.2 Why a typo here is the dangerous kind of bug
-
-Consider a single transposed letter in a guard:
-
-```php
-requireCapabilityJson('lms.mange');   // ← 'mange', not 'manage'
-```
-
-Trace what happens.
-
-1. `analystHasCapability()` looks up the analyst's effective capabilities. For a non-admin, that's `['lms.manage']` — real, granted, correct.
-2. `in_array('lms.mange', ['lms.manage'], true)` → **`false`**.
-3. `requireCapabilityJson()` does exactly what it was designed to do: **fails closed.** HTTP 403, `"You do not have permission to manage these settings"`.
-
-Now the three properties that make this the *dangerous* failure mode rather than an ordinary bug:
-
-**It is invisible to you.** `analystHasCapability()` short-circuits `true` for `is_admin` before it ever looks at the string (`includes/rbac.php:118`). You are an admin. **Every single test you run passes.** The `is_admin` bypass — the thing that makes deny-by-default safe on upgrade — is also the thing that hides this class of bug from the only person who could fix it. That's an ugly asymmetry, and it's inherent to the design, not a mistake in it.
-
-**It is unfalsifiable from the outside.** The affected user sees a polite, well-worded 403 that says *"you do not have permission."* That is indistinguishable from the system working correctly. They don't file a bug — they file a *support question*, or more likely they shrug and ask the admin to make them an admin. Which, if the admin obliges, quietly converts a typo into a **privilege escalation**. The failure mode of a silent 403 is that someone routes around it with more permission than they needed.
-
-**It never self-corrects.** A crash gets fixed. A wrong number gets noticed. A permanent, silent, correct-looking denial can sit in a release for a year. Nothing logs it. Nothing alerts. `rbacCapabilityLabel()` (line 66) will even **render the typo'd key back to the UI as its own label**, because its fallback is `return $key;` — so a stale capability looks like a real one with an ugly name.
-
-And the inverse typo is worse. Copy-paste a guard from the LMS into a new module and forget to change the string:
-
-```php
-// api/tickets/save_sla.php  — oops
-requireCapabilityJson('lms.manage');
-```
-
-Now anyone holding **LMS Manager** can rewrite the ticket SLAs. It works. Nobody gets a 403. Nothing is logged. There is no test that fails. This is the same string-typing bug pointing the other way, and it's an over-grant.
-
-Grep is not a type system. The registry validates what goes *into the database* (`rbacCapabilityExists`, `api/system/role.php:64`) — that's good, and it's why the DB can never hold a bogus key. But **nothing validates what goes into a guard call**, because the guard's parameter type is `string`, and every string is a valid string.
-
-### 3.3 What it becomes as an enum
-
-```php
-<?php
-// includes/Capability.php  (8.1)
-
-enum Module: string
-{
-    case Lms      = 'lms';
-    case Tickets  = 'tickets';
-    case Assets   = 'assets';
-    case Workflow = 'workflow';
-    // …one case per module as phase 3 rolls out
-
-    public function label(): string
-    {
-        return match ($this) {
-            Module::Lms      => 'LMS',
-            Module::Tickets  => 'Tickets',
-            Module::Assets   => 'Asset management',
-            Module::Workflow => 'Workflow',
-        };
-    }
-}
-
-enum Capability: string
-{
-    case LmsManage             = 'lms.manage';
-    case TicketsManageSettings = 'tickets.manage_settings';
-    case AssetsManage          = 'assets.manage';
-    case WorkflowManage        = 'workflow.manage';
-
-    /** The module this capability administers — drives the grouped picker. */
-    public function module(): Module
-    {
-        return match ($this) {
-            Capability::LmsManage             => Module::Lms,
-            Capability::TicketsManageSettings => Module::Tickets,
-            Capability::AssetsManage          => Module::Assets,
-            Capability::WorkflowManage        => Module::Workflow,
-        };
-    }
-
-    /** The human description shown in System → Roles. */
-    public function label(): string
-    {
-        return match ($this) {
-            Capability::LmsManage =>
-                'Manage courses, learning groups and assignments, and view everyone\'s progress',
-            Capability::TicketsManageSettings =>
-                'Change ticket statuses, priorities, SLAs, departments and mailboxes',
-            Capability::AssetsManage =>
-                'Change asset types, fields and lifecycle settings',
-            Capability::WorkflowManage =>
-                'Create and edit workflow definitions and triggers',
-        };
-    }
-
-    /**
-     * Does granting this need a second thought? Sensitive capabilities reach
-     * credentials, money, or the audit trail — the Roles UI badges them, and we
-     * could later require a confirm-step to grant one.
-     */
-    public function isSensitive(): bool
-    {
-        return match ($this) {
-            Capability::TicketsManageSettings => true,   // mailbox credentials live here
-            Capability::WorkflowManage        => true,   // workflows can send mail / call webhooks
-            default                           => false,
-        };
-    }
-
-    /** @return Capability[] */
-    public static function forModule(Module $m): array
-    {
-        return array_values(array_filter(
-            self::cases(),
-            fn(Capability $c) => $c->module() === $m,
-        ));
-    }
-}
-```
-
-**The capability, its key, its label, its module and its danger flag now live on one type.** Today those are spread across a nested array in `rbac.php`, a `label` string in that same array, and nothing at all for sensitivity. Adding a capability is one `case` line and one arm in each `match` — and if you forget an arm, `match` throws `UnhandledMatchError` the first time it's hit. You cannot half-add a capability.
-
-### 3.4 The guards become unfoolable
-
-```php
-// includes/rbac.php (8.1)
-
-function analystHasCapability(PDO $conn, int $analystId, Capability $capability): bool
-{
-    if ($analystId <= 0) return false;
-    if (analystIsAdmin($conn, $analystId)) return true;
-    return in_array($capability, getAnalystCapabilities($conn, $analystId), true);
-}
-
-function requireCapabilityJson(Capability $capability, ?PDO $conn = null): void
-{
-    if (!isset($_SESSION['analyst_id'])) {
-        denyJson(401, 'Not authenticated');
-    }
-    try {
-        $conn ??= connectToDatabase();
-        $ok = analystHasCapability($conn, (int) $_SESSION['analyst_id'], $capability);
-    } catch (Throwable) {
-        $ok = false;              // fail closed, unchanged
-    }
-    if (!$ok) {
-        denyJson(403, 'You do not have permission to manage these settings');
-    }
-}
-```
-
-Call sites:
-
-```php
-requireCapabilityJson(Capability::LmsManage);      // api/lms/*.php
-requireCapability(Capability::LmsManage);          // lms/editor.php
-```
-
-And the typo:
-
-```php
-requireCapabilityJson(Capability::LmsMange);
-//  PHP Fatal error: Undefined constant Capability::LmsMange
-```
-
-**The bug is now loud, immediate and impossible to ship past a single manual click of the page.** Your editor red-underlines it before you save. It is not a 403; it is not a policy decision; it is not something a user might reasonably interpret as "I suppose I'm not allowed." It is a crash on the first request that touches the line.
-
-One precision point, because I don't want to oversell this: **PHP does not catch an undefined enum case at parse time.** `php -l` will not flag it. It's a constant fetch, resolved when the line executes — so it's a *runtime* fatal, on that line, the first time it runs. What that buys you over the string is:
-
-- your IDE/`phpstan` flags it statically, with zero configuration (a string literal is invisible to both);
-- when it does hit, it **fails loud and obviously** instead of failing *plausibly*;
-- and it fails **for the admin too**, because the fatal happens at the call site, *before* `analystHasCapability()` gets a chance to short-circuit on `is_admin`. That single fact undoes the invisible-to-the-maintainer asymmetry described in §3.2.
-
-The over-grant typo dies too. `requireCapabilityJson(Capability::LmsManage)` pasted into a tickets endpoint is still wrong — no type system fixes copy-paste — but now it's a **named, greppable, IDE-navigable symbol** whose declaration says `Module::Lms` out loud, sitting in a file under `api/tickets/`. "Find usages of `Capability::LmsManage`" returns a list you can actually audit. "Grep for `'lms.manage'`" returns a list you *hope* is complete.
-
-### 3.5 The registry and the picker come for free
-
-Two of the four helper functions in `rbac.php` **stop existing**:
-
-```php
-// GONE: rbacAllCapabilityKeys()   → Capability::cases()
-// GONE: rbacCapabilityExists()    → Capability::tryFrom($key) !== null
-// GONE: rbacCapabilityLabel()     → $capability->label()
-// GONE: rbacCapabilities()        → derived, see below
-```
-
-The DB boundary — currently `array_intersect($granted, $valid)` at `rbac.php:108-109`, whose whole job is "throw away rows for capabilities the code no longer defines" — becomes the enum's own job:
-
-```php
-/** @return Capability[] */
-function getAnalystCapabilities(PDO $conn, int $analystId): array
-{
-    if ($analystId <= 0) return [];
-    if (analystIsAdmin($conn, $analystId)) return Capability::cases();   // ← "all of them", literally
-
-    // …same single query, unchanged…
-    $granted = $stmt->fetchAll(PDO::FETCH_COLUMN);   // ['lms.manage', 'tickets.manage_settings', 'retired.thing']
-
-    // tryFrom() returns null for a retired/unknown key, so filter() drops it.
-    // This IS the intersect-with-the-registry rule — but now it's the type doing it.
-    return array_values(array_filter(array_map(
-        Capability::tryFrom(...),                    // ← first-class callable syntax (§2.9)
-        $granted,
-    )));
-}
-```
-
-`is_admin` implicitly holding every capability is now spelled `Capability::cases()`. That's not a clever trick — it is *exactly* what the design doc says the rule is (`docs/design/rbac.md` §3.2: *"an analyst with `is_admin = 1` implicitly holds every settings capability"*), expressed as one call that cannot drift from the registry, because it **is** the registry.
-
-The write guard at `api/system/role.php:64`:
-
-```php
-// BEFORE
-if (!rbacCapabilityExists($cap)) throw new Exception('Unknown capability: ' . $cap);
-$insCap->execute([$roleId, $cap]);
-
-// AFTER
-$capability = Capability::tryFrom($cap)
-    ?? throw new Exception('Unknown capability: ' . $cap);     // throw-as-expression (§2.7)
-$insCap->execute([$roleId, $capability->value]);               // ->value at the PDO boundary
-```
-
-And the System → Roles picker. Today `system/roles/index.php:36` calls `rbacCapabilities()` and line 186 ships the nested array to the browser as `window.RBAC_CAPS`. With the enum, **the grouped, labelled picker generates itself from the type** — add a `case`, and the checkbox appears:
-
-```php
-// system/roles/index.php
-$capabilityGroups = [];
-foreach (Capability::cases() as $cap) {
-    $capabilityGroups[$cap->module()->value] ??= [
-        'label'        => $cap->module()->label(),
-        'capabilities' => [],
-    ];
-    $capabilityGroups[$cap->module()->value]['capabilities'][] = [
-        'key'       => $cap->value,        // backed enums serialise to their value in JSON anyway
-        'label'     => $cap->label(),
-        'sensitive' => $cap->isSensitive(),   // ← new, and it cost us one method
-    ];
-}
-// …unchanged from here: json_encode() into window.RBAC_CAPS, system-roles.js renders it
-```
-
-Note what that got us almost incidentally: `isSensitive()` is a **new product feature** (badge the dangerous grants in the Roles UI; later, make granting one require a confirm-step) that in the string world would have meant a *fourth* parallel array to keep in sync with the other three, and would therefore probably never have been built.
-
-### 3.6 What this does *not* fix
-
-Honesty, since the rest of §3 is a sales pitch:
-
-- It does not make the SQL type-safe. `rbac_role_capabilities.capability_key` is still a `VARCHAR(100)` and someone with a MySQL client can still put junk in it. The enum makes the code *ignore* the junk deterministically — which is what `array_intersect` already did. Equal, not better.
-- It does not stop copy-paste errors (§3.4), only make them auditable.
-- It does not remove the need to actually put a guard on an endpoint. A **missing** `requireCapabilityJson()` is still the single most likely RBAC bug, and no type system on earth catches a line you didn't write. That one needs a test or a lint (e.g. a CI grep asserting every file under `api/lms/` contains a capability guard), and it's arguably a better investment than any of this. Worth saying out loud.
-
----
-
-## 4. What else in FreeITSM would visibly improve
-
-Beyond RBAC, these are the concrete places I found where the 7.4 floor is currently costing us:
-
-| Where | Today | With 8.1 |
-|---|---|---|
-| `includes/ai_provider.php:27,45-87` | `const AI_PROVIDER_VALID = ['anthropic','openai','openrouter'];` plus an `in_array()` validator, plus an `if ($provider === 'anthropic') … else { $base = $provider === 'openrouter' ? … : …; }` chain | `enum AiProvider: string` with `->baseUrl()`, `->wireFormat()`, `->extraHeaders()`. The `in_array` validator becomes `AiProvider::from()`. The provider fan-out becomes a `match`. Adding a fourth provider is one `case` + arms the compiler makes you fill in. |
-| `includes/messaging/messaging.php:32-42` | `switch` on `$channel['provider']` returning `new TwilioProvider` / `new MetaCloudProvider` / `throw` | `enum MessagingProviderKind: string` + `match`; the `default: throw` becomes automatic via `UnhandledMatchError` |
-| `includes/messaging/MessagingProvider.php:24-31` | `protected $channel;` (untyped) + a 3-line constructor holding **decrypted credentials** | `public function __construct(protected readonly array $channel) {}` — one line, typed, immutable |
-| The mailbox provider triple — `'microsoft' \| 'google' \| 'imap'` — repeated as bare strings in `api/tickets/send_email.php:81,130`, `api/tickets/save_mailbox.php:28-35`, `includes/template_email.php:46-52`, `tickets/settings/index.php:3034-3040` | Four files independently know the same three magic strings, each with its own `?? 'microsoft'` default. There is no single place that says what a provider *is*. | `enum MailboxProvider: string { case Microsoft; case Google; case Imap; }` with `->usesOAuth(): bool`, `->label(): string`, `->badgeColour(): string`. The JS badge in `tickets/settings/index.php:3033-3040` gets fed from `json_encode(MailboxProvider::cases())` instead of a hand-written if/else in JavaScript that duplicates the PHP. |
-| `includes/ticket_links.php:208-219` | `switch ($r['relation_type'])` with `'parent'` / `'duplicate'` / implicit-default-is-`related` | `enum LinkRelation: string` + `match`, and the "everything else is related" default becomes a deliberate `LinkRelation::Related =>` arm rather than a `default:` that also swallows typos |
-| `includes/rbac.php:103`, and the other fail-closed `catch`es | `catch (Throwable $e) { return []; }` — `$e` unused, so the reader wonders if it should have been logged | `catch (Throwable)` — non-capturing; says "we are deliberately discarding this" |
-| Every guard that ends in `exit` — `includes/rbac.php:129-169`, `includes/admin_api_guard.php` | `: void`, which is a lie: control does not return | `: never` on the extracted `denyJson()` / `denyPage()` helpers |
-| `setup/index.php:99` | `(float)$phpVersion >= 7.4` | `PHP_VERSION_ID >= 80100` (fixes the 8.10 float bug *today*, floor or no floor) |
-| Ticket statuses / priorities | **Correctly *not* an enum candidate** — these are user-editable rows in `ticket_statuses`, not a closed set the code knows. Enums are for sets the *code* owns. Calling this out because it's the obvious-looking candidate that would be wrong. |
-
-The pattern across all of these is the same: **wherever the code owns a closed set of strings, we currently express it as an array plus a validator plus a switch plus a label lookup — four things that must agree, verified by nothing.** An enum is one thing.
-
----
-
-## 5. The honest cost: who actually breaks
+## 3. The honest cost: who actually breaks
 
 ### The floor is a hard wall, not a warning
 
@@ -706,9 +148,9 @@ We would be telling some number of people **"the thing you installed and are hap
 
 ---
 
-## 6. Recommendation
+## 4. Recommendation
 
-> **This section is the argument taken on its own terms — it is *not* what we decided.** [§7](#7-the-decision-and-the-bridge) explains what we're actually doing and where this reasoning turned out to have a hole in it. Read on for the case; read §7 for the verdict.
+> **This section is the argument taken on its own terms — it is *not* what we decided.** [§5](#5-the-decision-and-the-bridge) explains what we're actually doing and where this reasoning turned out to have a hole in it. Read on for the case; read §5 for the verdict.
 
 **Yes — raise the floor to 8.1. Phase it, and don't be precious about the timeline.**
 
@@ -727,26 +169,26 @@ The clincher, for me, is timing. **RBAC phase 3 is the next big roll-out.** Ever
 Note that phase 0 deliberately stops short of announcing a removal date. The `warn` state currently tells the truth ("your PHP is unpatched") without promising anything. If we ever commit to phase 1, the warn text gains *"FreeITSM will require PHP 8.1 from version X"* and people get **two releases' notice** — and it has to be *in the app*, not just the release notes, because self-hosted users read release notes at upgrade time, not before. That's what the warn state is for.
 
 **Phase 1 — the flip.**
-- Add the **7.4-parseable version guard in `config.php`** (§5). This is the part that must not be skipped, and it must be written and tested *first*, on an actual 7.4 install, before any 8.1 syntax enters the repo. If we can't test it on 7.4, we shouldn't ship the flip.
+- Add the **7.4-parseable version guard in `config.php`** (see "The floor is a hard wall", §3). This is the part that must not be skipped, and it must be written and tested *first*, on an actual 7.4 install, before any 8.1 syntax enters the repo. If we can't test it on 7.4, we shouldn't ship the flip.
 - Raise `setup/index.php` to `fail` below 8.1.
 - README badge → `PHP 8.1-8.4`, floor line → "**PHP 8.1 or newer (8.3+ recommended, tested to 8.4)**", tech-stack table likewise.
-- Write a short **Upgrading PHP** wiki page (apt / cPanel dropdown / Remi) and link it from the guard's error message. This page is the entire mitigation for the churn risk in §5, so it's worth writing properly.
+- Write a short **Upgrading PHP** wiki page (apt / cPanel dropdown / Remi) and link it from the guard's error message. This page is the entire mitigation for the churn risk in §3, so it's worth writing properly.
 - **Change no application code in this release.** The flip and the first use of 8.1 syntax should be two separate commits, ideally two separate releases, so that if the flip causes screaming we can back it out without unpicking a refactor.
 
 **Phase 2 — cash it in, RBAC first.**
 - `includes/Capability.php` + `Module` enum, guards retyped to `Capability`, `rbacAllCapabilityKeys()` / `rbacCapabilityExists()` / `rbacCapabilityLabel()` deleted, `system/roles/index.php` picker generated from `Capability::cases()`. **Fourteen call sites.** It is a genuinely small change today, and it is the change that gets more expensive every single month we defer it.
 - **Then, and only then, start RBAC phase 3** — rolling `<module>.manage` out to the other modules, with each new capability arriving as a typed `case` that cannot be misspelled, cannot be half-registered, and cannot silently 403 anybody.
-- Everything else in §4 — `AiProvider`, `MailboxProvider`, `MessagingProviderKind`, `LinkRelation`, `readonly`, `never` — is **opportunistic**. Do it when you're already in the file for another reason. None of it justifies a dedicated refactor, and pretending otherwise is how a language upgrade turns into a six-week yak-shave.
+- Everything else on the [language-features page](PHP-8-Language-Features) — `AiProvider`, `MailboxProvider`, `MessagingProviderKind`, `LinkRelation`, `readonly`, `never` — is **opportunistic**. Do it when you're already in the file for another reason. None of it justifies a dedicated refactor, and pretending otherwise is how a language upgrade turns into a six-week yak-shave.
 
 ---
 
-## 7. The decision, and the bridge
+## 5. The decision, and the bridge
 
 The recommendation above is what the argument supports on its own terms. **It is not what we decided**, and the honest reason is worth writing down, because it exposes a flaw in the case as I first made it.
 
 ### What changed my mind: the safety argument is weaker than it looks
 
-§3 rests on one claim: *a bare string capability key means a typo becomes a silent, permanent, admin-invisible 403.* That claim is true, and it is the strongest thing on this page. But it quietly assumes the only alternatives are **bare strings** or **enums**. There is a third option, and it is available in PHP 7.4 today:
+The [enums-and-RBAC argument](PHP-Enums-and-RBAC) rests on one claim: *a bare string capability key means a typo becomes a silent, permanent, admin-invisible 403.* That claim is true, and it is the strongest thing on this page. But it quietly assumes the only alternatives are **bare strings** or **enums**. There is a third option, and it is available in PHP 7.4 today:
 
 ```php
 // includes/capabilities.php — PHP 7.4
@@ -780,7 +222,7 @@ That last point is the one thing constants genuinely cannot do, and it's worth b
 
 This is the part that makes the decision safe rather than merely defensible, so it's worth being concrete about.
 
-The whole "cost compounds with every module" fear in §6 rests on one assumption: that every new module scatters more **string literals** across the codebase, and that converting to enums later means hunting all of them down. **That is only true if you write string literals.** So we don't.
+The whole "cost compounds with every module" fear in §4 rests on one assumption: that every new module scatters more **string literals** across the codebase, and that converting to enums later means hunting all of them down. **That is only true if you write string literals.** So we don't.
 
 `includes/capabilities.php` is deliberately built as an **enum wearing 7.4 clothing**. Every helper is named after the enum method it will one day become, and every call site names a *symbol*, never a string:
 
@@ -838,7 +280,7 @@ The helpers' *bodies* change; their *names and call sites don't*. `capLabel($cap
 >
 > The expensive part of retrofitting a type onto a string-keyed system is *finding every string*. By never writing the string, we've already done that work, permanently, and the compiler enforces it. What's left is a symbol rename the tooling can do, plus one file of real work.
 
-That is the *real* answer to §6's "cost compounds with every module". **The cost only compounds if you write the string literals. Don't write the string literals.**
+That is the *real* answer to §4's "cost compounds with every module". **The cost only compounds if you write the string literals. Don't write the string literals.**
 
 *(One caveat, so this isn't oversold: constants make the right thing easy and the typo loud, but they don't make the wrong thing **impossible**. `requireCapabilityJson('anything')` remains syntactically legal, because the parameter is still typed `string` — it just isn't how anyone would write it. An enum's signature would refuse it outright. That gap is real, and it is the one thing the swap genuinely buys beyond tidiness.)*
 
@@ -854,8 +296,12 @@ Until one of those lands, the honest position is the one phase 0 already takes: 
 
 ---
 
+
+---
+
 ## See also
 
-- `docs/design/rbac.md` — the Layer 2 design, including the `Cap` constant bridge in §6.1
-- `includes/rbac.php` — the current implementation
-- [Upgrading PHP] — *to be written if and when phase 1 happens; the version guard's error message would link here*
+- **[PHP 8: the language features we can't use](PHP-8-Language-Features)** — the 101 tour
+- **[PHP enums and the RBAC capability system](PHP-Enums-and-RBAC)** — the argument in depth
+- **[Roles — Developer Guide](Roles-Developer-Guide)** — how capabilities are written on 7.4, and the bridge in practice
+- **[Blue sky thinking](Blue-Sky-Thinking)** — the other parked ideas

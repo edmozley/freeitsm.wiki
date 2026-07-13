@@ -16,11 +16,15 @@
 - [Mobile‑Friendly](Mobile-Friendly)
   - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
 - [Security](Security)
-  - [↳ 🔑 Admin Access Control](Admin-Access-Control)
+  - **Layer 1 — which modules you can enter**
   - [↳ 🧩 Module Access Control](Module-Access-Control)
   - [↳ 🛠️ Module Access — Developer Guide](Module-Access-Developer-Guide)
+  - **Layer 2 — what you can administer**
   - [↳ 🎭 Roles & Permissions](Roles-and-Permissions)
   - [↳ 🛠️ Roles — Developer Guide](Roles-Developer-Guide)
+  - [↳ 🔤 Why capabilities are constants](PHP-Enums-and-RBAC)
+  - **Layer 3 — the System module**
+  - [↳ 🔑 Admin Access Control](Admin-Access-Control)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [Browser Extension](Browser-Extension)
@@ -102,6 +106,8 @@
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
   - [↳ 🔒 CSP hardening](Content-Security-Policy-Hardening)
   - [↳ 🐘 Raising the PHP floor to 8.1](Raising-the-PHP-Floor)
+    - [↳ PHP 8: the features we can't use](PHP-8-Language-Features)
+    - [↳ Enums and the RBAC capabilities](PHP-Enums-and-RBAC)
 
 ### Links
 
