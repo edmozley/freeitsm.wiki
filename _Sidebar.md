@@ -101,6 +101,7 @@
 - [What this is](Blue-Sky-Thinking)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
   - [↳ 🔒 CSP hardening](Content-Security-Policy-Hardening)
+  - [↳ 🐘 Raising the PHP floor to 8.1](Raising-the-PHP-Floor)
 
 ### Links
 
