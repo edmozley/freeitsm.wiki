@@ -42,62 +42,86 @@ That is the whole reason `includes/capabilities.php` exists. **Always `Cap::`.**
 
 ---
 
-## The moving parts
+## You write two things. Everything else is generated.
 
-**The manifest is the single declaration.** A module states its settings tabs — and therefore its capabilities — in exactly one file, and everything else is *derived* from it. There is no second list to keep in step.
+This is the single most important thing on the page, so here it is up front.
 
-| Piece | Where | Job |
-|---|---|---|
-| **Manifest** | `<module>/settings/manifest.php` | **THE declaration.** Tabs, their capabilities, descriptions, sensitivity, and the settings they write. Found by a glob — nothing to register. |
-| **Constants** | `Cap` class in `includes/capabilities.php` | **The type.** The one thing that can't be derived. Every guard names one of these. |
-| **Registry** | `capRegistry()`, `capModules()` | *Derived* from the manifests. Generates the Roles picker. |
-| **Setting keys** | `settingKeyOwners()` in `includes/settings_keys.php` | *Derived* from the manifests, plus a shrinking residual list for modules not yet converted. |
-| **Renderer** | `includes/settings_manifest.php` | `settingsVisibleTabs()`, `settingsTabVisible()`, `renderSettingsTabBar()`. |
-| **Aliases** | `capAliases()` | Retired key → current key, so a rename doesn't strip existing grants. |
-| **Resolver** | `getAnalystCapabilities()` / `analystHasCapability()` | What an analyst holds: union of their + their teams' roles, expanded for umbrellas. `is_admin` → all. Cached per request. |
-| **Guards** | `requireCapability()` / `requireCapabilityJson()` | Enforce on a page / API. Authoritative, fail closed. |
-| **Self-check** | `capSelfCheck()` | Guards the one seam derivation doesn't cross (below). |
-| **Audit** | **D005** (System → Debug tools) | Finds the guard nobody wrote. See [the audit](#the-audit-d005). |
-
-> **This used to be four hand-written lists** — the permission, its description, the tab layout, and the setting-key map — with a self-check to catch them drifting apart. Needing that check *was* the bug. Don't reintroduce it: if you find yourself writing a capability's details in two places, derive one from the other.
-
----
-
-## Adding a capability
-
-Two halves, **in the same commit**: the constant, and the manifest entry that claims it.
+To add a permission, you write it down **twice — and only twice**:
 
 ```php
-// 1. includes/capabilities.php — the TYPE (hand-written; it cannot be derived)
-final class Cap
-{
-    const ASSETS_VCENTER = 'assets.vcenter';
-}
+// ── 1. THE NAME ──  includes/capabilities.php
+const ASSETS_VCENTER = 'assets.vcenter';
 ```
 
 ```php
-// 2. asset-management/settings/manifest.php — the DECLARATION (everything else derives from this)
+// ── 2. THE DETAILS ──  asset-management/settings/manifest.php
 [
     'id'           => 'vcenter',
     'cap'          => Cap::ASSETS_VCENTER,
     'label_key'    => 'asset-management.settings.tab_vcenter',   // the TAB's name
-    'grant'        => 'Configure the vCenter connection, including its credentials',  // the PERMISSION's description, in System → Roles
+    'grant'        => 'Configure the vCenter connection, including its credentials',
     'sensitive'    => true,                                       // reaches credentials → badged
     'setting_keys' => ['vcenter_server', 'vcenter_user', 'vcenter_password'],
 ]
 ```
 
-That's it. The tick-box appears on **System → Roles**, the tab appears for anyone who holds it, and those three setting keys become writable only by holders. No migration, no schema change, and no other file to edit.
+**That's the whole job.** From those two, the code generates:
 
-Mark `'sensitive' => true` for anything reaching **credentials, email, money, or the audit trail**.
+```
+       THE NAME              THE DETAILS
+   (capabilities.php)   (the module's manifest)
+          │                        │
+          └───────────┬────────────┘
+                      ▼
+   ┌──────────────────────────────────────────────┐
+   │  the tick-box on System → Roles              │   ← capRegistry()
+   │  its description and its "sensitive" badge   │   ← capRegistry()
+   │  the module heading it sits under            │   ← capModules()
+   │  the tab, rendered only for those who hold it│   ← the manifest renderer
+   │  which stored settings that tab may write    │   ← settingKeyOwners()
+   └──────────────────────────────────────────────┘
+```
 
-### The one thing that can still go wrong
+No migration, no schema change, nothing to register anywhere. Manifests are found by a glob.
 
-A `Cap::` constant that **no manifest claims**. Derivation can't catch it, because the constant is the hand-written half.
+### Why two and not one?
 
-It is not cosmetic. An unclaimed constant is a capability nobody can be granted — so any guard using it **403s everyone except administrators, permanently**, and *invisibly to the administrator*, who bypasses the check. It is the same silent-denial failure as a typo, arriving through a different door.
+Because **the name has to be a real constant**, and a constant has to exist in the code before it runs. You cannot conjure one out of a data file without a build step, and FreeITSM deliberately has none — you drop it in a web root and it runs.
 
-`capSelfCheck()` catches exactly this (plus a manifest inventing a capability with no constant, a missing description, two umbrellas in one module, and a dangling alias). It runs inside **D005**.
+And that constant is not ceremony: it is *the entire safety property*. `Cap::ASSETS_VCENTER` misspelled is an **immediate fatal error**. `'assets.vcentre'` misspelled is a **silent, permanent 403 that you, as an administrator, will never see** (below). So the second "list" is the one thing worth having.
+
+**Two is therefore the floor.** If you ever find yourself writing a capability's details in a *third* place, stop — derive it instead.
+
+> **It used to be four**: the name, its description, the tab layout, and the setting-key map, each written out separately, with an automatic check to catch them drifting apart. Needing that check *was* the bug. Don't reintroduce it.
+
+### The one way they can still drift
+
+A `Cap::` constant that **no manifest claims**. Derivation can't catch that, because the constant is the hand-written half — so it's checked instead.
+
+It matters. An unclaimed constant is a capability nobody can be granted, so any guard using it **403s everyone except administrators, permanently** — and *invisibly to the administrator*, who bypasses the check. It's the same silent-denial failure as a typo, arriving through a different door.
+
+`capSelfCheck()` catches exactly this (plus a manifest inventing a capability with no constant behind it, a missing description, two umbrellas in one module, and a dangling alias). It runs inside **[D005](#the-audit-d005)**.
+
+---
+
+## The moving parts
+
+Reference; you rarely touch most of these.
+
+| Piece | Where | Job |
+|---|---|---|
+| **The name** | `Cap` class in `includes/capabilities.php` | ✍️ **Hand-written.** The type. Every guard names one of these. |
+| **The details** | `<module>/settings/manifest.php` | ✍️ **Hand-written.** Tabs, their capabilities, descriptions, sensitivity, and the settings they write. |
+| **Registry** | `capRegistry()`, `capModules()` | ⚙️ *Derived.* Generates the Roles picker. |
+| **Setting keys** | `settingKeyOwners()` in `includes/settings_keys.php` | ⚙️ *Derived* — plus a **residual list** of modules not yet converted, which shrinks to nothing as they are. It's a to-do list, not a duplicate. |
+| **Renderer** | `includes/settings_manifest.php` | ⚙️ Renders the tab bar from the manifest. |
+| **Resolver** | `getAnalystCapabilities()` / `analystHasCapability()` | What an analyst holds: their roles + their teams' roles, umbrellas expanded. `is_admin` → all. Cached per request. |
+| **Guards** | `requireCapability()` / `requireCapabilityJson()` | Enforce on a page / API. Authoritative, fail closed. |
+| **Aliases** | `capAliases()` | Retired name → current name, so a rename doesn't strip existing grants. |
+| **Self-check** | `capSelfCheck()` | Catches the one drift derivation can't (above). |
+| **Audit** | **D005** (System → Debug tools) | Finds the guard nobody wrote. See [the audit](#the-audit-d005). |
+
+Mark `'sensitive' => true` for anything reaching **credentials, email, money, or the audit trail** — it badges the tick-box.
 
 ## Renaming a capability
 
