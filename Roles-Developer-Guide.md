@@ -260,6 +260,32 @@ Before you start, list the module's endpoints and classify every one: capability
 
 `get_asset_types.php` is called by the settings page **and** by the asset list, which needs type names for its filters. Guard it and the module breaks for everyone. This is the single easiest thing to get wrong.
 
+### A guard whose code was never loaded — and PHP calls it a 200
+
+**The nastiest one, because your test will tell you it passed.**
+
+Add `requireCapabilityJson(Cap::X)` to an endpoint but forget to `require` `includes/rbac.php`, and the endpoint doesn't refuse anybody — it **dies**:
+
+```
+Fatal error: Uncaught Error: Call to undefined function requireCapabilityJson()
+```
+
+That is worse than no guard at all. The endpoint *looks* protected, and instead it is broken **for everyone, administrators included**. And here is the sting:
+
+> **PHP serves a fatal error as HTTP 200.**
+
+So a verification that checks status codes — which is the obvious thing to write — reports a cheerful **PASS** on a completely broken endpoint. That is exactly how it slipped through on Change Management: `save_field_layout.php` happens to require its includes with `__DIR__ . '/../../…'` rather than a relative path, so an automated insertion of the `rbac.php` require missed it, and the test said 200.
+
+**Two defences, use both:**
+
+1. **[D005](#the-audit-d005) checks for it statically** and reports it as **BROKEN**, above every other finding. Run it after adding guards.
+2. **Never verify a guard by status code alone.** Read the response body and treat a fatal as a failure:
+
+```bash
+body=$(curl -s -X POST -b "PHPSESSID=$s" "$url" -d '{}')
+echo "$body" | grep -qiE "Fatal error|Uncaught" && echo "💥 BROKEN"
+```
+
 ### A side-effecting endpoint in a happy-path test
 
 When testing "does the admin still get a 200", **pick a read**. Calling `api/intune/sync.php` as an admin runs a *real sync against the live tenant*. (Ask me how I know.)
@@ -299,6 +325,9 @@ curl -b "PHPSESSID=js" http://localhost/freeitsm-app/asset-management/settings/
 | **Admin** | every tab; every endpoint works | nothing |
 | **Granted one capability** (e.g. `assets.locations`) | exactly that tab + any preference tabs; its endpoint works | every other endpoint, **including the setting keys** of tabs they lack |
 | **Module access, zero capabilities** | only the preference tabs — **and their entire everyday job, untouched** | every settings write |
+
+> [!WARNING]
+> **Check the response BODY, not the status code.** A PHP fatal — including the "guard not loaded" bug above — is served as **HTTP 200**, so a status-only check reports a broken endpoint as a pass. The admin row of that table is the one that catches it: if an admin gets anything other than the endpoint's normal response, the guard is broken, not working.
 
 Then check the **umbrella**: a role with only `<module>.manage` ticked must expand to every tab and every endpoint.
 
