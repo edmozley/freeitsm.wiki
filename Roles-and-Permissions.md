@@ -124,6 +124,11 @@ A guard at the top of *that* file would be meaningless — it's the same file fo
 
 **Reads.** `get_asset_types.php` is called by the settings page *and* by the everyday asset list, which needs type names to render its filters. Gate it and the module breaks for everyone who isn't a manager. Capabilities guard **writes**; operational reads stay on plain module access.
 
+> [!WARNING]
+> **With one exception: a read that returns *credentials* is not an operational read.**
+>
+> `get_mailboxes.php` masked the OAuth client secret into a *new* field for display — and then shipped the original plaintext alongside it, to every logged-in analyst (#849). It was a "read". The rule is: ask what the response **contains**, not just what the endpoint **does**.
+
 ### 4. And the one thing none of that can catch
 
 Type-safe permissions catch a **misspelled** check. **Nothing catches a check somebody simply forgot to write** — no language feature saves you from a line that isn't there.

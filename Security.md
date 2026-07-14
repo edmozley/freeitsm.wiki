@@ -54,7 +54,7 @@ Authorisation is **three layers**, each answering a different question, each enf
 ### Layer 2 — Capabilities / Roles
 - Permission goes down to the **individual settings tab**, so someone can maintain the ticket statuses without reaching the mailbox OAuth credentials two tabs along.
 - A settings tab you lack is **not rendered into the page at all** — absent, not hidden. There is no DOM to un-hide.
-- Every settings **write** endpoint carries its own guard. **Operational reads are deliberately not guarded** — they are what the everyday module needs to function.
+- Every settings **write** endpoint carries its own guard. **Operational reads are deliberately not guarded** — they are what the everyday module needs to function. **Except a read that returns credentials**: ask what the response *contains*, not just what the endpoint *does*.
 - Settings that share the generic `save_system_settings.php` endpoint are authorised **per setting key** (`includes/settings_keys.php`), because one guard cannot cover five callers with five audiences. **A key no module claims cannot be written through it.**
 - See **[Roles & Permissions](Roles-and-Permissions)** and the **[Developer Guide](Roles-Developer-Guide)**.
 

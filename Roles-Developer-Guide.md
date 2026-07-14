@@ -83,6 +83,23 @@ const ASSETS_VCENTER = 'assets.vcenter';
 ]
 ```
 
+### Every field a tab can carry
+
+| Field | Required | What it is |
+|---|---|---|
+| `id` | ✔ | The tab's DOM id. Its panel is `<id>-tab` (but check — see the note below). |
+| `cap` | ✔ | The `Cap::` constant to see and use it. **`null` = a personal preference, not administration**: always visible, never gated, contributes no capability. |
+| `label_key` | one of these two | i18n key for the tab's **name** on the tab bar. |
+| `label` | | A **plain string**, for a module that isn't translated. Problem Management's tab bar is hardcoded English; half-translating it in the manifest would be worse than being honest. Use `label_key` wherever the module *is* translated. |
+| `grant` | ✔ (unless `cap` is null) | Plain-English description of the **permission**, shown in System → Roles. Not the tab's name — what holding it lets you do. |
+| `sensitive` | | `true` if it reaches **credentials, email, money or the audit trail**. Badges the tick-box. |
+| `setting_keys` | | The `system_settings` keys this tab writes through a shared endpoint. This is what makes per-key authorisation work — see [step 5](#5-move-the-setting-keys-into-the-manifest). |
+
+> [!NOTE]
+> **Not every module follows the same conventions**, and the renderer accommodates that rather than pretending otherwise:
+> - **The tab switcher isn't always called `switchTab()`.** Problem Management's is `pmsTab()`. Pass it: `renderSettingsTabBar($visibleTabs, $activeTabId, 'pmsTab')`.
+> - **The panel id isn't always `<id>-tab`.** Problem Management uses `id="tab-statuses"`, not `statuses-tab`. Check the markup before you wrap the panels — a converter that assumes the convention will silently render a tab bar whose tabs open nothing.
+
 **That's the whole job.** From those two, the code generates:
 
 ```
@@ -131,7 +148,7 @@ Reference; you rarely touch most of these.
 | **The name** | `Cap` class in `includes/capabilities.php` | ✍️ **Hand-written.** The type. Every guard names one of these. |
 | **The details** | `<module>/settings/manifest.php` | ✍️ **Hand-written.** Tabs, their capabilities, descriptions, sensitivity, and the settings they write. |
 | **Registry** | `capRegistry()`, `capModules()` | ⚙️ *Derived.* Generates the Roles picker. |
-| **Setting keys** | `settingKeyOwners()` in `includes/settings_keys.php` | ⚙️ *Derived* — plus a **residual list** of modules not yet converted, which shrinks to nothing as they are. It's a to-do list, not a duplicate. |
+| **Setting keys** | `settingKeyOwners()` in `includes/settings_keys.php` | ⚙️ *Derived* from the manifests — plus a short **permanent list** for the **System** module's keys (the security policy, SSO, module colours). System is deliberately not split into capabilities, so those resolve to `is_admin`. Not a to-do; not a duplicate. |
 | **Renderer** | `includes/settings_manifest.php` | ⚙️ Renders the tab bar from the manifest. |
 | **Resolver** | `getAnalystCapabilities()` / `analystHasCapability()` | What an analyst holds: their roles + their teams' roles, umbrellas expanded. `is_admin` → all. Cached per request. |
 | **Guards** | `requireCapability()` / `requireCapabilityJson()` | Enforce on a page / API. Authoritative, fail closed. |
@@ -245,11 +262,20 @@ requireCapabilityJson(Cap::ASSETS_VCENTER);      // Layer 2 — before any write
 
 ### 5. Move the setting keys into the manifest
 
-If the module's tabs save through the shared `save_system_settings.php`, list those keys under `'setting_keys'` on the tab that owns them, and **delete that module's block from the residual list** in `includes/settings_keys.php`. The ownership map derives the rest.
+If the module's tabs save through a **shared** endpoint, list those keys under `'setting_keys'` on the tab that owns them. The ownership map derives the rest, and that is what makes per-key authorisation work.
 
-A key that **no module claims is refused outright**, which is what keeps the generic writer out of the ~70 other keys in `system_settings` that have their own dedicated endpoints (branding, cron tokens, `local_login_enabled`, `module_permission_mode`). If you add a new setting to a tab and forget to declare it, **saving that tab fails loudly** — which is the intended direction. Loud beats open.
+**Shared endpoints turned out to be a recurring shape, not a one-off** — expect one:
 
-The residual list in `settings_keys.php` is a to-do list: it shrinks to nothing as the last module converts.
+| Shared endpoint | Serves |
+|---|---|
+| `api/settings/save_system_settings.php` | Assets (warranty/vCenter/Intune), the System areas |
+| `api/system/ai/*` | the AI settings panel, shared by **seven** modules (authorised per *namespace*) |
+| `api/tasks/save_settings.php` | Tasks' Calendar, Card and Tags tabs |
+| `api/knowledge/save_email_settings.php` | Knowledge's Email and Recycle-bin tabs (and, by a legacy path, its AI keys) |
+
+A key that **no module claims is refused outright**, which is what keeps a generic writer out of the other ~70 keys in `system_settings` that have their own dedicated endpoints (branding, cron tokens, `local_login_enabled`, `module_permission_mode`). If you add a new setting to a tab and forget to declare it, **saving that tab fails loudly** — which is the intended direction. Loud beats open.
+
+> The short list that remains hard-coded in `settings_keys.php` is the **System** module's keys (security policy, SSO, module colours). That is permanent, not a to-do: System is deliberately administrator-only.
 
 ### 6. Run the audit
 
