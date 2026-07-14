@@ -40,7 +40,7 @@ Every reading‑pane action opens as a proper full‑screen panel with a real wo
 - **Reply / forward** — full‑screen sheet; the To/Cc row stacks and the **rich‑text editor grows to fill** between the fields and the Send bar.
 - **Schedule** — full‑screen sheet; native date/time inputs tamed so they don't spill off the right.
 - **Ask AI** — the 420px side panel becomes **full‑width `100dvh`**, message list scrolling, input pinned at the bottom.
-- **Audit history** — the desktop 5‑column table (Date / Analyst / Field / Old / New) in a 900px modal becomes a **day‑grouped feed of one card per change**: field + time on top, **old → new** beneath (old struck through), who did it under that. The date is a **sticky heading said once per day**; a first‑time value shows just the new value (not "‑ → Open"); long values wrap rather than truncate. The rows are **read back out of the DOM** the page already built — no second API call, no change to `inbox.js`.
+- **Audit history** — on a phone this is **not the desktop modal at all**. The desktop 5‑column table (Date / Analyst / Field / Old / New) is wider than the screen, and on iOS a too‑wide element makes Safari reflow the page to a desktop width — which switches the mobile rules off and drops the modal back to a small centred box (the same "spills wide → reflows to desktop" trap as the reply modal). So mobile routes audit through the **same full‑screen `.mobile-sheet` slide‑over** used for Links / Properties / Time / Objects, filled with a **day‑grouped feed of one card per change**: field + time on top, **old → new** beneath (old struck through), who did it under that. The date is a **sticky heading said once per day**; a first‑time value shows just the new value (not "‑ → Open"); long values wrap rather than clip. Audit history isn't in the reading pane to relocate, so the sheet **fetches** it on open (the endpoint `inbox.js` already uses). Desktop keeps its table, untouched.
 
 ---
 
@@ -99,7 +99,7 @@ The stylesheet is one `@media (max-width: 768px)` block, organised into numbered
 | 7 | Section sheets (Links / Properties / Time / Objects) |
 | 8 | **Opened‑ticket refinements** — ref in sub‑bar, subject‑only heading, 📎 badge, chevron reorder, tenant switcher in drawer, `body.ticket-popout` backstop |
 | 9 | **Ask‑AI chat panel** → full‑width `100dvh` |
-| 10 | **Audit history** → day‑grouped card feed (table reshaped, full‑height panel) |
+| 10 | **Audit history** → its own full‑screen `.mobile-sheet` with a day‑grouped card feed (not the desktop modal) |
 
 *(The waffle drawer itself lives in `includes/waffle-menu.php`, not `mobile.css`, so it works on every page.)*
 
@@ -138,6 +138,6 @@ The stylesheet is one `@media (max-width: 768px)` block, organised into numbered
 
 - `assets/css/mobile.css` (LAYERS 1–10), `assets/js/mobile.js`.
 - Waffle drawer: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
-- Opt‑in wiring lives in `tickets/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=19`, `mobile.js?v=10`, `inbox.js?v=53`).
+- Opt‑in wiring lives in `tickets/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=21`, `mobile.js?v=11`, `inbox.js?v=53`).
 - Changelog: mobile inbox shipped across entries **#756–#768** (plus **#855** audit‑history feed) (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI).
 - Parent: [Mobile‑Friendly](Mobile-Friendly).
