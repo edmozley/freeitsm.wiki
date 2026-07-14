@@ -159,16 +159,34 @@ The picker is generated from the code's capability registry, so a capability the
 
 ---
 
-## Roll-out status
+## Roll-out status — ✅ COMPLETE
 
-| Module | State | Capabilities |
-|---|---|---|
-| **LMS** | ✅ Done | `lms.manage` — module access lets you *take* assigned courses (**My Courses**); the capability lets you author, assign, and see everyone's progress. See [LMS Authoring](LMS-Authoring#the-learnermanager-split). |
-| **Asset Management** | ✅ Done | `assets.manage` umbrella + `assets.types`, `.statuses`, `.locations`, `.suppliers`, `.warranty`, `.vcenter` 🔒, `.intune` 🔒 |
-| Contracts, Change Management, Tasks, Knowledge, CMDB, and the rest | Pending | one per settings tab |
-| **Tickets**, **System** | Last, deliberately | Tickets has 14 tabs and the most to lose; System is `is_admin`-only today and may stay that way |
+**All 16 modules. 76 capabilities. 143 capability-guarded endpoints.**
 
-> 🔒 = sensitive (reaches credentials)
+| Module | Capabilities |
+|---|---|
+| **Tickets** | 14 — departments, ticket types, ticket origins, statuses, priorities, SLA, rota, rota locations, email templates, general, CSAT, **mailboxes** 🔒, **messaging** 🔒, **reply cleanup** 🔒 |
+| **Asset Management** | 7 — types, statuses, locations, suppliers, warranty, **vCenter** 🔒, **Intune** 🔒 |
+| **Contracts** | 7 — supplier types/statuses, contract statuses, payment schedules, contract terms, RFP departments, **RFP AI** 🔒 |
+| **Change Management** | 5 — fields, statuses, priorities, types, impacts |
+| **Tasks** | 5 — statuses, priorities, calendar, card, tags |
+| **Knowledge** | 4 — **email** 🔒, **AI** 🔒, **embeddings** 🔒, recycle bin |
+| **CMDB** | 3 — classes, relationship types, **AI** 🔒 |
+| **Problem Management** | 3 — statuses, priorities, **AI** 🔒 |
+| **Service Status** | 3 — services, statuses, impacts |
+| **Morning Checks** | 2 — checks, statuses |
+| **Forms** | 2 — layout, **AI** 🔒 |
+| **Workflow** | 2 — **AI** 🔒, formats |
+| **Calendar** | 1 — categories |
+| **Process Mapper** | 1 — step types |
+| **Software** | 1 — **API keys** 🔒 |
+| **LMS** | 1 — `lms.manage` (module access lets you *take* assigned training; the capability lets you manage it) |
+
+Every module also has a `<module>.manage` umbrella. 🔒 = **sensitive**: reaches credentials, email, money or the audit trail.
+
+### The System module is deliberately administrator-only
+
+It has ~20 **areas**, not tabs, and every one is administration by definition — companies, analysts, teams, SSO, the security policy, branding, database verification. There is no operational half to separate out, which is the whole premise of this layer. Splitting it would create permissions only administrators would ever hold — which is what `is_admin` already means.
 
 ## Related pages
 

@@ -6,8 +6,26 @@ Background and the user-facing model: **[Roles & Permissions](Roles-and-Permissi
 
 > ### The two rules to remember
 >
-> 1. **Guard writes, never reads.** A settings page or a settings *write* endpoint gets a capability guard. Operational work and shared reads stay on plain [module access](Module-Access-Control). Gate a read that the everyday module depends on and you break the module for everyone.
+> 1. **Guard writes, never reads — *except a read that returns credentials*.** A settings page or a settings *write* endpoint gets a capability guard. Operational work and shared reads stay on plain [module access](Module-Access-Control): gate a read the everyday module depends on and you break the module for everyone. **But ask what the response *contains*, not just what the endpoint *does*** — `get_mailboxes.php` was a "read", and it was shipping the plaintext OAuth client secret to every logged-in analyst.
 > 2. **Never write a capability as a string.** Always pass a `Cap::` constant. The reason is below, and it is the single most important thing on this page.
+
+---
+
+## Six rules the roll-out taught us
+
+Every one of these was learned the hard way, converting sixteen modules. They are worth more than the mechanics.
+
+1. **A read that returns credentials is not an operational read.** As above. The mask-then-forget-to-drop-the-original bug is easy to write and invisible in the UI.
+
+2. **A configuration change offered as a shortcut from an operational screen still needs the configuration permission.** Dragging a Kanban column reorders the statuses *for everybody*. Adding a property option from the CMDB object page changes the schema. Same act, different route — same permission.
+
+3. **Creating is not always administering.** The Kanban board lets you type a new tag straight onto a task, so *creating* a tag is everyday work while *deleting* one is administration. Let the capability describe what it actually controls, and say so in its `grant` text.
+
+4. **An endpoint that serves several tabs cannot have one guard.** It must authorise **per setting key**. This turned out to be a recurring shape, not a one-off: the shared settings writer, the AI panel shared by seven modules, Tasks' three-tab settings endpoint, Knowledge's Email/Recycle-bin endpoint. Reuse `analystCanWriteSettingKey()`; don't invent a second mechanism.
+
+5. **A feature reachable from several modules needs `requireAnyModuleAccessJson()`.** The knowledge-base chat is offered in Knowledge *and* in the ticket reading pane. Gating it on one breaks the other; gating it on nothing lets anyone with a login spend your AI budget.
+
+6. **Converting a module is an audit of it.** Every single conversion found something — unguarded endpoints, dead endpoints, a settings page with no module check at all, and bugs with nothing to do with permissions (saving the Knowledge recycle-bin retention silently wiped the email settings). **Expect to find, not merely to move.**
 
 ---
 
@@ -285,6 +303,27 @@ So a verification that checks status codes — which is the obvious thing to wri
 body=$(curl -s -X POST -b "PHPSESSID=$s" "$url" -d '{}')
 echo "$body" | grep -qiE "Fatal error|Uncaught" && echo "💥 BROKEN"
 ```
+
+### A script that edits files — and CRLF
+
+Automating a guard insertion across many endpoints is sensible. Just know that **line endings are not uniform in this repo**: `api/messaging/*` is CRLF, most of `api/tickets/*` is LF.
+
+A script that searched for `"}\n"` therefore found nothing in the CRLF files, `strpos()` returned `false`, `false + 2` evaluated to `2`, and the guard was spliced **into the middle of `<?php`** in ten files.
+
+And here is why that was nearly fatal: **they still passed `php -l`.** Short open tags made the mangled `<?` valid, so the syntax check was green on ten thoroughly broken files. It was the three-actor HTTP test that caught it — an endpoint returned `200` to someone who should have been refused.
+
+If you script an edit: match `\r?\n`, and afterwards assert every file still begins with `<?php`.
+
+### The audit can hide a hole as well as find one
+
+D005 once reported `db_verify.php` — the endpoint that **creates and alters every table in the database** — as *"signature-authenticated"*, because it scanned for the word `relay_secret` anywhere in the file and `db_verify` declares a `relay_secret` **column** in its schema definitions. It had no permission check at all.
+
+Two lessons, both now fixed in the tool:
+
+- **Match the call, not the word.** `hash_equals(`, not `hash_equals`.
+- **Check your write-detection covers what you think it does.** The same tool classed `db_verify` as a *read*, because its SQL patterns included `ALTER TABLE` and `DROP TABLE` but not `CREATE TABLE`.
+
+A scanner that mistakes a column name for a guard is worse than no scanner: it hides the very hole it exists to find. **When you extend D005, test it by deliberately breaking something and confirming it complains.**
 
 ### A side-effecting endpoint in a happy-path test
 
