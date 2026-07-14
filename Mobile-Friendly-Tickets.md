@@ -138,6 +138,6 @@ The stylesheet is one `@media (max-width: 768px)` block, organised into numbered
 
 - `assets/css/mobile.css` (LAYERS 1–10), `assets/js/mobile.js`.
 - Waffle drawer: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
-- Opt‑in wiring lives in `tickets/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=21`, `mobile.js?v=11`, `inbox.js?v=53`).
+- Opt‑in wiring lives in `tickets/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=22`, `mobile.js?v=11`, `inbox.js?v=53`).
 - Changelog: mobile inbox shipped across entries **#756–#768** (plus **#855** audit‑history feed) (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI).
 - Parent: [Mobile‑Friendly](Mobile-Friendly).
