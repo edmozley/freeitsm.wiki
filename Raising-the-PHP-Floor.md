@@ -79,7 +79,7 @@ It doesn't make the app slower for anyone (a user on 8.3 already gets 8.3's perf
 Two pages, so this one stays about the decision:
 
 - **[The language features](PHP-8-Language-Features)** — `match`, enums, constructor promotion, `readonly`, union types, named arguments, `throw` as an expression, `never`, and the small stuff we currently hand-roll. Includes an honest list of the ones that **wouldn't** help us much (`?->` earns us almost nothing in an array-heavy procedural codebase).
-- **[Enums and the RBAC capability system](PHP-Enums-and-RBAC)** — the killer app, and the only *correctness* argument on offer.
+- **[Enums and the RBAC capability system](PHP-Enums-and-RBAC)** — what drove this whole question. Note that the *correctness* half of the argument has since been answered **without** enums (class constants, and deriving the registry from the settings manifest); what remains is one real but narrow gap — a guard whose signature could refuse a string outright. That page is honest about the walk-back.
 
 The rest of this page prices it.
 
@@ -176,7 +176,9 @@ Note that phase 0 deliberately stops short of announcing a removal date. The `wa
 - **Change no application code in this release.** The flip and the first use of 8.1 syntax should be two separate commits, ideally two separate releases, so that if the flip causes screaming we can back it out without unpicking a refactor.
 
 **Phase 2 — cash it in, RBAC first.**
-- `includes/Capability.php` + `Module` enum, guards retyped to `Capability`, `rbacAllCapabilityKeys()` / `rbacCapabilityExists()` / `rbacCapabilityLabel()` deleted, `system/roles/index.php` picker generated from `Capability::cases()`. **Fourteen call sites.** It is a genuinely small change today, and it is the change that gets more expensive every single month we defer it.
+- `includes/Capability.php` + `Module` enum, guards retyped from `string` to `Capability`, and the `Cap::X` call sites renamed to `Capability::X`.
+
+  > ⚠️ **This bullet has aged.** It was written when the registry was four hand-maintained lists and the swap would have deleted several helper functions. Those lists were collapsed *without* enums (the registry now derives from each module's settings manifest), so most of what this step promised has already been banked. What an enum would still buy is the **typed guard signature** — see [Enums and the RBAC capability system](PHP-Enums-and-RBAC), which walks the claim back honestly. It is also now ~140 call sites rather than fourteen, though they are a mechanical symbol rename the compiler verifies.
 - **Then, and only then, start RBAC phase 3** — rolling `<module>.manage` out to the other modules, with each new capability arriving as a typed `case` that cannot be misspelled, cannot be half-registered, and cannot silently 403 anybody.
 - Everything else on the [language-features page](PHP-8-Language-Features) — `AiProvider`, `MailboxProvider`, `MessagingProviderKind`, `LinkRelation`, `readonly`, `never` — is **opportunistic**. Do it when you're already in the file for another reason. None of it justifies a dedicated refactor, and pretending otherwise is how a language upgrade turns into a six-week yak-shave.
 
