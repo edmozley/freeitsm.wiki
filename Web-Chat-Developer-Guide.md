@@ -76,9 +76,19 @@ All under `api/webchat/`, **unauthenticated** (a website visitor hits them), and
 
 **The rule to remember:** the widget **key** only lets you *start* a conversation from an allowed origin. Reading or posting an existing conversation needs its **token**. So the key leaking (it always does — it's in page source) never exposes anyone's chat.
 
-## Delivery = polling
+## Delivery = polling (and how the widget avoids double-drawing)
 
-`widget.js` polls `poll.php?after=<lastId>` every ~3s. `poll.php` returns both directions (so a reload rebuilds the transcript), plus a `closed` flag from the ticket's status so the widget can show a "conversation closed" state. SSE is the obvious later upgrade; the widget already funnels all rendering through one `poll()`, so it's a contained change.
+`widget.js` polls `poll.php?after=<lastId>` every ~3s — this is how the visitor receives the **other side's** replies (analyst or AI) without a websocket or a page refresh. `poll.php` returns messages since `after` (both directions, so a reload rebuilds the whole transcript) plus a `closed` flag from the ticket status.
+
+The subtlety: because the poller rebuilds the transcript **from the server**, there are *two* independent things drawing bubbles — the poller, and the **optimistic echo** (the widget drawing the visitor's own message the instant they hit Send, so it doesn't lag behind the ~2s AI round trip). Left unreconciled they collide: the poller re-fetches the message the echo already drew and shows it twice. Three pieces keep them in step (all in `widget.js`):
+
+- **`lastId` cursor** — every rendered message advances `lastId`, and the poll only asks for ids *after* it. `send.php` returns **`msg_id`**: the stored id of the just-sent message, in whatever table *this* widget polls — `webchat_messages` for an AI widget, `emails` for a plain one. The widget advances `lastId` past it so the poller never re-fetches the echoed message. (This is why `send.php` bothers to return an id at all.)
+- **`sendInFlight`** — `send.php` stores the visitor message near the *start* of the request but only returns `msg_id` after the AI call. An interval poll firing in that ~2s window would re-fetch the already-stored message *before* the cursor advances. `sendInFlight` suppresses polling from the echo until the cursor has moved.
+- **`pollInFlight`** — stops two overlapping `poll()` calls (the 3s interval tick and the explicit poll fired right after a send/escalate) both appending the same batch.
+
+A **typing indicator** (three blinking dots, agent side) fills the gap between the echo and the reply. It's shown only when a reply is genuinely expected (`ai_enabled` and within hours) and removed the moment the reply lands — or after a 30s safety timeout, so it can never spin forever.
+
+SSE is the obvious later upgrade; the widget funnels all *incoming* rendering through one `poll()`, so it's a contained change — but the echo/cursor reconciliation above still applies (an optimistic echo always has to be deduped against whatever channel delivers the server's copy).
 
 ## AI answers — how it works (live)
 
@@ -138,6 +148,8 @@ Steps 1–6 (runtime helpers, `config`/`send`/`poll` wiring, `escalate.php`, `wi
 - **A PHP fatal is served as HTTP 200** — always read the response *body* when testing, not just the status.
 - **Testing POSTs with curl**: use `--data-raw`; a bare `-d` mangled a JSON payload during development.
 - **The panel is fixed-height** — the message list must be a flex column with `min-height:0` or the composer gets pushed off the bottom (already fixed; don't regress).
+- **The poller double-draws an optimistically-echoed message** unless you advance the cursor past it (`msg_id` from `send.php`) *and* suppress polling mid-send (`sendInFlight`). This bit us twice during the part-3 build — see [Delivery = polling](#delivery--polling-and-how-the-widget-avoids-double-drawing). Any new "draw locally, then confirm from the server" flow has the same trap.
+- **`webchatAddMessage()` reads `lastInsertId()` *before* its follow-up UPDATE** — a later statement on the same connection can zero it, so grab the id immediately after the INSERT.
 - After any schema change here, update **both** `freeitsm.sql` and `db_verify.php`, then run **Database Verify**.
 
 ## Related pages
