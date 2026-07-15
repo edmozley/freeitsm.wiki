@@ -2,7 +2,7 @@
 
 Put a **chat window on any website** and every conversation becomes a normal FreeITSM ticket. A visitor drops a few lines of `<script>` onto their site, a floating chat launcher appears, and their messages land in the inbox in the right company — answered by analysts from the same reading pane they use for email and WhatsApp. It's a third inbound channel that reuses the whole ticket pipeline.
 
-> **Status.** **Live:** the embeddable widget, the pre-chat name+email prompt, visitor → ticket, analyst replies delivered back to the visitor, per-company routing, and the full security model (public key + origin allowlist + per-conversation token + rate limiting). **Configured but not yet wired to behaviour:** the *AI answers* and *office-hours / email-when-away* toggles exist in Settings and save correctly, but the runtime that acts on them is the next build (see [Status](#status-whats-live)). This page documents the whole design, marking what is live versus planned.
+> **Status.** **Live:** the embeddable widget, the pre-chat name+email prompt, visitor → ticket, analyst replies delivered back to the visitor, per-company routing, the full security model (public key + origin allowlist + per-conversation token + rate limiting), and — as of part three — **office hours**, **AI answers** (assist/deflect) and **escalation** (talk to a person / email me back). **The one piece still to wire:** *sending* the offline reply out from the company's service-desk mailbox (`email-when-away`); the toggle saves but delivery isn't built yet. This page documents the whole design, marking what is live versus planned.
 
 ---
 
@@ -74,17 +74,17 @@ Managed under **Tickets → Settings → Web chat** (its own `tickets.webchat` p
 | **Allowed website(s)** | The site origins permitted to embed this widget (one per line). Empty = any site (testing only). |
 | **Ask for name + email first** | The pre-chat identity gate. On by default, so every ticket has a real requester. |
 
-### Availability — office hours *(configured; runtime pending)*
+### Availability — office hours *(live)*
 | Control | What it does |
 |---|---|
 | **Office hours** | Pick an existing SLA business-hours calendar, or "Always open". Outside those hours the widget shows your **offline message** and still takes the enquiry as a ticket to answer later. |
 
-### Email delivery *(configured; runtime pending)*
+### Email delivery *(configured; sending still pending)*
 | Control | What it does |
 |---|---|
 | **Email replies to the visitor if they've left the chat** | If an analyst replies while the visitor is no longer watching the chat, send that reply to the email they gave, so the conversation continues by email. Requires a mailbox for that company (see [Email direction](#email-who-it-comes-from)). |
 
-### AI answers *(configured; runtime pending)*
+### AI answers *(live)*
 | Control | What it does |
 |---|---|
 | **Answer from the Knowledge base with AI** | When a visitor asks a question, AI drafts an answer from your published Knowledge articles before a person is involved. |
@@ -126,21 +126,19 @@ A widget is pinned to a company, so its conversations are isolated to that compa
 | Public endpoints (`config` / `start` / `send` / `poll`) + full security model | ✅ Live |
 | Visitor → ticket in the right company, analyst replies back to the visitor | ✅ Live |
 | Settings: appearance, origins, availability, email, AI toggles (save/read) | ✅ Live |
-| **AI answers** behaviour, **office-hours** gating, **email-when-away** sending, escalation | 🚧 Next build — toggles present, runtime not yet wired |
+| **AI answers** (assist/deflect), **office-hours** gating, **escalation** (agent / email) | ✅ Live |
+| **Email-when-away** — actually *sending* the reply out from the company mailbox | 🚧 Next build — toggle present, delivery not yet wired |
 
 For the engineering detail — tables, endpoints, the channel reuse, and the resume plan — see the **[Web Chat: Developer Guide](Web-Chat-Developer-Guide)**.
 
 ## Roadmap — still to build
 
-The settings for these are already in place; the behaviour is the next work. In rough priority order:
+AI answers, office-hours gating and escalation shipped in part three. What's left, in rough priority order:
 
-1. **AI answers runtime** — actually call the Knowledge base AI on a visitor message, show the answer in the widget, and honour *assist* vs *deflect*. The building blocks (`includes/knowledge/kb_ai.php`, `includes/webchat/ai.php`) are committed but not yet invoked.
-2. **AI escalation** — the "talk to a person" and "raise a ticket by email" buttons, the latter creating a ticket with an AI summary + the full chat log as a `.txt` attachment. In *deflect* mode this is also what first creates the ticket (the pre-ticket transcript lives in `webchat_messages`).
-3. **Office-hours gating** — read the chosen SLA calendar to decide open/closed; when closed, show the offline message and take the enquiry as a ticket to answer later.
-4. **Email-when-away** — when an analyst replies and the visitor has left, email the reply from the **company's service-desk mailbox** to the visitor (requires that company to have a mailbox; see [Email direction](#email-who-it-comes-from)).
-5. **Per-company Knowledge scoping** — once the Knowledge module is multi-tenant, scope AI answers to the widget's company (today it draws from all published articles).
-6. **Live delivery upgrade** — replace polling with SSE for instant replies without the 3-second poll.
-7. **Nice-to-haves** — a proper "rotate key" action; letting the analyst's name (rather than the channel name) label agent replies in the widget; typing indicators / unread badges; file uploads from the visitor.
+1. **Email-when-away delivery** — the only remaining part-three piece. When an analyst replies and the visitor has left (or on an "email me back" escalation), email the reply from the **company's service-desk mailbox** to the visitor (requires that company to have a mailbox; see [Email direction](#email-who-it-comes-from)). The ticket and AI summary are already created — this is purely the *sending* step.
+2. **Per-company Knowledge scoping** — once the Knowledge module is multi-tenant, scope AI answers to the widget's company (today it draws from all published articles).
+3. **Live delivery upgrade** — replace polling with SSE for instant replies without the 3-second poll.
+4. **Nice-to-haves** — a proper "rotate key" action; letting the analyst's name (rather than the channel name) label agent replies in the widget; typing indicators / unread badges; file uploads from the visitor.
 
 See also the `project_webchat_channel` memory note and the **[Developer Guide → Resume plan](Web-Chat-Developer-Guide#resume-plan-whats-left-to-wire)**.
 

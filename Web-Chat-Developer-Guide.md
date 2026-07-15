@@ -1,6 +1,6 @@
 # Web Chat: Developer Guide
 
-The engineering detail behind the [Web chat channel](Web-Chat): the tables, the public endpoints, the security model in code, how it reuses the WhatsApp channel spine, and — because it's a work in progress — a precise **resume plan** for the parts still to wire.
+The engineering detail behind the [Web chat channel](Web-Chat): the tables, the public endpoints, the security model in code, and how it reuses the WhatsApp channel spine. Office hours, AI answers and escalation are now wired; the one remaining piece — sending the offline reply out from the company mailbox — has its own **resume plan** at the bottom.
 
 > **Mental model.** A web chat widget is the **self-hosted twin of a WhatsApp number.** It drives one `messaging_channels` row (`channel_type = 'webchat'`, `provider = 'freeitsm'`). There is no external provider and no credentials; "sending" a reply just persists a row that the visitor's browser polls for. Everything downstream — ticket creation, the `emails` thread, the reading-pane composer, multi-tenancy routing — is reused unchanged. If you're touching this, the first instinct should always be "how does WhatsApp already do this?"
 
@@ -8,7 +8,7 @@ The engineering detail behind the [Web chat channel](Web-Chat): the tables, the 
 
 ## Data model
 
-Four tables. `webchat_widgets` and `webchat_conversations` are live; `webchat_messages` exists but is only used by the (not-yet-wired) AI runtime.
+Four tables. `webchat_widgets` and `webchat_conversations` are the spine; `webchat_messages` is the pre-ticket transcript for AI (deflect) conversations and the mirror target for analyst replies shown in an AI widget.
 
 ### `webchat_widgets` — the embed config (1:1 with a channel)
 One row per widget, joined 1:1 to its `messaging_channels` row (`channel_id`, unique). Company routing and the active flag live on the channel row; this table holds only what the browser needs plus the behaviour toggles.
@@ -20,9 +20,9 @@ One row per widget, joined 1:1 to its `messaging_channels` row (`channel_id`, un
 | `allowed_origins` | Newline/comma list of permitted site origins. Empty = any (dev only). |
 | `greeting`, `accent_colour`, `launcher_text`, `offline_message` | Look & copy. |
 | `require_email` | Pre-chat name+email gate (default 1). |
-| `business_calendar_id` | FK → `sla_calendars` (`ON DELETE SET NULL`). NULL = always open. *(runtime pending)* |
-| `email_when_away` | Email a reply to the visitor if they've left. *(runtime pending)* |
-| `ai_enabled`, `ai_mode` (`assist`\|`deflect`), `ai_offer_agent`, `ai_offer_email` | AI answers + escalation. *(runtime pending)* |
+| `business_calendar_id` | FK → `sla_calendars` (`ON DELETE SET NULL`). NULL = always open. Evaluated by `webchatIsOpenNow()`. |
+| `email_when_away` | Email a reply to the visitor if they've left. *(offline-email delivery still pending — see below)* |
+| `ai_enabled`, `ai_mode` (`assist`\|`deflect`), `ai_offer_agent`, `ai_offer_email` | AI answers + escalation. **Live.** |
 
 ### `webchat_conversations` — one chat = one browser token
 | Column | Purpose |
@@ -59,9 +59,9 @@ All under `api/webchat/`, **unauthenticated** (a website visitor hits them), and
 |---|---|---|
 | `config.php` | GET | Returns the widget's public look-and-feel for `widget.js`. |
 | `start.php` | POST | Creates a conversation, returns the **token**. No ticket yet. |
-| `send.php` | POST | Ingests a visitor message → ticket (AI-off flow, live). |
-| `poll.php` | GET | Returns messages since `after` id — the delivery mechanism. |
-| `escalate.php` | POST | **Planned** — "talk to a person" / "raise a ticket by email". |
+| `send.php` | POST | Handles a visitor message: plain widgets ingest → ticket; AI widgets branch open/closed then assist/deflect (see below). |
+| `poll.php` | GET | Returns messages since `after` id — the delivery mechanism. For AI widgets, mirrors analyst replies then reads `webchat_messages`. |
+| `escalate.php` | POST | "Talk to a person" / "email me back" — promotes a deflect chat to a ticket via `webchatPromoteToTicket()`. |
 
 `widget.js` is a static, dependency-free file served from the same directory; it reads its own key + API base from its `<script>` tag and renders the launcher + panel in a Shadow DOM.
 
@@ -80,25 +80,27 @@ All under `api/webchat/`, **unauthenticated** (a website visitor hits them), and
 
 `widget.js` polls `poll.php?after=<lastId>` every ~3s. `poll.php` returns both directions (so a reload rebuilds the transcript), plus a `closed` flag from the ticket's status so the widget can show a "conversation closed" state. SSE is the obvious later upgrade; the widget already funnels all rendering through one `poll()`, so it's a contained change.
 
-## AI answers — the design (runtime pending)
-
-The **groundwork is committed** (`includes/knowledge/kb_ai.php`, `includes/webchat/ai.php`); the wiring is the next build.
+## AI answers — how it works (live)
 
 - **Retrieval** — `kbRetrieveArticles()` + `kbBuildContext()` (shared, in `kb_ai.php`): embedding search over published `knowledge_articles` (falls back to all articles if no OpenAI key/embeddings). *(Knowledge isn't multi-tenant yet, so no company filter — add one here when it is.)*
 - **Answer** — `webchatAiReply($conn, $question, $history)` (`ai.php`): builds a strictly-grounded, KB-only system prompt and calls `aiProviderChat()` with the shared `knowledge_ai` provider/key. Returns `{ok, answer, articles}`.
+- **The `send.php` decision** — for an `ai_enabled` widget: record the visitor message in `webchat_messages`, then
+  - *lands on a ticket now?* — assist always; deflect only once escalated (`ticket_id` set) or when **closed** (capture to answer later).
+  - *AI answers?* — `$isOpen && ($mode === 'assist' || !$hasTicket)`. So: assist while open; deflect while open and still bot-handled; **never** after a hand-off to a human, and **never** out of hours.
 - **Assist vs deflect** —
-  - *Assist*: ticket created on first message (current flow); AI answer posted alongside. Nothing is lost.
-  - *Deflect*: **no ticket** until escalation. Visitor + AI messages live in `webchat_messages`. The AI always offers escalation.
-- **Escalation** (`escalate.php`, to build) —
-  - *agent*: promote the conversation to a live ticket (transcript becomes the opening message), then it behaves like a normal webchat ticket.
-  - *email*: create a ticket with an **AI summary** as the body and the **full chat log as a `.txt` attachment** (reuse `saveChannelMediaAttachment()` from the ingest), then tell the visitor it'll be answered by email.
-- **Transcript unification** — when `ai_enabled`, the widget reads from `webchat_messages`. Analyst replies (stored in `emails`) are **mirrored** into `webchat_messages` at poll time, deduped by `source_email_id`, so the visitor sees them without the ticket/emails becoming the widget's source of truth.
+  - *Assist*: ticket created on the first message; the AI's reply is **also posted onto the ticket** as an outbound webchat email (`from_name = "<widget> (AI)"`, linked by `source_email_id` so the poll mirror doesn't echo it back). The analyst sees the whole exchange.
+  - *Deflect*: **no ticket** until escalation. Visitor + AI messages live only in `webchat_messages`. The widget shows the escalation buttons.
+- **Escalation** (`escalate.php` → `webchatPromoteToTicket()`) —
+  - *agent*: transcript becomes the ticket's opening (inbound) message; thereafter it's a normal webchat ticket (further sends ingest, AI stops).
+  - *email*: opening body is `webchatAiSummarise()` output (falls back to the raw transcript), with the **full chat log attached as `chat-transcript.txt`** via `saveChannelMediaAttachment()`.
+  - Both write a persistent `system` note into the transcript so the visitor sees the outcome after a reload.
+- **Transcript unification** — when `ai_enabled`, the widget reads `webchat_messages` (poll's `after` cursor is a `webchat_messages.id`, not an `emails.id`). Analyst replies (stored in `emails` as Outbound) are **mirrored** in by `webchatMirrorAgentReplies()` at poll time, deduped by `source_email_id`.
 
-## Office hours (runtime pending)
+## Office hours (live)
 
-Reuse `sla_load_calendar()` from `includes/sla.php`. A small `webchatIsOpenNow($conn, $calendarId)` (to write) evaluates the calendar's weekday hours + holidays in its timezone; NULL calendar → always open. When closed, `send.php` shows the offline message and takes the enquiry as a ticket to answer later (no live expectation).
+`webchatIsOpenNow($conn, $calendarId)` reuses `sla_load_calendar()` from `includes/sla.php` and evaluates the calendar's weekday hours + holidays **in the calendar's own timezone**. NULL calendar → always open; it also **fails open** on any misconfiguration (missing calendar, bad timezone, no hours rows) so availability never hard-blocks contact. `config.php` exposes the resulting `is_open` so the widget can present "leave a message"; when closed, `send.php` still takes the enquiry as a ticket and returns the offline message as a notice.
 
-## Offline email (runtime pending)
+## Offline email (runtime pending — the one remaining piece)
 
 The one genuinely mailbox-dependent piece. **Direction matters:** outbound goes **from the company's own service-desk mailbox** (the same authenticated Microsoft/Google/SMTP mailbox as email tickets) **to** the visitor — it never sends *as* the visitor's address. Because a webchat ticket has no source mailbox (it didn't arrive via one), the sender is the **company's configured mailbox**; if the company has none, the toggle can't act, and Settings should say so. Reuse the senders in `api/tickets/send_email.php` (`sendEmailViaGraph()` / the SMTP path) — but note `getMailboxForTicket()` there assumes an email ticket, so mailbox selection for a webchat ticket needs its own small resolver (company → mailbox). **Cannot be verified locally without sending real mail**, so build it carefully and test against a real mailbox.
 
@@ -108,30 +110,27 @@ The one genuinely mailbox-dependent piece. **Direction matters:** outbound goes 
 includes/webchat/webchat.php    core helpers: key gen, embed snippet, origin parse/allow,
                                 load-by-key/channel, get-or-create user, webchatIngestMessage
 includes/webchat/public.php     the public guard: resolve, origin (+Referer), token load, rate limits
-includes/webchat/ai.php         webchatAiReply() (groundwork, not yet called)
+includes/webchat/ai.php         webchatAiReply() + webchatAiSummarise()
 includes/knowledge/kb_ai.php    shared KB retrieval (embedding search + context)
 includes/messaging/FreeitsmProvider.php   no-op provider for the shared reply path
-api/webchat/config|start|send|poll.php     public endpoints (escalate.php = to build)
+api/webchat/config|start|send|poll|escalate.php   public endpoints
 api/webchat/widget.js           the embeddable widget (Shadow DOM)
 api/webchat/get_widgets|save_widget|delete_widget.php   authed settings API (Cap::TICKETS_WEBCHAT)
 tickets/settings/index.php       the Web chat settings tab + modal
 database/freeitsm.sql · api/system/db_verify.php   schema (4 tables) + Web chat origin seed
 ```
 
-## Resume plan (what's left to wire)
+## Resume plan (offline email — the one piece left)
 
-In build order — each is testable locally except offline email:
+Steps 1–6 (runtime helpers, `config`/`send`/`poll` wiring, `escalate.php`, `widget.js`) shipped in the part-3 commit and were driven end-to-end against the local **Dream Holidays** widget (OpenRouter, ~20 embedded articles): closed→ticket, open-deflect→AI reply with no ticket, agent-escalate→ticket + post-escalation sends bypass the AI, analyst-reply mirror with dedup, email-escalate→ticket with AI-summary body + `chat-transcript.txt`.
 
-1. **`webchat.php` runtime helpers**: `webchatIsOpenNow()`, `webchatAddMessage()`, `webchatGetMessages()`, `webchatTranscriptText()`, `webchatMirrorAgentReplies()`, `webchatPromoteToTicket()` (+ an AI summary helper in `ai.php`).
-2. **`config.php`**: also expose `ai_enabled`, `ai_offer_agent`, `ai_offer_email`, and the current **open/closed** state + offline message, so the widget can render the right UI.
-3. **`send.php`**: branch on open/closed → AI (assist/deflect) → fall back to the current ingest. In AI mode, write to `webchat_messages` and return the AI answer.
-4. **`escalate.php`** (new): `agent` and `email` routes via `webchatPromoteToTicket()`.
-5. **`poll.php`**: for `ai_enabled` conversations, `webchatMirrorAgentReplies()` then read `webchat_messages`; else the current `emails` read (unchanged).
-6. **`widget.js`**: AI answer bubbles, the two escalation buttons, and the offline/closed state.
-7. **Offline email** (mailbox-dependent — do last, test against a real mailbox).
-8. Changelog + README + `git push`; run **Database Verify**.
+**What remains — sending the reply out by email.** Today an "email me back" escalation *opens the ticket* but the reply is still made by an analyst in the inbox; the `email_when_away` toggle has no delivery behind it. To finish:
 
-The AI provider is configured locally (OpenRouter, ~20 embedded articles), so steps 1–6 can be driven end-to-end with the local **Dream Holidays** demo site (`c:\wamp64\www\dream-holidays\`, not in git).
+- **Direction matters:** outbound goes **from the company's own service-desk mailbox** (the same authenticated Microsoft/Google/SMTP mailbox as email tickets) **to** the visitor — it never sends *as* the visitor's address. Because a webchat ticket has no source mailbox (it didn't arrive via one), the sender is the **company's configured mailbox**; if the company has none, the toggle can't act, and Settings should say so.
+- Reuse the senders in `api/tickets/send_email.php` (`sendEmailViaGraph()` / the SMTP path) — but note `getMailboxForTicket()` there assumes an email ticket, so a webchat ticket needs its own small **company → mailbox** resolver.
+- **Cannot be verified locally without sending real mail**, so build it carefully and test against a real mailbox.
+
+> The `webchat_messages.source_email_id` column is created by **Database Verify** on existing installs (it's in the `$schema` and `freeitsm.sql`); a live table that predates part 3 won't have it until Verify runs.
 
 ## Gotchas
 
