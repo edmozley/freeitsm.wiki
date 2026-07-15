@@ -2,6 +2,8 @@
 
 The tickets **inbox** is the first module made mobile‑friendly and the reference implementation for the patterns described in [Mobile‑Friendly](Mobile-Friendly). This page records what's been done, how it works, the challenges that came up, and how each was solved.
 
+> 🧰 For the **code‑level catalogue** of every CSS/JS trick used here — the Shadow‑DOM per‑message horizontal scroll, the iOS reflow trap, section sheets, the sticky day‑heading, and how it's all verified headlessly — see **[Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)**.
+
 > **Scope:** the inbox (`/tickets/`). The other tickets pages (dashboard, calendar, users, settings, help) are reachable via the views drawer but their *bodies* aren't reflowed yet.
 
 ---

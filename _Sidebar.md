@@ -15,6 +15,7 @@
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
 - [Mobile‑Friendly](Mobile-Friendly)
   - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
+  - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**
   - [↳ 🧩 Module Access Control](Module-Access-Control)

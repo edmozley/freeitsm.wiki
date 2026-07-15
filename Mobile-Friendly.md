@@ -51,11 +51,11 @@ grep -nE "^[^[:space:]/}].*\{" assets/css/mobile.css | grep -v "@media"
 **Per‑page opt‑in.** A page joins the mobile experience by linking `mobile.css` (and, where it needs behaviour, `mobile.js`) in its `<head>`, after its own stylesheet so the `@media` rules win on ties:
 
 ```html
-<link rel="stylesheet" href="../assets/css/inbox.css?v=37">
-<link rel="stylesheet" href="../assets/css/mobile.css?v=18">   <!-- opt in -->
+<link rel="stylesheet" href="../assets/css/inbox.css?v=40">
+<link rel="stylesheet" href="../assets/css/mobile.css?v=29">   <!-- opt in -->
 ...
 <script src="../assets/js/inbox.js?v=53"></script>
-<script src="../assets/js/mobile.js?v=9"></script>            <!-- after the page's JS -->
+<script src="../assets/js/mobile.js?v=12"></script>           <!-- after the page's JS -->
 ```
 
 `mobile.js` loads **after** the page's own script so it can *wrap* the globals that page already exposes (see below) rather than editing them. Bump the `?v=` query whenever you change a file.
@@ -80,7 +80,7 @@ The two drawers are symmetric — **modules left, views right** — which keeps 
 
 ## Reusable patterns
 
-These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–9)**.
+These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–13)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
 
 ### 1. Master‑detail pane stack
 A multi‑pane split becomes a **one‑pane‑at‑a‑time slide stack**. State lives in a single attribute on `<body>` (`data-mobile-pane`), and the panes are absolutely positioned and slid with `transform: translateX(...)`. Wiring it to `history.pushState` makes the **device back button** pop the stack, which is what makes it feel native rather than like a resized website.
@@ -220,7 +220,8 @@ For a free, solo‑built product this is a **genuinely strong mobile experience 
 
 ## Reference
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–9.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–13.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Shared‑component mobile CSS: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
+- **Code‑level trick catalogue:** [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques).
 - Related: [Theming & Dark Mode](Theming-and-Dark-Mode) (the same gradual, non‑breaking philosophy), [Architecture](Architecture).
