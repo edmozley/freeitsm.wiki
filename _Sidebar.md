@@ -60,6 +60,8 @@
   - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)
+  - [↳ 💬 Web chat channel](Web-Chat)
+    - [↳ 🛠️ Web chat — Developer Guide](Web-Chat-Developer-Guide)
   - [↳ 🔗 Linking tickets](Linking-Tickets)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
