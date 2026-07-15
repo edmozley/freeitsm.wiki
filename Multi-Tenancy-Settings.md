@@ -75,7 +75,7 @@ Not everything *should* be per-company, even though it could technically be made
 | **Ticket origins** | ✅ add + hide | same |
 | **Asset types** | ✅ add + hide | same shape as ticket types |
 | **Asset statuses** | ✅ add + hide | a client's asset lifecycle can differ (note: ticket *statuses* stayed global — a judgement call per module) |
-| **Asset locations** | ✅ shared + own | a tree of a client's physical sites; shared defaults plus each company's own, no hide toggle |
+| **Asset locations** | ✅ per company | a tree of a client's physical sites — entirely the company's own (no shared locations; a client with a London office doesn't inherit anyone else's) |
 | **Suppliers** | ❌ shared | one registry shared with Contracts & RFP; a client's private suppliers would leak into those until they're scoped too — kept shared for now |
 | **Categories / request types** | ✅ (planned) | same |
 | **Departments** | ✅ (planned, with extra care) | a department is *inside* a client — but it's wired to teams, mailbox routing and SLAs, so it needs more than a simple list |
