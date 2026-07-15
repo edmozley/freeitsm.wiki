@@ -100,6 +100,7 @@
   - [↳ Worked examples](Multi-Tenancy-Worked-Examples)
   - [↳ Pitfalls & gotchas](Multi-Tenancy-Pitfalls)
   - [↳ Scope: what it's for](Multi-Tenancy-Scope)
+  - [↳ 🛠️ Developer Guide (make a module multi-company)](Multi-Tenancy-Developer-Guide)
 
 ### Blue sky thinking
 

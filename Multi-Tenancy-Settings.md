@@ -1,6 +1,6 @@
 # Multi-tenancy: settings — global vs per-company
 
-> Part of the [Multi-tenancy](Multi-Tenancy) section. **In active development** — the per-company override model is built for **ticket types** and **ticket origins**; the rest of the tabs follow the rules on this page.
+> Part of the [Multi-tenancy](Multi-Tenancy) section. **In active development** — the per-company override model is built for **ticket types**, **ticket origins**, and the Asset Management **types**, **statuses** and **locations**; the rest of the tabs follow the rules on this page. Building it into a new module? See the [Developer Guide](Multi-Tenancy-Developer-Guide).
 
 Once you have more than one company, settings naturally split into **two tiers**. A single-company install never sees this split — the two tiers collapse into one flat **Settings**, exactly as today.
 
@@ -73,6 +73,10 @@ Not everything *should* be per-company, even though it could technically be made
 |---|---|---|
 | **Ticket types** | ✅ add + hide | a plain list of options; clients genuinely differ |
 | **Ticket origins** | ✅ add + hide | same |
+| **Asset types** | ✅ add + hide | same shape as ticket types |
+| **Asset statuses** | ✅ add + hide | a client's asset lifecycle can differ (note: ticket *statuses* stayed global — a judgement call per module) |
+| **Asset locations** | ✅ shared + own | a tree of a client's physical sites; shared defaults plus each company's own, no hide toggle |
+| **Suppliers** | ❌ shared | one registry shared with Contracts & RFP; a client's private suppliers would leak into those until they're scoped too — kept shared for now |
 | **Categories / request types** | ✅ (planned) | same |
 | **Departments** | ✅ (planned, with extra care) | a department is *inside* a client — but it's wired to teams, mailbox routing and SLAs, so it needs more than a simple list |
 | **SLAs & business hours** | ✅ (planned) | contractual per client — the headline per-company setting |
