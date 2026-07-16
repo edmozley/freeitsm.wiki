@@ -5,6 +5,26 @@
 
 Rich-text knowledge base with AI chat and vector search. Articles are written in TinyMCE, organised by tags, and searchable both with traditional full-text search and semantic similarity via embeddings.
 
+## Who can see an article
+
+Two settings in the editor, next to Owner. They answer different questions, and you need both.
+
+**Who can see this** — the audience:
+
+| Setting | Who reads it |
+|---|---|
+| **Analysts only** | Your team. **The default for every article**, including ones written before this setting existed. |
+| **Analysts and signed-in customers** | ⚠️ *Not yet in use.* The self-service portal has no knowledge section, so today this behaves exactly like *Analysts only*. Safe to set in advance — those articles light up when the portal grows one. |
+| **Anyone, including website chat** | The [web chat](Web-Chat) widget's AI can answer visitors from it. Only choose this for things you would happily show a stranger. |
+
+**Company** *(only appears if you have more than one)* — leave it **shared with all companies** for anything generic ("how to reset your password"), or pick one company and only that company sees it.
+
+The two are independent on purpose: scoping an article to a company still hands it to *that company's* anonymous website visitors unless the audience says otherwise.
+
+> **Why has my chat widget gone quiet?** Because every article defaults to *Analysts only*, so after upgrading, the widget's AI has nothing it is allowed to use. Mark a few customer-facing articles public and it starts working again. The default is deliberate — an upgrade must never start showing internal runbooks to the public.
+
+Articles in the recycle bin are never used by the chat AI either, nor is anything unpublished. The [LMS](LMS) can only build lessons from **shared** articles, because a course has no company and is shown to every learner.
+
 ## Editing
 
 - TinyMCE editor with the full toolbar (formatting, lists, tables, links)
@@ -47,8 +67,28 @@ Interactive guide at `knowledge/help.php` covering article creation, review work
 
 | Table | Purpose |
 |-------|---------|
-| `knowledge_articles` | Core article record |
+| `knowledge_articles` | Core article record — including `tenant_id` (owning company; **NULL = shared with all**) and `audience` (`internal` / `customer` / `public`) |
 | `knowledge_article_versions` | Version history with archived content |
 | `knowledge_article_tags` | Many-to-many tags |
 | `knowledge_tags` | Tag definitions |
 | `knowledge_embeddings` | Vector embeddings for semantic search |
+
+## For developers
+
+⚠️ **`knowledge_articles.tenant_id IS NULL` means "shared with EVERY company"** — the opposite of what NULL means for tickets, assets and changes, where it means "belongs to the Default company". Consequently Knowledge must **never** use the shared scoping helpers:
+
+| Don't use | Use instead | Why |
+|---|---|---|
+| `activeTenantFilter()` | `knowledgeTenantFilter()` | The generic one only shows NULL rows while *Default* is the active company — every shared article would vanish for every other company. |
+| `apiKeyTenantFilter()` | `apiKeyKnowledgeFilter()` | Same trap on the REST side. Its docblock even says "for tickets, problems, and any future tenant-scoped module" — Knowledge is the exception. |
+
+The SQL looks nearly identical, the meaning does not, and getting it wrong fails **silently**: no error, tests green, an MSP's generic articles just quietly disappear for most clients. Both correct helpers carry loud docblocks.
+
+Other notes:
+
+- `audience` is an ordered ladder (`internal` → `customer` → `public`), not a flag per channel. A reader declares its own rung and sees everything at or above it. Values are `Audience::` constants (`includes/knowledge/audience.php`) for the same reason as `Cap::` — a typo that silently matches nothing is a disclosure, not a bug.
+- Reads are filtered in **SQL before scoring** (`includes/knowledge/kb_ai.php`) — the security boundary, and cheaper than decoding vectors you'd discard. `kbRetrieveArticles()` defaults to the *most restrictive* rung so a careless caller gets too little, never too much.
+- Embeddings encode `title + body` only, so ownership isn't baked in — changing either column needs **no regeneration**.
+- `fk_knowledge_articles_tenant` is deliberately **not** `ON DELETE SET NULL` (unlike `fk_assets_tenant`): NULL means shared here, so SET NULL would promote a deleted company's private articles into everyone's.
+- The service layer unified **writes**, not reads — one place to write these columns, ~20 hand-rolled SELECTs to filter. Adding a new reader? Add the filter, and a case to `tests/knowledge-visibility/`.
+- `php tests/knowledge-visibility/run.php` — 57 integration checks (dev installs only).

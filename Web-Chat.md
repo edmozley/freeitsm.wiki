@@ -87,7 +87,7 @@ Managed under **Tickets → Settings → Web chat** (its own `tickets.webchat` p
 ### AI answers *(live)*
 | Control | What it does |
 |---|---|
-| **Answer from the Knowledge base with AI** | When a visitor asks a question, AI drafts an answer from your published Knowledge articles before a person is involved. |
+| **Answer from the Knowledge base with AI** | When a visitor asks a question, AI drafts an answer before a person is involved — from this widget's company's articles plus shared ones, and only those marked **public** ([Knowledge](Knowledge)). |
 | **When AI answers** | *Assist* — always raise a ticket as well. *Deflect* — only raise a ticket if the visitor escalates. |
 | **Offer a live agent** | The AI always lets the visitor ask to speak to a person. |
 | **Offer a ticket by email** | The AI lets the visitor raise a support ticket — created with an AI **summary** in the body and the **full chat log attached as a `.txt`** file. |
@@ -116,7 +116,9 @@ The AI "raise a ticket by email" route doesn't send anything at the moment it's 
 
 A widget is pinned to a company, so its conversations are isolated to that company exactly like WhatsApp numbers and mailboxes. On a single-company install none of this is visible — it behaves as you'd expect.
 
-> **Knowledge base caveat.** The Knowledge module is not yet company-scoped, so when AI answers are switched on the AI currently draws from *all* published articles regardless of the widget's company. Per-company scoping will follow when Knowledge multi-tenancy lands.
+> **Knowledge base scoping.** The AI answers only from the widget's own company's articles plus ones shared with every company, and only from articles an author has marked **public**. See [Knowledge](Knowledge).
+>
+> **Every article defaults to "Analysts only"** — including ones written before that setting existed. So after upgrading, the widget's AI stays quiet until you mark some articles public. That is deliberate: nothing written for internal eyes reaches a stranger unless someone chooses it.
 
 ## Status: what's live
 
@@ -136,7 +138,7 @@ For the engineering detail — tables, endpoints, the channel reuse, and the res
 AI answers, office-hours gating and escalation shipped in part three. What's left, in rough priority order:
 
 1. **Email-when-away delivery** — the only remaining part-three piece. When an analyst replies and the visitor has left (or on an "email me back" escalation), email the reply from the **company's service-desk mailbox** to the visitor (requires that company to have a mailbox; see [Email direction](#email-who-it-comes-from)). The ticket and AI summary are already created — this is purely the *sending* step.
-2. **Per-company Knowledge scoping** — once the Knowledge module is multi-tenant, scope AI answers to the widget's company (today it draws from all published articles).
+2. ~~**Per-company Knowledge scoping**~~ — **done.** AI answers are scoped to the widget's company + shared articles, and to articles marked public. See [Knowledge](Knowledge).
 3. **Live delivery upgrade** — replace polling with SSE for instant replies without the 3-second poll.
 4. **Nice-to-haves** — a proper "rotate key" action; letting the analyst's name (rather than the channel name) label agent replies in the widget; typing indicators / unread badges; file uploads from the visitor.
 
