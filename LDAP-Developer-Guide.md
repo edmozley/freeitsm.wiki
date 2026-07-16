@@ -195,4 +195,5 @@ Run against both rigs before shipping a change. If a change passes on OpenLDAP b
 ## See also
 
 - [LDAP & Active Directory](LDAP-and-Active-Directory) — the admin-facing guide
+- [Setting up OpenLDAP & Samba AD in Docker](Setting-up-LDAP-with-Docker) — the rigs, step by step, with the seeded company
 - [Single Sign-On (SSO)](Single-Sign-On) · [Admin Access Control](Admin-Access-Control)

@@ -29,6 +29,7 @@
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [🗂️ LDAP & Active Directory](LDAP-and-Active-Directory)
+  - [↳ 🐳 OpenLDAP & Samba AD (Docker) setup](Setting-up-LDAP-with-Docker)
   - [↳ 🛠️ LDAP — Developer Guide](LDAP-Developer-Guide)
 - [Browser Extension](Browser-Extension)
 - [API Reference](API-Reference)

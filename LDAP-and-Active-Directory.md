@@ -127,6 +127,7 @@ Your directory requires an encrypted connection. Switch Encryption to LDAPS or S
 
 ## See also
 
+- [Setting up OpenLDAP & Samba AD in Docker](Setting-up-LDAP-with-Docker) — try this without touching your real directory
 - [LDAP — Developer Guide](LDAP-Developer-Guide) — how it's built, the schema, the guards, and the Docker test rigs
 - [Single Sign-On (SSO)](Single-Sign-On) — the OIDC half of System → Authentication
 - [Admin Access Control](Admin-Access-Control) — who can reach System at all
