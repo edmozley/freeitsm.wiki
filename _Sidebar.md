@@ -7,6 +7,7 @@
 - [Installation](Installation)
 - [Architecture](Architecture)
   - [↳ 🔗 Database Integrity (FKs & constraints)](Database-Integrity)
+  - [↳ 🛠️ Database Verification — Developer Guide](Database-Verification-Developer-Guide)
   - [↳ 🧩 Service Layer (UI + API share code)](Service-Layer-Architecture)
   - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
 - [AI Providers](AI-Providers)
