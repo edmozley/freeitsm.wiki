@@ -85,6 +85,15 @@ Still the two-source discipline — the backfill list is generated *from* `freei
 
 Foreign keys are **not** in this list — they're integrity constraints with delete rules, handled by `db_verify`'s FK groups (see below and [Database Integrity](Database-Integrity)). The index backfill only covers `KEY` / `UNIQUE KEY` / `INDEX`.
 
+### You can't forget step 2 — the drift guard catches it
+
+The whole point of a generated mirror is that it can go stale: add an index to `freeitsm.sql`, forget to regenerate, and grown installs silently miss it — the exact drift the backfill exists to end. So **Database Verification checks itself on every run.** `dbVerifyIndexListSelfCheck()` ([`includes/db_verify_index_parse.php`](https://github.com/edmozley/freeitsm/blob/main/includes/db_verify_index_parse.php)) re-parses `freeitsm.sql` and compares it to the committed list; if they've drifted, the results show a red **"index backfill list"** card naming the offending index and telling you to regenerate. It's silent when in sync (every shipped install — both files come from one commit), so it only ever fires for a developer mid-change.
+
+Crucially, the **same parser** produces the list and audits it (both call `dbVerifyParseIndexesFromSql()`), so the generator and the checker can't disagree about what an index *is* — the classic way two "consistent" halves quietly diverge. This mirrors the `capSelfCheck()` / settings-manifest self-checks: the source of truth is code, and the app proves the mirror matches rather than trusting a human to have kept it so.
+
+> [!TIP]
+> This is the answer to *"how do we not let this drift happen again?"* — not "remember to run the generator" (discipline fails), but "the app fails loudly the moment you don't". If you ever add a **third** generated mirror of the schema, give it a self-check too.
+
 > [!WARNING]
 > `db_verify`'s `$schema` **never creates a foreign key**, not even for a brand-new table — only the FK groups do. Add a table's columns to `$schema` but forget its FK group and you ship a grown install with no referential integrity. This is the single most common schema-maintenance miss; the [Database Integrity checklist](Database-Integrity#-developer-checklist-adding-or-changing-tables) exists to catch it. (Indexes are now covered automatically by the generated list; FKs still need the manual group.)
 
@@ -111,7 +120,7 @@ A tempting idea: dump a known-good install's structure to JSON and have Database
 - A new table lands in **Other**? Add a prefix rule or override in `includes/db_verify_modules.php`. A table filed under the wrong module? Add an exact-name override.
 - A table serves several modules? File it under the module that owns its **lifecycle**, via an override for clarity.
 
-**Adding or changing an index:** add it to `database/freeitsm.sql`, then run `php scripts/gen_db_verify_indexes.php` to rebuild `includes/db_verify_indexes.php`, and commit both. Database Verification restores it on grown installs automatically.
+**Adding or changing an index:** add it to `database/freeitsm.sql`, then run `php scripts/gen_db_verify_indexes.php` to rebuild `includes/db_verify_indexes.php`, and commit both. Database Verification restores it on grown installs automatically — and if you forget the regenerate step, its **drift guard** turns red naming the index, so you can't ship the mismatch unnoticed.
 
 **Changing the schema** (the important one) — follow the full [Database Integrity checklist](Database-Integrity#-developer-checklist-adding-or-changing-tables): both `freeitsm.sql` *and* `db_verify` (`$schema` + regenerated index list + FK group), matching names, explicit delete rules, explicit children-first deletes in endpoints, tested on a grown database.
 
