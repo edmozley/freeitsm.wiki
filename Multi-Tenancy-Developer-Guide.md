@@ -161,6 +161,7 @@ The settings JS just needs to (a) request `?manage=1`, (b) when `scoped` is pres
 
 - **A tree (e.g. locations).** The flat add/hide model doesn't fit, and you still have to enforce that a node's **parent is in the same scope** as the node. First choose the scope model by asking *"does a shared default make sense here?"* — for **physical locations the answer is no** (a client's offices are entirely its own; there's no shared office across clients), so scope the tree like **data**, not config: `activeTenantFilter` in the `get_` endpoint (the Default company owns the pre-existing NULL rows; each client sees only its own), and the same filter to validate the parent. Because the settings tree and the pickers all build from that one `get_` endpoint, scoping it scopes the whole UI. *(If a tree genuinely does have shared defaults, use "shared + own" instead — `getTenantConfigRows` with no hidden rows — but reach for that only when it's real.)*
 - **A cross‑module shared registry (e.g. suppliers, shared by Assets + Contracts + RFP).** Making it private‑per‑company would leak a company's rows into the *other* modules' lists until they're scoped too. Either scope all consumers together, or **keep it shared** (the pragmatic default — and per the meta‑principle you can add per‑company later without a painful migration).
+- **A graph of rows that link to each other (CMDB).** When the answer to *"can this be shared?"* is **no**, every way two rows can link becomes something to police. CMDB has three — parent/child, typed relationships, and `object_ref` properties — and all three needed the same check. 🔑 **The invariant must bind an ALL-ACCESS actor too.** A scope check can't help there: they can legitimately reach both companies, so nothing stops them wiring two clients' estates together. And a link leaks even when the far row is unreadable — you can still confirm it exists and bind your own records to it. Scope the *pickers* as well as the writes: the picker is what makes the rule discoverable rather than a mysterious error.
 - **Statuses / structural lists.** Consider keeping them global: cross‑company reporting needs a status to *mean* the same everywhere, and invariants ("there is always a closed status") are hard to protect per‑company. (Ticket statuses stayed global for this reason; asset statuses were made per‑company by product choice — both are valid, it's a judgement call, not a default.)
 
 ---
@@ -200,6 +201,18 @@ getTenantConfigRows($conn, 'asset_types', 'asset_type', $companyA);  // globals 
 ### ⚠️ Run N=1 and N=2 in **separate processes**
 
 `tenantCount()` memoises in a `static`, so `isMultiTenant()` is evaluated **once per process** and every helper below it inherits that answer. A script that checks N=1 behaviour, inserts a second company, then checks isolation will report the second half as **completely unscoped** — the count is still cached at 1. That looks exactly like "my guards don't work" and will send you debugging correct code. Build the two fixtures as separate database + separate process runs.
+
+### ⚠️ Always include a positive control — or you'll ship a false green
+
+A suite of "was it blocked?" assertions passes just as happily when the request was **broken** as when it was **refused**. Building the CMDB write suite, `php://input` turned out to be **empty under the CLI SAPI**, so every write failed validation with `'name' is required` before reaching a single tenancy check — and all six isolation assertions passed. Nine green checks that proved nothing at all.
+
+The tell was that the **positive controls failed alongside the negatives**: "co4 analyst CAN rename its own CI" was red. Without those in the suite, the false green ships. So for every "X cannot do Y", assert the matching "X *can* do Y in its own company" — if both move together, your harness is broken, not your code.
+
+(If you hit the same `php://input` problem, override the `php://` stream wrapper in the runner so a piped body reaches the endpoint.)
+
+### Drive the real endpoint, not a copy of its SQL
+
+Re-implementing an endpoint's query in the test proves your reimplementation is correct. Include the actual file instead: define `DB_NAME` **before** `config.php` loads `db_config.php` (a second `define()` on the same constant is ignored, so yours wins), set a session id and write `analyst_id` into it before the endpoint's own `session_start()` runs, then `require` the endpoint and capture its output. That way the SQL, the PDO parameter **order** and the guards all get exercised. Ordering bugs are the ones this catches: a filter fragment in a `SELECT` subquery or a `JOIN … ON` clause binds *before* the `WHERE` params, and getting that wrong silently swaps values rather than erroring.
 
 ### A safe fixture: build a scratch database, never touch the dev DB
 

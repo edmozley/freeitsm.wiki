@@ -95,6 +95,22 @@ The CMDB object detail page reciprocally gets an **Activity** panel between Impa
 
 The AI summary prompt also pulls open + closed ticket counts so the synthesis can mention things like *"currently has 2 open tickets including a P1 backup failure"* — turning the CMDB into a live operational map rather than a static inventory.
 
+## Multi-company
+
+On an install with more than one company (see [Multi-tenancy](Multi-Tenancy)), a **configuration item belongs to exactly one company**. The browse list, the search box and every picker (parent, relationship target, linked-object property) show only the company you're currently working in, and opening, editing or deleting a CI from another company reports it as *not found* — the app never confirms it exists.
+
+**There are no shared CIs.** A client's servers, services and applications are entirely their own; there is no equivalent of the "shared with everyone" knowledge article. That one decision drives the rest:
+
+- a CI's **parent**, its **relationships** and any **object_ref property** must all point within the same company;
+- that rule binds staff with access to **every** company too. A permission check alone wouldn't stop them — they can legitimately reach both sides — and a cross-company link is a side channel even when the other CI is unreadable, because you can still confirm it exists and bind your own records to it;
+- linking a CI to a **ticket** checks both ends, and a CI's linked-tickets panel lists only same-company tickets.
+
+**What stays shared:** classes, class properties, property options, relationship types and icons. They describe *how you model* your CMDB rather than whose equipment it is, so they remain install-wide admin config — the same call made for ticket statuses and priorities.
+
+**Not yet possible: moving a CI between companies.** Tickets and changes have a *move to company* action; CMDB deliberately doesn't. A CI isn't a standalone row — it sits in a tree with relationships hanging off it, so a move must decide the fate of its parent, its children and every link, and either default is wrong (leave them and you create exactly the cross-company links the model forbids; take them and one click silently re-homes a whole subtree). For now a wrongly-filed CI is deleted and recreated. The shape this would take when built is sketched on the [progress tracker](Multi-Tenancy-Progress).
+
+On a single-company install none of this is visible — every CI simply belongs to your one company.
+
 ## Data Model
 
 8 tables, all prefixed `cmdb_`:
