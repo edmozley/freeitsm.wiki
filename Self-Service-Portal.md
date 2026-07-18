@@ -99,9 +99,12 @@ Orphan pending rows (user abandons the form) sit in `recordings/pending/` indefi
 
 ## Ticket Detail (`ticket.php`)
 
-- Full conversation thread (incoming + outgoing emails)
+- Conversation thread (incoming + outgoing emails)
 - Non-internal notes from analysts
 - **Internal analyst notes are hidden** from the portal — only notes flagged as visible to the requester show through
+- **Replying** — requesters can answer their own ticket, with attachments. The reply is filed on the ticket and appears in the analyst's inbox; no email is sent back to the requester for their own words, so this works even on an install with no mailbox configured
+- **Attachments travel both ways** — files an analyst sent are now retrievable from the thread; images and PDFs preview in the browser, everything else downloads
+- 🔒 **A ticket can hold correspondence that isn't the requester's** — forwards to suppliers, copied-in colleagues and their replies all land on the same ticket. **[Portal privacy](Portal-Privacy)** decides how much of that they see, and defaults to hiding it
 
 ## User Avatar Menu
 

@@ -164,7 +164,8 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Mailboxes (M365 + Google) — OAuth tokens, whitelists, import/reject actions, folder verification
 - Email templates
 - Rota shifts
-- General (department-default mapping)
+- General (department-default mapping, and **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat)
+- 🔒 **[Privacy](Portal-Privacy)** — what a requester sees of their own ticket in the self-service portal. Forwards to suppliers, copied-in colleagues and their replies all land on the same ticket; this decides whether the requester sees them. **Defaults to hiding them**
 - Reply Cleanup AI (key, model, tone)
 - **CSAT** — survey mode (off / auto on close / manual only), delay, one-survey-per-ticket toggle, scale (stars or emojis) &mdash; see *Customer Satisfaction Surveys* below
 - **SLA** — business calendars, per-priority targets, behaviour settings, breach notification rules, cron activity log (see [SLA Management](SLA-Management))
