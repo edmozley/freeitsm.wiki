@@ -8,17 +8,26 @@
 
 ## 1. First, decide the *shape* of each thing
 
-Multi‑tenancy touches two kinds of table, and they use **opposite** conventions for `tenant_id`. Getting this distinction right up front saves you every time.
+Multi‑tenancy touches three kinds of table, and they use **different — sometimes opposite — conventions for `tenant_id`**. Getting this distinction right up front saves you every time. **Always ask first: does `NULL` here mean *the Default company*, *everyone*, or *nobody in particular*?**
 
-| | **Scoped data** | **Config list** |
-|---|---|---|
-| Examples | tickets, assets, changes | ticket types, asset statuses, locations |
-| `tenant_id` meaning | the **one** company that owns this row | `NULL` = a **global default** shared by all; set = one company's own |
-| `NULL` means | "the Default company" (unrouted / pre‑migration) | "everyone sees it" |
-| Model | one owner, hard isolation | **global default + per‑company add/hide** |
-| Read helper | `activeTenantFilter()` | `getTenantConfigRows()` |
+| | **Scoped data** | **Config list** | **Connection / intake** |
+|---|---|---|---|
+| Examples | tickets, assets, changes | ticket types, asset statuses, locations | mailboxes, messaging channels, web chat widgets |
+| `tenant_id` meaning | the **one** company that owns this row | `NULL` = a **global default** shared by all; set = one company's own | `NULL` = **shared intake**; set = **pinned** to one company |
+| `NULL` means | "the Default company" (unrouted / pre‑migration) | "everyone sees it" | "serves every company — route each message by its sender" |
+| Model | one owner, hard isolation | **global default + per‑company add/hide** | **pinned or shared** (a property of the row, never a mode toggle) |
+| Read helper | `activeTenantFilter()` | `getTenantConfigRows()` | *none — the list is deliberately install‑wide* |
+| Write gate | `analystCanAccess<X>()` | ownership check in `save_`/`delete_` | `analystCanAccessChannel()` + `analystCanAssignTenant()` |
 
 A row of **scoped data** belongs to exactly one company and must never leak to another. A **config list** is a menu of options a scoped row points at; a company inherits the shared defaults and may add its own or hide ones it doesn't want.
+
+A **connection** is different again: it is the *plumbing by which work arrives*, and it's administered centrally by the MSP. Its list is intentionally **not** filtered — an admin configuring inbound routing needs to see every mailbox and channel at once, exactly as `api/tickets/get_mailboxes.php` has always done. What *is* gated is **writing**: you may only pin a connection to a company you can reach, and you may only edit or delete one that is already yours.
+
+> ⚠️ **The trap.** `NULL` on a connection does **not** mean "the Default company owns it". Reaching for `activeTenantFilter()` here — which treats `NULL` as Default‑owned — would **hide every shared‑intake channel from every client company** and silently break per‑sender routing. Shared intake is nobody's property, so anyone holding the relevant capability may administer it. That's three distinct meanings of `NULL` in one codebase: assume nothing, and read the table's own comment before you scope it.
+
+**A read that returns credentials is the exception.** Capabilities generally guard writes, not reads — but a read handing back secrets needs the same care as a write. Before leaving any connection list unfiltered, check what it actually serialises: `api/messaging/get_channels.php` returns a `has_credentials` boolean and never the secret itself, which is what makes an install‑wide list defensible there.
+
+**Where the isolation boundary sits.** Company routing for an *inbound* message is a hardcoded synchronous membrane (`resolveTicketTenantForEmail()` / `resolveTicketTenantForChannel()`). It **is** the isolation boundary and must never become a workflow rule, or you open a cross‑client leak window. Everything downstream of it (department, priority, assignment) is safe to be rule‑driven.
 
 **The meta‑principle** (the most important design rule): *never add an install‑wide "mode" toggle.* Flexibility lives in the row — a config list is "global default + per‑company override," so an MSP that never overrides feels fully‑global and one that overrides per client feels fully‑per‑company, with no switch to flip.
 
@@ -43,6 +52,11 @@ analystCanAccessTicket($conn, $analystId, $id)   // + Problem / Change / Asset t
 
 // CONFIG LIST — resolves "global-not-hidden + this company's own".
 getTenantConfigRows($conn, 'asset_types', 'asset_type', $tenantId, $cols, $where, $orderBy)
+
+// CONNECTION — the write gates. NULL tenant_id = shared intake, so both
+// deliberately ALLOW it: a shared channel belongs to no one company.
+analystCanAccessChannel($conn, $analystId, $channelId)   // may I administer this one?
+analystCanAssignTenant($conn, $analystId, $tenantId)     // may I pin something to this company?
 ```
 
 The REST layer (`api/v1/lib/auth.php`) has the exact parallels, keyed on the **API key's** company scope instead of the analyst's:
@@ -183,12 +197,31 @@ Config resolution is just as quick to check:
 getTenantConfigRows($conn, 'asset_types', 'asset_type', $companyA);  // globals + A's own, not B's
 ```
 
+### ⚠️ Run N=1 and N=2 in **separate processes**
+
+`tenantCount()` memoises in a `static`, so `isMultiTenant()` is evaluated **once per process** and every helper below it inherits that answer. A script that checks N=1 behaviour, inserts a second company, then checks isolation will report the second half as **completely unscoped** — the count is still cached at 1. That looks exactly like "my guards don't work" and will send you debugging correct code. Build the two fixtures as separate database + separate process runs.
+
+### A safe fixture: build a scratch database, never touch the dev DB
+
+You don't need a multi-company dev database to prove isolation, and you shouldn't mutate one to get it. Import `database/freeitsm.sql` into a throwaway schema, seed exactly the companies and analysts the test needs, call the helpers, then drop it:
+
+```php
+// password via env so it never lands in a command line, a log, or terminal output
+putenv('MYSQL_PWD=' . DB_PASSWORD);
+shell_exec(sprintf('"%s" -u %s -h %s %s < "%s/database/freeitsm.sql"',
+    $mysql, escapeshellarg(DB_USERNAME), escapeshellarg(DB_SERVER),
+    escapeshellarg($TEST), $root));
+```
+
+This doubles as a **fresh-install test** — if `freeitsm.sql` has drifted from `db_verify`, the import or the first scoped query fails right there (see [Database Verification](Database-Verification-Developer-Guide)). Two notes: `freeitsm.sql` already seeds the Default company as id `1`, so don't insert it again; and team-granted access must be exercised too, since `getAccessibleTenantIds()` unions **analyst + team** grants and a guard that only reads `analyst_tenant_access` will pass a naive test and still be wrong.
+
 ---
 
 ## 8. The checklist
 
-- [ ] Decided each table's **shape** (scoped data vs config list) — they use opposite `tenant_id` conventions.
-- [ ] `tenant_id` in **freeitsm.sql** *and* **db_verify** (`$schema` + index/FK/unique sections).
+- [ ] Decided each table's **shape** (scoped data vs config list vs connection) — they use different `tenant_id` conventions. Say out loud what `NULL` means here.
+- [ ] `tenant_id` in **freeitsm.sql** *and* **db_verify** (`$schema` + index/FK/unique sections) — **and the two agree**. Dev only ever exercises the db_verify upgrade path, so baseline drift is invisible until a stranger does a fresh install.
+- [ ] A client‑supplied `company_id` is **validated against the actor's access**, not just "does this company exist" — and refused, never silently downgraded to `NULL`.
 - [ ] Every **list** read filtered (`activeTenantFilter`) — including **dashboards/aggregates**.
 - [ ] Every **by‑id** read/write gated (`analystCanAccess<X>`) — including **child** collections.
 - [ ] Create path **stamps** the company; natural keys made **per‑company unique**.

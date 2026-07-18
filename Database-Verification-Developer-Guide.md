@@ -97,6 +97,28 @@ Crucially, the **same parser** produces the list and audits it (both call `dbVer
 > [!WARNING]
 > `db_verify`'s `$schema` **never creates a foreign key**, not even for a brand-new table — only the FK groups do. Add a table's columns to `$schema` but forget its FK group and you ship a grown install with no referential integrity. This is the single most common schema-maintenance miss; the [Database Integrity checklist](Database-Integrity#-developer-checklist-adding-or-changing-tables) exists to catch it. (Indexes are now covered automatically by the generated list; FKs still need the manual group.)
 
+### ⚠️ The drift guard covers indexes — **columns are still on you**
+
+The self-check above audits the *index* list. Nothing yet compares the **columns** in `$schema` against `freeitsm.sql`, and that gap has already shipped a real bug.
+
+When Asset Management went multi-company, `asset_locations.tenant_id` was added to `db_verify` but **not** to `freeitsm.sql`, while `get_asset_locations.php` was already filtering on it. Every existing install was fine — they got the column from the upgrade path. But a **fresh** install, built straight from `freeitsm.sql` and not yet verified, was missing it, so the Locations tree and the asset location picker both failed outright.
+
+**Why it survived review is the part worth internalising:** while developing you only ever exercise the **upgrade** path. You run Database Verification, it goes green, everything works. The fresh-install path is invisible to you — until a stranger downloads the project and it's the *only* path they take. A schema change can therefore be fully "tested" and still be broken for every new user.
+
+Two habits close it:
+
+1. **Import `freeitsm.sql` into a throwaway database and run the feature against it.** This is the only way to see what a new user sees. It's a few seconds' work and it catches the whole class:
+   ```php
+   putenv('MYSQL_PWD=' . DB_PASSWORD);   // keeps the password out of the command line
+   shell_exec("\"$mysql\" -u " . DB_USERNAME . " scratch_db < database/freeitsm.sql");
+   ```
+2. **When you touch one file, grep the other for the same column.** Both are sources of truth; a change to one is a change to both.
+
+To audit the whole schema at once, extract every table key from `$schema` and check each expected column appears in that table's `CREATE TABLE` block in `freeitsm.sql`. Running that across all 21 `tenant_id` tables found exactly one genuine drift — but it found it.
+
+> [!TIP]
+> Extending `dbVerifyIndexListSelfCheck()` to cover columns the same way would turn this from a discipline into a guarantee, exactly as the index guard did. It's the natural next step and isn't built yet.
+
 ---
 
 ## 🚫 Why we don't check against an exported "golden" database
