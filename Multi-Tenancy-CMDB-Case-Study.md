@@ -90,10 +90,11 @@ Colour key: 🗄️ schema · 📖 read · ✏️ write · 🔗 cross-module · 
 | File | 🎨 | What changed |
 |---|---|---|
 | `database/freeitsm.sql` | 🗄️ | `cmdb_objects.tenant_id`, `ix_cmdb_objects_tenant_id`, `fk_cmdb_objects_tenant` (SET NULL) |
-| `api/system/db_verify.php` | 🗄️ | `$schema` column **and** a separate FK group — `$schema` never creates foreign keys |
+| `includes/db_verify_schema.php` | 🗄️ | the expected column (this was inline in `db_verify.php` at the time; it now lives here so the drift guard can require it) |
+| `api/system/db_verify.php` | 🗄️ | the FK, in a separate FK group — `$schema` never creates foreign keys |
 | `includes/db_verify_indexes.php` | 🗄️ | **Generated** — regenerate via `scripts/gen_db_verify_indexes.php`, don't hand-edit |
 
-> ⚠️ These three must agree or the [drift guard](Database-Verification-Developer-Guide) fires — and for columns, which have no guard yet, a fresh install silently breaks. That's the [#879 bug](Database-Verification-Developer-Guide).
+> ⚠️ These must agree, and [drift guards](Database-Verification-Developer-Guide) now enforce it for both **columns** and **indexes** — a mismatch turns into a red card on the next Verification run. **Foreign keys are still unguarded**, so check those by eye. Getting a column wrong is what caused #879: a fresh install silently missing it while every upgraded install was fine. *(At the time of this work the column guard did not exist; it was built immediately afterwards, prompted by exactly this bug.)*
 
 ### The shared helper
 

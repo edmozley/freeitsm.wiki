@@ -42,7 +42,8 @@ Colour key: 🗄️ schema · 📖 read · ✏️ write · 🔗 cross-module · 
 | 🎨 | File | What you do there | Skippable? |
 |---|---|---|---|
 | 🗄️ | `database/freeitsm.sql` | add `tenant_id`, its index and its FK to the table's `CREATE TABLE` | **Never.** Miss it and *fresh installs* break — see [#879](Database-Verification-Developer-Guide) |
-| 🗄️ | `api/system/db_verify.php` | the column in `$schema` **and** the FK in a separate FK group | **Never.** `$schema` does *not* create foreign keys |
+| 🗄️ | `includes/db_verify_schema.php` | the column, in the `$schema` array | **Never.** A [drift guard](Database-Verification-Developer-Guide) now fails loudly if this and freeitsm.sql disagree |
+| 🗄️ | `api/system/db_verify.php` | the FK, in a separate FK group | **Never.** `$schema` does *not* create foreign keys — and FKs have no guard yet |
 | 🗄️ | `includes/db_verify_indexes.php` | regenerate — don't hand-edit | Only if you added an index (you did) |
 | 📖 | `includes/tenancy.php` | add `analystCanAccess<X>()`, the by-id gate | Only if nothing is fetched by id (rare) |
 | 📖 | `api/<module>/get_*.php`, `search_*.php` | `activeTenantFilter()` on every **list**; the gate on every **by-id** read | Never |
@@ -119,7 +120,7 @@ Each helper is defensive by construction: single‑company → no‑op; unknown 
 Worked example: giving **assets** a company. Six steps.
 
 ### 3.1 Schema
-Add `tenant_id INT NULL` in **both** `database/freeitsm.sql` **and** the `$schema` array in `api/system/db_verify.php` (columns are auto‑added on Verify; [UNIQUE keys + FKs are separate](Database-Verification-Developer-Guide) — add them in db_verify's index/FK sections too). For a data table the FK is `ON DELETE SET NULL` (never cascade‑delete records when a company is removed); index the column for the scope filter.
+Add `tenant_id INT NULL` in **both** `database/freeitsm.sql` **and** the `$schema` array in `includes/db_verify_schema.php` (columns are auto‑added on Verify; [UNIQUE keys + FKs are separate](Database-Verification-Developer-Guide) — add them in db_verify's index/FK sections too). For a data table the FK is `ON DELETE SET NULL` (never cascade‑delete records when a company is removed); index the column for the scope filter.
 
 ```sql
 `tenant_id` INT NULL,                 -- NULL = the Default company
@@ -276,7 +277,7 @@ This doubles as a **fresh-install test** — if `freeitsm.sql` has drifted from 
 ## 8. The checklist
 
 - [ ] Decided each table's **shape** (scoped data vs config list vs connection) — they use different `tenant_id` conventions. Say out loud what `NULL` means here.
-- [ ] `tenant_id` in **freeitsm.sql** *and* **db_verify** (`$schema` + index/FK/unique sections) — **and the two agree**. Dev only ever exercises the db_verify upgrade path, so baseline drift is invisible until a stranger does a fresh install.
+- [ ] `tenant_id` in **freeitsm.sql** *and* **`includes/db_verify_schema.php`**, plus the index/FK sections. The [column drift guard](Database-Verification-Developer-Guide) catches a mismatch on the first Verification run — but FKs are still unguarded, so check those by eye.
 - [ ] A client‑supplied `company_id` is **validated against the actor's access**, not just "does this company exist" — and refused, never silently downgraded to `NULL`.
 - [ ] Every **list** read filtered (`activeTenantFilter`) — including **dashboards/aggregates**.
 - [ ] Every **by‑id** read/write gated (`analystCanAccess<X>`) — including **child** collections.
