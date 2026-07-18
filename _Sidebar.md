@@ -80,6 +80,7 @@
 - [Contracts](Contracts)
 - [Service Status](Service-Status)
 - [Self-Service Portal](Self-Service-Portal)
+  - [↳ 📚 Help Centre](Portal-Help-Centre)
   - [↳ 🔒 Portal privacy](Portal-Privacy)
 - [LMS](LMS)
   - [↳ ✍️ Authoring courses](LMS-Authoring)
