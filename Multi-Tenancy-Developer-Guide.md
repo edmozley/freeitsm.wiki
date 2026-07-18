@@ -33,6 +33,49 @@ A **connection** is different again: it is the *plumbing by which work arrives*,
 
 ---
 
+## 1a. 📁 The files you will touch
+
+Before any of the detail — this is the shape of the job. Making module `X` company-aware touches the **same ten or so places every time**. Print this, tick it off.
+
+Colour key: 🗄️ schema · 📖 read · ✏️ write · 🔗 cross-module · 🔌 REST · 🖥️ UI/help · 📄 docs
+
+| 🎨 | File | What you do there | Skippable? |
+|---|---|---|---|
+| 🗄️ | `database/freeitsm.sql` | add `tenant_id`, its index and its FK to the table's `CREATE TABLE` | **Never.** Miss it and *fresh installs* break — see [#879](Database-Verification-Developer-Guide) |
+| 🗄️ | `api/system/db_verify.php` | the column in `$schema` **and** the FK in a separate FK group | **Never.** `$schema` does *not* create foreign keys |
+| 🗄️ | `includes/db_verify_indexes.php` | regenerate — don't hand-edit | Only if you added an index (you did) |
+| 📖 | `includes/tenancy.php` | add `analystCanAccess<X>()`, the by-id gate | Only if nothing is fetched by id (rare) |
+| 📖 | `api/<module>/get_*.php`, `search_*.php` | `activeTenantFilter()` on every **list**; the gate on every **by-id** read | Never |
+| 📖 | …the same files' **counts and badges** | a `COUNT` of data is data, even hanging off a config row | Easy to miss — this shipped as a bug |
+| ✏️ | `includes/services/<module>.php` | stamp the company on create; `assertScope()` on every by-id write | Only if the module has no service yet |
+| 🔗 | other modules reading your table | grep for your table name **outside** your folder — that's the list | Never; this is where gaps hide |
+| 🔌 | `api/v1/resources/<module>.php` | `apiKeyTenantFilter` on the list, `apiKeyCanAccessTenantRow` in the loader, `?company_id=`, `company` in the serialiser | Never — [standing rule](Multi-Tenancy-Progress) |
+| 🔌 | `api/v1/lib/openapi_schemas.php` | document the new `company` field | Never — an undocumented returned field is [its own bug](REST-API-OpenAPI-Standards) |
+| 🖥️ | `<module>/help.php` | a section gated on `isMultiTenant()` | Only if the module has no help page |
+| 🖥️ | `lang/en/<module>.php` **+** `lang/pt-BR/<module>.php` | new keys, **in the same commit** | Never — [EN-only keys drift silently](Internationalisation) |
+| 📄 | `CHANGELOG.local.md`, `README.md`, this wiki | log it | Never |
+
+### 🎉 What you *don't* touch: the JavaScript
+
+**A correctly-scoped module needs no front-end changes at all.** The CMDB slice changed **zero** lines of JS — not `browse.js`, not the 48 KB `object.js`, not the settings JS.
+
+The list page renders whatever `get_objects.php` returns; the pickers render whatever `search_objects.php` returns. **Scope the endpoint and the entire UI follows.**
+
+> 🔑 If you find yourself editing JavaScript to hide rows, **stop** — you're filtering in the wrong layer and the data is still going over the wire. Filter in SQL.
+
+### Finding the cross-module consumers
+
+The 🔗 row above is where isolation gaps actually hide, and it's the one step with no checklist — you have to go looking:
+
+```bash
+# every file touching your table from OUTSIDE your own module folder
+grep -rn "cmdb_objects" --include=*.php . | grep -v "^./api/cmdb/"
+```
+
+For CMDB that surfaced Network Mapper (two files plus its service), the ticket↔CI link endpoints, and the workflow engine. Two of those were real holes.
+
+---
+
 ## 2. The toolbox (`includes/tenancy.php`)
 
 Everything routes through a handful of shared helpers. Learn these six and you can scope anything.
@@ -76,7 +119,7 @@ Each helper is defensive by construction: single‑company → no‑op; unknown 
 Worked example: giving **assets** a company. Six steps.
 
 ### 3.1 Schema
-Add `tenant_id INT NULL` in **both** `database/freeitsm.sql` **and** the `$schema` array in `api/system/db_verify.php` (columns are auto‑added on Verify; [UNIQUE keys + FKs are separate](db-verify) — add them in db_verify's index/FK sections too). For a data table the FK is `ON DELETE SET NULL` (never cascade‑delete records when a company is removed); index the column for the scope filter.
+Add `tenant_id INT NULL` in **both** `database/freeitsm.sql` **and** the `$schema` array in `api/system/db_verify.php` (columns are auto‑added on Verify; [UNIQUE keys + FKs are separate](Database-Verification-Developer-Guide) — add them in db_verify's index/FK sections too). For a data table the FK is `ON DELETE SET NULL` (never cascade‑delete records when a company is removed); index the column for the scope filter.
 
 ```sql
 `tenant_id` INT NULL,                 -- NULL = the Default company
@@ -247,7 +290,16 @@ This doubles as a **fresh-install test** — if `freeitsm.sql` has drifted from 
 
 ## Reference
 
-- Helpers: `includes/tenancy.php` (analyst side), `api/v1/lib/auth.php` (API‑key side).
-- Canonical config‑list implementation: `api/tickets/{get,save,delete,set_ticket_type_hidden}.php`.
-- Canonical data‑scoping + service: Asset Management (`api/assets/*`, `includes/services/assets.php`, `api/v1/resources/assets.php`).
+**Copy from these — each is a worked, shipped example:**
+
+| Want to… | Read | Notes |
+|---|---|---|
+| scope a plain **data list** | `api/assets/get_assets.php`, `includes/services/assets.php` | the simplest full example |
+| build a **config list** (add/hide) | `api/tickets/{get,save,delete,set_ticket_type_hidden}.php` | the canonical settings tab |
+| scope a **graph** (rows linking rows) | `includes/services/cmdb.php`, `api/cmdb/get_object.php` | see the [CMDB case study](Multi-Tenancy-CMDB-Case-Study) |
+| handle a **shared-by-design** row | Knowledge (`knowledgeTenantFilter`) | `NULL` = shared, the opposite convention |
+| handle a **connection / intake** row | `api/messaging/save_channel.php` | `NULL` = shared intake; list stays global |
+| **verify** any of it | [the test harness](Multi-Tenancy-Test-Harness) | scratch DB, real endpoints, 83 checks |
+
+**The helpers themselves:** `includes/tenancy.php` (analyst side) · `api/v1/lib/auth.php` (API-key side) · `includes/service_context.php` (`ActorContext::companyScope`).
 - Related: [Multi‑Tenancy](Multi-Tenancy) · [Settings: global vs per‑company](Multi-Tenancy-Settings) · [Isolation](Multi-Tenancy-Isolation) · [Pitfalls](Multi-Tenancy-Pitfalls) · [Progress](Multi-Tenancy-Progress) · [Service Layer](Service-Layer-Architecture).

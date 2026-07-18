@@ -107,6 +107,8 @@
   - [↳ Pitfalls & gotchas](Multi-Tenancy-Pitfalls)
   - [↳ Scope: what it's for](Multi-Tenancy-Scope)
   - [↳ 🛠️ Developer Guide (make a module multi-company)](Multi-Tenancy-Developer-Guide)
+  - [↳ 🗄️ Case study: CMDB (a linked graph)](Multi-Tenancy-CMDB-Case-Study)
+  - [↳ 🧪 Test harness (prove it's isolated)](Multi-Tenancy-Test-Harness)
 
 ### Blue sky thinking
 
