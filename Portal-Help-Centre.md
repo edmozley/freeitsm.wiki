@@ -84,14 +84,21 @@ She opens the first, follows it, and closes the tab without raising a ticket. No
 
 ## Under the hood
 
-| File | Role |
-|---|---|
-| `self-service/help-centre.php` | The page — search, list, article view |
-| `api/self-service/get_knowledge_articles.php` | List + search, scoped |
-| `api/self-service/get_knowledge_article.php` | One article, scoped |
-| `api/knowledge/knowledge_bulk_audience.php` | The bulk "who can see them" action |
-| `includes/knowledge/audience.php` | The three levels and the SQL filter |
-| `includes/tenancy.php` | `knowledgeTenantFilterForCompany()` — company scoping |
+Colour key: 🖥️ page/UI · 🔌 API · ⚙️ shared logic · 🎨 assets · 🗄️ storage
+
+| 🎨 | File | Role |
+|---|---|---|
+| 🖥️ | `self-service/help-centre.php` | The page — search, list, article view, deep links |
+| 🔌 | `api/self-service/get_knowledge_articles.php` | List + search, scoped. Also powers **ticket deflection** |
+| 🔌 | `api/self-service/get_knowledge_article.php` | One article, scoped |
+| 🖥️ | `self-service/new-ticket.php` | The deflection suggestions under the subject box |
+| 🔌 | `api/knowledge/knowledge_bulk_audience.php` | The bulk "who can see them" action |
+| 🖥️ | `knowledge/index.php` + `assets/js/knowledge.js` | Article ticks, the bulk bar, the audience picker |
+| ⚙️ | `includes/knowledge/audience.php` | The three levels and the SQL filter |
+| ⚙️ | `includes/tenancy.php` | `knowledgeTenantFilterForCompany()` — company scoping |
+| ⚙️ | `includes/services/knowledge.php` | `saveArticle()` — the bulk action loops over it |
+| 🎨 | `assets/js/safe-html.js` | Cleans article HTML before it reaches a customer's session |
+| 🗄️ | `knowledge_articles.audience` | `internal` \| `customer` \| `public`, defaulting to `internal` |
 
 Two details worth knowing if you're reading the code: the audience is **hard-coded** in the endpoints rather than accepted from the request, and knowledge uses a *different* company rule from tickets — a blank company on an article means **shared with everyone**, the opposite of a blank company on a ticket.
 

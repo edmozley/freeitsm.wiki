@@ -1,6 +1,9 @@
 # Forms
 
 **Folder**: `forms/`
+
+> 🛒 **Forms can be offered to customers.** Flip a form into the self-service **[request catalogue](Portal-Request-Catalogue)** and requesters can order it themselves. Off by default for every form.
+
 **Colour**: Teal `#00897b`
 
 Dynamic form builder and submission system. Eight field types (including validated email + numeric), AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.

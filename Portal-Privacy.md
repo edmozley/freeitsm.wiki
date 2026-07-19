@@ -154,14 +154,18 @@ If you're unsure, keep the default. It matches what most people assume is happen
 
 ## Under the hood
 
-| File | Role |
-|---|---|
-| `includes/portal_visibility.php` | The rule, the policy reader, and the three constants. One place, so the listing and the download can't disagree |
-| `api/self-service/get_ticket_detail.php` | Filters the conversation; strips the routing fields from the response |
-| `api/self-service/get_attachment.php` | Enforces the same rule on download, independently |
-| `tickets/settings/index.php` | The Privacy tab UI |
-| `tickets/settings/manifest.php` | Declares the tab, its capability and its setting key |
-| `includes/capabilities.php` | `Cap::TICKETS_PRIVACY` |
+Colour key: ⚙️ shared logic · 🔌 API · 🖥️ UI · 🔑 permissions · 🗄️ storage
+
+| 🎨 | File | Role |
+|---|---|---|
+| ⚙️ | `includes/portal_visibility.php` | The rule, the policy reader, and the three constants. One place, so the listing and the download can't disagree |
+| 🔌 | `api/self-service/get_ticket_detail.php` | Filters the conversation; strips the routing fields from the response |
+| 🔌 | `api/self-service/get_attachment.php` | Enforces the same rule on download, **independently** |
+| 🖥️ | `tickets/settings/index.php` | The Privacy tab UI |
+| 🔑 | `tickets/settings/manifest.php` | Declares the tab, its capability and its setting key |
+| 🔑 | `includes/capabilities.php` | `Cap::TICKETS_PRIVACY` |
+| 🌍 | `lang/en/tickets.php` + `lang/pt-BR/tickets.php` | The tab's strings |
+| 🗄️ | `system_settings.portal_third_party_visibility` | The stored choice — **absent means `hide`** |
 
 Stored as the `portal_third_party_visibility` system setting (`hide` / `no_attachments` / `show`). **Absent means `hide`**, so a fresh or upgrading install is protected before anyone finds the screen. No database change is needed for this feature.
 

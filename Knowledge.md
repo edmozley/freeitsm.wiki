@@ -1,6 +1,9 @@
 # Knowledge
 
 **Folder**: `knowledge/`
+
+> 📚 **Articles can be published to customers.** The self-service **[Help Centre](Portal-Help-Centre)** shows articles marked *Analysts and signed-in customers*. Every article starts as analysts-only.
+
 **Colour**: Purple `#8764b8`
 
 Rich-text knowledge base with AI chat and vector search. Articles are written in TinyMCE, organised by tags, and searchable both with traditional full-text search and semantic similarity via embeddings.
