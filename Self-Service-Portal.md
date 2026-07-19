@@ -2,7 +2,11 @@
 
 **Folder**: `self-service/` · **API**: `api/self-service/` (21 endpoints)
 
-The portal your customers see. They raise tickets, follow and **reply** to them, download what you've sent, read your **Help Centre**, and **order from a request catalogue** — without emailing anyone or phoning the desk.
+The portal your customers see. They raise tickets, follow and **reply** to them, download what you've sent, read your **Knowledge** base, and **order from a request catalogue** — without emailing anyone or phoning the desk.
+
+The portal deliberately looks and behaves like the rest of FreeITSM: the same nav buttons (`inbox.css` primitives), the same theme tokens, the same toast. Someone moving between the portal and the analyst side should not feel they've changed product.
+
+**Four places to go** — `Dashboard`, `My Tickets`, `Knowledge`, `Help`. Raising a ticket and requesting something are **not** in the nav: they're things you *do*, so they're buttons on the dashboard.
 
 Requesters are a **separate identity space** from analysts: they live in `users`, sign in against `$_SESSION['ss_user_id']`, and the two sessions coexist in one browser without colliding.
 
@@ -10,7 +14,7 @@ Requesters are a **separate identity space** from analysts: they live in `users`
 
 | Page | What it covers |
 |---|---|
-| [Portal Help Centre](Portal-Help-Centre) | Publishing knowledge articles to customers, the three visibility levels, ticket deflection |
+| [Portal Help Centre](Portal-Help-Centre) | Publishing knowledge articles to customers, the three visibility levels, ticket deflection, popular articles |
 | [Portal Request Catalogue](Portal-Request-Catalogue) | Offering forms as orderable requests, and what happens to a submission |
 | [Portal privacy](Portal-Privacy) | What customers see of their own ticket — forwards, CCs and third-party replies |
 | [Self-Service Developer Guide](Self-Service-Developer-Guide) | 📁 Every file, what it does, and the rules to follow when extending the portal |
@@ -25,12 +29,13 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 
 | 🎨 | File | Purpose |
 |---|---|---|
-| 🖥️ | `index.php` | Dashboard — ticket summary cards, recent tickets, live system status |
-| 🖥️ | `new-ticket.php` | Raise a ticket: mailbox, subject, priority, description, attachments, screen recording, **article deflection** |
-| 🖥️ | `ticket.php` | One ticket — conversation, attachments both ways, **reply box**, recordings |
-| 🖥️ | `catalogue.php` | **Request Something** — the request catalogue |
-| 🖥️ | `help-centre.php` | **Help Centre** — searchable knowledge articles |
-| 🖥️ | `help.php` | *Using the portal* — the guide to the portal itself (not the knowledge base) |
+| 🖥️ | `index.php` | Dashboard — action buttons, status cards, recent tickets, system status, **popular articles** |
+| 🖥️ | `tickets.php` | **My Tickets** — the two-pane view: list left, conversation right, reply docked at the bottom |
+| 🖥️ | `new-ticket.php` | The **compose screen** — full-height rich-text editor with a settings panel down the right |
+| 🖥️ | `ticket.php` | ⚠️ **Redirect only.** Superseded by `tickets.php`; kept because `?id=` links are already out in the wild |
+| 🖥️ | `catalogue.php` | **Request Something** — the request catalogue (reached from the dashboard, not the nav) |
+| 🖥️ | `help-centre.php` | **Knowledge** — searchable articles; also the single article reader (`?id=`) |
+| 🖥️ | `help.php` | **Help** — the guide to the portal itself (not the knowledge base) |
 | 🖥️ | `login.php` | Sign in — email-first SSO router, provider buttons, local break-glass, MFA challenge |
 | 🖥️ | `register.php` | Sign up — email-confirmed; can be switched off entirely |
 | 🖥️ | `verify-email.php` | The confirmation-link landing page that actually sets the password |
@@ -55,7 +60,7 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 | **Tickets** | `create_ticket.php`, `get_tickets.php`, `get_ticket_detail.php`, `reply_ticket.php`, `get_attachment.php` |
 | **Dashboard** | `get_dashboard.php`, `get_mailboxes.php` |
 | **Recordings** | `upload_recording.php`, `get_recording.php` |
-| **Help Centre** | `get_knowledge_articles.php`, `get_knowledge_article.php` |
+| **Knowledge** | `get_knowledge_articles.php` (list, search, `sort=popular`), `get_knowledge_article.php` (one article) |
 | **Catalogue** | `get_catalogue.php`, `get_catalogue_form.php`, `submit_catalogue_form.php` |
 | **Account** | `get_profile.php`, `update_profile.php`, `change_password.php`, `save_theme.php` |
 
@@ -65,8 +70,10 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 |---|---|---|
 | ⚙️ | `includes/portal_visibility.php` | Whether a message on the ticket was *for* the requester — see [Portal privacy](Portal-Privacy) |
 | ⚙️ | `includes/ticket_reply.php` | Reopening a finished ticket when the customer comes back (shared with email/WhatsApp/web chat) |
-| ⚙️ | `includes/knowledge/audience.php` | The internal / customer / public ladder the Help Centre reads at |
+| ⚙️ | `includes/knowledge/portal_reader.php` | 🔑 **The one definition of what a requester may read** — `portalKnowledgeScope()`, `portalUserTenantId()`, `portalArticlePreview()`. Every portal surface that lists or opens an article goes through it |
+| ⚙️ | `includes/knowledge/audience.php` | The internal / customer / public ladder that scope reads at |
 | ⚙️ | `includes/tenancy.php` | `resolveTenantForNewUser()`, `knowledgeTenantFilterForCompany()` |
+| ⚙️ | `includes/html_sanitise.php` | Server-side allow-list for what a customer *writes* (the compose editor's HTML) |
 | ⚙️ | `includes/theme.php` | `Theme::active()` — reads `users.theme_preference` for portal users |
 | ⚙️ | `includes/services/forms.php` | `FormsService::submitForm()` — the catalogue submits through it |
 | 🎨 | `assets/css/self-service.css` | All shared portal styling, fully theme-tokenised |
@@ -96,33 +103,58 @@ The sign-in, register and confirmation pages are **light only**, deliberately: t
 
 ## Dashboard (`index.php`)
 
-- **Ticket summary cards** — Open, In Progress, On Hold, Total
-- **Recent tickets** — click through to the detail page
-- **Live system status** — from [Service Status](Service-Status), so someone can see their issue is a known outage before raising anything
+Four bands, top to bottom:
 
-## New Ticket (`new-ticket.php`)
+1. **Action buttons** — *New ticket* and *Request*. Moved out of the nav because they're actions, not destinations. The explanatory line is a **tooltip**, not body text: it was the only thing forcing these wider than a status card.
+2. **Status cards** — one per active non-closed ticket status, plus a Total. **Generated from your configured statuses**, so the count varies per install; the grid is `auto-fill` so however many you have, they fit on one row at a readable size.
+3. **Recent tickets** and **live system status**, side by side. Status comes from [Service Status](Service-Status), so someone can see their issue is a known outage before raising anything.
+4. **Popular articles** — the six most-read articles published to customers, ordered by `view_count`. Clicking one opens it in `help-centre.php?id=`; there is deliberately **no second article viewer**.
 
-Mailbox, subject, priority, description, drag-and-drop attachments, and one-click screen recording.
+> The article fetch is **not awaited** with the rest of the dashboard. Knowledge is a nice extra — a slow knowledge base must not hold up the tickets the page exists for.
 
-**Article deflection**: as the subject is typed, matching Help Centre articles appear beneath it — the answer arrives before the ticket does. It only appears when there's a real match, never blocks Submit, and records nothing about what was typed. See [Portal Help Centre](Portal-Help-Centre#ticket-deflection).
+All three grids (`.portal-actions`, `.summary-cards`, `.article-grid`) use `auto-fill` tracks so they **line up down the page** rather than each choosing its own column width.
+
+## Compose (`new-ticket.php`)
+
+Laid out like writing an email, not like filling in a form:
+
+- **Subject** across the top
+- A **full-height TinyMCE editor** filling the page — bold, italics, lists and links. The toolbar is deliberately short: what people need to describe a problem, not fonts and colours
+- A **settings panel** down the right for everything you merely *set* — mailbox, priority, attachments, screen recording
+
+**Full height** is a flex chain, **not** a `calc(100vh - …)` magic number — that was the first attempt and it was wrong at every window size. Every ancestor in the chain needs `min-height: 0`, or a flex child refuses to shrink below its content.
+
+> ⚠️ The layout rule is `body.portal-app .portal-layout`, not bare `.portal-layout`. The bare selector loses on specificity to the base rule and the padding silently comes back.
+
+**Article deflection**: as the subject is typed, matching articles appear beneath it — the answer arrives before the ticket does. It only appears on a real match, never blocks Submit, and records nothing about what was typed. See [Portal Help Centre](Portal-Help-Centre#ticket-deflection).
+
+Editor HTML is passed through **`sanitiseUserHtml()`** (`includes/html_sanitise.php`) server-side. `<img>` is deliberately **not** on the allow-list: a remote image in a customer-authored body would beacon the reading analyst's IP address and read time.
 
 The ticket is filed against the requester's company; if they have none it goes to triage.
 
-## Ticket Detail (`ticket.php`)
+## My Tickets (`tickets.php`)
 
-- Conversation thread, with **internal notes always hidden**
-- **Replying** — with attachments. The reply is filed on the ticket and appears in the analyst's inbox. No email is sent back to the requester for their own words, so this works even with no mailbox configured
+Two panes, close to an email client: the list stays on screen on the left, the conversation loads on the right, and the reply box is **docked at the bottom** of the conversation.
+
+- A **status filter dropdown** built from the statuses actually present in that person's tickets — not a fixed Open/Closed pair
+- The thread shows who said what, with the requester's own messages picked out. **Internal notes are always hidden**
+- **Replying** — with attachments. The reply is filed on the ticket and appears in the analyst's inbox. No email goes back to the requester for their own words, so this works with no mailbox configured at all
 - **Attachments both ways** — files an analyst sent are downloadable; images and PDFs preview inline
 - **Replying can reopen a finished ticket** (Tickets → Settings → General)
+- Confirmations use the **app-wide toast** (`assets/js/toast.js`), the same one the analyst side uses
 - 🔒 A ticket can also hold correspondence that *isn't* the requester's — forwards to suppliers, copied-in colleagues, their replies. [Portal privacy](Portal-Privacy) decides how much of that they see, and defaults to hiding it
+
+> 🪤 **Two traps live in this file.**
+> **Selection precedence.** `loadTickets()` used to auto-select the first ticket *un-awaited*, racing the select that `sendReply()` does — so sending a reply threw you back to your first ticket. Order is now `ssSelected || window.PAGE.ticketId || first`, and it is awaited.
+> **Class prefix.** These classes are `tk-`, **not `ss-`**. `user-menu.php` emits its `<style>` block *after* the page's and owns the `ss-` prefix — an `.ss-msg` there won the cascade and rendered the whole thread blank.
 
 ## Screen Recordings
 
-End users record their screen straight from the new-ticket form — no plugin. Uses the browser's native `getDisplayMedia()` + `MediaRecorder`. **iOS Safari has no support at all**, so the button is hidden there rather than failing confusingly.
+End users record their screen straight from the compose screen — no plugin. Uses the browser's native `getDisplayMedia()` + `MediaRecorder`. **iOS Safari has no support at all**, so the button is hidden there rather than failing confusingly.
 
 ### User flow
 
-1. **Record screen** — an inline capture panel expands
+1. **Record screen** — a **modal** opens (`.rec-modal`). It was an inline panel; expanding it shoved the rest of the form around and left the video preview no room. The modal has its own **Cancel**
 2. Tick **Include microphone audio** to narrate (off by default for privacy)
 3. **Start** → pick a tab / window / screen
 4. Demonstrate the issue (max 5 minutes, live countdown)
@@ -133,7 +165,7 @@ End users record their screen straight from the new-ticket form — no plugin. U
 
 ### Submit guard
 
-Forgetting *Use this* used to silently drop the recording (it lived in JS memory and never reached the server). Submit now blocks, reopens the panel, scrolls to it and explains — no silent loss.
+Forgetting *Use this* used to silently drop the recording (it lived in JS memory and never reached the server). Submit now blocks, reopens the modal and explains — no silent loss.
 
 ### Format negotiation
 
@@ -155,23 +187,29 @@ Orphaned pending rows sit there if a form is abandoned; a garbage-collect cron i
 
 `get_recording.php` does **dual auth** (an analyst, or the ticket's owner) and supports HTTP `Range`, so `<video>` can seek without downloading the whole file. Direct access to `recordings/` is blocked by `.htaccess`; everything goes through the PHP endpoint.
 
-## Help Centre, catalogue and privacy
+## Knowledge, catalogue and privacy
 
 Each has its own page — see the table at the top.
 
-## Using the portal (`help.php`)
+## Help (`help.php`)
 
-The portal's own end-user guide — deliberately separate from the analyst-facing [Tickets help page](Tickets), and separate from the **Help Centre** (which is your knowledge base, not instructions for the portal). Renamed in the nav to *Using the portal* when the Help Centre arrived, so there aren't two things called Help. Seven sections:
+The portal's own end-user guide — deliberately separate from the analyst-facing [Tickets help page](Tickets), and separate from **Knowledge** (which is your knowledge base, not instructions for the portal).
+
+Laid out like **every other help page in FreeITSM**: full width, an *On this page* contents list down the side, and the main panel using the full width of its column. Nine sections:
 
 1. **Welcome** — what the portal is for
-2. **Signing in** — the three ways an account comes to exist (self-register, claiming an account created by an inbound email, IT pre-creating one), all now **confirmed by email**, plus the forgotten-password flow
-3. **Raising a ticket** — mailbox, subject, priority, description, attachments
-4. **Recording your screen** — the full walkthrough including the *Use this / Discard* guard and the iOS Safari gap
-5. **Viewing & tracking your tickets** — dashboard cards, recent tickets, system status, the conversation thread
-6. **Account & security** — preferred name, password, MFA, and a heads-up that a CSAT survey may arrive on close
-7. **Tips for a fast resolution** — one issue per ticket, reproduction steps, what you've already tried
+2. **Signing in** — the three ways an account comes to exist (self-register, claiming an account created by an inbound email, IT pre-creating one), all **confirmed by email**, plus the forgotten-password flow
+3. **Finding an answer yourself** — searching Knowledge, and the articles offered while you type a subject
+4. **Requesting something** — the request catalogue
+5. **Raising a ticket** — mailbox, subject, priority, description, formatting, attachments
+6. **Recording your screen** — the walkthrough including the *Use this / Discard* guard and the iOS Safari gap
+7. **Viewing your tickets** — the two-pane view, the status filter, replying
+8. **Account & security** — preferred name, password, MFA, and a heads-up that a CSAT survey may arrive on close
+9. **Tips for a fast resolution** — one issue per ticket, reproduction steps, what you've already tried
 
 End-user tone throughout, no analyst concepts.
+
+> ⚠️ `help.php` builds its section list **before** `header.php` boots i18n. Store translation **keys** in that array and resolve them with `t()` inside the render loop — calling `t()` while building the array is a fatal.
 
 ## User avatar menu and My Account
 
@@ -192,7 +230,7 @@ An initials circle in the header opens a dropdown: **My Account**, **MFA setup**
 | `ticket_recordings` | Screen recording metadata; files on disk under `recordings/{ticket_id}/` |
 | `tickets` / `emails` | The portal writes tickets and messages here like any other channel — a portal reply is an `emails` row with `direction = 'Portal'` |
 | `form_submissions` | Catalogue submissions. **`submitted_by_user_id`** is the requester (separate from `submitted_by`, which is an analyst) |
-| `knowledge_articles` | Help Centre reads these at the `customer` audience level |
+| `knowledge_articles` | Knowledge reads these at the `customer` audience level; `view_count` orders the dashboard's popular list |
 
 ## See also
 

@@ -16,6 +16,7 @@ Colour key: 🖥️ page · 🧩 chrome · 🔌 API · ⚙️ shared logic · �
 | 🧩 | `self-service/includes/header.php` | **one entry** in the nav array | Never — it's the only place nav exists |
 | 🔌 | `api/self-service/<verb>_<thing>.php` | the endpoint(s), gated on `$_SESSION['ss_user_id']` | Never |
 | ⚙️ | `includes/<shared>.php` | any rule shared with the analyst side — put it here, not in both | Only if the rule is genuinely portal-only |
+| ⚙️ | `includes/knowledge/portal_reader.php` | **use it** if your page touches knowledge articles — never re-derive the scope | Never, if you list or open articles |
 | 🗄️ | `database/freeitsm.sql` **+** `includes/db_verify_schema.php` | new columns, in **both** | Never — a drift guard fails loudly if they disagree |
 | 🗄️ | `includes/db_verify_indexes.php` | regenerate with `scripts/gen_db_verify_indexes.php` — don't hand-edit | Only if you added an index |
 | 🌍 | `lang/en/self-service.php` **+** `lang/pt-BR/self-service.php` | every string, **in the same commit** | Never — EN-only keys drift silently |
@@ -50,12 +51,36 @@ Two things decide what a requester may see, and **neither is a parameter**:
 
 | Scope | Where it comes from |
 |---|---|
-| **Audience** (Help Centre) | hard-coded to `Audience::CUSTOMER` in the endpoint |
+| **Audience** (knowledge) | hard-coded to `Audience::CUSTOMER` inside `portalKnowledgeScope()` |
 | **Company** | looked up from `users.tenant_id` (the session holds only `ss_user_id`) |
 
 Whoever is asking does not get to declare how trusted they are. The web chat reader (`includes/webchat/ai.php`) set this rule; the portal follows it.
 
-### 2c. Knowledge scoping is *inverted* — this has bitten twice
+### 2c. A visibility rule gets written **once**
+
+Reading an article in the portal means satisfying three conditions at the same time:
+
+```
+published AND not archived      — the article is live
+AND audience >= customer        — it is meant for customers
+AND (their company OR shared)   — it belongs to them
+```
+
+That was copy-pasted across two endpoints. Adding a third copy for the dashboard's popular list is what forced it out into **`includes/knowledge/portal_reader.php`**:
+
+```php
+require_once '../../includes/knowledge/portal_reader.php';
+
+$userTenantId     = portalUserTenantId($conn, $userId);
+[$where, $params] = portalKnowledgeScope($conn, $userTenantId, 'a');
+// then append your own conditions, in the same param order
+```
+
+> 🔑 **Duplicated scope is the dangerous kind of duplication.** Nothing *breaks* when the copies drift — one of them just quietly starts showing more than it should. There is no failing test for that; there's a support ticket six months later.
+
+`portalKnowledgeScope()` exists to make the next two traps unreachable rather than merely documented.
+
+#### Trap 1 — knowledge scoping is *inverted*, and this has bitten twice
 
 | Module | `tenant_id IS NULL` means |
 |---|---|
@@ -70,7 +95,7 @@ Whoever is asking does not get to declare how trusted they are. The web chat rea
 [$sql, $params] = activeTenantFilter(...);
 ```
 
-### 2d. Published ≠ visible
+#### Trap 2 — published ≠ visible
 
 Archiving an article does **not** unpublish it. Check **both**:
 
@@ -79,6 +104,20 @@ is_published = 1 AND (is_archived = 0 OR is_archived IS NULL)
 ```
 
 Omitting the archive half is exactly how deleted articles once reached anonymous web chat visitors.
+
+#### The audience is not a parameter
+
+`Audience::CUSTOMER` is **hard-coded inside** `portalKnowledgeScope()`, not passed in. Whoever is asking does not get to declare how trusted they are — the same rule the web chat reader (`includes/webchat/ai.php`) follows.
+
+### 2d. `ORDER BY` cannot take a bound parameter
+
+Which means anything user-supplied that reaches it is injection. Sort options are a fixed **allow-list**, matched to a literal:
+
+```php
+$order = ($sort === 'popular') ? 'a.view_count DESC, a.title ASC' : 'a.title ASC';
+```
+
+Not a whitelist of *characters*, not an escape — a `switch` over strings **you** wrote.
 
 ### 2e. Return "not found", never "forbidden"
 
@@ -143,6 +182,16 @@ Use the tokens (`--surface`, `--surface-hover`, `--text`, `--text-muted`, `--bor
 
 Pre-auth pages (`login`, `register`, `verify-email`) are **light-only by necessity** — the palette lives on the user record.
 
+### Layout: three ways the portal has broken
+
+**Someone else's stylesheet may own your prefix.** `user-menu.php` emits its `<style>` block *after* the page's, and it owns `ss-`. A page that reused that prefix got its rules overridden — an `.ss-msg { display: none }` from the menu rendered a whole ticket thread blank. `tickets.php` uses `tk-`.
+
+> Found by measuring `getComputedStyle()` **in the browser**, not by reading CSS. Reading tells you what a rule says; only the browser tells you which rule won.
+
+**Full height is a flex chain, not arithmetic.** `calc(100vh - 330px)` is a guess that's wrong at every window size but one. Use `display: flex` end to end and put **`min-height: 0`** on every ancestor — without it a flex child will not shrink below its content and the chain silently breaks at that link.
+
+**Specificity beats intent.** The base rule is `body.portal-app .portal-layout`. A page overriding with bare `.portal-layout` loses, and the symptom is subtle — padding quietly returning — rather than obvious.
+
 ### Untrusted HTML
 
 Anything a customer can see that someone else wrote goes through **`safeHtmlFragment()`** (`assets/js/safe-html.js`) — email bodies and knowledge articles alike.
@@ -160,13 +209,13 @@ Chat channels store the sender's message verbatim as `'text'`. Escaping it beats
 Twice now, something was built correctly and was unusable:
 
 - **Dark mode** read a preferences table keyed by `analyst_id`. Portal users have none, so they could only ever get the default — a dark mode nobody could turn on.
-- **The Help Centre** launched against an audience rung where every article defaults to `internal`, so it was an empty page until a **bulk publish** tool existed.
+- **Portal knowledge** launched against an audience rung where every article defaults to `internal`, so it was an empty page until a **bulk publish** tool existed.
 
 Before calling it done: *can a real user actually get to this, with the data they actually have?*
 
 ### Claims in comments go stale
 
-The `customer` audience rung was documented — in `audience.php` **and** in the editor UI — as *"nothing reads this yet"*. Both became false the moment the Help Centre shipped.
+The `customer` audience rung was documented — in `audience.php` **and** in the editor UI — as *"nothing reads this yet"*. Both became false the moment the portal started reading it.
 
 If you write "nothing does X yet", you've made a promise to update it when something does.
 
