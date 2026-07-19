@@ -183,9 +183,63 @@ Run against both rigs before shipping a change. If a change passes on OpenLDAP b
 
 ---
 
+## Portal directory sign-in
+
+The portal twin of the analyst path. Same `includes/ldap.php` authentication layer — `ldapAuthenticate()`, `ldapAccessRole()`, `ldapUserGroups()`, `ldapStringifyId()` are all portal-agnostic and reused unchanged. Two functions are new.
+
+| Function | Analyst equivalent | Why it isn't shared |
+|---|---|---|
+| `ldapPortalProviders(PDO, ?string $identifier)` | `ldapAnalystProviders(PDO)` | The analyst version hard-filters `tenant_id IS NULL`; the portal must reach company-owned directories — **but not all of them at once** (see below) |
+| `ldapResolveUser(PDO, array, array)` | `ldapResolveAnalyst(...)` | Targets `users`, not `analysts`. Three deliberate behavioural differences |
+
+### 🔴 Why the candidate list is SCOPED
+
+The analyst login tries **every** enabled LDAP provider for an unknown user. That is safe there: analyst directories are global and there is one set of them. Copying it to the portal would be a security bug that is **invisible at N=1**:
+
+1. A password typed for *one* employer gets offered to **every other client company's domain controller**.
+2. Every failed bind increments that directory's **AD lockout counter** — so one person mistyping their password could lock accounts belonging to a different company.
+
+So:
+
+| Install | Candidates tried |
+|---|---|
+| Single-company | Every enabled LDAP provider (no boundary exists to cross) |
+| Multi-company, identifier has a known domain | That company's directories **+** global ones |
+| Multi-company, bare username or unknown domain | **Global only** |
+
+### The three divergences in `ldapResolveUser()`
+
+1. 🔑 **No mailbox is `NULL`, never `''`.** The analyst side stores `''` (#872) and gets away with it *only* because `analysts.email` is not unique. **`users.email` IS unique**, so the second mailbox-less person collides with the first. MySQL permits many NULLs in a unique index and exactly one empty string — so NULL is the representation that scales. Anything writing `''` re-introduces the bug.
+
+2. 🔑 **An unclaimed existing account is CLAIMED, not refused.** `ldapResolveAnalyst()` rejects a local-only match as strict isolation. The portal cannot: `users` rows are auto-created without a password all over the product — inbound email, web chat, WhatsApp, workflows, the API — so someone signing in for the first time usually **already has a row holding their ticket history**. Refusing would strand them beside their own tickets. Matches what portal OIDC already does. An account belonging to a *different* provider is still refused.
+
+3. 🔑 **Company comes from the provider first.** `resolveTenantForNewUser()` works off the email domain, which returns nothing for someone with no address — precisely the people this exists for. A company-owned directory vouches for its people; the domain is the fallback.
+
+### Both groups may use the portal
+
+`ldapAccessRole()` returns `'analyst'` for anyone in **both** groups, so testing for `'user'` alone would lock out exactly the dual-membership people most likely to try. The portal refuses only `null`. An analyst raising their own ticket is a normal thing.
+
+### What the schema change touched
+
+| Column | Was | Now | Why |
+|---|---|---|---|
+| `users.username` | — | `VARCHAR(50) NULL`, UNIQUE | What they type. Nullable because local accounts have none; UNIQUE so two directory users can't share one |
+| `users.email` | `NOT NULL` UNIQUE | `NULL` UNIQUE | They may genuinely have none |
+| `emails.from_address` | `NOT NULL` | `NULL` | **The one that made this more than a column.** A mailbox-less requester could sign in and then fail to raise a ticket at all |
+
+> ⚠️ Deliberately **not** a synthesised address (`w.noemail@company.local`). The WhatsApp channel does exactly that — and its comment says it only does so *because* `users.email` was NOT NULL, the constraint this change removed. A fake address is indistinguishable from a real one, so an analyst replies to it and the reply bounces into nowhere.
+
+### Two things that broke elsewhere, both worth remembering
+
+- 🔴 **The portal privacy policy was silently voided.** `portalEmailInvolvesRequester()` failed *open* on a blank requester address — right when blank meant "unknown", wrong once it can mean "has none", because then no email can ever have been addressed to them and every message on their ticket is third-party **by definition**. `NULL` and `''` are now distinguished, and callers must **preserve the difference** rather than casting it away.
+- 🔴 **Reply had no address validation at all.** `null` assigned to an `<input>.value` becomes the literal string `"null"`, which is not empty, so it passed `empty($to)` and reached the mail provider. Guard client-side *and* validate server-side.
+
+---
+
 ## Known gaps / next
 
-- **Self-service portal.** `ldap_user_group` resolves to `'user'`, but `api/self-service/login.php` does not yet do an LDAP bind — so a user-group member is correctly *refused analyst access* but cannot yet sign in to the portal via LDAP either. That's the next slice.
+- ✅ **Self-service portal — DONE (#902).** `api/self-service/login.php` now branches exactly like the analyst login: pinned → bind, local → `password_verify`, unknown → ask the directories and JIT. See [Portal directory sign-in](#portal-directory-sign-in) below.
+- ⚠️ **A bare username on a MULTI-COMPANY install** can only be matched against a global directory. There is nothing in `w.noemail` to say which company they belong to, and guessing would mean trying their password against every client's directory. Fixing it properly needs a company hint the portal doesn't collect. Single-company installs are unaffected.
 - **Per-group permission sets** (gdoring's "read-only, and so on" in #47) — today groups pick *which kind* of account you get, not a role. Mapping a group onto an RBAC role is the natural follow-on; see [Roles & Permissions](Roles-and-Permissions).
 - **Directory sync** — deliberately out of scope. JIT-on-login only; nobody is created before they first sign in, and nobody is deactivated in FreeITSM when the directory disables them (they simply can't sign in). Full sync is a much bigger feature; see the non-goals in `docs/design/sso-multi-tenant.md`.
 - **`ldapCreateAnalyst()` mirrors `oidcCreateAnalyst()`** in `api/auth/oidc_callback.php` rather than sharing with it. Folding both into one provisioning helper is worthwhile — but it's a refactor of working auth code and deserves its own change.

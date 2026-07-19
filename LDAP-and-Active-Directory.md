@@ -89,7 +89,24 @@ With **Auto-create users on first login (JIT)** on, someone in the analyst group
 
 The account is linked to the person's **immutable directory ID** (`objectGUID` on AD, `entryUUID` on OpenLDAP), not their name or DN — so renaming them, or moving them between OUs, doesn't orphan or duplicate their account.
 
-A directory account with **no email address** cannot be auto-created: FreeITSM addresses tickets by email. Add one to their directory entry.
+### Staff with no email address
+
+Plenty of businesses never give warehouse, shop-floor or shift staff a mailbox. **They can use FreeITSM anyway** — as analysts (#872) and, since #902, **in the self-service portal**.
+
+They sign in with the **username their directory knows them by** rather than an address. Everything else follows:
+
+| | What happens |
+|---|---|
+| **Signing in** | The same box takes an email *or* a username. Nothing to configure |
+| **Their company** | Comes from **the directory they signed in against**. With no address there is no domain to derive it from, so a company-owned directory vouches for its people |
+| **Raising tickets** | Works normally. The message simply carries no sender address |
+| **How analysts see them** | By **name** — and they are searchable by their sign-in name |
+| **Replying to them** | FreeITSM says there is no mailbox and suggests **sharing a note**, which they read in the portal |
+| **Notifications** | Not sent — there is nowhere to send them. They check the portal |
+
+> ⚠️ **On a MULTI-COMPANY install**, someone signing in with a bare username can only be matched against a directory shared by all companies — a username on its own doesn't say which company they belong to. A company-owned directory needs its people to have addresses. Single-company installs are unaffected.
+
+There is no need to invent a fake address like `w.noemail@example.local`. That was considered and rejected: a fake address is indistinguishable from a real one, so an analyst would reply to it and the reply would bounce into nowhere. FreeITSM records that there is no address, and says so.
 
 ---
 
