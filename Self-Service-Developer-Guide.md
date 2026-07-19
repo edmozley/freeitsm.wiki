@@ -17,6 +17,8 @@ Colour key: 🖥️ page · 🧩 chrome · 🔌 API · ⚙️ shared logic · �
 | 🔌 | `api/self-service/<verb>_<thing>.php` | the endpoint(s), gated on `$_SESSION['ss_user_id']` | Never |
 | ⚙️ | `includes/<shared>.php` | any rule shared with the analyst side — put it here, not in both | Only if the rule is genuinely portal-only |
 | ⚙️ | `includes/knowledge/portal_reader.php` | **use it** if your page touches knowledge articles — never re-derive the scope | Never, if you list or open articles |
+| ⚙️ | `includes/ticket_recordings.php` | **use it** to attach a pending screen recording — never re-implement the ownership guard | Never, if you claim recordings |
+| 🎨 | `assets/js/screen-recorder.js` + `self-service/includes/record-modal.php` | offer screen recording: set `$needsRecorder = true`, include the partial, call `ScreenRecorder.init({onClaimed})` | Only if the page has nothing to record for |
 | 🗄️ | `database/freeitsm.sql` **+** `includes/db_verify_schema.php` | new columns, in **both** | Never — a drift guard fails loudly if they disagree |
 | 🗄️ | `includes/db_verify_indexes.php` | regenerate with `scripts/gen_db_verify_indexes.php` — don't hand-edit | Only if you added an index |
 | 🌍 | `lang/en/self-service.php` **+** `lang/pt-BR/self-service.php` | every string, **in the same commit** | Never — EN-only keys drift silently |
@@ -119,17 +121,32 @@ $order = ($sort === 'popular') ? 'a.view_count DESC, a.title ASC' : 'a.title ASC
 
 Not a whitelist of *characters*, not an escape — a `switch` over strings **you** wrote.
 
-### 2e. Return "not found", never "forbidden"
+### 2e. The same rule twice, applied to something other than reads
+
+2c is about *visibility*. The identical argument holds for any rule where a drifted copy fails **silently in the permissive direction** — and the second one in the portal is claiming a screen recording:
+
+```php
+// includes/ticket_recordings.php — the ONLY place this is written
+WHERE id IN (…) AND ticket_id IS NULL AND recorded_by_user_id = ?
+```
+
+Both halves matter: `ticket_id IS NULL` stops a recording being lifted off an existing ticket, `recorded_by_user_id` stops one user claiming another's pending upload. Recording ids are sequential and guessable, so that clause **is** the access control.
+
+A second copy of it in the reply endpoint would not have failed a test when it drifted. It would just have started letting a little more through.
+
+> Ask of any new shared rule: **if the two copies disagree, does anything break?** If the answer is "no, one of them just permits more", it must be written once.
+
+### 2f. Return "not found", never "forbidden"
 
 Apply the scope **in the query**, so an item the requester may not see is indistinguishable from one that doesn't exist. Every portal endpoint returns the same flat *not found* — no existence oracle.
 
-### 2f. Hiding a link is not enforcement
+### 2g. Hiding a link is not enforcement
 
 If a thing has a URL, the **URL** must enforce the rule — not just the listing that links to it.
 
 Attachment ids are sequential and trivially guessable. `get_attachment.php` therefore applies the privacy policy **independently** of `get_ticket_detail.php`. Omitting a link while the URL still serves the file is decoration.
 
-### 2g. Fail closed on identity, fail *open* on visibility ambiguity
+### 2h. Fail closed on identity, fail *open* on visibility ambiguity
 
 These pull in opposite directions and both are deliberate:
 

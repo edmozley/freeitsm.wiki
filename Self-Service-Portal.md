@@ -59,7 +59,7 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 | **Auth** | `login.php`, `verify_login_otp.php`, `register.php` |
 | **Tickets** | `create_ticket.php`, `get_tickets.php`, `get_ticket_detail.php`, `reply_ticket.php`, `get_attachment.php` |
 | **Dashboard** | `get_dashboard.php`, `get_mailboxes.php` |
-| **Recordings** | `upload_recording.php`, `get_recording.php` |
+| **Recordings** | `upload_recording.php` (pending upload), `get_recording.php` (range-aware streaming) |
 | **Knowledge** | `get_knowledge_articles.php` (list, search, `sort=popular`), `get_knowledge_article.php` (one article) |
 | **Catalogue** | `get_catalogue.php`, `get_catalogue_form.php`, `submit_catalogue_form.php` |
 | **Account** | `get_profile.php`, `update_profile.php`, `change_password.php`, `save_theme.php` |
@@ -74,6 +74,9 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 | ⚙️ | `includes/knowledge/audience.php` | The internal / customer / public ladder that scope reads at |
 | ⚙️ | `includes/tenancy.php` | `resolveTenantForNewUser()`, `knowledgeTenantFilterForCompany()` |
 | ⚙️ | `includes/html_sanitise.php` | Server-side allow-list for what a customer *writes* (the compose editor's HTML) |
+| ⚙️ | `includes/ticket_recordings.php` | 🔑 `claimPendingRecordings()` — moving a pending screen recording onto a ticket, **and the ownership guard**. Shared by create + reply |
+| 🎨 | `assets/js/screen-recorder.js` | The screen recorder itself, shared by the compose screen and the reply composer |
+| 🧩 | `self-service/includes/record-modal.php` | The recording dialog's markup (the script binds to its ids) |
 | ⚙️ | `includes/theme.php` | `Theme::active()` — reads `users.theme_preference` for portal users |
 | ⚙️ | `includes/services/forms.php` | `FormsService::submitForm()` — the catalogue submits through it |
 | 🎨 | `assets/css/self-service.css` | All shared portal styling, fully theme-tokenised |
@@ -138,7 +141,8 @@ Two panes, close to an email client: the list stays on screen on the left, the c
 
 - A **status filter dropdown** built from the statuses actually present in that person's tickets — not a fixed Open/Closed pair
 - The thread shows who said what, with the requester's own messages picked out. **Internal notes are always hidden**
-- **Replying** — with attachments. The reply is filed on the ticket and appears in the analyst's inbox. No email goes back to the requester for their own words, so this works with no mailbox configured at all
+- **Replying** — with attachments **and screen recordings** (the same recorder the compose screen uses; see [Screen Recordings](#screen-recordings)). A recording is enough on its own: *"here, look at what happens"* is a complete answer, so no covering sentence is required. The reply is filed on the ticket and appears in the analyst's inbox. No email goes back to the requester for their own words, so this works with no mailbox configured at all
+- **Attach**'s explanatory line is the button's **tooltip**, not standing text — same treatment as the dashboard action buttons
 - **Attachments both ways** — files an analyst sent are downloadable; images and PDFs preview inline
 - **Replying can reopen a finished ticket** (Tickets → Settings → General)
 - Confirmations use the **app-wide toast** (`assets/js/toast.js`), the same one the analyst side uses
@@ -150,22 +154,48 @@ Two panes, close to an email client: the list stays on screen on the left, the c
 
 ## Screen Recordings
 
-End users record their screen straight from the compose screen — no plugin. Uses the browser's native `getDisplayMedia()` + `MediaRecorder`. **iOS Safari has no support at all**, so the button is hidden there rather than failing confusingly.
+End users record their screen with no plugin, using the browser's native `getDisplayMedia()` + `MediaRecorder`. Offered in **two places**:
+
+- **Raising a ticket** (`new-ticket.php`) — in the settings panel
+- **Replying to one** (`tickets.php`) — beside Send and Attach
+
+**iOS Safari has no `getDisplayMedia` at all**, so the button is hidden there rather than failing confusingly (`ScreenRecorder.isSupported()`).
+
+### 📁 One component, two screens
+
+Recording on reply needed the same ~250 lines as recording on create. Rather than copy them:
+
+| 🎨 | File | Role |
+|---|---|---|
+| 🎨 | `assets/js/screen-recorder.js` | **The behaviour** — capture, MIME negotiation, countdown, preview, upload. Exposes `ScreenRecorder.{init,open,close,isSupported,hasUnclaimed,formatDuration}` |
+| 🧩 | `self-service/includes/record-modal.php` | **The markup.** The script binds to its element ids, so include it **once** per page |
+| 🎨 | `assets/css/self-service.css` | `.rec-modal` and friends, plus `.tk-recording` for playback in a thread |
+| ⚙️ | `includes/ticket_recordings.php` | **Claiming** a pending upload — see below |
+| 🧩 | `self-service/includes/footer.php` | Loads the script when the page sets **`$needsRecorder = true`** |
+
+> The seam between module and page is a single **`onClaimed`** callback: the module owns the modal and the capture, the page owns what a claimed recording attaches to (a new ticket, or a reply). Everything else is identical, so it lives in one place.
+
+⚠️ `ScreenRecorder.init()` is called at **parse time** by the page block, so the script must load **before** it — which is why `footer.php` emits it above `$pageScripts` rather than the page loading it itself.
 
 ### User flow
 
 1. **Record screen** — a **modal** opens (`.rec-modal`). It was an inline panel; expanding it shoved the rest of the form around and left the video preview no room. The modal has its own **Cancel**
-2. Tick **Include microphone audio** to narrate (off by default for privacy)
+2. Tick **Include microphone audio** to narrate (off by default for privacy). The mic is a *separate* browser permission — denying it falls back to no-mic rather than aborting a recording they already picked a screen for
 3. **Start** → pick a tab / window / screen
 4. Demonstrate the issue (max 5 minutes, live countdown)
 5. **Stop** (or the browser's own *Stop sharing* bar)
 6. Preview inline, re-record if needed
-7. **Use this** to upload — it appears as a 🎥 row in attachments
-8. Submit
+7. **Use this** to upload — it appears as a 🎥 chip alongside any attached files
+8. Send
 
-### Submit guard
+### The two opposite behaviours, both deliberate
 
-Forgetting *Use this* used to silently drop the recording (it lived in JS memory and never reached the server). Submit now blocks, reopens the modal and explains — no silent loss.
+| Action | What happens to an unclaimed recording | Why |
+|---|---|---|
+| **Cancel / close the modal** | **Discarded** | They explicitly said no; leaving something attached would be a surprise |
+| **Send / Submit** | **Blocked**, modal reopens | They were heading onward and would have lost it silently |
+
+Forgetting *Use this* used to drop the recording without a word (it lived in JS memory and never reached the server). Both screens now share the guard via `ScreenRecorder.hasUnclaimed()`.
 
 ### Format negotiation
 
@@ -175,13 +205,27 @@ Forgetting *Use this* used to silently drop the recording (it lived in JS memory
 
 Files live on disk under `recordings/{ticket_id}/` — **never as DB blobs**; `ticket_recordings` holds metadata only. 50MB cap, MIME whitelist with a magic-byte sniff.
 
-Recordings must be uploaded *before* the ticket exists (the user may re-record several times), so they are **pending → claimed**:
+A recording must be uploaded *before* the thing it belongs to exists — people record, watch it back, and re-record until happy, and every attempt has to leave the browser. So uploads are **pending → claimed**:
 
 1. **Upload** → `recordings/pending/{uuid}.{ext}`, row with `ticket_id = NULL` and `recorded_by_user_id`
-2. **Held in memory** by the form as a list of ids
-3. **Claimed** on submit — each row is validated as `ticket_id IS NULL AND recorded_by_user_id = current user` (so nobody can claim someone else's pending upload), the file is moved, and `ticket_id` set
+2. **Held** by the page as a list of ids
+3. **Claimed** when the ticket or the reply is written — `claimPendingRecordings()` in `includes/ticket_recordings.php`, shared by `create_ticket.php` and `reply_ticket.php`
+
+> 🔑 **THE GUARD, and why it lives in exactly one function.** A row is claimable only while `ticket_id IS NULL` **AND** `recorded_by_user_id` is the same user. The first half stops a recording being lifted off an existing ticket; the second stops one user claiming another's pending upload. Recording ids are sequential and trivially guessable, so this is the only thing standing between them — and it is applied **in the query**, so someone else's id simply selects nothing.
+
+Claiming runs **after** the commit in both callers: file moves are not transactional, and a recording that fails to move must never cost someone the reply they just wrote. A move that fails still claims the row — a broken recording attached to its ticket is visible and recoverable, whereas one orphaned in `pending/` is never found again.
 
 Orphaned pending rows sit there if a form is abandoned; a garbage-collect cron is a follow-up.
+
+### Which message a recording belongs to
+
+**`ticket_recordings.email_id`** — the message it was recorded with. **NULL means the ticket's opening message**, which is how every recording behaved before replies could carry one, so existing rows are already correct and there is **no backfill**.
+
+The portal buckets recordings by `email_id` and renders each against its own message, so a video attached to reply #7 appears there rather than floating at the top of the thread as though it arrived with the original report.
+
+The FK is **`ON DELETE SET NULL`**, not CASCADE: if a message is ever removed the video should fall back to the ticket, not be destroyed with it.
+
+> ⚠️ The **analyst** reading pane (`api/tickets/get_email_detail.php` → `buildRecordingsStrip()` in `inbox.js`) still returns **every** recording on the ticket for every message, ignoring `email_id`. Nothing is hidden from analysts — the safe direction — but a reply's video shows on the original message too. Making it precise is a small follow-up.
 
 ### Streaming + auth
 
@@ -227,7 +271,7 @@ An initials circle in the header opens a dropdown: **My Account**, **MFA setup**
 | `users` | Requesters — shared with Tickets. `password_hash` NULL = auto-created by inbound email and not yet claimed. Also carries **`tenant_id`** (their company) and **`theme_preference`** (their palette) |
 | `user_verification_tokens` | Pending email-confirmed registrations: hashed token, hashed password, 24-hour single use |
 | `user_sso_identities` | Requester ↔ identity-provider links (the mirror of `analyst_sso_identities`) |
-| `ticket_recordings` | Screen recording metadata; files on disk under `recordings/{ticket_id}/` |
+| `ticket_recordings` | Screen recording metadata; files on disk under `recordings/{ticket_id}/`. **`email_id`** says which message it came with (NULL = the opening one); `ticket_id IS NULL` means still pending |
 | `tickets` / `emails` | The portal writes tickets and messages here like any other channel — a portal reply is an `emails` row with `direction = 'Portal'` |
 | `form_submissions` | Catalogue submissions. **`submitted_by_user_id`** is the requester (separate from `submitted_by`, which is an analyst) |
 | `knowledge_articles` | Knowledge reads these at the `customer` audience level; `view_count` orders the dashboard's popular list |
