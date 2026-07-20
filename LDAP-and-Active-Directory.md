@@ -87,7 +87,11 @@ With **Auto-create users on first login (JIT)** on, someone in the analyst group
 - **No usable local password** — they sign in via the directory, so a random unusable hash is stored.
 - **Module access** from *Default module access for auto-created users*. Leave it blank and they get every module; set it (e.g. `tickets, knowledge`) so auto-created people aren't handed the keys.
 
+> 🔴 **Fixed in #904 — before that, this setting did nothing.** The module grants were written correctly, but `analysts.can_access_all_modules` defaults to `1` and neither provisioning path cleared it, so the permission lookup short-circuited on that flag and never read the grants. Every analyst auto-created by a directory **or** by an identity provider had full module access regardless of what you'd configured. **Existing accounts are not retroactively restricted** — if you relied on this, check **System → Analysts** and set their access by hand.
+
 The account is linked to the person's **immutable directory ID** (`objectGUID` on AD, `entryUUID` on OpenLDAP), not their name or DN — so renaming them, or moving them between OUs, doesn't orphan or duplicate their account.
+
+> ⚠️ **Unless you leave the ID attribute blank.** If no immutable-id attribute is configured, FreeITSM falls back to the **DN** as the link (`includes/ldap.php:346`) — and then a rename or an OU move *does* orphan the account, creating a second one on their next sign-in. Keep `objectGUID` / `entryUUID` set; the presets do.
 
 ### Staff with no email address
 
@@ -97,7 +101,7 @@ They sign in with the **username their directory knows them by** rather than an 
 
 | | What happens |
 |---|---|
-| **Signing in** | The same box takes an email *or* a username. Nothing to configure |
+| **Signing in** | The portal's first box takes an email *or* a username as soon as any directory is configured — nothing extra to set. (Without a directory it stays an email-only field, since a bare username would mean nothing.) |
 | **Their company** | Comes from **the directory they signed in against**. With no address there is no domain to derive it from, so a company-owned directory vouches for its people |
 | **Raising tickets** | Works normally. The message simply carries no sender address |
 | **How analysts see them** | By **name** — and they are searchable by their sign-in name |
@@ -107,6 +111,97 @@ They sign in with the **username their directory knows them by** rather than an 
 > ⚠️ **On a MULTI-COMPANY install**, someone signing in with a bare username can only be matched against a directory shared by all companies — a username on its own doesn't say which company they belong to. A company-owned directory needs its people to have addresses. Single-company installs are unaffected.
 
 There is no need to invent a fake address like `w.noemail@example.local`. That was considered and rejected: a fake address is indistinguishable from a real one, so an analyst would reply to it and the reply would bounce into nowhere. FreeITSM records that there is no address, and says so.
+
+---
+
+## How FreeITSM decides: local, directory, or single sign-on
+
+There is **one box** on each login page. What you type — an email address, or a username — plus what FreeITSM already knows about that account decides what happens next. Nobody has to pick "I am an LDAP user" from a dropdown.
+
+The decision happens in **two moments**: once when you leave the first box (does this person need redirecting to an identity provider?), and once when you press Sign in (how do we check this password?).
+
+```mermaid
+flowchart TD
+    A["You type an email address<br/>or a username"] --> B{"Single sign-on<br/>switched on?"}
+    B -- No --> LOCALFORM["Show the password box"]
+    B -- Yes --> C{"Is this account pinned<br/>to an OIDC provider?"}
+
+    C -- Yes --> SSO["Redirect to that provider<br/>(Entra ID, Keycloak, Okta…)"]
+    C -- No --> D{"PORTAL only:<br/>multi-company, and does their<br/>email domain map to a company<br/>that owns identity providers?"}
+
+    D -- "exactly 1" --> SSO
+    D -- "2 or more" --> CHOOSE["Ask which one"]
+    D -- "none, or analyst login" --> LOCALFORM
+
+    LOCALFORM --> E["You type a password<br/>and press Sign in"]
+    E --> F{"Do we already know<br/>this account?"}
+
+    F -- "Yes, pinned to a DIRECTORY" --> BIND["Check it by binding<br/>to that directory"]
+    F -- "Yes, pinned to OIDC" --> REFUSE["Refuse — there is no<br/>password to check.<br/>Use the SSO button"]
+    F -- "Yes, ordinary account" --> LOCAL["Check the stored<br/>password hash"]
+    F -- "No such account" --> TRY["Try the directories<br/>(this is how new starters<br/>get an account)"]
+
+    TRY --> BIND
+    BIND --> GATE{"Which group are<br/>they in?"}
+    GATE -- "analyst group" --> INA["Analyst access"]
+    GATE -- "user group" --> INP["Self-service portal"]
+    GATE -- "neither" --> DENY["Refused, even though<br/>the password was right"]
+
+    LOCAL --> INA
+    SSO --> INA
+```
+
+**Company routing is portal-only.** Analysts belong to your organisation, not to a client company, so `resolve_login.php:70` runs that branch only for `portal=self-service`. An analyst is either pinned to a provider or sees the password box — they are never asked "which company are you with?".
+
+### Why the first question only ever routes to OIDC
+
+**A directory has nowhere to send you.** OIDC works by redirecting your browser to the provider and getting you back again; LDAP works by FreeITSM opening a connection and offering your password to the directory itself. So a directory user just types their password into the ordinary box — there is no button, and nothing to redirect to.
+
+That is deliberate, and it is why an account pinned to a *directory* falls through to the password box while an account pinned to an *identity provider* is refused there.
+
+### Why an unknown account is offered to the directories
+
+This is **just-in-time provisioning**, and it is the point of the feature: nobody wants to hand-create an account for every new starter. Somebody who exists only in your directory types their normal work credentials, and their FreeITSM account is built from their directory entry on the spot.
+
+The **group gate** is what makes that safe. Without it, auto-create means every employee in a 500-person company becomes an analyst.
+
+### What "we already know this account" means
+
+| | Analyst login | Portal login |
+|---|---|---|
+| Looked up by | `analysts.username` | `users.email` **or** `users.username` |
+| Pinned via | `analysts.auth_provider_id` | `users.auth_provider_id` |
+| Directory identity stored in | `analyst_sso_identities` | `user_sso_identities` |
+
+The portal accepts a username as well as an address because a requester may have **no mailbox at all** — see [Staff with no email address](LDAP-and-Active-Directory#staff-with-no-email-address).
+
+### Which directories get tried
+
+Only relevant when the account is unknown and we're about to offer the password around.
+
+| Login | Directories tried |
+|---|---|
+| **Analyst** | Every enabled **global** directory (`tenant_id IS NULL`) |
+| **Portal**, single-company install | Every enabled directory |
+| **Portal**, multi-company, domain recognised | That company's directories **+** global ones |
+| **Portal**, multi-company, bare username or unknown domain | **Global only** |
+
+> ⚠️ The portal list is scoped for a reason. On a multi-company install each client can own a directory, so trying them all would offer a password typed for one employer to every other client's domain controller — **and increment the account-lockout counter on each**, letting one person's typo lock accounts at a different company.
+
+### ⚠️ One asymmetry between the two logins
+
+The two pages don't behave identically when single sign-on is **on** *and* a directory is configured:
+
+| | First box accepts | A directory user with a bare username |
+|---|---|---|
+| **Portal** (`self-service/login.php`) | Email **or** username (`type="text"` once a directory exists) | Types it straight in |
+| **Analyst** (`login.php`) | Email only (`type="email"`, line 751) | Must first click **"Sign in with a username and password"** |
+
+Nothing is broken — the analyst link is deliberately relabelled from *"Sign in with a local account"* to *"Sign in with a username and password"* whenever a directory exists (`login.php:736-738`), precisely because calling it "local" would be a lie to the people who have no local account. But it is one extra click that the portal doesn't ask for, and the two pages now word the same idea differently.
+
+### The break-glass
+
+`?local=1` on **either** login page — analyst (`login.php:740`) or portal (`self-service/login.php:67`) — always reveals the username/password form, even when local login is switched off. If your identity provider or directory is unreachable, that is the way back in.
 
 ---
 

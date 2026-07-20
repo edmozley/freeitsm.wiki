@@ -28,13 +28,15 @@ auth_providers.protocol = 'oidc' | 'ldap'
 
 That means it inherits, for free: the provider admin UI, the `auto_create_users` JIT flag, `default_modules`, `tenant_id` scoping, the `analyst_sso_identities` link table, session handling, and the strict per-provider isolation rules. One auth story, not two.
 
-**Column groups are mutually exclusive.** OIDC rows use `issuer_url` / `client_id` / `client_secret` / `scopes`; LDAP rows use the `ldap_*` columns. Saving one protocol blanks the other group, so switching a provider's type can't leave stale settings quietly in force.
+**Column groups are mutually exclusive.** OIDC rows use `issuer_url` / `client_id` / `client_secret` / `scopes`; LDAP rows use the `ldap_*` columns. Saving one protocol blanks the other group's plain settings.
 
-> ⚠️ **`issuer_url` and `client_id` are `NOT NULL`, and LDAP rows store `''` in them.** This looks like a wart; it isn't optional. `db_verify` only ever **ADDS** missing columns ([db_verify.php:2614](https://github.com/edmozley/freeitsm/blob/main/api/system/db_verify.php)) — it never `MODIFY`s an existing one. Relaxing those columns to `NULL` would apply on fresh installs and silently *not* apply on upgraded ones, so LDAP rows would insert fine on one and fatal on the other. Empty string works identically on both.
+> ⚠️ **The stored SECRET is not blanked.** `isMaskedNoChangeValue('')` returns `true` (`includes/encryption.php:105`), so a blank secret means *"keep what's stored"* — on an OIDC save the old encrypted `ldap_bind_password` survives, and vice versa. Switching a provider's protocol therefore leaves the other protocol's secret in the row. Harmless while unused, but don't assume the row is clean.
+
+> **`issuer_url` and `client_id` are `NOT NULL`, and LDAP rows store `''` in them.** A convention, not a necessity — `''` reads unambiguously as "not applicable to this protocol". An earlier version of this page said the columns *couldn't* be relaxed because "db_verify only ever ADDS columns". That is true of the **`$schema` array**, not of db_verify: explicit probe-then-`MODIFY` blocks are a long-standing idiom in that file (`api/system/db_verify.php:117-169` relaxes `users.email` and `emails.from_address`; there are five older precedents). The real rule is **directional** — *relaxing* a constraint is safe on the upgrade path because every existing row already satisfies it; *tightening* is not, because it can fail on live data and then silently diverge between fresh and upgraded installs.
 
 ### Schema
 
-All nullable, all added to **both** `database/freeitsm.sql` and the `$schema` array in `api/system/db_verify.php`:
+All nullable, all added to **both** `database/freeitsm.sql` and the `$schema` array — which lives in **`includes/db_verify_schema.php`** (`api/system/db_verify.php` only `require`s it):
 
 ```
 ldap_host, ldap_port, ldap_encryption            -- none | starttls | ldaps
@@ -55,7 +57,8 @@ ldap_analyst_group, ldap_user_group              -- the access gate
 `ldapAuthenticate($provider, $login, $password)` — the two-step bind:
 
 ```
-guard: empty password?  -> reject BEFORE touching the network
+guard: empty/NUL password? -> reject BEFORE touching the network
+guard: empty login?        -> reject BEFORE touching the network
 ldapOpen()              -> connect, protocol v3, referrals OFF, timeouts, STARTTLS
 ldapBindService()       -> bind as the read-only service account
 ldapFindUser()          -> search; exactly one match or it's an error
@@ -89,7 +92,13 @@ if ($password === '') {
 }
 ```
 
-> **Both test rigs REJECT an empty bind**, so no amount of local testing proves this guard exists. Delete it and every test still passes. It is covered by an explicit unit-style assertion that the function short-circuits *before any network call*.
+> **Both test rigs REJECT an empty bind**, so no end-to-end test against a directory proves this guard exists — delete the guard and a rig-based suite still passes.
+>
+> It is covered by **`tests/ldap/01_empty_password_guard.php`**, which uses no directory at all. It points the provider at `192.0.2.1` (TEST-NET-1, guaranteed unroutable) and asserts on **timing**: under a millisecond means no socket was opened. Speed *is* the assertion. Verified able to fail by replacing the guard with `if (false)` — 6 assertions drop.
+>
+> ⚠️ **This page previously claimed such a test existed when it did not.** If you find yourself writing "this is covered by a test", go and look.
+
+**The guard also refuses a password containing a NUL byte.** libldap takes a NUL-terminated C string, so `"\0"` or `"\0hunter2"` is truncated to `""` *at the library boundary* — past a `=== ''` check in PHP, and straight into the unauthenticated bind. Whitespace is deliberately **not** trimmed: `"   "` has non-zero length, the directory checks it properly, and trimming would refuse a password some directory might legitimately hold. The test asserts that too, so nobody adds a "helpful" `trim()`.
 
 `login.php` also rejects empty input independently — two layers, on purpose.
 
@@ -160,21 +169,28 @@ Two directories, because building against one silently produces code shaped like
 
 ```bash
 docker compose -f docker/ldap-test/docker-compose.yml up -d
+
+# Samba AD
 bash docker/ldap-test/seed-ad.sh && bash docker/ldap-test/seed-ad-company.sh
 ```
 
+⚠️ **Those two lines seed Samba only.** OpenLDAP is seeded separately with `seed.ldif` **and** `acl.ldif` (copied in, then `ldapadd` / `ldapmodify`) — the exact commands are in `docker/ldap-test/README.md`. Miss the ACL half and you get the "No such object" behaviour described in trap 3, which looks like a missing user rather than a permissions problem.
+
 ```yaml
-openldap:   osixia/openldap:1.5.0        # port 3890  dc=freeitsm,dc=test
-samba-ad:   nowsci/samba-domain:latest   # port 3891  DC=ad,DC=freeitsm,DC=test
-                                         # privileged: true, INSECURELDAP=true
+openldap:   osixia/openldap:1.5.0        # 3890 (ldap)                dc=freeitsm,dc=test
+samba-ad:   nowsci/samba-domain:latest   # 3891 (ldap), 6361 (ldaps)  DC=ad,DC=freeitsm,DC=test
+                                         # privileged: true, INSECURELDAP=true, NOCOMPLEXITY=true
+phpldapadmin:                            # 8091 — browse either tree in a UI
 ```
+
+`NOCOMPLEXITY=true` disables AD's password-complexity policy so the seed's fixture passwords are accepted; `6361` is there for testing LDAPS rather than plain 389.
 
 **Samba AD DC is the important one** — it gives you real AD semantics (`sAMAccountName`, `memberOf`, nested groups, referrals, binary `objectGUID`, disabled-account refusal) without a Windows Server. `INSECURELDAP=true` relaxes `ldap server require strong auth` so simple binds work over plain 389 in testing.
 
 The AD rig is seeded with a realistic company ("Northwind Trading") rather than flat users, because the awkward cases only exist in a realistic tree:
 
 - people in nested OUs (`OU=IT,OU=Staff,OU=Northwind`)
-- an account with **no email** → JIT must refuse cleanly
+- an account with **no email** (`w.noemail`) → JIT must **provision them anyway**. She is in **`NW-Sales`**, the self-service group, so she also exercises the whole portal journey: sign in by username → account created → raise a ticket with no sender address. Until she was added to that group she belonged to none, which only ever exercised the *gate-off* path — and that is precisely why the gap between "can sign in" and "can raise a ticket" went unnoticed
 - a **disabled** leaver → AD refuses the bind even with the right password
 - `Siobhan O'Connor`, `Jürgen Müller`, `Lucía García` → apostrophes and UTF-8
 - `NW-All-Staff` containing the *department groups*, not people → nested-group gating
@@ -184,6 +200,22 @@ Run against both rigs before shipping a change. If a change passes on OpenLDAP b
 ---
 
 ## Portal directory sign-in
+
+> 📊 The end-to-end decision — including the OIDC-rejection branch and the two moments the routing happens — is drawn as a flowchart on **[LDAP & Active Directory § How FreeITSM decides](LDAP-and-Active-Directory#how-freeitsm-decides-local-directory-or-single-sign-on)**.
+
+### Where the two logins DIFFER
+
+They answer the same four questions, but not with the same answers:
+
+| | Analyst (`login.php`) | Portal (`api/self-service/login.php`) |
+|---|---|---|
+| Account looked up by | `analysts.username` **only** (`:176`) | `users.email` **or** `users.username` |
+| Providers tried for an unknown user | **every** global one (`:239`, `ldapAnalystProviders`) | **scoped** (`ldapPortalProviders`) — see below |
+| Roles accepted | `'analyst'` only (`:255`) | `'analyst'` **and** `'user'` — refuses only `null` |
+| TOTP after a directory bind | enforced (`:299`) | enforced (fixed in #905 — it was skipped) |
+| Company routing in the first box | never | multi-company only |
+
+> ⚠️ **The analyst lookup is by username only.** An LDAP-pinned analyst who types their *email* into the username field misses that lookup entirely and falls through to branch (c), which tries **every** provider rather than the one they are pinned to. It still works, but not for the reason you would expect.
 
 The portal twin of the analyst path. Same `includes/ldap.php` authentication layer — `ldapAuthenticate()`, `ldapAccessRole()`, `ldapUserGroups()`, `ldapStringifyId()` are all portal-agnostic and reused unchanged. Two functions are new.
 
@@ -238,7 +270,7 @@ So:
 
 ## Known gaps / next
 
-- ✅ **Self-service portal — DONE (#902).** `api/self-service/login.php` now branches exactly like the analyst login: pinned → bind, local → `password_verify`, unknown → ask the directories and JIT. See [Portal directory sign-in](#portal-directory-sign-in) below.
+- ✅ **Self-service portal — DONE (#902).** `api/self-service/login.php` branches on the same four outcomes as the analyst login — pinned to a directory → bind, pinned to OIDC → **rejected with "use single sign-on"**, ordinary account → `password_verify`, unknown → ask the directories and JIT — but **not identically**; see the divergence table in [Portal directory sign-in](#portal-directory-sign-in).
 - ⚠️ **A bare username on a MULTI-COMPANY install** can only be matched against a global directory. There is nothing in `w.noemail` to say which company they belong to, and guessing would mean trying their password against every client's directory. Fixing it properly needs a company hint the portal doesn't collect. Single-company installs are unaffected.
 - **Per-group permission sets** (gdoring's "read-only, and so on" in #47) — today groups pick *which kind* of account you get, not a role. Mapping a group onto an RBAC role is the natural follow-on; see [Roles & Permissions](Roles-and-Permissions).
 - **Directory sync** — deliberately out of scope. JIT-on-login only; nobody is created before they first sign in, and nobody is deactivated in FreeITSM when the directory disables them (they simply can't sign in). Full sync is a much bigger feature; see the non-goals in `docs/design/sso-multi-tenant.md`.
