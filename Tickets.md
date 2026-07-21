@@ -108,6 +108,12 @@ A ticket can be linked to a **problem**, a **change**, another **ticket** (Relat
 
 **See the dedicated [Linking tickets](Linking-Tickets) page** for the full walkthrough — relationship types, cardinality rules, reverse views on the problem/change/CMDB side, multi-tenancy scoping, and where each link is stored.
 
+## Canned responses
+
+The reply window has a **Templates** button that inserts a saved reply at the cursor — rich text, with the same `[merge_code]` placeholders as the automated email templates, resolved against the real ticket as you insert them. Two kinds: **shared team templates**, curated in Tickets → Settings → Reply templates behind a permission, and each analyst's **own private ones**, saved straight from the reply window with no permission needed (so having a personal template doesn't depend on someone granting settings access). Private templates are visible only to their owner — not to colleagues, and not to administrators.
+
+**See the dedicated [Canned responses](Canned-Responses) page** for the merge-code table, saving and editing your own, and multi-company scoping — plus the [Developer Guide](Canned-Responses-Developer-Guide) for how the two permission scopes share one table.
+
 ## Email Integration
 
 - **Microsoft 365** (via Microsoft Graph API) and **Google Workspace** (via Gmail API)
@@ -253,6 +259,7 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - **Messaging** — WhatsApp channels, message templates and the Public base URL — see [WhatsApp channel](WhatsApp)
 - **Web chat** — embeddable chat widgets (its own `tickets.webchat` capability, separate from the WhatsApp credentials tab) — see [Web chat channel](Web-Chat)
 - Email templates
+- **Reply templates** — the team's shared canned responses (its own `tickets.reply_templates` capability; an analyst's *private* templates are saved from the reply window and never appear here) — see [Canned responses](Canned-Responses)
 - Rota shifts
 - General (department-default mapping, and **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat)
 - 🔒 **[Privacy](Portal-Privacy)** — what a requester sees of their own ticket in the self-service portal. Forwards to suppliers, copied-in colleagues and their replies all land on the same ticket; this decides whether the requester sees them. **Defaults to hiding them**
