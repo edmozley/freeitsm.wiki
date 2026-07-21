@@ -114,6 +114,12 @@ The reply window has a **Templates** button that inserts a saved reply at the cu
 
 **See the dedicated [Canned responses](Canned-Responses) page** for the merge-code table, saving and editing your own, and multi-company scoping — plus the [Developer Guide](Canned-Responses-Developer-Guide) for how the two permission scopes share one table.
 
+## Selecting several tickets
+
+The ticket list works the way Outlook and File Explorer do — **click** for one, **Ctrl+click** to toggle tickets in and out, **Shift+click** for a block, **Ctrl+Shift+click** to extend one. No checkboxes. It works from the keyboard too (arrows, Shift+arrows, Ctrl+arrows, Space, Ctrl+A, Escape). With several selected, the **right-click menu acts on the whole selection** — status, priority, department, type and assignee — and you can **drag the set onto a folder** or onto Trash, with a stack-of-pages drag image showing the count. What the screen does while several are selected is a **per-analyst preference** (summary panel, keep the ticket open, or a bar above the list).
+
+**See the dedicated [Selecting several tickets](Bulk-Actions) page** for the full key map and the three display modes — plus the [Developer Guide](Bulk-Actions-Developer-Guide) for why bulk writes loop the ticket service rather than issuing a single `UPDATE`.
+
 ## Email Integration
 
 - **Microsoft 365** (via Microsoft Graph API) and **Google Workspace** (via Gmail API)

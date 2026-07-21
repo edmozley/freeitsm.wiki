@@ -70,6 +70,8 @@
   - [↳ 🔗 Linking tickets](Linking-Tickets)
   - [↳ 🗒️ Canned responses](Canned-Responses)
     - [↳ 🛠️ Canned responses — Developer Guide](Canned-Responses-Developer-Guide)
+  - [↳ ✅ Selecting several tickets](Bulk-Actions)
+    - [↳ 🛠️ Bulk actions — Developer Guide](Bulk-Actions-Developer-Guide)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
 - [Assets](Assets)
