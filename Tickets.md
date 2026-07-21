@@ -118,6 +118,12 @@ The reply window has a **Templates** button that inserts a saved reply at the cu
 
 The ticket list works the way Outlook and File Explorer do — **click** for one, **Ctrl+click** to toggle tickets in and out, **Shift+click** for a block, **Ctrl+Shift+click** to extend one. No checkboxes. It works from the keyboard too (arrows, Shift+arrows, Ctrl+arrows, Space, Ctrl+A, Escape). With several selected, the **right-click menu acts on the whole selection** — status, priority, department, type and assignee — and you can **drag the set onto a folder** or onto Trash, with a stack-of-pages drag image showing the count. What the screen does while several are selected is a **per-analyst preference** (summary panel, keep the ticket open, or a bar above the list).
 
+## Merging tickets
+
+When two people report the same thing, select the tickets and **right-click → Merge**. The conversations come together, and if an AI provider is configured FreeITSM writes a short briefing of **what has been asked** and **what has been done** so whoever picks the ticket up doesn't have to read every thread. A **Tickets → Settings → Merge behaviour** tab decides whether the reference stays with an existing ticket or a brand-new one is minted, and whether the original conversations move across, are attached as HTML files, or both. **Nothing is deleted** — a merged-away ticket keeps its reference forever, stays searchable, shows where it went, and **a customer replying to an old email about it still reaches you**.
+
+**See the dedicated [Merging tickets](Merging-Tickets) page** for the settings and their trade-offs — plus the [Developer Guide](Merging-Tickets-Developer-Guide) for why merged tickets are never deleted.
+
 **See the dedicated [Selecting several tickets](Bulk-Actions) page** for the full key map and the three display modes — plus the [Developer Guide](Bulk-Actions-Developer-Guide) for why bulk writes loop the ticket service rather than issuing a single `UPDATE`.
 
 ## Email Integration
