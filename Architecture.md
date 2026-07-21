@@ -19,24 +19,80 @@ FreeITSM is a classic LAMP-style web application: PHP server-side with vanilla J
 
 ```
 freeitsm/
-├── config.php                  # References external db_config.php
-├── index.php                   # Module selection grid (landing page)
-├── login.php                   # Analyst login
-├── api/                        # ~140 REST endpoints, one folder per module
+├── config.php                        # References external db_config.php
+├── index.php                         # Module selection grid (landing page)
+├── login.php                         # Analyst login
+├── logout.php / analyst_logout.php   # Logout handlers
+├── force_password_change.php         # Forced password change (expired passwords)
+├── forgot-password.php               # Password reset request page
+├── reset-password.php                # Password reset (with token from email)
+├── oauth_callback.php                # Microsoft OAuth 2.0 callback
+├── google_oauth_callback.php         # Google OAuth 2.0 callback
+├── csat.php                          # Public CSAT survey page (token link from email)
+│
+├── api/                              # ~140 REST endpoints, one folder per module
+│   └── v1/                           # Public REST API v1 (API-key auth) — see the REST API pages
+│
 ├── assets/
-│   ├── css/                    # Shared stylesheets
-│   ├── js/                     # Shared scripts + TinyMCE library
-│   └── images/
-├── includes/                   # Shared PHP components
-│   ├── functions.php           # connectToDatabase() + analyst module helpers
-│   ├── waffle-menu.php         # Cross-module nav + user account menu
-│   ├── encryption.php          # AES-256-GCM helpers
-│   ├── totp.php                # Pure-PHP TOTP / HOTP (RFC 6238 / 4226)
-│   └── module-colors.php       # Module colour definitions
+│   ├── css/                          # Shared stylesheets — inbox.css (core layout), theme.css (palette tokens), per-module css
+│   ├── js/                           # Shared scripts — inbox.js, i18n.js, tz.js, toast.js, safe-html.js, qrcode.min.js (MFA QR codes), … + TinyMCE library
+│   └── images/                       # CompanyLogo.png (replace with your own)
+│
+├── includes/                         # Shared PHP components
+│   ├── functions.php                 # connectToDatabase() + analyst module helpers
+│   ├── waffle-menu.php               # Cross-module nav + user account menu
+│   ├── encryption.php                # AES-256-GCM helpers
+│   ├── totp.php                      # Pure-PHP TOTP / HOTP (RFC 6238 / 4226)
+│   ├── i18n.php                      # Translation helper — see the Internationalisation page
+│   ├── timezone.php                  # Per-analyst display timezone — see Timezones & Time Handling
+│   ├── theme.php                     # Palette registry — see Theming & Dark Mode
+│   ├── rbac.php                      # Capability guards — see Roles & Permissions
+│   ├── tenancy.php                   # Company scoping — see Multi-Tenancy
+│   ├── gmail.php / mailbox_graph.php / mailbox_imap.php   # Mailbox providers (Gmail API / MS Graph / basic IMAP-SMTP)
+│   ├── template_email.php            # Automated email templates for ticket events
+│   ├── module-colors.php             # Module colour definitions
+│   └── services/                     # Shared service layer — see Service Layer Architecture
+│
+├── lang/                             # Translations, one folder per locale
+│
+├── tickets/                          # Ticket Management module
+│   ├── index.php                     # Three-panel inbox interface
+│   ├── users.php                     # User directory & their tickets
+│   ├── calendar.php                  # Ticket scheduling calendar
+│   ├── rota.php                      # Staff rota weekly grid
+│   ├── settings/                     # Departments, types, origins, statuses, priorities, SLA, mailboxes, rota shifts
+│   └── attachments/                  # Email attachment storage (gitignored)
+│
+├── asset-management/                 # Asset Management module
+│   ├── dashboard/                    # Per-analyst widget dashboard (Chart.js)
+│   ├── servers/                      # vCenter VM inventory with detail modal
+│   └── settings/                     # vCenter connection settings
+│
+├── knowledge/                        # Knowledge Base — index.php (article list & editor), review/ (review workflow), settings/
+├── change-management/                # Changes — index.php, calendar.php (scheduled changes), approvals.php, settings/
+├── calendar/                         # Calendar — index.php (full calendar view), settings/ (event categories)
+├── morning-checks/                   # Morning Checks — daily check interface with PDF export
+├── reporting/                        # Reporting — logs/ (logins, email imports), tickets/ (ticket dashboards)
+├── software/                         # Software — inventory, dashboard/ (widgets + library.php), licences/, settings/ (API keys)
+├── forms/                            # Forms — edit/ (form editor), fill.php (A4-style filler), submissions.php, settings/
+├── lms/                              # LMS — index.php (dashboard), player.php (SCORM player), content/ (uploaded packages)
+├── process-mapper/                   # Process Mapper — visual flowchart editor
+├── network-mapper/                   # Network Mapper — index.php (diagrams landing), diagram.php (per-diagram editor)
+├── tasks/ · contracts/ · cmdb/ · problem-management/ · workflow/     # Further modules, same shape
+├── service-status/ · system-wiki/ · watchtower/ · self-service/     # (index.php + settings/ + includes/)
+│
+├── system/                           # System module (administrators only)
+│   ├── analysts/                     # Analyst accounts (passwords, SSO, teams, per-company access, admin role)
+│   ├── teams/                        # Team management (used across tickets, tasks, contracts, workflows)
+│   ├── modules/                      # Analyst module access control
+│   └── encryption/                   # Encryption key management
+│
+├── browser-extension/                # Chrome/Edge Watchtower extension (Manifest V3) — see Browser Extension
+├── cron/                             # Scheduled jobs (SLA breach checks, webhook deliveries, scheduled workflows)
 ├── database/
-│   └── freeitsm.sql            # Schema bootstrap
-├── docs/                       # Design docs (e.g. cmdb.md)
-└── <module-folders>/           # tickets/, contracts/, cmdb/, ...
+│   └── freeitsm.sql                  # Schema bootstrap
+├── docs/                             # Design docs (e.g. cmdb.md)
+└── setup/                            # Setup verification / diagnostic page (delete after going live)
 ```
 
 Each module folder typically contains:
@@ -86,8 +142,10 @@ $mailbox = decryptMailboxRow($mailbox);
 
 **Encrypted columns include**:
 - `system_settings`: `vcenter_*`, `knowledge_ai_api_key`, `knowledge_openai_api_key`, `intune_*`
-- `target_mailboxes`: `azure_tenant_id`, `azure_client_id`, `azure_client_secret`, `oauth_redirect_uri`, `imap_server`, `target_mailbox`
+- `target_mailboxes`: `azure_tenant_id`, `azure_client_id`, `azure_client_secret`, `oauth_redirect_uri`, `imap_server`, `target_mailbox`, plus `imap_username`, `imap_password` and `smtp_server` for basic IMAP/SMTP mailboxes
 - `analysts.totp_secret`
+
+The canonical lists live in the `ENCRYPTED_SETTING_KEYS` and `ENCRYPTED_MAILBOX_COLUMNS` constants in `includes/encryption.php` — a `system_settings` key or mailbox column is only encrypted/decrypted if it appears there.
 
 A subset of "true secrets" listed in `MASKED_SETTING_KEYS` are also masked to `****<last4>` in API responses, with a save-time convention that blank or asterisk-prefixed submissions mean "leave unchanged" so the user can save the form without re-typing.
 
@@ -98,6 +156,44 @@ Each module's `includes/header.php`:
 2. Sets `$current_module` for waffle-menu highlighting
 3. Renders the header bar with the module's colour gradient
 4. Includes the waffle button, module nav tabs, and user account avatar
+
+### Module Page Pattern
+
+Every module page follows the same skeleton — set `$current_page` and `$path_prefix` before the markup, pull in the shared stylesheet and the module header, and define an `API_BASE` constant for the page's JavaScript:
+
+```php
+<?php
+session_start();
+require_once '../config.php';
+$current_page = 'module_name';
+$path_prefix = '../';
+?>
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="../assets/css/inbox.css">
+    <!-- Module-specific styles in a <style> block -->
+</head>
+<body>
+    <?php include 'includes/header.php'; ?>
+    <div class="main-container module-container">
+        <!-- Module content -->
+    </div>
+    <script>
+        const API_BASE = '../api/module_name/';
+        // Module JavaScript
+    </script>
+</body>
+</html>
+```
+
+### Adding a New Module
+
+1. Create the module folder with `index.php` and `includes/header.php`
+2. Create an API folder under `api/`
+3. Register it in `includes/waffle-menu.php` (add to the `$modules` array + CSS colours)
+4. Add a card to the `index.php` landing page (icon, colour, link)
+5. Add any new tables to `database/freeitsm.sql` and the [Database Verification](Database-Verification-Developer-Guide) schema
 
 ### Toast Notifications (`assets/js/toast.js`)
 
@@ -173,3 +269,23 @@ AI features share a single provider-agnostic building block — drop `renderAiSe
 | RFP Builder | *(deferred)* | Contracts → Settings → RFP AI |
 
 All keys are encrypted at rest. Most AI features stream output via SSE (claude.ai-style live tokens) for long-running calls. **OpenRouter** adds a single key reaching hundreds of models across vendors. See **[AI Providers](AI-Providers)** for the full reference.
+
+## File Locations Quick Reference
+
+| Need to... | Look in... |
+|------------|------------|
+| Add a new module | Module folder + `api/` + `includes/waffle-menu.php` + `index.php` |
+| Change the database connection | `db_config.php` (outside the web root, referenced from `config.php`), `includes/functions.php` |
+| Add an encrypted setting | `includes/encryption.php` → `ENCRYPTED_SETTING_KEYS` or `ENCRYPTED_MAILBOX_COLUMNS` |
+| Modify cross-module navigation | `includes/waffle-menu.php` |
+| Change the landing page | `index.php` |
+| Modify the ticket inbox | `tickets/index.php`, `assets/js/inbox.js` |
+| Configure vCenter | `asset-management/settings/`, `api/assets/get_vcenter.php` |
+| Manage knowledge AI | `knowledge/settings/`, `api/knowledge/ai_chat.php` |
+| Design forms | `forms/index.php`, `api/forms/save_form.php` |
+| View form submissions | `forms/submissions.php`, `api/forms/get_submissions.php` |
+| Manage the encryption key | `system/encryption/`, `api/system/check_encryption.php` |
+| Configure module access | `system/modules/`, `api/system/save_analyst_modules.php` |
+| Account menu (avatar / password / MFA) | `includes/waffle-menu.php` → `renderHeaderRight()`, `api/myaccount/` |
+| MFA login challenge | `login.php`, `api/myaccount/verify_login_otp.php` |
+| TOTP implementation | `includes/totp.php` |

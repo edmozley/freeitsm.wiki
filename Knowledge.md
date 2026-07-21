@@ -17,7 +17,7 @@ Two settings in the editor, next to Owner. They answer different questions, and 
 | Setting | Who reads it |
 |---|---|
 | **Analysts only** | Your team. **The default for every article**, including ones written before this setting existed. |
-| **Analysts and signed-in customers** | ⚠️ *Not yet in use.* The self-service portal has no knowledge section, so today this behaves exactly like *Analysts only*. Safe to set in advance — those articles light up when the portal grows one. |
+| **Analysts and signed-in customers** | Shown in the [self-service portal's Knowledge section](Portal-Help-Centre) — signed-in requesters can search, browse and read these articles; they also appear as popular articles on the portal dashboard and power ticket-deflection suggestions. |
 | **Anyone, including website chat** | The [web chat](Web-Chat) widget's AI can answer visitors from it. Only choose this for things you would happily show a stranger. |
 
 **Company** *(only appears if you have more than one)* — leave it **shared with all companies** for anything generic ("how to reset your password"), or pick one company and only that company sees it.
@@ -90,6 +90,8 @@ The SQL looks nearly identical, the meaning does not, and getting it wrong fails
 Other notes:
 
 - `audience` is an ordered ladder (`internal` → `customer` → `public`), not a flag per channel. A reader declares its own rung and sees everything at or above it. Values are `Audience::` constants (`includes/knowledge/audience.php`) for the same reason as `Cap::` — a typo that silently matches nothing is a disclosure, not a bug.
+- Why a ladder and not a flag per channel: the readers aren't peers — they're **degrees of trust**, and a web chat visitor is *anonymous* (they typed a name and an email; neither is verified). Per-channel flags would allow eight combinations, most of them nonsense ("visible to web chat but not analysts"), and each new channel would mean another column plus a retroactive decision about every existing article. "Self-service yes, web chat no" is simply `customer`.
+- Migration was free and fails safe: `tenant_id` NULL = shared is exactly the pre-multi-tenancy behaviour, so nothing needed backfilling; `audience` defaults to `internal`, so running Database Verify can never *start* disclosing existing articles — authors opt in per article. Both filters are no-ops at N=1 and on installs that haven't migrated yet.
 - Reads are filtered in **SQL before scoring** (`includes/knowledge/kb_ai.php`) — the security boundary, and cheaper than decoding vectors you'd discard. `kbRetrieveArticles()` defaults to the *most restrictive* rung so a careless caller gets too little, never too much.
 - Embeddings encode `title + body` only, so ownership isn't baked in — changing either column needs **no regeneration**.
 - `fk_knowledge_articles_tenant` is deliberately **not** `ON DELETE SET NULL` (unlike `fk_assets_tenant`): NULL means shared here, so SET NULL would promote a deleted company's private articles into everyone's.

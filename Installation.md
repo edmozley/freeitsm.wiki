@@ -25,12 +25,13 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 ### Prerequisites
 
 - **Web server**: WAMP, XAMPP, LAMP, or any PHP-capable web server
-- **PHP**: 7.4 or higher (tested up to 8.4)
+- **PHP**: 7.4 or higher (tested up to 8.4). **PHP 8.3 or 8.4 recommended** — 7.4 and 8.0 still run, but have reached end of life upstream and no longer receive security updates
 - **Database**: MySQL 8.0 or higher (included with WAMP/XAMPP)
 - **Extensions**: PHP `pdo`, `pdo_mysql`, `curl`, `openssl`, `mbstring`
-- **Database credentials file**: A `db_config.php` file stored **outside your web root** (e.g. `C:\wamp64\db_config.php`)
+- **Optional extensions**: `imap` — only needed for basic IMAP/SMTP mailboxes. Note that **PHP 8.4 no longer bundles `imap`**; on 8.4 you must install it from PECL, or that mailbox type will silently collect no mail. The setup page reports whether it's present
+- **Database credentials file**: A `db_config.php` file stored **outside your web root** (e.g. `C:\wamp64\db_config.php`) — the path is configured in `config.php` (see step 2 below)
 
-> **⚠️ Note for early adopters**: If you downloaded FreeITSM before 18 February 2026, the project required Microsoft SQL Server Express and ODBC drivers. FreeITSM now runs on **MySQL** with no extra drivers needed. Existing SQL Server installs will need a data migration.
+> **⚠️ Note for early adopters**: If you downloaded FreeITSM before 18 February 2026, the project required Microsoft SQL Server Express and ODBC drivers. FreeITSM now runs on **MySQL** with no extra drivers needed. Existing SQL Server installs will need a data migration, plus an update to `db_config.php` for MySQL.
 
 ### Steps
 
@@ -60,8 +61,10 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 4. **Set up encryption key** (for sensitive settings)
    ```bash
    mkdir C:\wamp64\encryption_keys
+   # Generate a random 256-bit key (64 hex characters)
    php -r "echo bin2hex(random_bytes(32));" > C:\wamp64\encryption_keys\sdtickets.key
    ```
+   The key file defaults to `C:\wamp64\encryption_keys\sdtickets.key` (Windows) or `/var/www/encryption_keys/freeitsm.key` (Linux). To keep it elsewhere — e.g. your web root isn't `/var/www` — set its path in `config.php` (`define('ENCRYPTION_KEY_PATH', '/your/path/...')`) or via the `ENCRYPTION_KEY_PATH` environment variable (used by the Docker image).
 
 5. **Configure web server**
    - Point your web server to the application root

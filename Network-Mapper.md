@@ -11,7 +11,7 @@ The killer feature is **Add related objects** — pick any placed node, click on
 
 ## Diagrams Landing Page (`network-mapper/`)
 
-Grid of cards showing each diagram's title, version pill, description, node + connector counts, author, and last-updated date. Filter by title. **+ New diagram** modal collects title, optional description, and an initial version label (defaults to `v1`). Click a card to open the editor.
+Grid of cards showing each diagram's title, version pill (showing the chain length when a diagram has more than one version), description, node + connector counts, author, and last-updated date. Filter by title. **+ New diagram** modal collects title, optional description, and an initial version label (defaults to `v1`). Click a card to open the editor.
 
 ## Editor (`network-mapper/diagram.php?id=X`)
 
@@ -30,6 +30,14 @@ Lists every active CMDB class with its icon and object count. Drag a class tile 
 
 Click to select, drag to move, **Delete** to remove. Click an empty area of the canvas to deselect.
 
+A few behaviours worth knowing:
+
+- The picker preloads the class's full object list; the type-ahead filter re-queries server-side with a 200ms debounce
+- A drag only marks the diagram dirty if the node actually moved, so a click-without-drag selects but doesn't dirty
+- Every successful save re-fetches the diagram so temp ids (negative numbers used for unsaved nodes) resolve into real auto-increment ids — vital before any connector references a node. The current selection is preserved across the reload by matching on `cmdb_object_id` rather than node id
+- Deleting a node cascades down any incident connectors so `save_diagram.php` doesn't reject the payload
+- Read-only versions accept selection but reject drop / drag / delete (the backend would refuse anyway)
+
 ### Connectors
 
 Hover or select a node — four small cyan edge handles appear at the icon's top/right/bottom/left. Mousedown on a handle, drag to another node, mouseup to create the connector. A dashed cyan line tracks the cursor during the drag.
@@ -38,6 +46,10 @@ Hover or select a node — four small cyan edge handles appear at the icon's top
 - **Double-click** a connector → inline cyan-bordered input opens at the midpoint for the label (Enter saves, Esc cancels)
 - **Select** a connector → cyan stroke + arrowhead; **Delete** removes it
 - Wider invisible hit-area path underneath each connector makes them easy to click
+- Endpoint geometry snaps to the side of each icon's bounding box that faces the other node, so lines stay sensible after dragging either end around
+- Label editing also saves on blur; an emptied label clears it
+- Self-loops and duplicate connectors (same direction between the same pair) are silently refused
+- Connectors between two brand-new (unsaved) nodes save in a single round-trip — both nodes' negative tempIds and the connector's `from_node_id` / `to_node_id` (carrying the same tempIds) go in one payload, and `save_diagram.php`'s `nodeIdMap` resolves the refs server-side
 - Connectors created via **Add related objects** carry `cmdb_relationship_id` for provenance back to the real CMDB row
 
 ### Add Related Objects (the killer feature)
@@ -51,6 +63,8 @@ Select a placed node and click **Add related objects** in the detail panel foote
 | **Referenced by properties** | `cmdb_object_properties` where `value_object_id` = this id | The property name (e.g. *Owner*, *Host Server*) |
 
 Tick the rows you want, hit **Add N objects**, and the selected objects place in a ring around the source — angle starts at 12 o'clock and walks clockwise; radius scales with count. Connectors auto-drawn in the correct direction for each relationship type. Already-on-canvas objects show a grey "on canvas" badge with the checkbox disabled.
+
+The endpoint returns one row per **(object, path)** — so an object reachable via two paths surfaces as two tickable rows. Additions are deduplicated by `cmdb_object_id`. Property-ref connectors leave `cmdb_relationship_id` NULL and carry the property name as their label. On a read-only version the panel still shows, but the **Add related objects** button is disabled with a tooltip explaining why.
 
 ### Detail Panel
 
@@ -78,6 +92,27 @@ If a CMDB object has `is_planned = 1` (set on the CMDB object detail page), the 
 
 Lets you draw as-is and to-be on the same diagram without needing two separate ones. When the object goes live, flip the planned flag off in CMDB and the diagram restyles on next load — no edits needed.
 
+### Icon Library
+
+The ~65-icon library lives in `assets/js/network-mapper-icons.js`, which ships a `window.NM_ICONS` map plus `window.NM_ICON_META` (label + category per icon), `window.NM_ICON_CATEGORIES` (display order / labels) and an `nmRenderIcon(key, size, extra)` helper. Twelve categories:
+
+| Category | Icons |
+|----------|-------|
+| Compute & Servers | server / server-rack / server-blade / server-tower / mainframe / vm / function / workstation |
+| Databases | database / database-cluster / database-cache |
+| Storage | storage / storage-san / storage-tape / backup |
+| Networking | network / router / switch / firewall / load-balancer / proxy / vpn / gateway / wireless-ap / modem / cdn / dns |
+| Security | shield / lock / key / ids / siem |
+| Cloud | cloud / cloud-private / cloud-public / cloud-hybrid / region |
+| Containers | container / container-pod / kubernetes / registry |
+| Applications & Data | application / service / website / api / microservice / queue / cache / dashboard |
+| Endpoints | laptop / mobile / tablet / iot / printer |
+| Monitoring & Ops | monitor / alert / log |
+| People & Org | person / team / org |
+| Files & Generic | document / folder / globe / mail / calendar / box |
+
+Feather-style 24×24 viewBox, stroke 1.8, `currentColor` so they tint with any container. Unknown keys fall back to `box`. The full set is also seeded into `cmdb_icons`, so CMDB Classes settings can pick from the wider library when defining new classes. Multiple variants per concept (three server styles, three database styles, four cloud styles, etc.) exist precisely so the per-node icon override below can visually distinguish two objects of the same class.
+
 ### Per-Node Icon Override
 
 Each node defaults to its CMDB class's icon, but you can override per-node — useful when you want to distinguish two objects of the same class visually (e.g. *Production MS SQL* as a clustered-cylinder, *Reporting Oracle* as a single cylinder, both still bound to the `Database Server` class).
@@ -88,7 +123,7 @@ Each node defaults to its CMDB class's icon, but you can override per-node — u
 - Click an icon to commit immediately (no separate Save button)
 - **Reset** clears the override and goes back to the class default
 
-Stored as `icon_override` on `network_diagram_nodes`. If you pick the same icon as the class default, the override is stored as NULL rather than a redundant duplicate.
+Stored as `icon_override` on `network_diagram_nodes` — a free-text `VARCHAR(100)`, so any icon key works, not just seeded ones. If you pick the same icon as the class default, the override is stored as NULL rather than a redundant duplicate.
 
 ### Page Size Guide
 
@@ -97,6 +132,8 @@ Stored as `icon_override` on `network_diagram_nodes`. If you pick the same icon 
 - Persisted per-diagram (`paper_size` + `paper_orientation` columns)
 - Carried forward on save-as-new-version so analysts don't re-pick on every fork
 - Corner text label names the paper (e.g. *A3 landscape*) so the active size is visible at a glance
+- The outline renders inside the SVG layer with a soft white fill that lets the dot-grid bleed through, so on-page vs off-page is visually distinct
+- Drives the export bounds — see PNG / PDF Export below
 - Read-only versions can view the outline but can't change it (rejected with a toast)
 
 ### Header / Footer Branding Overlay
@@ -115,7 +152,7 @@ Org-wide defaults configured at **System → Branding** (logo upload + the six t
 | `{{version}}` | Version label |
 | `{{modified}}` | Locale-formatted updated datetime |
 
-Tokens are HTML-escaped at substitution so a diagram named `<script>` can't break out into JS. **Requires a page size** to be set (the page outline gives the strip its anchor points). Empty slots in the override modal mean *explicit blank* (overrides the org default with nothing); **Reset** clears all six overrides back to NULL so they inherit again.
+Tokens are HTML-escaped at substitution so a diagram named `<script>` can't break out into JS. The logo renders as an `<img>` with max-height 28px so it sits neatly inside the strip. **Requires a page size** to be set (the page outline gives the strip its anchor points). Empty slots in the override modal mean *explicit blank* (overrides the org default with nothing); **Reset** clears all six overrides back to NULL so they inherit again. Per-diagram overrides live on six nullable `VARCHAR(200)` columns on `network_diagrams` and are carried forward on save-as-new-version.
 
 ### Zoom & Present Mode
 
@@ -135,7 +172,8 @@ One-click button that recentres every node so the diagram's bounding box sits ce
 - 2× scale for crisp output on retina screens and during presentations
 - PDFs use the actual paper size + orientation so the file opens at the right physical dimensions for printing
 - Filename slugifies the diagram title + version label (e.g. *Production Network v2* → `production-network-v2.png`)
-- Selection rings / connector cyan-highlights are hidden during capture so they don't bleed into the output
+- Selection rings / connector cyan-highlights are hidden during capture so they don't bleed into the output (via an `.is-exporting` class that also hides edge handles and the empty-state placeholder)
+- The capture pass stashes the current zoom / scroll / selection, resets zoom to 1× so the rasteriser captures at native resolution, then restores everything afterwards
 - Refuses to export an empty diagram with no paper size set (toast: *"Nothing to export — place some nodes or set a page size first"*)
 - Read-only versions can export too — it's a view-only operation
 
@@ -143,8 +181,8 @@ One-click button that recentres every node so the diagram's bounding box sits ce
 
 Every diagram is part of a linear version chain. The leaf (no children) is the editable **current** version; older nodes in the chain are read-only history.
 
-- **Save as new version** clones the current state forward into a new editable leaf and demotes the old leaf to historical
-- **Versions** dropdown in the toolbar lists the chain — newest first, with a cyan *Viewing* pill on the current view, cyan *Current* pill on the editable leaf, amber *Read-only* pill on the rest. Rows are real `<a href>` links so middle-click / Ctrl-click opens in a new tab for side-by-side comparison
+- **Save as new version** clones the current state forward into a new editable leaf and demotes the old leaf to historical. It auto-saves first if the canvas is dirty (since `create_version.php` clones from the persisted state), then opens a modal pre-filled with the current diagram's metadata and a suggested incremented label — the trailing integer in the version label bumps automatically (`v3` → `v4`)
+- **Versions** dropdown in the toolbar lists the chain — newest first, each row showing author + date, with a cyan *Viewing* pill on the current view, cyan *Current* pill on the editable leaf, amber *Read-only* pill on the rest. Rows are real `<a href>` links so middle-click / Ctrl-click opens in a new tab for side-by-side comparison
 - **No branching** — a parent can have at most one child; the chain is strictly linear. Need to explore an alternative? Create a separate diagram
 
 Read-only versions render an amber banner across the top, disable Save + Save-as-new-version, and gate `markDirty()` so even programmatic edits can't dirty them. The Branding modal also can't open on a historical version.
@@ -186,3 +224,5 @@ Foreign keys cascade — delete a diagram and its nodes + connectors go too; del
 | `save_diagram.php` | Transactional delete + reinsert with temp→real node id mapping. Refuses non-leaf versions. Per-field partial saves supported |
 | `delete_diagram.php` | Single version delete — older versions preserved via the SET NULL parent FK |
 | `get_related_objects.php` | Powers Add related objects — returns the three buckets (outgoing / incoming / property-ref) for a given source object |
+
+`list_diagrams.php` finds the leaves with `WHERE id NOT IN (SELECT parent_diagram_id …)` — a leaf is simply a version no other version points at as its parent.

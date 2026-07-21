@@ -35,6 +35,7 @@ OpenAI and OpenRouter share one implementation (`aiProviderCallOpenAICompatible(
 - **One key, hundreds of models.** OpenRouter is an aggregator — a single key reaches Claude, GPT, Gemini, Llama, Mistral, DeepSeek and more. Models are addressed by namespaced id, e.g. `anthropic/claude-3.5-sonnet`, `google/gemini-2.0-flash`.
 - **Live model catalogue.** `aiProviderListOpenRouterModels()` fetches `https://openrouter.ai/api/v1/models` (no key required — public) and caches it in `system_settings` (`openrouter_models_cache`, `openrouter_models_cached_at`) for **24h**. On a failed refresh it falls back to the stale cache rather than returning an empty list. The panel renders this as a searchable dropdown showing each model's id and **per-million-token pricing** (in / out).
 - **Attribution headers.** OpenRouter calls send `HTTP-Referer: https://freeitsm.co.uk` and `X-Title: FreeITSM` so usage is attributed on the OpenRouter dashboard.
+- **Per-key spend limits.** OpenRouter supports multiple keys with per-key spend limits, so per-module granular billing is preserved under a single OpenRouter account.
 
 ## Namespace registry
 

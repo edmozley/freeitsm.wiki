@@ -20,7 +20,7 @@ Eight module-themed cards, each showing **only items that need attention** (not 
 | **Service Status** | Active incidents, degraded services |
 | **Contracts** | Expiring contracts (30/90 day), upcoming notice periods |
 | **Knowledge** | Recently published articles, overdue reviews |
-| **Assets** | Total count, assets not seen in 7+ days |
+| **Assets** | Total count, assets not seen in 7+ days — and, when enabled in Asset Settings → Warranty alerts, a red card for assets whose warranty has expired or is expiring soon |
 
 ## Features
 

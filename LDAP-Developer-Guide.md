@@ -67,6 +67,8 @@ ldapBindService()       -> re-bind as service to read groups
 ldapUserGroups()        -> the groups they're in
 ```
 
+`ldapOpen()`'s connect and read timeouts are what keep a dead domain controller from hanging the login page.
+
 Returns `['ok' => bool, 'reason' => 'credentials'|'config'|'notfound', 'user' => [...]]`.
 
 `reason` exists so callers can choose what to reveal: the login form says "invalid username or password" for everything, while the admin Test button shows the detail. Don't leak `config` errors to the login form.
@@ -247,6 +249,8 @@ So:
 
 3. 🔑 **Company comes from the provider first.** `resolveTenantForNewUser()` works off the email domain, which returns nothing for someone with no address — precisely the people this exists for. A company-owned directory vouches for its people; the domain is the fallback.
 
+A blank address also changes matching: the **match-by-email step is skipped entirely for a directory entry with no address** — otherwise the second mailbox-less starter would silently match (and take over) the first. That's safe because the identity link is the immutable directory id, never the email.
+
 ### Both groups may use the portal
 
 `ldapAccessRole()` returns `'analyst'` for anyone in **both** groups, so testing for `'user'` alone would lock out exactly the dual-membership people most likely to try. The portal refuses only `null`. An analyst raising their own ticket is a normal thing.
@@ -264,7 +268,9 @@ So:
 ### Two things that broke elsewhere, both worth remembering
 
 - 🔴 **The portal privacy policy was silently voided.** `portalEmailInvolvesRequester()` failed *open* on a blank requester address — right when blank meant "unknown", wrong once it can mean "has none", because then no email can ever have been addressed to them and every message on their ticket is third-party **by definition**. `NULL` and `''` are now distinguished, and callers must **preserve the difference** rather than casting it away.
-- 🔴 **Reply had no address validation at all.** `null` assigned to an `<input>.value` becomes the literal string `"null"`, which is not empty, so it passed `empty($to)` and reached the mail provider. Guard client-side *and* validate server-side.
+- 🔴 **Reply had no address validation at all.** `null` assigned to an `<input>.value` becomes the literal string `"null"`, which is not empty, so it passed `empty($to)` and reached the mail provider. Guard client-side *and* validate server-side. `send_email.php` now validates the recipient — nothing on that path ever did.
+
+Related, on the rendering side: one `senderLabel()` helper in `inbox.js` builds the sender label for the list, reading pane, thread, search and attachments, so nobody renders `Wendy Warehouse <>` — three further sites built the label by string concatenation and would have printed the literal word `null`. Reply pre-fills from the requester's address when there is one, and otherwise leaves the box empty and says a note is how you reach someone with no mailbox.
 
 ---
 

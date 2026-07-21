@@ -19,6 +19,12 @@ All transitions logged in the audit trail. The status / priority / type / impact
 
 Month / week / day views for visualising scheduled changes by their planned start/end window. Status-filterable (Draft, Pending Approval, Approved, In Progress, Completed, Failed, Cancelled). Click any event to open the change detail view.
 
+## Table View (`table.php`)
+
+Full-screen Excel-style grid of all changes (ref, title, type, status, priority, risk, assignee, work dates and more) with column show/hide + drag-reorder (persisted per analyst), click-to-sort, search, per-column tickbox filters, and CSV export.
+
+**Inline editing** — the low-risk list fields (type, priority, impact and assignee) are editable directly in the grid, each saved field-at-a-time via `update_field.php` (one column, one audit-trail entry). Status and the detailed fields (description, plans, risk, CAB) stay in the full change form, which you reach by clicking a row.
+
 ## Approvals Page
 
 Lists changes pending approval, filterable by:

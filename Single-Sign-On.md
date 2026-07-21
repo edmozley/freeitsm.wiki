@@ -57,6 +57,12 @@ On a successful sign-in, FreeITSM resolves the analyst in this order:
 
 If none apply (no match and JIT is off), the sign-in is rejected with a readable message.
 
+### Email verification
+
+- An explicit `email_verified: false` claim from the IdP is **always refused**.
+- Providers that **omit the claim entirely** are accepted by default, so sign-in works out of the box — Okta's org authorization server never sends it, while Keycloak and Entra do.
+- A per-provider **Require a verified-email claim** toggle (off by default) lets admins demand an explicit `email_verified: true` — useful for IdPs where users can self-register with unverified addresses.
+
 ### Strict isolation
 An analyst may **only** sign in via the provider they're assigned to (`analysts.auth_provider_id`). An SSO login can never silently take over a local account or an account assigned to a different provider. This keeps parallel pilots cleanly separated.
 
@@ -132,7 +138,7 @@ The **analyst login only ever shows global providers** (`tenant_id IS NULL`) —
 
 This whole layer is **gated on `isMultiTenant()`**: a single-company install keeps the original buttons-up-front behaviour and is completely unaffected.
 
-> **Note:** this routes per company using **each provider's own credentials** (the working handshake — each client registers FreeITSM as a client app in their own IdP). The credential-free **"MSP multi-tenant app + consent"** onboarding model is **designed but not yet built**.
+> **Note:** this routes per company using **each provider's own credentials** (the working handshake — each client registers FreeITSM as a client app in their own IdP). The credential-free **"MSP multi-tenant app + consent"** onboarding model (one MSP-owned app that clients consent to, keyed on the token's tenant claim) is **designed but not yet built** — the design lives in `docs/design/` in the repository.
 
 ## Providers list: Company column
 

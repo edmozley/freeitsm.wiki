@@ -87,7 +87,7 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 
 ## Authentication
 
-- **Registration** is **off by default** and, when on, **confirmed by email**: submitting the form sets no password and signs nobody in — a one-time link is sent to the address, and the password is applied only when that link is opened. This closes an account-takeover hole: many `users` rows are auto-created *without a password* by inbound email, web chat or ticket creation, and the old "claim a passwordless account" flow let anyone who knew such an address take it over.
+- **Registration** is **off by default** and, when on, **confirmed by email**: submitting the form sets no password and signs nobody in — a one-time link is sent to the address, and the password is applied only when that link is opened. This closes an account-takeover hole: many `users` rows are auto-created *without a password* by inbound email, web chat or ticket creation, and the old "claim a passwordless account" flow let anyone who knew such an address take it over. The switch lives in **System → Security** (`self_service_registration_enabled`); while off, the register page redirects to login and the *create an account* link is hidden, so only accounts an admin creates can use the portal. Sending the confirmation email requires a configured mailbox — registration fails closed with a clear message if none is set — and a genuinely new account is likewise only created when the link is opened, never on form submit.
 - **Separate session key** — `$_SESSION['ss_user_id']`, so a requester and an analyst can be signed in at once.
 - **MFA (TOTP)** — same libraries as the analyst side, optional per user, secrets encrypted at rest.
 - **Single sign-on** — the same identity providers as the analyst login, with an email-first router, provider buttons and a local break-glass. See [Single Sign-On](Single-Sign-On).
@@ -97,6 +97,8 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 A provider can be **owned by a client company**, and on a multi-company install the login becomes **email-first only** (provider buttons up front would leak every client's IdP): email **domain → company → that company's IdP(s)**. Invisible at N=1.
 
 **Requesters also belong to a company** (`users.tenant_id`), which decides where their portal tickets are filed and which knowledge articles they see. Set it in **Tickets → Users**; it's pre-filled from the email domain where that's unambiguous, and **freemail is never guessed**. Without it a portal ticket goes to triage — exactly as an email from an unrecognised domain does.
+
+New accounts are pre-filled by `resolveTenantForNewUser()` wherever a requester comes into being — registration, SSO JIT provisioning, admin create and REST `POST /users`. An SSO provider pinned to a company **outranks** the email domain, since the provider vouches for whoever it signs in. The company picker in **Tickets → Users** is hidden at N=1 and only offers companies the analyst can reach — and `save_user.php` re-checks server-side, so the dropdown is a convenience, not the guard. The company is deliberately **not** re-derived at ticket time, so editing a company's registered domains can never silently re-file people who already exist. The Database Verify run that first adds `users.tenant_id` also performs a **one-time back-fill** from each existing requester's email domain — only on that run, so a later deliberate choice is never overwritten.
 
 ## Appearance
 
@@ -141,9 +143,9 @@ Two panes, close to an email client: the list stays on screen on the left, the c
 
 - A **status filter dropdown** built from the statuses actually present in that person's tickets — not a fixed Open/Closed pair
 - The thread shows who said what, with the requester's own messages picked out. **Internal notes are always hidden**
-- **Replying** — with attachments **and screen recordings** (the same recorder the compose screen uses; see [Screen Recordings](#screen-recordings)). A recording is enough on its own: *"here, look at what happens"* is a complete answer, so no covering sentence is required. The reply is filed on the ticket and appears in the analyst's inbox. No email goes back to the requester for their own words, so this works with no mailbox configured at all
+- **Replying** — with attachments **and screen recordings** (the same recorder the compose screen uses; see [Screen Recordings](#screen-recordings)). A recording is enough on its own: *"here, look at what happens"* is a complete answer, so no covering sentence is required. The reply is filed on the ticket and appears in the analyst's inbox. No email goes back to the requester for their own words, so this works with no mailbox configured at all. A portal reply is stored with `is_initial = 0` and inherits the thread's `mailbox_id`, so the analyst's next outbound reply still goes out from the address the requester has been talking to — and because outbound replies quote the whole thread, a portal reply is carried into the analyst's next email automatically. A reply to a ticket the requester doesn't own — or a deleted one — gets the same flat *not found* as any other portal endpoint
 - **Attach**'s explanatory line is the button's **tooltip**, not standing text — same treatment as the dashboard action buttons
-- **Attachments both ways** — files an analyst sent are downloadable; images and PDFs preview inline
+- **Attachments both ways** — files an analyst sent are downloadable; images and PDFs preview inline. Reply uploads use the same base64 payload shape and `tickets/attachments/{floor(id/1000)}/{email_id}/` convention as inbound mail, so the analyst's existing `get_attachment.php` serves them unchanged. Downloads come from the portal's own `get_attachment.php` — the analyst endpoint's twin, differing only in the authorisation question (*did this requester raise this ticket*, resolved through the attachment's email rather than trusting the URL). It serves `nosniff` — images, audio, video and PDFs inline, everything else as a download — with a `realpath()` containment check before reading, and inline attachments (embedded signature logos, pasted screenshots) are left out of the list so a *spacer.gif* doesn't appear under every message
 - **Replying can reopen a finished ticket** (Tickets → Settings → General)
 - Confirmations use the **app-wide toast** (`assets/js/toast.js`), the same one the analyst side uses
 - 🔒 A ticket can also hold correspondence that *isn't* the requester's — forwards to suppliers, copied-in colleagues, their replies. [Portal privacy](Portal-Privacy) decides how much of that they see, and defaults to hiding it
@@ -269,7 +271,7 @@ An initials circle in the header opens a dropdown: **My Account**, **MFA setup**
 | Table | Purpose |
 |---|---|
 | `users` | Requesters — shared with Tickets. `password_hash` NULL = auto-created by inbound email and not yet claimed. Also carries **`tenant_id`** (their company) and **`theme_preference`** (their palette) |
-| `user_verification_tokens` | Pending email-confirmed registrations: hashed token, hashed password, 24-hour single use |
+| `user_verification_tokens` | Pending email-confirmed registrations: hashed token (SHA-256), hashed password, 24-hour single use |
 | `user_sso_identities` | Requester ↔ identity-provider links (the mirror of `analyst_sso_identities`) |
 | `ticket_recordings` | Screen recording metadata; files on disk under `recordings/{ticket_id}/`. **`email_id`** says which message it came with (NULL = the opening one); `ticket_id IS NULL` means still pending |
 | `tickets` / `emails` | The portal writes tickets and messages here like any other channel — a portal reply is an `emails` row with `direction = 'Portal'` |

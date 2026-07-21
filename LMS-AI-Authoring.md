@@ -53,6 +53,8 @@ When grounded, the article's HTML is reduced to plain text server-side (`strip_t
 
 **Turning your knowledge base into training is the headline use.** Your documented fixes become your onboarding, and the AI works from something true rather than hallucinating a course about nothing — which is the whole reason the grounded path exists.
 
+**On a multi-company install, the article source is shared articles only** (`knowledge_articles.tenant_id IS NULL`) — enforced in `includes/lms/knowledge_source.php` and applied to *both* the picker list and the body read, since the picker only posts an id and `ai_author.php` is gated on `lms.manage` rather than any Knowledge permission. This is deliberately **not** "the author's own companies": nothing in the LMS carries a company (`lms_courses`, `lms_lessons`, `lms_course_assignments`, `lms_learning_groups`, `lms_progress`), so a lesson built from one client's article would be shown to *every* learner regardless — scoping the picker to the author would close the article leak only to open a lesson leak. Shared-only is the one rule coherent with an install-wide course; revisit if the LMS ever gains a company of its own.
+
 ## Mode 3 — Quiz (lesson → questions)
 
 **Input:** a saved `lesson_id` and a question count (1–10). **Output:** `{questions: [{question_text, question_type, explanation, answers: [{answer_text, is_correct}]}]}`.

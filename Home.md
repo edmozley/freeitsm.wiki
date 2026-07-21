@@ -1,6 +1,6 @@
 # FreeITSM Wiki
 
-**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 20 integrated modules covering everything a small-to-mid IT team needs to run a service desk. **Now multi-lingual** — native i18n with 20 starter locales spanning Europe (English, French, German, Spanish, Brazilian Portuguese, Dutch, Italian, Polish, Russian), South Africa (Afrikaans), South Asia (Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi), and Indonesia. See [Architecture → i18n](Architecture#i18n).
+**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 21 integrated modules covering everything a small-to-mid IT team needs to run a service desk. **Now multi-lingual** — native i18n with 21 starter locales spanning Europe (English, French, German, Spanish, Brazilian Portuguese, Dutch, Italian, Polish, Russian, Ukrainian), South Africa (Afrikaans), South Asia (Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi), and Indonesia. See [Architecture → i18n](Architecture#i18n).
 
 🌐 Website: [freeitsm.co.uk](https://freeitsm.co.uk)
 📦 Repository: [github.com/edmozley/freeitsm](https://github.com/edmozley/freeitsm)
@@ -16,7 +16,7 @@
 - 🧩 **[Browser Extension](Browser-Extension)** — Chrome/Edge Watchtower extension
 - 🔌 **[REST API](REST-API)** — public key-authenticated API: [how it works](REST-API) + per-module guides ([Tickets](REST-API-Tickets), [Assets](REST-API-Assets), [Problems](REST-API-Problems), [Changes](REST-API-Changes), [Knowledge](REST-API-Knowledge), [Tasks](REST-API-Tasks), [CMDB](REST-API-CMDB), [Contracts](REST-API-Contracts), [Calendar](REST-API-Calendar), [Software](REST-API-Software), [Service Status](REST-API-Service-Status)); keys with granular permissions under System → API
 - 🧩 **[API Reference](API-Reference)** — internal session-based AJAX endpoint summary
-- 🌐 **i18n** — 20 languages; locale per analyst via System → Preferences; see [Architecture → i18n](Architecture#i18n)
+- 🌐 **i18n** — 21 languages; locale per analyst via System → Preferences; see [Architecture → i18n](Architecture#i18n)
 
 ## Modules
 
@@ -28,6 +28,7 @@
 | [Assets](Assets) | IT asset register with vCenter and Intune sync |
 | [Knowledge](Knowledge) | Rich-text articles with AI chat and vector search |
 | [Change Management](Change-Management) | ITIL changes with CAB workflow and risk matrix |
+| [Problem Management](Problem-Management) | Root causes behind recurring incidents, known errors, AI-assisted RCA |
 | [Calendar](Calendar) | Event calendar with categories and scheduling |
 | [Morning Checks](Morning-Checks) | Daily RAG health checks with trend charts |
 | [Reporting](Reporting) | System logs, audit trails, and Intune analytics |

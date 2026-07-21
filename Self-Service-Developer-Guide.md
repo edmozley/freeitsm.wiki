@@ -217,6 +217,10 @@ Anything a customer can see that someone else wrote goes through **`safeHtmlFrag
 
 **Never write a second copy.** One cleaner serves the inbox and the portal, because a security control kept in two places drifts — and it already had, leaving the inbox exposed after the portal was fixed.
 
+How it cleans: the HTML is parsed in an **inert `DOMParser` document** (nothing executes during parsing), then dangerous tags, **every inline event handler** and `javascript:` / `data:text/html` URLs are stripped before the result is inserted. Callers fail closed to inert escaped text if the cleaner isn't loaded.
+
+The *other* direction — what a requester writes — is handled on the way **in**: the compose editor's HTML goes through the server-side allow-list (`sanitiseUserHtml()`), while a portal *reply* is stored escaped (`nl2br(htmlspecialchars())` in `reply_ticket.php`), because it is echoed into the analyst's reading pane and quoted into outbound email.
+
 ### Honour `body_type`
 
 Chat channels store the sender's message verbatim as `'text'`. Escaping it beats cleaning it: there's no cleaner to outsmart when nothing is parsed as markup. Any new endpoint returning a message body must select `body_type`, or the protection is inert.

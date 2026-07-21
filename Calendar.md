@@ -28,6 +28,17 @@ Events are filtered by category via toggleable colour swatches at the top of the
 
 Events from adjacent months are visible in the leading/trailing day cells of the current month view — so you don't lose context of *what's next* when scanning a month grid.
 
+## Subscribe on Your Phone (ICS Feed)
+
+The sidebar offers a read-only iCalendar (`.ics`) subscription feed (`api/calendar/feed.php`) — scan the QR code or copy the link to add the team calendar to Apple Calendar, Google Calendar or Outlook, where it stays up to date automatically.
+
+- Authenticated by a **per-analyst capability token**, revocable via *"Reset link"*
+- The subscribing device must be able to reach the server URL
+
+## Table View (`calendar/table/`)
+
+Full-screen Excel-style grid of every event with **inline cell editing** (title, category, start/end, all-day, location), column show/hide + drag-reorder (persisted per analyst), click-to-sort, search, per-column tickbox filters, and CSV export — the same table experience as the [Assets](Assets) and Tasks modules.
+
 ## Contracts Integration
 
 From any contract's [view page](Contracts), a *Calendar* button opens an inline modal pre-filled with sensible defaults (title from contract number + title, start date from end date or notice date) and the new event is linked back to the contract via `contract_id`. The contract view shows **Related Calendar Events** in a section below the contract details.

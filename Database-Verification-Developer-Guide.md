@@ -15,8 +15,9 @@ The results are a **card grid**, one card per table (~200 of them):
 - A **status dot** — green *ok*, amber *created*, blue *updated*, red *error* — the outcome of this verification run.
 - A **FIX** flag on any table whose orphaned rows are blocking a foreign key (see [Database Integrity → the MySQL gotcha](Database-Integrity#-the-mysql-gotcha-fks-wont-attach-while-orphans-exist)).
 - A **search box** (filter by table name) and a **module dropdown** (narrow to one area, with counts).
+- **Clicking a summary card** (OK / Created / Updated / Errors) filters the grid to just that status — click **Errors** to jump straight to the tables that need attention, click again to clear. All three filters (search, module, status) compose.
 
-**Click a card** to open that table's *live* structure — columns, indexes and foreign keys as they exist in the database right now.
+**Click a card** to open that table's *live* structure — columns, indexes and foreign keys as they exist in the database right now. Columns show their types, PK/UNIQUE badges, nullability and defaults; foreign keys show their on-delete rules.
 
 ---
 

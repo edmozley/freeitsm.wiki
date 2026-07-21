@@ -25,7 +25,7 @@ Pretty URL `/forms/edit/?id=X` (or `/forms/edit/` for a new form). Real bookmark
 ### Layout
 
 - **Top toolbar** — inspection tools: *AI Assist* · *Versions* dropdown · *Save as new version* · *Properties*. Also shows the current v-pill next to the title.
-- **Editor body** — title + description card, then a tabbed Fields / Preview pane.
+- **Editor body** — title + description card, then a tabbed Fields / Preview pane. Fields drag to reorder.
 - **Sticky footer** — completion actions: *Cancel* · *Save*. The scrollbar in the editor body stops at the footer's top edge so Save is always one click away on long forms.
 - **Properties drawer** — right-side slide-out (open via the Properties button or by clicking the v-pill). Shows the version pill, author, created date, last modified date, modified by. Closes via X / backdrop click / ESC.
 
@@ -82,7 +82,7 @@ Per-type validation: required-empty for text/textarea/email/number/checkbox/drop
 
 Two-tab settings page:
 
-- **Layout** — company-logo alignment for the filler view (left / centre / right).
+- **Layout** — company-logo alignment for the filler view (left / centre / right). The same alignment is applied to the editor's Preview tab, so what you preview is what fills.
 - **AI** — per-module AI billing. Provider (Anthropic / OpenAI) · model (text input + datalist of suggested IDs per provider) · API key (encrypted at rest, masked when displayed) · Verify SSL toggle. *Test connection* button fires a tiny "say ok" prompt and reports provider · model · latency · tokens in / out. Saved settings drive the form builder's AI Assist via `forms_ai_*` keys in `system_settings`, so the Forms feature's spend lands separately on the provider's console from other modules' AI usage.
 
 ## Help

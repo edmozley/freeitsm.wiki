@@ -72,7 +72,7 @@ Unique indexes are backfilled from the `$uniqueIndexes` array in the same file (
 
 `ALTER TABLE … ADD CONSTRAINT` **refuses** (error 1452) if the table already contains rows that violate the new FK — i.e. historic orphans block the very constraint that would have prevented them. Database Verification handles this two ways:
 
-- **Ticket child tables** get the deluxe treatment: the result row explains the orphans in plain English and offers a one-click **Fix** button that deletes only provably-orphaned rows (parent gone) via a whitelisted endpoint, then re-runs so the FK attaches cleanly. Strictly non-destructive otherwise — db_verify never deletes data on its own.
+- **Ticket child tables** get the deluxe treatment: the result row explains the orphans in plain English and offers a one-click **Fix** button that deletes only provably-orphaned rows (parent gone) via a whitelisted endpoint, then re-runs so the FK attaches cleanly. Strictly non-destructive otherwise — db_verify never deletes data on its own. The endpoint is `api/system/fix_orphans.php`, which also removes the orphaned attachment *files* from disk, not just the rows.
 - **Everything else** simply skips the FK (try/catch) and will attach it on a future run once the orphans are gone. The explicit-delete convention (next section) stops *new* orphans accumulating, so these self-heal over time once the data is cleaned.
 
 Other constraints worth knowing:

@@ -32,6 +32,8 @@ The ⚙ cog next to each property's type tag opens a **floating draggable modal*
 ### Hierarchy
 Parent shown as a clickable card with class context. Children listed with class context — both navigate by clicking. Cycle-prevention on parent assignment refuses *"the parent is a descendant"* mistakes.
 
+Deleting an object cascades to all its descendants — with a clear confirmation stating how many objects will go before anything is removed.
+
 ### Relationships
 Outgoing and incoming columns side-by-side, each link clickable to navigate, X button to remove with confirmation. **+ Add relationship** opens a modal with a verb dropdown (shows the inverse verb hint live) and global object autocomplete.
 
@@ -94,6 +96,15 @@ Tickets get an **Affected CMDB Objects** section in the reading pane — type to
 The CMDB object detail page reciprocally gets an **Activity** panel between Impact and Map: open tickets (live) and recent closed tickets (capped at 20, total count shown) — each rendered as a card with status pill in the lookup colour, priority, assignee, department, and last-updated/closed date. Clicking any ticket card deep-links via `tickets/?ticket_id=X`.
 
 The AI summary prompt also pulls open + closed ticket counts so the synthesis can mention things like *"currently has 2 open tickets including a P1 backup failure"* — turning the CMDB into a live operational map rather than a static inventory.
+
+## Planned Objects (Future-State Architecture)
+
+A nullable boolean `is_planned` flag on `cmdb_objects` lets you record **future-state architecture in the same CMDB as your real estate** without forking the data. Toggle it in the New Object modal and on the object detail page header.
+
+- Planned objects render with a **dashed border + amber PLANNED pill** across every surface that shows the object — the browse table, the detail header, and search picker results
+- When the object goes live, toggle the flag off — a single column flip, no migration
+- The AI summary prompt is taught to surface planned status near the start of the synthesis and frame the sentence in future tense (*"will host…"*, *"is proposed to…"*) so the reader knows immediately the object isn't yet in service
+- Designed hand-in-hand with the [Network Mapper](Network-Mapper), where planned nodes render in the same dashed-amber style — so a diagram can show as-is and to-be architecture side by side
 
 ## Multi-company
 

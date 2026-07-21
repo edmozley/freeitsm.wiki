@@ -70,6 +70,8 @@ A fire-once ledger (`workflow_scheduled_emissions`, unique key + `INSERT IGNORE`
 | **Conditions** | Each condition is `{field, op, value}`. The engine reads `field` from the dispatch payload via dot-notation (`ticket.priority_id`). All conditions must match (AND); if empty the workflow always fires. |
 | **Actions** | Each action is `{type, args}`. Execute in order; if one fails the chain stops and the rest are marked unrun. The engine's per-step try/catch logs every failure to the execution row's `step_log` without bubbling the exception out to the host module. |
 
+A few catalogue details worth knowing beyond the [event catalogue](Webhooks#event-catalogue) itself: UI settings endpoints emit their CRUD events via a best-effort `wf_emit()` helper, while shared services call the engine directly; `task.completed` fires only on the transition *into* a closed status (not on every save of an already-closed task); `software.application_discovered` fires from all three agent-ingest paths when a new application first appears; and `form.submitted`'s payload includes a `submission.fields` map of every answer keyed by its label, plus the first email-type answer as `submission.email`.
+
 Conditions and actions are stored as JSON-in-TEXT columns on the `workflows` table — so the schema doesn't need a migration every time the engine grows a new operator or action kind.
 
 ## Visual canvas builder
@@ -129,6 +131,8 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 **Slack / Teams / Discord (preset).** In the target app, create an Incoming Webhook and copy its URL. In the workflow, add *Send a webhook*, set **Format** to the platform, paste the **URL**, and write the **Message** (templated, e.g. `P1 raised: {{ticket.subject}} (#{{ticket.id}})`). FreeITSM wraps it in the platform's shape — Slack `{"text": …}`, Discord `{"content": …}`, Teams a MessageCard.
 
 **Anything else (Custom).** Set **Format** to *Custom (raw JSON body)* and write the exact JSON the target wants, with `{{variables}}` filled in. For maximum reach, point it at a **Zapier / Make / n8n** webhook and let that fan out to any app.
+
+**Full-record loading under the hood.** The full-object enrichment is a registry of loaders keyed by payload object — `WorkflowEngine::fullObjectLoaders()` — one per resource with a clean API `GET /{id}`. Each loader runs the resource's own raw SELECT + serialiser rather than the `apiLoadX()` helpers, because those `apiError()`/exit on a missing row and would abort the host module's request. Loading is best-effort as well as lazy: if a load fails, `.full` is simply omitted rather than failing the run.
 
 **Verifying authenticity (signing secret).** Set a **secret** and FreeITSM adds `X-FreeITSM-Signature: sha256=<hex>`, where the hex is `HMAC-SHA256(raw_body, secret)`. The receiver recomputes the HMAC over the exact bytes received and compares — a match proves the call came from your install and wasn't tampered with. (PHP receiver: `hash_equals('sha256='.hash_hmac('sha256', file_get_contents('php://input'), $secret), $_SERVER['HTTP_X_FREEITSM_SIGNATURE'])`.)
 
@@ -274,6 +278,8 @@ The Test fire button runs the workflow with a synthetic payload built from its o
 
 To test against real data, just do the thing that triggers the workflow — assign a ticket, change its priority, etc.
 
+A test fire is logged as a normal execution, but it doesn't increment the workflow's `run_count` counter — so the production metrics stay clean however many times you test.
+
 ## The execution log — and why it has to exist
 
 The engine **deliberately swallows its own errors**. A broken workflow must never break the ticket save that triggered it, so `dispatch()` catches everything and writes it to the execution row rather than letting it propagate.
@@ -317,7 +323,7 @@ It doesn't just count — it **names the failing workflows and shows what the er
 
 ## Host module trigger wiring
 
-Triggers are dispatched from host modules' save flows. Currently wired:
+Triggers are dispatched from host modules' save flows. The catalogue now spans **every module** (138+ triggers — see the trigger catalogue notes above and the [Webhooks](Webhooks) event list): rich domain events like `ticket.created`, `form.submitted`, `task.completed`, `change.approved`, `problem.created`, `knowledge.published`, `service_status.incident_created`, `morning_check.recorded` and `software.application_discovered`, plus generated `.created`/`.updated`/`.deleted` triggers for every reusable entity and settings lookup. The original four ticket triggers illustrate the wiring pattern:
 
 | Trigger | Wired from | Notes |
 |---------|------------|-------|
@@ -326,9 +332,7 @@ Triggers are dispatched from host modules' save flows. Currently wired:
 | `ticket.priority_changed` | `api/tickets/assign_ticket.php` | When the priority_id changes. Payload carries the full post-update ticket state plus `old_priority_id` / `new_priority_id`. |
 | `ticket.assigned` | `api/tickets/assign_ticket.php` | When the assigned_analyst_id changes. |
 
-Each dispatch is wrapped in a defensive try/catch on the host-module side (engine already swallows internally — belt+braces so an engine outage can't break the host module's response that's already been echoed).
-
-Still to wire: `form.submitted` (Forms), `task.completed` (Tasks), `change.approved` (Changes). Same one-line-in-host-module pattern.
+Each dispatch is wrapped in a defensive try/catch on the host-module side (engine already swallows internally — belt+braces so an engine outage can't break the host module's response that's already been echoed). UI settings endpoints emit via the best-effort `wf_emit()` helper; shared services call the engine directly.
 
 ## Engine internals
 
@@ -347,6 +351,8 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 ```
 
 **Failures are isolated.** A buggy workflow cannot break the host module's request. Engine-level errors go to PHP `error_log`; per-action errors go to the execution row's `step_log`; neither propagates.
+
+**Infinite-loop protection.** Workflow actions mutate host data that re-dispatches events, so a workflow could trigger itself — directly (A fires an event that re-runs A), via a cycle (A → B → A), or via fan-out. Because execution is synchronous within one request, the engine guards every run with three request-scoped counters: an **active-workflow stack** (a workflow already running in the current chain is refused re-entry — catches every cycle), a **chain-depth ceiling** (`MAX_CHAIN_DEPTH`, the backstop for deep acyclic cascades), and a **per-request run ceiling** (`MAX_RUNS_PER_REQUEST`, the backstop for fan-out). A blocked run is recorded as an `aborted` execution row with the reason, so the block shows up in the audit — and on the Watchtower card — rather than failing silently.
 
 **Synchronous execution** in v1 — no job queue. Keep actions fast and idempotent. Async + retry land when the first slow external action (Microsoft Graph) requires them.
 

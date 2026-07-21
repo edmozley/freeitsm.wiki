@@ -23,6 +23,8 @@ The LMS is the first module split by the **[Roles](Roles-and-Permissions)** syst
 | **Learner** | the `lms` module (Layer 1 access) | Take the courses assigned to them, and only those. Lands on **My Courses**. |
 | **Manager** | the `lms.manage` capability (a Role, or `is_admin`) | Author, upload, run groups, assign training, and see everyone's progress. Lands on the **admin dashboard**. |
 
+**My Courses** (`lms/my-courses.php`) lists only the courses assigned to the learner (via their groups), each with its own status and a **Start / Resume / Review** button.
+
 This is enforced server-side, not just hidden: the management pages and APIs sit behind `lms.manage`; playback and the learner content APIs are gated to *assigned-to-me-or-manager*. A learner can neither reach the admin screens nor open — or pull the content and answer key of — a course that wasn't assigned to them, by URL or by direct API call. Managers and admins may open any course, which is how **Preview** works. See **[LMS Authoring → The learner/manager split](LMS-Authoring#the-learnermanager-split)**.
 
 ---
@@ -54,6 +56,8 @@ Full detail: **[LMS Authoring](LMS-Authoring)**. The three AI helpers (article �
 ## Progress tracking
 
 Per learner, per course: status (*not started · incomplete · completed · passed · failed*), score (raw/min/max), total time, bookmark, completion date, attempt count. Authored courses write their quiz results as SCORM `cmi.interactions.*` rows, so they populate the admin **Progress** tab and the **Learner Data** drill-down with no separate code path.
+
+The admin dashboard has **four tabs — Courses, Groups, Assignments, Progress**. The Progress tab shows every assigned analyst's completion status with **overdue highlighting**, filterable by course, group or status, and works identically for both kinds of course. A **View** button per learner opens the **Learner Data viewer**: quiz responses with correct/incorrect badges, objectives, scores, suspend data with syntax-highlighted JSON, and every raw CMI element — authored courses populate it too, because they write the same CMI elements.
 
 ---
 

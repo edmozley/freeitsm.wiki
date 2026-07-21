@@ -5,6 +5,10 @@
 
 System administration and configuration — analyst accounts, teams, encryption keys, module access control, demo data, and global settings.
 
+## Landing page (`system/index.php`)
+
+Unlike other modules, System has too many areas to fit the header navbar, so navigation lives entirely in a **searchable grid of cards** — one per area, the single way in to everything below; the header "System" title links back here from any sub-page. A search box filters the cards live by title, description and hidden keyword synonyms (typing *oidc*, *saml* or *idp* surfaces the Single Sign-On card). The areas come from one registry (`system/includes/areas.php`) that drives both the cards and the search, and stays fully i18n — titles, descriptions and keywords are all translation keys.
+
 ## Analysts (`system/analysts/`)
 
 Manage the analyst accounts that staff sign in with. Promoted out of Tickets → Settings because analysts are the app's users and work across every module, not just tickets. Each row supports:
@@ -14,6 +18,7 @@ Manage the analyst accounts that staff sign in with. Promoted out of Tickets →
 - **Sign-in method** — assign a single sign-on provider (or leave as local password); this is how existing analysts are migrated to SSO (see [Single Sign-On](Single-Sign-On))
 - **Team membership** — pick which teams the analyst belongs to
 - **Per-company access** (multi-company installs only) — an *"Access all companies"* toggle, or tick specific companies; the control is hidden at N=1 (see [Staff access](Multi-Tenancy-Staff-Access))
+- **Effective access display** — the company chip and the edit dialog show the companies an analyst can *actually* reach, whether granted directly or inherited from a team; team-granted companies appear read-only here, with a note pointing to System → Teams
 
 The endpoints stay under `api/tickets/` — the move is UI-only, no data migration.
 
@@ -25,6 +30,7 @@ Manage the teams analysts belong to. Teams are a shared entity consumed by Ticke
 - **Manage departments** — pick which departments the team serves
 - **Manage members** — pick which analysts belong to the team
 - **Manage companies** (multi-company installs only) — grant the team access to specific companies, or toggle *Access all companies*
+- Each team row also carries a **company-access chip** summarising its grants at a glance
 
 The department↔team and analyst↔team links are many-to-many and editable **from either side**: here on the team side, from the analyst side on Analysts (above), and from the department side on Tickets → Settings → Departments (departments are a ticket concept and stay there). Every side writes the same join tables (`department_teams` / `analyst_teams`).
 
@@ -41,15 +47,35 @@ Guided interface for managing the AES-256-GCM encryption key.
 
 See [Security](Security) for what's encrypted and how.
 
+## Branding (`system/branding/`)
+
+Organisation-wide logo and default header/footer text used by [Network Mapper](Network-Mapper) diagrams (and future PDF/PNG exporters).
+
+- **Logo upload** supports PNG, JPG or SVG (2 MB cap, extension + mime whitelist); SVG is recommended for crisp print/export. Old logos are torn down before the new file is saved
+- **Six header/footer slots** (header left/centre/right, footer left/centre/right) accept free text mixed with template tokens — `{{logo}}`, `{{title}}`, `{{author}}`, `{{version}}`, `{{modified}}` — resolved client-side at render time
+- **Sensible defaults** are preloaded on a fresh install (logo top-left, title top-centre, author + version + modified along the bottom), with a per-page "Reset to defaults" button
+- Stored as seven `system_settings` key/value rows (`branding_logo_path`, `branding_header_left`, …, `branding_footer_right`) so no new table is needed; uploads land in `system/uploads/branding/` (gitignored)
+- The logo path is **sanity-checked against disk on every read** — a stale DB row pointing at a deleted file surfaces as "no logo" rather than 404ing every diagram open
+
 ## Module Access (`system/modules/`)
 
 Per-analyst module access control.
 
 - **Toggle matrix**: analysts as rows, modules as columns
 - **"All Access" toggle** per analyst — the default state, backward-compatible with installs that pre-date this feature
-- **System module cannot be disabled** — always accessible to active analysts so admins can't accidentally lock themselves out
+- **The System module sits outside module access** — it is gated by the administrator flag (`analysts.is_admin`) instead, so an administrator can always reach System → Modules to fix a misconfiguration (see [Admin Access Control](Admin-Access-Control))
 - **Auto-saves on toggle** with debounced API calls and toast notifications
 - **Enforced on**: the homepage cards and the waffle-menu nav so a restricted analyst won't even see modules they're not permitted to use
+
+The model has since grown considerably — grants to **teams** as well as individuals (`team_modules`), a configurable **most/least-permissive policy**, an **effective-access checker**, and real **server-side enforcement** (page + JSON guards on ~230 write endpoints) — see [Module Access Control](Module-Access-Control) for the full picture. The System module itself is now gated separately by the administrator flag rather than by module access — see [Admin Access Control](Admin-Access-Control).
+
+## Roles (`system/roles/`)
+
+Grant a non-administrator the right to manage **one specific module's settings** — down to the individual settings tab — without making them a full System administrator: RBAC "Layer 2", sitting on top of module access. Fully documented on [Roles & Permissions](Roles-and-Permissions) and the [Roles — Developer Guide](Roles-Developer-Guide); the original design document lives in the repository at `docs/design/rbac.md`.
+
+## API (`system/api/`)
+
+Manage keys for the public REST API (`api/v1/`) and explore it interactively. Key creation (the full `fitsm_…` key is shown once and stored only as a SHA-256 hash in the `api_keys` table — separate from the legacy plaintext `apikeys` table used by `api/external/`), granular per-resource × per-action permissions, acts-as-analyst attribution, company scoping, expiry dates, rate-limit overrides and last-used tracking are all documented on [REST API — How It Works](REST-API); the built-in interactive documentation and live tester (`system/api/docs.php`) on [REST API Documentation Page](REST-API-Documentation-Page).
 
 ## Demo Data (`system/demo-data/`)
 
@@ -84,6 +110,8 @@ Consolidated panel covers:
 - **Knowledge sidebar** — collapsed / expanded default
 - **Process Mapper sidebar** — collapsed / expanded default
 - **Morning Checks chart fill** — plain vs gradient bar style (mirrored on Morning Checks → Settings → Chart)
+- **Interface language** — the analyst's UI language (see [Internationalisation](Internationalisation))
+- **Left panels** — per-module control of whether a module's left panel stays pinned open (*Always visible*) or collapses to a thin 16px strip that expands on hover (*Show on hover*, freeing space for the main content). Covers every module that has a left panel — Knowledge, Process Mapper, Contracts, Calendar, Tasks, CMDB, Change Management, Asset Management and System Wiki — each stored as `<module>_sidebar_mode`. Modules with their own settings page also expose the same toggle on a **Left panel** tab there, and the module header applies the choice on every page
 
 Module-specific preferences (e.g. the Morning Checks chart split percentage, Forms editor tab memory) live in the same `user_preferences` table but are managed from each module's own UI rather than this central page.
 
@@ -96,6 +124,8 @@ In-app, step-by-step guides for every System area — written in plain English (
 - The **SSO guide** spells out the two paths clearly: **single-company** (one IdP, three steps) vs **multi-company / MSP** (per-client domains + company-owned providers, the email-first router, the 0/1/2+ picker, what to collect from each client, break-glass safety)
 - All pages share one indigo layout (`_init`/`_top`/`_bottom`) with a left-nav + scroll-spy, matching the existing module help style
 - **Discoverability**: the System landing has a distinct **Help & guides** card (rendered directly so it doesn't recurse onto the help landing), and the **Companies** page carries a banner linking straight to the SSO guide
+- **Help registry** (`system/help/_registry.php`) — one entry per guide, owning its hero, standfirst, section list and search synonyms. It drives three things at once so they cannot drift apart: the card on the landing grid, the guide's own left-hand nav (a page never restates its sections — it just names its slug), and the search index. Cards are produced by joining the registry to `system/includes/areas.php`, which crucially means **an area with no guide yet gets no card** — the gap is listed as "not yet documented" at the foot of the grid rather than a card linking to a page that doesn't exist
+- **Search** — filters the guides live by title, description, keyword synonyms, standfirst and section headings, indexed by what you'd *call* the problem ("locked out", "can't see tickets", "not sending", "wrong company") as well as by feature name. A match on a section heading deep-links straight to that section of the guide. Press `/` to jump to the box; `?q=` prefills it, so a search result can be linked to
 
 ## Topology (`system/topology/`)
 
@@ -122,6 +152,10 @@ Finds and rehomes tickets stuck in a deleted department.
 - Writes a `ticket_audit` entry per change. Shows a clean "✅ none" state when everything resolves
 - Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Searchable System landing card (*orphaned / stuck / deleted department / reassign*)
 
+## Database Verification (`system/db-verify/`)
+
+Checks every table and column exists, auto-creates anything missing, then adds known foreign keys and **restores every missing index** — strictly **non-destructive**, it never deletes data. Results are a searchable card grid (one card per table, with a module colour swatch, a status dot and a click-through to that table's live structure). The schema machinery, the index backfill and the orphaned-row **Fix** flow are documented on [Database Integrity](Database-Integrity); how the page itself works — and how to maintain it — on the [Database Verification — Developer Guide](Database-Verification-Developer-Guide).
+
 ## Debug Tools (`system/debug-tools/`)
 
 A **searchable catalogue** of diagnostics, restructured so each tool lives on its own page.
@@ -129,11 +163,13 @@ A **searchable catalogue** of diagnostics, restructured so each tool lives on it
 - A **registry** (`system/debug-tools/includes/tools.php`) drives a grid of cards (ID badge, icon, category, short description) that **filters live on every keypress**, like the System landing
 - Each card opens that tool on **its own page** at `system/debug-tools/<slug>/index.php` (e.g. `d001/`, `d002/`) instead of everything stacked inline. A per-tool page is two lines — set the slug and include the shared `includes/tool-page.php` renderer; the diagnostic's metadata lives in the registry. Backend scripts (`api/system/debug-tools/Dnnn_*.php`) are unchanged
 - **Adding a tool is now: a registry entry + a two-line page + the API script**
+- Each diagnostic is a **single PHP file** under `api/system/debug-tools/` that emits a plain-text, section-delimited report — designed so the user can click **Run**, click **Copy**, and paste the entire report back to support without back-and-forth
+- **Defensive by design**: every section is wrapped so one failure doesn't kill the rest, and each diagnostic carries its own expected-state data so it works even when `db_verify.php`, `config.php`, the import script or the JSON files are missing or broken
 
 Tools:
 
-- **D001 — Demo Core Data Import**
-- **D002 — Delete Ticket** (SQL trace; keeps its destructive-delete warning)
+- **D001 — Demo Core Data Import**. A 9-section report covering environment (PHP, OS, extensions, limits), config files (`config.php`, `db_config.php`, DB constants), required files, `core.json` parse + record counts, DB connection (server version, charset), per-table schema sanity (expected vs actual columns, row counts, redacted sample row), a transactional write probe (a sentinel insert per table inside a rolled-back transaction), and a live import attempt that captures the real response, any PHP warnings and post-import row counts
+- **D002 — Delete Ticket** (SQL trace; keeps its destructive-delete warning). For when a ticket won't delete because of a foreign-key error (e.g. `1451 Cannot delete or update a parent row` on `email_attachments`). Its card carries a **text input** (a diagnostic can declare an `input` and the value is passed through to the report) — enter the ticket reference and it resolves the ticket, audits every table the delete touches (existence, key columns, each foreign key and its `ON DELETE` rule), counts the child rows that will go, then performs the delete inside a transaction echoing **every** `DELETE` statement, its parameters and rows affected, COMMITs, verifies nothing is left and removes the orphaned attachment files. **Destructive** — on success the ticket and all its data are permanently deleted; on any error the transaction rolls back
 - **D003 — Self-Service SSO check** (by email). Type a requester's email and it traces the whole self-service SSO path end to end and prints a verdict with blockers: schema readiness, global SSO config, single- vs multi-tenant mode, how the email maps to a company (sender override → domain mapping → freemail detection), the user account state (exists / passwordless / TOTP / pinned provider / linked identities), the **predicted login outcome** — local / sso / choose (mirroring `resolve_login.php`), **provider health with a live, secret-free OIDC discovery test** (issuer match + authorization/token/jwks/end-session endpoints reachable, *without* the client secret), and the exact **redirect URI** to register. **Read-only and safe to share** — secrets/hashes reported as present/absent only, IdP subject masked, and identifiers (client IDs, tenant GUIDs) partially masked (first/last chars). Backend `api/system/debug-tools/D003_selfservice_sso.php`; registry slot `d003/`
 - **D004 — Local login check** (password / hash). Diagnoses why a username/email + password sign-in fails — built for the *"I bulk-imported password hashes but accounts can't log in"* case. Pick the account type (analyst / self-service user), enter the username/email, and **optionally** the password. Runs **hash forensics** — detects bcrypt/argon vs an imported **MD5 / SHA-1 / SHA-256 / phpass / Django / LDAP** hash that PHP's `password_verify()` can never read — flags whitespace/length anomalies, checks account-state blockers (inactive, locked, password expired, SSO-pinned, TOTP required, IP bans), and for MFA users whether the **encryption key** can decrypt the TOTP secret. Prints a plain-English verdict + fix. If you supply the password it runs `password_verify()` and, when that fails on a raw digest, **pinpoints the wrong-hash-type import** (e.g. the stored hash equals `MD5(password)`). **Safe to share:** **POST-only** (never in the URL/logs), the password is never echoed, and the stored hash is never printed (only its format/cost/length). Backend `api/system/debug-tools/D004_local_login.php`; registry entry + `d004/` page. The **multi-field debug-tools input framework** (text / password / select over POST) was added for D004
 
@@ -143,7 +179,7 @@ Other system-wide settings live at the **Tickets → Settings** or appropriate p
 
 ## Toast Notifications
 
-Global notification system shipped at `assets/js/toast.js` — used across every module. Four types (success, error, warning, info), nine configurable screen positions via a visual grid picker in **avatar menu → Preferences**. The position and animation are stored per-analyst in `user_preferences`; pages emit them as `window.TOAST_POSITION` / `window.TOAST_ANIMATION` so the toast library picks them up without an extra round-trip. Falls back to localStorage on pages that haven't been signed into yet. Slide-in / fade animations, 4s auto-dismiss, manual close button.
+Global notification system shipped at `assets/js/toast.js` — used across every module. Four types (success, error, warning, info), nine configurable screen positions via a visual grid picker in **avatar menu → Preferences**. The position and animation are stored per-analyst in `user_preferences`; pages emit them as `window.TOAST_POSITION` / `window.TOAST_ANIMATION` so the toast library picks them up without an extra round-trip. Falls back to localStorage on pages that haven't been signed into yet. Slide-in / fade animations, 4s auto-dismiss, manual close button. Each type carries its own icon and colour bar — success green, error red, warning amber, info blue.
 
 ## Key Tables
 

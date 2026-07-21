@@ -86,6 +86,124 @@ Self-contained diagnostics with their own authentication. Read-only unless state
 
 `resolve_login.php`, `oidc_login.php` and `oidc_callback.php` now accept a `portal=self-service` flag so SSO login can be driven from the end-user portal as well as the analyst login.
 
+## Per-Endpoint Tables (Selected Modules)
+
+The group table above shows the shape of the whole surface; the tables below list the individual endpoints for a selection of modules. Where a table is marked *selected*, the folder contains further endpoints beyond those listed.
+
+### Tickets (`api/tickets/`) — selected
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `get_emails.php` | List tickets with latest email (filtered by dept/status) |
+| GET  | `get_email_detail.php` | Full email content and ticket info |
+| POST | `create_ticket.php` | Create manual ticket (stamps the chosen send-from `mailbox_id` on the initial email) |
+| GET  | `get_sendable_mailboxes.php` | Mailboxes the active company can send replies from (pinned + shared, active + signed-in) — powers the New Ticket mailbox picker |
+| POST | `delete_ticket.php` | Move a ticket to the trash (soft-delete — restorable) |
+| POST | `restore_ticket.php` | Restore a ticket from the trash |
+| POST | `permanently_delete_ticket.php` | Permanently delete a trashed ticket + all its data (irreversible) |
+| POST | `assign_ticket.php` | Assign ticket to analyst |
+| POST | `update_ticket_owner.php` | Set ticket owner |
+| POST | `schedule_ticket.php` | Set work_start_datetime |
+| POST | `search_tickets.php` | Search by ticket#, email, or subject |
+| POST | `send_email.php` | Send email via Microsoft Graph API |
+| GET  | `get_ticket_attachments.php` | List attachments for a ticket |
+| GET  | `get_attachment.php` | Download attachment file |
+| POST | `check_mailbox_email.php` | Import emails for a mailbox |
+| GET  | `get_departments.php` | List all departments |
+| GET  | `get_my_departments.php` | List analyst's team-filtered departments |
+| POST | `save_department.php` | Create/update department |
+| GET  | `get_analysts.php` | List all analysts |
+| POST | `save_analyst.php` | Create/update analyst |
+| GET  | `get_teams.php` | List teams |
+| POST | `save_team.php` | Create/update team |
+| GET  | `get_mailboxes.php` | List mailbox configurations |
+| POST | `save_mailbox.php` | Create/update mailbox |
+| GET  | `get_mailbox_whitelist.php` | Get whitelist entries for a mailbox |
+| POST | `save_mailbox_whitelist.php` | Replace whitelist entries for a mailbox |
+| GET  | `get_mailbox_activity.php` | Paginated activity log for a mailbox |
+| POST | `verify_mailbox_folder.php` | Verify a mail folder exists via Graph API |
+| GET  | `get_email_templates.php` | List email templates |
+| POST | `save_email_template.php` | Create/update an email template |
+| POST | `delete_email_template.php` | Delete an email template |
+| GET  | `get_notes.php` | Get notes for a ticket |
+| POST | `save_note.php` | Add internal note |
+| GET  | `get_ticket_audit.php` | Get change history |
+| GET  | `get_ticket_counts.php` | Counts by department/status |
+| GET  | `get_rota_shifts.php` | List rota shift definitions |
+| POST | `save_rota_shift.php` | Create/update rota shift |
+| POST | `delete_rota_shift.php` | Delete rota shift |
+| GET  | `get_rota.php` | Get rota entries for a week |
+| POST | `save_rota_entry.php` | Create/update rota entry |
+| POST | `delete_rota_entry.php` | Delete rota entry |
+| GET  | `get_ticket_dashboard.php` | Get analyst's dashboard widgets |
+| GET  | `get_ticket_widget_data.php` | Aggregated data for a widget chart |
+| GET  | `get_ticket_widget_library.php` | List all widget definitions |
+| POST | `add_ticket_dashboard_widget.php` | Add widget to dashboard |
+| POST | `remove_ticket_dashboard_widget.php` | Remove widget from dashboard |
+| POST | `save_ticket_dashboard_widget.php` | Create/update widget definition |
+| POST | `reorder_ticket_dashboard_widgets.php` | Reorder dashboard widgets |
+| POST | `delete_ticket_dashboard_widget.php` | Soft-delete a widget |
+
+### Assets (`api/assets/`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `get_assets.php` | List assets with user counts |
+| GET  | `get_asset_users.php` | Users assigned to an asset |
+| POST | `assign_asset_user.php` | Assign user to asset |
+| POST | `unassign_asset_user.php` | Remove user from asset |
+| GET  | `get_servers.php` | List VMs and ESXi hosts from servers table |
+| POST | `get_vcenter.php` | Sync VMs from vCenter REST API |
+| GET  | `debug_vcenter.php` | Dump raw vCenter API responses |
+| GET  | `get_software.php` | Software inventory for a server |
+
+### Knowledge (`api/knowledge/`) — selected
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `knowledge_articles.php` | List articles (with search) |
+| GET  | `knowledge_article.php` | Get single article |
+| POST | `knowledge_save.php` | Create/update article (auto-generates embedding) |
+| POST | `knowledge_delete.php` | Delete article |
+| GET  | `knowledge_tags.php` | List available tags |
+| POST | `ai_chat.php` | AI-powered Q&A over knowledge base |
+| POST | `generate_embedding.php` | Generate OpenAI embedding for article |
+| GET  | `get_email_settings.php` | Get email & AI settings (keys masked) |
+| POST | `save_email_settings.php` | Save email & AI settings (keys encrypted) |
+
+### Forms (`api/forms/`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `get_forms.php` | List all forms with field/submission counts |
+| GET  | `get_form.php` | Single form with fields (for builder & filler) |
+| POST | `save_form.php` | Create/update form with fields |
+| POST | `delete_form.php` | Delete form and all submissions |
+| POST | `submit_form.php` | Submit a filled-in form |
+| POST | `ai_generate.php` | Streaming SSE endpoint — generates a form definition from a plain-English description |
+| GET  | `get_submissions.php` | Submissions for a form (with field data) |
+| POST | `delete_submission.php` | Delete a submission |
+| GET  | `get_settings.php` | Get forms module settings (logo alignment) |
+| POST | `save_settings.php` | Save forms module settings |
+
+### Settings (`api/settings/`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `get_system_settings.php` | Get all settings (auto-decrypts sensitive keys) |
+| POST | `save_system_settings.php` | Save settings (auto-encrypts sensitive keys) |
+
+### My Account (`api/myaccount/`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `change_password.php` | Validate current password, update to new (min 8 chars) |
+| GET  | `get_mfa_status.php` | Return `{ mfa_enabled: bool }` for current analyst |
+| POST | `setup_mfa.php` | Generate TOTP secret, return secret + otpauth URI for QR |
+| POST | `verify_mfa.php` | Verify OTP against pending secret, encrypt and enable MFA |
+| POST | `disable_mfa.php` | Verify password and disable MFA for current analyst |
+| POST | `verify_login_otp.php` | Verify OTP during login MFA challenge, complete login |
+
 ## Authentication
 
 ### Analyst session
@@ -127,4 +245,4 @@ Each module's page lists its key endpoints inline — see for example:
 - [Forms](Forms) — form definition, AI-generate streaming, submissions
 - [LMS](LMS) — SCORM data API, assignments, progress
 
-For the comprehensive endpoint list see the **API Reference** section of [README.md](https://github.com/edmozley/freeitsm/blob/main/README.md#api-reference) in the main repo.
+The per-endpoint tables above cover the busiest modules; each module's own wiki page documents its endpoints in context, and the public REST API is documented under [REST API — how it works](REST-API).

@@ -20,6 +20,8 @@ Rather than a single setting that says "this install works like *X*", each mailb
 
 Every install starts with a single, silent **Default company** that quietly owns everything. With one company there is no company switcher, no email-domain mapping, no triage queue, and no split settings — **the app looks and behaves exactly as it does today.** All of the multi-tenant machinery only wakes up the moment you create a *second* company. Existing installs upgrade cleanly: your current data simply belongs to the Default company, and nothing changes unless you choose to grow.
 
+> ⚠️ **After updating, run Database Verify** (System → Database Verify) before creating tickets. Ticket creation now uses a `tenant_id` column, which Database Verify creates (idempotently). Running it is the usual post-update step, but its scope now includes core ticket creation.
+
 ## Pages in this section
 
 | Page | What it covers |

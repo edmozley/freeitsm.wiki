@@ -56,11 +56,15 @@ Some messages can't be judged by that question, and **every one of them is shown
 |---|---|
 | WhatsApp / web chat | Addressed by phone number or visitor id — the requester's *email* matches nothing, so an address check would hide their whole conversation from their own portal |
 | A message with no recipient recorded | Nothing to compare against |
-| A requester with no email address on file | Nothing to compare against |
+| A requester whose email address is *unknown* (recorded as blank) | Nothing to compare against — but this is not the same as a requester who genuinely *has no* mailbox; see below |
 
 This is deliberate, and it's the one place the design leans away from privacy on purpose:
 
 > **Hiding an analyst's genuine reply is worse than showing a forward.** A customer who can't see the answer concludes nobody helped them, opens a second ticket, and phones you. Ambiguity therefore resolves to *visible*, and the strict direction is something an admin chooses per option — never something FreeITSM guesses at.
+
+### One case that is deliberately *not* ambiguous
+
+A requester who genuinely **has no mailbox** — a directory account that signs in to the portal by username (see [Staff with no email address](LDAP-and-Active-Directory#staff-with-no-email-address)) — is a different thing from one whose address is merely *unknown* (the "no email address on file" row above). No email can ever have been addressed to them, so every email on their ticket is third-party **by definition**, and the setting applies in full. Treating their blank address as "can't judge → show it" would have shown those requesters every forward and every copied-in reply whatever option was chosen — aimed at exactly the people least able to notice, since they cannot be emailed. `portalEmailInvolvesRequester()` (in `includes/portal_visibility.php`) therefore distinguishes *has no address* (`NULL`) from *address unknown* (`''`), and its callers preserve that difference rather than casting it away.
 
 ## Worked examples
 

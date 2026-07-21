@@ -211,6 +211,7 @@ Nothing is broken — the analyst link is deliberately relabelled from *"Sign in
 - **Local password expiry never applies** to directory-backed accounts — there's no local password to expire.
 - **MFA still works.** Unlike SSO (where your IdP handles it), a directory-backed analyst can still have FreeITSM's TOTP on top. The directory checks the password, FreeITSM checks the second factor.
 - **Once assigned to a provider, the local password door closes.** An analyst assigned to a directory can only get in via that directory; assigned to an SSO provider, they must use the SSO button. Their old password hash stops being accepted.
+- **Portal self-registration cannot claim a directory-backed account** (`api/self-service/register.php`, `self-service/verify-email.php`). Directory-backed accounts have no local password by design, so they looked "unclaimed" to the existing check. Email confirmation meant no takeover was possible — but the real owner could innocently register and set a password that silently never works, because a directory-pinned account routes to its directory and never checks a local hash. Both the registration path and the confirmation-token redemption now refuse — the second independently, because a token minted *before* the account was linked to a directory must not plant a password on it afterwards.
 - **Break-glass is unchanged** — see [SSO § break-glass](Single-Sign-On). Keep one local admin.
 
 ---

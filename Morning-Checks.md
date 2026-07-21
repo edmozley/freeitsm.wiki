@@ -68,7 +68,7 @@ Used for compliance evidence — audit trails of routine checks performed.
 
 Three tabs:
 
-- **Checks** — name, description, display order, active flag, drag-and-drop reordering
+- **Checks** — name, description, display order, active flag, drag-and-drop reordering; add/edit via modal popups
 - **Statuses** — full CRUD on the status options (see *Configurable Statuses* above). Normalisation tool appears here when orphan results exist.
 - **Chart** — *Plain* vs *Gradient* bar fill (per-analyst preference, also surfaced on **System → Preferences**)
 

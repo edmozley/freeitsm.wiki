@@ -28,7 +28,7 @@ The toolbar, the detail-panel **Type** dropdown and the right-click *Create new&
 
 **Twelve shape primitives** are available when defining a custom type — `rectangle`, `rounded`, `pill`, `circle`, `diamond`, `parallelogram`, `trapezoid`, `hexagon`, `document`, `cylinder`, `cloud`, `subroutine`. Geometry lives in `assets/css/process-mapper.css` as size-independent `[data-shape="..."]` rules; the cloud shape uses an `objectBoundingBox` SVG `clipPath`, the subroutine uses inset pseudo-element bars. Canvas steps carry `data-shape="<key>"` and `data-type="<slug>"` so the renderer is fully data-driven.
 
-**Settings page** at `process-mapper/settings/` matches the tickets-settings layout exactly (shared `.tab-content`, `.section-header`, `.add-btn`, `.table-action-btn`, `.status-badge`, `.modal` / `.btn` primitives from `inbox.css`). Add / edit / reorder / deactivate any user-defined type. Deactivating a type hides it from the toolbar and the right-click menu but keeps it in the detail-panel **Type** dropdown (marked with a `*`) so existing steps that reference it stay editable.
+**Settings page** at `process-mapper/settings/` matches the tickets-settings layout exactly (shared `.tab-content`, `.section-header`, `.add-btn`, `.table-action-btn`, `.status-badge`, `.modal` / `.btn` primitives from `inbox.css`). Add / edit / reorder / deactivate any user-defined type. The add/edit modal has a **12-shape visual picker** plus a colour input, and the four API endpoints (`get` / `save` / `delete` / `reorder_step_types.php`) mirror the Tasks-module lookup pattern. Deactivating a type hides it from the toolbar and the right-click menu but keeps it in the detail-panel **Type** dropdown (marked with a `*`) so existing steps that reference it stay editable.
 
 `process_steps.type` stores the slug as free-text — no FK — so the four built-in slugs (`process`, `decision`, `start`, `document`) line up with legacy data and no migration was needed when the palette became configurable.
 
@@ -86,7 +86,7 @@ Right-clicking any step opens a dense context menu grouped into four sections by
 
 `placeClonedStep(data, x, y)` is the shared helper behind Paste / Duplicate &mdash; it picks a non-overlapping spot starting at the requested coords and seeds `lane_id` / `group_id` from where the new step lands. `cloneStepData(step)` captures the cloneable shape (type / label / description / url / size / colour / gradient, but not position / connectors / temp IDs).
 
-The menu clamps to the viewport, the submenus flip leftward when there isn't room on the right, and the menu dismisses on outside click / Escape / canvas scroll / window blur.
+The menu clamps to the viewport, the submenus flip leftward when there isn't room on the right, and the menu dismisses on outside click / Escape / canvas scroll / window blur. Right-clicking a step no longer starts a drag, so opening the menu never nudges the step.
 
 ## Keyboard
 

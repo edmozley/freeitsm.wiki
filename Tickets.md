@@ -7,7 +7,7 @@ The primary module — an Outlook-style three-panel ticket inbox with email inte
 
 <img width="600" height="350" alt="tickets_1" src="https://github.com/user-attachments/assets/33b173cf-333b-483c-9a37-c47e27dea035" />
 
-> 📑 **[SLA Management](SLA-Management)** — business calendars, per-priority response and resolution targets, pause-the-clock statuses, breach notifications, and cron worker setup. Meaty enough to deserve its own wiki page.
+> 📑 **[SLA Management](SLA-Management)** — business calendars, per-priority response and resolution targets, pause-the-clock statuses, breach notifications, and cron worker setup. Meaty enough to deserve its own wiki page. The full engine design is also written up in `docs/sla.md` in the repo.
 
 ## Interface
 
@@ -112,9 +112,17 @@ A ticket can be linked to a **problem**, a **change**, another **ticket** (Relat
 
 - **Microsoft 365** (via Microsoft Graph API) and **Google Workspace** (via Gmail API)
 - **OAuth 2.0** authentication — no plaintext mailbox passwords. Microsoft mailboxes support **two modes** — *delegated* (sign in as the mailbox) and *app-only* (client credentials, no sign-in) — plus safeguards that ensure you're reading the **right** inbox. See **[Mailbox Authentication](Mailbox-Authentication)** for when to use which, Azure setup, an OAuth scopes/permissions 101, and troubleshooting.
+- **Basic IMAP / SMTP** — a third provider option for plain username/password mailboxes (hosting/cPanel inboxes, Fastmail, etc.) with no OAuth app registration. See **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)**.
 - **Mailbox whitelist** — per-mailbox domain and email-address whitelisting; non-whitelisted senders are rejected and logged
 - **Email actions** — configurable per-mailbox: reject actions (delete / move to Deleted Items / mark as read) and import actions (delete / move to folder) with folder verification
-- **Email templates** — automated responses triggered by ticket events (new ticket from email, assigned, closed) with merge codes: `[ticket_reference]`, `[requester_name]`, `[analyst_name]`, etc.
+- **Email templates** — automated responses triggered by ticket events (new ticket from email, assigned, closed) with merge codes: `[ticket_reference]`, `[requester_name]`, `[analyst_name]`, etc. The editor has an **Edit / Preview** tab so you can see the rendered email with sample merge values — HTML bodies are supported, so templates can include styled buttons.
+
+### Email import flow
+
+1. `check_email.php` runs (scheduled, or via a manual trigger)
+2. For each active mailbox: refreshes the OAuth token, calls the provider's API, and imports new emails
+3. Creates a new ticket or matches an existing one based on subject / requester
+4. Downloads attachments and logs the results
 
 ### Send-from mailbox on manual tickets
 
@@ -131,6 +139,85 @@ The **New Ticket** modal now has a **"Send replies from"** dropdown so a manual 
 
 The reply / forward modal's **To** and **Cc** fields have browser autocomplete turned off (no saved-value dropdowns over them) and sit **side by side** on a single two-column row, matching the New Ticket modal's requester name / email row.
 
+## Email threading & the reply flow
+
+The ticketing system handles email correspondence as a **flat thread** — each email in a ticket is stored and displayed as its own standalone entry, newest first, with no nesting or indentation.
+
+### The problem with email threads
+
+When a user replies to an email, their email client (Gmail, Outlook, etc.) automatically appends the entire previous conversation as a quoted block below their new content. If you simply store the full email body, each reply contains every previous message nested inside it, creating an ever-growing blob of duplicated content. Displaying these naively produces deeply indented, confusing threads with coloured borders and boxes-within-boxes.
+
+### The solution: server-side assembly + clean storage
+
+The reply flow separates what the **recipient sees** from what gets **saved to the database**:
+
+1. **Reply editor is empty** — when an analyst clicks Reply, TinyMCE opens with a blank editor. No quoted thread, no markers, just a clean box for typing.
+2. **Server assembles the full email** — when the analyst clicks Send, only their typed content is sent to the server. The server (`api/tickets/send_email.php`) then:
+   - Fetches all previous emails for the ticket from the database
+   - Builds a quoted thread (each email as *"On [date], [name] wrote:"* + blockquote)
+   - Inserts a visible reply marker: **— Please reply above this line —**
+   - Constructs the full email: analyst's reply + marker + quoted thread
+   - Sends this assembled email to the recipient via the ticket's send-from mailbox
+3. **Only the analyst's content is saved** — the database stores just what the analyst typed, not the full assembled email. This prevents thread duplication in the DB.
+
+### Reply marker
+
+The visible text `— Please reply above this line —` serves as the primary anchor for stripping. It is:
+
+- Plain Unicode text (em dashes + words) that survives every email client's HTML processing
+- Wrapped in a `<div>` with `data-reply-marker="true"` as a secondary signal
+- Displayed to the recipient as a subtle grey line between the analyst's reply and the quoted thread
+
+### Inbound email stripping
+
+When a user replies back, their email contains the full thread (their reply + our marker + quoted history). The stripping functions extract **only the user's new content** by looking for these anchors in order:
+
+1. **Our visible marker text** — `— Please reply above this line —` (primary, works with all email clients)
+2. **Our `data-reply-marker` div** — backup if the HTML attribute survives
+3. **Legacy SDREF marker** — `[*** SDREF:XXX-000-00000 REPLY ABOVE THIS LINE ***]` for older emails
+4. **Generic blockquote fallback** — takes content before the first `<blockquote>` tag
+5. **Attribution line cleanup** — removes trailing *"On [date], [name] wrote:"* lines that email clients add before quoted blocks
+
+Stripping happens at two points:
+
+- **Import time** (`check_mailbox_email.php` → `stripInboundThread()`) — cleans the body before saving to the DB
+- **Display time** (`get_ticket_thread.php` → `stripQuotedThread()`) — safety net for legacy emails already in the DB
+
+### Thread display
+
+The correspondence thread in the reading pane renders emails as a flat list:
+
+- Newest email at the top, oldest at the bottom
+- Each email separated by a thin horizontal line
+- Direction badge (Received/Sent) with sender name, email address, and timestamp
+- CSS overrides (`!important`) to kill any inline styles, blockquote indentation, or coloured borders from email HTML that leak through stripping
+
+### Files involved
+
+| File | Role |
+|------|------|
+| `assets/js/inbox.js` | Reply/forward modals (empty editor), `sendEmail()` passes `type` param, `loadCorrespondenceThread()` renders the flat thread |
+| `api/tickets/send_email.php` | `buildFullEmailBody()` assembles the full email for the recipient, saves only the analyst's content to the DB |
+| `api/tickets/get_ticket_thread.php` | `stripQuotedThread()` strips quoted content at display time |
+| `api/tickets/check_mailbox_email.php` | `stripInboundThread()` strips quoted content at import time |
+| `assets/css/inbox.css` | Flat thread styles, inline-HTML overrides |
+
+## Other Inbound Channels
+
+Email isn't the only way into the inbox. Customers can also reach the desk over **WhatsApp** and through an embeddable **web chat** widget — each conversation becomes a normal ticket, tagged with its origin and answered from the same reading pane. Both are managed under **Tickets → Settings** (Messaging and Web chat respectively) and each has its own wiki page:
+
+- **[WhatsApp channel](WhatsApp)** — Twilio or the Meta WhatsApp Cloud API behind one provider-agnostic interface (`includes/messaging/`), webhook ingress in direct or relay mode, the 24-hour service window with pre-approved templates, AI summarise / suggest helpers, inbound images and files attached to the ticket, and a 15-second live refresh on open channel tickets
+- **[Web chat channel](Web-Chat)** — public widget key + copy-paste embed snippet, Shadow-DOM widget, per-conversation tokens, origin allowlist, office hours, and AI answers grounded strictly in published **public** Knowledge articles, with assist / deflect modes and escalation
+
+## Reopen on Customer Reply
+
+When a requester comes back on a ticket whose status is flagged `is_closed`, the ticket returns to your first open status (`includes/ticket_reply.php`; toggle under **Tickets → Settings → General**). It's one rule shared by **every** channel a customer can arrive on — the self-service portal, a reply to a notification email, WhatsApp, and web chat — because "reply to a finished ticket" means the same thing whichever door they used, and two copies of the rule would drift into a ticket that reopens by email but not from the portal.
+
+- **Defaults to on** when the setting has never been saved, matching what customers were already being told — the requester-facing email template promises *"just reply to this email and it will be reopened"*.
+- **Status names are never hardcoded** — it reads `ticket_statuses.is_closed` and reopens to the first active non-closed status (preferring one called "Open", then the install default), so a renamed workflow still lands somewhere sane.
+- **Resolved vs Closed** — the shipped defaults flag only **Closed** as closed, so out of the box a reply to a *Resolved* ticket appends without reopening; mark Resolved as closed under **Statuses** if you want it included.
+- **Non-fatal by design** — a failed reopen can never cost you the customer's message. Reopening is non-destructive and visible, whereas a reply silently landing on a closed ticket nobody looks at again is not.
+
 ## Dashboard
 
 Per-analyst customisable dashboard with Chart.js widgets.
@@ -141,6 +228,7 @@ Per-analyst customisable dashboard with Chart.js widgets.
 - **Date range filter**: last 7/30 days, this month, last 3/6/12 months, this year, all time
 - **Department filter**: scope any widget to specific departments
 - Each analyst picks widgets for their own dashboard
+- Status filtering on supported widgets
 - Inline editing: cog icon on each widget opens a modal to edit properties without leaving the dashboard
 - Drag-and-drop reordering
 
@@ -161,7 +249,9 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Statuses (with Pause-SLA flag per status — see [SLA Management](SLA-Management))
 - Priorities (with response and resolution targets per priority — see [SLA Management](SLA-Management))
 - Rota locations
-- Mailboxes (M365 + Google) — OAuth tokens, whitelists, import/reject actions, folder verification
+- Mailboxes (M365 + Google) — OAuth tokens, whitelists, import/reject actions, folder verification. Plain **Basic IMAP / SMTP** mailboxes are supported too — see [Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
+- **Messaging** — WhatsApp channels, message templates and the Public base URL — see [WhatsApp channel](WhatsApp)
+- **Web chat** — embeddable chat widgets (its own `tickets.webchat` capability, separate from the WhatsApp credentials tab) — see [Web chat channel](Web-Chat)
 - Email templates
 - Rota shifts
 - General (department-default mapping, and **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat)
@@ -181,8 +271,11 @@ The `tickets/users.php` page lists every **end user** known to the system (peopl
 - Display name
 - Preferred name
 - Password (optional)
+- Company (multi-company installs only — hidden at N=1)
 
-Leaving the password blank creates a **passwordless** account — exactly the same state inbound-ticket users start in. The user can then later claim the account by visiting `self-service/register.php` with that email and choosing their own password (the register endpoint detects the existing passwordless row and updates it rather than creating a duplicate). Setting the password from the analyst side is the shortcut path — useful when you want to hand a fresh login over to someone in person.
+Leaving the password blank creates a **passwordless** account — exactly the same state inbound-ticket users start in. The user can then later claim the account by visiting `self-service/register.php` with that email and choosing their own password (the register endpoint detects the existing passwordless row and updates it rather than creating a duplicate). Setting the password from the analyst side is the shortcut path — useful when you want to hand a fresh login over to someone in person. Note that the portal's register flow now **confirms ownership by email** before the password is set — see [Self-Service Portal](Self-Service-Portal).
+
+On a multi-company install the **Company** picker decides where that person's self-service tickets are filed. Its blank option means different things in the two modes, and the label says so: on a **new** person it reads *"Work it out from their email address"* (the payload omits the field and the server infers the company), while on an **existing** one it reads *"No company"* — a deliberate choice that is sent and stored.
 
 **Edit user** — *Edit* button on the user detail panel re-opens the same modal pre-filled. Saving without a password leaves the existing hash untouched; supplying one resets it.
 
@@ -257,7 +350,7 @@ Searchable, paginated log of imported and rejected emails per mailbox with click
 | `ticket_csat_responses` | One row per CSAT survey sent (token, sent / responded timestamps, 1–5 rating, free-text comment, denormalised `analyst_id`) |
 | `ticket_audit` | Field-level change history |
 | `ticket_notes` | Internal notes |
-| `ticket_time_entries` | Granular time logs (analyst + minutes + datetime + notes) |
+| `ticket_time_entries` | Granular time logs (analyst + minutes + datetime + notes, plus an `is_active` flag for soft delete) |
 | `users` | End users (ticket requesters) — `tickets.user_id` FK; created reactively (portal, inbound email, workflow) or manually via `tickets/users.php` |
 | `user_preferences` | Per-analyst settings (e.g. inbox grouping, popout mode) |
 

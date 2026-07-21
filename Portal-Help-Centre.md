@@ -128,6 +128,10 @@ Colour key: 🖥️ page/UI · 🔌 API · ⚙️ shared logic · 🎨 assets ·
 
 Two details worth knowing if you're reading it: the audience is **hard-coded to `customer`** inside that function rather than accepted from the request, and knowledge uses a *different* company rule from tickets — a blank company on an article means **shared with everyone**, the opposite of a blank company on a ticket.
 
+The bulk "who can see them" action is a thin loop over `KnowledgeService::saveArticle()`, which updates `audience` only when that key is present, **rejects an invalid audience outright** rather than normalising it down to *internal*, and refuses articles belonging to a company the analyst can't reach — a hand-rolled `UPDATE` would have bypassed all three. **Partial success is reported, never swallowed**: silently skipping three articles of fifty is how someone believes a document is published when it isn't. (The tick selection survives searching and tag filtering because it lives in JavaScript, not the DOM.)
+
+`portalArticlePreview()` builds the list snippets: it drops `<script>`/`<style>` blocks **whole** — `strip_tags` alone keeps a tag's *contents* — and inserts a separator before each tag so a heading doesn't run into the sentence after it.
+
 ## See also
 
 - [Knowledge](Knowledge) — writing and managing articles

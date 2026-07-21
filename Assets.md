@@ -9,6 +9,16 @@ IT asset management with VMware vCenter and Microsoft Intune integration. Tracks
 
 Searchable asset list with user assignments (many-to-many — one machine can have multiple users, one user can be assigned to multiple machines). Asset detail panel shows hardware specs, network adapters, disks, GPU, TPM, BitLocker state, installed software, and (when matched) Intune device data.
 
+## Check-In / Check-Out
+
+Assigning a user to an asset records a **check-out** (with an optional expected return date shown as *"Due back"*); removing them records a **check-in**. A **Custody** button on the asset opens the full check-out/check-in trail — who held it, when, the due-back date, and which analyst actioned it — stored in `asset_checkout_log`.
+
+## Location, Procurement & Warranty
+
+Each asset can be placed in the physical location hierarchy (see **Settings → Locations** below) and carry **purchase date, cost, supplier, order number and warranty expiry** — all editable inline on the detail panel and shown in the table view. Every change is logged to asset history.
+
+**Supplier is normalised** — it's a dropdown of suppliers from the shared registry, chosen in **Settings → Suppliers** (see below), not free text.
+
 ## Table View (`table.php`)
 
 Full-screen spreadsheet-style alternative to the split-pane Assets tab. Built for power users who want to slice, sort and export the estate rather than drill into one asset at a time. Reachable from the **Table** button in the module nav (between Assets and Dashboard).
@@ -35,6 +45,8 @@ The available hidden-by-default columns include Feature release, Build, Service 
 - **CSV** — UTF-8 with a byte-order mark so Excel opens it cleanly; embedded commas, quotes and newlines properly escaped. Exports the current view (visible columns, after filters / search / sort).
 - **PDF** — landscape A4, blue header band, company logo on the top left, "{visible} of {total} — {timestamp}" subhead. Text is selectable (not a rasterised screenshot) because it's generated with jsPDF + autotable, the same library and approach the morning-checks module uses.
 
+**Click-through** — click any row to jump to that asset's detail in the split-pane view.
+
 **Extensibility**
 
 The whole feature is driven by a single `COLUMNS` catalogue at the top of `assets/js/asset-table.js`. Adding a future asset field is two lines (append to that array, ensure `api/assets/get_assets.php` returns the field) and sort, filter, search, CSV and PDF will all pick it up automatically — no per-column wiring.
@@ -50,6 +62,14 @@ Virtual machine inventory synced from the VMware vCenter REST API.
 - Displays VM name, guest OS, IP, host, cluster, CPU, memory, disk
 - Clickable rows open a detail modal with the **raw vCenter JSON** for that VM
 - Stores all API response data in `servers.raw_data` so future fields can be surfaced without re-syncing
+
+**Sync flow**
+
+1. The settings page stores the vCenter credentials (encrypted at rest)
+2. `api/assets/get_vcenter.php` authenticates with the vCenter REST API
+3. Fetches hosts, clusters, and VMs — including guest identity and filesystems
+4. Builds host / cluster maps by querying the VMs per host and per cluster
+5. Stores everything, including the raw JSON, in the `servers` table
 
 ## Dashboard (`dashboard/`)
 
@@ -73,7 +93,7 @@ Pulls all managed devices from **Microsoft Intune** (via Microsoft Graph `/devic
 `scripts/Invoke-AssetInventory.ps1` runs on Windows machines and posts to two external API endpoints:
 
 - `api/external/system-info/submit/` — hardware, disks, network, GPU, TPM, BitLocker, installed software
-- `api/external/device-manager/submit/` — Windows Device Manager devices (category, name, driver, status)
+- `api/external/device-manager/submit/` — Windows Device Manager devices (category, name, driver manufacturer, driver version, status), displayed grouped by device class on the asset detail screen
 
 Both endpoints authenticate with an API key generated at **Software → Settings → API Keys**.
 
@@ -82,6 +102,9 @@ Both endpoints authenticate with an API key generated at **Software → Settings
 - **vCenter**: server URL, username, password (all encrypted at rest)
 - **Microsoft Intune**: tenant ID, client ID, client secret, verify-SSL toggle (sensitive values encrypted)
 - **Sync button**: kicks off the Intune device-import background worker
+- **Warranty alerts**: choose where to surface assets whose warranty has expired or is expiring within a configurable number of days — a red card on the Watchtower dashboard, events on the [Calendar](Calendar) (auto-synced into a *"Warranty"* category), both, or off. Calendar events are regenerated whenever a warranty date changes or the setting is saved, so they stay in step without a cron job
+- **Suppliers**: the asset supplier is normalised against the shared `suppliers` registry (the same one the [Contracts](Contracts) module uses) via a `supplies_assets` flag. The tab searches the registry and toggles which suppliers are *available for assets*, and can quick-add a new supplier by name (creating a minimal registry row you can flesh out later in Contracts). Only flagged, active suppliers appear in the asset supplier dropdown
+- **Locations**: build an arbitrary-depth physical location hierarchy (adjacency-list tree in `asset_locations`) — nest as deep or shallow as you like and each branch is independent (e.g. `UK › London › Office 1` alongside a flat `Datacentre`). Add a sub-location from any node, rename, re-parent (with cycle protection), collapse/expand branches, and delete (blocked while a location still has children)
 
 ## Help
 
@@ -98,3 +121,6 @@ Interactive guide at `asset-management/help.php` covering asset overview, detail
 | `asset_disks`, `asset_network_adapters` | Inventory detail tables |
 | `asset_software`, `software_inventory` | Installed software |
 | `asset_device_manager` | Windows Device Manager enumeration |
+| `asset_checkout_log` | Check-out / check-in custody trail |
+| `asset_locations` | Physical location hierarchy (adjacency-list tree) |
+| `suppliers` | Shared supplier registry (with Contracts); `supplies_assets` flags availability for assets |

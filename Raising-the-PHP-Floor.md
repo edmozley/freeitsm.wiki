@@ -23,9 +23,8 @@ FreeITSM currently declares **PHP 7.4–8.4**:
 
 | Where | What it says |
 |---|---|
-| `README.md` line 14 | badge: `PHP 7.4–8.4` |
-| `README.md` line 119 | "**PHP**: 7.4 or higher (tested up to 8.4)" |
-| `README.md` line 210 | tech-stack table: `Backend │ PHP 7.4–8.4` |
+| `README.md` (badge + tech-stack line) | `PHP 7.4–8.4` |
+| Wiki [Installation](Installation) prerequisites | "**PHP**: 7.4 or higher (tested up to 8.4); 8.3/8.4 recommended" |
 | `setup/index.php` lines 97–104 | the only *check* anywhere in the app |
 
 That check is:
