@@ -124,6 +124,12 @@ When two people report the same thing, select the tickets and **right-click → 
 
 **See the dedicated [Merging tickets](Merging-Tickets) page** for the settings and their trade-offs — plus the [Developer Guide](Merging-Tickets-Developer-Guide) for why merged tickets are never deleted.
 
+## Splitting tickets
+
+The opposite job: when a customer raises a second, unrelated thing mid-conversation, click **⑂ Split** on that message (or right-click its header). It moves to a brand-new ticket, optionally taking every **newer** message with it, and the original keeps a marker showing where they went. Both tickets stay open, linked as **Related**. Splits can be **undone** while nobody has worked on the new ticket yet — and merges can be undone too.
+
+**See the dedicated [Splitting tickets](Splitting-Tickets) page** — plus the [Developer Guide](Splitting-Tickets-Developer-Guide) for why undoing a split refuses on activity while undoing a merge does not.
+
 **See the dedicated [Selecting several tickets](Bulk-Actions) page** for the full key map and the three display modes — plus the [Developer Guide](Bulk-Actions-Developer-Guide) for why bulk writes loop the ticket service rather than issuing a single `UPDATE`.
 
 ## Email Integration

@@ -39,6 +39,18 @@ Merging works perfectly well with no AI configured; you simply don't get the bri
 
 ---
 
+## Undoing a merge
+
+Merged the wrong pair? A merged-away ticket's banner offers **Undo merge**.
+
+Everything that ticket brought with it goes back — messages, notes, logged time, task and CMDB links — and it **reopens exactly as it was**, including its original status and closed date. A ticket that had already been resolved when somebody merged it does not come back mistakenly "Open". If the merge produced HTML snapshots they are removed, files and all, and if it created a brand-new ticket that ticket goes to the trash once the last ticket has been taken back out of it.
+
+> ⚠️ **It does not rewind the other ticket.** Replies written on the surviving ticket *since* the merge stay there — they were written to that conversation, and moving them somewhere else would not be a reversal. The confirmation says so before you commit.
+
+That is the one real difference from undoing a split. A split creates a brand-new ticket, so any activity on it is a sign somebody has started working the thing you are about to delete — and the undo refuses. A merge survivor is the **live** ticket that people are supposed to keep replying on, so refusing on that basis would make undo useless within the hour.
+
+**Merges made before FreeITSM started recording which messages moved cannot be undone automatically.** On those the button is simply not shown, rather than offered and then refused.
+
 ## Settings: Tickets → Settings → Merge behaviour
 
 These apply to **everyone**, not per analyst. A merge changes what the customer sees, so two people answering the same mailbox mustn't be able to disagree about it.
@@ -76,7 +88,6 @@ Yes, and deliberately so — they contain messages written by whoever emailed yo
 
 Being straight about the edges:
 
-- **It cannot be undone from the app.** The dialog says so before you commit.
 - **Up to 20 tickets** in one merge.
 - **Same company only** on a [multi-company](Multi-Tenancy-Concepts) install — folding one client's conversation into another client's ticket is refused.
 - **Splitting a ticket is not built yet.** Merging is one direction only for now.

@@ -72,6 +72,8 @@
     - [↳ 🛠️ Canned responses — Developer Guide](Canned-Responses-Developer-Guide)
   - [↳ 🔀 Merging tickets](Merging-Tickets)
     - [↳ 🛠️ Merging tickets — Developer Guide](Merging-Tickets-Developer-Guide)
+  - [↳ ⑂ Splitting tickets](Splitting-Tickets)
+    - [↳ 🛠️ Splitting tickets — Developer Guide](Splitting-Tickets-Developer-Guide)
   - [↳ ✅ Selecting several tickets](Bulk-Actions)
     - [↳ 🛠️ Bulk actions — Developer Guide](Bulk-Actions-Developer-Guide)
 - [Problem Management](Problem-Management)

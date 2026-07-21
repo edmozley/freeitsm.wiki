@@ -192,6 +192,62 @@ Design points that are not incidental:
 
 ---
 
+## 7a. ↩️ Undoing a merge
+
+`unmergeTicket()` in the same engine. What made it possible was recording, at merge
+time, everything a reversal needs:
+
+| Column | Why it cannot be reconstructed later |
+|---|---|
+| `moved_email_ids` | Once moved, those rows are indistinguishable from the target's own |
+| `moved_related` | `{table: [ids]}` for notes, time, tasks, CMDB/problem/change links. **Messages alone are not a merge** — without this an undo strands a ticket's notes and logged time on somebody else's ticket |
+| `snapshot_email_id` | The snapshot carrier was **created**, not moved, so it is not in `moved_email_ids` |
+| `source_prev_status_id` + `source_prev_closed_datetime` | See below |
+
+> 🔑 **Record the source's previous status, do not infer it.** A merge closes the source
+> using the install's first `is_closed` status. Reopening it to "Open" would be a guess,
+> and the wrong one for a ticket that had already been resolved when somebody merged it.
+> Verified: a ticket merged while Closed comes back Closed, with its original closed date.
+
+`moved_related` is captured **after** the de-dupe DELETE in each dedupe table, so it
+lists exactly the rows that actually moved rather than promising an undo rows that were
+discarded on the way in.
+
+### 🔑 Unmerge is NOT the mirror of undo-split
+
+Getting this backwards would have made the feature useless, so it is worth stating
+plainly:
+
+| | Undo a **split** | Undo a **merge** |
+|---|---|---|
+| The other ticket is… | brand new, created by the split | the **live** ticket everyone is working |
+| Activity on it means… | somebody has started working the thing you are about to delete | business as usual |
+| So the undo… | **refuses** if there are newer messages, notes or time | **proceeds**, taking back only what was recorded |
+
+A merge survivor collects replies within the hour. Refusing on that basis would mean
+unmerge essentially never works. So it takes back the recorded rows and leaves
+everything else — including every reply written since — where it is, and the
+confirmation says so before the analyst commits.
+
+It still refuses when the recorded messages have been **moved on again**, because then
+this is no longer a reversal.
+
+Two details easily missed:
+
+- **Delete the snapshot FILES, not just the rows.** Orphaned attachments quietly fill
+  the disk and nothing ever complains.
+- **In `new` reference mode, trash the created ticket only after the LAST source is
+  taken back out** — not the first. It may still be holding other merges.
+
+> ⬜ **Known limitation.** Ticket links the merge re-pointed at the survivor stay there.
+> The merge dedupes and drops self-links, so "which of these came from the source" is
+> genuinely ambiguous afterwards. Guessing is worse than a link somebody re-adds in two
+> clicks. Fixing it would mean recording link ids the same way `moved_related` does.
+
+**Merges predating the recording cannot be undone.** `mergedAwayInfo()` returns a
+`can_undo` flag so the banner hides the button rather than offering one that always
+fails.
+
 ## 8. ✅ How this was verified
 
 1. **The upgrade path** — ran `db_verify` on an install without them and confirmed *"Added columns: merged_into_id"*, the table created, both indexes and all four FKs.
