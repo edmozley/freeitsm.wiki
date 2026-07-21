@@ -6,6 +6,7 @@
 
 - [Installation](Installation)
 - [Architecture](Architecture)
+  - [↳ 🧹 Root folder tidy (URL routing)](Root-Folder-Tidy)
   - [↳ 🔗 Database Integrity (FKs & constraints)](Database-Integrity)
   - [↳ 🛠️ Database Verification — Developer Guide](Database-Verification-Developer-Guide)
   - [↳ 🧩 Service Layer (UI + API share code)](Service-Layer-Architecture)

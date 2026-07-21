@@ -21,14 +21,16 @@ FreeITSM is a classic LAMP-style web application: PHP server-side with vanilla J
 freeitsm/
 ├── config.php                        # References external db_config.php
 ├── index.php                         # Module selection grid (landing page)
-├── login.php                         # Analyst login
-├── logout.php / analyst_logout.php   # Logout handlers
-├── force_password_change.php         # Forced password change (expired passwords)
-├── forgot-password.php               # Password reset request page
-├── reset-password.php                # Password reset (with token from email)
-├── oauth_callback.php                # Microsoft OAuth 2.0 callback
-├── google_oauth_callback.php         # Google OAuth 2.0 callback
-├── csat.php                          # Public CSAT survey page (token link from email)
+├── .htaccess                         # URL routing: /login canonical, legacy redirects, MultiViews off — see Root-Folder-Tidy
+│
+├── auth/                             # Auth pages (served via root .htaccess rewrites — see Root-Folder-Tidy)
+│   ├── login.php                     # Analyst login — canonical URL /login
+│   ├── analyst_logout.php            # Logout handler (also aliased as /logout)
+│   ├── force_password_change.php     # Forced password change (expired passwords)
+│   ├── forgot-password.php           # Password reset request — /forgot-password
+│   ├── reset-password.php            # Password reset (token from email) — /reset-password
+│   ├── oauth_callback.php            # Microsoft OAuth 2.0 callback (URL unchanged: /oauth_callback.php)
+│   └── google_oauth_callback.php     # Google OAuth 2.0 callback (URL unchanged: /google_oauth_callback.php)
 │
 ├── api/                              # ~140 REST endpoints, one folder per module
 │   └── v1/                           # Public REST API v1 (API-key auth) — see the REST API pages
@@ -60,6 +62,7 @@ freeitsm/
 │   ├── users.php                     # User directory & their tickets
 │   ├── calendar.php                  # Ticket scheduling calendar
 │   ├── rota.php                      # Staff rota weekly grid
+│   ├── csat/                         # CSAT analytics (index.php) + the public survey page (survey.php — canonical URL /csat)
 │   ├── settings/                     # Departments, types, origins, statuses, priorities, SLA, mailboxes, rota shifts
 │   └── attachments/                  # Email attachment storage (gitignored)
 │
@@ -89,6 +92,7 @@ freeitsm/
 │
 ├── browser-extension/                # Chrome/Edge Watchtower extension (Manifest V3) — see Browser Extension
 ├── cron/                             # Scheduled jobs (SLA breach checks, webhook deliveries, scheduled workflows)
+├── scripts/                          # CLI utilities + background workers (Intune sync workers, asset inventory agent)
 ├── database/
 │   └── freeitsm.sql                  # Schema bootstrap
 ├── docs/                             # Design docs (e.g. cmdb.md)
@@ -287,5 +291,5 @@ All keys are encrypted at rest. Most AI features stream output via SSE (claude.a
 | Manage the encryption key | `system/encryption/`, `api/system/check_encryption.php` |
 | Configure module access | `system/modules/`, `api/system/save_analyst_modules.php` |
 | Account menu (avatar / password / MFA) | `includes/waffle-menu.php` → `renderHeaderRight()`, `api/myaccount/` |
-| MFA login challenge | `login.php`, `api/myaccount/verify_login_otp.php` |
+| MFA login challenge | `auth/login.php` (canonical URL `/login`), `api/myaccount/verify_login_otp.php` |
 | TOTP implementation | `includes/totp.php` |
