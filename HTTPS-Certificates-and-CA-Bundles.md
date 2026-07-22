@@ -4,6 +4,8 @@
 
 This is the operations-side companion to the in-app guide at **Workflows → Help → HTTPS certificates** (`workflow/help-ssl.php`).
 
+> **Since #919, FreeITSM ships its own CA bundle** (`includes/cacert.pem`) and points cURL at it automatically, so a fresh install now verifies **out of the box** — the manual `php.ini` steps below are no longer required on a stock setup. They remain the reference for configuring a *system-wide* bundle, for the CLI worker, and for the edge cases in Troubleshooting. Verification is now governed by a **single global switch**; see [SSL Verification — the Global Setting](SSL-Verification-Global-Setting).
+
 ---
 
 ## The error
@@ -141,11 +143,13 @@ Searching this error online will suggest "just disable SSL verification". It mak
 
 The webhook transport always verifies (`CURLOPT_SSL_VERIFYPEER => true`, `includes/webhook_delivery.php`) and offers **no setting to change that**. Webhooks carry record data to third parties over the public internet — the worst possible place to stop checking identities. Install the CA bundle instead.
 
-### AI providers: a toggle, with a warning
+### Everything else: one global switch
 
-Each AI-powered module's settings page (Workflows, CMDB, Knowledge, Forms, RFP Builder, ticket reply cleanup) has a **Verify SSL** switch, shipped **on**. It exists for one legitimate case: a corporate network that intercepts outbound TLS with an inspection proxy presenting a certificate signed by an **internal** authority your server has never heard of.
+Since **#919** there are **no per-module "Verify SSL" toggles**. Certificate verification for every outbound call — AI providers, mailboxes, SSO, Intune, vCenter, share and reset email — is governed by a single setting, `SSL_VERIFY_PEER` in `config.php`, applied through the shared `sslApplyCurl()` helper. It ships **on**. Turning it off disables verification *everywhere at once*, so it is not a casual switch. See [SSL Verification — the Global Setting](SSL-Verification-Global-Setting) for the full design.
 
-Even then, switching verification off is the *lazy* answer. The correct one is to **append your company's internal root certificate to `cacert.pem`**, so your server trusts the proxy legitimately and keeps verifying everything else. Ask whoever runs your network — they'll have the root certificate ready, because every other application on the network needs it too.
+The only legitimate case for touching it is a corporate network that intercepts outbound TLS with an inspection proxy presenting a certificate signed by an **internal** authority your server has never heard of. Even then, the correct fix is to **append your company's internal root certificate to `cacert.pem`**, so your server trusts the proxy legitimately and keeps verifying everything else — never to disable verification. Whoever runs your network will have that root certificate ready, because every other application on the network needs it too.
+
+> ⚠️ **vCenter/ESXi with a self-signed certificate** now verifies where it did not before (#919). Add that host's certificate to `cacert.pem`, or the asset sync will fail.
 
 > **Rule of thumb.** Turning verification off is only ever defensible for a service *inside* your own network that you fully control, and even then it's a stopgap. For anything on the public internet — Slack, Discord, Teams, OpenAI, Anthropic — it is never the right answer. If it "fixed" your problem, what it actually did was hide it.
 

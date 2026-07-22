@@ -104,6 +104,7 @@
   - [↳ 🪝 Webhooks](Webhooks)
   - [↳ 💬 Webhook Message Formats](Webhook-Message-Formats)
   - [↳ 🔒 HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)
+  - [↳ 🛠️ SSL Verification — the Global Setting](SSL-Verification-Global-Setting)
   - [↳ 🐞 Workflow & Webhook Pitfalls](Workflow-and-Webhook-Pitfalls)
 - [System](System)
 
