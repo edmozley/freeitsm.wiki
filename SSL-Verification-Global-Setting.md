@@ -158,3 +158,5 @@ echo curl_exec($ch) !== false ? "TLS OK (verified)\n" : "FAIL: " . curl_error($c
 Run it under **both** the Apache and CLI `php.ini` (see [HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles) for why both matter). With the shipped bundle it should print `TLS OK` even when `curl.cainfo` is empty.
 
 Confirm no raw sites remain: a repo-wide search for `CURLOPT_SSL_VERIFYPEER` should return only `includes/ssl.php` (the helper) and `workflow/help-ssl.php` (documentation).
+
+The **setup checklist** (`setup/index.php`, #920) automates this: it runs the same probe live and reports **working** (green, naming the bundle), **on-but-cannot-verify** (red — no working CA bundle, with a pointer to the help), or **couldn't test** (amber, no outbound network) — distinguishing a real certificate problem from an air-gapped box so it never cries wolf.
