@@ -60,33 +60,37 @@ It goes stale slowly as authorities are added or withdrawn, so re-downloading on
 
 On Linux, the OS maintains a CA bundle and PHP finds it automatically. Most people never learn any of this exists.
 
-**On Windows, PHP ships with no CA bundle and no pointer to one.** The two settings that would tell it where to look — `curl.cainfo` and `openssl.cafile` — are commented out in the default `php.ini`, and WAMP supplies no `cacert.pem`. So a stock Windows/WAMP install **cannot make a verified HTTPS request to anything**, out of the box.
+**On Windows, PHP itself ships with no CA bundle and no pointer to one.** The two settings that would tell it where to look — `curl.cainfo` and `openssl.cafile` — are commented out in the default `php.ini`, and WAMP supplies no `cacert.pem`. So *raw* PHP on a stock Windows/WAMP box cannot make a verified HTTPS request to anything, out of the box.
 
-> **This is bigger than webhooks.** The same missing bundle breaks *every* outbound HTTPS call: Slack and Teams webhooks, AI provider calls, OAuth token refreshes, remote email APIs. Fix it once and all of them work.
+> **FreeITSM works around this for you.** Since #919 it ships its own `includes/cacert.pem` and points cURL at it automatically, so FreeITSM specifically verifies out of the box even when php.ini is empty. This section explains the underlying PHP situation — useful background, and it matters if you ever see this error, but you usually won't have to touch php.ini. See [Fixing it](#fixing-it) for what to actually do.
 
 ---
 
-## The fix
+## Fixing it
 
-### 1. Download the Mozilla CA bundle
+Since FreeITSM ships its own bundle, you should only be here if the **`/setup` check went red** ("on, but cannot verify") — meaning the shipped `includes/cacert.pem` is missing or unreadable — or you'd rather manage the trust list yourself. Two ways, easiest first.
 
-From the curl project, its canonical home:
+### Option A — put a `cacert.pem` in the app's `includes/` folder (simplest)
 
-```
-https://curl.se/ca/cacert.pem
-```
+FreeITSM automatically uses **`includes/cacert.pem`** whenever php.ini has no bundle configured. So if the shipped one is missing, or you want to refresh a stale one:
 
-Save it **outside your versioned PHP folder**, so upgrading PHP doesn't delete it:
+1. Download the Mozilla bundle from its canonical home — `https://curl.se/ca/cacert.pem` (~200 KB, full of `-----BEGIN CERTIFICATE-----` blocks; if it's a few hundred bytes of HTML, your browser saved an error page).
+2. Save it as **`includes/cacert.pem`** in the application folder.
+3. Reload the page. **No php.ini editing, no Apache restart.**
 
-```
-C:\wamp64\cacert.pem
-```
+This is the fix the `/setup` page points you to, and it covers everything in one step — the browser app *and* the background worker — because FreeITSM attaches the bundle in code (`sslApplyCurl`), not through php.ini. So the "two php.ini files" trap below can't bite you.
 
-Sanity-check: the file should be ~200 KB and full of `BEGIN CERTIFICATE` blocks. If it's a few hundred bytes of HTML, your browser saved an error page.
+### Option B — configure a system-wide bundle in php.ini (optional)
 
-### 2. Point PHP at it — in BOTH php.ini files
+Do this only if you'd rather **every** PHP application on the server share one bundle, or you're on a Linux image with no system certificates. It's the traditional route and still works; it just isn't required for FreeITSM on its own.
 
-WAMP keeps two, and **using only one is the single most common way to half-fix this**:
+#### 1. Download the Mozilla CA bundle
+
+From `https://curl.se/ca/cacert.pem`. Save it **outside your versioned PHP folder**, so upgrading PHP doesn't delete it — e.g. `C:\wamp64\cacert.pem`.
+
+#### 2. Point PHP at it — in BOTH php.ini files
+
+WAMP keeps two, and **using only one is the classic way to half-fix this**:
 
 | Which | Typical path | Why it matters |
 |---|---|---|
@@ -100,9 +104,9 @@ curl.cainfo = "C:/wamp64/cacert.pem"
 openssl.cafile = "C:/wamp64/cacert.pem"
 ```
 
-Forward slashes; keep the quotes. Both are needed — `curl.cainfo` covers cURL (what webhooks use), `openssl.cafile` covers PHP's other stream-based HTTPS calls.
+Forward slashes; keep the quotes. Both are needed — `curl.cainfo` covers cURL, `openssl.cafile` covers PHP's other stream-based HTTPS calls.
 
-### 3. Restart Apache
+#### 3. Restart Apache
 
 `php.ini` is read once at startup. WAMP tray icon → **Restart All Services**. (The CLI re-reads its ini on every run, so it needs no restart.)
 
@@ -129,7 +133,7 @@ echo curl_exec($ch) === false
 
 Both paths printed, TLS OK. If the paths still read *EMPTY*, Apache is on the old config — wrong `php.ini`, or not restarted.
 
-> **Don't forget the worker.** A passing **Send test** only proves *Apache's* PHP is fixed. Real webhooks are delivered by the background worker under the **CLI** PHP. Tests passing while live deliveries fail = you edited only one of the two files.
+> **Don't forget the worker (Option B only).** A passing **Send test** only proves *Apache's* PHP is fixed. Real webhooks are delivered by the background worker under the **CLI** PHP. Tests passing while live deliveries fail = you edited only one of the two php.ini files. **Option A sidesteps this entirely** — the shipped `includes/cacert.pem` is attached in code, so it covers both the browser app and the worker at once.
 
 ---
 
