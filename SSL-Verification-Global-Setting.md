@@ -104,6 +104,7 @@ Colour key: 🗄️ config · 🧩 new · ⚙️ engine · 🔌 API · 🖥️ U
 | | File | Before | After |
 |---|---|---|---|
 | 🗄️ | `config.php` | `SSL_VERIFY_PEER = false` (verification off everywhere); no CA bundle concept | `SSL_VERIFY_PEER = true`; loads `ssl.php` and defines `SSL_CA_BUNDLE` |
+| 🗄️ | `docker/config.php` | separate Docker bootstrap, also `false`, and did **not** load `ssl.php` — so after the flip it would have fatally called an undefined `sslApplyCurl()` | `true`, loads `ssl.php`, defines `SSL_CA_BUNDLE` (its Debian base image supplies the OS CA store, so no shipped cert needed) |
 | 🧩 | `includes/ssl.php` | *did not exist* | the single helper: `sslApplyCurl()` + `sslResolveCaBundle()` |
 | 🧩 | `includes/cacert.pem` | *did not exist* | Mozilla CA bundle shipped with the app so Windows verifies out of the box |
 | ⚙️ | `includes/webhook_delivery.php` | hard-coded `CURLOPT_SSL_VERIFYPEER => true`, no CA bundle → failed on stock Windows | `sslApplyCurl($ch, true)` — still always verifies, now with the bundle attached |
