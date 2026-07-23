@@ -31,9 +31,11 @@ The answers are recorded as a **submission** against that form, exactly like one
 - **Who submitted it** — including customers coming from the portal, marked as such
 - When
 
-**A submission does not automatically become a ticket.** That's deliberate: you decide which requests need work, rather than having every enquiry open a ticket. *(A one-click "raise a ticket from this submission" action is coming — the groundwork is in place.)*
+**By default a submission does not automatically become a ticket.** You decide which requests need work, rather than having every enquiry open a ticket.
 
-> ⚠️ **Until that action ships, keep an eye on Forms → Submissions** — a catalogue request won't appear in your ticket inbox on its own.
+> ⚠️ **Keep an eye on Forms → Submissions** — an ordinary catalogue request won't appear in your ticket inbox on its own.
+
+**Unless you require approval.** A catalogue item can be set to need sign-off first — see [Catalogue Request Approvals](Catalogue-Request-Approvals). When it's approved, the ticket is raised automatically (and the requester sees the status on their own dashboard).
 
 ## What customers can be asked for
 
@@ -75,7 +77,7 @@ Had she tampered with the page to submit *"Board of Directors"* — not one of t
 
 - **The catalogue is the same for every company.** Forms is not yet a multi-company module (no company column on any forms table), so on an MSP install every client sees the same list. If you need per-client catalogues, that's the Forms multi-company work.
 - **No file uploads on forms** (as above).
-- **No approval step.** A submission is a request, not a workflow — if you need approvals, the [Workflows](Workflows) module is the place.
+- **Approvals are a single designated approver, per item.** A catalogue item can require sign-off before a ticket is raised — see [Catalogue Request Approvals](Catalogue-Request-Approvals). Routing to the requester's *manager*, or a multi-approver board, isn't built yet; for richer routing the [Workflows](Workflows) module is still the place.
 
 ## Under the hood
 
@@ -91,7 +93,7 @@ Had she tampered with the page to submit *"Board of Directors"* — not one of t
 | 🔌 | `api/forms/get_submissions.php` | Resolves **both** submitter kinds (analyst and requester) |
 | 🗄️ | `forms.is_portal_visible` | The switch. Defaults to 0 |
 | 🗄️ | `form_submissions.submitted_by_user_id` | The requester who submitted it |
-| 🗄️ | `form_submissions.ticket_id` | The ticket raised from it — NULL until actioned |
+| 🗄️ | `form_submissions.ticket_id` | The ticket raised from it — NULL until actioned; written when an approval is approved (see [Catalogue Request Approvals](Catalogue-Request-Approvals-Developer-Guide)) |
 
 Two details that matter if you're reading the code:
 
@@ -100,6 +102,7 @@ Two details that matter if you're reading the code:
 
 ## See also
 
+- [Catalogue Request Approvals](Catalogue-Request-Approvals) — requiring sign-off before a request becomes a ticket
 - [Forms](Forms) — building forms, field types, submissions
 - [Self-Service Portal](Self-Service-Portal) — the portal itself
 - [Self-Service Developer Guide](Self-Service-Developer-Guide) — the rules when extending it

@@ -86,6 +86,8 @@
 - [Reporting](Reporting)
 - [Software](Software)
 - [Forms](Forms)
+  - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
+    - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
 - [Contracts](Contracts)
 - [Service Status](Service-Status)
 - [Self-Service Portal](Self-Service-Portal)
