@@ -1,6 +1,6 @@
 # Splitting Tickets — Developer Guide
 
-How splitting works, and why it is deliberately *not* the mirror image of merging. Shipped as **#914**, with undo in **#915**.
+How splitting works, and why it is deliberately *not* the mirror image of merging. Shipped as **#914**, with undo in **#915** and individual-message selection in **#926**.
 
 The user-facing page is [Splitting tickets](Splitting-Tickets).
 
@@ -15,17 +15,17 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🗄️ | `database/freeitsm.sql` | the `ticket_splits` table + its FKs |
 | 🗄️ | `includes/db_verify_schema.php` | the same table in `$schema` |
 | 🗄️ | `api/system/db_verify.php` | the three `ticket_splits` foreign keys |
-| ⚙️ | `includes/ticket_split.php` | **the engine.** `splitMessagesFrom()`, `splitTicket()`, `undoSplit()`, `splitInfoFor()` |
+| ⚙️ | `includes/ticket_split.php` | **the engine.** `splitMessagesFrom()`, `splitMessagesByIds()` (#926), `splitMarkerEmailIds()` / `splitMovableCount()` (#926), `splitTicket()`, `undoSplit()`, `splitInfoFor()` |
 | ⚙️ | `includes/services/tickets.php` | *reused* — `loadTicket()` for scope, `deleteTicket()` to trash an undone split |
-| 🔌 | `api/tickets/split_ticket_preview.php` | what a split *would* move |
-| 🔌 | `api/tickets/split_ticket.php` | does it; holds no policy of its own |
+| 🔌 | `api/tickets/split_ticket_preview.php` | what a split *would* move; **`?list_all=1`** returns the whole movable set for the checklist (#926) |
+| 🔌 | `api/tickets/split_ticket.php` | does it; accepts `email_ids` (#926) or the legacy anchor; holds no policy of its own |
 | 🔌 | `api/tickets/undo_split.php` | reverses it |
 | 🔌 | `api/tickets/get_email_detail.php` | returns `split_out` / `split_from` for the banners |
-| 🖥️ | `tickets/index.php` | the split dialog |
-| 🎨 | `assets/js/inbox.js` | the per-message control, dialog, preview, banners, `splitPlural()` |
-| 🎨 | `assets/css/inbox.css` | `.thread-split-btn`, `.split-preview-*` |
+| 🖥️ | `tickets/index.php` | the split dialog **+ the `inbox.js?v=NN` cache-buster — bump it whenever you touch inbox.js** |
+| 🎨 | `assets/js/inbox.js` | the per-message control, the **checklist dialog + selection helpers** (#926), banners, `splitPlural()` |
+| 🎨 | `assets/css/inbox.css` | `.thread-split-btn`, `.split-preview-*`, `.split-pick-*` (#926) |
 | 🌍 | `lang/en/tickets.php` **+** `lang/pt-BR/tickets.php` | the `split` block, **same commit** |
-| 📄 | `CHANGELOG.local.md`, this wiki | #914 / #915 |
+| 📄 | `CHANGELOG.local.md`, this wiki | #914 / #915 / #926 |
 
 Note what is **absent**: no capability, and no settings tab. Splitting cannot orphan a
 reference a customer holds, so there is no install-wide policy to decide — unlike
@@ -49,21 +49,38 @@ That asymmetry is why this is a separate engine rather than a flag on the merge 
 
 ## 3. ⚙️ Choosing what moves
 
+Two ways to name the messages. The checklist dialog sends an explicit list of ticked
+ids (#926); the anchor form stays for older clients and for the "This and newer" helper.
+
 ```php
+// explicit — what the checklist posts (#926)
+splitMessagesByIds(PDO $conn, int $ticketId, array $emailIds): array
+// legacy anchor — "this message, optionally everything newer"
 splitMessagesFrom(PDO $conn, int $ticketId, int $fromEmailId, bool $includeNewer): array
 ```
 
-Ordered by `(received_datetime, id)` — the id breaks ties so two messages that arrived
-in the same second still split deterministically rather than in whatever order the
-storage engine felt like returning them.
-
-> 🔑 **The preview endpoint and the split itself call this same function.** A dialog
-> that counted messages separately in JavaScript would eventually disagree with the
-> server, and the moment it did an analyst would confirm a move they had not been shown.
-
-### The guard that matters
+Both return rows **oldest-first**, ordered by `(received_datetime, id)` — the id breaks
+ties so two messages that arrived in the same second split deterministically. Oldest-first
+is also what makes the marker land in the gap and the subject default to the first moved
+message, whichever path built the list. `splitTicket()` takes an optional `$emailIds` and
+chooses:
 
 ```php
+$moving = ($emailIds !== null)
+    ? splitMessagesByIds($conn, $ticketId, $emailIds)
+    : splitMessagesFrom($conn, $ticketId, $fromEmailId, $includeNewer);
+```
+
+> 🔑 **The checklist is fetched from the server and the split accepts exactly those ids.**
+> `split_ticket_preview.php?list_all=1` returns the movable set; the dialog ticks a subset
+> and posts it back. `splitMessagesByIds()` **refuses rather than silently drops** — a
+> marker id, an id from another ticket, or one that has since moved away throws, because a
+> split that quietly moved fewer messages than were ticked would be its own small betrayal.
+
+### The guard that matters — now marker-aware (#926)
+
+```php
+$total = splitMovableCount($conn, $ticketId);   // excludes this ticket's split markers
 if (count($moving) >= $total) {
     throw new Exception('That would move every message and leave ' . $ref . ' empty…');
 }
@@ -71,8 +88,16 @@ if (count($moving) >= $total) {
 
 A ticket with no messages is a broken ticket: nothing renders, the requester's original
 request is gone, and the reference they hold points at an empty shell. Anyone who wants
-that wants a merge. The preview returns `would_empty` so the dialog disables **Split**
-rather than letting the analyst discover this after committing.
+that wants a merge.
+
+The subtlety #926 fixed: a **split marker** (*"3 messages moved to ABC"*) is a real
+`emails` row, so a naïve `COUNT(*)` counted it as content — and a ticket left holding only
+a marker is still empty. `splitMarkerEmailIds()` lists this ticket's markers (via
+`ticket_splits.marker_email_id`); both `splitMovableCount()` and the `list_all` checklist
+exclude them, so a marker is neither offered to move nor counted towards emptiness. That
+closed a latent hole on the anchor path too. The client mirrors the guard (disabling
+**Split** when every listed message is ticked) so the analyst learns before clicking, not
+after.
 
 ---
 
@@ -149,12 +174,23 @@ hour.
    its specific wording.
 6. **Discoverability re-checked without any CSS override** — the earlier screenshots had
    forced the control visible, which is exactly how the hover-only problem escaped.
+7. **#926 (individual selection):** `php -l` on every changed PHP file, and `inbox.js`
+   compiled in **headless Chrome with a passing negative control** (a deliberately broken
+   file that *did* report an error, proving the check was real). ⚠️ First live attempt
+   threw `Cannot set properties of null` — the browser was running the cached `inbox.js?v=71`;
+   the fix was bumping the cache-buster, not the code. Bump `?v=NN` whenever inbox.js changes.
 
 ## 7. Extending it
 
-- **Arbitrary message selection** (tick any three) would mean a checkbox per message and
-  a different preview shape; the engine already takes a list, so the change is mostly UI.
-- **Splitting notes** is unbuilt — `MERGE_MOVE_TABLES` shows the shape it would take.
+- ~~**Arbitrary message selection**~~ — **done in #926.** The checklist posts explicit
+  ids to `splitMessagesByIds()`; the anchor path stays for older clients.
+- **Splitting notes** is still unbuilt, and is the obvious next step. It needs a schema
+  change (`ticket_splits.moved_note_ids`, mirroring `moved_email_ids` → `freeitsm.sql`
+  **and** `db_verify`), the mover re-pointing `ticket_notes.ticket_id`, and — the sharp
+  edge — `undoSplit()` learning to tell a **moved** note from a **newly-added** one, since
+  today *any* note on the new ticket blocks undo. `MERGE_MOVE_TABLES` / `moved_related`
+  in the [merge guide](Merging-Tickets-Developer-Guide) shows the shape. The #926 checklist
+  is where tickable notes would slot in.
 - **AI "suggest where to split"** — detect where the conversation changes subject. The
   natural sibling of the merge briefing, and as far as we can tell no mainstream tool
   does it.

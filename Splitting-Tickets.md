@@ -8,17 +8,22 @@ That is two pieces of work sharing one ticket — one SLA clock, one status, one
 
 ## Doing a split
 
-1. Open the ticket and find the message where the new subject starts.
+1. Open the ticket and find a message that belongs to the new problem.
 2. On that message's header line, click **⑂ Split** — or **right-click the message header**.
-3. Decide whether to take the newer messages with it, check the list, give the new ticket a subject, and click **Split**.
+3. Tick the messages that belong on the new ticket, give it a subject, and click **Split**.
 
 > The Split control is on the **message header** (the "Received / Sarah Hall — 21 Jul 12:00" line), not the ticket toolbar. Splitting starts *from a message*, so the control lives on one. Right-clicking the message **body** still gives you the normal browser menu, because copying text out of messages matters more than saving a click.
 
 ## What moves
 
-By default, **just the message you picked**. Tick **"Include the N newer messages too"** and everything later in the conversation goes with it — the usual case when the topic changed and never changed back.
+The dialog is a **checklist of every message on the ticket**. The one you opened it from is ticked to start with; tick or untick any others until exactly the messages belonging to the new problem are selected — they do **not** have to be next to each other. A running **"N messages selected"** count sits above the list.
 
-The dialog lists exactly which messages will move before you commit.
+Three shortcuts save clicks:
+
+- **This and newer** — ticks the message you opened from plus everything later in the conversation. This is the old default, for the common case where the topic changed and never changed back.
+- **All** / **Clear** — select everything or nothing, to build a selection from either end.
+
+Whatever is ticked is exactly what moves — the server moves those messages and no others.
 
 > ⚠️ **"Newer" means later in time.** The conversation is displayed newest-first, so those messages appear *above* the one you clicked, not below. The wording says "newer" rather than "after" for precisely this reason.
 
@@ -46,9 +51,8 @@ Splits made before FreeITSM started recording which messages moved cannot be und
 
 ## What splitting will not do
 
-- **It will not move every message.** That would leave the original an empty shell still holding the reference your customer has. If that is what you want, you want a [merge](Merging-Tickets).
-- **Notes stay put** — only messages move.
-- **You cannot tick arbitrary messages.** It is "this one, optionally plus newer", not any three you like.
+- **It will not move every message.** That would leave the original an empty shell still holding the reference your customer has. If that is what you want, you want a [merge](Merging-Tickets). (A "moved to…" marker left by an earlier split doesn't count as a message you can keep — the checklist doesn't offer it.)
+- **Notes stay put** — only messages move, for now.
 - Tickets in the trash, or already merged away, cannot be split.
 
 ## See also
