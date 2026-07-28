@@ -78,6 +78,7 @@
     - [↳ 🛠️ Splitting tickets — Developer Guide](Splitting-Tickets-Developer-Guide)
   - [↳ ✅ Selecting several tickets](Bulk-Actions)
     - [↳ 🛠️ Bulk actions — Developer Guide](Bulk-Actions-Developer-Guide)
+  - [↳ 🛠️ Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
 - [Assets](Assets)

@@ -82,7 +82,7 @@ Right-click any ticket in the email list to open a fixed-position popover with q
 - **Link CMDB object** — opens a search-as-you-type modal hitting `api/cmdb/search_objects.php`. Click to link, and a "Recently linked (this session)" footer log shows the running list of confirmations. Multi-link in one sitting without re-opening the modal.
 - **Record time** — opens a modal with minutes + description + a datetime picker (defaults to "now"). Useful for backdating.
 
-The popover also offers **Move to trash** (soft-delete the right-clicked ticket — see [Trash](#trash)). Right-clicking the **Trash folder** itself offers **Empty trash**.
+The popover also offers **Snooze** (a flyout of preset wake times plus *Pick a date…*, with **Wake now** appearing only when the target is actually asleep — see [Snoozing tickets](#snoozing-tickets)) and **Move to trash** (soft-delete the right-clicked ticket — see [Trash](#trash)). Right-clicking the **Trash folder** itself offers **Empty trash**.
 
 The popover closes on outside-click, Escape, window blur, or scroll. If the affected ticket happens to be the one currently open in the reading pane, the relevant section there (CMDB objects or time entries) auto-refreshes when the modal closes.
 
@@ -131,6 +131,30 @@ The opposite job: when a customer raises a second, unrelated thing mid-conversat
 **See the dedicated [Splitting tickets](Splitting-Tickets) page** — plus the [Developer Guide](Splitting-Tickets-Developer-Guide) for why undoing a split refuses on activity while undoing a merge does not.
 
 **See the dedicated [Selecting several tickets](Bulk-Actions) page** for the full key map and the three display modes — plus the [Developer Guide](Bulk-Actions-Developer-Guide) for why bulk writes loop the ticket service rather than issuing a single `UPDATE`.
+
+## Snoozing tickets
+
+A large part of any queue is waiting on somebody else — the user who hasn't sent the screenshot, the supplier who ships on Tuesday, the change that goes in at the weekend. Those tickets aren't work, but they sit in the inbox looking exactly like work, so every morning starts by re-reading them to re-decide they still can't be touched.
+
+**Right-click a ticket → Snooze**, then pick **In 3 hours**, **This evening**, **Tomorrow**, **Next week**, or *Pick a date…* for an exact time. Each option shows the moment it actually means (*"Tomorrow · Wed 09:00"*), and an option disappears once its name would stop being true — *This evening* isn't offered after 18:00. You can add a short note of what you're waiting for.
+
+What then happens:
+
+- **It leaves the queue.** The ticket drops out of every folder *and every folder count*, and appears in the **Snoozed** folder (above Trash), listed in the order the tickets come back.
+- **It comes back on its own**, with nothing scheduled to run — so it returns on time even on an install with the crons switched off.
+- **A customer reply wakes it immediately**, whichever channel they use — email, the self-service portal, web chat or WhatsApp — because their reply is usually the very thing you were waiting for.
+- **A sleeping ticket says so.** Opening it shows a banner with the wake time, your note, who snoozed it, and a **Wake now** button. Right-click offers **Wake now** too, and snoozing works on a whole multi-select at once.
+
+*Tomorrow* and *Next week* land on the **start of the working day** set under **Tickets → Settings → General** (default 09:00), read in **each analyst's own timezone** — so a desk spread across zones each gets their own morning.
+
+Two things snoozing deliberately does **not** do:
+
+- **SLA clocks keep running.** The customer's target isn't suspended because the desk decided to look away; snoozing your way out of a breach would make the numbers meaningless. Use a status flagged *Pause SLA* if the clock genuinely should stop (see [SLA Management](SLA-Management)).
+- **It doesn't hide the ticket from search**, or from the [command palette](Command-Palette). Snoozing takes a ticket out of your folders, not out of the product.
+
+Snooze is a fact about the **ticket**, not a private reminder — unlike the snooze in a mail client, it applies for the whole desk, which is why the banner names who set it and why.
+
+**Developers: see the [Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)** for why waking is the clock rather than a cron job, the four inbound doors that wake a ticket, and the schema gate that keeps the inbox working before Database Verification has run.
 
 ## Email Integration
 
@@ -241,6 +265,7 @@ When a requester comes back on a ticket whose status is flagged `is_closed`, the
 - **Status names are never hardcoded** — it reads `ticket_statuses.is_closed` and reopens to the first active non-closed status (preferring one called "Open", then the install default), so a renamed workflow still lands somewhere sane.
 - **Resolved vs Closed** — the shipped defaults flag only **Closed** as closed, so out of the box a reply to a *Resolved* ticket appends without reopening; mark Resolved as closed under **Statuses** if you want it included.
 - **Non-fatal by design** — a failed reopen can never cost you the customer's message. Reopening is non-destructive and visible, whereas a reply silently landing on a closed ticket nobody looks at again is not.
+- **It also wakes a snoozed ticket.** The same four doors carry a second rule — if the ticket was [snoozed](#snoozing-tickets), the customer's reply brings it straight back to the queue, because their reply is usually what the snooze was waiting for. The two rules are independent: a reply can wake a ticket without reopening it, and vice versa.
 
 ## Dashboard
 
@@ -279,7 +304,7 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Email templates
 - **Reply templates** — the team's shared canned responses (its own `tickets.reply_templates` capability; an analyst's *private* templates are saved from the reply window and never appear here) — see [Canned responses](Canned-Responses)
 - Rota shifts
-- General (department-default mapping, and **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat)
+- General (department-default mapping; **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat; and the **start of the working day** that *Tomorrow* / *Next week* snoozes wake to, read in each analyst's own timezone — see [Snoozing tickets](#snoozing-tickets))
 - 🔒 **[Privacy](Portal-Privacy)** — what a requester sees of their own ticket in the self-service portal. Forwards to suppliers, copied-in colleagues and their replies all land on the same ticket; this decides whether the requester sees them. **Defaults to hiding them**
 - Reply Cleanup AI (key, model, tone)
 - **CSAT** — survey mode (off / auto on close / manual only), delay, one-survey-per-ticket toggle, scale (stars or emojis) &mdash; see *Customer Satisfaction Surveys* below
