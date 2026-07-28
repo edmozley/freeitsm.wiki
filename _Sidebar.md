@@ -15,6 +15,8 @@
 - [Internationalisation (i18n)](Internationalisation)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
+- [⌨️ Command palette (⌘K)](Command-Palette)
+  - [↳ 🛠️ Command palette — Developer Guide](Command-Palette-Developer-Guide)
 - [Mobile‑Friendly](Mobile-Friendly)
   - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
