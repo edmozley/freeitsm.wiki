@@ -84,6 +84,8 @@
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
 - [Assets](Assets)
+  - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
+    - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)
 - [Knowledge](Knowledge)
 - [Change Management](Change-Management)
 - [Calendar](Calendar)

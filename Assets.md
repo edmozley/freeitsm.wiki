@@ -9,6 +9,16 @@ IT asset management with VMware vCenter and Microsoft Intune integration. Tracks
 
 Searchable asset list with user assignments (many-to-many — one machine can have multiple users, one user can be assigned to multiple machines). Asset detail panel shows hardware specs, network adapters, disks, GPU, TPM, BitLocker state, installed software, and (when matched) Intune device data.
 
+## QR Labels
+
+Every asset can carry an **asset tag** (the number you write on kit — *LT0001*) and a printable **QR label**. Print one from the asset, or **Ctrl/Shift-click** several in the list and print a batch onto standard label stock — straight from the browser, with no PDF step, and with the codes generated inside your own install rather than by an outside service.
+
+Scanning a label with any phone camera opens a **phone-shaped page** for that asset — what it is, who has it, serial, warranty, last seen — and lets you **change its status and location on the spot**, which turns an asset audit into something you do while walking round rather than something you write down and type up afterwards.
+
+**Asset tags are unique per company**, so two companies on one install can each run their own LT0001. For durable labels there's a **CSV export for a print house**, and for companies that buy pre-printed sequential tags there's **Assets → Assign tags**: scan the manufacturer's serial, scan the tag, save, repeat.
+
+**See the dedicated [QR asset labels](Asset-QR-Labels) page** for printing, scanning and both tagging directions — plus the [Developer Guide](Asset-QR-Labels-Developer-Guide) for why the code encodes neither the tag nor the asset id, and why per-company uniqueness cannot be a unique index.
+
 ## Check-In / Check-Out
 
 Assigning a user to an asset records a **check-out** (with an optional expected return date shown as *"Due back"*); removing them records a **check-in**. A **Custody** button on the asset opens the full check-out/check-in trail — who held it, when, the due-back date, and which analyst actioned it — stored in `asset_checkout_log`.
@@ -114,7 +124,7 @@ Interactive guide at `asset-management/help.php` covering asset overview, detail
 
 | Table | Purpose |
 |-------|---------|
-| `assets` | Core asset record |
+| `assets` | Core asset record (incl. `asset_tag` + `qr_token` — see [QR asset labels](Asset-QR-Labels)) |
 | `user_assets` | Many-to-many user assignments |
 | `servers` | vCenter-synced VM inventory (incl. `raw_data` JSON) |
 | `intune_devices` | Intune-synced managed devices |
