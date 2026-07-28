@@ -195,6 +195,14 @@ Snooze is a fact about the **ticket**, not a private reminder — unlike the sno
 
 **Developers: see the [Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)** for why waking is the clock rather than a cron job, the four inbound doors that wake a ticket, and the schema gate that keeps the inbox working before Database Verification has run.
 
+## When someone else has the ticket open
+
+Two analysts answering the same customer is the oldest service-desk annoyance there is — and until now nothing warned you. Open a ticket a colleague already has open and a line appears under the header: **"James Smith is also viewing this ticket."** If they are actually **writing** — a reply, a forward or a note — it turns amber and says so, and clicking **Reply** repeats the warning inside the composer.
+
+It **warns and never blocks**: two people may legitimately both need to write (a holding reply while someone else escalates), so nothing is greyed out and the decision stays yours. It updates live in both directions, and anyone whose browser goes quiet simply stops being shown a few seconds later — so a closed tab or a dropped connection never leaves a ghost sitting on a ticket.
+
+**See the dedicated [Collision detection](Collision-Detection) page** for what the two states mean and what it deliberately doesn't do (it is not a record of who read what) — plus the [Developer Guide](Collision-Detection-Developer-Guide) for the heartbeat design and why it needs nothing scheduled.
+
 ## Email Integration
 
 - **Microsoft 365** (via Microsoft Graph API) and **Google Workspace** (via Gmail API)

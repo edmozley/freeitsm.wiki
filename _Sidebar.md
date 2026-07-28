@@ -79,6 +79,8 @@
   - [↳ ✅ Selecting several tickets](Bulk-Actions)
     - [↳ 🛠️ Bulk actions — Developer Guide](Bulk-Actions-Developer-Guide)
   - [↳ 🛠️ Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)
+  - [↳ 👥 Collision detection](Collision-Detection)
+    - [↳ 🛠️ Collision detection — Developer Guide](Collision-Detection-Developer-Guide)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
 - [Assets](Assets)
