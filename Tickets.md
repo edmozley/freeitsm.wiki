@@ -76,15 +76,54 @@ Click any ticket block in any view to open a read-only detail modal with ticket 
 
 ## Right-Click Context Menu
 
-Right-click any ticket in the email list to open a fixed-position popover with quick actions. The popover operates on the right-clicked ticket *without* changing the current reading-pane selection — handy when you're reading ticket A but need to log time or link CMDB objects against ticket B without losing your place.
+Right-click any ticket in the list to open a popover at the cursor. It has grown into the main way to work a queue without opening tickets one at a time — most of what you can do to a ticket, you can do from here.
 
-**Two actions for v1**:
-- **Link CMDB object** — opens a search-as-you-type modal hitting `api/cmdb/search_objects.php`. Click to link, and a "Recently linked (this session)" footer log shows the running list of confirmations. Multi-link in one sitting without re-opening the modal.
-- **Record time** — opens a modal with minutes + description + a datetime picker (defaults to "now"). Useful for backdating.
+The popover acts on the right-clicked ticket *without* changing what's open in the reading pane — handy when you're reading ticket A but need to log time against ticket B without losing your place. Its header shows which ticket (or how many) it is about to act on.
 
-The popover also offers **Snooze** (a flyout of preset wake times plus *Pick a date…*, with **Wake now** appearing only when the target is actually asleep — see [Snoozing tickets](#snoozing-tickets)) and **Move to trash** (soft-delete the right-clicked ticket — see [Trash](#trash)). Right-clicking the **Trash folder** itself offers **Empty trash**.
+### What's on it
 
-The popover closes on outside-click, Escape, window blur, or scroll. If the affected ticket happens to be the one currently open in the reading pane, the relevant section there (CMDB objects or time entries) auto-refreshes when the modal closes.
+**Triage — set a field without opening the ticket.** Each opens a flyout, rebuilt every time the menu opens so newly-added entries appear without a refresh, with a ✓ against the current value when you right-clicked the ticket that's open in the reading pane:
+
+- **Set status** · **Set priority** · **Set department** · **Set type**
+- **Assign to** — picking an analyst sets the assignee *and* the owner, so the Owner field can't drift out of step (the ticket service applies that pairing, so it holds however the assignee was changed — including a drag onto an analyst folder)
+- **Move to company** — multi-company installs only; hidden entirely at N=1
+
+Every flyout except **Set status** opens with a *(no priority)* / *(no department)* / *(no type)* / *(unassigned)* row that clears the field — status is the exception, because a ticket always has one.
+
+**Linking** — **Link CMDB object**, **Link to problem**, **Link to change**, **Link to ticket**. Each opens a search-as-you-type picker. The CMDB one keeps a *"Recently linked (this session)"* footer log so you can link several objects in one sitting without reopening it. See [Linking tickets](Linking-Tickets).
+
+**Time** — **Record time** opens minutes + description + a datetime picker defaulting to *now*, so backdating is easy.
+
+**Getting it out of the way** — **[Snooze](#snoozing-tickets)** (a flyout of preset wake times plus *Pick a date…*), **Wake now**, and **Move to trash** (a soft delete — see [Trash](#trash)).
+
+**Housekeeping** — **Change subject** renames the ticket everywhere it appears (the list, the reading-pane header, triage), recording old → new in the audit trail and deliberately *not* bumping the ticket's last-updated time. **Merge** folds the selected tickets together — see [Merging tickets](Merging-Tickets).
+
+### Items that appear only when they make sense
+
+Rather than showing greyed-out rows, the menu hides what wouldn't work:
+
+| Item | Shown when |
+|---|---|
+| **Merge** | two or more tickets are selected — merging one ticket isn't a thing |
+| **Change subject** | exactly one ticket is targeted — the inverse of Merge; renaming a whole selection to one subject isn't a thing either |
+| **Wake now** | the target is actually asleep (on a selection: any of them is) |
+| **Move to company** | the install has more than one company |
+
+### One ticket, or the whole selection
+
+The menu follows Outlook's rule, which most people expect without being able to name it:
+
+- right-click a row **inside** the current selection → the action applies to **the whole selection**
+- right-click a row **outside** it → the selection is dropped and the action applies to **that row only**
+
+Getting this backwards is how a bulk action hits the wrong set, so it's worth knowing which way round it is. With several selected, the header reads *"N tickets selected"* and the triage items, snooze and trash all fan out across them — each ticket audited individually. See [Selecting several tickets](Bulk-Actions).
+
+### Two more right-click surfaces
+
+- **The Trash folder** → **Empty trash** (permanently purges the trashed tickets in the active company, with a counted confirmation)
+- **A message header in the conversation** → opens the **Split** dialog for that message, the same as its ⑂ button — see [Splitting tickets](#splitting-tickets)
+
+The popover closes on outside-click, Escape, window blur, or scroll. If the ticket it acted on happens to be the one open in the reading pane, the relevant section there refreshes itself.
 
 ## Pop-Out (Full-Screen) View
 
