@@ -89,6 +89,8 @@
     - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)
     - [↳ 📷 Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide)
 - [Knowledge](Knowledge)
+  - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
+    - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
 - [Change Management](Change-Management)
 - [Calendar](Calendar)
 - [Morning Checks](Morning-Checks)

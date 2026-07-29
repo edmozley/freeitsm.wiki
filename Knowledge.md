@@ -47,6 +47,20 @@ AI chat panel powered by your chosen provider — **Anthropic Claude, OpenAI, or
 
 Also accessible from the [Tickets](Tickets) reading pane via the *Ask AI* button — useful when triaging an unfamiliar incident.
 
+## Assistant
+
+Reads your closed tickets and reports what the knowledge base is missing — *"I read 340 closed tickets from the last 90 days. Your knowledge base is missing six things."* Each finding is a question the desk has answered repeatedly with no article covering it (*"Cannot open shared mailbox in Outlook — asked 14 times"*), with the tickets attached as evidence.
+
+**Draft** writes the article, streaming as it goes — and it is allowed to say **no**. A ticket recording only *"reset password, asked user to log in again"* is refused rather than padded out, because a knowledge base full of padding teaches people to stop searching it. When it refuses it asks two to four specific questions about that ticket; answer them and it writes the article from your answers.
+
+Drafts always land **unpublished** — nothing AI-written reaches the portal, the web chat or the AI answers until a human publishes it.
+
+The same judgement is available from a solved ticket via the **Write up** button in the [Tickets](Tickets) reading pane.
+
+Finding the gaps works with **no AI spend at all** (it matches on wording rather than meaning); only drafting needs a model, and it reuses the Ask AI provider above.
+
+→ [Knowledge Assistant](Knowledge-Assistant) · [Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
+
 ## Review Workflow
 
 Articles can be flagged for periodic review (e.g. *"check this once a year"*). The Watchtower attention card surfaces articles whose review date has passed.
