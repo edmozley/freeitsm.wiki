@@ -19,7 +19,7 @@ Shipped in two rounds: **#936** (the list and the asset itself) and **#937** (ev
 | `asset-management/dashboard/` | **Done** — one chart per row |
 | `asset-management/settings/` | **Done** — scrolling tab strip, full‑width fields |
 | `asset-management/servers/` | **Done** — 2‑up cards, contained table, full‑screen detail sheet |
-| `asset-management/scan.php` — the QR landing page | **Not part of this pattern, deliberately.** It is a standalone mobile‑**first** page with no desktop version to protect, so it carries its own small stylesheet rather than desktop CSS plus a `mobile.css` override. See [Asset QR Labels](Asset-QR-Labels). |
+| `asset-management/scan.php`, `scanner.php`, `assign-tags.php` | **Not part of this pattern, deliberately.** These are standalone mobile‑**first** surfaces with no desktop version to protect, so they carry their own small stylesheets rather than desktop CSS plus a `mobile.css` override — loading `mobile.css` into them would apply the inbox's pane‑stack rules and *clip* them. Why the module runs two mobile strategies at once, and where they meet, is traced in **[Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide) §7**. |
 | `asset-management/dashboard/library.php`, `labels.php`, `assign-tags.php`, `help.php` | Shell only — reachable, bodies not reflowed |
 
 ---
@@ -192,4 +192,4 @@ Still owed: a **real device pass with Ed**, which remains the final word.
 - JS: `assets/js/mobile.js` — `initAssetsMobile()`, plus the shared `injectViewsHamburger()` / `moveTenantIntoWaffle()`.
 - Opt‑in wiring: `asset-management/index.php`, `table.php`, `dashboard/index.php`, `settings/index.php`, `servers/index.php` (currently `mobile.css?v=31`, `mobile.js?v=14`).
 - Changelog: **#936** (round 1) and **#937** (round 2).
-- Parent: [Mobile‑Friendly](Mobile-Friendly) · Sibling: [Mobile: Tickets](Mobile-Friendly-Tickets) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Assets](Assets) · Driver: [Asset QR Labels](Asset-QR-Labels).
+- Parent: [Mobile‑Friendly](Mobile-Friendly) · Sibling: [Mobile: Tickets](Mobile-Friendly-Tickets) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Assets](Assets) · Driver: [Asset QR Labels](Asset-QR-Labels) · The other half of Assets-on-a-phone: [Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide).

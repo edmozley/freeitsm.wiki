@@ -110,6 +110,7 @@ Matching is **exact** — no near-misses — because the one genuinely bad outco
 ## See also
 
 - [Assets](Assets) — the module this lives in
-- [QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide) — how it works under the hood
+- [QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide) — how labels are made, under the hood
+- [Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide) — how a scan is read, under the hood
 - [Multi-Tenancy](Multi-Tenancy) — why tags are per-company
 - [Database Verification](Database-Integrity) — needed once after upgrading, before labels work

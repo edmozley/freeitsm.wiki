@@ -35,35 +35,13 @@ Note what is **not** there for *generating* codes: no PDF library and no QR libr
 
 ---
 
-## 1b. 📷 The scanner (#938), and why it exists next to `scan.php`
+## 1b. 📷 Where the scanning side is documented
 
-They answer different questions and the split is deliberate:
+This page is about getting a label **made**: the two identifiers, per-company tag uniqueness, and printing.
 
-| | `scan.php` | `scanner.php` |
-| --- | --- | --- |
-| How you arrive | Phone camera → `/a/<token>` | Inside the app, **Assets → Scan** |
-| Shape | One asset, full facts, two edits | A camera that stays open, one asset after another |
-| The job | "What is this thing?" | "Walk the store room and update 500 of them" |
+Everything about a label being **read** — the three scanning surfaces and why there are three, the public-base-URL problem that decides whether any code works at all, the resolve and write paths, the security rules, the two mobile strategies the module runs side by side, and how to test a camera without a phone — is its own deep dive:
 
-The scanner never navigates away in Stocktake mode; that *is* the feature. Everything it does server-side reuses what already existed:
-
-```
-decoded text ──► /^https?:\/\/\S*?\/a\/([A-Za-z0-9]{6,})\/?$/
-                  │ match                     │ no match
-                  ▼                           ▼
-        resolve_scan.php?token=      find_asset.php?q=      (both company-scoped)
-                  └──────────► same JSON shape ◄────────┘
-                                     │
-                        Stocktake ──► update_asset_field.php  (history + warranty sync)
-```
-
-Three decisions worth keeping:
-
-- **`resolve_scan.php` answers "unknown token" and "another company's token" identically.** Distinguishing them turns a label into an oracle for *does this asset exist somewhere on this install?* — the same rule `scan.php` follows.
-- **Compare before writing.** `AssetsService::updateFields` already skips an unchanged value, but the scanner checks client-side too so it can say *"already In Storage"* rather than *"Saved"*. A stocktake that reports rewriting everything it looked at is lying to you.
-- **Count distinct assets, not reads.** A camera re-reads the label it is resting on every couple of seconds. The 2.5s debounce is about network chatter; a separate per-session `Set` of asset ids is what keeps the tally true. Undo removes the id again, because having undone one you are about to re-scan it.
-
-`find_asset.php` gained `asset_status_id` / `location_id` (additively — `assign-tags.php` ignores them) so the already-set check and the undo have the previous value without a second round trip.
+> 📷 **[Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide)**
 
 ---
 
@@ -228,6 +206,7 @@ Picking several assets mirrors the ticket inbox (#910) rather than inventing an 
 ## See also
 
 - [QR asset labels](Asset-QR-Labels) — the analyst-facing page
+- [Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide) — the reading half: three scan surfaces, the public-base-URL problem, the resolve and write paths
 - [Assets](Assets) — the module
 - [Mobile-Friendly: Techniques & Tricks](Mobile-Friendly-Techniques) — the iOS traps scan.php avoids
 - [Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide) — the same schema-gate pattern
