@@ -48,6 +48,32 @@ You'll land on a page built for a phone, showing what the thing is, who has it, 
 
 **A label for a company you can't access simply isn't recognised** — the same answer you'd get from a code that doesn't exist, so a label can't be used to find out what exists elsewhere on the install.
 
+## Scanning a lot of labels — the built-in scanner
+
+The phone camera above is the easiest way to look **one** thing up. It's the wrong tool for a stocktake: updating forty assets means leaving FreeITSM, opening the camera, tapping the banner, editing, and repeating the whole dance forty times.
+
+**Assets → Scan** keeps the camera on screen, so the loop is scan, done, scan again. Two modes, because what a scan should *mean* depends on the job:
+
+| Mode | What a scan does |
+| --- | --- |
+| **Look up** | Opens that asset. The single-asset case. |
+| **Stocktake** | Choose a status and/or location **once, up front**; then every asset you scan is updated as you go, with a running count and a list of what you've done. |
+
+Things worth knowing:
+
+- **An asset already set the way you're setting it is counted as seen and left alone.** A stocktake shouldn't fill five hundred asset histories with changes that changed nothing.
+- **Resting the camera on one label doesn't count it five times.** Each asset counts once per session, so the number at the top is one you can trust.
+- **Undo last** puts the most recent one back, for the inevitable wrong laptop.
+- It reads **FreeITSM's own labels and the manufacturer's barcode** already on most kit — so an asset you haven't tagged yet is still findable by its serial.
+- You can **type** a tag, serial or hostname when a label is damaged or the camera is blocked.
+- A **torch** toggle appears on phones that expose it, which matters on a dim shelf.
+- A scan gives a short **buzz and blip**, because in a store room you're looking at the kit, not the screen.
+- Decoding happens **entirely on your phone**. No image goes anywhere.
+
+> ⚠️ **The camera needs an `https` address.** Browsers refuse camera access on a plain `http://` one — a browser rule, not a FreeITSM one. There the page says so and typing still works. It's the same address the labels point at, so if your labels work, the scanner will.
+
+Every edit made this way goes through the **same code path as a desktop edit**, so asset history and the warranty calendar are updated exactly as they always were. A phone edit is not a lesser edit.
+
 ## Using a professional printing company
 
 Durable labels — polyester or anodised aluminium — outlast anything you'll print in the office, and matter far more than the encoding once a laptop has been knocked about for three years.

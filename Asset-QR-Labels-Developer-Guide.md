@@ -16,16 +16,54 @@ Colour key: 🧠 shared rule · 🔌 API · 🖥️ page · 🗄️ schema · �
 | 🖥️ | `asset-management/scan.php` | Where a scan lands. **Mobile-first**, with the two edits worth making while stood next to the asset |
 | 🖥️ | `asset-management/labels.php` | The print sheet (four label pitches) **and** the CSV export for a print house |
 | 🖥️ | `asset-management/assign-tags.php` | The reverse flow: scan the serial, scan the pre-printed tag, save, repeat |
+| 🖥️ | `asset-management/scanner.php` | **The continuous camera scanner (#938)** — Look up / Stocktake, torch, undo, manual entry |
+| 📦 | `assets/js/vendor/jsQR.js`, `assets/js/vendor/jsQR.LICENSE` | QR **decoder** (Apache-2.0), the iOS fallback — loaded only when `BarcodeDetector` is missing |
 | 🔌 | `api/assets/save_asset_tag.php` | Sets the tag, enforcing per-company uniqueness |
-| 🔌 | `api/assets/find_asset.php` | Exact-match lookup by serial / hostname / tag, for the tagging loop |
+| 🔌 | `api/assets/find_asset.php` | Exact-match lookup by serial / hostname / tag, for the tagging loop and the scanner's non-label path |
+| 🔌 | `api/assets/resolve_scan.php` | **Token → asset (#938)**, same shape as `find_asset.php` so the scanner needn't care which answered |
+| 🔌 | `api/assets/update_asset_field.php` | Reused unchanged by both `scan.php` and the scanner, so a phone edit takes the desktop code path |
 | 🔌 | `api/assets/get_assets.php` | Returns `asset_tag` (behind the schema gate) so the list can show the chip |
-| 🖥️ | `asset-management/index.php` | The tag field, Print label, the Ctrl/Shift batch selection, and the Assign-tags link |
+| 🖥️ | `asset-management/index.php` | The tag field, Print label, the Ctrl/Shift batch selection, and the Scan / Assign-tags links |
 | 🔗 | `.htaccess` | One rewrite: `/a/<token>` → `scan.php` |
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `assets.asset_tag` + `assets.qr_token`, one index each |
 | 🌍 | `lang/en/asset-management.php`, `lang/pt-BR/asset-management.php` | `field.asset_tag*`, `list.*`, `detail.print_label` |
-| 📄 | `CHANGELOG.local.md`, `README.md`, this wiki | logged as #935 |
+| 📄 | `CHANGELOG.local.md`, `README.md`, this wiki | logged as #935, scanner as #938 |
 
-Note what is **not** there: no PDF library, and no QR library — `assets/js/qrcode.min.js` was already bundled for MFA enrolment, so the codes are drawn client-side with nothing new added and nothing sent to a third-party QR service.
+Note what is **not** there for *generating* codes: no PDF library and no QR library — `assets/js/qrcode.min.js` was already bundled for MFA enrolment, so labels are drawn client-side with nothing new added and nothing sent to a third-party QR service.
+
+**Reading** codes is the one place a dependency was unavoidable, and only for iPhones. Chrome/Android has a native `BarcodeDetector`; iOS Safari does not, and writing a QR decoder is not a reasonable thing to hand-roll. `jsQR` (Apache-2.0) is vendored and **lazy-loaded only on the fallback path**, so Android never downloads it. It was taken from the npm tarball after checking the published SHA-1 *and* SHA-512, and audited for network/eval/storage APIs — it has none, which matters for a library handed every camera frame.
+
+---
+
+## 1b. 📷 The scanner (#938), and why it exists next to `scan.php`
+
+They answer different questions and the split is deliberate:
+
+| | `scan.php` | `scanner.php` |
+| --- | --- | --- |
+| How you arrive | Phone camera → `/a/<token>` | Inside the app, **Assets → Scan** |
+| Shape | One asset, full facts, two edits | A camera that stays open, one asset after another |
+| The job | "What is this thing?" | "Walk the store room and update 500 of them" |
+
+The scanner never navigates away in Stocktake mode; that *is* the feature. Everything it does server-side reuses what already existed:
+
+```
+decoded text ──► /^https?:\/\/\S*?\/a\/([A-Za-z0-9]{6,})\/?$/
+                  │ match                     │ no match
+                  ▼                           ▼
+        resolve_scan.php?token=      find_asset.php?q=      (both company-scoped)
+                  └──────────► same JSON shape ◄────────┘
+                                     │
+                        Stocktake ──► update_asset_field.php  (history + warranty sync)
+```
+
+Three decisions worth keeping:
+
+- **`resolve_scan.php` answers "unknown token" and "another company's token" identically.** Distinguishing them turns a label into an oracle for *does this asset exist somewhere on this install?* — the same rule `scan.php` follows.
+- **Compare before writing.** `AssetsService::updateFields` already skips an unchanged value, but the scanner checks client-side too so it can say *"already In Storage"* rather than *"Saved"*. A stocktake that reports rewriting everything it looked at is lying to you.
+- **Count distinct assets, not reads.** A camera re-reads the label it is resting on every couple of seconds. The 2.5s debounce is about network chatter; a separate per-session `Set` of asset ids is what keeps the tally true. Undo removes the id again, because having undone one you are about to re-scan it.
+
+`find_asset.php` gained `asset_status_id` / `location_id` (additively — `assign-tags.php` ignores them) so the already-set check and the undo have the previous value without a second round trip.
 
 ---
 
@@ -90,6 +128,8 @@ Both columns are added by Database Verification, so anything that names them has
 | `save_asset_tag.php` | refuses with "run Database Verification" |
 | `scan.php` | a plain "labels aren't set up yet" page |
 | `labels.php` | the same, instead of a sheet of broken codes |
+| `scanner.php` | renders the explanation **instead of** the camera and its script, so nothing starts up with nothing to find |
+| `resolve_scan.php` | says "run Database Verification" rather than "not recognised" — otherwise you go hunting for a bad label when the real answer is a missing column |
 
 Same lesson as the snooze columns in the ticket list — see [Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide) §5.
 
@@ -164,6 +204,15 @@ Picking several assets mirrors the ticket inbox (#910) rather than inventing an 
 5. **The selection**, driven with real modifier-key events: plain click leaves one selected and the bar hidden; Ctrl-click gives two; Shift spans the block; Clear returns to the open asset. Plus `defaultPrevented` asserted true for a shift-mousedown **inside** the list and false both for a plain mousedown and for a shift-mousedown outside it.
 6. **The CSV** re-checked for HTML leakage after the `fputcsv` fix.
 7. **Pre-upgrade** behaviour, and D005 confirming both new endpoints land on *Module access: assets*.
+
+**The scanner (#938) was verified against a fake camera**, which turns out to be entirely practical:
+
+8. **A QR round-trip**: a real label URL rendered with the bundled *generator* and decoded back with the bundled *decoder*, asserting the text survives and the token regex extracts it — plus a manufacturer serial (`ABC1234`) correctly yielding **no** token, so it falls through to `find_asset.php`. A blank white image as the negative control decodes to `null`.
+9. **The whole loop, end to end.** The QR module matrix was written into a **Y4M video** and handed to Chrome via `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=…`. The page then genuinely decoded from a live video track and resolved the asset: *LT0001 · LT-001 · Laptop · Active*, zero JS errors, with `jsQR` confirmed **lazily loaded** because that Chrome has no `BarcodeDetector` — i.e. the iPhone path is the one that was exercised.
+10. **The duplicate-count bug this caught.** Nine seconds resting on one label first reported *"4 scanned"*. That is a 300-asset stocktake reporting 500. Fixed with the per-session id set; re-run reported **1 scanned, 1 line**.
+11. **Cross-company isolation, with a positive control** — and the install is single-company, so the honest test had to *build* the two-company case inside a **transaction** and roll it back: the same analyst was refused the asset when not a member of its company and allowed it when made one, with the token still resolving either way, proving the block is the access check and not a failed lookup.
+
+> ⚠️ **Two headless traps, both hit here.** `--use-file-for-fake-video-capture` silently does nothing without `--use-fake-device-for-media-stream` alongside it — you get the default rolling pattern and a test that decodes nothing. And `--virtual-time-budget` races page timers ahead of wall-clock, so real camera I/O never completes and the probe reports `videoWidth=0`; hold the load event open with a **deliberately slow resource** instead, so real time passes. (The virtual-time trap is the same one recorded in [Collision detection](Collision-Detection-Developer-Guide).)
 
 > ⚠️ **Screenshot gotcha, rediscovered the hard way:** on Windows, `--window-size=360` does **not** give a 360px layout — the OS clamps the window's minimum width, so the screenshot is *cropped*, which looks exactly like content overflowing the viewport. It nearly cost a "fix" for a non-bug. Render inside a **360px iframe** in a larger window, and measure `documentElement.scrollWidth` against `clientWidth` before believing any narrow screenshot. Already recorded in [Mobile-Friendly: Techniques](Mobile-Friendly-Techniques) §8.
 
