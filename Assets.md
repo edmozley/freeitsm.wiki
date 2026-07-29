@@ -134,3 +134,9 @@ Interactive guide at `asset-management/help.php` covering asset overview, detail
 | `asset_checkout_log` | Check-out / check-in custody trail |
 | `asset_locations` | Physical location hierarchy (adjacency-list tree) |
 | `suppliers` | Shared supplier registry (with Contracts); `supplies_assets` flags availability for assets |
+
+---
+
+## On a phone
+
+Assets is mobile-friendly — the list, the asset itself, the Devices/Software tabs, the History and Custody trails, and the table view, dashboard, settings and Servers pages. See **[Mobile: Assets](Mobile-Friendly-Assets)**.

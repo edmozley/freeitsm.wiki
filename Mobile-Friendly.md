@@ -2,7 +2,7 @@
 
 How FreeITSM is being made usable on a phone — the strategy, the one hard rule that keeps it safe, the reusable patterns, the hard‑won device lessons, and how to bring a new page along. Like [Theming & Dark Mode](Theming-and-Dark-Mode), this is a **gradual, non‑breaking** rollout layered on top of the existing desktop app rather than a rewrite or a separate mobile site.
 
-> **Status:** [Tickets](Mobile-Friendly-Tickets) (the inbox) is done deep and is the reference implementation — the master‑detail stack, the drawers, and every reading‑pane action panel (note, reply, forward, schedule, Ask‑AI) work on a phone. The **landing page** (module launcher) and the **waffle menu** are mobile‑friendly on *every* page. **Honest state: good for the core "on‑the‑go analyst" flow, not yet mobile‑complete** — see [Where it stands](#where-it-stands-honest) at the bottom.
+> **Status:** [Tickets](Mobile-Friendly-Tickets) (the inbox) is done deep and is the reference implementation — the master‑detail stack, the drawers, and every reading‑pane action panel (note, reply, forward, schedule, Ask‑AI) work on a phone. The **landing page** (module launcher) and the **waffle menu** are mobile‑friendly on *every* page. [Assets](Mobile-Friendly-Assets) is the second module brought along — its list, its detail pane, and its table view, dashboard, settings and servers pages. **Honest state: good for the core "on‑the‑go analyst" flow, not yet mobile‑complete** — see [Where it stands](#where-it-stands-honest) at the bottom.
 
 ---
 
@@ -10,7 +10,7 @@ How FreeITSM is being made usable on a phone — the strategy, the one hard rule
 
 The target is the **on‑the‑go analyst** — someone away from their desk who needs to **triage the inbox, read a ticket, reply, change its properties, and link/record things**. It is deliberately **not** an attempt to make every one of the ~20 modules fully usable on a phone. Some surfaces (the Network Mapper canvas, the Process Mapper, the Gantt timeline, drag‑between‑columns Kanban) are inherently desktop interactions and are out of scope for mobile — they stay desktop‑first.
 
-So the scope is a **focused mobile experience for a handful of high‑value journeys**, done well, starting with Tickets.
+So the scope is a **focused mobile experience for a handful of high‑value journeys**, done well — Tickets first, then Assets.
 
 ---
 
@@ -52,10 +52,10 @@ grep -nE "^[^[:space:]/}].*\{" assets/css/mobile.css | grep -v "@media"
 
 ```html
 <link rel="stylesheet" href="../assets/css/inbox.css?v=40">
-<link rel="stylesheet" href="../assets/css/mobile.css?v=29">   <!-- opt in -->
+<link rel="stylesheet" href="../assets/css/mobile.css?v=31">   <!-- opt in -->
 ...
 <script src="../assets/js/inbox.js?v=53"></script>
-<script src="../assets/js/mobile.js?v=12"></script>           <!-- after the page's JS -->
+<script src="../assets/js/mobile.js?v=14"></script>           <!-- after the page's JS -->
 ```
 
 `mobile.js` loads **after** the page's own script so it can *wrap* the globals that page already exposes (see below) rather than editing them. Bump the `?v=` query whenever you change a file.
@@ -80,7 +80,7 @@ The two drawers are symmetric — **modules left, views right** — which keeps 
 
 ## Reusable patterns
 
-These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–13)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
+These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–15)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
 
 ### 1. Master‑detail pane stack
 A multi‑pane split becomes a **one‑pane‑at‑a‑time slide stack**. State lives in a single attribute on `<body>` (`data-mobile-pane`), and the panes are absolutely positioned and slid with `transform: translateX(...)`. Wiring it to `history.pushState` makes the **device back button** pop the stack, which is what makes it feel native rather than like a resized website.
@@ -184,7 +184,7 @@ This keeps the renderer untouched (desktop safe) while layering mobile behaviour
 | The **on‑screen keyboard** hides a bottom‑anchored input. | Open rough edge — naive `visualViewport` fix made it worse and was reverted. |
 | Desktop **localStorage modes** leak onto mobile and break layout. | Neutralise at the source (wrap the state function, strip the class when `mq.matches`) + CSS backstop. |
 | **Injected mobile chrome** leaking onto desktop. | `syncBar()` mq‑toggle + inline `display:none` defaults on injected nodes. |
-| **Can't self‑verify visually** — pages need auth and there's no headless browser. | Build to spec + prove desktop safety statically, then a **tight test loop** with a human on a real device. Expect iteration. |
+| **The live pages need a login, so you can't just point a headless browser at them.** | Render a **standalone harness** that links the page's *real* CSS (extract its inline `<style>` to a file) plus hand‑written markup, inside an **iframe pinned to 360px** — a true phone viewport, unlike `--window-size=360`, which Windows clamps to ~500px and then crops. **Measure `documentElement.scrollWidth` against `innerWidth`** rather than eyeballing the screenshot, and run the same harness at 1100px as a **desktop positive control**. A real device pass is still the final word. |
 | **Safari caches the HTML page**, so `?v=` bumps don't fully bust it. | Hard‑clear Safari before judging any on‑device fix. |
 
 ---
@@ -194,9 +194,11 @@ This keeps the renderer untouched (desktop safe) while layering mobile behaviour
 | Area | State | Page |
 | --- | --- | --- |
 | **Tickets** (inbox) | Done deep — the reference implementation | [Mobile: Tickets](Mobile-Friendly-Tickets) |
+| **Assets** | Done — list + detail (#936), then the wide pages: Devices/Software tabs, History/Custody trails, table view, dashboard, settings, servers (#937) | [Mobile: Assets](Mobile-Friendly-Assets) |
 | **Landing** (module launcher) | Done — adaptive icon grid | — |
 | **Waffle menu** (module nav) | Done — drawer on every page | — |
 | Other tickets pages (dashboard/calendar/users/settings/help) | Shell only — bodies not reflowed | — |
+| Other assets pages (library/labels/assign‑tags/help) | Shell only — bodies not reflowed | — |
 | Everything else | Not started | — |
 
 When another module is brought along, add a `Mobile-Friendly-<Module>.md` page here and a row above.
@@ -207,12 +209,12 @@ When another module is brought along, add a `Mobile-Friendly-<Module>.md` page h
 
 For a free, solo‑built product this is a **genuinely strong mobile experience on the core journey** — better than most free ITSM tools, which have no mobile or a broken responsive layout. But it's **good for the core flow, not mobile‑complete**:
 
-- **One module deep, not broad** — only Tickets is reflowed; other modules have the shell (waffle/landing) but not their bodies.
+- **Two modules deep, not broad** — Tickets and Assets are reflowed; the other ~18 modules have the shell (waffle/landing) but not their bodies.
 - **Bottom inputs vs the keyboard** — the top remaining rough edge (see iOS lesson #3).
 - **Accessibility** — icon‑only buttons and injected chrome need an `aria-label` sweep.
 - **No PWA / offline / push** — "on the go" would eventually want installable + push.
 - **All hand‑crafted per page** — no systematic responsive framework, so breadth keeps costing per‑page effort.
-- **Can't self‑verify** — rides entirely on the device‑test loop.
+- **Self‑verification works but is hand‑built** — a headless 360px iframe measuring `scrollWidth`, plus a desktop positive control, catches real overflow bugs (it found a 776px settings overflow no screenshot made obvious). It is assembled per page, not a test suite, and a real device pass is still the final word.
 
 **Recommended next move:** finish Tickets to a defensible "done" (kill the keyboard‑input issue + an aria sweep), then make a deliberate **breadth‑vs‑depth** call — either bring 2–3 more high‑mobile‑value journeys (approvals / morning checks / service status) or invest in a **PWA shell**. The pitch decides: "tickets from your pocket" (depth) vs "your whole ITSM in your pocket" (breadth/PWA).
 
@@ -220,7 +222,7 @@ For a free, solo‑built product this is a **genuinely strong mobile experience 
 
 ## Reference
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–13.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–15.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Shared‑component mobile CSS: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
 - **Code‑level trick catalogue:** [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques).

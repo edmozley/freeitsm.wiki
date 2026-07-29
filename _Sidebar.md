@@ -19,6 +19,7 @@
   - [↳ 🛠️ Command palette — Developer Guide](Command-Palette-Developer-Guide)
 - [Mobile‑Friendly](Mobile-Friendly)
   - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
+  - [↳ 💻 Mobile: Assets](Mobile-Friendly-Assets)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**
