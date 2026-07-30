@@ -6,7 +6,7 @@
 
 **Colour**: Teal `#00897b`
 
-Dynamic form builder and submission system. Eight question types (including validated email + numeric) plus **section headings**, **conditional questions** that only appear when they are relevant, AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.
+Dynamic form builder and submission system. Nine question types (including validated email, numeric and **date / time** pickers) plus **section headings**, **conditional questions** that only appear when they are relevant, AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.
 
 ## Dashboard (`index.php`)
 
@@ -31,7 +31,7 @@ Pretty URL `/forms/edit/?id=X` (or `/forms/edit/` for a new form). Real bookmark
 
 ### Field Types
 
-Eight question types plus a section heading, each with its own colour-coded badge in the add-field menu (with a fixed-width badge column so the labels line up):
+Nine question types plus a section heading, each with its own colour-coded badge in the add-field menu (with a fixed-width badge column so the labels line up):
 
 | Type | Use for |
 |------|---------|
@@ -43,7 +43,26 @@ Eight question types plus a section heading, each with its own colour-coded badg
 | `checkboxes` | MULTI-SELECT from a list — "tick everything that applies". 2–12 options |
 | `radio` | Single-select from a small visible list — for 2–5 mutually-exclusive options |
 | `dropdown` | Single-select from a collapsed list — for 6+ mutually-exclusive options or tight space |
+| `datetime` | A real date and/or time picker. One type with a **mode** — see *Date and time fields* |
 | `section` | **Not a question** — a heading that groups everything below it. See *Sections* |
+
+### Date and time fields
+
+Add a **Date / time** field and then choose, on the field itself, what it should ask for:
+
+| Mode | Shows | Stored as |
+|------|-------|-----------|
+| **A date** (default) | a calendar picker | `2026-08-14` |
+| **A time** | a clock picker | `09:30` |
+| **Date and time** | both together | `2026-08-14T09:30` |
+
+It is deliberately **one field type with a setting**, not three separate types. A field's type cannot be changed once it exists, so three types would force an irreversible guess at the moment you add the question: realising a month later that you needed the time as well would mean deleting the field and starting its column again, leaving every answer already given stranded under a *removed* heading. The mode is just a setting — flip it, and the field keeps its identity and its history.
+
+The badge on the field row shows the mode (*Date*, *Time*, *Date + time*), so a glance down a long form tells you what each one asks for without opening it.
+
+Dates work with [conditional questions](#conditional-questions) using **is before** and **is after** — *"show 'Why the short notice?' when 'First day off' is before 1 September"*.
+
+> ⚠️ **A date on a form is not converted between timezones.** Most dates in FreeITSM are moments in time and are shown in each viewer's own timezone. A form answer is not: *"I need this by the 14th"* means the 14th to whoever typed it and to whoever reads it, so it is stored, exported and displayed exactly as entered. An analyst in another country reading it as the 13th would be a bug, not a feature.
 
 ### Sections
 
@@ -53,7 +72,7 @@ A **Section heading** is added from the same menu as any question, and everythin
 - It renders as a heading with a rule beneath it on the analyst form, in the self-service portal and in the builder preview.
 - Because a section **owns** the questions beneath it, putting a condition on the heading shows or hides **the whole group at once** — rather than setting the same rule on eight questions individually.
 - Existing forms have no sections, so they carry on rendering as one continuous form exactly as before.
-- The **AI Assist** generator can propose sections too, so asking it for a joiners form gets you something already grouped.
+- The **AI Assist** generator can propose sections too, so asking it for a joiners form gets you something already grouped. It is told to use them only on a form long enough to benefit (roughly 8+ questions).
 
 ### Conditional questions
 
@@ -67,6 +86,9 @@ A condition reads as a sentence: *only show this when* **"Do you need a laptop?"
 | *contains* | The earlier answer contains this text (case-insensitive), or — on a multi-select — includes this option |
 | *is empty* / *is not empty* | The question was left blank (or, for a tickbox, left unticked) |
 | *is more than* / *is less than* | Numeric comparison. Ignored on an answer that isn't a number |
+| *is after* / *is before* | Date comparison, offered on a [date field](#date-and-time-fields). Not inclusive — *is after 14 August* is false on the 14th |
+
+The tests you are offered depend on the question being tested: a date field offers *is before* / *is after* rather than *is more than*, a dropdown offers only *is* / *is not* / empty checks, and free text adds *contains*. The engine accepts them all — the menu just doesn't invite combinations that read as nonsense.
 
 A question can carry **several conditions at once**, matching **all** of them or **any** of them — the all/any selector appears once you add a second one. The value control matches the question it is testing: a dropdown of that question's own options for a list, *Ticked / Not ticked* for a tickbox, a free-text box otherwise.
 

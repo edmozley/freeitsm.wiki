@@ -1,8 +1,8 @@
 # Form sections & conditional logic — Developer Guide
 
-How section headings and conditional visibility work, why field identity had to be fixed before either could be built, and which decisions are load-bearing.
+How section headings, conditional visibility and date fields work, why field identity had to be fixed before any of them could be built, and which decisions are load-bearing.
 
-Shipped as **#940** (sections), **#941** (conditions), **#942** (field identity) and **#943** (the submissions access gate).
+Shipped as **#940** (sections), **#941** (conditions), **#942** (field identity), **#943** (the submissions access gate) and **#944** (date / time fields).
 
 The user-facing page is [Forms](Forms).
 
@@ -17,16 +17,16 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🗄️ | `database/freeitsm.sql` | `form_fields.config` (LONGTEXT NULL) + `form_fields.is_deleted` (TINYINT DEFAULT 0) |
 | 🗄️ | `includes/db_verify_schema.php` | the same two columns, so an upgrade picks them up |
 | ⚙️ | `includes/form_logic.php` | **the source of truth.** `formLogicVisibility()`, `formLogicTestRule()`, `formLogicNormaliseValue()` |
-| ⚙️ | `includes/services/forms.php` | `FIELD_TYPES` (+`section`), `ANSWERABLE_TYPES`, `CONDITION_OPS`; `validateFields()`, `validateFieldConfig()`, **`syncFields()`** (now id-based), `submitForm()` visibility gate, `createVersion()` id remap |
-| ⚙️ | `assets/js/form-logic.js` | the browser mirror — `FormLogic.visibility/testRule/parseOptions/hasOptions` |
+| ⚙️ | `includes/services/forms.php` | `FIELD_TYPES` (+`section`, +`datetime`), `ANSWERABLE_TYPES`, `CONDITION_OPS`, `DATE_MODES`, `DATE_MODE_PATTERNS`, `dateModeOf()`; `validateFields()`, `validateFieldConfig()`, **`syncFields()`** (now id-based), `submitForm()` visibility + date-format gate, `createVersion()` id remap |
+| ⚙️ | `assets/js/form-logic.js` | the browser mirror — `FormLogic.visibility/testRule/parseOptions/hasOptions/dateMode/dateInputType/formatDateValue` |
 | 🔌 | `api/forms/get_form.php` | returns `config`; excludes `is_deleted = 1` |
 | 🔌 | `api/forms/get_submissions.php` | **includes** retired fields (with `is_deleted`), excludes sections; gained `requireModuleAccessJson('forms')` (#943) |
-| 🔌 | `api/forms/ai_generate.php` | `section` added to the generator's allowed types |
+| 🔌 | `api/forms/ai_generate.php` | `section` + `datetime` in the allowed types, the `date_mode` sanitiser, and the **system prompt** that documents both |
 | 🔌 | `api/self-service/get_catalogue_form.php` | returns `config`; excludes retired fields |
 | 🔌 | `api/v1/resources/forms.php` | serialises `config`; excludes retired fields; docblock records the sync change |
 | 🖥️ | `forms/edit/index.php` | the builder — `_key` identity, the **Only show this when…** editor, section rows, `buildRulesForSave()`, `pruneInvalidConditions()`, AI-apply id carry-over |
 | 🖥️ | `forms/fill.php` | section rendering, `readField()` / `collectValues()` / `applyVisibility()`, visible-only validation |
-| 🖥️ | `forms/submissions.php` | the *removed* marker on retired columns |
+| 🖥️ | `forms/submissions.php` | the *removed* marker on retired columns; date display + CSV via `FormLogic.formatDateValue()` |
 | 🖥️ | `self-service/catalogue.php` | the portal's renderer — sections, `applyVisibility()`, hidden answers excluded from submit |
 | 🖥️ | `self-service/includes/footer.php` | `$needsFormLogic` loads `assets/js/form-logic.js` for the portal |
 | 🎨 | `assets/css/forms.css` | `.field-item-section`, `.field-conditions`, `.cond-row`, `.preview-section`, `.preview-cond`, `.col-retired` |
@@ -98,20 +98,57 @@ Membership is positional: a section owns every field after it until the next sec
 
 ---
 
+## 3b. 📅 Date fields: one type with a mode
+
+A date question is `field_type = 'datetime'` with `config.date_mode` of `date`, `time` or `datetime`.
+
+🔑 **One type with a mode, not three types (`date` / `time` / `datetime`)** — and the reason is §2, not aesthetics. `field_type` cannot be changed once a field exists: there is no type control in the builder, only a read-only badge. Three separate types would therefore force an irreversible choice at add-time, and discovering a month later that you also needed the time would mean deleting the field — which now retires it and strands every answer already given to it under a separate column. A mode is a setting; the field keeps its id.
+
+| Mode | Input | Stored |
+|---|---|---|
+| `date` (default) | `<input type="date">` | `2026-08-14` |
+| `time` | `<input type="time">` | `09:30` |
+| `datetime` | `<input type="datetime-local">` | `2026-08-14T09:30` |
+
+Stored values are **exactly what the browser's own picker produces**, validated server-side against `DATE_MODE_PATTERNS`. `FormsService::dateModeOf()` supplies the default, so a field saved by an adapter that never sent a mode still behaves.
+
+`date_mode` is **stripped from any non-`datetime` field** in `validateFieldConfig()`, so it can never sit on a text field looking as though it means something.
+
+### ⚠️ These are NAIVE values. Do not convert them.
+
+This is the trap the feature exists around. Most datetimes in FreeITSM are instants: stored UTC, rendered in each viewer's timezone (see [Timezones and Time Handling](Timezones-and-Time-Handling)). **A form answer is not an instant.** "I need this by the 14th" means the 14th to whoever typed it and to whoever reads it. Convert it and an analyst in another zone opens the submission and sees the 13th.
+
+So: stored verbatim, exported verbatim, displayed verbatim. `FormLogic.formatDateValue()` is the *entire* display transform — it swaps the ISO `T` for a space and stops. It deliberately does **not** call `new Date()`, because that would apply a timezone, and deliberately keeps ISO ordering rather than reformatting to `dd/mm/yyyy`, which is ambiguous across the 21 locales this product ships in.
+
+`forms/submissions.php` loads `assets/js/form-logic.js` purely for that function — note it does *not* route these values through `Tz`, unlike every other date on the page.
+
+### `is_after` / `is_before`
+
+Added to `CONDITION_OPS` alongside `greater_than` / `less_than`, which they mirror. Both engines implement them as a **plain string comparison**, which is correct rather than lazy: ISO-8601 is designed so lexical order is chronological order. Parsing to a timestamp would reintroduce the timezone these values deliberately do not carry.
+
+They exist for readability. `greater_than` would compute the right answer on a date, but *"is more than 2026-08-14"* reads like nonsense in a rule the user is composing.
+
+The builder narrows which operators it *offers* per trigger type (`opsFor()`) — dates get `is_after`/`is_before`, numbers get `greater_than`/`less_than`, lists get equality only. The engine still accepts the full set, so this constrains the menu, not the API. An operator already stored on a rule is kept in the list even if it wouldn't be offered now, so changing a field's mode never silently rewrites a rule someone wrote on purpose.
+
+---
+
 ## 4. ⚙️ The condition format
 
-`form_fields.config` is JSON, currently carrying one key:
+`form_fields.config` is JSON, carrying the visibility rule and (on a date field) the mode:
 
 ```json
-{"visible_if": {
-  "match": "all",
-  "rules": [{"field": 94, "op": "equals", "value": "Yes"}]
-}}
+{"date_mode": "date",
+ "visible_if": {
+   "match": "all",
+   "rules": [{"field": 94, "op": "equals", "value": "Yes"}]
+ }}
 ```
+
+⚠️ Anything writing `config` must **merge**, not replace. The builder's `buildRulesForSave()` starts from the field's other settings and adds `visible_if` — an earlier version of it returned a fresh `{visible_if: …}` object, which silently dropped `date_mode` from any date field that also carried a condition.
 
 `NULL` config — which is **every field that existed before this change** — means always visible. That is why an upgraded form renders byte-for-byte as it did.
 
-Operators: `equals` · `not_equals` · `contains` · `is_empty` · `is_not_empty` · `greater_than` · `less_than`. `match` is `all` or `any`.
+Operators: `equals` · `not_equals` · `contains` · `is_empty` · `is_not_empty` · `greater_than` · `less_than` · `is_after` · `is_before`. `match` is `all` or `any`.
 
 ### The backwards-only rule
 
@@ -191,6 +228,8 @@ A form is drawn in three places, and they were left as three:
 | `forms/fill.php` | `.form-field` |
 | `self-service/catalogue.php` | `.cat-field` |
 
+Adding `datetime` in #944 was the first real test of that call: it meant three small markup cases and three CSS selector lists, but only **one** type list, one `dateInputType()` and one `formatDateValue()`. The duplication that remains is markup; the duplication that would actually hurt — what a type *means* — stays in one place.
+
 Collapsing them into one renderer was the original plan and was **dropped on purpose**: the three genuinely look different, so unifying the markup would have changed how existing forms *render* — a visible regression in exchange for an internal tidy-up.
 
 Instead they share one **brain** (`assets/js/form-logic.js`: which types exist, which carry options, what is visible) and keep their own **skins**. Adding a field type still means touching three small markup templates, but only one type list and one visibility rule.
@@ -205,6 +244,10 @@ If you do unify them later, write the characterisation test first: snapshot the 
 
 It therefore carries ids across **by label**, the same way the proposal diff decides what counts as `unchanged`, and re-points any carried-over condition through the old field's label to the new field's `_key`. Any rule whose trigger the AI removed is dropped.
 
+`mergeGeneratedConfig()` decides which config wins per key: the author's existing settings survive, except `date_mode`, which only the generator has an opinion about on a field it just proposed.
+
+⚠️ **The system prompt is part of the feature, and it drifts silently.** Adding a type to `$allowedTypes` does nothing on its own — the model only produces what the prompt describes. `section` was whitelisted in #940 but not documented in the prompt, so the generator never once emitted one until #944 fixed it. Worse, the prompt actively *instructed* the model to fake dates (`a date question becomes "text" with a label like "Start date (DD/MM/YYYY)"`). When you add a field type, change three things: the whitelist, the sanitiser, and the **FIELD TYPES** section of the prompt.
+
 ---
 
 ## 10. 🧪 Verifying a change here
@@ -213,9 +256,11 @@ It therefore carries ids across **by label**, the same way the proposal diff dec
 php tests/forms-logic/run.php
 ```
 
-56 assertions. Every negative is paired with a positive control — *"the hidden required field did not block submission"* is equally true of a build that validates nothing, so the control proves the same question **is** enforced once shown.
+85 assertions. Every negative is paired with a positive control — *"the hidden required field did not block submission"* is equally true of a build that validates nothing, so the control proves the same question **is** enforced once shown.
 
 Confirm the suite can fail before trusting a green run: break `formLogicTestRule()` (e.g. `return true` at the top) and it should report ~14 failures, including the JS-vs-PHP comparisons.
+
+Two date assertions are worth keeping whatever else changes: a date is stored **exactly as typed**, and a `23:30` datetime does **not** roll into the next day. Both would pass trivially today and fail the moment somebody "helpfully" adds a UTC conversion.
 
 ⚠️ The suite does **not** use the single-rolled-back-transaction pattern the other suites use — `FormsService` opens its own transactions and MySQL has no nested ones. It creates `ZZ_TEST_`-prefixed forms and removes them in a `finally`, driven by the title rather than by a tracked id list (a fatal mid-`createVersion()` can commit a row before its id is ever recorded, and the version-chain FK then blocks the whole cleanup).
 
