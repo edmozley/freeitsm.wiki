@@ -97,6 +97,7 @@
 - [Reporting](Reporting)
 - [Software](Software)
 - [Forms](Forms)
+  - [↳ 🛠️ Sections & conditional logic — Developer Guide](Form-Sections-and-Conditional-Logic-Developer-Guide)
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
 - [Contracts](Contracts)

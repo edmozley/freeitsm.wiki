@@ -6,7 +6,7 @@
 
 **Colour**: Teal `#00897b`
 
-Dynamic form builder and submission system. Eight field types (including validated email + numeric), AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.
+Dynamic form builder and submission system. Eight question types (including validated email + numeric) plus **section headings**, **conditional questions** that only appear when they are relevant, AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.
 
 ## Dashboard (`index.php`)
 
@@ -31,7 +31,7 @@ Pretty URL `/forms/edit/?id=X` (or `/forms/edit/` for a new form). Real bookmark
 
 ### Field Types
 
-Eight field types, each with its own colour-coded badge in the add-field menu (with a fixed-width badge column so the labels line up):
+Eight question types plus a section heading, each with its own colour-coded badge in the add-field menu (with a fixed-width badge column so the labels line up):
 
 | Type | Use for |
 |------|---------|
@@ -43,6 +43,46 @@ Eight field types, each with its own colour-coded badge in the add-field menu (w
 | `checkboxes` | MULTI-SELECT from a list — "tick everything that applies". 2–12 options |
 | `radio` | Single-select from a small visible list — for 2–5 mutually-exclusive options |
 | `dropdown` | Single-select from a collapsed list — for 6+ mutually-exclusive options or tight space |
+| `section` | **Not a question** — a heading that groups everything below it. See *Sections* |
+
+### Sections
+
+A **Section heading** is added from the same menu as any question, and everything below it belongs to that section until the next heading — *Your details*, *Equipment needed*, *Manager sign-off*. It turns one long intimidating form into what it really is: a few short ones.
+
+- A heading **collects no answer**. It never appears in submissions, in the CSV export, or in the answers passed to a workflow, and it cannot be marked *Required*.
+- It renders as a heading with a rule beneath it on the analyst form, in the self-service portal and in the builder preview.
+- Because a section **owns** the questions beneath it, putting a condition on the heading shows or hides **the whole group at once** — rather than setting the same rule on eight questions individually.
+- Existing forms have no sections, so they carry on rendering as one continuous form exactly as before.
+- The **AI Assist** generator can propose sections too, so asking it for a joiners form gets you something already grouped.
+
+### Conditional questions
+
+Any question — or a whole section — can be told to appear only when it is relevant. Open a field in the builder and use **Only show this when…**.
+
+A condition reads as a sentence: *only show this when* **"Do you need a laptop?"** *is* **"Yes"**. Answer *No* and the whole laptop block simply isn't there.
+
+| Test | Means |
+|------|-------|
+| *is* / *is not* | The earlier answer matches (or doesn't) exactly. On a multi-select, *is* means "this option was ticked" |
+| *contains* | The earlier answer contains this text (case-insensitive), or — on a multi-select — includes this option |
+| *is empty* / *is not empty* | The question was left blank (or, for a tickbox, left unticked) |
+| *is more than* / *is less than* | Numeric comparison. Ignored on an answer that isn't a number |
+
+A question can carry **several conditions at once**, matching **all** of them or **any** of them — the all/any selector appears once you add a second one. The value control matches the question it is testing: a dropdown of that question's own options for a list, *Ticked / Not ticked* for a tickbox, a free-text box otherwise.
+
+Conditions apply live as the person types or ticks, both on the analyst form and in the self-service portal.
+
+Three behaviours that are deliberate rather than accidental:
+
+- **A hidden question is not a required question.** Otherwise a form refuses to submit because of something the person cannot see — the classic way this feature goes wrong. This is enforced on the server, not only in the browser.
+- **An answer typed into a question that later became hidden is not recorded.** What you read back is what the person was actually asked.
+- **A condition can only depend on an *earlier* question.** That is what makes a circular rule ("A shows when B is set, B shows when A is set") impossible to build in the first place. If you drag a question above the one it depends on, the now-impossible condition is dropped and you are told.
+
+The **Preview** tab shows conditional questions with a small *Conditional* badge rather than evaluating them. Nothing has been answered in a preview, so every condition would be false and the form would look empty — the point of the preview is to see everything you have built.
+
+### Removing a question
+
+Deleting a question takes it off the form, but **the answers people already gave it are kept**. The question stops being asked, and its column stays in the submissions view marked *removed* — because those answers are still real data somebody typed in.
 
 ### AI Assist
 
@@ -77,6 +117,8 @@ Per-type validation: required-empty for text/textarea/email/number/checkbox/drop
 - Click any row for a detail modal with all field values.
 - Date range filtering.
 - CSV export with UTF-8 BOM so Excel handles non-ASCII correctly.
+- **Questions you have since removed still get a column**, marked *removed*. This is the one view that looks backwards: dropping the heading would make answers people genuinely gave look as though they had never been given. Section headings are not shown — they never held an answer.
+- Reading submissions requires **Forms module access**, like every other action in the module.
 
 ## Settings (`settings/`)
 
@@ -94,7 +136,7 @@ Full-page guide at `forms/help.php` with left-pane navigation, scroll-spy, and 7
 | Table | Purpose |
 |-------|---------|
 | `forms` | Form definitions. `parent_form_id` chains versions; `version_number` is set on create/clone, never bumped by an in-place save; `created_by` + `modified_by` track authorship per version |
-| `form_fields` | Per-form field definitions (type, label, options JSON, required, sort order). Cloned forward on *Save as new version* |
+| `form_fields` | Per-form field definitions (type, label, options JSON, required, sort order, `config` for the visibility rule, `is_deleted` for a retired question). Cloned forward on *Save as new version*. See the [developer guide](Form-Sections-and-Conditional-Logic-Developer-Guide) |
 | `form_submissions` | One row per submission |
 | `form_submission_data` | Per-field values per submission. Multi-select values stored as JSON-encoded arrays |
 | `system_settings` | Houses `forms_ai_provider`, `forms_ai_model`, `forms_ai_api_key` (encrypted), `forms_ai_verify_ssl` for the per-module AI billing |
