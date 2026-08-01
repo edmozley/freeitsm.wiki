@@ -1,10 +1,10 @@
 # External Issue Trackers — Developer Guide
 
-How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#947**.
+How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#950**.
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
-> **⚠️ Status: engine only.** There is no user interface yet — no settings screen, no button on a ticket, no workflow action. What exists is the layer all of that will sit on. The roadmap is in §9.
+> **⚠️ Status: raising issues works; nothing comes back yet.** You can configure a tracker, escalate a ticket to it by hand or by workflow rule, and see the issue on the ticket. What does not exist yet is the return path — no comment sync, no webhooks, and status is only as fresh as the last manual refresh because **the poll cron is not built**. §9 has the full picture.
 
 ---
 
@@ -22,10 +22,14 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | ⌨️ | `system/integrations/index.php`, `provider.php`, `.htaccess` | The settings screen and its pretty URLs (§7b) |
 | 🔌 | `api/integrations/list_connections.php`, `save_connection.php`, `test_connection.php`, `delete_connection.php` | Connection CRUD, admin-gated |
 | ⌨️ | `system/includes/areas.php` | The System landing card + its icon |
+| ⌨️ | `assets/js/inbox.js`, `tickets/index.php`, `assets/css/inbox.css` | The pill in the Links strip and the escalate modal (§7c) — **bump `inbox.js?v=`** |
+| 🔌 | `api/tickets/get_email_detail.php` | Adds `tracker_links` to the ticket payload |
+| 🔌 | `api/integrations/escalate_ticket.php`, `connections_for_ticket.php` | The manual escalate + its company-filtered connection list |
+| 🌍 | `lang/en/tickets.php`, `lang/pt-BR/tickets.php` | `tickets.tracker.*` |
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections` + `integration_links`, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
-| 🧪 | `tests/integrations/run.php` | 151 assertions, none needing a live tracker (§8) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#949 |
+| 🧪 | `tests/integrations/run.php` | 168 assertions, none needing a live tracker (§8) |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#950 |
 
 Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
 
@@ -261,9 +265,38 @@ This is the target-arity problem in miniature — Jira needs project + issue typ
 - **Use `showConfirm` / `showToast`**, not `confirm()` and not a bespoke result box. Both are loaded on every analyst page by `renderWaffleMenuJS()`.
 - **Icon buttons break `e.target`.** A click lands on the `<path>` inside the SVG, so read the attribute off `closest('[data-…]')`.
 
+## 7c. 🎫 The ticket side
+
+**A linked issue is rendered as a pill in the existing Links strip, not in a panel of its own.** A Jira issue *is* a link, and that strip is already where an analyst looks for "what else is this connected to". Reusing it meant no new layout, no new empty state, and no new place to remember.
+
+The pill is tinted by `status_category` — the four categories every provider normalises onto — so nothing on the ticket screen knows Jira's vocabulary. `api/tickets/get_email_detail.php` adds `tracker_links` to the payload.
+
+⚠️ **Rendering a ticket never calls the tracker.** The status shown is whatever the poll last cached. A ticket must not take three seconds to open because somebody else's API is slow, and must not fail to open because it is down.
+
+### The manual escalate
+
+Links strip → **Link to… → Issue tracker**, which opens a modal that:
+
+1. lists only connections this ticket's company may use (`connections_for_ticket.php` applies the same company rule the service enforces — the UI half, never the enforcement);
+2. builds the description server-side in **preview mode** and shows it verbatim;
+3. escalates through `escalate_ticket.php` → `integrationsEscalate()` — the same service the workflow action uses.
+
+⚠️ **The preview is not decoration.** Raising an issue is a one-way door into a system we do not control: it cannot be unsent, and anyone with access to that tracker can read it. Show the exact text first.
+
+### ⚠️ `integrationsBodyToText()` — why `strip_tags()` is not enough
+
+The first real ticket previewed produced a Jira description containing several hundred lines of the email's CSS. `strip_tags()` removes the **tags** of `<style>` but keeps its **content**, so a marketing-styled email dumps its whole stylesheet into the issue.
+
+So the helper kills `<style>`/`<script>`/`<head>`/`<title>` outright, turns block ends into newlines, collapses the `&nbsp;` runs and CRLF pairs HTML mail is full of, and caps the length with a visible "(truncated)" marker. It has its own tests (§8, section 7) precisely because it is the sort of thing that rots silently.
+
+### Two traps on the ticket page
+
+- **Modals open with `classList.add('active')`, never `style.display`.** `.modal` is already `display: flex` and hidden via `visibility`/`opacity`, so setting display achieves nothing — the click just appears to do nothing at all. This shipped to Ed once and that is exactly how it presented.
+- **Bump `inbox.js?v=` in `tickets/index.php`.** Edit the file without bumping and every browser keeps running the old one, which also looks like "the button does nothing".
+
 ## 8. 🧪 Testing without a live tracker
 
-`tests/integrations/run.php` — 151 assertions, no database, no network:
+`tests/integrations/run.php` — 168 assertions, no database, no network:
 
 ```
 php tests/integrations/run.php
@@ -295,7 +328,7 @@ That exercise also caught an assertion that *fatalled* rather than failing — h
 | Settings screen (`/system/integrations/jira`) | ✔ built (#948) |
 | Workflow actions `escalate_to_tracker` / `send_note_to_tracker` | ✔ built (#949) |
 | `tracker.*` triggers (inbound events firing workflows) | V2 |
-| Ticket panel and the manual escalate button | not built |
+| Ticket pill and the manual escalate button | ✔ built (#950) |
 | Poll cron | not built |
 | Comment sync both ways, webhooks, echo suppression | V2 |
 | Field / priority / issue-type mapping, attachments, per-analyst tokens | V3 |
