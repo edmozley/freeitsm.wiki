@@ -48,6 +48,9 @@ Each AI feature registers a **namespace** in `aiSettingsRegistry()` (`includes/a
 | `workflow_ai` | [Workflows](Workflows) — AI co-author | Workflows → Settings → AI | `claude-sonnet-4-6` |
 | `forms_ai` | [Forms](Forms) — AI Assist | Forms → Settings → AI | `claude-sonnet-4-6` |
 | `tickets_reply_cleanup` | [Tickets](Tickets) — Reply Cleanup | Tickets → Settings → Reply Cleanup | `claude-haiku-4-5-20251001` |
+| `problem_ai` | [Problem Management](Problem-Management) — AI analysis | Problems → Settings → AI | `claude-sonnet-4-6` |
+| `lms_ai` | [LMS](LMS) — [course authoring helpers](LMS-AI-Authoring) | Learning → Settings → AI | `claude-sonnet-4-6` |
+| `knowledge_writeup` | [Knowledge Assistant](Knowledge-Assistant) — gap judgement + drafting | Knowledge → Settings → AI | `claude-sonnet-4-6` |
 
 > **RFP Builder ([Contracts](Contracts)) is deliberately deferred** from the shared panel — its long streaming generations need a dedicated OpenRouter SSE path first, so it keeps its existing Anthropic streaming for now.
 

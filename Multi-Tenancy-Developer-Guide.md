@@ -12,7 +12,7 @@ Multi‑tenancy touches three kinds of table, and they use **different — somet
 
 | | **Scoped data** | **Config list** | **Connection / intake** |
 |---|---|---|---|
-| Examples | tickets, assets, changes | ticket types, asset statuses, locations | mailboxes, messaging channels, web chat widgets |
+| Examples | tickets, assets, changes | ticket types, asset statuses, locations | mailboxes, messaging channels, web chat widgets, [external tracker connections](External-Issue-Trackers-Developer-Guide) |
 | `tenant_id` meaning | the **one** company that owns this row | `NULL` = a **global default** shared by all; set = one company's own | `NULL` = **shared intake**; set = **pinned** to one company |
 | `NULL` means | "the Default company" (unrouted / pre‑migration) | "everyone sees it" | "serves every company — route each message by its sender" |
 | Model | one owner, hard isolation | **global default + per‑company add/hide** | **pinned or shared** (a property of the row, never a mode toggle) |
@@ -28,6 +28,8 @@ A **connection** is different again: it is the *plumbing by which work arrives*,
 **A read that returns credentials is the exception.** Capabilities generally guard writes, not reads — but a read handing back secrets needs the same care as a write. Before leaving any connection list unfiltered, check what it actually serialises: `api/messaging/get_channels.php` returns a `has_credentials` boolean and never the secret itself, which is what makes an install‑wide list defensible there.
 
 **Where the isolation boundary sits.** Company routing for an *inbound* message is a hardcoded synchronous membrane (`resolveTicketTenantForEmail()` / `resolveTicketTenantForChannel()`). It **is** the isolation boundary and must never become a workflow rule, or you open a cross‑client leak window. Everything downstream of it (department, priority, assignment) is safe to be rule‑driven.
+
+**The outbound twin.** The same rule applies in reverse wherever a *workflow* can send one company's data somewhere. Escalating a ticket to an external issue tracker is the first case: a connection is either shared or pinned to one client, and the compatibility check (`integrationsCompaniesCompatible()`) is hardcoded and runs before any network call — precisely because a workflow's conditions are editable by anyone who can author workflows. Direction reversed, boundary identical. See [External issue trackers](External-Issue-Trackers-Developer-Guide) §6.
 
 **The meta‑principle** (the most important design rule): *never add an install‑wide "mode" toggle.* Flexibility lives in the row — a config list is "global default + per‑company override," so an MSP that never overrides feels fully‑global and one that overrides per client feels fully‑per‑company, with no switch to flip.
 
