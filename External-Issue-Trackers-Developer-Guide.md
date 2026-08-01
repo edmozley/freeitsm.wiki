@@ -16,13 +16,18 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 |---|---|---|
 | 🧠 | `includes/integrations/IssueDoc.php` | One description or comment, built once, rendered four ways (§4) |
 | 🧠 | `includes/integrations/IssueTrackerProvider.php` | The abstract contract every tracker implements (§3) |
-| 🧠 | `includes/integrations/integrations.php` | The service: load a connection, escalate, refresh status — **and the company guard** (§6, §7) |
+| 🧠 | `includes/integrations/integrations.php` | The service: the provider registry, load a connection, escalate, refresh status — **and the company guard** (§6, §7) |
 | 🔌 | `includes/integrations/JiraProvider.php` | The first concrete connector — see [its own page](Jira-Connector-Developer-Guide) |
+| ⚙️ | `workflow/includes/engine.php` | The two actions, the connection lookup and `argBool()` (§7a) |
+| ⌨️ | `system/integrations/index.php`, `provider.php`, `.htaccess` | The settings screen and its pretty URLs (§7b) |
+| 🔌 | `api/integrations/list_connections.php`, `save_connection.php`, `test_connection.php`, `delete_connection.php` | Connection CRUD, admin-gated |
+| ⌨️ | `system/includes/areas.php` | The System landing card + its icon |
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections` + `integration_links`, their keys and indexes |
+| 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
 | 🧪 | `tests/integrations/run.php` | 151 assertions, none needing a live tracker (§8) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945, #946, #947 |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#949 |
 
-Note what is **not** there: no new module folder, no cron yet, no changes to the tickets module at all.
+Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
 
 ---
 
@@ -33,8 +38,8 @@ Three layers. The middle one is new; the outer two already existed.
 ```
     WORKFLOW ENGINE  (exists — workflow/includes/engine.php)
     triggers · conditions · action registry · vars · dry run · step log
-                        │  escalate_to_tracker  (not built yet)
-                        │  ▲ tracker.* triggers (not built yet)
+                        │  escalate_to_tracker · send_note_to_tracker  ✔ built
+                        │  ▲ tracker.* triggers (V2, not built yet)
     ┌───────────────────┴──────────────────────────────────────┐
     │  INTEGRATION ENGINE  (this page)                         │
     │  link registry · IssueDoc · status categories ·          │
@@ -48,7 +53,9 @@ Three layers. The middle one is new; the outer two already existed.
 
 The bottom split is deliberately the same one as `includes/messaging/MessagingProvider.php`, which already puts Twilio and Meta Cloud behind a single contract while ingestion, ticket creation and the reply path stay ignorant of which is live. That pattern is proven in this codebase, so it was copied rather than reinvented.
 
-**The top connection is the important design decision.** Escalation will be a *workflow action*, not code in the tickets module — because Workflows already has triggers, conditions, `{{ticket.subject}}` substitution, dry run and an audit trail. "When a ticket becomes type Bug, raise it in Jira" is then a rule a user writes, not a feature we build. The consequence is that V1 adds **no hook to the tickets module whatsoever**.
+**The top connection is the important design decision.** Escalation is a *workflow action*, not code in the tickets module — because Workflows already has triggers, conditions, `{{ticket.subject}}` substitution, dry run and an audit trail. "When a ticket becomes type Bug, raise it in Jira" is therefore a rule a user writes, not a feature we build.
+
+The bet paid off exactly as intended: shipping escalation added **not one line to the tickets module**. Two entries in the action registry, two handlers, one lookup source.
 
 ---
 
@@ -84,6 +91,14 @@ Everything else — `addComment()`, `addAttachment()`, `verifyWebhook()`, `pollC
 ### `fetchIssues()` — the batch escape hatch
 
 The default loops `fetchIssue()`, which is always correct. Providers that can read many issues in one call should override it, because the status-refresh cron is the hot path. One issue failing must not lose the rest.
+
+### `pollChanges(?string $since, array $externalIds = [])` takes a watch list
+
+Polling is scoped to the issues we actually hold links to, not to "everything that changed" — an unscoped poll on a busy tracker returns thousands of issues nobody here cares about. V4, where an issue raised in the tracker creates a ticket, is the case that will need an unscoped variant; it can pass an empty list plus a project scope then.
+
+### ⚠️ The service is self-contained on purpose
+
+`integrations.php` requires `encryption.php`, `ssl.php` and `tenancy.php` itself rather than leaving it to the caller. It originally did not, which worked only because the first callers — the settings endpoints — happened to require them already. The workflow engine does not, and the escalate action fataled on `decryptValue()` the first time it ran for real. **A shared service cannot assume anything about who called it.**
 
 ### ⚠️ Never branch on a status name
 
@@ -203,6 +218,49 @@ Only a change of **category** is reported as an event. A rename from "In Progres
 
 ---
 
+## 7a. ⚙️ The workflow surface
+
+Two actions in `WorkflowEngine::availableActions()`, dispatched from `executeAction()`:
+
+| Action | What it does |
+|---|---|
+| `escalate_to_tracker` | Raise an issue from a ticket and record the link |
+| `send_note_to_tracker` | Post a comment onto the issue a ticket is already linked to |
+
+Plus one lookup source (`integration_connection` → `integration.connection_id` → the `integration_connections` table) feeding the connection dropdown, and `argBool()`, which did not exist because this is the engine's first `'type' => 'bool'` arg.
+
+**The handlers do no safety checking of their own.** The company guard lives in `integrationsEscalate()`, and a second copy would be a second copy to get wrong — especially since a workflow's args are editable by anyone who can author workflows.
+
+### Three behaviours that are deliberate
+
+- **`skip_if_linked` defaults ON.** A status-change trigger fires repeatedly on the same ticket; without this, each firing hands the dev team another duplicate.
+- **Dry run cannot create an issue.** `runInner()` short-circuits *before* `executeAction()`, so this is true by construction rather than by the handler remembering to check. Do not add a dry-run branch to a handler — it would be dead code implying a guarantee that lives elsewhere.
+- **`send_note_to_tracker` skips rather than fails** when a ticket has no link. "On status change, tell the dev team" will fire on plenty of tickets nobody escalated, and that is not an error.
+
+### ⚠️ The rough edge: project and issue type are text, not dropdowns
+
+Their valid values depend on which connection was chosen and must be fetched from the tracker's API, but the editor builds every dropdown **once at page load** and has no cascade mechanism. Rather than invent one, the admin types the key. Routing (V3) removes the need entirely.
+
+This is the target-arity problem in miniature — Jira needs project + issue type, GitHub needs only a repo, Azure DevOps needs project + team + area path + iteration path. A future *target descriptor* (each provider declaring its target fields, the editor rendering them) is the real fix, and it is the one place a core change is expected.
+
+## 7b. ⌨️ The settings screen
+
+**System → Integrations → Jira**, at `/system/integrations/jira`.
+
+- `/system/integrations/` is just a folder with an `index.php` — already pretty, no rewrite needed, same as `system/sso/`.
+- `/system/integrations/<provider>` is rewritten to `provider.php?provider=<key>` by a **folder-level `.htaccess`**, house style copied from `api/v1/.htaccess`. `^([a-z0-9-]+)/?$` so both `/jira` and `/jira/` work with no `DirectorySlash` 301, behind `!-f !-d` guards so a real file always wins.
+
+**One shared `provider.php`, not a folder per provider.** The form renders from the registry's `credential_fields`, so a tracker whose auth looks nothing like Jira's needs no change to the page, and its URL starts working the moment the connector is registered.
+
+⚠️ **Apache only.** `web.config` has no `<rewrite>` section, so pretty URLs do not work on IIS — the same pre-existing gap as `/login`. The page is still reachable at `provider.php?provider=jira`.
+
+### Things that will bite the next person here
+
+- **`.form-row` is `display: flex` in `inbox.css`.** Reusing that class name puts labels beside inputs and wraps them mid-phrase. This page uses `.int-field` instead — a scoped class beats an override war.
+- **Full-width settings pages need BOTH.** `max-width: none` alone does nothing while an inherited `margin: … auto` is still centring it. There is no auto margin here at all.
+- **Use `showConfirm` / `showToast`**, not `confirm()` and not a bespoke result box. Both are loaded on every analyst page by `renderWaffleMenuJS()`.
+- **Icon buttons break `e.target`.** A click lands on the `<path>` inside the SVG, so read the attribute off `closest('[data-…]')`.
+
 ## 8. 🧪 Testing without a live tracker
 
 `tests/integrations/run.php` — 151 assertions, no database, no network:
@@ -234,8 +292,9 @@ That exercise also caught an assertion that *fatalled* rather than failing — h
 
 | Piece | State |
 |---|---|
-| Settings screen (`/system/integrations/jira`) | not built |
-| Workflow action `escalate_to_tracker` + `tracker.*` triggers | not built |
+| Settings screen (`/system/integrations/jira`) | ✔ built (#948) |
+| Workflow actions `escalate_to_tracker` / `send_note_to_tracker` | ✔ built (#949) |
+| `tracker.*` triggers (inbound events firing workflows) | V2 |
 | Ticket panel and the manual escalate button | not built |
 | Poll cron | not built |
 | Comment sync both ways, webhooks, echo suppression | V2 |
@@ -255,9 +314,13 @@ The payoff, and the test of whether the engine is right:
 2. Implement the four abstract methods. `renderDoc()` is usually one line.
 3. Map the tracker's states onto the four categories.
 4. Declare `capabilities()`.
-5. Add one line to the factory in `integrations.php`.
+5. Add one line to the factory **and one entry to `integrationsAvailableProviders()`** in `integrations.php`.
 
-**Adding GitHub should touch nothing else.** If it needs a change to the link table, the service, the queue or the UI, the abstraction was wrong.
+That registry entry is what makes the rest free: it carries the provider's name, blurb, URL label and — importantly — its `credential_fields`, which the settings form renders from. So a tracker authenticating completely unlike Jira needs **no change to the settings page**, and its URL `/system/integrations/<key>` starts working immediately.
+
+**Adding GitHub should touch nothing else.** If it needs a change to the link table, the service, the settings page or the workflow action, the abstraction was wrong.
+
+⚠️ The known exception is the workflow action's `project` / `issue_type` args (§7a) — those are Jira-shaped and a provider with a different target arity will want the target descriptor building. That is expected, and it is the one place a core change is already anticipated rather than a failure of the design.
 
 > ⚠️ **Validate against Azure DevOps, not GitHub.** GitHub is the easy one — everything will appear to fit and you will learn nothing. DevOps breaks the most assumptions: updates use JSON Patch documents rather than a fields object, states are per-*process*, targets are a tree of project + team + area path + iteration path, and the body is HTML. If the contract survives DevOps, the others are trivial.
 
@@ -275,6 +338,13 @@ If you change any of the following, update this page in the **same commit**:
 - either table's columns, or what `tenant_id` NULL means (§6)
 - the company guard's behaviour in **any** case
 - the order of operations in `integrationsEscalate()` (§7)
+- the workflow actions, their args, or the defaults in §7a
+- the provider registry's shape (§10) — it is what keeps a new tracker cheap
+- what is and is not built (§9), which is the first thing a reader checks
+
+### ⚠️ A lesson about this page, not about the code
+
+#948 and #949 shipped **before** this page was updated, and the §9 table then said "not built" about two things that were live. A wiki that is confidently wrong is worse than one that is missing — someone will trust it. Update in the same commit, not in the next one.
 
 The design doc behind all of this is `docs/design/external-issue-trackers.md` in the app repo — local only, since `docs/design/` is gitignored.
 
