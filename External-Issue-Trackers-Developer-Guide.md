@@ -4,6 +4,8 @@ How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
+The analyst-facing page is [Issue trackers (Jira)](Issue-Trackers).
+
 > **⚠️ Status: raising issues works; nothing comes back yet.** You can configure a tracker, escalate a ticket to it by hand or by workflow rule, and see the issue on the ticket. What does not exist yet is the return path — no comment sync, no webhooks, and status is only as fresh as the **poll cron**, which must be scheduled or nothing ever changes. §9 has the full picture.
 
 ---

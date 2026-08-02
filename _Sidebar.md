@@ -120,6 +120,7 @@
   - [↳ 🔒 HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)
   - [↳ 🛠️ SSL Verification — the Global Setting](SSL-Verification-Global-Setting)
   - [↳ 🐞 Workflow & Webhook Pitfalls](Workflow-and-Webhook-Pitfalls)
+- [Issue trackers (Jira)](Issue-Trackers)
   - [↳ 🛠️ External issue trackers — Developer Guide](External-Issue-Trackers-Developer-Guide)
   - [↳ 🛠️ Jira connector — Developer Guide](Jira-Connector-Developer-Guide)
 - [System](System)

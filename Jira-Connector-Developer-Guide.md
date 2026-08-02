@@ -4,6 +4,8 @@ Everything Jira-specific about `includes/integrations/JiraProvider.php`. Shipped
 
 The generic machinery — the contract, `IssueDoc`, the tables, the company guard — is on [External Issue Trackers — Developer Guide](External-Issue-Trackers-Developer-Guide). **Read that first.** This page is the worked example: it exists so that whoever writes the GitHub or Azure DevOps connector can see which decisions were forced by the contract and which were forced by Jira.
 
+The analyst-facing page is [Issue trackers (Jira)](Issue-Trackers).
+
 > **✅ Proven against real Jira Cloud on 2026-08-02.** A ticket was escalated, the issue was created (`KAN-6`), and a status change made in Jira flowed back to the ticket through the poll. Connection test, project listing, issue-type listing, create, read-back and batch refresh have all now run against a live site.
 
 ---
