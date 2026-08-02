@@ -1,6 +1,6 @@
 # Jira Connector — Developer Guide
 
-Everything Jira-specific about `includes/integrations/JiraProvider.php`. Shipped as **#946**, corrected against live Jira in **#953**.
+Everything Jira-specific about `includes/integrations/JiraProvider.php`. Shipped as **#946**, corrected against live Jira in **#953**, and given the inbound half — reading comments back — in **#954**.
 
 The generic machinery — the contract, `IssueDoc`, the tables, the company guard — is on [External Issue Trackers — Developer Guide](External-Issue-Trackers-Developer-Guide). **Read that first.** This page is the worked example: it exists so that whoever writes the GitHub or Azure DevOps connector can see which decisions were forced by the contract and which were forced by Jira.
 
@@ -16,10 +16,10 @@ Colour key: 🔌 provider · 🧠 shared rule · 🧪 tests
 
 | 🎨 | File | What it does |
 |---|---|---|
-| 🔌 | `includes/integrations/JiraProvider.php` | The whole connector — both flavours |
+| 🔌 | `includes/integrations/JiraProvider.php` | The whole connector — both flavours, outbound and inbound |
 | 🧠 | `includes/integrations/IssueTrackerProvider.php` | The contract it implements |
 | 🧠 | `includes/integrations/IssueDoc.php` | Supplies `toAdf()` and `toWikiMarkup()` |
-| 🧪 | `tests/integrations/run.php` | §5 of the suite — 72 assertions, no live Jira needed |
+| 🧪 | `tests/integrations/run.php` | §5 (outbound) and §8 (comments back) — no live Jira needed |
 
 ---
 
@@ -36,6 +36,7 @@ They share a name and very little else that matters here:
 | Project list | `/project/search` — **paged** | `/project` — a plain array |
 | Issue search | **`/search/jql`** — the old `/search` was REMOVED | `/search` — still current |
 | Issue types | `/issue/createmeta/{key}/issuetypes` | `/issue/createmeta?projectKeys=…` |
+| Comment bodies | **ADF** coming back too | wiki markup, a plain string |
 
 **This is one provider with a `flavour`, not two providers.** Two would have been ~80% duplicated, and the duplicated part is the part with the interesting logic.
 
@@ -110,9 +111,37 @@ Also: `listProjects()` walks Cloud's paging to the end rather than taking the fi
 
 ---
 
-## 7. 🧪 Tests
+## 7. Reading comments back (#954)
 
-Section 5 of `tests/integrations/run.php` — about 72 assertions, **none needing a Jira site**:
+`pollChanges()` is the inbound half. The engine-side pipeline is on [the engine page](External-Issue-Trackers-Developer-Guide) §7d; what follows is only what Jira forced.
+
+### Two calls, not one per issue
+
+A JQL search asks *which of our watched issues changed*, and only those are read for comments. On a quiet day that is one search and no comment reads at all. Scoping to the watch list rather than "everything that changed" matters for the same reason it does in `fetchIssues()`: an unscoped query on a busy site returns thousands of issues nobody here has ever linked to.
+
+### ⚠️ Relative JQL dates, never absolute
+
+```
+id in (10042,10043) AND updated >= -90m
+```
+
+An **absolute** JQL date is interpreted in the *Jira user's* timezone, not UTC. A server in one zone and a Jira account in another would then silently miss — or silently re-read — a window's worth of comments on every single poll, and it would look like nothing was wrong. Relative minutes have no timezone at all.
+
+This is the same species of bug as the removed `/search` endpoint: correct-looking code, wrong assumption about somebody else's system, invisible until it has been wrong for weeks.
+
+### ADF → text lives here, not in `IssueDoc`
+
+`IssueDoc` is the shared document every provider renders *from*; ADF is Atlassian's format and nobody else's. Putting an ADF **reader** in core would make it carry one tracker's vocabulary, so `adfToText()` sits in the connector alongside `renderDoc()` — the same split, in the other direction.
+
+It is deliberately lossy: the job is "an analyst can read what the dev said", not a faithful round trip. Notes are plain text and the issue is one click away on the pill. Three node types need special handling because they carry their label in `attrs` rather than in a text child — `mention`, `emoji` and `inlineCard` — and recursing blindly drops them mid-sentence. Links keep their href, because *"see here"* with the URL discarded is worse than useless in a note.
+
+### ⚠️ `author_identity` must match `testConnection()`
+
+Echo suppression compares the two, so if they ever disagree it silently stops working — comments would bounce between the systems forever and nothing would log an error. Both are flavour-aware for the same reason: Cloud identifies a user by `accountId`, Data Center by username. Two tests pin each half.
+
+## 8. 🧪 Tests
+
+Sections 5 and 8 of `tests/integrations/run.php` — **none needing a Jira site** (224 assertions across the whole suite):
 
 ```
 php tests/integrations/run.php
@@ -120,11 +149,13 @@ php tests/integrations/run.php
 
 `FakeJira` subclasses `JiraProvider` and stubs `httpRequest()` with a queue of canned `[code, body]` pairs, recording what was requested. Protected logic is exposed through thin `pub*` wrappers. That makes all of this provable offline: flavour detection and the fallback, URL building including a trailing slash on the site URL, the ADF-vs-wiki choice, payload shape, summary flattening and truncation, the status map, error extraction, project paging, subtask exclusion, batch JQL, id rejection, and that Cloud sends Basic auth while Data Center sends a Bearer header.
 
+§8 adds the inbound half on the same rig: ADF-to-text for every node type, the flavour-aware author identity, the relative-JQL window and its cap, the first-poll-imports-nothing rule, and that a non-numeric id is rejected before it can reach a query.
+
 Verified by deliberate breakage: forcing `renderDoc()` to always return ADF fails exactly the two Data Center rendering assertions.
 
 ---
 
-## 8. If you are writing the next connector
+## 9. If you are writing the next connector
 
 What was **forced by Jira**, and should *not* be copied blindly:
 
@@ -145,8 +176,8 @@ What was **forced by the contract**, and applies to you too:
 
 ---
 
-## 9. 📄 Keeping this page honest
+## 10. 📄 Keeping this page honest
 
-Update this page in the **same commit** if you change the flavour detection or its fallback, the status mapping table, the decision not to send priority, the error-extraction behaviour, or the batch/paging logic.
+Update this page in the **same commit** if you change the flavour detection or its fallback, the status mapping table, the decision not to send priority, the error-extraction behaviour, the batch/paging logic, **the relative-vs-absolute JQL date decision, or where `author_identity` comes from in either flavour** (§7 — echo suppression compares it against `testConnection()`, and a silent mismatch is a comment loop).
 
 The generic contract is documented on [External Issue Trackers — Developer Guide](External-Issue-Trackers-Developer-Guide), which carries the same note.

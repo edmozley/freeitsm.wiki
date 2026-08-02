@@ -2,7 +2,7 @@
 
 Some tickets are not really support tickets. A user reports that the invoice screen crashes, and no amount of service desk work will fix it — a developer has to. Until now that meant copying the details into Jira by hand and trying to remember to check back.
 
-FreeITSM can now raise a Jira issue straight from a ticket, keep the link, and show you what the development team have done with it.
+FreeITSM can now raise a Jira issue straight from a ticket, keep the link, show you what the development team have done with it, and bring their comments back to the ticket.
 
 > **Works with Jira Cloud and Jira Data Center / Server.** GitHub, GitLab and Azure DevOps are planned and will appear in the same place.
 
@@ -28,14 +28,15 @@ Go to **System → Integrations → Jira → Add**.
 | **API token** | The token from step 1 |
 | **Company** | See below |
 | **Active** | Leave ticked |
+| **Accept updates from Jira** | Tick it if you want comments written in Jira to come back to the ticket — see [Comments from Jira](#comments-from-jira) below |
 
 Press **Test** before saving. It will tell you which account it connected as, or exactly what Jira objected to.
 
 > 💡 Editing a connection later? Leave the token box **blank** to keep the one already saved. FreeITSM never shows you a stored token, so an empty box means "no change", not "clear it".
 
-### 3. Schedule the status check
+### 3. Schedule the check
 
-**This step is easy to miss and everything looks fine without it.** A scheduled task asks Jira what has changed. Without it, every issue will show the status it had the moment it was raised, forever.
+**This step is easy to miss and everything looks fine without it.** A scheduled task asks Jira what has changed — both the status of your issues and any new comments. Without it, every issue will show the status it had the moment it was raised, forever, and no comment will ever arrive.
 
 Your administrator will find the instructions in `docs/integration-poll-cron-setup.md`. Recommended: every 5 minutes.
 
@@ -103,14 +104,37 @@ There is also **Send note to issue tracker**, which posts a comment onto the iss
 
 ---
 
+## Comments from Jira
+
+When a developer writes a comment on the issue, it arrives on the ticket as an **internal note** — so the question *"what were the repro steps?"* reaches you without anyone having to watch Jira.
+
+Each note names the issue and the person who wrote it:
+
+> **Jira** · 14:32
+> `KAN-6 · comment from Dave Smith`
+> `Which build is this on? I can't reproduce it on 4.2.`
+
+Switch it on per connection with **Accept updates from Jira** (System → Integrations → Jira → edit the connection). It is off until you tick it.
+
+Three things worth knowing:
+
+- **They are always internal.** A developer writing in Jira does not know a customer might be reading. Comments are never shown to the requester — if one should be passed on, you do that yourself in your own words.
+- **Turning it on does not bring back old comments.** The first check after you tick the box only marks the starting point. You will see comments written from then on, not a backlog dumped onto tickets that closed months ago.
+- **They arrive with the scheduled check**, so allow a few minutes rather than expecting them instantly. Nothing needs to be exposed to the internet — FreeITSM asks Jira, Jira never has to reach you.
+
+> 💡 Comments FreeITSM itself posted to Jira (via **Send note to issue tracker**) are recognised and never come back as notes, so the two systems cannot end up echoing each other.
+
+---
+
 ## What is not there yet
 
 Being straight about the gaps, because some of them matter:
 
 | | |
 |---|---|
-| Comments coming **back** from Jira | Not yet. If a developer asks a question on the issue, you will not see it in FreeITSM — check Jira. **This is the biggest gap and the next thing being built.** |
-| Instant updates | Not yet. Status arrives on the scheduled check, so expect a few minutes' delay rather than the change appearing immediately. |
+| Instant updates | Not yet. Status and comments arrive on the scheduled check, so expect a few minutes' delay rather than the change appearing immediately. |
+| Replying to a Jira comment from the ticket | Not yet — reading works, but there is no reply box on the note. A workflow rule can post a comment to the issue; answering a specific question still means opening Jira. |
+| Being told automatically when the issue is finished | Not yet. The status on the pill changes, but you have to look — a rule like *"when the issue is done, tell the requester"* is not possible yet. |
 | Attachments | Not yet. Screenshots stay on the ticket; mention them in the description. |
 | Priority mapping | Deliberate. Your ticket's priority appears as **text in the description** rather than being set as Jira's priority field, because Jira priorities differ per project and guessing wrong fails the whole thing. Choosing the mapping yourself is planned. |
 | Issues raised **in Jira** creating tickets | Not yet. |
@@ -127,7 +151,8 @@ FreeITSM passes Jira's own error message through, so it is usually specific.
 | "…is required" naming a field | That Jira project demands a field we did not send — often an Epic Link. Ask your Jira administrator to make it optional, or use a project that does not require it. |
 | "The target project doesn't exist or you don't have permission" | Wrong project key, or the account behind the token cannot see that project. |
 | "That tracker belongs to a different company than this ticket" | The tracker is reserved for one client and this ticket belongs to another. This is deliberate and cannot be overridden. |
-| Nothing ever changes status | The scheduled check is not running. See "Schedule the status check" above. |
+| Nothing ever changes status | The scheduled check is not running. See "Schedule the check" above. |
+| Status updates but no comments arrive | **Accept updates from Jira** is not ticked on that connection. Remember the first check after ticking it imports nothing — write a fresh comment in Jira and wait for the next one. |
 
 ---
 

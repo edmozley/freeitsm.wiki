@@ -6,7 +6,7 @@ Jira is the first connector and the only one currently written, but almost nothi
 
 The analyst-facing page is [Issue trackers (Jira)](Issue-Trackers).
 
-> **⚠️ Status: raising issues works; nothing comes back yet.** You can configure a tracker, escalate a ticket to it by hand or by workflow rule, and see the issue on the ticket. What does not exist yet is the return path — no comment sync, no webhooks, and status is only as fresh as the **poll cron**, which must be scheduled or nothing ever changes. §9 has the full picture.
+> **⚠️ Status: it is two-way for comments, one-way for everything else.** You can configure a tracker, escalate a ticket by hand or by workflow rule, see the issue on the ticket, and — since **#954** — read the comments people write in Jira as internal notes. What still does not exist is **webhooks** (so everything arrives on the poll's schedule, not instantly) and the **`tracker.*` triggers** that would let a workflow react to an inbound event. Everything inbound depends on the **poll cron**: unscheduled, nothing ever changes. §9 has the full picture.
 
 ---
 
@@ -18,7 +18,7 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 |---|---|---|
 | 🧠 | `includes/integrations/IssueDoc.php` | One description or comment, built once, rendered four ways (§4) |
 | 🧠 | `includes/integrations/IssueTrackerProvider.php` | The abstract contract every tracker implements (§3) |
-| 🧠 | `includes/integrations/integrations.php` | The service: the provider registry, load a connection, escalate, refresh status — **and the company guard** (§6, §7) |
+| 🧠 | `includes/integrations/integrations.php` | The service: the provider registry, load a connection, escalate, refresh status, **pull comments back** — **and the company guard** (§6, §7, §7d) |
 | 🔌 | `includes/integrations/JiraProvider.php` | The first concrete connector — see [its own page](Jira-Connector-Developer-Guide) |
 | ⚙️ | `workflow/includes/engine.php` | The two actions, the connection lookup and `argBool()` (§7a) |
 | ⚙️ | `cron/integration_poll.php`, `docs/integration-poll-cron-setup.md` | The status poll — **the only thing that refreshes status today** (§7) |
@@ -27,12 +27,13 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | ⌨️ | `system/includes/areas.php` | The System landing card + its icon |
 | ⌨️ | `assets/js/inbox.js`, `tickets/index.php`, `assets/css/inbox.css` | The pill in the Links strip and the escalate modal (§7c) — **bump `inbox.js?v=`** |
 | 🔌 | `api/tickets/get_email_detail.php` | Adds `tracker_links` to the ticket payload |
+| 🔌 | `api/tickets/get_notes.php` | **LEFT JOIN** on analysts + attribution for imported notes (§7d) |
 | 🔌 | `api/integrations/escalate_ticket.php`, `connections_for_ticket.php` | The manual escalate + its company-filtered connection list |
 | 🌍 | `lang/en/tickets.php`, `lang/pt-BR/tickets.php` | `tickets.tracker.*` |
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections` + `integration_links`, their keys and indexes |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections`, `integration_links`, **`integration_comment_map`**, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
-| 🧪 | `tests/integrations/run.php` | 170 assertions, none needing a live tracker (§8) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#951 |
+| 🧪 | `tests/integrations/run.php` | 224 assertions, none needing a live tracker (§8) |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#954 |
 
 Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
 
@@ -169,6 +170,14 @@ The spine: one row per "our work item ↔ their issue".
 - **`external_id`** is the provider's *stable* id, not the key — `PROJ-412` becomes `OPS-412` when a project is renamed, so the key is display only.
 - `UNIQUE (connection_id, external_id, entity_type, entity_id)` — one issue may legitimately link to two tickets, never twice to the same one.
 
+### `integration_comment_map` (#954)
+
+One row per comment that has crossed in either direction. `direction` is `in` (tracker → note) or `out` (note → tracker); `local_note_id` is nullable because a comment pushed by a workflow has text behind it but no note.
+
+> ⚠️ **`UNIQUE (link_id, external_comment_id)` is not an optimisation, it is the guarantee.** The service reads the map before importing, but that read is check-then-act: two overlapping cron runs would both pass it and both post the note. The unique key is what makes the second writer lose. Never drop it "because we check first".
+
+This is also why the row is written **before** the note rather than after — see §7d.
+
 ---
 
 ## 6. ⚠️ Multi-company: a connection is a *connection*
@@ -232,6 +241,59 @@ It honours each connection's own `poll_interval_minutes`, stamps `last_poll_date
 Only a change of **category** is reported as an event. A rename from "In Progress" to "In progress" is not something to wake a requester for.
 
 ---
+
+## 7d. 💬 Comments coming back (#954)
+
+The half that makes the integration two-way: a developer asks *"what were the repro steps?"* in Jira and the analyst sees it on the ticket without opening Jira.
+
+```
+   poll cron ─▶ integrationsPullComments()
+                      │  provider->pollChanges($watermark, $watchList)
+                      │     ├─ JQL: which of OUR issues changed?      (1 call)
+                      │     └─ read comments on just those            (n calls)
+                      ▼
+              canonical comment_added events
+                      │
+                      ▼  integrationsApplyCommentEvent()
+              guard 2: is the author US?  ─── yes ─▶ drop
+              guard 1: have we seen this id? ─ yes ─▶ drop
+                      │ no
+                      ▼
+              map row (UNIQUE wins races) ─▶ internal note ─▶ back-fill note id
+```
+
+### Three rules that are product decisions, not implementation details
+
+- **Always internal.** A Jira comment is written by someone who does not know a customer might read it. It never reaches the requester unless an analyst decides to pass it on. `is_internal = 1`, not configurable.
+- **The first poll imports nothing.** `pollChanges(null, …)` returns an empty array and makes no HTTP call at all; the run only writes the watermark. Without this, switching *Accept updates* on would tip a tracker's entire comment history onto tickets that closed months ago.
+- **Off by default.** `integration_connections.inbound_enabled` gates the whole path. Inbound *writes to tickets*, so a half-finished setup must not start posting — the same rule the messaging webhooks follow.
+
+### ⚠️ Echo suppression — the loop this exists to stop
+
+We push a note to Jira → the poll sees a new comment → it becomes a note → which pushes again → forever. Two guards, and they catch different things:
+
+| | Guard | Catches |
+|---|---|---|
+| 1 | `integration_comment_map` — we record every comment we push | exactly the comments we created |
+| 2 | `account_identity` — captured at connection test in **V1** | anything authored by our own account, including what guard 1 never recorded |
+
+Guard 2 is why `account_identity` was populated a release before anything read it: back-filling identity for links that already exist is miserable.
+
+> ⚠️ **An unknown author is never treated as ours.** A tracker that stopped sending an author would otherwise swallow every comment silently. The failure must be visible (noisy notes), not invisible (nothing ever arrives). Two tests pin this.
+
+### ⚠️ `analyst_id = 0`, and the inner join that hid it
+
+An imported note has no FreeITSM author. `api/tickets/get_notes.php` used `JOIN analysts`, which **silently dropped every such note** — presenting as "Jira comments never arrive", with nothing in any log. It is a `LEFT JOIN` now, and the header falls back to the connection's name.
+
+That join turned out to be hiding real data already: on the development install **10 of 17 existing notes were invisible**, written by analysts whose rows no longer exist (#955). An inner join on an author is a data-loss bug waiting for someone to delete a user — `api/v1/resources/tickets.php` and the portal's reader had both already got this right, and only this endpoint had not.
+
+Attribution is written into `note_text` as well as resolved by that join, because plenty of readers take `note_text` directly — the REST API, the portal, the AI write-up. A note reading only *"any update?"*, with no hint it came from a dev in Jira, is worse than no note.
+
+### The watermark
+
+`integration_connections.last_poll_watermark`, stamped from **before** the provider call so a comment posted mid-poll lands in the next window rather than the gap between them, and advanced **only on success** so a failed pull is retried rather than skipped past.
+
+The provider then converts it to **relative** JQL minutes (`updated >= -90m`), never an absolute date — see the [Jira page](Jira-Connector-Developer-Guide) §10 for why that distinction is not cosmetic. The lookback is capped at 24 hours regardless of how stale the watermark is, which is the same "no backlog" rule as the first-poll case.
 
 ## 7a. ⚙️ The workflow surface
 
@@ -307,7 +369,7 @@ So the helper kills `<style>`/`<script>`/`<head>`/`<title>` outright, turns bloc
 
 ## 8. 🧪 Testing without a live tracker
 
-`tests/integrations/run.php` — 170 assertions, no database, no network:
+`tests/integrations/run.php` — 224 assertions, no database, no network:
 
 ```
 php tests/integrations/run.php
@@ -323,8 +385,16 @@ This matters most for the company guard, which was verified in **both** directio
 
 | Breakage | Result |
 |---|---|
-| guard made permissive (`return true`) | exactly the **5** refusal assertions fail |
-| guard made refuse-everything (`return false`) | exactly the **10** permission assertions fail |
+| company guard made permissive (`return true`) | exactly the **5** refusal assertions fail |
+| company guard made refuse-everything (`return false`) | exactly the **10** permission assertions fail |
+| echo guard disabled (`integrationsCommentIsEcho` → `false`) | exactly **2** fail — our own comment is no longer recognised |
+| echo guard made paranoid (→ `true`) | exactly **9** fail, all of them positive controls |
+
+That last pair is the one to repeat when touching §7d: a guard that called *everything* an echo would import nothing at all, and would sail through every negative assertion while being completely broken.
+
+### ⚠️ What this suite cannot prove
+
+It has no database, so it cannot catch a wrong column name or a unique key that does not fire. Those were verified separately by running the real `integrationsApplyCommentEvent()` against a live dev database inside a transaction and rolling it back — which is how the write order, the unique key, the `is_internal` flag and the display join were each confirmed, along with a positive control that a genuine new comment still lands. Do the same for anything here that touches SQL.
 
 A guard that refused everything would otherwise pass the whole negative half while being completely broken. Do the same for anything you add here.
 
@@ -338,10 +408,12 @@ That exercise also caught an assertion that *fatalled* rather than failing — h
 |---|---|
 | Settings screen (`/system/integrations/jira`) | ✔ built (#948) |
 | Workflow actions `escalate_to_tracker` / `send_note_to_tracker` | ✔ built (#949) |
-| `tracker.*` triggers (inbound events firing workflows) | V2 |
 | Ticket pill and the manual escalate button | ✔ built (#950) |
 | Poll cron | ✔ built (#951) |
-| Comment sync both ways, webhooks, echo suppression | V2 |
+| Comments **tracker → ticket**, echo suppression | ✔ built (#954, §7d) |
+| Comments **ticket → tracker** | ✔ the action exists (#949); still never run against a live Jira |
+| `tracker.*` triggers (inbound events firing workflows) | V2 — designed (§5.2), **not built** |
+| Webhooks (instant instead of the poll's ~5 min) | V2 — designed (§8.1), not built |
 | Field / priority / issue-type mapping, attachments, per-analyst tokens | V3 |
 | Issues raised in the tracker creating tickets | V4 |
 | GitHub, GitLab, Azure DevOps connectors | V5 |
@@ -384,6 +456,9 @@ If you change any of the following, update this page in the **same commit**:
 - either table's columns, or what `tenant_id` NULL means (§6)
 - the company guard's behaviour in **any** case
 - the order of operations in `integrationsEscalate()` (§7)
+- **either echo-suppression guard, or the order of writes in `integrationsApplyCommentEvent()` (§7d)** — the map row goes in *first*, and that is a correctness decision, not a style one
+- **the "first poll imports nothing" rule, or the lookback cap** (§7d) — both are product promises made in the settings hint
+- **that imported comments are always internal** (§7d)
 - the workflow actions, their args, or the defaults in §7a
 - the provider registry's shape (§10) — it is what keeps a new tracker cheap
 - what is and is not built (§9), which is the first thing a reader checks
