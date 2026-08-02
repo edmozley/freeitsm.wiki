@@ -285,7 +285,18 @@ Guard 2 is why `account_identity` was populated a release before anything read i
 
 An imported note has no FreeITSM author. `api/tickets/get_notes.php` used `JOIN analysts`, which **silently dropped every such note** — presenting as "Jira comments never arrive", with nothing in any log. It is a `LEFT JOIN` now, and the header falls back to the connection's name.
 
-That join turned out to be hiding real data already: on the development install **10 of 17 existing notes were invisible**, written by analysts whose rows no longer exist (#955). An inner join on an author is a data-loss bug waiting for someone to delete a user — `api/v1/resources/tickets.php` and the portal's reader had both already got this right, and only this endpoint had not.
+That join turned out to be hiding real data already: on the development install **10 of 17 existing notes were invisible**, written by analysts whose rows no longer exist (#955). `api/tickets/delete_analyst.php` is a plain `DELETE` that reassigns nothing, so this is the normal fate of every note a person wrote once they leave — not an edge case. An inner join on an author is a data-loss bug waiting for someone to delete a user; `api/v1/resources/tickets.php` and the portal's reader had both already got this right, and only this endpoint had not.
+
+The endpoint now returns an `author_kind` and the browser resolves the label, because the translations live there:
+
+| `author_kind` | When | Shown as |
+|---|---|---|
+| `analyst` | the join resolved | their name |
+| `tracker` | imported from an issue tracker | the connection's name ("Jira") |
+| `former` | a real `analyst_id` with no row left | *Former analyst* |
+| `system` | `analyst_id` 0 and no tracker behind it | *System* |
+
+Collapsing those four into one "Unknown" throws away information the row actually holds — which of them a note is, is knowable in every case.
 
 Attribution is written into `note_text` as well as resolved by that join, because plenty of readers take `note_text` directly — the REST API, the portal, the AI write-up. A note reading only *"any update?"*, with no hint it came from a dev in Jira, is worse than no note.
 
