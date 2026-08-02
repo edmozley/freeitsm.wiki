@@ -1,6 +1,6 @@
 # External Issue Trackers — Developer Guide
 
-How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#951**.
+How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#953**, and proven against a real Jira Cloud site on 2026-08-02.
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
@@ -345,6 +345,8 @@ That exercise also caught an assertion that *fatalled* rather than failing — h
 | Field / priority / issue-type mapping, attachments, per-analyst tokens | V3 |
 | Issues raised in the tracker creating tickets | V4 |
 | GitHub, GitLab, Azure DevOps connectors | V5 |
+
+**The full parity scoreboard against HaloITSM — feature by feature, plus where we are already ahead and the build order — is §16 of the design doc** (`docs/design/external-issue-trackers.md` in the app repo; local only, since `docs/design/` is gitignored).
 
 **Inbound will be webhook *or* poll**, and both must produce the same canonical events — polling is a degraded webhook, not a second pipeline. A self-hosted install behind a firewall often cannot receive an inbound call, which is the same wall the WhatsApp channel hit; the difference is that trackers all expose a queryable REST API, so the firewalled case needs no relay, it just polls.
 
