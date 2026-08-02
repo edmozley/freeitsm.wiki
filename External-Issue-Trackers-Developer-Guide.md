@@ -36,7 +36,13 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🧪 | `tests/integrations/run.php` | 252 assertions, none needing a live tracker (§8) |
 | 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#957 |
 
-Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
+### ⚠️ What "no change to the tickets module" does and does not mean
+
+**Escalation** added not one line to the tickets module — two entries in the action registry, two handlers, one lookup source, nothing else. That is the payoff of §2 and it held exactly as designed.
+
+It stopped being true of the *module as a whole* at #954, and honestly so: **reading comments back means displaying them**, and a note has to be rendered by whatever renders notes. `api/tickets/get_notes.php`, `assets/js/inbox.js`, `assets/css/inbox.css` and `tickets/index.php` are all touched now.
+
+Keep the two claims apart when repeating this — including in anything published. *"Escalation cost the tickets module nothing"* is true, and is the interesting architectural result. *"The integration never touches the ticket screen"* is not true, and never could have been once something had to appear there.
 
 ---
 
