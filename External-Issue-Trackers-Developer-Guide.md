@@ -1,10 +1,10 @@
 # External Issue Trackers — Developer Guide
 
-How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#950**.
+How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#951**.
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
-> **⚠️ Status: raising issues works; nothing comes back yet.** You can configure a tracker, escalate a ticket to it by hand or by workflow rule, and see the issue on the ticket. What does not exist yet is the return path — no comment sync, no webhooks, and status is only as fresh as the last manual refresh because **the poll cron is not built**. §9 has the full picture.
+> **⚠️ Status: raising issues works; nothing comes back yet.** You can configure a tracker, escalate a ticket to it by hand or by workflow rule, and see the issue on the ticket. What does not exist yet is the return path — no comment sync, no webhooks, and status is only as fresh as the **poll cron**, which must be scheduled or nothing ever changes. §9 has the full picture.
 
 ---
 
@@ -19,6 +19,7 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🧠 | `includes/integrations/integrations.php` | The service: the provider registry, load a connection, escalate, refresh status — **and the company guard** (§6, §7) |
 | 🔌 | `includes/integrations/JiraProvider.php` | The first concrete connector — see [its own page](Jira-Connector-Developer-Guide) |
 | ⚙️ | `workflow/includes/engine.php` | The two actions, the connection lookup and `argBool()` (§7a) |
+| ⚙️ | `cron/integration_poll.php`, `docs/integration-poll-cron-setup.md` | The status poll — **the only thing that refreshes status today** (§7) |
 | ⌨️ | `system/integrations/index.php`, `provider.php`, `.htaccess` | The settings screen and its pretty URLs (§7b) |
 | 🔌 | `api/integrations/list_connections.php`, `save_connection.php`, `test_connection.php`, `delete_connection.php` | Connection CRUD, admin-gated |
 | ⌨️ | `system/includes/areas.php` | The System landing card + its icon |
@@ -29,7 +30,7 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections` + `integration_links`, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
 | 🧪 | `tests/integrations/run.php` | 168 assertions, none needing a live tracker (§8) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#950 |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#951 |
 
 Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
 
@@ -214,6 +215,14 @@ Note that **dry run returns before the network call**. A workflow test that mint
 
 Every read goes through `integrationsSchemaReady()`. An install that has not run Database Verification has no tables, and an unguarded query would throw inside the ticket view. **"Not set up" must look like "no linked issues", never like an error** — a missing gate of exactly this kind once produced an empty inbox.
 
+### The poll cron
+
+`cron/integration_poll.php` — **the only way status ever changes today**, since webhooks are V2. An install that never schedules it shows every issue frozen at the status it had when it was raised, which is why `docs/integration-poll-cron-setup.md` opens by saying so.
+
+It honours each connection's own `poll_interval_minutes`, stamps `last_poll_datetime` **even on failure** (so a permanently broken connection is not retried every single run), and reports one broken tracker without abandoning the others. Same token + min-interval conventions as the webhook and SLA crons.
+
+⚠️ **A totally unreachable tracker must be reported, not hidden.** `JiraProvider::fetchIssues()` swallows a failed *chunk* so one bad page does not lose the rest — but if **every** chunk failed it rethrows, because returning `[]` is indistinguishable from "none of those issues exist" and the poll would otherwise print "checked 12, changed 0" while Jira had been down for a week. That distinction was found by a test, not by reading the code.
+
 ### Status refresh
 
 `integrationsRefreshConnection()` batches every link on a connection into one provider call and writes only rows that actually moved, so a quiet day costs one read and no writes. An issue missing from the batch leaves its cached value alone rather than blanking it.
@@ -329,7 +338,7 @@ That exercise also caught an assertion that *fatalled* rather than failing — h
 | Workflow actions `escalate_to_tracker` / `send_note_to_tracker` | ✔ built (#949) |
 | `tracker.*` triggers (inbound events firing workflows) | V2 |
 | Ticket pill and the manual escalate button | ✔ built (#950) |
-| Poll cron | not built |
+| Poll cron | ✔ built (#951) |
 | Comment sync both ways, webhooks, echo suppression | V2 |
 | Field / priority / issue-type mapping, attachments, per-analyst tokens | V3 |
 | Issues raised in the tracker creating tickets | V4 |
