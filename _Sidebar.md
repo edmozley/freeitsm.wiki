@@ -5,6 +5,7 @@
 ### Getting Started
 
 - [Installation](Installation)
+- [⏰ Scheduled tasks (cron jobs)](Scheduled-Tasks)
 - [Architecture](Architecture)
   - [↳ 🧹 Root folder tidy (URL routing)](Root-Folder-Tidy)
   - [↳ 🔗 Database Integrity (FKs & constraints)](Database-Integrity)

@@ -11,6 +11,7 @@
 ## Quick Links
 
 - 🚀 **[Installation](Installation)** — Docker or manual setup, prerequisites, configuration files
+- ⏰ **[Scheduled tasks (cron jobs)](Scheduled-Tasks)** — the four timed jobs FreeITSM needs; **nothing time-based works until these are set up, and they fail silently**
 - 🏗️ **[Architecture](Architecture)** — Technology stack, directory layout, shared components, **i18n layer**
 - 🔐 **[Security](Security)** — Encryption, MFA, password policies, brute-force protection
 - 🧩 **[Browser Extension](Browser-Extension)** — Chrome/Edge Watchtower extension

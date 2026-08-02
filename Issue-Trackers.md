@@ -40,9 +40,15 @@ Press **Test** before saving. It will tell you which account it connected as, or
 
 FreeITSM does not sit waiting for Jira to call — it asks. Every few minutes a small task wakes up and puts one question to Jira: *what has changed?* Anything that comes back from Jira — a status moving to In Progress, a new comment from a developer — arrives because that task ran. We call it **the check**.
 
-> ⚠️ **Nothing you set up on this page does anything until the check is running.** Issues will sit forever showing the status they had the moment they were raised, and no comment will ever appear. There is no warning, because from the outside a tracker where nothing has happened looks exactly like one that is not being asked.
+> 🔴 **You must set up a scheduled task (Windows) or cron job (Linux) for any of this to work.** It is not automatic and a fresh install has nothing scheduled. Without it:
+> - issue status is frozen at whatever it was when the issue was raised, forever, **and**
+> - **no comment written in Jira will ever reach a ticket.**
+>
+> There is no warning and nothing in a log, because from the outside a tracker where nothing has happened looks exactly like one that is never asked.
+>
+> 👉 **[Scheduled tasks (cron jobs)](Scheduled-Tasks)** has the exact commands for Windows and Linux, plus the other three jobs FreeITSM needs.
 
-Your administrator sets it to run automatically — the instructions are in `docs/integration-poll-cron-setup.md`. **Every 5 minutes** is the usual choice.
+The job is `cron/integration_poll.php` and **every 5 minutes** is the usual choice. There is a per-job document in the application's `docs/` folder too (`integration-poll-cron-setup.md`), but the wiki page above is the place to start.
 
 #### Running the check once, by hand
 
@@ -107,7 +113,7 @@ The linked issue appears as a pill in the **Links** strip, alongside any linked 
 - The **status** and **assignee** are whatever Jira last reported.
 - The symbol shows roughly where it is: `○` not started, `◐` in progress, `●` done, `⊘` cancelled.
 
-The status updates on its own as the development team work, as long as the scheduled check is running.
+The status updates on its own as the development team work, as long as [the check](Scheduled-Tasks) is running.
 
 > Opening a ticket never waits for Jira. If Jira is slow or offline the ticket still opens instantly — the status shown is simply the last one we fetched.
 
@@ -173,7 +179,7 @@ Three things worth knowing:
 
 - **They are always internal.** A developer writing in Jira does not know a customer might be reading. Comments are never shown to the requester — if one should be passed on, you do that yourself in your own words.
 - **Turning it on does not bring back old comments.** The first check after you tick the box only marks the starting point. You will see comments written from then on, not a backlog dumped onto tickets that closed months ago.
-- **They arrive with [the check](#3-schedule-the-check)**, so allow a few minutes rather than expecting them instantly. Nothing needs to be exposed to the internet — FreeITSM asks Jira, Jira never has to reach you.
+- **They arrive with [the check](Scheduled-Tasks)**, so allow a few minutes rather than expecting them instantly. Nothing needs to be exposed to the internet — FreeITSM asks Jira, Jira never has to reach you.
 
 > 💡 Comments FreeITSM itself posted to Jira (via **Send note to issue tracker**) are recognised and never come back as notes, so the two systems cannot end up echoing each other. This works by remembering exactly which comments it posted — **not** by looking at who wrote them, so comments you write yourself come back normally even if the connection uses your own Jira account.
 
@@ -204,11 +210,11 @@ FreeITSM passes Jira's own error message through, so it is usually specific.
 | "…is required" naming a field | That Jira project demands a field we did not send — often an Epic Link. Ask your Jira administrator to make it optional, or use a project that does not require it. |
 | "The target project doesn't exist or you don't have permission" | Wrong project key, or the account behind the token cannot see that project. |
 | "That tracker belongs to a different company than this ticket" | The tracker is reserved for one client and this ticket belongs to another. This is deliberate and cannot be overridden. |
-| Nothing ever changes status | The scheduled check is not running. See "Schedule the check" above. |
+| Nothing ever changes status | The check is not running — by far the most common cause. See [Scheduled tasks](Scheduled-Tasks). |
 | Status updates but no comments arrive | **Accept updates from Jira** is not ticked on that connection — its row will show an **Updates on** badge when it is. See "Switching it on" above for where the tickbox lives. |
 | Ticked it, but the comment I wrote still has not appeared | Almost certainly the ordering. The first check after ticking only marks the starting point, so a comment written before it is ignored for good. Write a **fresh** comment and wait for the next check. |
 | I cannot find the tickbox | It is inside the connection, not on the list page. Press the **pencil** on the connection's row; it is under **Active**, at the bottom of the panel. |
 
 ---
 
-**See also:** [External issue trackers — Developer Guide](External-Issue-Trackers-Developer-Guide) · [Jira connector — Developer Guide](Jira-Connector-Developer-Guide) · [Workflows](Workflows)
+**See also:** [Scheduled tasks (cron jobs)](Scheduled-Tasks) · [External issue trackers — Developer Guide](External-Issue-Trackers-Developer-Guide) · [Jira connector — Developer Guide](Jira-Connector-Developer-Guide) · [Workflows](Workflows)

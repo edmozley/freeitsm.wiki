@@ -1,6 +1,6 @@
 # External Issue Trackers — Developer Guide
 
-How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#953**, and proven against a real Jira Cloud site on 2026-08-02.
+How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#956**. Proven against a real Jira Cloud site on 2026-08-02 — including, in #956, a design fault that only a live account could have exposed.
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
@@ -21,7 +21,7 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🧠 | `includes/integrations/integrations.php` | The service: the provider registry, load a connection, escalate, refresh status, **pull comments back** — **and the company guard** (§6, §7, §7d) |
 | 🔌 | `includes/integrations/JiraProvider.php` | The first concrete connector — see [its own page](Jira-Connector-Developer-Guide) |
 | ⚙️ | `workflow/includes/engine.php` | The two actions, the connection lookup and `argBool()` (§7a) |
-| ⚙️ | `cron/integration_poll.php`, `docs/integration-poll-cron-setup.md` | The status poll — **the only thing that refreshes status today** (§7) |
+| ⚙️ | `cron/integration_poll.php`, `docs/integration-poll-cron-setup.md` | The poll — **the only thing that refreshes status or brings comments back** (§7, §7d). Analyst-facing setup: [Scheduled tasks](Scheduled-Tasks) |
 | ⌨️ | `system/integrations/index.php`, `provider.php`, `.htaccess` | The settings screen and its pretty URLs (§7b) |
 | 🔌 | `api/integrations/list_connections.php`, `save_connection.php`, `test_connection.php`, `delete_connection.php` | Connection CRUD, admin-gated |
 | ⌨️ | `system/includes/areas.php` | The System landing card + its icon |
@@ -32,8 +32,8 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🌍 | `lang/en/tickets.php`, `lang/pt-BR/tickets.php` | `tickets.tracker.*` |
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections`, `integration_links`, **`integration_comment_map`**, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
-| 🧪 | `tests/integrations/run.php` | 224 assertions, none needing a live tracker (§8) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#954 |
+| 🧪 | `tests/integrations/run.php` | 227 assertions, none needing a live tracker (§8) |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#956 |
 
 Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
 
@@ -255,12 +255,13 @@ The half that makes the integration two-way: a developer asks *"what were the re
               canonical comment_added events
                       │
                       ▼  integrationsApplyCommentEvent()
-              guard 2: is the author US?  ─── yes ─▶ drop
-              guard 1: have we seen this id? ─ yes ─▶ drop
-                      │ no
+              have we seen this comment id? ─ yes ─▶ drop
+                      │ no                    (this is the whole echo guard)
                       ▼
               map row (UNIQUE wins races) ─▶ internal note ─▶ back-fill note id
 ```
+
+⚠️ There is deliberately **no author check** in that chain. #956 removed one, and the section below is why.
 
 ### Three rules that are product decisions, not implementation details
 
@@ -354,6 +355,18 @@ This is the target-arity problem in miniature — Jira needs project + issue typ
 
 **One shared `provider.php`, not a folder per provider.** The form renders from the registry's `credential_fields`, so a tracker whose auth looks nothing like Jira's needs no change to the page, and its URL starts working the moment the connector is registered.
 
+### `inbound_enabled` — the toggle, and a warning about shipping columns early (#954)
+
+*Accept updates from {name}* lives in the connection modal, under *Active*, and gates the whole comment path.
+
+> ⚠️ **The column existed from V1 and nothing ever wrote it.** `integration_connections.inbound_enabled` was in the schema, in `integrationsListConnections()`, and read by the service — but no endpoint set it and no control existed, so the feature it gates could never be switched on. It looked finished from every angle except the only one that counts.
+>
+> The lesson for the columns V1 shipped ahead of need (`ingress_mode`, `poll_interval_minutes`, `webhook_secret`): **a column with no writer is not "ready", it is a trap**. When you build the feature, check the write path exists rather than assuming the schema implies it.
+
+The connections list shows an **Updates on** badge beside *Active* when it is set. That was added because "is it even on?" otherwise cost one click per connection — and because the tickbox being inside the modal made it genuinely hard to find. `poll_interval_minutes` still has no UI and is schema-only.
+
+The label is `system.integrations.inbound_label` with a `{name}` placeholder — the page is shared across providers, so it must not hardcode "Jira" the way the design doc's Jira-specific vocabulary (§5.0) does.
+
 ⚠️ **Apache only.** `web.config` has no `<rewrite>` section, so pretty URLs do not work on IIS — the same pre-existing gap as `/login`. The page is still reachable at `provider.php?provider=jira`.
 
 ### Things that will bite the next person here
@@ -394,7 +407,7 @@ So the helper kills `<style>`/`<script>`/`<head>`/`<title>` outright, turns bloc
 
 ## 8. 🧪 Testing without a live tracker
 
-`tests/integrations/run.php` — 224 assertions, no database, no network:
+`tests/integrations/run.php` — 227 assertions, no database, no network:
 
 ```
 php tests/integrations/run.php
@@ -436,8 +449,8 @@ That exercise also caught an assertion that *fatalled* rather than failing — h
 | Workflow actions `escalate_to_tracker` / `send_note_to_tracker` | ✔ built (#949) |
 | Ticket pill and the manual escalate button | ✔ built (#950) |
 | Poll cron | ✔ built (#951) |
-| Comments **tracker → ticket**, echo suppression | ✔ built (#954, §7d) |
-| Comments **ticket → tracker** | ✔ the action exists (#949); still never run against a live Jira |
+| Comments **tracker → ticket**, echo suppression | ✔ built (#954), **proven against real Jira 2026-08-02**; author-based suppression removed in #956 (§7d) |
+| Comments **ticket → tracker** | ✔ the action exists (#949); ⚠️ **still never run against a live Jira** — now the untested half |
 | `tracker.*` triggers (inbound events firing workflows) | V2 — designed (§5.2), **not built** |
 | Webhooks (instant instead of the poll's ~5 min) | V2 — designed (§8.1), not built |
 | Field / priority / issue-type mapping, attachments, per-analyst tokens | V3 |

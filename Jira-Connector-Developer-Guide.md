@@ -6,7 +6,9 @@ The generic machinery — the contract, `IssueDoc`, the tables, the company guar
 
 The analyst-facing page is [Issue trackers (Jira)](Issue-Trackers).
 
-> **✅ Proven against real Jira Cloud on 2026-08-02.** A ticket was escalated, the issue was created (`KAN-6`), and a status change made in Jira flowed back to the ticket through the poll. Connection test, project listing, issue-type listing, create, read-back and batch refresh have all now run against a live site.
+> **✅ Proven against real Jira Cloud on 2026-08-02.** A ticket was escalated, the issue was created (`KAN-6`), a status change flowed back through the poll, and — after #956 — a comment written on `KAN-6` in Jira arrived on the linked ticket as an internal note. Connection test, project listing, issue-type listing, create, read-back, batch refresh, comment search and comment read have all now run against a live site.
+>
+> ⚠️ **The one path still never run live is comment *push*** (`send_note_to_tracker`, #949). Outbound is now the untested direction.
 
 ---
 
@@ -135,13 +137,17 @@ This is the same species of bug as the removed `/search` endpoint: correct-looki
 
 It is deliberately lossy: the job is "an analyst can read what the dev said", not a faithful round trip. Notes are plain text and the issue is one click away on the pill. Three node types need special handling because they carry their label in `attrs` rather than in a text child — `mention`, `emoji` and `inlineCard` — and recursing blindly drops them mid-sentence. Links keep their href, because *"see here"* with the URL discarded is worse than useless in a note.
 
-### ⚠️ `author_identity` must match `testConnection()`
+### `author_identity` — captured, but no longer used to suppress (#956)
 
-Echo suppression compares the two, so if they ever disagree it silently stops working — comments would bounce between the systems forever and nothing would log an error. Both are flavour-aware for the same reason: Cloud identifies a user by `accountId`, Data Center by username. Two tests pin each half.
+`parseComment()` returns the author in the same shape `testConnection()` does — `accountId` on Cloud, username on Data Center — and it is flavour-aware for exactly that reason. Tests pin both halves.
+
+> 🔴 **It is NOT used to drop comments, and must not be.** The original design dropped anything authored by our own account as "our echo". That assumes the API token belongs to a service account that never types; in reality the token owner is usually a human who comments in Jira, so **their own comments were silently swallowed** — which is precisely what happened on the first live run here. Echo suppression is by comment **id** instead. Full reasoning on [the engine page](External-Issue-Trackers-Developer-Guide) §7d.
+
+The value is still captured because the events guard-by-id cannot cover (edits, attachments, field changes) will need it, and because a per-connection opt-in setting may want it.
 
 ## 8. 🧪 Tests
 
-Sections 5 and 8 of `tests/integrations/run.php` — **none needing a Jira site** (224 assertions across the whole suite):
+Sections 5 and 8 of `tests/integrations/run.php` — **none needing a Jira site** (227 assertions across the whole suite):
 
 ```
 php tests/integrations/run.php
