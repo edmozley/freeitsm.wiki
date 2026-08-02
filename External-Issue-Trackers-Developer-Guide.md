@@ -680,6 +680,18 @@ That registry entry is what makes the rest free: it carries the provider's name,
 
 > ⚠️ **Validate against Azure DevOps, not GitHub.** GitHub is the easy one — everything will appear to fit and you will learn nothing. DevOps breaks the most assumptions: updates use JSON Patch documents rather than a fields object, states are per-*process*, targets are a tree of project + team + area path + iteration path, and the body is HTML. If the contract survives DevOps, the others are trivial.
 
+### ✅ 10a. The result of that test (#964)
+
+Azure DevOps shipped as connector #2. **The contract held** — no schema change, and no core change for the connector itself. All four predicted breakages happened and none needed the contract widened. Full write-up: [Azure DevOps connector — Developer Guide](Azure-DevOps-Connector-Developer-Guide).
+
+Three things it changed *here*, which the next connector inherits:
+
+- **`settings_fields`** joined `credential_fields` in the registry entry, for a non-secret per-connection choice. It is deliberately a separate list: credential boxes are blanked on edit and empty means "keep the secret", so a dropdown living among them would silently reset itself to default on every save. `integrationsListConnections()` exposes them to the browser **by whitelist**, since they share the encrypted blob with the token.
+- **`integrationsAbsoluteUrl()`**, because the ticket link every connector puts in an issue was built from `BASE_URL` — a *path* — and so 404'd from inside any tracker. It had never worked. Use it for anything a tracker will render.
+- **`$target` may be keyed either way.** Core sends the tracker-neutral `issue_type`; a provider that reads only its own vocabulary silently creates the wrong kind of thing, with no error. Accept both, and let the provider translate — the neutral key is core's, correctly.
+
+⚠️ And a caution for connector #3: the four status categories were sized for Jira. Azure DevOps has **five**, and the extra one (`Resolved` — a developer says fixed, nobody has verified) was a *judgement*, not a mapping, so it became a per-connection setting. Expect the next tracker to have its own awkward state, and resist widening the closed set to take it.
+
 ---
 
 ## 11. 📄 Keeping this page honest

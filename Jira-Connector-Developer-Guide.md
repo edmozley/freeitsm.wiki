@@ -180,6 +180,15 @@ What was **forced by the contract**, and applies to you too:
 
 > ⚠️ Validate the contract against **Azure DevOps**, not GitHub — see [the engine page](External-Issue-Trackers-Developer-Guide) §10 for why.
 
+✅ **That validation has now happened** — see the [Azure DevOps connector guide](Azure-DevOps-Connector-Developer-Guide). The contract held: the second connector needed no schema change and no core change of its own. Everything in the first list above did prove Jira-specific; everything in the second did apply.
+
+Two decisions on this page are now known to be **Jira-only, and must not be copied**:
+
+- **Relative JQL dates.** Jira reads an absolute date in the *user's* timezone, which forced us onto `updated >= -90m`. Azure DevOps honours an explicit UTC `Z`, so its connector uses absolute timestamps and is more precise for it. Copying either across would be a bug.
+- **`author_identity` being flavour-dependent** (accountId vs username) is an Atlassian quirk; Azure DevOps has one GUID everywhere. What *is* general is that the value must match what `testConnection()` returns, or every comment we write is re-imported.
+
+One more thing worth knowing before connector #3: the four status categories were sized for Jira. **Azure DevOps has five**, and the extra one turned out to be a judgement rather than a mapping — so it became a per-connection setting. Expect the next tracker to have its own awkward state too, and resist widening the closed set to accommodate it.
+
 ---
 
 ## 10. 📄 Keeping this page honest

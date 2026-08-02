@@ -1,16 +1,28 @@
-# Issue trackers (Jira)
+# Issue trackers (Jira and Azure DevOps)
 
-Some tickets are not really support tickets. A user reports that the invoice screen crashes, and no amount of service desk work will fix it — a developer has to. Until now that meant copying the details into Jira by hand and trying to remember to check back.
+Some tickets are not really support tickets. A user reports that the invoice screen crashes, and no amount of service desk work will fix it — a developer has to. Until now that meant copying the details into the development team's tracker by hand and trying to remember to check back.
 
-FreeITSM can now raise a Jira issue straight from a ticket, keep the link, show you what the development team have done with it, and bring their comments back to the ticket.
+FreeITSM can raise an issue straight from a ticket, keep the link, show you what the development team have done with it, and bring their comments back to the ticket.
 
-> **Works with Jira Cloud and Jira Data Center / Server.** GitHub, GitLab and Azure DevOps are planned and will appear in the same place.
+> **Works with Jira** (Cloud and Data Center / Server) **and Azure DevOps** (Services and Server). GitHub and GitLab are planned and will appear in the same place.
+>
+> Everything on this page works the same for both. Where they genuinely differ — what the credential is called, and one extra setting Azure DevOps needs — it says so.
 
 ---
 
 ## Setting it up
 
-You need a Jira account and an API token. This is a one-off, done by an administrator.
+This is a one-off, done by an administrator. There is a step-by-step guide inside the product too: **System → Integrations → your tracker → How to set up**.
+
+### If you are using Azure DevOps
+
+The steps are the same shape as Jira's below, with three differences:
+
+- The credential is a **personal access token**, not an API token, and it is in Azure DevOps rather than the Azure portal. If you land on `portal.azure.com` you are in the wrong product. Go to `dev.azure.com` (or `aex.dev.azure.com` if that redirects you), then the **user settings** icon top-right → **Personal access tokens** → **New Token**. Under **Scopes** choose **Custom defined** and set **Work Items** to **Read, write & manage** — FreeITSM never touches your code.
+- ⚠️ **Note the expiry.** Azure DevOps caps tokens at one year and often defaults to 90 days. When it lapses, escalation stops. This is the commonest reason a working connection stops working months later.
+- The **Organisation URL** is the organisation, e.g. `https://dev.azure.com/yourorg` — **not** a project. On-premises, it is the collection address.
+
+There is also **one extra setting**, because Azure DevOps has a state Jira does not — see [Resolved, and what you want it to mean](#resolved-and-what-you-want-it-to-mean) below.
 
 ### 1. Get an API token from Atlassian
 
@@ -226,6 +238,25 @@ Three things worth knowing:
 
 ---
 
+## Resolved, and what you want it to mean
+
+**Azure DevOps only** — Jira has no equivalent, so this setting does not appear there.
+
+Azure DevOps has a state that sits between *in progress* and *closed*: **Resolved**, meaning a developer believes it is fixed but nobody has checked yet. Bugs use it; user stories do not.
+
+FreeITSM cannot decide for you whether that counts as *done*, so the connection asks:
+
+| Choice | What happens |
+|---|---|
+| **Treat it as still in progress** (the default) | The person who raised the ticket hears nothing until somebody verifies the fix. |
+| **Treat it as done** | They hear as soon as the developer marks it resolved. Right if your team closes on resolve. |
+
+The default is the cautious one on purpose: telling somebody their problem is fixed when it turns out not to be is the worse of the two mistakes.
+
+You can change it at any time on the connection, and it takes effect on the next check.
+
+---
+
 ## What is not there yet
 
 Being straight about the gaps, because some of them matter:
@@ -233,11 +264,10 @@ Being straight about the gaps, because some of them matter:
 | | |
 |---|---|
 | Instant updates | Not yet. Status and comments arrive on the scheduled check, so expect a few minutes' delay rather than the change appearing immediately. |
-| Replying to a Jira comment from the ticket | Not yet — reading works, but there is no reply box on the note. A workflow rule can post a comment to the issue; answering a specific question still means opening Jira. |
-| Being told automatically when the issue is finished | Not yet. The status on the pill changes, but you have to look — a rule like *"when the issue is done, tell the requester"* is not possible yet. |
-| Attachments | Not yet. Screenshots stay on the ticket; mention them in the description. |
-| Custom fields and components | Not yet. Project, issue type and priority can be mapped (see Mapping above); other fields cannot. |
-| Issues raised **in Jira** creating tickets | Not yet. |
+| Replying to a comment from the ticket | Not yet — reading works, but there is no reply box on the note. A workflow rule can post a comment to the issue; answering a specific question still means opening the tracker. |
+| Custom fields and components | Not yet. Project, issue type and priority can be mapped (see Mapping above); other fields cannot. **Azure DevOps priority cannot be mapped at all** — it is a number there rather than a named list, so there is nothing to choose from. |
+| Issues raised **in the tracker** creating tickets | Not yet. |
+| Clearing a field back to empty | Not possible on Azure DevOps — a value can be set or changed, but not emptied. |
 
 ---
 
