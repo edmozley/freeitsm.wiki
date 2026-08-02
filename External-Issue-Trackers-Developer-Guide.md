@@ -1,6 +1,6 @@
 # External Issue Trackers — Developer Guide
 
-How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#960**. Proven against a real Jira Cloud site on 2026-08-02 — including, in #956, a design fault that only a live account could have exposed.
+How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#961**. Proven against a real Jira Cloud site on 2026-08-02 — including, in #956, a design fault that only a live account could have exposed.
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
@@ -31,13 +31,14 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🔌 | `api/tickets/get_email_detail.php` | Adds `tracker_links` to the ticket payload |
 | 🔌 | `api/tickets/get_notes.php` | **LEFT JOIN** on analysts + attribution for imported notes (§7d) |
 | 🔌 | `api/integrations/escalate_ticket.php`, `connections_for_ticket.php` | The manual escalate + its company-filtered connection list |
+| 🔌 | `api/integrations/send_attachment.php` | Send one attachment to an already-linked issue (§7g) |
 | 🔌 | `api/integrations/tracker_options.php`, `get_mapping.php`, `save_mapping.php` | The mapping screen’s data: what the tracker offers, and what we map to it (§7e) |
 | 🌍 | `lang/en/tickets.php`, `lang/pt-BR/tickets.php` | `tickets.tracker.*` |
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections`, `integration_links`, `integration_comment_map`, **`integration_field_maps`**, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
 | 🧪 | `tests/integrations/run.php` | **288 assertions**, none needing a live tracker (§8) |
 | 🧪 | `tests/integrations/templates_check.php` | The starter recipes are runnable — needs a DB, hence separate (§7f) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#960 |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#961 |
 
 ### ⚠️ What "no change to the tickets module" does and does not mean
 
@@ -427,6 +428,25 @@ Anything skipped is written to `integration_links.last_error` so it is visible o
 ### ⚠️ The preview lists the files, and that is not decoration
 
 "You cannot unsend it" is **doubly** true of an attachment: a screenshot can carry a password, a customer's name, a whole spreadsheet nobody meant to send outside the company. The escalate modal lists every file *before* Raise is pressed, including the ones that will **not** be sent — struck through — because "it silently did not go" is exactly the surprise this exists to prevent.
+
+### Sending one later (#961)
+
+Attachments originally travelled **only** at escalation, so once the issue existed nothing else could reach it — and the useful screenshot usually turns up *after* a developer asks for it. Each attachment on a ticket with a linked issue now carries a **Send to `<KEY>`** button, via `api/integrations/send_attachment.php`.
+
+> ⚠️ **Deliberately not automatic.** Pushing every new attachment on a linked ticket would be less code and worse behaviour: a file cannot be unsent, and somebody attaching a screenshot to a ticket is usually replying to a colleague rather than publishing to the dev team. The decision stays with a person, exactly as the escalate preview does.
+
+The endpoint takes two ids straight from the browser, so it re-derives everything:
+
+- **the attachment must be one of THAT ticket's** — trusting the id alone is the classic insecure-direct-object-reference, and here it ends with another company's file on a dev team's board;
+- `analystCanAccessTicket()`, so a link id cannot reach across companies;
+- inline images refused (the same rule as escalation — signatures and tracking pixels are not evidence);
+- too-large / missing-on-disk refused **with a reason**, not silently.
+
+Each is pinned by a check with a positive control — its own attachment IS accepted, another ticket's is refused. A guard that refused everything would otherwise look identical.
+
+It writes an internal note recording who sent what and where. That is an audit trail an analyst can see, and it stops two people sending the same file twice.
+
+> ⚠️ It ignores the connection's `send_attachments` setting on purpose. That governs what happens **automatically** on escalation; this is an analyst deliberately choosing one file, which is a different question.
 
 ### What Jira needs that a JSON call does not
 
