@@ -163,14 +163,20 @@ The status updates on its own as the development team work, as long as [the chec
 
 You do not have to do it by hand. Because escalation is a **Workflows** action, you can make it a rule:
 
-> *When a ticket's type is changed to Bug → raise it in Jira.*
+> *When a ticket's type is changed to Bug → raise it in the tracker.*
 
 Go to **Workflows**, create a rule, pick your trigger and conditions, and add the action **Escalate to issue tracker**. You can use ticket details in the summary and description, exactly as in any other workflow action.
 
-Two things worth knowing:
+**This works the same for both trackers.** You choose a *connection*, so whichever tracker that connection points at is where the issue is raised — nothing about writing the rule differs.
+
+Things worth knowing:
 
 - **Skip if this ticket already has an issue** is on by default, and should stay on. A trigger like "status changed" can fire many times on one ticket, and without it your development team would get a pile of duplicates.
-- **Test fire and dry run are safe.** A dry run describes what it would raise without creating anything in Jira.
+- **Test fire and dry run are safe.** A dry run describes what it would raise without creating anything in the tracker.
+- **Leave Project and Issue type blank** and the connection's [mapping](#mapping--set-it-once-instead-of-typing-it-every-time) decides — usually what you want, and it avoids the next point entirely.
+- ⚠️ **If you do fill them in, they mean different things per tracker.** Jira wants the project *key*; Azure DevOps wants the project *name*. And on Azure DevOps the available issue types come from the project's template — **a Basic project has no Bug at all** — so a rule hard-coded to `Bug` can work against one project and fail against another in the same organisation.
+
+You can also write rules that react to what the *development team* do, using the **tracker** triggers — *an issue's status changes*, *someone comments on the issue*. Those need [the scheduled check](#3-schedule-the-check) running. A rule can even branch on **which tracker** the event came from, so *"when a Jira issue is done, tell the requester"* and a different rule for Azure DevOps are both possible.
 
 There is also **Send note to issue tracker**, which posts a comment onto the issue a ticket is already linked to. If the ticket has no linked issue, it does nothing rather than failing.
 
@@ -180,7 +186,7 @@ There is also **Send note to issue tracker**, which posts a comment onto the iss
 
 By default, every escalation has to be told which project to use and which issue type to raise. That gets tedious fast, and it is one more thing to get wrong in every rule you write.
 
-**System → Integrations → Jira → the arrows button on your connection** opens **Mapping**, where you say it once.
+**System → Integrations → your tracker → the arrows button on your connection** opens **Mapping**, where you say it once.
 
 ### Which project issues go in
 
