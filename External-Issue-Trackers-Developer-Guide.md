@@ -394,6 +394,47 @@ Found by the harness that proved mapping end to end, not by review. Same lesson 
 - A value saved earlier that the tracker no longer offers stays selectable, so it cannot vanish silently on the next save.
 - If the tracker is unreachable the row degrades to a free-text box rather than blocking the screen.
 
+## 7g. 📎 Attachments (#960)
+
+On a bug report the screenshot usually **is** the report. Escalation now pushes the ticket's attachments up with the issue, gated per connection by `integration_connections.send_attachments` (**ON** by default — the feature is pointless discovered-by-accident).
+
+### ⚠️ Inline images are excluded, and that is the whole design
+
+An HTML email carries every signature logo, tracking pixel and marketing graphic as an attachment with `is_inline = 1`. On the dev install those run from **501 bytes** upward and are almost entirely that. Pushing them would put a dozen junk images on every issue, and an integration that cries wolf gets ignored.
+
+`is_inline = 0` means a human deliberately attached the file. That is the signal.
+
+**The cost, stated honestly:** a screenshot *pasted into* an email body arrives inline and will not travel. The description always links back to the ticket, where it is visible. If that ever needs solving, a size threshold is the obvious lever and it is a heuristic — decide deliberately rather than drift into it.
+
+> ⚠️ Internal notes have no attachments in this schema, so "internal content never crosses" holds here **for free** rather than by a check. If notes ever gain attachments, this becomes a real guard that must be written.
+
+### The rules
+
+| Rule | Why |
+|---|---|
+| Max **10 MB** per file | Jira's own default ceiling — bigger is a slow failure rather than a fast one |
+| Max **10 files** | a thread with 200 attachments should not stall an escalation |
+| Missing on disk → skipped | the row can outlive the file (restored DB, pruned disk) |
+| A failed upload **never** fails the escalation | the issue already exists by then; throwing would surface as "escalation failed" and the analyst would raise a duplicate. Same rule as the rejected priority in §7e |
+
+Anything skipped is written to `integration_links.last_error` so it is visible on the ticket rather than only in a log.
+
+### ⚠️ The preview lists the files, and that is not decoration
+
+"You cannot unsend it" is **doubly** true of an attachment: a screenshot can carry a password, a customer's name, a whole spreadsheet nobody meant to send outside the company. The escalate modal lists every file *before* Raise is pressed, including the ones that will **not** be sent — struck through — because "it silently did not go" is exactly the surprise this exists to prevent.
+
+### What Jira needs that a JSON call does not
+
+1. **`X-Atlassian-Token: no-check`.** Without it Jira rejects the upload as a suspected cross-site request, 403 with no useful body. It is the single most common reason a Jira upload "just fails".
+2. **`multipart/form-data`, field named `file`** — not `files`, not the filename.
+3. A **random boundary**. `buildMultipart()` generates one per call: a fixed boundary that happened to occur inside a file's bytes would truncate the body there — a corrupt upload that still reports success.
+
+The body is built in the provider rather than handed to cURL as an array, which keeps it deterministic, avoids a temp file per upload, and makes the exact bytes assertable offline.
+
+> ⚠️ **The filename is attacker-influenced** — it arrived on an email — and it sits inside a quoted header. `buildMultipart()` runs `basename()` and strips quotes and CRLF, or a crafted name could break out of that header. Tested, including a positive control that the safe part of the name survives.
+>
+> ⚠️ **A test lesson worth keeping**: my first assertion for that checked the bytes *around* the filename and failed on correct output — a properly sanitised header legitimately ends `wd.png"\r\nContent-Type`. Assert the **value**, not its surroundings.
+
 ## 7f. ⚡ `tracker.*` triggers — the inbound half of §2 (#958)
 
 §2 promised that a tracker event would **emit a trigger** rather than hardcode a behaviour, so *"when the issue is done, tell the requester"* is a rule the user writes. These are that promise.
