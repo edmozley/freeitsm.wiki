@@ -1,12 +1,14 @@
 # External Issue Trackers — Developer Guide
 
-How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#957**. Proven against a real Jira Cloud site on 2026-08-02 — including, in #956, a design fault that only a live account could have exposed.
+How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#960**. Proven against a real Jira Cloud site on 2026-08-02 — including, in #956, a design fault that only a live account could have exposed.
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
 The analyst-facing page is [Issue trackers (Jira)](Issue-Trackers).
 
-> **⚠️ Status: it is two-way for comments, one-way for everything else.** You can configure a tracker, escalate a ticket by hand or by workflow rule, see the issue on the ticket, and — since **#954** — read the comments people write in Jira as internal notes. What still does not exist is **webhooks** (so everything arrives on the poll's schedule, not instantly) and the **`tracker.*` triggers** that would let a workflow react to an inbound event. Everything inbound depends on the **poll cron**: unscheduled, nothing ever changes. §9 has the full picture.
+> **⚠️ Status: the loop is closed.** Escalate by hand or by rule, see live status on the ticket, read the developers' comments back as internal notes (#954), send the ticket's attachments up (#960), map your values to theirs (#957), and react to tracker events with your own workflow rules (#958). **12 of 17 Halo parity rows.**
+>
+> Still missing: **webhooks** (everything arrives on the poll's schedule, not instantly), custom fields, components, per-analyst tokens, and **inbound issue → ticket**. ⚠️ Everything inbound depends on the **poll cron**: unscheduled, nothing ever changes. ⚠️ Comment *push* is built but has still never run against a live Jira. §9 has the full picture.
 
 ---
 
@@ -33,8 +35,9 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🌍 | `lang/en/tickets.php`, `lang/pt-BR/tickets.php` | `tickets.tracker.*` |
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections`, `integration_links`, `integration_comment_map`, **`integration_field_maps`**, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
-| 🧪 | `tests/integrations/run.php` | 252 assertions, none needing a live tracker (§8) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#957 |
+| 🧪 | `tests/integrations/run.php` | **288 assertions**, none needing a live tracker (§8) |
+| 🧪 | `tests/integrations/templates_check.php` | The starter recipes are runnable — needs a DB, hence separate (§7f) |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#960 |
 
 ### ⚠️ What "no change to the tickets module" does and does not mean
 
@@ -54,7 +57,7 @@ Three layers. The middle one is new; the outer two already existed.
     WORKFLOW ENGINE  (exists — workflow/includes/engine.php)
     triggers · conditions · action registry · vars · dry run · step log
                         │  escalate_to_tracker · send_note_to_tracker  ✔ built
-                        │  ▲ tracker.* triggers (V2, not built yet)
+                        │  ▲ tracker.* triggers  ✔ built (#958)
     ┌───────────────────┴──────────────────────────────────────┐
     │  INTEGRATION ENGINE  (this page)                         │
     │  link registry · IssueDoc · status categories ·          │
@@ -395,6 +398,8 @@ Found by the harness that proved mapping end to end, not by review. Same lesson 
 - If the tracker is unreachable the row degrades to a free-text box rather than blocking the screen.
 
 ## 7g. 📎 Attachments (#960)
+
+> **✅ Proven against real Jira Cloud, 2026-08-02.** A ticket's 83 KB PDF was pushed to `KAN-6` through `integrationsSendAttachments()` and Jira reported it back byte-identical (85,228 bytes, `application/pdf`). The multipart body and the `X-Atlassian-Token` header are the parts a stub cannot verify — see #953 for why that distinction matters.
 
 On a bug report the screenshot usually **is** the report. Escalation now pushes the ticket's attachments up with the issue, gated per connection by `integration_connections.send_attachments` (**ON** by default — the feature is pointless discovered-by-accident).
 
