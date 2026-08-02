@@ -1,10 +1,10 @@
 # Jira Connector — Developer Guide
 
-Everything Jira-specific about `includes/integrations/JiraProvider.php`. Shipped as **#946**.
+Everything Jira-specific about `includes/integrations/JiraProvider.php`. Shipped as **#946**, corrected against live Jira in **#953**.
 
 The generic machinery — the contract, `IssueDoc`, the tables, the company guard — is on [External Issue Trackers — Developer Guide](External-Issue-Trackers-Developer-Guide). **Read that first.** This page is the worked example: it exists so that whoever writes the GitHub or Azure DevOps connector can see which decisions were forced by the contract and which were forced by Jira.
 
-> **⚠️ Status: connector only.** There is no settings screen and no way to configure a connection through the UI yet. `JiraProvider` is complete and tested, but nothing calls it from a page.
+> **✅ Proven against real Jira Cloud on 2026-08-02.** A ticket was escalated, the issue was created (`KAN-6`), and a status change made in Jira flowed back to the ticket through the poll. Connection test, project listing, issue-type listing, create, read-back and batch refresh have all now run against a live site.
 
 ---
 
@@ -17,7 +17,7 @@ Colour key: 🔌 provider · 🧠 shared rule · 🧪 tests
 | 🔌 | `includes/integrations/JiraProvider.php` | The whole connector — both flavours |
 | 🧠 | `includes/integrations/IssueTrackerProvider.php` | The contract it implements |
 | 🧠 | `includes/integrations/IssueDoc.php` | Supplies `toAdf()` and `toWikiMarkup()` |
-| 🧪 | `tests/integrations/run.php` | §5 of the suite — 70 assertions, no live Jira needed |
+| 🧪 | `tests/integrations/run.php` | §5 of the suite — 72 assertions, no live Jira needed |
 
 ---
 
@@ -32,6 +32,7 @@ They share a name and very little else that matters here:
 | Auth | Basic: `email:api_token` | Bearer: Personal Access Token |
 | Who we are | `accountId` | username (`name`) |
 | Project list | `/project/search` — **paged** | `/project` — a plain array |
+| Issue search | **`/search/jql`** — the old `/search` was REMOVED | `/search` — still current |
 | Issue types | `/issue/createmeta/{key}/issuetypes` | `/issue/createmeta?projectKeys=…` |
 
 **This is one provider with a `flavour`, not two providers.** Two would have been ~80% duplicated, and the duplicated part is the part with the interesting logic.
@@ -95,13 +96,21 @@ Surfacing that as *"customfield_10010: Epic Link is required"* is the difference
 
 **Batch reads are one JQL call.** `fetchIssues()` overrides the contract's loop-one-at-a-time default with `id in (…)`, chunked at 100 because JQL has a practical length limit. This is the status-refresh cron's hot path. Non-numeric ids are rejected **before** they can reach the query — Jira ids are always numeric, so anything else is either a bug or an attempt at JQL injection.
 
+> ⚠️ **`/rest/api/3/search` no longer exists on Cloud.** Atlassian removed it (CHANGE-2046) in favour of **`/rest/api/3/search/jql`**. Data Center's v2 `/search` is unaffected, so the endpoint is flavour-aware like everything else here.
+>
+> This was found by running the poll against a real Jira, which answered *"The requested API has been removed."* No amount of re-reading the code would have caught it — the code was correct against the API as it used to be. Both halves are now pinned by tests.
+>
+> The lesson generalises: a connector's correctness depends on somebody else's API, and that changes without warning. **When a call starts failing, suspect the endpoint before suspecting the logic.**
+
+**A failure on every chunk is a connection failure.** `fetchIssues()` swallows one bad chunk so a single flaky page does not lose the rest — but if *every* chunk fails it rethrows, because returning `[]` is indistinguishable from "none of those issues exist". Without that, the removed-endpoint error above would have surfaced as a cheerful "checked 1, changed 0" and nobody would have noticed for weeks.
+
 Also: `listProjects()` walks Cloud's paging to the end rather than taking the first 50. A silently truncated list looks exactly like a bug ("my project isn't in the dropdown"). And subtask issue types are excluded, because they need a parent and are never a valid escalation target.
 
 ---
 
 ## 7. 🧪 Tests
 
-Section 5 of `tests/integrations/run.php` — about 70 assertions, **none needing a Jira site**:
+Section 5 of `tests/integrations/run.php` — about 72 assertions, **none needing a Jira site**:
 
 ```
 php tests/integrations/run.php

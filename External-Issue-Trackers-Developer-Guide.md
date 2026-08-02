@@ -29,7 +29,7 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🌍 | `lang/en/tickets.php`, `lang/pt-BR/tickets.php` | `tickets.tracker.*` |
 | 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections` + `integration_links`, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
-| 🧪 | `tests/integrations/run.php` | 168 assertions, none needing a live tracker (§8) |
+| 🧪 | `tests/integrations/run.php` | 170 assertions, none needing a live tracker (§8) |
 | 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#951 |
 
 Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
@@ -305,7 +305,7 @@ So the helper kills `<style>`/`<script>`/`<head>`/`<title>` outright, turns bloc
 
 ## 8. 🧪 Testing without a live tracker
 
-`tests/integrations/run.php` — 168 assertions, no database, no network:
+`tests/integrations/run.php` — 170 assertions, no database, no network:
 
 ```
 php tests/integrations/run.php
