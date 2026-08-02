@@ -24,25 +24,28 @@ The steps are the same shape as Jira's below, with three differences:
 
 There is also **one extra setting**, because Azure DevOps has a state Jira does not — see [Resolved, and what you want it to mean](#resolved-and-what-you-want-it-to-mean) below.
 
-### 1. Get an API token from Atlassian
+### 1. Get an API token from Atlassian *(Jira)*
 
 The token is **not** in Jira itself — it is in your Atlassian account, at **id.atlassian.com → Security → API tokens**. Create one, give it a name you will recognise later (`FreeITSM`), and copy it. **It is shown only once.**
 
+*Azure DevOps: see the box above instead — it is a personal access token, in a different place.*
+
 ### 2. Add the connection
 
-Go to **System → Integrations → Jira → Add**.
+Go to **System → Integrations → your tracker → Add**.
 
-| Field | What to enter |
-|---|---|
-| **Name** | Anything you will recognise — "Our Jira" |
-| **Jira site URL** | `https://yourcompany.atlassian.net` |
-| **Email address** | The email address your Atlassian account uses. Leave blank for Jira Data Center, which uses a token on its own |
-| **API token** | The token from step 1 |
-| **Company** | See below |
-| **Active** | Leave ticked |
-| **Accept updates from Jira** | Tick it if you want comments written in Jira to come back to the ticket. Off by default — see [Comments from Jira](#comments-from-jira) below, which also explains where to find it again later |
+| Field | Jira | Azure DevOps |
+|---|---|---|
+| **Name** | Anything you will recognise — "Our Jira" | Anything you will recognise — "Our DevOps" |
+| **Site / Organisation URL** | `https://yourcompany.atlassian.net` | `https://dev.azure.com/yourorg` — the **organisation**, not a project |
+| **Email address** | The email your Atlassian account uses. Leave blank for Data Center, which uses a token on its own | *Not asked for — Azure DevOps needs only the token* |
+| **API token / Personal access token** | The token from step 1 | The token from the box above |
+| **When a work item is marked Resolved** | *Not asked for* | See [Resolved](#resolved-and-what-you-want-it-to-mean) below |
+| **Company** | See below | See below |
+| **Active** | Leave ticked | Leave ticked |
+| **Accept updates from the tracker** | Tick it if you want comments written there to come back to the ticket. Off by default — see [Comments from the tracker](#comments-from-the-tracker) below, which also explains where to find it again later | Same |
 
-Press **Test** before saving. It will tell you which account it connected as, or exactly what Jira objected to.
+Press **Test** before saving. It will tell you which account it connected as, or exactly what the tracker objected to.
 
 > 💡 Editing a connection later? Leave the token box **blank** to keep the one already saved. FreeITSM never shows you a stored token, so an empty box means "no change", not "clear it".
 
@@ -50,11 +53,11 @@ Press **Test** before saving. It will tell you which account it connected as, or
 
 **This step is easy to miss and everything looks fine without it.**
 
-FreeITSM does not sit waiting for Jira to call — it asks. Every few minutes a small task wakes up and puts one question to Jira: *what has changed?* Anything that comes back from Jira — a status moving to In Progress, a new comment from a developer — arrives because that task ran. We call it **the check**.
+FreeITSM does not sit waiting for the tracker to call — it asks. Every few minutes a small task wakes up and puts one question to it: *what has changed?* Anything that comes back — a status moving to In Progress, a new comment from a developer — arrives because that task ran. We call it **the check**.
 
 > 🔴 **You must set up a scheduled task (Windows) or cron job (Linux) for any of this to work.** It is not automatic and a fresh install has nothing scheduled. Without it:
 > - issue status is frozen at whatever it was when the issue was raised, forever, **and**
-> - **no comment written in Jira will ever reach a ticket.**
+> - **no comment written in the tracker will ever reach a ticket.**
 >
 > There is no warning and nothing in a log, because from the outside a tracker where nothing has happened looks exactly like one that is never asked.
 >
@@ -91,7 +94,7 @@ Each connection is either:
 - **All companies** — your own development team's Jira, used for everyone's tickets. This is the usual choice.
 - **One company** — a client who has their own Jira and wants their issues in it.
 
-A ticket can only ever be escalated to a tracker its own company is allowed to use. If you support Acme and Globex, an Acme ticket cannot reach Globex's Jira, however the rule is written.
+A ticket can only ever be escalated to a tracker its own company is allowed to use. If you support Acme and Globex, an Acme ticket cannot reach Globex's tracker, however the rule is written.
 
 ---
 
@@ -99,19 +102,44 @@ A ticket can only ever be escalated to a tracker its own company is allowed to u
 
 1. Open the ticket.
 2. In the **Links** strip, choose **Link to… → Issue tracker**.
-3. Pick the tracker. Enter the **project key** (the short code at the start of every Jira issue — the `KAN` in `KAN-6`) and the **issue type**, or leave them blank to use your [mapping](#mapping--set-it-once-instead-of-typing-it-every-time).
+3. Pick the tracker. Enter the **project** and the **issue type**, or leave them blank to use your [mapping](#mapping--set-it-once-instead-of-typing-it-every-time).
 4. **Read the preview.** This is exactly what the development team will see.
 5. Press **Raise**.
 
-The issue is created in Jira and a pill appears on the ticket.
+The issue is created and a pill appears on the ticket.
 
-> ⚠️ **Internal notes are never sent.** The description is built from the requester's original message and the ticket's details only. Nothing you have written in a private note can reach Jira.
+> ⚠️ **Internal notes are never sent.** The description is built from the requester's original message and the ticket's details only. Nothing you have written in a private note can reach the tracker.
 
-> ⚠️ **You cannot unsend it.** A Jira issue is visible to everyone with access to that project, and FreeITSM cannot withdraw it. That is why there is a preview — read it before pressing Raise.
+> ⚠️ **You cannot unsend it.** The issue is visible to everyone with access to that project, and FreeITSM cannot withdraw it. That is why there is a preview — read it before pressing Raise.
+
+### Which project?
+
+This means something different in each tracker, and it is the commonest thing to get wrong:
+
+| | What to enter |
+|---|---|
+| **Jira** | The **project key** — the short code at the start of every issue, the `KAN` in `KAN-6`. Not the project's name. |
+| **Azure DevOps** | The project **name**, exactly as spelled, capitals included — e.g. `Product`. Azure DevOps has no short key; the name is the identifier. |
+
+You should not usually have to type either: the dropdown is populated from your tracker.
 
 ### Which issue type?
 
-Whatever your Jira project actually offers. Many projects have *Task*, *Epic*, *Incident* and *Service Request* but **no Bug**, despite Bug being the obvious choice. If you are unsure, click *Create* in Jira and look at the type dropdown. Entering a type the project does not have will fail with a message saying so.
+Whatever that project actually offers — and it varies **per project**, not just per tracker.
+
+**Jira:** many projects have *Task*, *Epic*, *Incident* and *Service Request* but **no Bug**, despite Bug being the obvious choice. If unsure, click *Create* in Jira and look at the type dropdown.
+
+**Azure DevOps:** the types come from the project's **process**, chosen when the project was created:
+
+| Process | Types you can raise |
+|---|---|
+| **Basic** | Issue, Epic, Task — ⚠️ **there is no Bug** |
+| **Agile** | Bug, User Story, Feature, Epic, Task, Issue |
+| **Scrum** | Product Backlog Item, Bug, Feature, Epic, Task |
+
+So two projects in the *same organisation* can disagree about whether `Bug` exists. Asking for one the project does not have fails with a message saying so.
+
+> 💡 **Leave the type blank on Azure DevOps and you get a Task**, because Task is the only type present in every process.
 
 ---
 
@@ -127,7 +155,7 @@ The linked issue appears as a pill in the **Links** strip, alongside any linked 
 
 The status updates on its own as the development team work, as long as [the check](Scheduled-Tasks) is running.
 
-> Opening a ticket never waits for Jira. If Jira is slow or offline the ticket still opens instantly — the status shown is simply the last one we fetched.
+> Opening a ticket never waits for the tracker. If it is slow or offline the ticket still opens instantly — the status shown is simply the last one we fetched.
 
 ---
 
@@ -150,7 +178,7 @@ There is also **Send note to issue tracker**, which posts a comment onto the iss
 
 ## Mapping — set it once instead of typing it every time
 
-By default, every escalation has to be told which Jira project to use and which issue type to raise. That gets tedious fast, and it is one more thing to get wrong in every rule you write.
+By default, every escalation has to be told which project to use and which issue type to raise. That gets tedious fast, and it is one more thing to get wrong in every rule you write.
 
 **System → Integrations → Jira → the arrows button on your connection** opens **Mapping**, where you say it once.
 
@@ -183,15 +211,15 @@ Two deliberate differences from the sections above:
 
 ### After mapping, rules get simpler
 
-Leave **Project key** and **Issue type** blank on an escalation rule (or on the manual Raise button) and the mapping decides. Anything you *do* type still wins, so rules you have already written carry on behaving exactly as before.
+Leave **Project** and **Issue type** blank on an escalation rule (or on the manual Raise button) and the mapping decides. Anything you *do* type still wins, so rules you have already written carry on behaving exactly as before.
 
 > ⚠️ **Needs a Database Verification** — mapping adds a table. The screen tells you if it is missing rather than quietly saving nothing.
 
 ---
 
-## Comments from Jira
+## Comments from the tracker
 
-When a developer writes a comment on the issue, it arrives on the ticket as an **internal note** — so the question *"what were the repro steps?"* reaches you without anyone having to watch Jira.
+When a developer writes a comment on the issue, it arrives on the ticket as an **internal note** — so the question *"what were the repro steps?"* reaches you without anyone having to watch the tracker.
 
 Each note names the issue and the person who wrote it:
 
@@ -208,7 +236,7 @@ It is **off until you tick it**, on each connection separately. The tickbox live
 3. Scroll to the bottom of the panel that opens — **Accept updates from Jira** is the second tickbox, directly under **Active**
 4. Tick it and press **Save**
 
-> 💡 **Leave the API token box empty.** FreeITSM never shows you a stored token, so a blank box means "keep the one already saved". You do not need to re-enter it to change this setting.
+> 💡 **Leave the token box empty.** FreeITSM never shows you a stored token, so a blank box means "keep the one already saved". You do not need to re-enter it to change this setting.
 
 Once it is on, the connection's row shows an **Updates on** badge next to *Active*, so you can see at a glance which trackers are sending comments back without opening each one.
 
@@ -279,7 +307,7 @@ FreeITSM passes Jira's own error message through, so it is usually specific.
 |---|---|
 | "Jira rejected the credentials" | Wrong email or the token has been revoked. Create a new token and re-test. |
 | "…is required" naming a field | That Jira project demands a field we did not send — often an Epic Link. Ask your Jira administrator to make it optional, or use a project that does not require it. |
-| "The target project doesn't exist or you don't have permission" | Wrong project key, or the account behind the token cannot see that project. |
+| "The target project doesn't exist or you don't have permission" | Wrong project — remember Jira wants the KEY and Azure DevOps wants the NAME — or the account behind the token cannot see that project. |
 | "That tracker belongs to a different company than this ticket" | The tracker is reserved for one client and this ticket belongs to another. This is deliberate and cannot be overridden. |
 | Nothing ever changes status | The check is not running — by far the most common cause. See [Scheduled tasks](Scheduled-Tasks). |
 | Status updates but no comments arrive | **Accept updates from Jira** is not ticked on that connection — its row will show an **Updates on** badge when it is. See "Switching it on" above for where the tickbox lives. |
