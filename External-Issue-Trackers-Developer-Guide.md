@@ -22,7 +22,7 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🔌 | `includes/integrations/JiraProvider.php` | The first concrete connector — see [its own page](Jira-Connector-Developer-Guide) |
 | ⚙️ | `workflow/includes/engine.php` | The two actions, the connection lookup and `argBool()` (§7a) |
 | ⚙️ | `cron/integration_poll.php`, `docs/integration-poll-cron-setup.md` | The poll — **the only thing that refreshes status or brings comments back** (§7, §7d). Analyst-facing setup: [Scheduled tasks](Scheduled-Tasks) |
-| ⌨️ | `system/integrations/index.php`, `provider.php`, `.htaccess` | The settings screen and its pretty URLs (§7b) |
+| ⌨️ | `system/integrations/index.php`, `provider.php`, `help.php`, `.htaccess` | The settings screen, the in-app setup guide at `/<provider>/help`, and their pretty URLs (§7b) |
 | 🔌 | `api/integrations/list_connections.php`, `save_connection.php`, `test_connection.php`, `delete_connection.php` | Connection CRUD, admin-gated |
 | ⌨️ | `system/includes/areas.php` | The System landing card + its icon |
 | ⌨️ | `assets/js/inbox.js`, `tickets/index.php`, `assets/css/inbox.css` | The pill in the Links strip and the escalate modal (§7c) — **bump `inbox.js?v=`** |
@@ -338,6 +338,12 @@ integrationsEscalate()
    priority    ─ priorityId ▸ null          ← no '*', deliberately
 ```
 
+### ⚠️ The screen groups the rules; do not flatten it
+
+Departments and companies are **different kinds of thing and one beats the other**, so the project section renders them as labelled groups — *Default*, *Exceptions by department*, *Exceptions by company* — never as one list.
+
+Ed spotted this immediately on the first build, which listed them flat: *"we've got a mix of teams and companies… is that right?"* It was not. A flat list reads as a single set of equals and hides the precedence the whole feature rests on, leaving it stated only in a hint nobody reads. If you add a third routing dimension, give it its own group and say where it sits in the order.
+
 ### The precedence rule, and why it is that way round
 
 `integrationsResolveProject()` checks **department, then company, then `*`**. A team with its own board is a sharper signal than the company a ticket belongs to, so it wins. Returning `null` when nothing matches is the point: an escalation with no resolvable project must say so, never file the issue in whatever project happened to be first.
@@ -427,6 +433,16 @@ This is the target-arity problem in miniature — Jira needs project + issue typ
 The connections list shows an **Updates on** badge beside *Active* when it is set. That was added because "is it even on?" otherwise cost one click per connection — and because the tickbox being inside the modal made it genuinely hard to find. `poll_interval_minutes` still has no UI and is schema-only.
 
 The label is `system.integrations.inbound_label` with a `{name}` placeholder — the page is shared across providers, so it must not hardcode "Jira" the way the design doc's Jira-specific vocabulary (§5.0) does.
+
+### The in-app setup guide (#957)
+
+`help.php` at **`/system/integrations/<provider>/help`** — written for somebody who does **not** already know the tracker. Ed asked for it after seeing the mapping screen: *"someone who understands Jira will be fine but other people might look at that modal and have no idea what to do"*, which is exactly right — the screen says "project key" and never explains what one is.
+
+It is one page for every provider like `provider.php`, with the tracker-specific parts (where Atlassian keeps API tokens, what a project key looks like) guarded on the provider key. Every step carries an **"if you skip this"** note, because silent failure is this feature's main hazard.
+
+> ⚠️ **The `/help` rewrite must come BEFORE the provider rule** in `.htaccess`. It does not conflict today — `^([a-z0-9-]+)/?$` cannot match two segments — but if that pattern is ever loosened to allow slashes it would swallow `/jira/help` and silently render the settings page instead.
+
+Linked from the page header and, deep-linked to the mapping step, from inside the mapping modal itself — where the confusion actually happens.
 
 ⚠️ **Apache only.** `web.config` has no `<rewrite>` section, so pretty URLs do not work on IIS — the same pre-existing gap as `/login`. The page is still reachable at `provider.php?provider=jira`.
 
