@@ -214,6 +214,14 @@ return [
 
 The test: *did something happen, or did time merely pass?*
 
+### ⚠️ A cron is not the same as time-based — the `tracker.*` case
+
+The instinct to reuse this machinery is strongest for events that **arrive on a cron but are not about time**. The issue-tracker triggers (`tracker.issue_status_changed`, `tracker.issue_comment_added`) are the worked example: they are discovered by a poll, because a self-hosted install cannot be called back by Jira — but **something happened**. A developer moved the issue. Time did not merely pass.
+
+They are dispatched from the point where the new state is already persisted, so they are edge-triggered by construction and need no ledger. Putting them through a fingerprint would be **actively wrong**: `todo → in_progress → todo → in_progress` is three real transitions, and a fingerprint on current state would silently swallow the third.
+
+See [External Issue Trackers — Developer Guide](External-Issue-Trackers-Developer-Guide) §7f.
+
 ## Changing or removing an existing trigger
 
 The ledger is what makes these operations non-obvious. Three traps:

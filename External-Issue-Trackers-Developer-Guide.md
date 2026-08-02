@@ -394,6 +394,49 @@ Found by the harness that proved mapping end to end, not by review. Same lesson 
 - A value saved earlier that the tracker no longer offers stays selectable, so it cannot vanish silently on the next save.
 - If the tracker is unreachable the row degrades to a free-text box rather than blocking the screen.
 
+## 7f. ⚡ `tracker.*` triggers — the inbound half of §2 (#958)
+
+§2 promised that a tracker event would **emit a trigger** rather than hardcode a behaviour, so *"when the issue is done, tell the requester"* is a rule the user writes. These are that promise.
+
+| Trigger | Fires from | Carries |
+|---|---|---|
+| `tracker.issue_linked` | `integrationsEscalate()`, after the link row exists | `key`, `url`, `provider`, `connection_name` |
+| `tracker.issue_status_changed` | `integrationsRefreshConnection()`, on a **category** move | + `status_name`, `status_category`, `previous_category` |
+| `tracker.issue_comment_added` | `integrationsApplyCommentEvent()`, after the map row exists | + `comment_author`, `comment_body` |
+
+### ⚠️ These are NOT time-based triggers — do not put them through the ledger
+
+The obvious instinct is to reuse `workflow_scheduled_emissions`, because these arrive on a cron like the SLA and expiry events do. **That would be wrong.** The test on [Time-Based Triggers](Time-Based-Triggers) is *"did something happen, or did time merely pass?"* Here **something happened** — a developer moved the issue or wrote a comment. The poll is only *how we find out*, because a self-hosted install cannot be called back.
+
+The distinction changes behaviour. Each of these fires from a point where the new state is **already persisted**:
+
+- a status move is emitted *after* the link row has been updated, so the next poll compares against the new value and finds nothing to report;
+- a comment is emitted *after* its `integration_comment_map` row exists, so it inherits that unique key's once-only guarantee.
+
+They are therefore edge-triggered by construction. A fingerprint ledger would be **actively wrong**: `todo → in_progress → todo → in_progress` is three real transitions, and a fingerprint on current state would silently swallow the third.
+
+### Every event carries the ticket
+
+Not just the issue. Everything a user wants to do on one of these — add a note, email the requester, set a status — acts on the **ticket**, so `integrationsTicketPayload()` ships the full canonical ticket block alongside `tracker.*`. Without it the triggers would be decorative.
+
+> ⚠️ **That payload query is a COPY of the canonical one in `includes/services/tickets.php`** ("canonical post-update payload"). Keep them identical. Three of its columns are aliases and getting it wrong is silent:
+> `type_id` is `t.ticket_type_id` · `created_by` is `t.user_id` · **`requester_email` is `u.email` via a LEFT JOIN to `users` and is not on the tickets table at all.**
+>
+> The first version selected the last two straight off `tickets`, threw, and the `catch` swallowed it — every tracker workflow would have received a payload of nothing but an id, and "tell the requester" would have had nobody to tell. `tests/integrations/templates_check.php` now asserts the payload is actually populated.
+
+### ⚠️ The comment loop, and the one thing that stops it
+
+A workflow on `tracker.issue_comment_added` that pushes a comment back would loop: push → poll sees it → fires again. It terminates **only** because `send_note_to_tracker` records every comment it pushes in `integration_comment_map`, so the returning copy is dropped as `already_imported` before it reaches the event. **Do not remove that recording.**
+
+### The two starter recipes (§5.3, finally)
+
+`workflow/includes/templates.php` gains **Raise a development issue for bugs** and **Tell the requester when the developers finish**. The second is the one the design promised and could not exist before this.
+
+- The escalate recipe leaves `project` and `issue_type` **blank**, letting the connection's mapping (§7e) decide — a recipe cannot guess somebody's project keys.
+- The "done" recipe keys on **`tracker.status_category equals done`**, never a status name.
+
+> ⚠️ **`tests/integrations/templates_check.php` is separate from `run.php` on purpose.** `WorkflowEngine::availableActions()` reads webhook formats from the database, and `run.php`'s value is that it needs no database and no network. The check caught a recipe shipping an `add_note` action that does not exist (it is `add_ticket_note`) — precisely what templates.php's own header promises cannot happen.
+
 ## 7a. ⚙️ The workflow surface
 
 Two actions in `WorkflowEngine::availableActions()`, dispatched from `executeAction()`:
