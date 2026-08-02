@@ -159,7 +159,7 @@ One configured tracker instance — a Jira site, a GitHub org. `credentials` is 
 
 Two columns deserve a note:
 
-- **`account_identity`** — who our token authenticates as, captured at connection test. Nothing reads it yet. It is half of *echo suppression*: once comments sync both ways, an inbound event authored by this identity is our own write coming back and must be dropped rather than re-imported. It is populated now because back-filling it for links that already exist is miserable.
+- **`account_identity`** — who our token authenticates as, captured at connection test. ⚠️ **It is deliberately not used to suppress comments** — see §7d and #956; doing so swallowed the token owner's own comments. It is kept for the inbound events guard 1 cannot cover (edits, field changes) and for a possible per-connection setting.
 - **`ingress_mode`** — `webhook` or `poll`. See §9.
 
 ### `integration_links`
@@ -270,16 +270,30 @@ The half that makes the integration two-way: a developer asks *"what were the re
 
 ### ⚠️ Echo suppression — the loop this exists to stop
 
-We push a note to Jira → the poll sees a new comment → it becomes a note → which pushes again → forever. Two guards, and they catch different things:
+We push a note to Jira → the poll sees a new comment → it becomes a note → which pushes again → forever.
 
-| | Guard | Catches |
-|---|---|---|
-| 1 | `integration_comment_map` — we record every comment we push | exactly the comments we created |
-| 2 | `account_identity` — captured at connection test in **V1** | anything authored by our own account, including what guard 1 never recorded |
+**The guard is `integration_comment_map`, and it works by comment id.** We record the id Jira returns for everything we push, so our own writing is recognised on the way back whoever appears to have written it. Its UNIQUE key makes that exact even under two overlapping cron runs.
 
-Guard 2 is why `account_identity` was populated a release before anything read it: back-filling identity for links that already exist is miserable.
+That is the whole guard. It is enough, and it is the only one applied to comments.
 
-> ⚠️ **An unknown author is never treated as ours.** A tracker that stopped sending an author would otherwise swallow every comment silently. The failure must be visible (noisy notes), not invisible (nothing ever arrives). Two tests pin this.
+### ⚠️ Why author identity is NOT used — a design idea that failed on contact (#956)
+
+The original design had a second guard: drop anything authored by `account_identity`, the account our token authenticates as. It shipped in #954 and broke on the **first live run against a real Jira**.
+
+The token owner is usually also a human who comments in Jira. So their own comments were classified as our echo and dropped — silently, with the poll cheerfully reporting `1 seen, 0 imported (skipped: echo=1)`. On a small team that is not an edge case; it is everybody.
+
+It was redundant as well as harmful. Guard 1 already covers every comment we create, by id. Identity only adds value for events guard 1 cannot see — edits, attachments, field changes — **none of which we process**.
+
+`integrationsCommentIsEcho()` is therefore kept but **not applied to comments**. It stays reachable through `integrationsCommentSkipReason()`'s `$suppressByAuthor` flag so that:
+
+- a per-connection *"ignore comments from the connection's own account"* setting is a wiring change rather than a rewrite, and
+- the branch is exercised by tests rather than rotting.
+
+> ⚠️ **Do not restore it as a default.** If you find yourself reaching for author-based suppression, the regression test *"A comment from OUR OWN account is still imported"* is there to stop you, and this section is why.
+
+> ⚠️ **An unknown author is never treated as ours** either. A tracker that stopped sending an author must not silently swallow every comment — the failure has to be visible.
+
+**The general lesson**, which is the reason this is written up at length: the guard was correct against the *model* of a service account posting on our behalf, and wrong against the *reality* of one person owning both the token and the keyboard. It could not have been caught by any test written from the same assumption — only by running it against somebody's real Jira.
 
 ### ⚠️ `analyst_id = 0`, and the inner join that hid it
 
@@ -398,10 +412,11 @@ This matters most for the company guard, which was verified in **both** directio
 |---|---|
 | company guard made permissive (`return true`) | exactly the **5** refusal assertions fail |
 | company guard made refuse-everything (`return false`) | exactly the **10** permission assertions fail |
-| echo guard disabled (`integrationsCommentIsEcho` → `false`) | exactly **2** fail — our own comment is no longer recognised |
-| echo guard made paranoid (→ `true`) | exactly **9** fail, all of them positive controls |
+| comment-map guard disabled (`already_imported` never returned) | exactly **3** fail — an echo is no longer recognised |
 
-That last pair is the one to repeat when touching §7d: a guard that called *everything* an echo would import nothing at all, and would sail through every negative assertion while being completely broken.
+That last one is the one to repeat when touching §7d. Note what it does *not* prove on its own: a guard that dropped *everything* would also stop echoes, and would pass every negative assertion while being completely broken — which is why the positive controls beside it (a dev's comment imports, our own account's comment imports, a different id imports) carry the weight.
+
+⚠️ **#956 is the cautionary tale here.** The suite was green, including assertions that specifically pinned author-based suppression as correct behaviour. The tests were faithful to a design that was wrong, so they defended the bug. Only a live run found it.
 
 ### ⚠️ What this suite cannot prove
 
@@ -467,7 +482,8 @@ If you change any of the following, update this page in the **same commit**:
 - either table's columns, or what `tenant_id` NULL means (§6)
 - the company guard's behaviour in **any** case
 - the order of operations in `integrationsEscalate()` (§7)
-- **either echo-suppression guard, or the order of writes in `integrationsApplyCommentEvent()` (§7d)** — the map row goes in *first*, and that is a correctness decision, not a style one
+- **the echo guard, or the order of writes in `integrationsApplyCommentEvent()` (§7d)** — the map row goes in *first*, and that is a correctness decision, not a style one
+- **anything that reintroduces author-based suppression** (§7d, #956) — it has been tried and it silently ate real comments
 - **the "first poll imports nothing" rule, or the lookback cap** (§7d) — both are product promises made in the settings hint
 - **that imported comments are always internal** (§7d)
 - the workflow actions, their args, or the defaults in §7a
