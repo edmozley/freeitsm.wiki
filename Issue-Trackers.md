@@ -87,7 +87,7 @@ A ticket can only ever be escalated to a tracker its own company is allowed to u
 
 1. Open the ticket.
 2. In the **Links** strip, choose **Link to… → Issue tracker**.
-3. Pick the tracker, enter the **project key** (the short code at the start of every Jira issue — the `KAN` in `KAN-6`) and the **issue type**.
+3. Pick the tracker. Enter the **project key** (the short code at the start of every Jira issue — the `KAN` in `KAN-6`) and the **issue type**, or leave them blank to use your [mapping](#mapping--set-it-once-instead-of-typing-it-every-time).
 4. **Read the preview.** This is exactly what the development team will see.
 5. Press **Raise**.
 
@@ -133,6 +133,47 @@ Two things worth knowing:
 - **Test fire and dry run are safe.** A dry run describes what it would raise without creating anything in Jira.
 
 There is also **Send note to issue tracker**, which posts a comment onto the issue a ticket is already linked to. If the ticket has no linked issue, it does nothing rather than failing.
+
+---
+
+## Mapping — set it once instead of typing it every time
+
+By default, every escalation has to be told which Jira project to use and which issue type to raise. That gets tedious fast, and it is one more thing to get wrong in every rule you write.
+
+**System → Integrations → Jira → the arrows button on your connection** opens **Mapping**, where you say it once.
+
+### Which project issues go in
+
+Checked **most specific first**:
+
+| Rule | Beats |
+|---|---|
+| A **department** rule | everything below |
+| A **company** rule | the default |
+| **Everything else** | nothing — it is the fallback |
+
+So *"the Development department's tickets go to DEV, everything else goes to KAN"* is two rows. If nothing matches and nothing was typed on the escalation, FreeITSM refuses rather than guessing — an issue filed in an arbitrary project is worse than one not filed at all.
+
+### Ticket type becomes issue type
+
+Same idea: *"our Fault becomes their Bug, everything else becomes a Task."*
+
+> 💡 The issue types offered come from your default project. Other projects on the same site may offer different ones, so you can type any value rather than being held to the list.
+
+### Priority
+
+Your priorities, translated to theirs — *our High is their Highest*.
+
+Two deliberate differences from the sections above:
+
+- **There is no "everything else" option.** Marking a development team's entire backlog urgent helps nobody, so an unmapped priority is simply not sent — it still appears as text in the description, as it always did.
+- **A priority Jira rejects will not lose your escalation.** Jira defines priorities per project, so a project that renamed *Highest* to *P1* will refuse ours. Rather than fail, FreeITSM raises the issue **without** a priority and notes why on the connection. Losing a priority is a cosmetic problem; losing the escalation is not.
+
+### After mapping, rules get simpler
+
+Leave **Project key** and **Issue type** blank on an escalation rule (or on the manual Raise button) and the mapping decides. Anything you *do* type still wins, so rules you have already written carry on behaving exactly as before.
+
+> ⚠️ **Needs a Database Verification** — mapping adds a table. The screen tells you if it is missing rather than quietly saving nothing.
 
 ---
 
@@ -195,7 +236,7 @@ Being straight about the gaps, because some of them matter:
 | Replying to a Jira comment from the ticket | Not yet — reading works, but there is no reply box on the note. A workflow rule can post a comment to the issue; answering a specific question still means opening Jira. |
 | Being told automatically when the issue is finished | Not yet. The status on the pill changes, but you have to look — a rule like *"when the issue is done, tell the requester"* is not possible yet. |
 | Attachments | Not yet. Screenshots stay on the ticket; mention them in the description. |
-| Priority mapping | Deliberate. Your ticket's priority appears as **text in the description** rather than being set as Jira's priority field, because Jira priorities differ per project and guessing wrong fails the whole thing. Choosing the mapping yourself is planned. |
+| Custom fields and components | Not yet. Project, issue type and priority can be mapped (see Mapping above); other fields cannot. |
 | Issues raised **in Jira** creating tickets | Not yet. |
 
 ---

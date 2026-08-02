@@ -58,9 +58,9 @@ That fallback matters: a vanity domain in front of Cloud would otherwise look li
 
 Jira priorities are defined **per project** with arbitrary names. Sending our "High" to a project whose scheme renamed everything to P1/P2/P3 fails the whole create with an error that gives no clue why. So priority travels as *text inside the description* instead.
 
-The mapped version arrives later, and the rule is *never guess, always be told* — an admin states that our High means Jira's Highest. Note the connector already accommodates it: `createIssue()`'s `$fields` argument merges straight into the payload, so that work is a settings screen and a lookup, not a change here.
+**Mapping arrived in #957** and this held: it was a settings screen and a lookup, with **no change to this file** beyond adding `listPriorities()` for the dropdown. `createIssue()`'s `$fields` argument merges straight into the payload, which is exactly what the mapped priority uses. The rule remains *never guess, always be told* — an admin states that our High means Jira's Highest.
 
-> ⚠️ When mapping does arrive, a **rejected priority must fall back to creating the issue without one**, not fail the escalation. Losing a priority is cosmetic; losing the escalation because somebody renamed a priority on one project is not.
+> ⚠️ **A rejected priority falls back to creating the issue without one**, never failing the escalation — implemented in `integrationsEscalate()`, not here, because it is policy rather than protocol. Losing a priority is cosmetic; losing the escalation because somebody renamed a priority on one project is not. ⚠️ **`listPriorities()` returns the SITE's priorities, but Jira applies them per project through priority schemes** — so a name listed there can still be rejected by a particular project. That is precisely why the fallback exists.
 
 ---
 

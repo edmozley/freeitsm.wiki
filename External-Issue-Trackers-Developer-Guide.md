@@ -1,6 +1,6 @@
 # External Issue Trackers — Developer Guide
 
-How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#956**. Proven against a real Jira Cloud site on 2026-08-02 — including, in #956, a design fault that only a live account could have exposed.
+How a FreeITSM ticket gets linked to an issue in someone else's tracker, and why the machinery underneath is deliberately not about Jira. Shipped as **#945–#957**. Proven against a real Jira Cloud site on 2026-08-02 — including, in #956, a design fault that only a live account could have exposed.
 
 Jira is the first connector and the only one currently written, but almost nothing here is about Jira. This page is **the contract**; everything Jira-specific lives on [Jira Connector — Developer Guide](Jira-Connector-Developer-Guide), which doubles as the worked example for anyone adding GitHub, GitLab or Azure DevOps.
 
@@ -29,11 +29,12 @@ Colour key: 🧠 shared rule · 🔌 provider · 🗄️ schema · 🧪 tests ·
 | 🔌 | `api/tickets/get_email_detail.php` | Adds `tracker_links` to the ticket payload |
 | 🔌 | `api/tickets/get_notes.php` | **LEFT JOIN** on analysts + attribution for imported notes (§7d) |
 | 🔌 | `api/integrations/escalate_ticket.php`, `connections_for_ticket.php` | The manual escalate + its company-filtered connection list |
+| 🔌 | `api/integrations/tracker_options.php`, `get_mapping.php`, `save_mapping.php` | The mapping screen’s data: what the tracker offers, and what we map to it (§7e) |
 | 🌍 | `lang/en/tickets.php`, `lang/pt-BR/tickets.php` | `tickets.tracker.*` |
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections`, `integration_links`, **`integration_comment_map`**, their keys and indexes |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `integration_connections`, `integration_links`, `integration_comment_map`, **`integration_field_maps`**, their keys and indexes |
 | 🌍 | `lang/en/system.php`, `lang/pt-BR/system.php` | `system.integrations.*`, EN and pt-BR in the same commit |
-| 🧪 | `tests/integrations/run.php` | 227 assertions, none needing a live tracker (§8) |
-| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#956 |
+| 🧪 | `tests/integrations/run.php` | 252 assertions, none needing a live tracker (§8) |
+| 📄 | `CHANGELOG.local.md`, this wiki | logged as #945–#957 |
 
 Note what is **not** there: **no change to the tickets module at all.** That is a consequence of escalation being a workflow action (§2), not an accident.
 
@@ -321,6 +322,66 @@ Attribution is written into `note_text` as well as resolved by that join, becaus
 
 The provider then converts it to **relative** JQL minutes (`updated >= -90m`), never an absolute date — see the [Jira page](Jira-Connector-Developer-Guide) §10 for why that distinction is not cosmetic. The lookback is capped at 24 hours regardless of how stale the watermark is, which is the same "no backlog" rule as the first-poll case.
 
+## 7e. 🗺️ Mapping — our vocabulary into theirs (#957)
+
+The V3 slice. One table, one screen, applied at escalation: **what our values mean in the tracker**.
+
+```
+integrationsEscalate()
+   target given by the caller?  ── yes ─▶ use it (mapping never overrides)
+            │ no
+            ▼
+   integrationsLoadMaps(connection)
+            │
+   project     ─ dept:N ▸ tenant:N ▸ '*' ▸ null
+   issue_type  ─ typeId ▸ '*' ▸ null
+   priority    ─ priorityId ▸ null          ← no '*', deliberately
+```
+
+### The precedence rule, and why it is that way round
+
+`integrationsResolveProject()` checks **department, then company, then `*`**. A team with its own board is a sharper signal than the company a ticket belongs to, so it wins. Returning `null` when nothing matches is the point: an escalation with no resolvable project must say so, never file the issue in whatever project happened to be first.
+
+### ⚠️ Priority has no wildcard, and that is not an oversight
+
+`issue_type` and `project` both honour a `*` row. `priority` does not. *"Everything is a Task"* is a reasonable thing for an admin to mean; *"every priority is Highest"* would quietly mark a dev team's whole backlog urgent. An unmapped priority simply travels as text in the description, exactly as it did before mapping existed. Two tests pin this, including a positive control so the assertion is about the wildcard rather than a broken lookup.
+
+### ⚠️ A rejected priority must not lose the escalation
+
+Jira priorities are per project, so a project whose scheme renamed *Highest* to *P1* rejects our mapped value and 400s the whole create. `integrationsEscalate()` catches that, drops the priority, and retries **once**:
+
+```php
+if (!isset($fields['priority']) || !integrationsLooksLikePriorityRejection($e->getMessage())) throw $e;
+```
+
+Both halves of that condition matter. The retry is **narrow on purpose** — retrying on any failure could turn a genuine error into an issue nobody meant to raise — and the reason it is worth doing at all is that losing a priority is cosmetic while losing the escalation is not. The dropped value is written to `integration_links.last_error` so the admin can see the mapping needs attention rather than it being silent.
+
+### `local_key` is a namespaced string, not a foreign key
+
+What it points at differs per `map_type`: a tenant or department for routing, a ticket type id, a priority id. So project routing namespaces it — `tenant:5`, `dept:3`, `*` — and one `map_type` covers both routing dimensions plus the fallback, instead of a second column that would be NULL most of the time.
+
+> ⚠️ **The ticket column is `ticket_type_id`, not `type_id`.** The workflow engine's lookup key is `ticket.type_id`, which is *not* the column name — an easy way to write a query that silently returns nothing. `integrationsEntityRouting()` has the correct name and a comment saying so.
+
+### ⚠️ `integrationsSaveMaps()` does not assume it owns the transaction
+
+It replaces whole map types at a time (a mapping the admin deleted has to disappear, and diffing rows is more code and more ways to be wrong), so it needs a transaction — but PDO throws *"There is already an active transaction"* on a nested `beginTransaction()`. A caller that wraps it in its own — a bulk import, a test harness — would fatal.
+
+```php
+$ownsTransaction = !$conn->inTransaction();
+if ($ownsTransaction) $conn->beginTransaction();
+```
+
+Found by the harness that proved mapping end to end, not by review. Same lesson as this file requiring its own dependencies (§3): **a shared service cannot assume anything about its caller.**
+
+### The screen
+
+`api/integrations/tracker_options.php` is the first thing ever to call `listProjects()` / `listIssueTypes()` over HTTP — until #957 they existed on the connector and were exercised only by tests, which is exactly why the workflow action asked admins to type a project key.
+
+- Projects and priorities are **site-wide**, so they load once as real dropdowns.
+- Issue types are **per project**, so they are loaded from the default routing row's project and offered as *suggestions* — another project on the same site may legitimately offer different ones.
+- A value saved earlier that the tracker no longer offers stays selectable, so it cannot vanish silently on the next save.
+- If the tracker is unreachable the row degrades to a free-text box rather than blocking the screen.
+
 ## 7a. ⚙️ The workflow surface
 
 Two actions in `WorkflowEngine::availableActions()`, dispatched from `executeAction()`:
@@ -407,7 +468,7 @@ So the helper kills `<style>`/`<script>`/`<head>`/`<title>` outright, turns bloc
 
 ## 8. 🧪 Testing without a live tracker
 
-`tests/integrations/run.php` — 227 assertions, no database, no network:
+`tests/integrations/run.php` — 252 assertions, no database, no network:
 
 ```
 php tests/integrations/run.php
@@ -453,7 +514,8 @@ That exercise also caught an assertion that *fatalled* rather than failing — h
 | Comments **ticket → tracker** | ✔ the action exists (#949); ⚠️ **still never run against a live Jira** — now the untested half |
 | `tracker.*` triggers (inbound events firing workflows) | V2 — designed (§5.2), **not built** |
 | Webhooks (instant instead of the poll's ~5 min) | V2 — designed (§8.1), not built |
-| Field / priority / issue-type mapping, attachments, per-analyst tokens | V3 |
+| Project routing, issue-type + priority mapping | ✔ built (#957, §7e) |
+| Attachments, custom fields, components, per-analyst tokens | V3, not built |
 | Issues raised in the tracker creating tickets | V4 |
 | GitHub, GitLab, Azure DevOps connectors | V5 |
 
