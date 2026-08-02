@@ -28,7 +28,7 @@ Go to **System → Integrations → Jira → Add**.
 | **API token** | The token from step 1 |
 | **Company** | See below |
 | **Active** | Leave ticked |
-| **Accept updates from Jira** | Tick it if you want comments written in Jira to come back to the ticket — see [Comments from Jira](#comments-from-jira) below |
+| **Accept updates from Jira** | Tick it if you want comments written in Jira to come back to the ticket. Off by default — see [Comments from Jira](#comments-from-jira) below, which also explains where to find it again later |
 
 Press **Test** before saving. It will tell you which account it connected as, or exactly what Jira objected to.
 
@@ -36,9 +36,35 @@ Press **Test** before saving. It will tell you which account it connected as, or
 
 ### 3. Schedule the check
 
-**This step is easy to miss and everything looks fine without it.** A scheduled task asks Jira what has changed — both the status of your issues and any new comments. Without it, every issue will show the status it had the moment it was raised, forever, and no comment will ever arrive.
+**This step is easy to miss and everything looks fine without it.**
 
-Your administrator will find the instructions in `docs/integration-poll-cron-setup.md`. Recommended: every 5 minutes.
+FreeITSM does not sit waiting for Jira to call — it asks. Every few minutes a small task wakes up and puts one question to Jira: *what has changed?* Anything that comes back from Jira — a status moving to In Progress, a new comment from a developer — arrives because that task ran. We call it **the check**.
+
+> ⚠️ **Nothing you set up on this page does anything until the check is running.** Issues will sit forever showing the status they had the moment they were raised, and no comment will ever appear. There is no warning, because from the outside a tracker where nothing has happened looks exactly like one that is not being asked.
+
+Your administrator sets it to run automatically — the instructions are in `docs/integration-poll-cron-setup.md`. **Every 5 minutes** is the usual choice.
+
+#### Running the check once, by hand
+
+Useful when you are testing, or before the schedule has been set up. Either:
+
+- **From the server's command line**, in the FreeITSM folder:
+  ```
+  php cron/integration_poll.php
+  ```
+- **Or by opening its web address**, if your administrator has set the token:
+  ```
+  https://your-install/cron/integration_poll.php?token=…
+  ```
+
+It prints what it did — one line per tracker, plus any status changes and comments it brought back:
+
+```
+Jira                         checked   1, changed  0
+    comments: 1 seen, 1 imported
+```
+
+> 💡 It will not run twice in quick succession — each connection has its own interval (5 minutes by default) and the check skips any tracker asked recently, reporting *"No connections due"*. That is not a fault; wait and run it again.
 
 ### If you support more than one company
 
@@ -114,13 +140,40 @@ Each note names the issue and the person who wrote it:
 > `KAN-6 · comment from Dave Smith`
 > `Which build is this on? I can't reproduce it on 4.2.`
 
-Switch it on per connection with **Accept updates from Jira** (System → Integrations → Jira → edit the connection). It is off until you tick it.
+### Switching it on
+
+It is **off until you tick it**, on each connection separately. The tickbox lives inside the connection itself, not on the list page — so you have to open the connection to reach it:
+
+1. **System → Integrations → Jira**
+2. Find your connection in the list and press the **pencil (Edit)** button on its row
+3. Scroll to the bottom of the panel that opens — **Accept updates from Jira** is the second tickbox, directly under **Active**
+4. Tick it and press **Save**
+
+> 💡 **Leave the API token box empty.** FreeITSM never shows you a stored token, so a blank box means "keep the one already saved". You do not need to re-enter it to change this setting.
+
+Once it is on, the connection's row shows an **Updates on** badge next to *Active*, so you can see at a glance which trackers are sending comments back without opening each one.
+
+### ⚠️ Write your first test comment *after* the first check, not before
+
+This catches people out, and it is deliberate rather than a fault.
+
+Ticking the box does not reach back into Jira's history — the first check after you save simply marks the starting point. **A comment written before that moment will never appear**, because as far as FreeITSM is concerned it happened before it was asked to listen.
+
+So to test it:
+
+1. Tick the box and save
+2. **Let one check run** — wait for the schedule, or [run it once by hand](#running-the-check-once-by-hand). This is the one that marks the starting point; it will report no comments, and that is correct
+3. *Now* write a comment on the issue in Jira
+4. Let the next check run
+5. Open the linked ticket — the note is there
+
+If you comment at step 1 and nothing ever arrives, this is why. Write a fresh comment and wait for another check.
 
 Three things worth knowing:
 
 - **They are always internal.** A developer writing in Jira does not know a customer might be reading. Comments are never shown to the requester — if one should be passed on, you do that yourself in your own words.
 - **Turning it on does not bring back old comments.** The first check after you tick the box only marks the starting point. You will see comments written from then on, not a backlog dumped onto tickets that closed months ago.
-- **They arrive with the scheduled check**, so allow a few minutes rather than expecting them instantly. Nothing needs to be exposed to the internet — FreeITSM asks Jira, Jira never has to reach you.
+- **They arrive with [the check](#3-schedule-the-check)**, so allow a few minutes rather than expecting them instantly. Nothing needs to be exposed to the internet — FreeITSM asks Jira, Jira never has to reach you.
 
 > 💡 Comments FreeITSM itself posted to Jira (via **Send note to issue tracker**) are recognised and never come back as notes, so the two systems cannot end up echoing each other.
 
@@ -152,7 +205,9 @@ FreeITSM passes Jira's own error message through, so it is usually specific.
 | "The target project doesn't exist or you don't have permission" | Wrong project key, or the account behind the token cannot see that project. |
 | "That tracker belongs to a different company than this ticket" | The tracker is reserved for one client and this ticket belongs to another. This is deliberate and cannot be overridden. |
 | Nothing ever changes status | The scheduled check is not running. See "Schedule the check" above. |
-| Status updates but no comments arrive | **Accept updates from Jira** is not ticked on that connection. Remember the first check after ticking it imports nothing — write a fresh comment in Jira and wait for the next one. |
+| Status updates but no comments arrive | **Accept updates from Jira** is not ticked on that connection — its row will show an **Updates on** badge when it is. See "Switching it on" above for where the tickbox lives. |
+| Ticked it, but the comment I wrote still has not appeared | Almost certainly the ordering. The first check after ticking only marks the starting point, so a comment written before it is ignored for good. Write a **fresh** comment and wait for the next check. |
+| I cannot find the tickbox | It is inside the connection, not on the list page. Press the **pencil** on the connection's row; it is under **Active**, at the bottom of the panel. |
 
 ---
 
