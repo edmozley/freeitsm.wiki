@@ -99,6 +99,7 @@
 - [Software](Software)
 - [Forms](Forms)
   - [↳ 🛠️ Sections & conditional logic — Developer Guide](Form-Sections-and-Conditional-Logic-Developer-Guide)
+  - [↳ 🛠️ Lookup fields — Developer Guide](Forms-Lookup-Fields-Developer-Guide)
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
 - [Contracts](Contracts)

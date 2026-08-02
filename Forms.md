@@ -6,7 +6,7 @@
 
 **Colour**: Teal `#00897b`
 
-Dynamic form builder and submission system. Nine question types (including validated email, numeric and **date / time** pickers) plus **section headings**, **conditional questions** that only appear when they are relevant, AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.
+Dynamic form builder and submission system. Ten question types (including validated email, numeric and **date / time** pickers) plus **section headings**, **conditional questions** that only appear when they are relevant, AI-assisted form generation **and modification**, real version history with rollback, A4-style fillable rendering, and CSV-exportable submissions.
 
 ## Dashboard (`index.php`)
 
@@ -31,7 +31,7 @@ Pretty URL `/forms/edit/?id=X` (or `/forms/edit/` for a new form). Real bookmark
 
 ### Field Types
 
-Nine question types plus a section heading, each with its own colour-coded badge in the add-field menu (with a fixed-width badge column so the labels line up):
+Ten question types plus a section heading, each with its own colour-coded badge in the add-field menu (with a fixed-width badge column so the labels line up):
 
 | Type | Use for |
 |------|---------|
@@ -44,7 +44,32 @@ Nine question types plus a section heading, each with its own colour-coded badge
 | `radio` | Single-select from a small visible list — for 2–5 mutually-exclusive options |
 | `dropdown` | Single-select from a collapsed list — for 6+ mutually-exclusive options or tight space |
 | `datetime` | A real date and/or time picker. One type with a **mode** — see *Date and time fields* |
+| `lookup` | Searches FreeITSM's own records — *which laptop, which server, which person*. See *Lookup fields* |
 | `section` | **Not a question** — a heading that groups everything below it. See *Sections* |
+
+### Lookup fields
+
+Every other field is a box someone types into. Ask *"which laptop is broken?"* with a text field and the answer comes back as *"the Dell one"*, and somebody has to work out which.
+
+A **Lookup** field searches FreeITSM itself as the person types, and the answer is the actual record. Choose what it searches when you add the field:
+
+| Searches | What it finds | On the portal? |
+|---|---|---|
+| **Equipment** | Assets — laptops, desktops, phones, monitors. Matches on name, asset tag **or** service tag, so it works whether someone knows the machine name or is reading a sticker | Optional |
+| **Infrastructure** | CMDB objects — servers, services, applications, databases | Optional |
+| **People** | Your staff directory | **Never** |
+
+Like the date field, it is deliberately **one field type with a setting** rather than one type per source, and for the same reason — a field's type cannot be changed once it exists, so three types would force an irreversible guess at add-time.
+
+**Both the name and the link are kept.** Rename a machine six months later and an old submission still reads the way it read at the time, while the answer still points at the right record. Conditional questions compare against the name, so *"show 'Is it still under warranty?' when 'Which machine' is LT-001"* works as you would expect.
+
+#### Customers only ever see their own
+
+A lookup is **not** offered on the self-service portal unless you tick it for that field — off unless you turn it on, so nothing is ever exposed by accident. When you do, a customer only ever sees records belonging to their own company.
+
+The staff directory is never offered to customers, whatever you tick.
+
+> ⚠️ Two things are **not** available as lookup sources yet: **contracts** (the contracts table has no company column, so a lookup over it could not be restricted properly) and **software**. Both are wanted; neither is a one-line addition.
 
 ### Date and time fields
 
