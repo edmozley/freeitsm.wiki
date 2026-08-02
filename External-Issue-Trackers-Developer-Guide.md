@@ -438,7 +438,13 @@ The label is `system.integrations.inbound_label` with a `{name}` placeholder —
 
 `help.php` at **`/system/integrations/<provider>/help`** — written for somebody who does **not** already know the tracker. Ed asked for it after seeing the mapping screen: *"someone who understands Jira will be fine but other people might look at that modal and have no idea what to do"*, which is exactly right — the screen says "project key" and never explains what one is.
 
-It is one page for every provider like `provider.php`, with the tracker-specific parts (where Atlassian keeps API tokens, what a project key looks like) guarded on the provider key. Every step carries an **"if you skip this"** note, because silent failure is this feature's main hazard.
+Layout mirrors `tickets/help.php` — left pane, numbered steps, scroll-spy — so every help screen in the product feels like the same screen. It is one page for every provider like `provider.php`, with the tracker-specific parts (where Atlassian keeps API tokens, what a project key looks like) guarded on the provider key. Every step carries an **"if you skip this"** note, because silent failure is this feature's main hazard.
+
+> ⚠️ **A pretty URL one segment deeper than its file breaks every relative path.** `/system/integrations/jira/help` is served by `system/integrations/help.php`, but a browser resolves `../../assets/…` against the **URL**, giving `/system/assets/…`. Both stylesheets 404'd. Use `BASE_URL` for every emitted URL — that is what it exists for.
+>
+> ⚠️ And `$path_prefix` must stay **filesystem**-relative (`../../`), because `system/includes/header.php` does `require_once $path_prefix . 'includes/functions.php'`. Setting it to `BASE_URL` breaks the include. The two are not interchangeable.
+>
+> ⚠️ It also needs `system/includes/header.php`, not the root `includes/header.php` — the latter renders the **ticketing** nav on a System page.
 
 > ⚠️ **The `/help` rewrite must come BEFORE the provider rule** in `.htaccess`. It does not conflict today — `^([a-z0-9-]+)/?$` cannot match two segments — but if that pattern is ever loosened to allow slashes it would swallow `/jira/help` and silently render the settings page instead.
 
