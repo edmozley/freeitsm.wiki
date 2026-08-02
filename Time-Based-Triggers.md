@@ -106,6 +106,29 @@ Four templates in **New from template** exist only because of these triggers:
 
 The two expiry recipes ship **filtered to the 30-day window** (`window_days equals 30`). Change or drop that condition to be told at every window. This catches people: a contract 41 days out crosses the *90-day* window today and won't match a 30-day filter — so the run is correctly logged as **skipped**, not failed.
 
+## ⚠️ 2026-08-02: these had never actually fired
+
+Worth knowing, because everything on this page described the design correctly and the
+**code** did not match it.
+
+`cron/sla_breach_check.php` died the moment it was invoked — `sla_format_minutes()` was
+declared unguarded in **both** `includes/sla.php` and `includes/sla_notifications.php`,
+and the latter requires the former. A duplicate function declaration is a PHP **fatal**,
+so the cron never reached a single line of its own logic. `sla.warning` and
+`sla.breached` had therefore never fired, and no SLA email had ever sent, since the
+feature shipped on **17 May 2026** (#299).
+
+Behind it sat two more faults in `sla_emit_workflow_event()`, both invisible because the
+fatal came first: the payload query selected `type_id` and `created_by` from `tickets`
+(they are `ticket_type_id` and `user_id`), and the requester lookup selected
+`emails.from_email` (it is `from_address`). Each would have thrown into a `catch` that
+logs and returns — silent.
+
+**The lesson for this page**: a trigger being registered, documented and visible in the
+editor proves nothing about whether it fires. When you add one, *make it fire* — create
+a throwaway workflow, emit the event, read `workflow_executions` back. That is a
+two-minute check and it is the only one that would have caught this.
+
 ## Testing it without waiting for a cron
 
 Because nothing fires until something goes looking, this is the one feature that can't demonstrate itself. To prove it end to end:
