@@ -159,4 +159,4 @@
 
 - [🌐 freeitsm.co.uk](https://freeitsm.co.uk)
 - [📦 GitHub](https://github.com/edmozley/freeitsm)
-- [📋 Updates](https://freeitsm.co.uk/updates.html)
+- [📋 Updates](https://freeitsm.co.uk/updates.php)

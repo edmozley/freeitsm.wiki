@@ -51,7 +51,7 @@ A full screenshot tour is available on the project website: [freeitsm.co.uk/scre
 
 ## Project Status
 
-FreeITSM is actively developed by a single maintainer ([@edmozley](https://github.com/edmozley)). New features and fixes ship continuously — see the [CHANGELOG](https://github.com/edmozley/freeitsm/blob/main/CHANGELOG.local.md) on the main repository for the full history, and the [Updates page](https://freeitsm.co.uk/updates.html) on the website for published releases.
+FreeITSM is actively developed by a single maintainer ([@edmozley](https://github.com/edmozley)). New features and fixes ship continuously — see the [CHANGELOG](https://github.com/edmozley/freeitsm/blob/main/CHANGELOG.local.md) on the main repository for the full history, and the [Updates page](https://freeitsm.co.uk/updates.php) on the website for published releases.
 
 ## Contributing & Support
 
