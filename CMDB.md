@@ -81,6 +81,25 @@ Pure graph traversal — no AI required for the data — but the AI summary uses
 
 Between the header and properties — pure CSS visualisation showing parent above (with a connector line), this object centre as a pink gradient node, direct children below, and outgoing / incoming relationships in left/right columns underneath. Capped at 6 nodes per group with an overflow hint. Click any node to navigate.
 
+## Data Quality (`cmdb/audit.php`)
+
+A read-only health check, reached from **Data quality** in the module header. It reports how many objects it examined and what it found, one card per check.
+
+**Every check is shown even when it finds nothing.** A clean check is information — and hiding it would leave you unable to tell a passing check from one that never ran.
+
+| Check | What it means |
+|-------|---------------|
+| **Impact tracing is switched on** | If no relationship type or property carries a failure, every blast radius is empty however good the data is. This one makes the others moot, so it is listed first |
+| **Broken object references** | A property pointing at an object that no longer exists. The only check rated as an error — it is dangling data, not an omission |
+| **Required fields left empty** | The class says the property is required but the object has no value. Usually means the property was made required *after* those objects were created |
+| **Dependencies not filled in** | A property ticked *"This is a dependency"*, left blank — a hole where a blast-radius link should be |
+| **Connected to nothing** | No parent, no children, no relationships, no references either way. Can never appear in anyone's blast radius, and nobody will reach it by navigating |
+| **Not touched in a while** | Nothing has updated it in six months — how a CMDB quietly stops matching reality |
+
+The checks are derived from declarations you have already made (a property marked required, a property ticked as a dependency, a relationship type set to carry impact). There is no rule builder and no new schema — the audit only reports where reality has drifted from what the install already says it wants.
+
+**Nothing here changes your data**, and a finding is not automatically a mistake — plenty of things genuinely do stand alone. Long lists are capped, and the card says so rather than presenting a partial list as the whole answer. On a multi-company install you only ever see your current company's objects.
+
 ## Settings (`settings/`)
 
 Three tabs:
