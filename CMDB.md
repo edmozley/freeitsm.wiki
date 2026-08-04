@@ -5,7 +5,7 @@
 
 **Configuration Management Database** — model your IT estate as a graph of typed objects (servers, databases, applications, etc.) with a strict containment hierarchy and a separate user-defined relationships layer. The full design and roadmap lives at [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md) in the main repo.
 
-Developer guide: [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) — how the blast radius is computed and why most links are deliberately ignored.
+Developer guides: [CMDB foundations](CMDB-Developer-Guide) (the data model and the rules you cannot break) · [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) (how the blast radius is computed) · [Data quality](CMDB-Data-Quality-Developer-Guide) (the audit checks).
 
 ## Browse Page (`cmdb/`)
 
