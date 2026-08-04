@@ -151,7 +151,29 @@ The seed only fires on an install with **no** relationship types, so an existing
 
 ---
 
-## 10. ⬜ Not built yet
+## 10. 🗺️ "Open as diagram" — the handoff, not a second graph
+
+The obvious way to visualise a blast radius is to draw one on the object page. That would mean **a second node-graph renderer one module away from the one that already exists**, plus a charting dependency the codebase does not otherwise have — and the picture would evaporate the moment you navigated away.
+
+[Network Mapper](Network-Mapper) already draws, saves, versions and exports diagrams of exactly these objects; its *"add related objects"* flow even walks the same three buckets. So the blast radius hands off to it instead.
+
+`api/cmdb/create_impact_diagram.php` runs the walk, lays the result out, and creates the diagram **through `NetworkMapperService::createDiagram()`** so every existing write rule still applies.
+
+🔑 **The two modules stay distinct in purpose.** Network Mapper authors a picture a human composes; the blast radius answers a question about right now. The handoff gives the authoring tool a good starting layout for a question that has just been answered — and the result is an artefact you can rearrange, annotate and attach to a change or an incident review.
+
+**The layout.** Root at the centre, one ring per hop (`IMPACT_DIAGRAM_RING_GAP`), nodes spread evenly around their ring — so the *geometry* carries the same meaning the grouped list carries in words. Even-numbered rings are rotated by half a slot so rings don't line up radially and collide.
+
+**The connectors.** One per node, from whatever it was reached through, so the drawing cannot claim a path the engine did not take. `line_style` is solid for relationships and dashed for containment and property links. `cmdb_relationship_id` is populated where the edge is a real relationship row — which is why `cmdbImpactEdgesFrom()` selects `via_rel_id` (NULL for the two edge kinds that are not rows in that table).
+
+⚠️ **Both module gates are checked.** Reading a blast radius is a CMDB right; creating a diagram is a Network Mapper one. The endpoint calls `requireModuleAccessJson()` for **both**, and the button is rendered from a server-side `analystCanAccessModule(…, 'network-mapper')` so it never appears for someone the endpoint would refuse.
+
+⚠️ **An empty blast radius returns `empty_blast_radius` rather than creating an empty diagram** the analyst then has to find and delete.
+
+⚠️ **`?fit=1`** was added to `network-mapper/diagram.php` for this. A generated layout's extent depends on the size of the estate, so there is no sensible fixed zoom to arrive at. It is honoured once on load and never fights the user's own zooming.
+
+---
+
+## 11. ⬜ Not built yet
 
 - **Prose summary of the blast radius.** `docs/cmdb.md` V2 §1 — the walk now returns hop counts and how each object was reached, so this is a prompt change, not a traversal.
 - **The graph visualisation.** Explicitly V2 in the design doc; this ships as a grouped list.

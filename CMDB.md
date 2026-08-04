@@ -65,6 +65,14 @@ Everything starts as *doesn't spread impact*, including on an existing install, 
 
 Very large estates are capped, and when the cap bites the panel says the list is partial rather than presenting it as the whole answer. On a multi-company install the trace never leaves the company that owns the object.
 
+### Open as diagram
+
+**Open as diagram** builds a [Network Mapper](Network-Mapper) diagram from the blast radius: the failed object at the centre, one ring per step outwards, connectors drawn along the impact path — solid for relationships, dashed for containment and property links, labelled with the verb.
+
+It opens zoomed to fit, and from there it is an ordinary diagram: drag it into whatever shape you want, annotate it, version it, export it to PNG or PDF, attach it to a change or an incident review. The panel answers the question; the diagram is what you send to somebody.
+
+The button only appears if you have access to Network Mapper.
+
 ### Directly connected
 
 Below the blast radius, the original three buckets — everything attached to this object, whether or not it carries impact:
