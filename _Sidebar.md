@@ -114,6 +114,7 @@
   - [↳ 🤖 AI authoring](LMS-AI-Authoring)
 - [Process Mapper](Process-Mapper)
 - [CMDB](CMDB)
+  - [↳ 🛠️ Impact analysis — Developer Guide](CMDB-Impact-Analysis-Developer-Guide)
 - [Network Mapper](Network-Mapper)
 - [Workflows](Workflows)
   - [↳ ⏰ Time-Based Triggers](Time-Based-Triggers)

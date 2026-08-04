@@ -5,6 +5,8 @@
 
 **Configuration Management Database** — model your IT estate as a graph of typed objects (servers, databases, applications, etc.) with a strict containment hierarchy and a separate user-defined relationships layer. The full design and roadmap lives at [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md) in the main repo.
 
+Developer guide: [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) — how the blast radius is computed and why most links are deliberately ignored.
+
 ## Browse Page (`cmdb/`)
 
 Class sidebar with each class's object count → table of objects in the selected class showing name, parent, child count, last updated. A name-filter search box at the top. **+ New** creates an object inline and opens it for editing — for classes with required properties, the modal also collects those up front.
@@ -45,7 +47,27 @@ Locked-down prompt — factual prose only, no speculation, no markdown, no bulle
 
 ## Impact Panel ("what depends on this object")
 
-Three buckets:
+### Blast radius — what would actually break
+
+The panel opens with a headline (*"If this failed, 4 other objects would be affected"*) and a list **grouped by how many steps away each object is**, so you can follow a failure outwards: a server takes out the databases it contains, which take out the applications that depend on them, which take out the service your customers notice.
+
+Every row says how it was reached — *"contained by SQLSVR01"*, *"depends on FREEITSM"*, *"Host Server points at SQLSVR01"* — so a surprising entry can be traced rather than doubted.
+
+**Only edges you have said carry impact are followed.** Otherwise the panel would report that a server failing affects the building it sits in. Three kinds of link feed it:
+
+| Link | Carries impact when |
+|------|---------------------|
+| **Containment** (parent → children) | Always — a child cannot outlive its parent here (the same rule that makes delete cascade) |
+| **Relationships** | The *type* is set to spread impact — see [Relationship Types](#relationship-types) below |
+| **Object-reference properties** | The property is ticked as *"This is a dependency"* — for a Database whose **Host Server** points at a Server |
+
+Everything starts as *doesn't spread impact*, including on an existing install, so nothing appears until you configure it. If nothing is configured yet the panel says so explicitly rather than showing an empty list — *"nothing depends on this"* and *"nothing is set up to spread impact"* look identical otherwise, and they mean very different things.
+
+Very large estates are capped, and when the cap bites the panel says the list is partial rather than presenting it as the whole answer. On a multi-company install the trace never leaves the company that owns the object.
+
+### Directly connected
+
+Below the blast radius, the original three buckets — everything attached to this object, whether or not it carries impact:
 
 | Bucket | What it shows |
 |--------|---------------|
