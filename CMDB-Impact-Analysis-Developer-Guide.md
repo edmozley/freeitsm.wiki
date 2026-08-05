@@ -23,7 +23,7 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🔌 | `api/cmdb/get_relationship_types.php` | returns `impact_direction` |
 | 🔌 | `api/cmdb/save_class_property.php` | persists `spreads_impact`, and **clears it when the type stops being `object_ref`** |
 | 🔌 | `api/cmdb/get_class_properties.php` | returns `spreads_impact` |
-| 🖥️ | `cmdb/object.js` | `renderBlastRadius()` — grouping by hop, the "reached via" line, the two empty states |
+| 🖥️ | `cmdb/object.js` | `blastHtml()` — the hop chain, the "reached via" line, the two empty states. `cmdbDirectImpact()`'s buckets are consumed by `connectionsHtml()`/`connectionTally()` rather than rendered as three panels |
 | 🖥️ | `cmdb/object.php` | the `.blast-*` styles, and the **cog** property modal's dependency tick |
 | 🖥️ | `cmdb/settings/index.php` | the *When something fails* control + the new list column |
 | 🖥️ | `cmdb/settings/settings.js` | `syncRelTypeImpactOptions()`, `relTypeImpactCell()`, and the settings property modal's tick |
@@ -136,7 +136,7 @@ The engine is pure graph logic over seeded rows, so it tests well without a brow
 
 ⚠️ **A green suite is not a live run.** After the assertions, hit `api/cmdb/get_object_impact.php?id=…` against real data with a real session — the shipping run found the local estate had every relationship type at `none`, which is exactly what a customer sees after upgrading and which no fixture would have shown.
 
-⚠️ **Rendered markup does not prove the JS parses.** `renderBlastRadius()` is reached only after a fetch resolves, so a syntax error further down `object.js` shows up as a panel that never appears. Parse-check in headless Chrome (`new Function(src)` compiles without executing) **and include a deliberately broken file as a negative control** — the first attempt at this 404'd on the control and reported three cheerful PARSE-OKs that proved nothing.
+⚠️ **Rendered markup does not prove the JS parses.** `blastHtml()` is reached only after a fetch resolves, so a syntax error further down `object.js` shows up as a panel that never appears. Parse-check in headless Chrome (`new Function(src)` compiles without executing) **and include a deliberately broken file as a negative control** — the first attempt at this 404'd on the control and reported three cheerful PARSE-OKs that proved nothing.
 
 ---
 

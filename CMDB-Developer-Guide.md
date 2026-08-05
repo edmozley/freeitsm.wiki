@@ -26,12 +26,12 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🔌 | `api/cmdb/get_ai_settings.php` · `save_ai_settings.php` · `test_ai_key.php` | provider / key / model, stored in `system_settings` under `cmdb_ai_*` |
 | 🔌 | `api/v1/resources/cmdb.php` | REST v1. Mirrors the UI through the same service |
 | 🖥️ | `cmdb/index.php` + `browse.js` | class sidebar + object table |
-| 🖥️ | `cmdb/object.php` + `object.js` + `options-editor.js` | the detail page — inline editing, hierarchy, relationships, impact, activity, mini-graph |
+| 🖥️ | `cmdb/object.php` + `object.js` + `options-editor.js` | the detail page — hero, the four headline numbers, blast-radius chain, the merged **Connections** panel, Details, activity, and every editor incl. the property-definition modal. `object.php`'s header comment carries the layout rationale |
 | 🖥️ | `cmdb/settings/index.php` + `settings.js` + `manifest.php` | classes, properties, relationship types, AI |
 | 🖥️ | `cmdb/audit.php` + `audit.js` | data quality |
 | 🖥️ | `cmdb/includes/header.php` | the module nav — `$current_page` drives the active state |
 | 🖥️ | `cmdb/help.php` | the in-module help guide — **14 sections** with sticky scroll-spy nav |
-| 🌍 | `lang/en/cmdb.php` **+** `lang/pt-BR/cmdb.php` | 586 keys each, same commit |
+| 🌍 | `lang/en/cmdb.php` **+** `lang/pt-BR/cmdb.php` | 667 keys each, same commit. ⚠️ Some object-page keys are built by **concatenation** (`'cmdb.conn.tally_' + kind + '_one'`), so a grep for literal `'cmdb.x.y'` will not find them — see §9 |
 
 ---
 
@@ -50,6 +50,8 @@ The consequences are load-bearing:
 - **Parent assignment is cycle-checked** (`validateParent()`, walking up to 100 hops); relationships are not, because a cycle of relationships is legitimate.
 
 🔑 **When in doubt, ask "if I deleted the parent, should this vanish?"** Yes → containment. No → relationship.
+
+⚠️ **A relationship row is directional, and the UI can write it either way.** `cmdb_object_relationships` stores `from_object_id` / `to_object_id`, and the detail page's add-relationship modal offers a direction switch — picking *"the other one does it"* simply swaps which end is `from`. There is **no `direction` column and no second row**; the inverse reading comes from `cmdb_relationship_types.inverse_verb` at render time, exactly as it always has. Anything that creates a relationship must therefore decide which end is the subject rather than assuming the current object is.
 
 There is a third, quieter kind: an **`object_ref` property**, which is a typed pointer at another object. It is a *field*, not a link — but the module treats it as a real connection for impact and for the audit, because in practice that is how a lot of estates record dependencies.
 
@@ -153,6 +155,9 @@ Configuration items are company-scoped and — unlike knowledge articles — **t
 - ⚠️ **A fresh install and a Verify-grown install differ in their foreign keys.** If your change relies on referential integrity, decide which one you are relying on, and reproduce the other shape in a fixture (`SET FOREIGN_KEY_CHECKS = 0`) rather than assuming.
 - ⚠️ **Pair every "cannot do X across companies" test with a positive control** — a same-company case that must succeed. A blanket failure passes the negative half perfectly.
 - ⚠️ **Check EN/pt-BR key parity in the same commit.** An EN-only key falls back silently; nothing errors.
+- ⚠️ **Parity is not enough — audit the PLACEHOLDERS too.** A key can exist in both files and still be broken: promoting the object page added `{depth}` to `impact.blast_headline_other` in EN only, and parity passed that perfectly because the key was present on both sides. A pt-BR reader would simply never have been told how far the failure reached. Compare the `{token}` set of every shared key, both directions.
+- ⚠️ **Keys assembled by concatenation are invisible to a grep.** `'cmdb.conn.tally_' + kind + (n === 1 ? '_one' : '_other')` produces six real keys that no scan for literal `'cmdb.…'` will list. Assert those by name.
+- 🔑 **Prove there are no unresolved keys by reading the RENDERED page**, not the source: a missing key falls back to its own name, so scraping `document.body.innerText` for `/cmdb\.[a-z_.]+/` catches exactly the failure that is invisible in code review.
 - ⚠️ **Rendered markup does not prove the JS parses.** Parse-check in headless Chrome with a deliberately broken file as a negative control.
 
 ---
@@ -161,7 +166,7 @@ Configuration items are company-scoped and — unlike knowledge articles — **t
 
 ⚠️ **`docs/cmdb.md` is a design doc, not a status report.** It was written before the build and describes intent; divergences are tagged there but this list is the reliable one.
 
-- **No tree view.** `docs/cmdb.md` UX principle 7 promises two browse modes; only the flat per-class list exists. Hierarchy navigation happens on the detail page instead (breadcrumb, children cards, mini-graph), which has covered the need so far.
+- **No tree view.** `docs/cmdb.md` UX principle 7 promises two browse modes; only the flat per-class list exists. Hierarchy navigation happens on the detail page instead (breadcrumb, and the parent/descendants column of the Connections panel), which has covered the need so far.
 - **No "suggest a relationship" AI feature** — designed in the doc, never built. See §8.
 - **No class inheritance.** Classes are flat by design in v1; `docs/cmdb.md` V2 §2 sketches an optional `parent_class_id`.
 - **No versioning** of property values — there is no history of what a CI used to say.

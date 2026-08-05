@@ -15,10 +15,29 @@ Class sidebar with each class's object count → table of objects in the selecte
 
 ## Object Detail Page (`cmdb/object.php?id=X`)
 
-Name editable inline (click and type, save on Enter/blur). Class badge + parent breadcrumb + class/created/updated meta. Then three sections:
+The page leads with what the item *is and matters to*, not with its fields.
 
-### Properties
-Dynamic form built from the class's property definitions. **Type-aware inline editors**:
+### Header
+
+The **class icon** (from the icon assigned to the class), the name — click to edit, saves on Enter or blur — and a row of chips: the class, the item's **signal value**, whether it is **in service or only planned** (click to flip), its **parent** (click to change or detach), and a warning if nothing has touched it in over six months.
+
+**The header is coloured by the item's own data.** A rail down the left takes its colour from a dropdown that says how much the thing matters — a field named for criticality or severity wins, otherwise any coloured dropdown, otherwise a value like *Critical* / *High* / *Low*. A critical production server and a decommissioned wall switch no longer render identically. Nothing to configure; it reads what you already recorded.
+
+The two actions on the header are **Generate summary** and **Open as diagram**. Delete lives at the foot of the page.
+
+### The four numbers
+
+Directly under the header, and clickable to jump to the relevant panel:
+
+| Number | Means |
+|--------|-------|
+| **things break if this fails** | the size of the blast radius |
+| **open tickets** | tickets currently referencing this item |
+| **connections** | everything attached, of every kind |
+| **days since anyone touched it** | turns amber past six months, matching the [data-quality](#data-quality-cmdbauditphp) staleness rule |
+
+### Details
+Every property with a value, as cards. **Empty fields collapse behind a single line** — *"2 fields are empty — show them"* — instead of a row each saying *(not set)*, with a completeness meter in the header. **Type-aware inline editors**:
 
 | Type | Editor |
 |------|--------|
@@ -31,15 +50,39 @@ Dynamic form built from the class's property definitions. **Type-aware inline ed
 
 Click any value to edit in place. Saves on Enter / blur. Escape cancels. Required-field validation server-side.
 
-The ⚙ cog next to each property's type tag opens a **floating draggable modal** to edit the property's *definition* (label, dropdown options, etc.) without leaving the object detail page.
+A ⚙ cog appears on each card on hover, opening a **floating draggable modal** to edit the property's *definition* — label, key, type, dropdown options and colours, required, *this is a dependency* — without leaving the page. It edits the **class**, so the change applies to every object of that class.
 
-### Hierarchy
-Parent shown as a clickable card with class context. Children listed with class context — both navigate by clicking. Cycle-prevention on parent assignment refuses *"the parent is a descendant"* mistakes.
+### Connections
 
-Deleting an object cascades to all its descendants — with a clear confirmation stating how many objects will go before anything is removed.
+**One panel for everything attached to this item**, replacing what used to be four: what points at it on the left, the item itself in the middle with its parent above and its descendants below, and what it points at on the right. Every entry carries its class icon and the verb that links it, so a row reads *"is monitored by this"* or *"this connects to"*.
 
-### Relationships
-Outgoing and incoming columns side-by-side, each link clickable to navigate, X button to remove with confirmation. **+ Add relationship** opens a modal with a verb dropdown (shows the inverse verb hint live) and global object autocomplete.
+It opens with a count of each **kind**, and **every figure is shown including the zeros** — *"none"* and *"we didn't look"* are different answers, and only one of them is reassuring:
+
+| Kind | How one is created |
+|------|--------------------|
+| **descendants** | from the *child's* page, by naming this item as its parent |
+| **relationships** | **+ Add**, right there on the count |
+| **property links** | by filling in the field, in **Details** |
+| **parent** | **+ Set** / **Change**, on the count |
+
+The counts are by kind rather than by direction precisely because each kind is created a different way — a single *"add"* button over a merged panel would imply it could make all four when it can only ever make one. Direction is still legible from the column headings and the verb on every row.
+
+Descendants are counted **all the way down**, not just direct children, and anything deeper than one level says so.
+
+**Removing a relationship** is the × on the row, with a confirmation. There is deliberately no × on a property link or a descendant: those are unlinked by clearing the field, or by re-parenting the child.
+
+### Adding a relationship — in either direction
+
+The modal asks **which way round** before anything else: *this object does it*, or *the other one does it*. A preview spells out the exact sentence that will be stored, and how it reads from the far end:
+
+> **SolarWinds Monitoring** monitors **SQLSVR01**
+> Read from the other end: **SQLSVR01** is monitored by **SolarWinds Monitoring**
+
+Without this, a verb could only ever be recorded pointing away from the item you were looking at, so *"something monitors this server"* meant navigating to that something first.
+
+### Deleting
+
+At the foot of the page, in its own bordered area rather than the header. The confirmation counts the **whole subtree**, not just direct children, because the delete cascades all the way down.
 
 ## AI Summary
 
@@ -47,13 +90,11 @@ Pink-tinted card at the top of every detail page with a sparkle ✨ label. Click
 
 Locked-down prompt — factual prose only, no speculation, no markdown, no bullets. Pulls the full context (properties with resolved object_ref names, parent, children, both directions of relationships, impact references). Cached on the row in `ai_summary` + `ai_summary_generated_at` so no AI call per page view.
 
-## Impact Panel ("what depends on this object")
+## "If this failed" — the blast radius
 
-### Blast radius — what would actually break
+The panel opens with a headline (*"4 other things would be affected, up to 2 steps away."*) and then draws the failure as a **chain running left to right**: this object, then everything one step away, then everything two steps away. A server takes out the databases it contains, which take out the applications that depend on them, which take out the service your customers notice — and you read it in that order rather than reconstructing it from a list.
 
-The panel opens with a headline (*"If this failed, 4 other objects would be affected"*) and a list **grouped by how many steps away each object is**, so you can follow a failure outwards: a server takes out the databases it contains, which take out the applications that depend on them, which take out the service your customers notice.
-
-Every row says how it was reached — *"contained by SQLSVR01"*, *"depends on FREEITSM"*, *"Host Server points at SQLSVR01"* — so a surprising entry can be traced rather than doubted.
+Every entry says how it was reached — *"contained by SQLSVR01"*, *"depends on FREEITSM"*, *"Host Server points at SQLSVR01"* — so a surprising entry can be traced rather than doubted.
 
 **Only edges you have said carry impact are followed.** Otherwise the panel would report that a server failing affects the building it sits in. Three kinds of link feed it:
 
@@ -75,21 +116,9 @@ It opens zoomed to fit, and from there it is an ordinary diagram: drag it into w
 
 The button only appears if you have access to Network Mapper.
 
-### Directly connected
-
-Below the blast radius, the original three buckets — everything attached to this object, whether or not it carries impact:
-
-| Bucket | What it shows |
-|--------|---------------|
-| **Descendants** | Children + their descendants in the hierarchy, with depth shown when >1 level deep |
-| **Referenced by property** | Other objects whose object_ref properties point at this one (e.g. databases whose Host Server property = this server, with the property label noted) |
-| **Things that link in** | Incoming relationships rendered with the inverse verb so they read naturally — *"X depends on this"*, *"Y is hosted by this"* |
-
 Pure graph traversal — no AI required for the data — but the AI summary uses the same info to write its prose.
 
-## Inline Mini-Graph
-
-Between the header and properties — pure CSS visualisation showing parent above (with a connector line), this object centre as a pink gradient node, direct children below, and outgoing / incoming relationships in left/right columns underneath. Capped at 6 nodes per group with an overflow hint. Click any node to navigate.
+**Everything attached to the object, impact-carrying or not, is in the [Connections](#connections) panel** below. Impact, the mini-graph, the hierarchy and the relationship lists used to be four separate panels asking one question in four ways; on a sparsely-connected item that produced four separate empty states and said the same fact up to four times.
 
 ## Data Quality (`cmdb/audit.php`)
 
@@ -144,7 +173,7 @@ The analyst sees a checked-by-default list with the AI's reasoning visible inlin
 
 Tickets get an **Affected CMDB Objects** section in the reading pane — type to search across every CMDB object, click to link, X to unlink. Each linked object renders as a clickable info card showing class + parent context.
 
-The CMDB object detail page reciprocally gets an **Activity** panel between Impact and Map: open tickets (live) and recent closed tickets (capped at 20, total count shown) — each rendered as a card with status pill in the lookup colour, priority, assignee, department, and last-updated/closed date. Clicking any ticket card deep-links via `tickets/?ticket_id=X`.
+The CMDB object detail page reciprocally gets an **Activity** panel below Details: open tickets (live) and recent closed tickets (capped at 20, total count shown) — each rendered as a card with status pill in the lookup colour, priority, assignee, department, and last-updated/closed date. Clicking any ticket card deep-links via `tickets/?ticket_id=X`.
 
 The AI summary prompt also pulls open + closed ticket counts so the synthesis can mention things like *"currently has 2 open tickets including a P1 backup failure"* — turning the CMDB into a live operational map rather than a static inventory.
 
