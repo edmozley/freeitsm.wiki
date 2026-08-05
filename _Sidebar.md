@@ -152,6 +152,7 @@
 ### Blue sky thinking
 
 - [What this is](Blue-Sky-Thinking)
+  - [↳ 🤝 CRM + service catalogue](CRM-and-Service-Catalogue)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
   - [↳ 🔒 CSP hardening](Content-Security-Policy-Hardening)
   - [↳ 🐘 Raising the PHP floor to 8.1](Raising-the-PHP-Floor)
