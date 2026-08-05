@@ -27,7 +27,7 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🖥️ | `cmdb/object.php` | the `.blast-*` styles, and the **cog** property modal's dependency tick |
 | 🖥️ | `cmdb/settings/index.php` | the *When something fails* control + the new list column |
 | 🖥️ | `cmdb/settings/settings.js` | `syncRelTypeImpactOptions()`, `relTypeImpactCell()`, and the settings property modal's tick |
-| 🌍 | `lang/en/cmdb.php` **+** `lang/pt-BR/cmdb.php` | `impact.blast_*`, `impact.via_*`, `impact.hops_away_*`, `settings.rel_type_impact_*`, `settings.prop_spreads_impact*`, `prop_def.spreads_impact*` — same commit, 547 keys each |
+| 🌍 | `lang/en/cmdb.php` **+** `lang/pt-BR/cmdb.php` | `impact.blast_*`, `impact.via_*`, `impact.hops_away_*`, `settings.rel_type_impact_*`, `settings.prop_spreads_impact*`, `prop_def.spreads_impact*` — same commit, EN/pt-BR at parity |
 | 📄 | `docs/cmdb.md`, this wiki | the design note under UX principle 2 |
 
 ⚠️ **Two schema columns, so this needs a Database Verification on an existing install.** Both default to "does not spread", so verifying changes no behaviour on its own.
@@ -176,7 +176,7 @@ The obvious way to visualise a blast radius is to draw one on the object page. T
 ## 11. ⬜ Not built yet
 
 - **Prose summary of the blast radius.** `docs/cmdb.md` V2 §1 — the walk now returns hop counts and how each object was reached, so this is a prompt change, not a traversal.
-- **The graph visualisation.** Explicitly V2 in the design doc; this ships as a grouped list.
+- **An in-page graph visualisation.** The panel itself is a grouped list, and that is now a settled choice rather than a gap — **§10 above ships the picture** by handing off to [Network Mapper](Network-Mapper) instead of adding a second renderer and a charting dependency here. `docs/cmdb.md` V2 §4 records why.
 - **Impact-weighted ticket priority.** iTop derives priority from impact × urgency fed by the CMDB. FreeITSM has no `urgency` concept at all — it would be a tickets-side change.
 - **Impact on the change record.** `docs/cmdb.md` V2 §6 wants a change scoped to CMDB objects to show what else it touches. The engine is now the missing half.
 - **Status-page linkage.** `status_services` and `cmdb_objects` know nothing about each other, so a CI outage cannot propose the status update.

@@ -3,7 +3,9 @@
 **Folder**: `cmdb/`
 **Colour**: Magenta gradient
 
-**Configuration Management Database** — model your IT estate as a graph of typed objects (servers, databases, applications, etc.) with a strict containment hierarchy and a separate user-defined relationships layer. The full design and roadmap lives at [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md) in the main repo.
+**Configuration Management Database** — model your IT estate as a graph of typed objects (servers, databases, applications, etc.) with a strict containment hierarchy and a separate user-defined relationships layer.
+
+The original design rationale and roadmap lives at [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md) in the main repo — read it for *why* the module is shaped this way, but note it is a pre-build design doc and this page is what the module actually does.
 
 Developer guides: [CMDB foundations](CMDB-Developer-Guide) (the data model and the rules you cannot break) · [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) (how the blast radius is computed) · [Data quality](CMDB-Data-Quality-Developer-Guide) (the audit checks).
 
@@ -186,8 +188,10 @@ On a single-company install none of this is visible — every CI simply belongs 
 | `cmdb_relationship_types` | Verb definitions (verb + inverse) |
 | `cmdb_object_relationships` | Edges between objects |
 
+Plus `ticket_cmdb_objects`, which carries the ticket ↔ CI links described above.
+
 **Strict cascade-delete on `parent_id`** (per the design's *ontological dependency* parent semantics — if the parent goes, the children go too). **Cycle prevention** on parent assignment walks up to 100 hops.
 
 ## Help
 
-Interactive help guide at `cmdb/help.php` with sticky scroll-spy navigation and 12 sections covering the five core concepts, classes & properties, AI Suggest Properties, adding objects, parent & children, relationships, the synthesis layer (AI summary / Impact / Map), linking tickets, settings tour, and tips & conventions.
+Interactive help guide at `cmdb/help.php` with sticky scroll-spy navigation and 14 sections covering when to use the module, the five core concepts, classes & properties, AI Suggest Properties, adding objects, parent & children, relationships, the synthesis layer (AI summary / Impact / Map), linking tickets, data quality, the settings tour, companies, and tips & conventions.

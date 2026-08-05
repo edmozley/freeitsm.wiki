@@ -21,14 +21,17 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🔌 | `api/cmdb/save_class.php` · `save_class_property.php` · `save_relationship_type.php` (+ their `delete_`/`get_` twins) | the admin surface. **Not** in the service layer — UI-only, see §4 |
 | 🔌 | `api/cmdb/get_object.php` · `get_objects.php` · `search_objects.php` | reads for the detail page, browse table and pickers |
 | 🔌 | `api/cmdb/get_object_impact.php` · `get_object_tickets.php` · `get_audit.php` | the synthesis panels |
+| 🔌 | `api/cmdb/create_impact_diagram.php` | **the handoff to [Network Mapper](Network-Mapper)** — turns a blast radius into a real diagram. Checks *both* module gates, see the [impact guide](CMDB-Impact-Analysis-Developer-Guide) §10 |
 | 🔌 | `api/cmdb/generate_object_summary.php` · `ai_suggest_properties.php` · `ai_suggest_questions.php` · `_ai_helpers.php` | the AI surface |
+| 🔌 | `api/cmdb/get_ai_settings.php` · `save_ai_settings.php` · `test_ai_key.php` | provider / key / model, stored in `system_settings` under `cmdb_ai_*` |
 | 🔌 | `api/v1/resources/cmdb.php` | REST v1. Mirrors the UI through the same service |
 | 🖥️ | `cmdb/index.php` + `browse.js` | class sidebar + object table |
 | 🖥️ | `cmdb/object.php` + `object.js` + `options-editor.js` | the detail page — inline editing, hierarchy, relationships, impact, activity, mini-graph |
 | 🖥️ | `cmdb/settings/index.php` + `settings.js` + `manifest.php` | classes, properties, relationship types, AI |
 | 🖥️ | `cmdb/audit.php` + `audit.js` | data quality |
 | 🖥️ | `cmdb/includes/header.php` | the module nav — `$current_page` drives the active state |
-| 🌍 | `lang/en/cmdb.php` **+** `lang/pt-BR/cmdb.php` | 582 keys each, same commit |
+| 🖥️ | `cmdb/help.php` | the in-module help guide — **14 sections** with sticky scroll-spy nav |
+| 🌍 | `lang/en/cmdb.php` **+** `lang/pt-BR/cmdb.php` | 586 keys each, same commit |
 
 ---
 
@@ -66,6 +69,8 @@ Eight tables. `class_key` and `property_key` are **immutable once created**; dis
 | `cmdb_relationship_types` | the verb library. `verb` + `inverse_verb` + `impact_direction` |
 | `cmdb_object_relationships` | edges. Unique on (from, to, type) |
 | `cmdb_icons` | curated icon lookup |
+
+A ninth table, **`ticket_cmdb_objects`**, carries the ticket ↔ CI links. It is not `cmdb_`-prefixed because it belongs to neither module outright, and both ends are company-checked on write.
 
 ⚠️ **Values are stored in typed columns, not a single stringly-typed one.** A "blank" value therefore means *all five columns are NULL* — which is exactly what the audit's required-field check has to test for, and why `op.id IS NULL OR (…all five IS NULL)` is the correct emptiness test rather than `= ''`.
 
@@ -131,10 +136,12 @@ Configuration items are company-scoped and — unlike knowledge articles — **t
 
 ## 8. 🤖 The AI surface
 
-Three features, all using the module's own provider/key (separate from Knowledge, Forms, Workflows — deliberately, for per-feature billing visibility):
+**Two** features, both using the module's own provider/key (separate from Knowledge, Forms, Workflows — deliberately, for per-feature billing visibility). Configured through `get_ai_settings.php` / `save_ai_settings.php` / `test_ai_key.php` and the shared [AI Providers](AI-Providers) panel:
 
 - **Object summary** (`generate_object_summary.php`) — 2–3 sentences, cached on `ai_summary` + `ai_summary_generated_at` so page views cost nothing. The prompt is locked down to factual prose: no speculation, no markdown, no bullets.
 - **Suggest properties** (`ai_suggest_questions.php` → `ai_suggest_properties.php`) — a two-stage wizard that asks clarifying questions first, then proposes properties. Auto-creates a missing target class when it suggests an `object_ref`.
+
+⚠️ **`docs/cmdb.md` lists a third, *suggest a relationship*, that was never built** — there is no endpoint for it. If you are working from the design doc, check `api/cmdb/` before assuming a feature exists.
 
 🔑 **The AI reads your vocabulary directly.** Class names, property labels and relationship verbs go straight into the prompts, which is why the design doc insists on plain English (`depends on`, not `DEP`). Obscure abbreviations would force a glossary layer later.
 
@@ -152,6 +159,10 @@ Three features, all using the module's own provider/key (separate from Knowledge
 
 ## 10. ⬜ Known gaps
 
+⚠️ **`docs/cmdb.md` is a design doc, not a status report.** It was written before the build and describes intent; divergences are tagged there but this list is the reliable one.
+
+- **No tree view.** `docs/cmdb.md` UX principle 7 promises two browse modes; only the flat per-class list exists. Hierarchy navigation happens on the detail page instead (breadcrumb, children cards, mini-graph), which has covered the need so far.
+- **No "suggest a relationship" AI feature** — designed in the doc, never built. See §8.
 - **No class inheritance.** Classes are flat by design in v1; `docs/cmdb.md` V2 §2 sketches an optional `parent_class_id`.
 - **No versioning** of property values — there is no history of what a CI used to say.
 - **No discovery/sync** into the CMDB. vCenter, Intune and the asset scripts feed *Assets*, not this module.
