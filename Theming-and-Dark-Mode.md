@@ -164,5 +164,6 @@ That's it — every already-tokenised page picks up the new palette automaticall
 
 ## Related pages
 
+- **[Help page house style](Help-Page-House-Style)** — the worked example of this design taken to its conclusion: all 26 in-app guides draw their entire look from four accent tokens set once per page
 - **[Architecture](Architecture)** — where the front-end pieces fit
 - **[Tickets](Tickets)** — the most heavily-themed module

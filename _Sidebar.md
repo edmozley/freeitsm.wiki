@@ -16,6 +16,7 @@
 - [Internationalisation (i18n)](Internationalisation)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
+  - [↳ 📘 Help page house style](Help-Page-House-Style)
 - [⌨️ Command palette (⌘K)](Command-Palette)
   - [↳ 🛠️ Command palette — Developer Guide](Command-Palette-Developer-Guide)
 - [Mobile‑Friendly](Mobile-Friendly)
