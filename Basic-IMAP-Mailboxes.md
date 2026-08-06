@@ -49,18 +49,35 @@ Inbound mail is fetched with a *peek* (messages aren't marked read until your co
 Basic IMAP needs PHP's **`imap` extension** enabled — neither current provider requires it (both are pure HTTPS/cURL). On most hosts this is a one-line change:
 
 - **cPanel / WHM** → *MultiPHP INI Editor* → enable `imap`
-- **Debian/Ubuntu** → `sudo apt install php-imap && sudo phpenmod imap`, then restart PHP-FPM/Apache
+- **Debian/Ubuntu** → `sudo apt install php-imap && sudo phpenmod imap`, then restart PHP-FPM/Apache — **but see the PHP 8.4 note below if you are on Debian 13 or later**
 - **WAMP/XAMPP** → uncomment `extension=imap` in `php.ini` and restart
 
-### PHP 8.4+ (Windows / WAMP / XAMPP)
+### PHP 8.4+ — every platform, not just Windows
 
-The `imap` extension was **removed from PHP core in PHP 8.4** (it wrapped an abandoned C library), so it's no longer bundled — there's no `php_imap.dll` in your PHP `ext\` folder and nothing to uncomment. You have to add it manually:
+The `imap` extension was **removed from PHP core in [PHP 8.4.0](https://www.php.net/manual/en/imap.installation.php)** (it wrapped an abandoned C library) and moved to PECL. That is a change to PHP itself, so it affects **every operating system** — it is not a Windows quirk. Where you feel it depends on when your distribution moved to 8.4:
+
+| Platform | PHP | Status |
+|---|---|---|
+| Debian 12 (bookworm) | 8.2 | ✅ `apt install php-imap` |
+| **Debian 13 (trixie) and later** | 8.4 | 🔴 **No `php-imap` package** — not in trixie, not in trixie-backports. Only an `experimental` PECL rebuild |
+| Ubuntu 24.04 LTS (noble) | 8.3 | ✅ `apt install php-imap` |
+| Ubuntu 25.10 (questing) and later | 8.4 | ✅ `apt install php8.4-imap` (universe — Ubuntu packages the PECL build) |
+| Windows / WAMP / XAMPP on 8.4 | 8.4 | ⚠️ Manual DLL, see below |
+| Any platform, any PHP | — | `sudo pecl install imap` then add `extension=imap` |
+
+> 🔴 **Debian 13 is the one that has no clean answer.** `sudo apt install php-imap` — the command in the list above — simply fails there; the package does not exist. Build it with `pecl install imap` (you will need `libc-client-dev` and `libkrb5-dev`), pull the `experimental` package, or use one of the two OAuth providers instead, neither of which needs the extension at all.
+
+#### Windows (WAMP / XAMPP) on PHP 8.4
+
+There's no `php_imap.dll` in your PHP `ext\` folder and nothing to uncomment. You have to add it manually:
 
 1. Download the extension from PECL: **https://pecl.php.net/package/imap/1.0.3/windows**
 2. **Pick the build that matches your PHP** exactly. Check yours with `php -i | findstr /C:"Thread Safety" /C:"Architecture" /C:"Zend Extension Build"`. **WAMP and XAMPP run Apache, which on Windows is always the Thread Safe (TS) build** — so choose the **TS**, **x64**, **VS17** DLL (e.g. `php_imap-1.0.3-8.4-ts-vs17-x64`). The Non-Thread-Safe (NTS) build will *not* load under Apache.
 3. Copy `php_imap.dll` into your PHP `ext\` folder (e.g. `C:\wamp64\bin\php\php8.4.0\ext\`).
 4. Add `extension=imap` to the **Apache** `php.ini`. On WAMP that's `phpForApache.ini` in the PHP version folder (the `bin\php.ini` under Apache is a symlink to it).
 5. Restart Apache (WAMP tray → *Restart All Services*).
+
+> ⚠️ **Know what you're accepting on Windows.** php.net states plainly: *"The IMAP extension is not thread-safe; it should not be used with ZTS builds."* Apache on Windows **is** a ZTS (thread-safe) build, so the TS DLL above is the only one that will load — and it's the one php.net advises against. In practice it works, and it's what everyone running IMAP on WAMP does, but it is a known-unsupported combination rather than a supported one. For a **production** Windows install, prefer one of the two OAuth providers (neither needs the extension) or run PHP-FPM/NTS behind IIS or nginx.
 
 If the extension is missing, the mailbox reports a clear error on the first check rather than failing silently.
 
