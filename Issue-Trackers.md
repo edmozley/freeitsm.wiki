@@ -322,4 +322,6 @@ FreeITSM passes Jira's own error message through, so it is usually specific.
 
 ---
 
+**Not a tracker:** [Slack](Slack) also appears under System → Integrations, but it is a messaging channel — it has no work items and no states, so none of this applies to it.
+
 **See also:** [Scheduled tasks (cron jobs)](Scheduled-Tasks) · [External issue trackers — Developer Guide](External-Issue-Trackers-Developer-Guide) · [Jira connector — Developer Guide](Jira-Connector-Developer-Guide) · [Workflows](Workflows)

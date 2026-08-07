@@ -72,6 +72,7 @@
   - [↳ WhatsApp channel](WhatsApp)
   - [↳ 💬 Web chat channel](Web-Chat)
     - [↳ 🛠️ Web chat — Developer Guide](Web-Chat-Developer-Guide)
+  - [↳ 🟣 Slack channel](Slack)
   - [↳ 🔗 Linking tickets](Linking-Tickets)
   - [↳ 🗒️ Canned responses](Canned-Responses)
     - [↳ 🛠️ Canned responses — Developer Guide](Canned-Responses-Developer-Guide)
