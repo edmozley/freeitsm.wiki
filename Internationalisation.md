@@ -4,17 +4,24 @@ FreeITSM has native multi-language support built in &mdash; no framework, no bui
 
 The active language follows the logged-in analyst's preference (set in **System → Preferences**), so two analysts on the same install can use the product in different languages.
 
-## Supported locales (20)
+## Supported locales (23)
 
 | | | | |
 |---|---|---|---|
 | `en` English | `af` Afrikaans | `fr` Français | `de` Deutsch |
 | `es` Español | `pt-BR` Português (BR) | `nl` Nederlands | `it` Italiano |
-| `pl` Polski | `ru` Русский | `id` Bahasa Indonesia | `hi` हिन्दी |
-| `bn` বাংলা | `ta` தமிழ் | `te` తెలుగు | `mr` मराठी |
-| `kn` ಕನ್ನಡ | `ml` മലയാളം | `gu` ગુજરાતી | `pa` ਪੰਜਾਬੀ |
+| `pl` Polski | `ru` Русский | `uk` Українська | `id` Bahasa Indonesia |
+| `nb` Norsk bokmål | `nn` Norsk nynorsk | `hi` हिन्दी | `bn` বাংলা |
+| `ta` தமிழ் | `te` తెలుగు | `mr` मराठी | `kn` ಕನ್ನಡ |
+| `ml` മലയാളം | `gu` ગુજરાતી | `pa` ਪੰਜਾਬੀ | |
+
+Norwegian ships as **both** written standards. Bokmål and Nynorsk are separate
+locales rather than one "Norwegian", and they are listed under their native names
+because a Nynorsk reader offered only "Norsk" cannot tell which one they will get.
 
 Adding a language is a code change (add it to `I18n::SUPPORTED_LOCALES` and create the `lang/<code>/` folder) &mdash; deliberate, so the locale parameter can never be used for path traversal. Locale codes follow BCP&nbsp;47 (the same form used in the HTML `lang` attribute).
+
+**Doing it in practice:** see **[Adding a Language — developer guide](Adding-a-Language-Developer-Guide)** for the fan-out workflow that translates all 23 modules, and the four verification checks that catch what the silent per-key fallback hides.
 
 ## How it works
 
