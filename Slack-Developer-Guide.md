@@ -96,7 +96,7 @@ Halo's Slack integration requires a person's Slack email to equal their Halo ema
 
 ⚠️ **And the name heals.** `getOrCreateChannelUser()` only sets a display name on INSERT, so anyone first seen while the lookup was failing would keep the placeholder for ever. The name is now corrected on that person's next message — but **only when the stored value matches our own fallback string exactly**, so a name an analyst edited by hand is never clobbered.
 
-### Colour that carries meaning stays; scopes that carry none are not requested
+### Ask for the fewest scopes that can do the job
 
 The manifest asks for seven scopes and no more. Deliberately absent: `channels:manage`, `users:write`, anything writing files — and `channels:read`, even though it would have made the diagnostics easier. A Slack admin reads that list before approving, and an unexplained permission is a reason to refuse.
 
