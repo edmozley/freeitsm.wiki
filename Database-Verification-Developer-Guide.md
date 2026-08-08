@@ -84,7 +84,20 @@ Still the two-source discipline — the backfill list is generated *from* `freei
 1. **`database/freeitsm.sql`** — add the index to the `CREATE TABLE` (a foreign key also needs its explicit delete rule — see the [conventions](Database-Integrity#-delete-rule-conventions-what-each-rule-means-here)).
 2. **Regenerate the backfill list**: `php scripts/gen_db_verify_indexes.php` rewrites `includes/db_verify_indexes.php` from `freeitsm.sql`. Review the diff; commit both files together.
 
-Foreign keys are **not** in this list — they're integrity constraints with delete rules, handled by `db_verify`'s FK groups (see below and [Database Integrity](Database-Integrity)). The index backfill only covers `KEY` / `UNIQUE KEY` / `INDEX`.
+Foreign keys are **not** in this list — they're integrity constraints with delete rules, handled by `db_verify`'s FK groups (see below and [Database Integrity](Database-Integrity)). The index backfill covers `KEY` / `INDEX`, `UNIQUE KEY` and `FULLTEXT KEY` / `FULLTEXT INDEX`.
+
+#### The third element is a *type*, not a boolean
+
+Each generated row is `[table, name, type, columns]`, where `type` is `'key'`, `'unique'` or `'fulltext'`. It was a boolean (`isUnique`) until 2026-08; full-text search needed a third kind and a two-valued flag had nowhere to put it.
+
+⚠️ **If you write code that reads this list, use `dbVerifyIndexTypeOf()` rather than testing the element directly.** It normalises both shapes, and the reason matters: the old idiom was `$isUnique ? 'UNIQUE KEY' : 'KEY'`, and **the string `'key'` is truthy** — so that ternary would now build a UNIQUE index over columns full of duplicates. A wrong index kind is a worse failure than a missing one, because a `FULLTEXT` index silently downgraded to an ordinary `KEY` still makes the *count* look correct while every full-text search on an upgraded install quietly returns nothing.
+
+Two practical notes on full-text specifically:
+
+- InnoDB full-text indexes only accept `CHAR`, `VARCHAR` and `TEXT` columns — `db_verify` says so in the error rather than passing MySQL's message through raw.
+- The **first** full-text index on an InnoDB table rebuilds that table. In practice this costs nothing, because `db_verify` creates a missing table from `$schema` and indexes it while it is still empty; the slow path only exists if a full-text index is dropped from a table that already holds rows.
+
+`tests/db-verify-indexes/run.php` pins all of this, including a control proving the drift guard can actually go red.
 
 ### You can't forget step 2 — the drift guard catches it
 
