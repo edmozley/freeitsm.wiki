@@ -333,7 +333,7 @@ And on the engine specifically, three properties matter more than the technology
 | Setting | Options | Default |
 |---|---|---|
 | Extractor | none · built-in PHP only · external service (URL) | built-in PHP |
-| Search backend | MySQL full-text · external engine | MySQL full-text |
+| Search backend | MySQL full-text · whichever engines are supported (§8.5) | MySQL full-text |
 | Extraction caps | max file size, max extracted text, per-file time budget | conservative |
 | Backfill | off · run once · scheduled | off |
 
@@ -350,6 +350,49 @@ Each tier is additive and opt-in. **An install that stops at tier one has no unu
 The failure to avoid is Phase 2 arriving as an upgrade that carries everyone into it. Both backends ship in the same codebase behind one interface — not a fork, not a download — so an install can switch, try it, and switch back, and **nobody is stranded on an old version to avoid it**.
 
 This is existing house style: bring-your-own-key AI, the CA-bundle fallback to a shipped `cacert.pem`, and the rejected-attachment keep-or-drop setting all work this way.
+
+### 8.4 Where this is configured — one screen, not a card per engine
+
+The instinct is to add cards under **System → Integrations**, one for OpenSearch, one for Manticore, and so on. That's the wrong shape, for two reasons.
+
+**Search is singular; trackers are plural.** Jira *and* Azure DevOps can both be connected at once, because a ticket can escalate to either — so a card each is honest. Only one thing can answer a search query. Cards per engine would imply you can run two side by side, and the UI would be describing a model that doesn't exist.
+
+**A search engine isn't an integration in that sense.** Integrations are external systems you hold an account with and talk to as a peer. A search engine is *infrastructure* — the same family as the database, the CA bundle or the mail server. Nobody has an "OpenSearch account"; it's a component of your own install.
+
+**The right precedent is already in the product: the mailbox modal.** You choose a provider — Microsoft 365 / Google / IMAP — and the provider-specific fields appear. One screen, one selector, conditional detail:
+
+```
+System → Search
+
+  Document extraction
+    [ none | built-in only | external service ]      → URL, timeout if external
+
+  Search backend
+    [ MySQL (built-in) | … supported engines … ]     → host, port, credentials if external
+
+  Index status
+    12,431 documents · last built 3 minutes ago · [ Rebuild ]
+```
+
+Two sections because extraction and searching are independent choices (§8.0) — the common configuration is *an extractor, with the backend left on MySQL*.
+
+⚠️ **It is install-wide and admin-only, not a per-analyst preference.** Two analysts cannot be on different engines: there is one shared index behind them. This is the same class of setting as the database connection, not the same class as the left-panel preference.
+
+### 8.5 How many engines to support
+
+Offering admins a choice is right, and this codebase has already proved the pattern twice — **AI providers** (Anthropic / OpenAI / OpenRouter) and **issue trackers**, where adding Azure DevOps as the second provider required no schema or core change. There's a real argument beyond preference, too: **"we already run Elasticsearch"** is common in larger organisations, and telling that admin to stand up a second search system alongside it cuts against the whole no-lock-in position.
+
+The surface is small enough to make it plausible. A backend needs exactly four operations — upsert a document, delete a document, query with filters returning ids and scores, and bulk rebuild. No faceting, no aggregations, no highlighting (snippets are generated in PHP anyway, §4.7). At that surface each adapter is plausibly 150–250 lines of PHP with no client library: Manticore over the MySQL wire protocol via existing PDO, the rest as JSON over curl. **OpenSearch forked from Elasticsearch 7.10, so for a surface this small one adapter likely serves both.**
+
+🔴 **But the real cost isn't lines of code — it's that every adapter is a new place authorisation can fail open.** Each one translates the permission predicate into a different filter syntax: Manticore's SQL `WHERE`, OpenSearch's `bool.filter.terms`, Meilisearch's filter expression. **A translation bug doesn't raise an error — it returns rows the user should never have seen**, and a wrong search result looks exactly like a right one. That makes search adapters sharper than AI adapters, where wrong output is visibly wrong. It is §6 all over again, with a fresh surface per engine.
+
+Secondary costs: the engines disagree on typo tolerance, stemming, phrase syntax and wildcards, so capability drift multiplies §9.5's bifurcation risk; and with no CI in the repo, verifying each adapter means standing it up and testing by hand.
+
+**So: design the interface for many, ship one, add on demand.**
+
+- **Designing for N costs nothing** beyond the seam already required (§9.1, §9.3).
+- **The first real adapter is what proves the contract.** Build three against an untested interface and you rewrite three when the predicate turns out to need a shape nobody anticipated. Jira → Azure DevOps is the precedent: one provider proved the contract, the second confirmed it held.
+- ⚠️ **Every adapter must pass the same permission test suite before it ships** — a fixed set of *"this user must see exactly these ids"* cases that every backend answers identically. That is what makes admin choice safe rather than merely generous.
 
 ---
 
@@ -378,7 +421,7 @@ A SQL fragment welds the interface to MySQL. A plain structure — tenant ids, v
 
 ### 9.5 Don't build phase 2 until someone needs it
 
-Build the seam; ship only the MySQL backend. A second backend is a **permanent maintenance tax** — every search feature afterwards is implemented twice or built to the lowest common denominator.
+Build the seam; ship only the MySQL backend. Each further backend is a **permanent maintenance tax** — every search feature afterwards is implemented once per backend or built to the lowest common denominator. §8.5 covers how many to support once that day comes, and why the answer is *design for many, ship one, add on demand*.
 
 ⚠️ And watch for the product bifurcating: if phase 2 brings typo tolerance and the UI starts *assuming* it, MySQL installs get a quietly degraded experience and the majority path becomes the neglected one. **Rule: don't ship search UI that only one backend can serve.**
 
