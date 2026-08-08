@@ -158,7 +158,28 @@ Which yields *"ABC-123-45678 — matched in: subject, 2 notes, 1 attachment"*. D
 
 ⚠️ **There is no field weighting inside a MySQL full-text index.** If a subject hit should outrank a body hit, the score has to be composed by hand — match the title index and the combined index separately and add them with a multiplier, or carry a weight per `source_type`. A few lines, but not something MySQL does for you.
 
-### 4.6 What this buys later
+### 4.6 What it will and won't match
+
+The most concrete question anyone can ask of a search feature is *"if the document says **Tower of London**, what do I have to type to find it?"*
+
+| Typed | Result | Why |
+|---|---|---|
+| `tower London` | ✅ found | Word order is irrelevant — the index holds individual words, not phrases |
+| `tower in London` | ✅ found | *"in"* is an InnoDB stopword, dropped from query and index alike (and two characters, so below the token minimum anyway) |
+| `"tower of london"` | ✅ found | Boolean mode supports exact phrases |
+| `Twoer of London` | ❌ **not found** | **No edit-distance matching whatsoever** |
+| `towers London` | ❌ **not found** | **MySQL does not stem** — plural and singular are unrelated words to it |
+| `fortress London` | ❌ not found | No synonyms |
+
+**Word-order independence and stopword tolerance are not fuzzy matching** — they're just how tokenisation works, and they cover a lot of everyday queries. What MySQL genuinely cannot do is forgive a *misspelling* or a *word ending*.
+
+⚠️ **The plural gap will bite harder than typos.** *printer* / *printers*, *licence* / *licences* — people type both constantly, and MySQL treats them as unrelated tokens. Postgres has a stemmer; MySQL does not.
+
+**Cheap mitigation:** append a trailing wildcard to each term in boolean mode — `+tower* +london*` — which picks up plurals and most word endings for nothing. The trade is over-matching on short stems (`cat*` reaches *catastrophe*), and leading wildcards are not supported, so `*tower` is impossible.
+
+🔑 **This is the one honest argument for a phase 2 engine that isn't about scale.** Typo tolerance is the headline feature of Meilisearch and Manticore — `Twoer` finds `Tower` there. Staying on MySQL trades *forgiveness*, not speed. Worth knowing that's the trade being made, rather than discovering it from a user asking why a search with one transposed letter found nothing.
+
+### 4.7 What this buys later
 
 Adding a source becomes an `INSERT` with a new `source_type`, not a new query path. Knowledge articles, change descriptions, problem records and time-entry notes can all join the same corpus without touching the search function or the permission model.
 
@@ -371,7 +392,7 @@ Instrument the search function from day one — query, result count, elapsed tim
 
 Stated separately from the design, because confidence isn't uniform across it.
 
-- **Relevance quality is MySQL's weakest area** — no BM25 tuning, no real field weighting, no fuzzy matching. It will *find* the right documents; whether the *best* one ranks first is much less certain, and users are calibrated by Google.
+- **Relevance quality is MySQL's weakest area** — no BM25 tuning, no real field weighting, no fuzzy matching. It will *find* the right documents; whether the *best* one ranks first is much less certain, and users are calibrated by Google. §4.6 sets out exactly what it will and won't match — the **no-stemming** limitation in particular is a definite, knowable gap rather than an uncertainty, and the trailing-wildcard mitigation should be tested for over-matching before it's adopted.
 - **The three-character minimum could be the difference between "good" and "why doesn't this find anything"** in a product where people search short codes and error fragments. It's a documented caveat, not a solved problem.
 - **Behaviour at real install volumes is untested.**
 
