@@ -40,7 +40,17 @@ back to English for every key, which is the correct intermediate state.
 
 Codes follow BCP 47, the same form used in the HTML `lang` attribute.
 
-## Step 2 — run the workflow
+## Step 2 — translate
+
+**Two parts, and only one of them is tool-specific.**
+
+The **prompt** below — the hard rules, the placeholder discipline, the tone note — is the reusable artefact. It works whoever is doing the translating: a human translator, a different AI tool, an agency. If you take one thing from this page, take that and the verification in step 3.
+
+The **orchestration** around it (`Workflow`, `agent`, `pipeline`) is Claude Code, which is how this repository's maintainer does it. If you are not using Claude Code, ignore the JavaScript and hand the prompt to whatever you are using, one module at a time.
+
+> **Model:** run the agents on **Sonnet**, not Opus. The failure modes that matter — dropped keys, mangled placeholders, invalid PHP — are instruction-following problems, and step 3 catches every one of them mechanically. Paying for the larger model across 9,000 mostly-short UI strings buys quality where it cannot show. Bahasa Melayu was done this way with zero structural faults across the whole locale.
+>
+> Use **one model for the whole locale**. Mixing them between modules risks an inconsistent register *within* one language, which is worse than either model alone. If the long help prose reads poorly on review, re-run just those modules on a stronger model, deliberately.
 
 Invoke with `Workflow({ script: … })`. The full script:
 
@@ -74,7 +84,7 @@ const results = await pipeline(
 `You are translating a PHP language file for FreeITSM, an IT service desk
 application, into ${p.locale.name}.
 
-APP ROOT: c:/wamp64/www/freeitsm-app
+APP ROOT: <absolute path to your FreeITSM checkout>
 
 READ THESE TWO FILES FIRST:
   1. lang/en/${p.module}.php    - the English source. This is what you translate.
@@ -135,6 +145,36 @@ itself and return one line of plain text removes that failure mode entirely. Do 
 *language* start blending it. The prompt says "ONLY as a structural template" for
 that reason.
 
+### ⚠️ `tickets` is too big for one agent — split it
+
+Learned on Bahasa Melayu, and it will happen every time. `tickets` is around 1,550
+keys, roughly 1.6× the next largest file. A single agent given it spent **twenty
+minutes without ever attempting a write**: it read the source thoroughly, then went
+grepping its sibling `lang/<code>/*.php` files to see how "Save" and "Delete" had
+already been translated, then began building a task list about terminology. A
+reasonable instinct — consistency does matter — that simply never converged.
+
+Note the failure shape: **not a crash, not a hang, and not a truncated file.** The
+transcript kept growing. The tell was `writes=0` after twenty minutes while its
+siblings were finishing in two.
+
+Three changes fixed it, and all three matter:
+
+1. **Split it by top-level section.** Six chunks works: `title…note_modal`,
+   `split…time_entries`, `settings` alone (~510 keys), `rota…dashboard`, `help`,
+   `help_sla`. Each agent writes a *fragment* — no `<?php`, no `return [`, no
+   `];` — and you assemble and lint them yourself.
+2. **Hand it the glossary.** Point the agent at `lang/<code>/common.php`, already
+   finished, and say it is the only consistency reference needed. That removes the
+   reason to go looking.
+3. **Tell it not to research**, naming the failure: *"a previous agent spent twenty
+   minutes researching and produced nothing."*
+
+Three of the six chunks completed within two minutes of launch.
+
+The same shape applies to any module over roughly 700 keys — `contracts` and `cmdb`
+were slow but did finish whole.
+
 ## Step 3 — verify, because nothing will tell you it went wrong
 
 ⚠️ **The fallback is per-key and silent.** A missing key renders the English string.
@@ -145,7 +185,7 @@ Subagents cannot run `php -l` — Bash is denied in their sessions — so lint y
 afterwards.
 
 ```bash
-PHP=/c/wamp64/bin/php/php8.4.0/php.exe
+PHP=php          # or the full path to it, e.g. /c/wamp64/bin/php/php8.4.0/php.exe
 
 # 1. every file parses
 for f in lang/nb/*.php; do $PHP -l "$f"; done
@@ -180,12 +220,49 @@ Check 4 is the one that earns its keep. A key can exist in both files, pass the 
 and the set check, and still be broken because the translator dropped `{depth}` — and
 the user then sees a sentence with a hole in it.
 
+### Check 5 — only when the new language is close to one you already have
+
+⚠️ **A translator drifts between closely related languages without noticing, and no
+structural check will ever catch it.** The file parses, every key is present, every
+placeholder survives — and it is subtly the wrong language.
+
+The pairs where this applies: **Malay / Indonesian**, Norwegian **bokmål / nynorsk**,
+and in principle any Portuguese, Spanish or Serbo-Croatian variants added later.
+
+The defence is a word list, applied twice — once in the prompt as an explicit
+*"use this, NOT that"* table, and once afterwards as a grep:
+
+```bash
+# Malay (ms) must contain none of these Indonesian forms
+for w in kualitas aktivitas "perangkat lunak" unduh unggah berkas pengaturan surel bisa; do
+  n=$(grep -roih "$w" lang/ms/*.php | wc -l)
+  [ "$n" -gt 0 ] && echo "DRIFT: $w — $n occurrences"
+done
+```
+
+Pick five to ten words that differ between the two and are common in UI text. For
+ms/id the decisive one is **`bisa` vs `boleh`**: Bahasa Melayu came out with `boleh`
+432 times and `bisa` zero, which is a stronger signal than any amount of reading.
+
+⚠️ Also list any **false friends** in the prompt as banned words. For ms/id it is
+`kereta` — *car* in Malay, *train* in Indonesian. That is the class of error that
+produces confident nonsense rather than something a reader spots as wrong.
+
 Re-run the workflow for any module that comes back short, passing just that module
 and locale.
 
 ## Step 4 — the bits that are not translation
 
 - **Log it in `CHANGELOG.local.md`** with the next sequential ID.
+- **Update the language count in `README.md`** — it is a number in prose, so nothing
+  will ever tell you it has gone stale.
+- **Register the locale LAST, not first**, if the run is happening on a live install.
+  Step 1 above registers early on the reasoning that an *absent* file falls back to
+  English cleanly, which is true. But a file being *written* is briefly unparseable,
+  and a registered locale with an unparseable file is a **fatal on that module, not a
+  fallback** — the per-key fallback only rescues a file that successfully loads. On a
+  machine nobody is using, register first; on anything live, register once the files
+  verify.
 - **Check for an open branch.** If a feature branch is adding English keys at the
   same time, the new locale will be short by exactly those keys the moment it merges
   — silently. Note them and backfill after.
