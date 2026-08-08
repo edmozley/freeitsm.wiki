@@ -93,7 +93,8 @@ A row is one searchable unit, whatever it came from:
 ```
 search_documents
   id           BIGINT PK
-  source_type  VARCHAR(32)    -- 'email' | 'note' | 'attachment' | 'kb_article' | …
+  source_type  VARCHAR(32)    -- 'ticket' (subject) | 'email' | 'note'
+                              -- | 'attachment' | 'kb_article' | …
   source_id    BIGINT         -- the origin row
   ticket_id    INT NULL       -- what it hangs off, where that applies
   tenant_id    INT NULL       -- company scope, mirrored from the source
@@ -104,6 +105,7 @@ search_documents
   created_at   DATETIME       -- recency ranking and date filters
   indexed_at   DATETIME
   FULLTEXT KEY ft (title, body)
+  FULLTEXT KEY ft_title (title)      -- needed to search filenames/subjects alone (§4.5)
   KEY (source_type, source_id)
   KEY (ticket_id)
 ```
@@ -129,7 +131,34 @@ Two things worth noticing. The permission predicate sits in the `WHERE` **alongs
 
 And because it's the same database, the copy is kept in step **in the same transaction as the write** — which is exactly the sync problem an external engine would have introduced (§7.2).
 
-### 4.4 What this buys later
+### 4.4 Filtering by source, and telling the user where a hit came from
+
+Because `source_type` is an ordinary column, the things a search UI needs are nearly free:
+
+- **Search one kind of thing** — *just notes*, *just attachments* — is `AND source_type = 'note'`.
+- **Facet counts** — *"48 in notes, 12 in attachments"* — is one `GROUP BY source_type`.
+- **Attribution** — every row already carries `source_type`, `source_id` and `ticket_id`, so a result can say *"found in a note on ABC-123-45678"* without a second lookup.
+
+**The ticket subject is its own row.** `source_type = 'ticket'`, with the subject as `title`. Burying it as the title of the first email would make *"matched the subject"* impossible to state cleanly and impossible to weight separately.
+
+The result shape people actually want — grouped by ticket, each showing *where* it matched — is two bounded queries rather than one clever one:
+
+```
+1. rank tickets   GROUP BY ticket_id, MAX(score), LIMIT 20
+2. fetch details  the matching documents for just those 20 ticket ids
+```
+
+Which yields *"ABC-123-45678 — matched in: subject, 2 notes, 1 attachment"*. Doing it the other way round — fetch documents, collapse afterwards — reintroduces a top-N distortion, because the top 200 documents might collapse to only a handful of tickets.
+
+### 4.5 Three MySQL constraints this design has to live with
+
+⚠️ **`MATCH()` must correspond exactly to a `FULLTEXT` index.** With one index over `(title, body)` you can only ever match both together. **Searching filenames alone therefore needs a second index on `(title)`.** Cheap, but it has to be designed in rather than discovered.
+
+⚠️ **Filenames may be better served by `LIKE` than by full-text at all.** `invoice_2026-04_ACME.pdf` tokenises badly, and people search *fragments* of a filename — precisely what full-text is weak at and `LIKE '%printer%'` is good at. Filename search and content search can reasonably use different mechanisms.
+
+⚠️ **There is no field weighting inside a MySQL full-text index.** If a subject hit should outrank a body hit, the score has to be composed by hand — match the title index and the combined index separately and add them with a multiplier, or carry a weight per `source_type`. A few lines, but not something MySQL does for you.
+
+### 4.6 What this buys later
 
 Adding a source becomes an `INSERT` with a new `source_type`, not a new query path. Knowledge articles, change descriptions, problem records and time-entry notes can all join the same corpus without touching the search function or the permission model.
 
