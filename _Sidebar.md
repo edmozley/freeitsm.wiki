@@ -19,6 +19,8 @@
   - [↳ 📘 Help page house style](Help-Page-House-Style)
 - [⌨️ Command palette (⌘K)](Command-Palette)
   - [↳ 🛠️ Command palette — Developer Guide](Command-Palette-Developer-Guide)
+- [🔍 Searching inside tickets](Searching-Inside-Tickets)
+  - [↳ 🛠️ Search corpus — Developer Guide](Search-Corpus-Developer-Guide)
 - [Mobile‑Friendly](Mobile-Friendly)
   - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
   - [↳ 💻 Mobile: Assets](Mobile-Friendly-Assets)

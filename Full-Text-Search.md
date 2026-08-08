@@ -17,6 +17,10 @@
 | ⬜ | **indexing as tickets arrive** — the backfill must be run by hand for now |
 | ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second backend) |
 
+📖 **For the part that is built, read these instead — this page is the reasoning, not the manual:**
+> - [🔍 Searching inside tickets](Searching-Inside-Tickets) — how to use it, and the two one-off setup steps
+> - [🛠️ Search corpus — Developer Guide](Search-Corpus-Developer-Guide) — how it works underneath, and the traps
+
 Prompted by [discussion #53](https://github.com/edmozley/freeitsm/discussions/53), where an evaluator asked for full-text search over ticket descriptions, replies, internal notes and history, plus indexing of PDF, Word, Excel and text attachments. **§5 answers that request point by point.**
 
 > ⚠️ **This remains a DESIGN document, and design documents rot.** Where it describes something now built, the code is the authority. Its lasting value is §7 — the options considered and **rejected**, with the reasons — because that is the part nobody can reconstruct from the code.
