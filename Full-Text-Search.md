@@ -1,10 +1,25 @@
 # Full-text search across tickets and attachments
 
-**Status: blue sky.** Nothing here is built, and nothing is committed to being built. This page records where a design conversation landed so the reasoning isn't re-derived later — including the ideas that were considered and **ruled out**, which are usually the part that gets lost.
+**Status: phase 1 is PART BUILT.** Searching inside ticket messages and notes works today. Attachment text does not exist yet, and nothing indexes new tickets as they arrive.
+
+| Shipped | |
+|---|---|
+| **#991** | Database Verification understands full-text indexes |
+| **#992** | `search_documents` — the corpus table |
+| **#993** | Debug tool **D007 — Search corpus health** |
+| **#994** | the one search function (`includes/search/`) |
+| **#995** | `scripts/search_backfill.php` — index existing content |
+| **#996** | **Tickets → search → "Anywhere in the ticket"** |
+
+| Not built | |
+|---|---|
+| ⬜ | **attachment text** — the whole of §3.2, §6.4 and the extractor tiers in §8.2 |
+| ⬜ | **indexing as tickets arrive** — the backfill must be run by hand for now |
+| ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second backend) |
 
 Prompted by [discussion #53](https://github.com/edmozley/freeitsm/discussions/53), where an evaluator asked for full-text search over ticket descriptions, replies, internal notes and history, plus indexing of PDF, Word, Excel and text attachments. **§5 answers that request point by point.**
 
-> ⚠️ **This is a pre-build design document.** If it ever gets built, the wiki page describing the *built* thing is the authority and this page becomes history. Do not read it as a description of how FreeITSM works today.
+> ⚠️ **This remains a DESIGN document, and design documents rot.** Where it describes something now built, the code is the authority. Its lasting value is §7 — the options considered and **rejected**, with the reasons — because that is the part nobody can reconstruct from the code.
 
 ---
 
