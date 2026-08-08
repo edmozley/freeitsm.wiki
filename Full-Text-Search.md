@@ -288,6 +288,23 @@ FreeITSM has no Composer and vendors by hand, so a bundled parser becomes ours t
 
 ## 8. The path for very large installs
 
+### 8.0 First, the thing that is easy to misread
+
+There are **two entirely separate optional services** in this plan, doing unrelated jobs. Conflating them is the most likely way to misunderstand the whole page.
+
+| Optional service | Job | Likely uptake |
+|---|---|---|
+| **Extractor** (e.g. Apache Tika) | *Reads* PDFs and legacy Office files, turning them into plain text | Common — it's the only route to PDF search |
+| **Search engine** (e.g. Manticore) | *Searches* faster, once the corpus is enormous | Rare — most installs never need it |
+
+They are independent. The expected shape for an install that wants the full feature is **extractor, no engine**.
+
+And on the engine specifically, three properties matter more than the technology:
+
+- **Off by default**, chosen on a settings screen. It is a *setting, not a version* — nobody is upgraded into it, and nobody has to refuse an upgrade to avoid it (§8.3).
+- **No data moves.** Tickets, notes, attachments and the corpus all stay in the FreeITSM database. The engine holds only a **derived copy** for fast lookup — a book's index versus the book. Remove the index and the book is untouched.
+- **Reversible.** Switching it off falls back to MySQL with nothing lost, because the corpus is the source of truth and the engine's copy is rebuildable from it (§9.2).
+
 ### 8.1 What is configurable — and what deliberately isn't
 
 > 📌 **A correction to the brief.** The natural way to describe this is *"a settings screen where you configure where things go"* — but the extracted text and the corpus **must not** be among the things it relocates. They stay in the FreeITSM database. What's configurable is *which extractor* runs and *which backend answers queries*. §9.2 explains why moving the text is the one change that would create a genuine trap.
