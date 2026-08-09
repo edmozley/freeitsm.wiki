@@ -112,6 +112,7 @@
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
 - [Contracts](Contracts)
 - [Service Status](Service-Status)
+- [🚨 War Room](War-Room)
 - [Self-Service Portal](Self-Service-Portal)
   - [↳ 📚 Help Centre](Portal-Help-Centre)
   - [↳ 🛒 Request catalogue](Portal-Request-Catalogue)
