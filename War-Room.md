@@ -116,6 +116,46 @@ Configured under **War room → Settings → Situation report**, using the share
 
 ---
 
+## Warbot
+
+An assistant that sits in the room. Mention it — `@Warbot how many P1s are open?` — or use a command.
+
+### 🔑 The hands and the brain are separate, and that is the whole design
+
+| | Needs the internet? | |
+| --- | --- | --- |
+| **The hands** — the tools in `includes/warbot/tools.php` | **No.** Plain SQL. | `open_incidents`, `service_status`, `recent_changes`, `on_call`, `asset_lookup`, `impact_of`, `search_knowledge` |
+| **The brain** — the language model | Yes | Chooses a tool, phrases the answer |
+
+The war room exists for the day the internet is down. A bot whose every answer needed a remote model would be useless in exactly the situation it was built for — and *worse* than useless, because a bot sitting silently in the room reads as broken rather than as absent.
+
+So Warbot **degrades instead of dying**. When the provider is unreachable it says so, and the slash commands still run the same handlers with no model involved:
+
+```
+/p1        open critical tickets      /open     all open tickets
+/status    service status             /changes  what changed recently
+/oncall    who is on call             /asset <name>   look up a machine
+/impact <name>  what depends on it    /kb <words>     find a runbook
+```
+
+> 🔑 `/changes` is the one that earns its place. "What changed this morning?" is usually the first useful question in an incident, and it matches on the **work or outage window**, not on when the change was typed up — a change raised three weeks ago and executed at 06:00 is exactly the one you are looking for.
+
+### The registry is the product, not the bot
+
+Each tool is declared once — name, description, JSON schema, required capability, PHP handler. Warbot is one consumer of that array. **An MCP server is a second one, and a thin adapter rather than a rewrite.** That is why the registry came first and the protocol later: it lets the tools that actually earn their place during an incident be discovered before any transport is built around them.
+
+### Safety posture
+
+- ⚠️ **Every tool is read-only.** Warbot reads chat, so anyone in the room can type instructions at it, and the moment it reads ticket content a customer could plant instructions in an email. Read-only makes prompt injection *embarrassing* rather than dangerous. Verified with a real attempt: it declined, and could not have complied.
+- **Answers are operational, not personal.** Warbot replies in a channel, so its audience is everyone present. The tools return counts, states, hostnames and what changed — never ticket bodies or requester details. Asked to read out a ticket, it points at the Tickets module instead.
+- **Tools run as the message's author**, not as whoever triggered the answer, so nobody can have their question answered with somebody else's permissions.
+- **Always labelled `bot`.** Somebody arriving mid-incident must not mistake a machine's answer for a colleague's, especially when it is about to be repeated to the business.
+- The reply is triggered by the browser after the send, so no message waits on a model round trip. The endpoint re-derives the channel, the asker and whether Warbot was addressed, and **refuses to answer the same message twice**.
+
+> ⚠️ **A PHP trap worth knowing if you touch the tool loop.** A tool that takes no arguments arrives from Anthropic as `"input": {}`. `json_decode(…, true)` turns that into an empty PHP **array**, and re-encoding produces `[]` — a JSON array. The API then rejects the echoed turn with `tool_use.input: Input should be an object`. It fails *intermittently*, only once the model reaches for a parameterless tool, so it looks like a flaky provider rather than a bug. `aiProviderChatTools` casts every `tool_use` input back to an object.
+
+Configured with the **same `warroom_ai` provider as the situation report** — one key, both features. Leave it unset and Warbot is commands-only, which is a perfectly good answer.
+
 ## What did not change
 
 These were right the first time and survived the rethink.
