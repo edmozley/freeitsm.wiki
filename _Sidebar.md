@@ -14,6 +14,7 @@
   - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
 - [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
+  - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
   - [↳ 📘 Help page house style](Help-Page-House-Style)
