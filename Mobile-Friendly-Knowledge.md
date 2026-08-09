@@ -6,7 +6,7 @@
 
 > **Why Knowledge?** It is the module with the strongest claim on a phone. Looking something up is what you do standing at somebody's desk, in a comms room, or in a car park — not sitting in front of the thing you use to write articles.
 
-Shipped in one round: **#1000**.
+Shipped in two rounds: **#1000** (the module) and **#1001** (buying back the screen above the article text, after Ed's device pass).
 
 ---
 
@@ -65,6 +65,43 @@ An article body is author‑written HTML from TinyMCE. It can hold a screenshot 
 
 The **Share** menu is an absolutely‑positioned dropdown pinned to a button that is now full width, so it becomes a bottom sheet — the [same pure‑CSS move](Mobile-Friendly-Calendar#re-anchoring-an-inline-positioned-popup) as the Calendar's quick‑view popup.
 
+### Round 2 (#1001) — buying back the screen above the text
+
+Everything between the app bar and the first paragraph is overhead. Ed's device pass found three ways to reduce it, and one genuine bug.
+
+**Back joins the action row.** It was taking a whole row to itself because "Back to list" is too long to sit beside Share, Edit and Archive. On mobile the label shortens to just **Back** and all four share one 42px row. The label comes from a new shared **`common.back`** — see [the translation note](#no-new-english-strings) below.
+
+**The meta block collapses, Gmail‑style.** Four lines — author, created, modified, views — become one. Collapsed you see *Modified* and the tags; tapping reveals the rest.
+
+```css
+.article-content-header .kb-meta-by,
+.article-content-header .kb-meta-created,
+.article-content-header .kb-meta-views { display: none; }
+.article-content-header.kb-meta-open .kb-meta-by { display: block; }   /* …etc */
+```
+
+> 🔑 **The whole meta row is the control, not a chevron.** It is a much bigger tap target, and — the reason it was designed that way — **its accessible name is the visible "Modified: …" text**, so the toggle needs no `aria-label` and therefore no new string in 24 languages. `role="button"`, `tabindex`, `aria-expanded` and a keyboard handler are set by `mobile.js`. The chevron is drawn with **borders, not a `▾` glyph**: at 11px the character rendered as a faint dot in the app's font stack, and a chevron that reads as a full stop is not an affordance.
+
+**⚠️ And the bug: the peek‑through strip.** Article text was visible in the gap between the purple app bar and the pinned title — [§5](Mobile-Friendly-Techniques#5-the-sticky-day-heading) all over again, in a module that had nothing to do with the audit sheet where it was first found.
+
+`knowledge.css:729` makes `.article-content-header` `position: sticky; top: 0`. **A sticky element sticks to the top of its scroll container's *content* box — below its padding.** `.knowledge-main` carries 12px of it, so the title pinned 12px down and paragraphs scrolled up through the transparent strip above it.
+
+```css
+body[data-kb-view="detail"] .knowledge-main   { padding-top: 0; }   /* nothing to stick below */
+body[data-kb-view="detail"] .article-detail-header { margin-top: 12px; }   /* the space, but scrollable */
+.article-content-header { margin: -16px -16px 16px; padding: 14px 16px; }  /* cancels the card's 16px exactly */
+```
+
+Two details worth keeping: the space isn't deleted, it is **moved onto something that scrolls away** (the button row's margin), and the header's negative margin must match the card's padding **exactly** — the inherited `-20px` against a 16px‑padded card would lift the bar clear and open a strip of its own. `body[data-kb-view]` is what makes this scopeable to the article without touching the list.
+
+> 🔑 **The peek‑through is now the second sighting in two different modules.** If a module has a `position: sticky` header, check what padding its scroll container carries *before* looking anywhere else.
+
+### No new English strings
+
+`common.back` is the only string added — and it was **harvested, not written**: all 24 locales already translate the bare word "Back" in `change-management.php`, so each locale's `common.php` got its own existing wording. Zero invention, zero silent English fallback, and every future module gets a translated Back for free. The generic word also belongs in `common` rather than in a fifth module‑specific copy of it.
+
+The only other markup change is four class names (`.kb-meta-by`, `.kb-meta-created`, `.kb-meta-modified`, `.kb-meta-views`) added to the renderer's meta spans. Nothing targets them on desktop; they exist so the collapse rule can *name* the line it hides instead of counting to it — the [#937 lesson](Mobile-Friendly-Assets), applied by adding the missing class rather than reaching for `:nth-child`.
+
 ---
 
 ## ⚠️ The localStorage desktop mode, second sighting
@@ -121,13 +158,13 @@ Keyed on `.knowledge-container` so the module's other four pages take the shared
 | 1–13 | Tickets | 
 | 14–15 | Assets |
 | 16 | Calendar |
-| **17** | **Knowledge** — 17a shell + search relocation · 17b list · 17c article body containment · 17d editor + pop‑out neutralisation · 17e the tags sheet · 17f the review card feed · 17g the assistant |
+| **17** | **Knowledge** — 17a shell + search relocation · 17b list · 17c article body containment · 17d editor + pop‑out neutralisation · 17e the tags sheet · 17f the review card feed · 17g the assistant · 17h the article-reading refinements (#1001) |
 
 ### Opting a page in
 
 ```php
-    <link rel="stylesheet" href="../assets/css/mobile.css?v=34">   <!-- after the page's own <style> -->
-    <script src="../assets/js/mobile.js?v=17"></script>            <!-- last -->
+    <link rel="stylesheet" href="../assets/css/mobile.css?v=35">   <!-- after the page's own <style> -->
+    <script src="../assets/js/mobile.js?v=18"></script>            <!-- last -->
 ```
 
 ⚠️ **`mobile.css` and `mobile.js` are shared.** Bump the `?v=` on **every** page that links them — **fifteen** now — not just the one you edited.
@@ -181,8 +218,8 @@ Still owed: a **real device pass with Ed**.
 
 ## Reference
 
-- CSS: `assets/css/mobile.css` — **LAYER 17** (17a–17g).
+- CSS: `assets/css/mobile.css` — **LAYER 17** (17a–17h).
 - JS: `assets/js/mobile.js` — `initKnowledgeMobile()`. Plus the one edit outside it: `assets/js/knowledge.js` `content_style`.
-- Opt‑in wiring: `knowledge/index.php`, `review/index.php`, `settings/index.php`, `assistant/index.php`, `help.php` (currently `mobile.css?v=34`, `mobile.js?v=17` — on all **fifteen** pages that link them).
-- Changelog: **#1000**.
+- Opt‑in wiring: `knowledge/index.php`, `review/index.php`, `settings/index.php`, `assistant/index.php`, `help.php` (currently `mobile.css?v=35`, `mobile.js?v=18` — on all **fifteen** pages that link them).
+- Changelog: **#1000** (round 1) and **#1001** (round 2).
 - Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Assets](Mobile-Friendly-Assets), [Mobile: Calendar](Mobile-Friendly-Calendar) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Knowledge](Knowledge).
