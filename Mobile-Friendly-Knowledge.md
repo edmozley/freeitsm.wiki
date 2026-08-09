@@ -6,7 +6,7 @@
 
 > **Why Knowledge?** It is the module with the strongest claim on a phone. Looking something up is what you do standing at somebody's desk, in a comms room, or in a car park — not sitting in front of the thing you use to write articles.
 
-Shipped in two rounds: **#1000** (the module) and **#1001** (buying back the screen above the article text, after Ed's device pass).
+Shipped in three rounds: **#1000** (the module), **#1001** (buying back the screen above the article text) and **#1002** (writing an article) — the last two both from Ed's device passes.
 
 ---
 
@@ -96,6 +96,25 @@ Two details worth keeping: the space isn't deleted, it is **moved onto something
 
 > 🔑 **The peek‑through is now the second sighting in two different modules.** If a module has a `position: sticky` header, check what padding its scroll container carries *before* looking anywhere else.
 
+### Round 3 (#1002) — writing an article
+
+**The action row now reaches the bottom edge.** `.knowledge-main`'s 12px padding was holding Cancel / Save / Version a few pixels short of the screen and inset from both sides, so a footer read as a floating strip. Same fix as the detail view — zero the scroll container's padding *for this view only* and let the parts inside carry their own — plus `env(safe-area-inset-bottom)` so the buttons clear the iPhone home indicator.
+
+```css
+body[data-kb-view="editor"] .knowledge-main { padding: 0; }
+.editor-actions { margin: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+```
+
+**Full-screen text editing.** A button above the field lifts `.editor-content` out to `position: fixed; inset: 0`, with the article's title and a Close along the top. Before it, you were typing into a ~200px window sitting below six property fields.
+
+> 🔑 **Deliberately NOT TinyMCE's own `mceFullScreen`.** The `fullscreen` plugin *is* loaded, so calling it would have been one line — but this init's toolbar has no fullscreen button and its only other exit is the View menu, so a phone user could get stuck in it. Ours carries its own always-visible Close bar and exits on the device back button. The `.tox-tinymce { flex: 1; height: auto !important }` trick that makes the iframe follow its container is the same one the **desktop pop-out already relies on**, so it was known to work here before it was written.
+
+Two labels, no new strings: the open button reuses `knowledge.editor.popout_title` ("Toggle full-screen view", already translated for the desktop pop-out button that is hidden on mobile), and the bar shows **the article's own title**, read live from the Title field — once you are in full screen, repeating the button's label tells you nothing, whereas what you are editing is useful.
+
+**Reclaiming the editor's own furniture.** Measured at 360px: the menubar wrapped to **four rows** and an upsell badge sat beside it, ~130px of a 720px screen gone before a word could be typed. The badge is hidden; the menubar scrolls sideways on one row instead of wrapping — every menu still reachable, which hiding it would not have been. Typing area went **469px → 508px → 547px** of 720.
+
+> ⚠️ **TinyMCE injects its skin stylesheet at RUNTIME**, so it always lands in `<head>` after `mobile.css` and wins every specificity tie on source order alone. The first attempt without `!important` looked like it half-worked — but the improvement was entirely the badge going; the menubar was still wrapping. **When a rule aimed at a JS-mounted widget appears to partly work, measure which half.**
+
 ### No new English strings
 
 `common.back` is the only string added — and it was **harvested, not written**: all 24 locales already translate the bare word "Back" in `change-management.php`, so each locale's `common.php` got its own existing wording. Zero invention, zero silent English fallback, and every future module gets a translated Back for free. The generic word also belongs in `common` rather than in a fifth module‑specific copy of it.
@@ -158,13 +177,13 @@ Keyed on `.knowledge-container` so the module's other four pages take the shared
 | 1–13 | Tickets | 
 | 14–15 | Assets |
 | 16 | Calendar |
-| **17** | **Knowledge** — 17a shell + search relocation · 17b list · 17c article body containment · 17d editor + pop‑out neutralisation · 17e the tags sheet · 17f the review card feed · 17g the assistant · 17h the article-reading refinements (#1001) |
+| **17** | **Knowledge** — 17a shell + search relocation · 17b list · 17c article body containment · 17d editor + pop‑out neutralisation · 17e the tags sheet · 17f the review card feed · 17g the assistant · 17h the article-reading refinements (#1001) · 17i the editor footer + full-screen writing (#1002) |
 
 ### Opting a page in
 
 ```php
-    <link rel="stylesheet" href="../assets/css/mobile.css?v=35">   <!-- after the page's own <style> -->
-    <script src="../assets/js/mobile.js?v=18"></script>            <!-- last -->
+    <link rel="stylesheet" href="../assets/css/mobile.css?v=36">   <!-- after the page's own <style> -->
+    <script src="../assets/js/mobile.js?v=19"></script>            <!-- last -->
 ```
 
 ⚠️ **`mobile.css` and `mobile.js` are shared.** Bump the `?v=` on **every** page that links them — **fifteen** now — not just the one you edited.
@@ -218,8 +237,8 @@ Still owed: a **real device pass with Ed**.
 
 ## Reference
 
-- CSS: `assets/css/mobile.css` — **LAYER 17** (17a–17h).
+- CSS: `assets/css/mobile.css` — **LAYER 17** (17a–17i).
 - JS: `assets/js/mobile.js` — `initKnowledgeMobile()`. Plus the one edit outside it: `assets/js/knowledge.js` `content_style`.
-- Opt‑in wiring: `knowledge/index.php`, `review/index.php`, `settings/index.php`, `assistant/index.php`, `help.php` (currently `mobile.css?v=35`, `mobile.js?v=18` — on all **fifteen** pages that link them).
-- Changelog: **#1000** (round 1) and **#1001** (round 2).
+- Opt‑in wiring: `knowledge/index.php`, `review/index.php`, `settings/index.php`, `assistant/index.php`, `help.php` (currently `mobile.css?v=36`, `mobile.js?v=19` — on all **fifteen** pages that link them).
+- Changelog: **#1000** (round 1), **#1001** (round 2) and **#1002** (round 3).
 - Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Assets](Mobile-Friendly-Assets), [Mobile: Calendar](Mobile-Friendly-Calendar) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Knowledge](Knowledge).
