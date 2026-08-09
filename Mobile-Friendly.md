@@ -2,7 +2,7 @@
 
 How FreeITSM is being made usable on a phone — the strategy, the one hard rule that keeps it safe, the reusable patterns, the hard‑won device lessons, and how to bring a new page along. Like [Theming & Dark Mode](Theming-and-Dark-Mode), this is a **gradual, non‑breaking** rollout layered on top of the existing desktop app rather than a rewrite or a separate mobile site.
 
-> **Status:** [Tickets](Mobile-Friendly-Tickets) (the inbox) is done deep and is the reference implementation — the master‑detail stack, the drawers, and every reading‑pane action panel (note, reply, forward, schedule, Ask‑AI) work on a phone. The **landing page** (module launcher) and the **waffle menu** are mobile‑friendly on *every* page. [Assets](Mobile-Friendly-Assets) is the second module brought along — its list, its detail pane, and its table view, dashboard, settings and servers pages. **Honest state: good for the core "on‑the‑go analyst" flow, not yet mobile‑complete** — see [Where it stands](#where-it-stands-honest) at the bottom.
+> **Status:** [Tickets](Mobile-Friendly-Tickets) (the inbox) is done deep and is the reference implementation — the master‑detail stack, the drawers, and every reading‑pane action panel (note, reply, forward, schedule, Ask‑AI) work on a phone. The **landing page** (module launcher) and the **waffle menu** are mobile‑friendly on *every* page. [Assets](Mobile-Friendly-Assets) is the second module brought along — its list, its detail pane, and its table view, dashboard, settings and servers pages. [Calendar](Mobile-Friendly-Calendar) is the third: the month grid becomes coloured dots with a tapped‑day agenda, and its table and settings pages inherited their treatment from the Assets round at no CSS cost. **Honest state: good for the core "on‑the‑go analyst" flow, not yet mobile‑complete** — see [Where it stands](#where-it-stands-honest) at the bottom.
 
 ---
 
@@ -80,7 +80,7 @@ The two drawers are symmetric — **modules left, views right** — which keeps 
 
 ## Reusable patterns
 
-These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–15)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
+These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–16)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
 
 ### 1. Master‑detail pane stack
 A multi‑pane split becomes a **one‑pane‑at‑a‑time slide stack**. State lives in a single attribute on `<body>` (`data-mobile-pane`), and the panes are absolutely positioned and slid with `transform: translateX(...)`. Wiring it to `history.pushState` makes the **device back button** pop the stack, which is what makes it feel native rather than like a resized website.
@@ -195,6 +195,7 @@ This keeps the renderer untouched (desktop safe) while layering mobile behaviour
 | --- | --- | --- |
 | **Tickets** (inbox) | Done deep — the reference implementation | [Mobile: Tickets](Mobile-Friendly-Tickets) |
 | **Assets** | Done — list + detail (#936), then the wide pages: Devices/Software tabs, History/Custody trails, table view, dashboard, settings, servers (#937) | [Mobile: Assets](Mobile-Friendly-Assets) |
+| **Calendar** | Done — month grid becomes dots + a tapped‑day agenda, week scrolls in its own box, sidebar → sheet; **all four of its pages**, including the settings categories card feed and the help guide (#998) | [Mobile: Calendar](Mobile-Friendly-Calendar) |
 | **Landing** (module launcher) | Done — adaptive icon grid | — |
 | **Waffle menu** (module nav) | Done — drawer on every page | — |
 | Other tickets pages (dashboard/calendar/users/settings/help) | Shell only — bodies not reflowed | — |
@@ -209,7 +210,7 @@ When another module is brought along, add a `Mobile-Friendly-<Module>.md` page h
 
 For a free, solo‑built product this is a **genuinely strong mobile experience on the core journey** — better than most free ITSM tools, which have no mobile or a broken responsive layout. But it's **good for the core flow, not mobile‑complete**:
 
-- **Two modules deep, not broad** — Tickets and Assets are reflowed; the other ~18 modules have the shell (waffle/landing) but not their bodies.
+- **Three modules deep, not broad** — Tickets, Assets and Calendar are reflowed; the other ~17 modules have the shell (waffle/landing) but not their bodies.
 - **Bottom inputs vs the keyboard** — the top remaining rough edge (see iOS lesson #3).
 - **Accessibility** — icon‑only buttons and injected chrome need an `aria-label` sweep.
 - **No PWA / offline / push** — "on the go" would eventually want installable + push.
@@ -222,7 +223,7 @@ For a free, solo‑built product this is a **genuinely strong mobile experience 
 
 ## Reference
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–15.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–16.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Shared‑component mobile CSS: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
 - **Code‑level trick catalogue:** [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques).

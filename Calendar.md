@@ -53,3 +53,7 @@ Interactive guide at `calendar/help.php` covering calendar views, event creation
 |-------|---------|
 | `calendar_events` | Core event record (start/end datetimes, all-day flag, location, description, category_id, optional contract_id) |
 | `calendar_categories` | Category definitions (name, colour, is_active) |
+
+## On a phone
+
+The Calendar is one of the three modules built to work properly on a phone. The month grid shows a coloured dot per event and tapping a day slides up that day's agenda; the week view scrolls sideways inside its own box; the filters and the *Add to your phone* panel move into a sheet. Nothing changes on the desktop. See **[Mobile: Calendar](Mobile-Friendly-Calendar)**.

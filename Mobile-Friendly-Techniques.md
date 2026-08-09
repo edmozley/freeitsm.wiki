@@ -262,7 +262,14 @@ out.textContent = 'docScrollW=' + document.documentElement.scrollWidth +
 | LAYER 11 | Time‑entries reflow ([§7](#7-reflow--polish-patterns)) |
 | LAYER 12 | **Independent horizontal scroll for wide email** ([§2](#2--independent-horizontal-scroll-per-message)) |
 | LAYER 13 | Affected‑objects (CMDB) polish + dark remap ([§7](#7-reflow--polish-patterns)) |
+| LAYER 14–15 | Assets — two‑pane stack, card feeds, the shared `.dt-*` table view, dashboard, settings, servers — see [Mobile: Assets](Mobile-Friendly-Assets) |
+| LAYER 16 | Calendar — **month pills → dots + a tapped‑day agenda**, week as a contained scroller, popup → bottom sheet — see [Mobile: Calendar](Mobile-Friendly-Calendar) |
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–13.
+### Two later additions worth knowing about
+
+- **⚠️ A rule that "already covers this" is worth measuring.** LAYER 3's 16px anti‑zoom rule (`.modal-content .form-input`, specificity `0,2,0`) had **never** applied to the typed inputs, because `inbox.css` styles them as `.modal .form-group input[type="date"]` (`0,3,1`) at 14px — so every native date/time/number field and every `<select>` in every modal stayed at 14px on a phone, springing [§3](#3-the-ios-reflow-to-desktop-trap) on focus. Fixed in #999 by mirroring the inbox selector list exactly, so specificity ties and `mobile.css` wins on load order. Found by *measuring computed styles*, not by reading the CSS.
+- **A JS‑positioned element can often be re‑positioned in pure CSS.** Author `!important` beats an inline style, so the calendar's click‑positioned quick‑view popup became a bottom sheet with no JS wrap at all — `top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important`.
+
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–16.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
-- Related: [Mobile‑Friendly](Mobile-Friendly) (strategy & iOS lessons), [Mobile: Tickets](Mobile-Friendly-Tickets) (what was built), [Theming & Dark Mode](Theming-and-Dark-Mode).
+- Related: [Mobile‑Friendly](Mobile-Friendly) (strategy & iOS lessons), [Mobile: Tickets](Mobile-Friendly-Tickets) (what was built), [Mobile: Calendar](Mobile-Friendly-Calendar), [Theming & Dark Mode](Theming-and-Dark-Mode).
