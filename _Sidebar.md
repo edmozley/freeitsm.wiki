@@ -26,6 +26,7 @@
   - [↳ 💻 Mobile: Assets](Mobile-Friendly-Assets)
   - [↳ 📅 Mobile: Calendar](Mobile-Friendly-Calendar)
   - [↳ 📚 Mobile: Knowledge](Mobile-Friendly-Knowledge)
+  - [↳ 🚦 Mobile: Service Status](Mobile-Friendly-Service-Status)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**

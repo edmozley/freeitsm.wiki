@@ -241,4 +241,4 @@ Still owed: a **real device pass with Ed**.
 - JS: `assets/js/mobile.js` — `initKnowledgeMobile()`. Plus the one edit outside it: `assets/js/knowledge.js` `content_style`.
 - Opt‑in wiring: `knowledge/index.php`, `review/index.php`, `settings/index.php`, `assistant/index.php`, `help.php` (currently `mobile.css?v=36`, `mobile.js?v=19` — on all **fifteen** pages that link them).
 - Changelog: **#1000** (round 1), **#1001** (round 2) and **#1002** (round 3).
-- Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Assets](Mobile-Friendly-Assets), [Mobile: Calendar](Mobile-Friendly-Calendar) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Knowledge](Knowledge).
+- Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Assets](Mobile-Friendly-Assets), [Mobile: Calendar](Mobile-Friendly-Calendar), [Mobile: Service Status](Mobile-Friendly-Service-Status) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Knowledge](Knowledge).

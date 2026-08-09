@@ -44,3 +44,7 @@ Interactive guide at `service-status/help.php` with left-pane navigation, scroll
 | `incidents` | Incident records |
 | `incident_services` | Many-to-many — which services each incident affects, with per-service impact level |
 | `incident_updates` | Update timeline per incident |
+
+## On a phone
+
+Service Status is one of the five modules built to work properly on a phone — the service board shows two services across so you can still take in the whole estate at a glance, and incidents become one card each rather than a four-column table. Nothing changes on the desktop. See **[Mobile: Service Status](Mobile-Friendly-Service-Status)**.
