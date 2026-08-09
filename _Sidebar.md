@@ -113,6 +113,7 @@
 - [Contracts](Contracts)
 - [Service Status](Service-Status)
 - [🚨 War Room](War-Room)
+  - [↳ 🛠️ War Room — Developer Guide](War-Room-Developer-Guide)
 - [Self-Service Portal](Self-Service-Portal)
   - [↳ 📚 Help Centre](Portal-Help-Centre)
   - [↳ 🛒 Request catalogue](Portal-Request-Catalogue)
