@@ -4,7 +4,7 @@ The tickets **inbox** is the first module made mobile‑friendly and the referen
 
 > 🧰 For the **code‑level catalogue** of every CSS/JS trick used here — the Shadow‑DOM per‑message horizontal scroll, the iOS reflow trap, section sheets, the sticky day‑heading, and how it's all verified headlessly — see **[Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)**.
 
-> **Scope:** the inbox (`/tickets/`). The other tickets pages (dashboard, calendar, users, settings, help) are reachable via the views drawer but their *bodies* aren't reflowed yet.
+> **Scope:** the inbox (`/tickets/`) and, since #1005, the **settings page** — see [The settings page](#the-settings-page-1005) below. The remaining tickets pages (dashboard, calendar, users, help) are reachable via the views drawer but their *bodies* aren't reflowed yet.
 
 ---
 
@@ -126,20 +126,52 @@ The stylesheet is one `@media (max-width: 768px)` block, organised into numbered
 
 ---
 
+## The settings page (#1005)
+
+`tickets/settings/` is **the largest settings screen in the product** — 18 tabs, 17 tables, 5,776 lines — and it came along on LAYER 15e plus three additions it forced.
+
+> ⚠️ **It is the first page that had to opt OUT of a LAYER 2 rule.** Its own stylesheet documents, in as many words, that `<body>` must not be flex: *"a flex `<body>` turned extension‑injected nodes (e.g. LastPass) into flex items and wrecked the layout"*. So it builds the same structure one level down in a `.settings-shell` wrapper. LAYER 2 makes `<body>` a `100dvh` flex column on every opted‑in page — opting this one in blind would have re‑created a bug somebody had already hit, diagnosed and left a comment about.
+>
+> ```html
+> <body data-mobile-page="settings" data-mobile-shell="own">
+> ```
+> ```css
+> body[data-mobile-shell="own"] { display: block; height: auto; }
+> .settings-shell { height: 100dvh; }   /* 100vh is wrong once mobile chrome shows */
+> ```
+>
+> 🔑 **Read a page's own CSS comments before opting it in.** The warning was right there, and nothing in the harness would have caught it — an extension node is not something a headless run has.
+
+**Three things this page forced into the shared settings layer**, all of which now benefit every module:
+
+| Found here | Now the shared rule |
+| --- | --- |
+| 17 tables, some inside a `.settings-group`, one inside an inline‑styled scroll wrapper — a *third* structural variant after `.settings-section-body` and `.tab-content >` | **Every** table on a settings page scrolls. Enumerating containers was losing to the codebase; all 17 carry a `<thead>`, so the selector is simply "a table on a settings page" |
+| A `datetime-local` at the browser default of 13.3px, and two fields with an **inline** `font-size: 14px` | The anti‑zoom rule now reads `input:not([type=checkbox]):not([type=radio])…` — **excluding** what must keep its native size rather than listing what's covered — and carries `!important`, because an inline style beats any ordinary rule |
+| Nine inline `display:grid; grid-template-columns:1fr 1fr` forms | Inline multi‑column grids stack on a settings page |
+
+> ⚠️ **The grid one had a second half that looked exactly like the first half failing.** Stacking the template to `1fr` changed nothing visible, because 35 children carry an inline `grid-column: span 2` — and **a child spanning two columns of a one‑column grid makes the browser create an implicit second column**. The tell was that the two tracks came out *unequal* (measured 93px + 111px); `1fr 1fr` would have been even. Both the template and the spans have to be neutralised.
+
+> 🔑 **The bug the eye caught that the measurements didn't.** The SLA tab's two‑column radio form passed every overflow check — it didn't overflow, it just squeezed *"When a ticket's priority changes mid‑flight"* into a 150px column five lines deep. That is [the Calendar settings lesson](Mobile-Friendly-Calendar#when-inherited-isnt-done) for the third time, so this round stopped relying on eyes for it: the harness now asserts **"nothing inside the container is still laid out in more than one column at phone width"** — a question measurement *can* answer.
+
+Verification walked **all 18 tabs**, activating each and measuring it. The page renders one tab at a time, so measuring it as loaded verifies 1/18 of it — the single‑tab pass reported clean, and the walk is what found the fields and the grids.
+
+---
+
 ## Known rough edges / future polish
 
 - **Bottom‑anchored inputs vs the keyboard** — the note/reply/Ask‑AI compose inputs can sit **behind the iOS keyboard**. A `visualViewport` fix was tried and made it worse, so it was reverted. **This is the top remaining rough edge** and needs a safer approach.
 - **Accessibility** — icon‑only action buttons rely on the emoji being recognisable; an `aria-label` sweep across the injected chrome is still owed.
 - The collapsed header shows the **subject only** — not a Gmail‑style one‑line sender+date summary (that would need editing the shared ticket renderer).
-- The other tickets pages (dashboard, calendar, users, settings, help) have the shell but their **bodies aren't reflowed** yet.
+- The other tickets pages (dashboard, calendar, users, help) have the shell but their **bodies aren't reflowed** yet. **Settings is done** — see above.
 - General density/spacing polish is ongoing.
 
 ---
 
 ## Reference
 
-- `assets/css/mobile.css` (LAYERS 1–10), `assets/js/mobile.js`.
+- `assets/css/mobile.css` (LAYERS 1–10, plus 15e for the settings page), `assets/js/mobile.js`.
 - Waffle drawer: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
-- Opt‑in wiring lives in `tickets/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=31`, `mobile.js?v=14`, `inbox.js?v=53`). ⚠️ `mobile.css` and `mobile.js` are now **shared with [Assets](Mobile-Friendly-Assets)** — bump the `?v=` on **every** page that links them, not just this one, or a page will run the stale file.
-- Changelog: mobile inbox shipped across entries **#756–#768** (plus **#855** audit‑history feed) (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI).
+- Opt‑in wiring lives in `tickets/index.php` and `tickets/settings/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=39`, `mobile.js?v=21`, `inbox.js?v=53`). ⚠️ `mobile.css` and `mobile.js` are now **shared across five modules** — bump the `?v=` on **every** one of the 19 pages that link them, not just this one, or a page will run the stale file.
+- Changelog: settings page **#1005**; mobile inbox shipped across entries **#756–#768** (plus **#855** audit‑history feed) (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI).
 - Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Assets](Mobile-Friendly-Assets), [Mobile: Calendar](Mobile-Friendly-Calendar), [Mobile: Knowledge](Mobile-Friendly-Knowledge), [Mobile: Service Status](Mobile-Friendly-Service-Status).

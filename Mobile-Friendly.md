@@ -2,7 +2,7 @@
 
 How FreeITSM is being made usable on a phone — the strategy, the one hard rule that keeps it safe, the reusable patterns, the hard‑won device lessons, and how to bring a new page along. Like [Theming & Dark Mode](Theming-and-Dark-Mode), this is a **gradual, non‑breaking** rollout layered on top of the existing desktop app rather than a rewrite or a separate mobile site.
 
-> **Status:** [Tickets](Mobile-Friendly-Tickets) (the inbox) is done deep and is the reference implementation — the master‑detail stack, the drawers, and every reading‑pane action panel (note, reply, forward, schedule, Ask‑AI) work on a phone. The **landing page** (module launcher) and the **waffle menu** are mobile‑friendly on *every* page. [Assets](Mobile-Friendly-Assets) is the second module brought along — its list, its detail pane, and its table view, dashboard, settings and servers pages. [Calendar](Mobile-Friendly-Calendar) is the third: the month grid becomes coloured dots with a tapped‑day agenda, and its table and settings pages inherited their treatment from the Assets round at no CSS cost. [Knowledge](Mobile-Friendly-Knowledge) is the fourth, and the first where **search** is the primary action — so it goes into the sub‑bar rather than behind a button, and an article's author‑written HTML (wide images, tables, code) is contained so it can't take the layout down with it. [Service Status](Mobile-Friendly-Service-Status) is the fifth, and the first that needed **no JavaScript at all** — three `<link>` tags and a CSS layer. **Honest state: good for the core "on‑the‑go analyst" flow, not yet mobile‑complete** — see [Where it stands](#where-it-stands-honest) at the bottom.
+> **Status:** [Tickets](Mobile-Friendly-Tickets) (the inbox) is done deep and is the reference implementation — the master‑detail stack, the drawers, and every reading‑pane action panel (note, reply, forward, schedule, Ask‑AI) work on a phone. The **landing page** (module launcher) and the **waffle menu** are mobile‑friendly on *every* page. [Assets](Mobile-Friendly-Assets) is the second module brought along — its list, its detail pane, and its table view, dashboard, settings and servers pages. [Calendar](Mobile-Friendly-Calendar) is the third: the month grid becomes coloured dots with a tapped‑day agenda, and its table and settings pages inherited their treatment from the Assets round at no CSS cost. [Knowledge](Mobile-Friendly-Knowledge) is the fourth, and the first where **search** is the primary action — so it goes into the sub‑bar rather than behind a button, and an article's author‑written HTML (wide images, tables, code) is contained so it can't take the layout down with it. [Service Status](Mobile-Friendly-Service-Status) is the fifth, and the first that needed **no JavaScript at all** — three `<link>` tags and a CSS layer. **Honest state: good for the core "on‑the‑go analyst" flow, not yet mobile‑complete** — see [Where it stands](#where-it-stands-honest) at the bottom. [Tickets settings](Mobile-Friendly-Tickets#the-settings-page-1005) followed in #1005 — 18 tabs, and the first page that had to opt **out** of a LAYER 2 rule.
 
 ---
 
@@ -193,7 +193,7 @@ This keeps the renderer untouched (desktop safe) while layering mobile behaviour
 
 | Area | State | Page |
 | --- | --- | --- |
-| **Tickets** (inbox) | Done deep — the reference implementation | [Mobile: Tickets](Mobile-Friendly-Tickets) |
+| **Tickets** | Inbox done deep — the reference implementation. **Settings** added in #1005: 18 tabs, 17 tables, the largest settings screen in the product | [Mobile: Tickets](Mobile-Friendly-Tickets) |
 | **Assets** | Done — list + detail (#936), then the wide pages: Devices/Software tabs, History/Custody trails, table view, dashboard, settings, servers (#937) | [Mobile: Assets](Mobile-Friendly-Assets) |
 | **Calendar** | Done — month grid becomes dots + a tapped‑day agenda, week scrolls in its own box, sidebar → sheet; **all four of its pages**, including the settings categories card feed and the help guide (#998) | [Mobile: Calendar](Mobile-Friendly-Calendar) |
 | **Knowledge** | Done — search moved into the sub‑bar (the primary action), tags into a sheet, author‑HTML containment for the article body, the editor's localStorage pop‑out neutralised, plus the review card feed, assistant, settings and help (#1000) | [Mobile: Knowledge](Mobile-Friendly-Knowledge) |
@@ -225,7 +225,7 @@ For a free, solo‑built product this is a **genuinely strong mobile experience 
 
 ## Reference
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–18.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–18 (19 pages opted in).
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Shared‑component mobile CSS: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
 - **Code‑level trick catalogue:** [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques).
