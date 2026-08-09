@@ -62,7 +62,7 @@ Dots are only acceptable *because* tapping the day answers them. So the two chan
 - **The event form fills the screen**, one field per row, with finger‑sized native date and time pickers.
 - **The device back button closes a sheet** — each open pushes a history entry, the same move that makes the ticket pane stack feel native.
 - **Every `:hover` affordance is neutralised** on the grid. A tint or lift on hover *sticks after a tap* on a touchscreen and reads as a stuck selection.
-- **Settings: the categories list stops being a table** — one card per category, name and swatch prominent, description subordinate, status as its badge, edit/delete as 40px buttons pinned to the card's corner.
+- **Settings: the categories list stops being a table** — one card per category, name and swatch prominent, description subordinate, status as its badge. ⚠️ **Superseded by [#1004](Mobile-Friendly-Service-Status#and-then-it-swallowed-the-card-feed-too-1004):** every settings table now scrolls sideways instead, so that all settings screens behave alike. The reasoning below is kept because it is still the right call for a 4-column self-describing table in isolation — it lost to consistency across the set, not to being wrong.
 - **Help: the app shell**, plus the scroll container LAYER 2 obliges every opted‑in page to declare.
 
 ---
@@ -204,7 +204,7 @@ This is stricter than the tickets/assets precedent, which relocates one‑way. I
 | 14–15 | Assets — see [Mobile: Assets](Mobile-Friendly-Assets) |
 | **16** | **Calendar** — 16a shell · 16b month dots · 16c week scroller · 16d day density · 16e popup → bottom sheet · 16f event + subscribe modals · 16g the two sheets · 16h the help guide · 16i the settings `.lookup-table` |
 
-**16i is keyed on `.lookup-table`, not on this page.** That is the shared settings‑table idiom — change‑management, morning‑checks and tasks all use it — so those three inherit the card feed the moment they opt in, the same way 15c was named for the shared `.dt-*` engine rather than for Assets. Two of its rules (`.section-header`, `.add-btn`) reach the **already‑shipped Assets settings page**, deliberately: same classes, same benefit, and the Add button there is now a 40px tap target too. That page is in the regression sweep for exactly this reason.
+**16i is keyed on `.lookup-table`, not on this page.** That is the shared settings‑table idiom — change‑management, morning‑checks and tasks all use it — so those three inherited it the moment they opted in (until #1004 replaced the card feed with a scroller for all of them), the same way 15c was named for the shared `.dt-*` engine rather than for Assets. Two of its rules (`.section-header`, `.add-btn`) reach the **already‑shipped Assets settings page**, deliberately: same classes, same benefit, and the Add button there is now a 40px tap target too. That page is in the regression sweep for exactly this reason.
 
 ### Opting a page in
 
