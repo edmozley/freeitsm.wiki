@@ -111,3 +111,7 @@ Other notes:
 - `fk_knowledge_articles_tenant` is deliberately **not** `ON DELETE SET NULL` (unlike `fk_assets_tenant`): NULL means shared here, so SET NULL would promote a deleted company's private articles into everyone's.
 - The service layer unified **writes**, not reads — one place to write these columns, ~20 hand-rolled SELECTs to filter. Adding a new reader? Add the filter, and a case to `tests/knowledge-visibility/`.
 - `php tests/knowledge-visibility/run.php` — 57 integration checks (dev installs only).
+
+## On a phone
+
+The knowledge base is one of the four modules built to work properly on a phone. Search sits in a bar across the top of the article list rather than behind a menu, the tag filters move into a panel of their own, and an article's content — wide screenshots, tables, code blocks — is contained so it can be read without the page falling apart. Nothing changes on the desktop. See **[Mobile: Knowledge](Mobile-Friendly-Knowledge)**.

@@ -276,4 +276,4 @@ Still owed: a **real device pass with Ed**, which remains the final word.
 - Opt‑in wiring: `calendar/index.php`, `calendar/table/index.php`, `calendar/settings/index.php`, `calendar/help.php` (currently `mobile.css?v=33`, `mobile.js?v=16` — **on all ten pages that link them**).
 - Untouched by design: `assets/js/itsm_calendar.js`, `assets/css/itsm_calendar.css`, `assets/css/calendar-grid.css` — the last is **shared** with the Tickets and Change calendars, so a rule placed in it would reach two modules that haven't been brought along.
 - Changelog: **#998** (the module) and **#999** (the shared modal‑field fix).
-- Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Assets](Mobile-Friendly-Assets) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Calendar](Calendar).
+- Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Assets](Mobile-Friendly-Assets), [Mobile: Knowledge](Mobile-Friendly-Knowledge) · Techniques: [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques) · Module: [Calendar](Calendar).
