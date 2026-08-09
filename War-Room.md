@@ -1,8 +1,8 @@
 # War Room
 
-A deliberately basic chat that runs on your own server, for when **Teams, Slack or the internet are unavailable**.
+Chat that runs on your own server, for when **Teams, Slack or the internet are unavailable**.
 
-> **This is not a Teams replacement and does not try to be.** Nobody is giving up their real chat tool for it. The entire point is that it works on the day the real one cannot.
+> **It is not a Teams replacement and does not try to be.** Nobody is giving up their real chat tool for it. The point is that it works on the day the real one cannot.
 
 ---
 
@@ -14,92 +14,143 @@ The alternative, on the day it happens, is everybody standing up and shouting ac
 
 ---
 
+## 🔑 Being a fallback is not a licence to make it thin
+
+The first version had team channels and nothing else, on the argument that a break‑glass tool should stay minimal and that every feature added is a lifecycle to maintain.
+
+That was the wrong instinct, and it is worth recording why, because the same argument will come up again:
+
+- **A tool nobody enjoys using in calm conditions is not the one they reach for at 3am.** Familiarity is what makes a fallback usable, and familiarity comes from using it.
+- **An outage is the worst possible moment to discover a gap.** Not being able to start a side conversation, or to find what somebody said forty minutes ago, costs real minutes exactly when minutes are expensive.
+- The lifecycle argument was **true but narrow**. It correctly identified the cost of user‑created channels and then applied it to everything, including features (search, attachments, DMs) that carry no lifecycle at all.
+
+So: channels you create, direct messages, search, attachments, and a situation report. What survived the rethink is listed under [What did not change](#what-did-not-change) — those decisions were right.
+
+---
+
 ## What it does
 
 | | |
 | --- | --- |
-| **Channels** | An **Everyone** room that always exists, plus one channel per team you belong to |
-| **Messages** | Plain text, oldest first, with who said it and when |
-| **Presence** | A line telling you who else is currently in the room — most of what you want to know when nothing else is working |
-| **Retention** | A setting: anything from 7 days to forever |
+| **Everyone** | An all‑hands room that always exists and is always first |
+| **Team channels** | One per team you belong to, derived from your teams |
+| **Your own channels** | Any analyst can create one, give it a topic, make it private, and archive it afterwards |
+| **Direct messages** | Between any two analysts |
+| **Search** | Across every conversation you can see, or just the one you are in |
+| **Attachments** | Up to five per message; screenshots show inline |
+| **Situation report** | Reads the chat and drafts the update to the business |
+| **Presence** | Who is here, and who is in the war room but in another channel |
+| **Retention** | A setting: 7 days to forever. Attached files go with the message |
 
 Analysts only. The self‑service portal does not get this.
 
-### What it deliberately does NOT do
+### Still deliberately absent
 
-No direct messages, no private channels, no threads, no @mentions, no unread badges, no file upload, no editing or deleting a message. Each is individually reasonable and collectively they are a chat platform — which is a product, not a feature.
-
----
-
-## The one design rule: a channel IS a team
-
-Channels are **not stored anywhere**. The list is rendered from your `teams` table, filtered by the analyst's rows in `analyst_teams`.
-
-That single constraint is what keeps this a feature rather than a product. The moment admins can create free‑form channels, the module owns channel lifecycle, membership management, who‑can‑see‑what, renaming, archival, and orphans when somebody leaves. Derive them from teams and **every one of those already has an answer**, maintained in one place.
-
-It also means there is **no admin screen to build**: you manage channels by managing teams, in System → Teams, which is where an admin would look anyway.
-
-> 🔑 The **Everyone** channel always exists, is always first, and cannot be removed. In a real outage you want one obvious place for everybody, not six team rooms and an argument about which to use.
+No threads, no @mentions, no emoji reactions, no editing or deleting a message, no message‑level permalinks. These are polish on a tool people use all day; this is not that tool.
 
 ---
 
-## No external dependencies, on purpose
+## Channels: four kinds, one table
 
-The war room page loads **nothing from the internet** — no CDN script, no web font, no remote image. A tool for the day the internet is down must not have a dependency that fails to resolve while it is down.
+Everything is a row in `warroom_channels` with a `kind`, so a message needs exactly one foreign key instead of a nullable column per kind. The kinds differ in **where their identity comes from**:
 
-The same reasoning drives two other decisions:
+| Kind | Identity | Lifecycle |
+| --- | --- | --- |
+| `all` | Fixed. One row, seeded. | None |
+| `team` | `team_id`, UNIQUE, CASCADE. **The name is not stored** — it is read from `teams` at display time. | None: managed by managing teams |
+| `custom` | A stored name. | Create, rename, archive |
+| `dm` | `dm_key` = `"<lower id>:<higher id>"`, UNIQUE. | None |
 
-- **Retention is applied on write, not by cron.** An emergency tool must not depend on somebody having configured a scheduled job. Old messages are removed as new ones arrive, in small batches so no single send stalls.
-- **No tokens, no certificates, no external service.** Nothing in this module can expire between the day it is installed and the day it is needed.
+> 🔑 **A team channel still cannot go wrong.** It cannot be duplicated (UNIQUE on `team_id`), cannot be orphaned (CASCADE), and cannot be renamed into something the team is no longer called (the name is never stored). All the properties that made "a channel IS a team" attractive are kept by the constraint, without that constraint having to be the whole design.
 
-> 🔑 **What rots is dependencies, not code.** This is a break‑glass feature and that is fine *because* it has nothing that can go stale. The same could not be said of a video call, which needs a working certificate on every participant's device.
+> ⚠️ **The `dm_key` UNIQUE is not tidiness.** Without it, two people opening a DM with each other at the same moment get one conversation each and neither sees the other's — precisely the failure you would hit mid‑incident, when both are trying to reach the other.
+
+Channels are created **on demand at list time**, not by an installer or a scheduled job, so a team created ten minutes ago has a channel the first time anybody looks.
+
+> 🔑 The **Everyone** channel always exists and is always first. In a real outage you want one obvious place for everybody, not six team rooms and an argument about which to use.
+
+**Archiving stops new messages and nothing else.** The conversation stays readable, because it is the record of what was said during an incident. Only the creator, or somebody with `war_room.manage`, can rename or archive.
 
 ---
 
-## Polling, not SSE
+## Search: why it does *not* use the full‑text index
 
-The page asks the server for anything new every three seconds, and that one request also records your presence and reports who else is there.
+FreeITSM has a full‑text search corpus, built for tickets. The war room deliberately does not use it, and instead scans with `LIKE`.
 
-SSE would be the obvious modern choice and is **wrong here**: Apache + mod_php holds one process per open connection, so thirty analysts each keeping an `EventSource` open would sit on thirty workers indefinitely — during an incident, when the rest of the app is busiest. A short poll is stateless, costs one indexed lookup that usually returns nothing, and degrades gracefully.
+Two reasons, both of which bite exactly the strings people type into a war room:
 
-The poll doubling as the heartbeat is why presence needs no second request.
+1. **Minimum token size.** MySQL's full‑text index refuses to record anything shorter than three characters. `P1`, `AD`, `DB`, `VM`, `DC`, `HQ` and any single octet of an IP address are all below it. A search returns **nothing at all, with no error** — the worst way for a search to fail during an incident.
+2. **Tokenisation.** Full text splits on non‑word characters, so `10.0.0.5`, `SRV-01` and a UNC path are broken into pieces and cannot be matched as one string without boolean‑mode syntax nobody should have to know.
+
+Chat volumes are small — retention bounds the table, and it holds one row per *message* rather than per document — so a scan is the right trade here even though it would be the wrong one for tickets.
+
+> ⚠️ If war room volumes ever stop being small, the fix is an index, **not** moving to full text. That would silently reintroduce problem 1.
+
+Scoping happens **inside** the query, not by filtering results afterwards. Filtering afterwards is the version that looks correct and quietly starves the result set.
 
 ---
 
-## Data
+## Attachments
 
-Two tables.
+Storage goes through `includes/uploads.php`, the one home for the rules, so it inherits all three defences: an extension **and** mime whitelist, a random stored filename drawn from our own list rather than the caller's string, and directory protection.
 
-`warroom_messages` — `team_id` (NULL = Everyone), `analyst_id`, `body`, `created_datetime`.
+> ⚠️ **There is no `content_type` column, and that is the point.** What an attachment is served as is worked out from its extension against our own map at serve time ([security finding F5](Security)). Storing the uploader's claim would only leave something for a future endpoint to trust by mistake, so the temptation is removed rather than merely documented.
 
-> ⚠️ The two delete rules differ **on purpose**. `team_id` CASCADEs — delete a team and its channel goes with it, which is what "a channel is a team" has to mean. `analyst_id` is **SET NULL** — delete an analyst and the conversation survives, because these messages are the record of what was said during an incident and losing half of it because somebody left the company would be the wrong trade. Those rows render as *Former analyst*.
+The directory is **denied wholesale**, not just for dangerous extensions: everything reaches a browser through `api/war-room/attachment.php`, which authorises against the channel the message is in. Guessing an attachment id from a DM you are not in returns 404 — the same answer as a file that does not exist, so the two cannot be told apart.
 
-`warroom_presence` — one row per analyst, upserted by the poll. The UNIQUE on `analyst_id` is what makes it an upsert; without it a long‑running poll would add a row per request. Shape mirrors `ticket_presence`.
+> ⚠️ **Retention is not the only way a message disappears.** Deleting a *team* cascades its channel, its messages and their attachment rows — and nothing in that chain touches the filesystem. So an orphan sweep runs on the send path, rate‑limited to once an hour, **regardless of the retention setting**. Without it, "keep forever" would mean the rows go and the bytes stay. Found by clearing test data and noticing two files left behind.
+
+---
+
+## The situation report
+
+During an incident somebody has to send an update to the business every half hour and cannot read four hundred messages first. The report reads the chat over a chosen period and drafts: where things stand, what changed, who is doing what, what is still unknown, and a paragraph they could send as‑is.
+
+The prompt is written for that one reader, and its most important instruction is about **restraint**: say when analysts are speculating, never promote a guess to a cause, never offer an ETA the chat has not given, and say so plainly when the conversation is too thin to brief on. A summary that invents a cause reads exactly like one that found a cause — and it goes out to the whole company under somebody's name.
+
+> ⚠️ **The irony is acknowledged rather than hidden.** The war room exists for when the internet is down, and this is the one part of it that needs the internet. So it is strictly additive: the chat never calls it, never waits for it, and does not degrade without it. When the provider is unreachable the panel says exactly that, and the settings page says it too, so an administrator reads it before an incident rather than during one.
+
+The transcript is scoped to the channels the **caller** can read, in SQL — a manager's summary can never quote a DM they are not in, which would be a novel way to leak one.
+
+Configured under **War room → Settings → Situation report**, using the shared AI provider panel (namespace `warroom_ai`, default Sonnet — the job is judgement, not summarising).
+
+---
+
+## What did not change
+
+These were right the first time and survived the rethink.
+
+- **No external dependencies.** The page loads nothing from the internet — no CDN script, no web font, no remote image. 🔑 *What rots is dependencies, not code.* A break‑glass chat is fine **because** it has nothing that can go stale; the same could not be said of a video call, which needs a working certificate on every participant's device.
+- **Retention applied on write, not by cron.** An emergency tool must not depend on somebody having configured a scheduled job.
+- **Polling, not SSE.** Apache + mod_php holds one process per open connection, so thirty analysts each keeping an `EventSource` open would sit on thirty workers indefinitely — during an incident, when the rest of the app is busiest. The 3‑second poll also carries presence, the channel list and the unread counts, so all four cost one request. It stops while the tab is hidden.
+- **`analyst_id` is `SET NULL`, not `CASCADE`.** Delete an analyst and the conversation survives. These messages are the record of what was said; losing half of it because somebody left the company would be the wrong trade. Those rows render as *Former analyst*.
+- **Using it is plain module access.** Creating a channel and opening a DM included — during an outage you do not want a permission between an analyst and the only chat that still works. Only the two administrator decisions (retention, AI provider) are gated by `war_room.manage`.
 
 ---
 
 ## Security
 
-- **Channel access is checked server‑side on every read and every write**, not by rendering a shorter channel list. Guessing a `team_id` you are not a member of returns 403.
-- **Messages are inserted with `textContent`, never `innerHTML`.** A chat box rendering other people's text as HTML is a stored‑XSS hole that every analyst walks into during an incident. Verified with a live `<img onerror>` payload.
-- The retention setting is written through the generic settings endpoint, which **refuses any key nobody owns**. Ownership is declared in the module's settings manifest, so the tab that shows the setting and the capability that guards it cannot drift apart.
-- Using the war room is plain module access. Only the retention decision is gated (`war_room.manage`) — in an outage you do not want a permission between an analyst and the only chat that still works.
+- **Channel access is checked server‑side on every read and every write**, not by rendering a shorter channel list — verified with a positive control (the same account, same module, a channel it *is* entitled to) so a passing 403 cannot be a module‑level refusal in disguise.
+- **Every piece of message text is inserted with `textContent`.** Never `innerHTML`, never a template string built from a body, never a filename dropped into markup — including the AI report, which is model output rendered as pre‑wrapped text rather than markdown. There is no sanitiser on purpose: not producing HTML is stronger than cleaning it afterwards.
+- The retention and AI keys are declared in the module's settings manifest, so the tab that shows a setting and the capability that guards it cannot drift apart, and the generic writer refuses any key nobody owns.
 
 ---
 
 ## Known gaps
 
-- ⚠️ **English only at present.** The other 23 locales have no `lang/<locale>/war-room.php`. This is safe — a missing namespace file falls back to English rather than erroring — but it is outstanding work, not a decision.
+- ⚠️ **English only at present.** The other 23 locales have no `lang/<locale>/war-room.php`. Safe — a missing namespace file falls back to English rather than erroring — but outstanding work, not a decision.
 - No help page yet, unlike every other module.
 - No **D008** Debug Tools health check yet. Worth having precisely because this is a break‑glass feature: an admin should be able to confirm it works *before* they need it.
-- Messages are not linked to an incident record. A per‑incident thread was considered and deliberately deferred — see the design rule above.
+- Messages are not linked to an incident record.
 
 ---
 
 ## Reference
 
-- Service layer: `includes/warroom.php` · Endpoints: `api/war-room/poll.php`, `send.php`
+- Service layer: `includes/warroom.php`
+- Endpoints: `api/war-room/` — `poll.php`, `send.php`, `channels.php`, `search.php`, `attachment.php`, `sitrep.php`
 - Page: `war-room/index.php` · Settings: `war-room/settings/` · Strings: `lang/en/war-room.php`
+- Attachments: `war-room/attachments/` (`.htaccess` + `web.config`, both denying the directory)
 - Mobile: `assets/css/mobile.css` **LAYER 19** — see [Mobile‑Friendly](Mobile-Friendly)
-- Changelog: **#1008**
-- Related: [Teams](System) (channels come from here) · [Service Status](Service-Status) (where an outage gets recorded)
+- Changelog: **#1008**, **#1009**
+- Related: [Teams](System) (team channels come from here) · [Service Status](Service-Status) (where an outage gets recorded) · [Full‑Text Search](Full-Text-Search) (and why this module does not use it)
