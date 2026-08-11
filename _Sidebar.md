@@ -39,6 +39,9 @@
   - [↳ 🔤 Why capabilities are constants](PHP-Enums-and-RBAC)
   - **Layer 3 — the System module**
   - [↳ 🔑 Admin Access Control](Admin-Access-Control)
+  - **Hardening**
+  - [↳ 🛡️ Security hardening 2026-08](Security-Hardening-2026-08)
+  - [↳ 🛠️ Security hardening 2026-08 — Developer Guide](Security-Hardening-2026-08-Developer-Guide)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [🗂️ LDAP & Active Directory](LDAP-and-Active-Directory)
