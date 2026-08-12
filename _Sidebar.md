@@ -121,6 +121,8 @@
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
 - [Contracts](Contracts)
 - [Service Status](Service-Status)
+  - [↳ 📈 Service uptime and history](Service-Uptime-and-History)
+    - [↳ 🛠️ Service uptime and history — Developer Guide](Service-Uptime-and-History-Developer-Guide)
 - [🚨 War Room](War-Room)
   - [↳ 🛠️ War Room — Developer Guide](War-Room-Developer-Guide)
 - [Self-Service Portal](Self-Service-Portal)

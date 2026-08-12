@@ -16,6 +16,12 @@ Service health dashboard with incident-driven status tracking. Each service's cu
 
 A service's current status = the worst-impact open incident affecting it. When all incidents affecting a service are resolved, the service returns to Operational automatically. No manual *"flip this service back to green"* step.
 
+## History and uptime
+
+Every service also carries a **history**: a day-by-day strip, an uptime percentage over 7/30/90/365 days, and each period it spent at a given impact level. It is derived from incidents rather than logged separately, so it covers outages that happened before the feature existed.
+
+How you record an incident decides how accurate that history is — see **[Service uptime and history](Service-Uptime-and-History)**, which works through a three-day outage across four services brought back at different times. The [Developer Guide](Service-Uptime-and-History-Developer-Guide) covers the update log, the overlap arithmetic and the compatibility rule for incidents raised before it existed.
+
 ## Settings (`settings/`)
 
 Manage the list of services:
