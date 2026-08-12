@@ -31,7 +31,7 @@
 | [Change Management](Change-Management) | ITIL changes with CAB workflow and risk matrix |
 | [Problem Management](Problem-Management) | Root causes behind recurring incidents, known errors, AI-assisted RCA |
 | [Calendar](Calendar) | Event calendar with categories and scheduling |
-| [Morning Checks](Morning-Checks) | Daily RAG health checks with trend charts |
+| [Morning Checks](Morning-Checks) | Daily RAG health checks with trend charts, optional [groups and routing](Morning-Check-Groups-and-Routing) |
 | [Reporting](Reporting) | System logs, audit trails, and Intune analytics |
 | [Software](Software) | Software inventory, dashboards, and licence management |
 | [Forms](Forms) | Dynamic form builder with AI assist |

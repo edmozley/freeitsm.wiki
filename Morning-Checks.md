@@ -49,9 +49,23 @@ Each day's results are rendered as a stacked bar segmented by status — one dat
 
 The split between the checks table and chart is fully draggable and persisted per analyst.
 
-## Raise Ticket from a Check
+## Groups and Routing
 
-Any status whose *Requires notes* flag is true shows a **+ Raise ticket** button on the result row. Opens a modal pre-filled with the check name, status, date, and notes. The analyst picks priority, assignee, department, and ticket type — a [ticket](Tickets) is created with the current analyst as the requester. Priority guess: the highest-sort-order requires-notes status maps to *High*, others to *Normal* (a sensible severity proxy regardless of how the labels are named).
+Optional. Checks can be grouped into sections, and each group pointed at a team or a named analyst; a single check can override its group with an analyst of its own. **Routing is guidance, never permission** — anyone with module access can complete any check, which is the point when somebody is off sick. A **Mine** filter appears beside the date once anything is routed, and stays hidden otherwise.
+
+Full detail: [Morning check groups and routing](Morning-Check-Groups-and-Routing) · [Developer Guide](Morning-Check-Groups-and-Routing-Developer-Guide).
+
+## Raise a Ticket or a Task from a Check
+
+Every check row carries a **+** in the Actions column. It opens a modal pre-filled with the check name, status, date and notes, and asks first whether you want a **ticket** or a **task**. For a ticket the analyst picks priority, assignee, department and type, and a [ticket](Tickets) is created with the current analyst as the requester; priority guess maps the highest-sort-order requires-notes status to *High* and others to *Normal*. Whatever is raised is recorded against the result in `morningChecks_ResultLinks`.
+
+> Raising used to appear only on statuses whose *Requires notes* flag was true. It is now offered on every check — that flag is a fair proxy for *something is wrong* but a poor one for *I want to follow this up*, and a green check can still warrant a task.
+
+## Undo a Check
+
+A completed row also carries an undo arrow, which puts the check back to **not checked**. It deletes the result row rather than nulling its status, so the state is identical to a check nobody has touched. It confirms first, because the note and the attribution go with it. Any ticket or task already raised from that result is **not** touched — only the link record cascades away.
+
+Changing a check to a status that does not carry a note also confirms, because the existing note would be discarded.
 
 ## PDF Export
 
@@ -66,15 +80,16 @@ Used for compliance evidence — audit trails of routine checks performed.
 
 ## Settings
 
-Three tabs:
+Four tabs:
 
-- **Checks** — name, description, display order, active flag, drag-and-drop reordering; add/edit via modal popups
+- **Checks** — name, description, display order, active flag, group and routed analyst, drag-and-drop reordering; add/edit via modal popups
 - **Statuses** — full CRUD on the status options (see *Configurable Statuses* above). Normalisation tool appears here when orphan results exist.
+- **Groups** — optional groups and their routing (`morning_checks.groups`). See [Morning check groups and routing](Morning-Check-Groups-and-Routing).
 - **Chart** — *Plain* vs *Gradient* bar fill (per-analyst preference, also surfaced on **System → Preferences**)
 
 ## Help
 
-Interactive guide at `morning-checks/help.php` covering daily checks, status types, trend chart, PDF export, settings configuration.
+Interactive guide at `morning-checks/help.php` — seven sections covering the overview, performing the daily round, groups and routing, the trend chart, PDF export, all four settings tabs, and quick tips.
 
 ## Watchtower Integration
 
@@ -84,7 +99,9 @@ The Watchtower attention card shows today's completion status, and counts of fai
 
 | Table | Purpose |
 |-------|---------|
-| `morningChecks_Checks` | Defined checks (name, description, display order, active flag) |
-| `morningChecks_Results` | Daily results. `StatusID` FK to `morningChecks_Statuses` (ON DELETE SET NULL). `Status` (VARCHAR) is kept as a label snapshot for orphan rows the normalisation tool can remap |
+| `morningChecks_Checks` | Defined checks (name, description, display order, active flag, `GroupID`, `AssignedAnalystID`) |
+| `morningChecks_Results` | Daily results. `StatusID` FK to `morningChecks_Statuses` (ON DELETE SET NULL). `Status` (VARCHAR) is kept as a label snapshot for orphan rows the normalisation tool can remap. `CreatedBy` is who first recorded a result that day (the meaning the v1 API publishes); `ModifiedBy` is who set the status currently showing |
 | `morningChecks_Statuses` | Configurable status options (Label, Colour, RequiresNotes, SortOrder, IsActive) |
+| `morningChecks_Groups` | Optional groups and their routing (`AssignedTeamID`, `AssignedAnalystID`, `IsActive`, `SortOrder`) |
+| `morningChecks_ResultLinks` | Tickets and tasks raised from a result. `ON DELETE CASCADE` on the result — clearing a check drops the link, never the ticket |
 | `user_preferences` | Houses `mc_chart_height_pct` (drag-divider split) and `mc_chart_fill_style` (plain / gradient) per analyst |
