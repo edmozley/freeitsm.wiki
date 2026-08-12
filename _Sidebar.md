@@ -89,6 +89,8 @@
   - [↳ 🔗 Linking tickets](Linking-Tickets)
   - [↳ 🗒️ Canned responses](Canned-Responses)
     - [↳ 🛠️ Canned responses — Developer Guide](Canned-Responses-Developer-Guide)
+  - [↳ 🙋 Raising a ticket for someone else](Raising-Tickets-for-Others)
+    - [↳ 🛠️ Raising tickets for others — Developer Guide](Raising-Tickets-for-Others-Developer-Guide)
   - [↳ 🔀 Merging tickets](Merging-Tickets)
     - [↳ 🛠️ Merging tickets — Developer Guide](Merging-Tickets-Developer-Guide)
   - [↳ ⑂ Splitting tickets](Splitting-Tickets)

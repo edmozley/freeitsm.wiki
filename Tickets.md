@@ -219,6 +219,10 @@ It **warns and never blocks**: two people may legitimately both need to write (a
 3. Creates a new ticket or matches an existing one based on subject / requester
 4. Downloads attachments and logs the results
 
+### Raising a ticket for someone else
+
+The **New Ticket** modal's requester is a single searchable field: type a name or an email address and pick the person, with their company shown beside them. Anyone not on the system yet is added inline, keeping whatever you already typed. See **[Raising a ticket for someone else](Raising-Tickets-for-Others)** — and the [Developer Guide](Raising-Tickets-for-Others-Developer-Guide) for the request flow, the two authorisation points, and the company-scoping fix that came with it.
+
 ### Send-from mailbox on manual tickets
 
 A ticket's send-from mailbox is resolved from its emails' `mailbox_id`. Emailed tickets get this for free, but a manually-raised ("on behalf of someone") ticket used to leave it NULL — so replying failed with *"Could not determine mailbox for this ticket."*
@@ -232,7 +236,9 @@ The **New Ticket** modal now has a **"Send replies from"** dropdown so a manual 
 
 ### Reply modal
 
-The reply / forward modal's **To** and **Cc** fields have browser autocomplete turned off (no saved-value dropdowns over them) and sit **side by side** on a single two-column row, matching the New Ticket modal's requester name / email row.
+The reply / forward modal's **To** and **Cc** fields have browser autocomplete turned off (no saved-value dropdowns over them) and sit **side by side** on a single two-column row.
+
+*(This used to say "matching the New Ticket modal's requester name / email row". That row no longer exists — those two boxes were replaced by a single searchable requester field. See [Raising a ticket for someone else](Raising-Tickets-for-Others).)*
 
 ## Email threading & the reply flow
 
