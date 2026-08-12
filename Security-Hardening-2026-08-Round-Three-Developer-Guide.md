@@ -1,10 +1,10 @@
 # Security hardening 2026-08 — Round three Developer Guide
 
-The nine findings deliberately deferred when round two merged, now closed. Reported by **Erlend Volden**. The plain-language version is [Security hardening 2026-08 — round three](Security-Hardening-2026-08-Round-Three); rounds one and two are on [Security](Security) and [Security hardening 2026-08](Security-Hardening-2026-08).
+The ten findings deferred when round two merged, now closed — nine on the outstanding list, plus one that list named as a class rather than a file (§6b) and which was very nearly missed because of it. Reported by **Erlend Volden**. The plain-language version is [Security hardening 2026-08 — round three](Security-Hardening-2026-08-Round-Three); rounds one and two are on [Security](Security) and [Security hardening 2026-08](Security-Hardening-2026-08).
 
 > ✅ **Status: merged** into `main` at `d26f9bbb` and `980b0939`. Not yet in a tagged release.
 >
-> ⚠️ **§8 Outstanding is not a wishlist.** The CSRF token layer and the LMS content directory are open, in `main`, today.
+> ⚠️ **§10 Outstanding is not a wishlist.** The CSRF token layer and the LMS content directory are open, in `main`, today.
 
 Every finding below is written as **Risk → Proof of concept → Mitigation → Why this fixes it**. The proof-of-concept requests are the real ones; they are included because a finding you cannot reproduce is a finding you cannot verify, and because each has a corresponding assertion in the test suite.
 
@@ -65,7 +65,7 @@ Every finding below is written as **Risk → Proof of concept → Mitigation →
 
 | File | What changed |
 |---|---|
-| `tests/security-findings/run.php` | +248 lines; 131 → **183** checks |
+| `tests/security-findings/run.php` | +274 lines; 131 → **185** checks |
 
 ---
 

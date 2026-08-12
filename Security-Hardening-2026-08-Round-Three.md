@@ -1,6 +1,6 @@
 # Security hardening, August 2026 — round three, in plain English
 
-When the second round of security fixes was signed off and merged, nine problems were deliberately left behind. They were not forgotten and they were not judged harmless: they were held back because bolting unrelated work onto a branch somebody was reviewing makes it harder to review, not safer.
+When the second round of security fixes was signed off and merged, ten problems were left behind — nine of them named, and one described only as a category, which is why it was the one almost missed. They were not forgotten and they were not judged harmless: they were held back because bolting unrelated work onto a branch somebody was reviewing makes it harder to review, not safer.
 
 This page is what happened when we went back and did them. It is written for someone who runs FreeITSM rather than someone who writes it — there is a companion page, **[Security hardening 2026-08 — Round three Developer Guide](Security-Hardening-2026-08-Round-Three-Developer-Guide)**, that says the same things with file names, proof-of-concept requests and code.
 
