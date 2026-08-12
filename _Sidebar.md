@@ -40,6 +40,7 @@
   - **Layer 3 — the System module**
   - [↳ 🔑 Admin Access Control](Admin-Access-Control)
   - **Hardening**
+  - [↳ 📄 Security review response 2026-08](Security-Review-Response-2026-08)
   - [↳ 🛡️ Security hardening 2026-08](Security-Hardening-2026-08)
   - [↳ 🛠️ Security hardening 2026-08 — Developer Guide](Security-Hardening-2026-08-Developer-Guide)
   - [↳ 🛡️ Round three — plain English](Security-Hardening-2026-08-Round-Three)

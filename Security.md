@@ -181,6 +181,7 @@ For the browser extension and external integrations (e.g. PowerShell asset inven
 
 FreeITSM was independently audited in August 2026 by **Erlend Volden**, who reported privately, re-reviewed the fixes, and found a further nine issues in that second pass. Both rounds are documented in full:
 
+- **[Security review response 2026-08](Security-Review-Response-2026-08)** — the response document sent to the reporter, covering the original findings and the re-review. A record of what was said at the time; see the round pages below for the current position.
 - **[Security hardening 2026-08](Security-Hardening-2026-08)** — round two, in plain English, for administrators and evaluators
 - **[Security hardening 2026-08 — Developer Guide](Security-Hardening-2026-08-Developer-Guide)** — the same items with files, line numbers and code
 - **[Security hardening 2026-08 — round three](Security-Hardening-2026-08-Round-Three)** — the deferred findings, closed 12 August 2026, in plain English

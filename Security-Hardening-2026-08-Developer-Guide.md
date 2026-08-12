@@ -2,7 +2,7 @@
 
 The second round of the August 2026 security work: nine items raised by **Erlend Volden** when he re-reviewed our fixes to his original report, plus four bugs in our own first-round code.
 
-The plain-language version is [Security hardening 2026-08](Security-Hardening-2026-08). The first round is on [Security](Security), and the full response document lives in the repository at `docs/security-review-2026-08.md`.
+The plain-language version is [Security hardening 2026-08](Security-Hardening-2026-08). The first round is on [Security](Security), and the full response document is [Security review response 2026-08](Security-Review-Response-2026-08) — it used to live in the repository at `docs/security-review-2026-08.md`, which is now a stub pointing here.
 
 > ✅ **Status: merged.** Erlend re-checked all nine against the rebased branch on 2026-08-12 and signed it off; `security/findings-2026-08` fast-forwarded into `main` at `86f8d257`. Anything below describing current behaviour now describes `main`. Not yet in a tagged release.
 >
