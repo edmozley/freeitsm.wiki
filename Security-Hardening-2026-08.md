@@ -4,7 +4,9 @@ In August 2026 a security researcher, **Erlend Volden**, went through FreeITSM a
 
 There is a companion page written for developers: **[Security hardening 2026-08 — Developer Guide](Security-Hardening-2026-08-Developer-Guide)**. It says the same things with file names, line numbers and code.
 
-> ⚠️ **Status: awaiting the reporter's sign-off.** These fixes are on the `security/findings-2026-08` branch and are **not yet in a release**. Erlend is re-checking them. Once he confirms, the branch merges and this notice comes off.
+> ✅ **Status: signed off and merged.** Erlend re-checked all nine against the rebased branch on **12 August 2026** and confirmed every one fixed — rating two of them better answers than the ones he had suggested. The branch is merged into `main`. It is **not yet in a tagged release**.
+>
+> ⚠️ **Merged is not the same as finished.** The section [*What we deliberately did not fix yet*](#what-we-deliberately-did-not-fix-yet) lists real, open problems — several of them live in the current code today. Please read it rather than assuming this page describes a closed book.
 
 > **Scope of this page.** It covers the *second* round — the nine things found when our first set of fixes was re-reviewed, plus a few small bugs we spotted alongside them. The first round is summarised on the [Security](Security) page.
 
@@ -195,9 +197,9 @@ The second file silently replaced the first. Worse, both database records were t
 
 ## What we deliberately did *not* fix yet
 
-Being honest about this matters more than a tidy list.
+Being honest about this matters more than a tidy list. **Everything below is still a live problem in FreeITSM as it stands today.** These are open findings that were left out of this batch of work on purpose, for reasons of sequencing — not because anyone decided they were minor. Erlend's own words when he signed the branch off: *"S2 is four live cross-tenant bugs, not a hardening backlog."*
 
-- **Four more places with the same flaw as item 1.** Erlend found four other screens with the same shape — including one that can delete a customer contact with no company check at all. **They are not new**, and this batch of work doesn't touch them. We left them out on purpose: bolting an unrelated four-screen sweep onto a branch someone is reviewing makes it harder to review, not safer. **This is the next piece of work.**
+- **Four more places with the same flaw as item 1 — and they are reachable right now.** Erlend found four other screens with the same shape, including one that can delete a customer contact with no company check at all, and the REST API's equivalent of the screen fixed in item 1. **These are not new bugs and this batch of work doesn't touch them — but neither of those things makes them harmless.** Someone can use them today. We left them out because bolting an unrelated four-screen sweep onto a branch someone is reviewing makes it harder to review, not safer. **This is the next piece of work, and it should not wait.**
 
 - **Two-factor code guessing.** The five-attempt limit is stored in a way the attacker controls, and getting the password right resets the counters. So someone who already has a valid password can keep guessing codes for about 25% more effort than if the limit weren't there. Fixing it properly means moving the count into the database — a design change rather than a correction.
 

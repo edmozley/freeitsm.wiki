@@ -12,7 +12,7 @@ FreeITSM ships with several layers of defence covering authentication, sensitive
 - **Password expiry policy**: a configurable maximum password age (30–365 days), with a forced password change on next login once expired
 - **Account lockout**: a configurable maximum number of failed login attempts before a temporary account lock, with a configurable lockout duration
 - Minimum password length: 8 characters (enforced on change and reset)
-- Default admin: `admin` / `freeitsm` — **change this immediately on first login**. The SQL script ships a pre-computed hash for this account (once the password is changed, a new unique hash is generated), and the `db_verify.php` endpoint also seeds it at runtime — with a fresh hash — if no analysts exist
+- Default admin: `admin` / `freeitsm`. **Since August 2026 FreeITSM forces you to change it** — the account is seeded with `must_change_password = 1`, on both the `db_verify.php` runtime path and the SQL script that Docker mounts as an init script, so the published password cannot survive first sign-in. Database Verification also detects an *existing* admin account still using the published password and flags it, so installations created before that change get caught too
 
 ### Multi-Factor Authentication (TOTP)
 - Pure-PHP implementation of RFC 6238 (TOTP) and RFC 4226 (HOTP)
@@ -177,11 +177,22 @@ For the browser extension and external integrations (e.g. PowerShell asset inven
 - Bearer-token style header
 - Revocable per-key with last-used tracking
 
+## Security disclosures and known open findings
+
+FreeITSM was independently audited in August 2026 by **Erlend Volden**, who reported privately, re-reviewed the fixes, and found a further nine issues in that second pass. Both rounds are documented in full:
+
+- **[Security hardening 2026-08](Security-Hardening-2026-08)** — in plain English, for administrators and evaluators
+- **[Security hardening 2026-08 — Developer Guide](Security-Hardening-2026-08-Developer-Guide)** — the same items with files, line numbers and code
+
+> ⚠️ **Read the outstanding section on those pages.** Everything reported in scope was fixed and merged, but several related problems were deliberately deferred as separate work and are **still live in the current code** — most importantly four API endpoints that do not correctly check which customer company the caller is allowed to touch. They are documented rather than quietly carried.
+
+To report a vulnerability, see `SECURITY.md` in the repository.
+
 ## Going Live Checklist
 
 When moving from evaluation to production:
 
-1. **Change the default `admin` password**
+1. **Change the default `admin` password** (FreeITSM now forces this at first sign-in)
 2. **Delete the `/setup` folder** — it contains diagnostic info useful only during install
 3. **Generate a unique encryption key** if you used a sample one
 4. **Back up the encryption key file** — losing it makes encrypted columns unrecoverable
