@@ -37,7 +37,7 @@
 | [Forms](Forms) | Dynamic form builder with AI assist |
 | [Contracts](Contracts) | Supplier and contract lifecycle + RFP Builder |
 | [Service Status](Service-Status) | Service health dashboard with incident tracking |
-| [Self-Service Portal](Self-Service-Portal) | End-user portal for ticket submission |
+| [Self-Service Portal](Self-Service-Portal) | End-user portal for ticket submission — can be set as the [landing page](Landing-Page) |
 | [LMS](LMS) | Author courses (with AI) or upload SCORM; assign, take and track them |
 | [Process Mapper](Process-Mapper) | Flowchart builder with swimlanes, groups, and Mermaid export |
 | [CMDB](CMDB) | Configuration Management Database with relationships and AI |

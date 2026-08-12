@@ -10,6 +10,8 @@ The portal deliberately looks and behaves like the rest of FreeITSM: the same na
 
 Requesters are a **separate identity space** from analysts: they live in `users`, sign in against `$_SESSION['ss_user_id']`, and the two sessions coexist in one browser without colliding.
 
+**The portal can be the front door.** By default opening FreeITSM goes to the analyst login, but **System → Branding → Landing page** can point it here instead — with a per-analyst override so analysts do not pay an extra click. See [Landing page](Landing-Page).
+
 ## Pages in this section
 
 | Page | What it covers |
