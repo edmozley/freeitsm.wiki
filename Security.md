@@ -186,7 +186,14 @@ FreeITSM was independently audited in August 2026 by **Erlend Volden**, who repo
 - **[Security hardening 2026-08 — round three](Security-Hardening-2026-08-Round-Three)** — the deferred findings, closed 12 August 2026, in plain English
 - **[Security hardening 2026-08 — Round three Developer Guide](Security-Hardening-2026-08-Round-Three-Developer-Guide)** — with risk, proof of concept, mitigation and reasoning per finding
 
-> ⚠️ **Read the outstanding section on those pages.** Round three closed the four cross-company gaps, the two-factor guessing limit, the SVG logo and the rest. Two significant items remain **open in the current code**: cross-site request forgery protection is partial, and the SCORM course directory is not hardened. They are documented rather than quietly carried.
+> ⚠️ **Read the outstanding section on those pages.** Round three closed the four cross-company gaps, the two-factor code-guessing limit, the SVG logo, the setup-page disclosure, the Database Verification warning and a fail-open access guard in the task service.
+>
+> **Two items remain open in the current code**, and are documented rather than quietly carried:
+>
+> - **Cross-site request forgery protection is partial.** The current defence stops the specific case that was reported, not the general problem.
+> - **The SCORM course directory is not hardened.** Unlike the branding folder it cannot simply be locked down — SCORM courses are web pages that have to run programs to play at all — so it needs a different design rather than a setting.
+>
+> Two further items are *features* rather than fixes and are not scheduled: SLA snapshotting, and subject access / erasure.
 
 To report a vulnerability, see `SECURITY.md` in the repository.
 

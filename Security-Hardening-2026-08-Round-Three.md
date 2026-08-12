@@ -4,7 +4,7 @@ When the second round of security fixes was signed off and merged, nine problems
 
 This page is what happened when we went back and did them. It is written for someone who runs FreeITSM rather than someone who writes it — there is a companion page, **[Security hardening 2026-08 — Round three Developer Guide](Security-Hardening-2026-08-Round-Three-Developer-Guide)**, that says the same things with file names, proof-of-concept requests and code.
 
-> ✅ **Status: merged.** All nine are fixed on `main` (`d26f9bbb`). Not yet in a tagged release.
+> ✅ **Status: merged.** All of them are fixed on `main` (`d26f9bbb`, plus `980b0939`). Not yet in a tagged release.
 >
 > ⚠️ **This is not everything.** Two large pieces are still open by design — see [What is still outstanding](#what-is-still-outstanding) at the bottom. Please read it rather than assuming this page closes the subject.
 
@@ -135,7 +135,25 @@ The previous note in the code argued that this was fine: to get a new session yo
 
 ---
 
-## 8. 🟡 A protection that broke the site instead of protecting it
+## 8. 🟠 One more guard that trusted a busy database
+
+**Type: security flaw.** Found while checking whether this page was telling the truth, which is the only reason it is here.
+
+**What was wrong.** Round two fixed a family of checks that "failed open" — that is, when something went wrong while working out whether you were allowed to do something, they answered *yes*. One was missed. The check that decides whether you may reach a ticket's tasks answered *yes* whenever its database query threw any error at all.
+
+The note beside it said "column missing on a part-migrated install", which is a real situation and a fair thing to allow for. The problem is that a query throws for many reasons: the database being briefly busy, a dropped connection, a permissions problem. All of them were being read as *this person is allowed*.
+
+**How it could have been used against you.** Not by a clever request — by load. Under a slow moment on a busy database, an analyst or API key restricted to one company could read another company's tasks. Intermittent, invisible, and impossible to reproduce on a quiet system.
+
+**What we changed.** It now uses the same helper as every other check of its kind: a genuinely missing column still allows, and every other error refuses and writes a line to the log.
+
+**Why that fixes it.** The intention was never wrong — part-migrated installations do need to keep working. The implementation forgave every error rather than the one it meant to. Round two built the helper that draws exactly that line; this check simply was not using it.
+
+> **How it was missed.** The round-two outstanding list named this class as "S3's cousins" rather than naming a file. Working through that list, every item with a filename got done and the cross-reference did not. The lesson is small and worth keeping: **an entry on a to-do list that does not name a thing is the entry that gets skipped.** There is now an automated check that sweeps for this pattern, so a future one cannot be added quietly.
+
+---
+
+## 9. 🟡 A protection that broke the site instead of protecting it
 
 **Type: a bug in one of our own earlier fixes.**
 
@@ -149,7 +167,7 @@ The previous note in the code argued that this was fine: to get a new session yo
 
 ---
 
-## 9. 🟠 Database Verification said it never deletes anything. It does.
+## 10. 🟠 Database Verification said it never deletes anything. It does.
 
 **Type: a false statement in our own documentation.** No attacker required — this one could have cost you data.
 

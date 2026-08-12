@@ -2,7 +2,7 @@
 
 The nine findings deliberately deferred when round two merged, now closed. Reported by **Erlend Volden**. The plain-language version is [Security hardening 2026-08 — round three](Security-Hardening-2026-08-Round-Three); rounds one and two are on [Security](Security) and [Security hardening 2026-08](Security-Hardening-2026-08).
 
-> ✅ **Status: merged** into `main` at `d26f9bbb`. Not yet in a tagged release.
+> ✅ **Status: merged** into `main` at `d26f9bbb` and `980b0939`. Not yet in a tagged release.
 >
 > ⚠️ **§8 Outstanding is not a wishlist.** The CSRF token layer and the LMS content directory are open, in `main`, today.
 
@@ -21,6 +21,12 @@ Every finding below is written as **Risk → Proof of concept → Mitigation →
 | `api/integrations/escalate_ticket.php` | Moved the ticket check to the boundary, ahead of the `preview` branch |
 | `api/messaging/test_channel.php` | Added `analystCanAccessChannel()` + the missing `includes/tenancy.php` require |
 | `api/messaging/slack_diagnose.php` | Same pair |
+
+### 🟠 Fail-open access guard (S3's cousins)
+
+| File | What changed |
+|---|---|
+| `includes/services/tasks.php` | `ticketAccessible()`'s bare `catch { return true; }` → `tenancyDegradeAllowed($e)` |
 
 ### 🟠 MFA throttling (S6)
 
@@ -271,6 +277,69 @@ check("a SUCCESSFUL PASSWORD STEP does not clear the MFA lock",
 
 ---
 
+## 6b. 🟠 S3's cousins — `TasksService::ticketAccessible()`
+
+> **Found late, and only because the wiki was fact-checked.** The round-two outstanding list carried the entry *"**S3's cousins** and **S9's remaining items**, listed above"*. Every item on that list that named a file was closed in this round; the cross-reference was not, because nothing in it was greppable. It surfaced when Ed asked whether the summary sentence on [Security](Security) — "two significant items remain open" — was accurate. It was not.
+
+### Risk
+
+`includes/services/tasks.php:451`:
+
+```php
+} catch (Exception $e) {
+    return true; // tenant_id column missing on a part-migrated install
+}
+```
+
+This is the guard deciding whether an actor's company scope may reach a ticket — the `ActorContext` mirror of `apiKeyCanAccessTicket()`. It is the exact fail-open shape F9 removed from seven catches in `includes/tenancy.php` and S3 removed from the master switch above them, surviving in the service layer where neither sweep looked.
+
+The stated intention is legitimate: a part-migrated install missing `tickets.tenant_id` must keep working. The implementation forgives **every** `Exception` — `HY000` lock-wait timeout, `2006` server gone away, `1045` permissions — none of which is evidence about who may read the row.
+
+### Proof of concept
+
+Not request-shaped; **load**-shaped, which is what makes it nasty:
+
+```sql
+-- session A
+START TRANSACTION; SELECT * FROM tickets WHERE id = 262 FOR UPDATE; -- hold
+```
+
+Any concurrent `GET /api/v1/tasks?ticket_id=262` from a key scoped to a *different* company hits the lock wait, `ticketAccessible()` throws, returns `true`, and the tasks are served. Intermittent, invisible in a quiet environment, and it leaves no trace because the old code logged nothing.
+
+### Mitigation
+
+```php
+} catch (Exception $e) {
+    return tenancyDegradeAllowed($e);
+}
+```
+
+`includes/tenancy.php` is already required at line 35, so no new dependency.
+
+### Why this fixes it
+
+`tenancyDegradeAllowed()` is precisely the distinction the original comment was reaching for and could not express in a bare catch:
+
+```php
+if ($e instanceof PDOException && dbErrorIsMissingSchema($e)) return true;  // genuinely part-migrated
+error_log('tenancy: denying access after an unexpected database error: ' . $e->getMessage());
+return false;
+```
+
+Missing schema still degrades to allowed, so part-migrated installs are unaffected. Everything else denies **and logs**, so the next occurrence is diagnosable rather than silent.
+
+### The standing check
+
+A named assertion would only ever cover the one instance that was found. The suite therefore also sweeps `includes/services/*.php` for any `catch` block returning `true` unconditionally within four lines:
+
+```php
+check("no service-layer catch block returns true unconditionally", $failOpen === [], …);
+```
+
+Sabotage-verified: reverting the fix fails both the named check and the sweep, the sweep independently relocating the line.
+
+---
+
 ## 7. 🟡 S9 and the upload gaps
 
 ### 7.1 `ticket_merge.php` hand-wrote `.html` into the web root
@@ -358,7 +427,7 @@ So the preview contains no `ALTER`, no `CREATE` and no `DROP` — a property the
 
 ## 9. 🔵 Verification
 
-`tests/security-findings/run.php` — **183 passed, 0 failed** (131 before). Run with a base URL for the live checks:
+`tests/security-findings/run.php` — **185 passed, 0 failed** (131 before). Run with a base URL for the live checks:
 
 ```bash
 php tests/security-findings/run.php http://localhost/freeitsm-app/
