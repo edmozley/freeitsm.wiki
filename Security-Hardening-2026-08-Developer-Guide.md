@@ -235,6 +235,73 @@ The existing "rotates the session id" check now also asserts the file keeps the 
 
 ---
 
+## 7. 🚑 If something breaks after this
+
+Most of this round **tightened** things, and five changes can now refuse something that previously worked. If a regression turns up, start here rather than in the diff — the symptom rarely names the cause.
+
+### 7.1 The five changes that can newly deny
+
+| Symptom a user reports | Likely cause | Confirm it |
+|---|---|---|
+| "I can't create a customer contact" / *You do not have access to that company* | **S1**. The analyst genuinely lacks the destination company, or the email domain resolves to one they can't reach | Multi-company installs only. Check `analyst_tenant_access` for that analyst, and `tenant_domains` for the email domain |
+| Records intermittently 404 / *not found* that used to load | **S3**. The tenancy check is now **denying** on a database error instead of allowing | `grep 'tenancy:' ` the PHP error log — see 7.2 |
+| Admin is forced to change password unexpectedly | **S5**. The account was still on the published `freeitsm` password | Intended. `SELECT must_change_password FROM analysts WHERE username='admin'` |
+| SSO users hit the change-password screen | **S9**. Their account carries `must_change_password` | Intended. Same query for their account |
+| An attachment type stopped being accepted | **R3**, only if someone has *set* `attachment_allowed_extensions` | `SELECT setting_value FROM system_settings WHERE setting_key='attachment_allowed_extensions'` — **empty means everything safe**, which is the default |
+
+> ⚠️ **S3 is the one to watch.** It deliberately converted a fail-open into a fail-closed. On a healthy install it changes nothing, but on one with a genuinely odd schema state it will now deny where it used to wave things through. That is the correct direction, but it means *a database problem now looks like a permissions problem*.
+
+### 7.2 The log lines to grep
+
+Every new failure path logs. None of them is silent, which was a deliberate response to R4 having failed silently.
+
+```
+tenancy: tenants table unreadable (…)      ← S3. Something is wrong with the DB, not with permissions
+tenancy: could not count tenants (…)       ← S3, same
+tenancy: could not inspect <table>.<col>   ← S3, same
+tenancy: denying access after an unexpected database error   ← the F9 path, unchanged
+settings: could not decrypt <key>          ← R1. Encryption key mismatch — see 7.3
+knowledge email: could not decrypt <key>   ← R2, same cause
+session_security: cannot rotate the session id, output already started at …
+```
+
+If you see any `tenancy:` line, **treat it as a database fault**. The access denial is a symptom, not the problem.
+
+### 7.3 The one genuinely new failure mode
+
+`settingsGetDecrypted()` returns `''` when a value will not decrypt, rather than passing the ciphertext through. That is the right call — handing `ENC:…` to an SMTP server is what R2 *was* — but it changes the shape of the failure:
+
+- **Before:** a broken secret surfaced as a visibly wrong value (`ENC:…` in a URL).
+- **Now:** it surfaces as an **empty** value, plus a log line.
+
+So "the cron token is blank" and "the SMTP password is empty" both mean *the encryption key does not match the data*, not *the setting is unset*. Usual cause: the key file at `ENCRYPTION_KEY_PATH` was replaced or lost. `php scripts/cron_token.php` will show `(not seeded…)` for the same reason.
+
+### 7.4 Backing a change out
+
+If one of these has to go in a hurry, each is independently revertable — they were committed one per finding for exactly this reason.
+
+```
+git log --oneline main..security/findings-2026-08
+git revert <sha>
+```
+
+Two that need care rather than a plain revert:
+
+- **S5** — reverting the code does **not** clear a `must_change_password` already set. `UPDATE analysts SET must_change_password = 0 WHERE id = ?` if you need the account back immediately.
+- **R3** — reverting narrows the allow-list again, which will start quarantining media that has been arriving fine. Prefer setting `attachment_allowed_extensions` to the narrower list you want and leaving the code alone.
+
+**S3 should not be reverted.** If it is causing denials, the database fault it is reporting is the thing to fix.
+
+### 7.5 First thing to run
+
+```
+php tests/security-findings/run.php http://localhost/freeitsm-app/
+```
+
+131 checks. It exercises behaviour rather than source text, so a genuine regression in any of this round should fail it rather than pass quietly — which is the whole point of the rewrite.
+
+---
+
 ## Related pages
 
 - [Security hardening 2026-08](Security-Hardening-2026-08) — the same items, in plain English
