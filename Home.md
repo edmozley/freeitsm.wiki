@@ -43,6 +43,7 @@
 | [CMDB](CMDB) | Configuration Management Database with relationships and AI |
 | [Network Mapper](Network-Mapper) | Visual architecture diagrams bound to the CMDB |
 | [Workflows](Workflows) | Cross-module automation engine — visual canvas, conditions, 8 action handlers, AI co-author |
+| [Notifications](Notifications) | The bell on every screen — replies, assignments and SLA warnings on your tickets, built to stay switched on |
 | [System](System) | Encryption, module access, demo data |
 
 ## Screenshots
