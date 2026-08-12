@@ -8,6 +8,8 @@ The plain-language version is [Security hardening 2026-08](Security-Hardening-20
 >
 > ⚠️ **§6 Outstanding is not a backlog of nice-to-haves.** Several of its entries are live cross-tenant bugs reachable in `main` today. Read it before citing this page as evidence that a class of finding is closed.
 >
+> ➡️ **Superseded in part.** S2, S6, the S9 remainder, F10 and both upload gaps were closed in **[round three](Security-Hardening-2026-08-Round-Three-Developer-Guide)** (`d26f9bbb`, 2026-08-12). §6 below is kept as the record of what was outstanding *at the time of round two*; for the current position see §10 of the round-three guide. **S4 (CSRF) and `lms/content` remain open.**
+>
 > **Branch note.** The F5 commit is absent by design — it reached `main` earlier as cherry-pick `d3d1579f`, so the rebase correctly dropped it. Its content is present in the tree. One commit per finding, as before, so each can be reviewed in isolation.
 
 ---

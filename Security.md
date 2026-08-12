@@ -181,10 +181,12 @@ For the browser extension and external integrations (e.g. PowerShell asset inven
 
 FreeITSM was independently audited in August 2026 by **Erlend Volden**, who reported privately, re-reviewed the fixes, and found a further nine issues in that second pass. Both rounds are documented in full:
 
-- **[Security hardening 2026-08](Security-Hardening-2026-08)** — in plain English, for administrators and evaluators
+- **[Security hardening 2026-08](Security-Hardening-2026-08)** — round two, in plain English, for administrators and evaluators
 - **[Security hardening 2026-08 — Developer Guide](Security-Hardening-2026-08-Developer-Guide)** — the same items with files, line numbers and code
+- **[Security hardening 2026-08 — round three](Security-Hardening-2026-08-Round-Three)** — the deferred findings, closed 12 August 2026, in plain English
+- **[Security hardening 2026-08 — Round three Developer Guide](Security-Hardening-2026-08-Round-Three-Developer-Guide)** — with risk, proof of concept, mitigation and reasoning per finding
 
-> ⚠️ **Read the outstanding section on those pages.** Everything reported in scope was fixed and merged, but several related problems were deliberately deferred as separate work and are **still live in the current code** — most importantly four API endpoints that do not correctly check which customer company the caller is allowed to touch. They are documented rather than quietly carried.
+> ⚠️ **Read the outstanding section on those pages.** Round three closed the four cross-company gaps, the two-factor guessing limit, the SVG logo and the rest. Two significant items remain **open in the current code**: cross-site request forgery protection is partial, and the SCORM course directory is not hardened. They are documented rather than quietly carried.
 
 To report a vulnerability, see `SECURITY.md` in the repository.
 

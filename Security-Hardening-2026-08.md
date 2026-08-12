@@ -7,6 +7,8 @@ There is a companion page written for developers: **[Security hardening 2026-08 
 > ✅ **Status: signed off and merged.** Erlend re-checked all nine against the rebased branch on **12 August 2026** and confirmed every one fixed — rating two of them better answers than the ones he had suggested. The branch is merged into `main`. It is **not yet in a tagged release**.
 >
 > ⚠️ **Merged is not the same as finished.** The section [*What we deliberately did not fix yet*](#what-we-deliberately-did-not-fix-yet) lists real, open problems — several of them live in the current code today. Please read it rather than assuming this page describes a closed book.
+>
+> ➡️ **Most of that list has since been done.** All four cross-company problems, the two-factor guessing limit, the SVG logo, the setup-page disclosure and the Database Verification warning were closed in **[round three](Security-Hardening-2026-08-Round-Three)** on 12 August 2026. What remains open after that round is listed at the bottom of the round-three page — chiefly cross-site request forgery and the SCORM content directory.
 
 > **Scope of this page.** It covers the *second* round — the nine things found when our first set of fixes was re-reviewed, plus a few small bugs we spotted alongside them. The first round is summarised on the [Security](Security) page.
 

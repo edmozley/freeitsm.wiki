@@ -42,6 +42,8 @@
   - **Hardening**
   - [↳ 🛡️ Security hardening 2026-08](Security-Hardening-2026-08)
   - [↳ 🛠️ Security hardening 2026-08 — Developer Guide](Security-Hardening-2026-08-Developer-Guide)
+  - [↳ 🛡️ Round three — plain English](Security-Hardening-2026-08-Round-Three)
+  - [↳ 🛠️ Round three — Developer Guide](Security-Hardening-2026-08-Round-Three-Developer-Guide)
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
 - [🗂️ LDAP & Active Directory](LDAP-and-Active-Directory)
