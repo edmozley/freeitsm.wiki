@@ -5,6 +5,8 @@
 
 IT asset management with VMware vCenter and Microsoft Intune integration. Tracks the estate from physical and virtual machines down to user-asset assignments.
 
+The **Users** tab turns that last part around: rather than asking which person an asset belongs to, it shows everything one person holds and produces a handover document for them to sign — with the layout yours to design. See [Who holds what, and handover documents](Asset-Handover).
+
 ## Assets Tab
 
 Searchable asset list with user assignments (many-to-many — one machine can have multiple users, one user can be assigned to multiple machines). Asset detail panel shows hardware specs, network adapters, disks, GPU, TPM, BitLocker state, installed software, and (when matched) Intune device data.

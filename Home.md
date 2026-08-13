@@ -26,7 +26,7 @@
 | [Watchtower](Watchtower) | Unified attention dashboard across all modules |
 | [Tickets](Tickets) | Outlook-style ticket inbox with email integration |
 | [Tasks](Tasks) | Kanban-style internal task management |
-| [Assets](Assets) | IT asset register with vCenter and Intune sync |
+| [Assets](Assets) | IT asset register with vCenter and Intune sync, plus [who holds what and handover documents](Asset-Handover) |
 | [Knowledge](Knowledge) | Rich-text articles with AI chat and vector search |
 | [Change Management](Change-Management) | ITIL changes with CAB workflow and risk matrix |
 | [Problem Management](Problem-Management) | Root causes behind recurring incidents, known errors, AI-assisted RCA |

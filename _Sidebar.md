@@ -106,6 +106,8 @@
   - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
     - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)
     - [↳ 📷 Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide)
+  - [↳ 📋 Who holds what, and handover documents](Asset-Handover)
+    - [↳ 🛠️ Asset handover — Developer Guide](Asset-Handover-Developer-Guide)
 - [Knowledge](Knowledge)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
