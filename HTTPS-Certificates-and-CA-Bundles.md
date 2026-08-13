@@ -4,6 +4,8 @@
 
 This is the operations-side companion to the in-app guide at **Workflows → Help → HTTPS certificates** (`workflow/help-ssl.php`).
 
+> **⚠️ Wrong page if a *client* can't trust *FreeITSM*.** This page is about **outbound** calls — FreeITSM reaching Slack, Discord or a webhook endpoint and not being able to verify *them*. If your symptom is the inventory agent refusing to post with *"Could not establish trust relationship for the SSL/TLS secure channel"*, that's the **inbound** direction and nothing here will fix it. See **[The inventory agent](Inventory-Agent#if-freeitsm-uses-a-self-signed-certificate)** instead.
+
 > **Since #919, FreeITSM ships its own CA bundle** (`includes/cacert.pem`) and points cURL at it automatically, so a fresh install now verifies **out of the box** — the manual `php.ini` steps below are no longer required on a stock setup. They remain the reference for configuring a *system-wide* bundle, for the CLI worker, and for the edge cases in Troubleshooting. Verification is now governed by a **single global switch**; see [SSL Verification — the Global Setting](SSL-Verification-Global-Setting).
 
 ---

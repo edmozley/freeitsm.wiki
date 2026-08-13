@@ -109,6 +109,8 @@ Pulls all managed devices from **Microsoft Intune** (via Microsoft Graph `/devic
 
 Both endpoints authenticate with an API key generated at **Software → Settings → API Keys**.
 
+**See [The inventory agent](Inventory-Agent)** for running it, rolling it out as a scheduled task, what it collects, and what to do when FreeITSM is behind a self-signed certificate.
+
 ## Settings
 
 - **vCenter**: server URL, username, password (all encrypted at rest)

@@ -9,7 +9,7 @@ Software inventory tracking across the estate, plus a licence management databas
 
 Software inventory data is collected via the **external API** (`api/external/software-inventory/submit/` or the more comprehensive `api/external/system-info/submit/`). Both endpoints authenticate with an API key generated at **Software → Settings → API Keys**.
 
-The typical collection path is the [PowerShell agent](Assets#powershell-inventory-agent) (`scripts/Invoke-AssetInventory.ps1`) — it enumerates installed software from the registry and posts to the system-info endpoint, which in turn updates the software inventory tables.
+The typical collection path is the [PowerShell agent](Inventory-Agent) (`scripts/Invoke-AssetInventory.ps1`) — it enumerates installed software from the registry and posts to the system-info endpoint, which in turn updates the software inventory tables.
 
 ## Dashboard (`software/dashboard/`)
 

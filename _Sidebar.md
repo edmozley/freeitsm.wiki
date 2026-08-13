@@ -108,6 +108,7 @@
     - [↳ 📷 Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide)
   - [↳ 📋 Who holds what, and handover documents](Asset-Handover)
     - [↳ 🛠️ Asset handover — Developer Guide](Asset-Handover-Developer-Guide)
+  - [↳ 🖥️ The inventory agent (PowerShell)](Inventory-Agent)
 - [Knowledge](Knowledge)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
