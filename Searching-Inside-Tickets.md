@@ -75,11 +75,19 @@ It reads every ticket subject, message and note already in your database and mak
 
 **From then on it looks after itself.** New tickets, replies and notes are indexed as they happen, whether they arrive from an analyst, the self-service portal or by email, and a ticket you send to the trash drops out of the search immediately. You do not need to run anything on a schedule.
 
-### When you might run the backfill again
+### Checking on it later: System → Search
+
+**System → Search** shows what the index holds: how many entries, how many of your tickets and articles are in it, when it last changed, and whether anything is missing. There is a **Rebuild index** button there too, so you never need a command line again — useful on hosting that does not give you one.
+
+It rebuilds in slices with a progress bar, so a large installation cannot time out halfway through.
+
+### When you might rebuild
 
 - After **correcting the full-text settings** (see the word-length warning below) — words that were skipped before need re-reading
-- If you ever suspect the index has drifted; **System → Debug Tools → D007** will tell you what it holds
+- If the Search screen says some tickets or articles are not in the index
 - After restoring a database from a backup taken before the index existed
+
+The screen also tells you **the shortest word your database will search for**. That single number explains most cases of "search finds nothing".
 
 ---
 

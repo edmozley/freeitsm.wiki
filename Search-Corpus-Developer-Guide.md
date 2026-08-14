@@ -28,6 +28,10 @@ Colour key: 🗄️ schema · ⚙️ shared service · 🔌 API · 🖥️ page 
 | 🔌 | `api/tickets/search_content.php` | The inbox's content search. Builds a scope; decides nothing itself. **Tickets only** — it skips corpus rows with no `ticket_id` |
 | 🔌 | `api/system/global_search.php` | ⌘K. Seven name-matching sources, then content hits as their own trailing group |
 | 🎨 | `assets/js/command-palette.js` | `ticket_content` / `article_content` groups, rendered last |
+| 🖥️ | `system/search/index.php` | **System → Search** — index status and the Rebuild button |
+| 🔌 | `api/system/search_status.php` | Read-only counts, coverage and the server's minimum word length |
+| 🔌 | `api/system/search_rebuild.php` | One **slice** of a rebuild per call. See §10 |
+| ⚙️ | `system/includes/areas.php` | The `search/` card on the System landing page |
 | 🖥️ | `tickets/index.php` | One new field in the search modal |
 | 🎨 | `assets/js/inbox.js` | `performContentSearch()` and `renderContentSearchResults()` |
 | 🎨 | `assets/css/inbox.css` | `.search-result-snippet`, `.search-field-hint`, `.search-results-note` |
@@ -224,9 +228,35 @@ Nothing in `includes/search/search.php` needs touching — that is the point of 
 
 ---
 
-## 10. What is deliberately not built
+## 10. System → Search, and why the rebuild is chunked
+
+`system/search/index.php` is the administrator-facing view of the corpus. Everything on it was already obtainable from **D007 — Search corpus health**, but D007 is a *diagnostic*: it lives under Debug Tools, prints a wall of environment detail, and is not where anyone looks to answer "is search working?".
+
+The screen reports entries, tickets indexed against tickets total, articles indexed against articles total, when the index last changed, a breakdown by kind, and — importantly — **the server's minimum word length**, which is invisible from the application and is the single most common cause of a search that finds nothing.
+
+### ⚠️ The rebuild runs in slices
+
+`api/system/search_rebuild.php` indexes **200 tickets per call** and returns where it stopped. The client passes `last_ticket_id` back as `since_ticket_id` and calls again until `done`.
+
+The rebuild is the one operation here that scales with the size of the installation. A single request over years of tickets would run past `max_execution_time` and die halfway, leaving a partly-built index **and no way to tell how far it got**. Slicing also gives an honest progress bar rather than a spinner that cannot say whether anything is happening.
+
+Three details that make it work:
+
+- **`searchBackfillRun()` returns `last_ticket_id` and `tickets_remaining`.** Without the first the caller cannot resume; without the second it cannot show progress or know when to stop.
+- **Knowledge articles ride on the final slice only**, via the `articles` option. They are not keyed by ticket id, so including them in every slice would re-index all of them every time.
+- **The prune runs once, on the last slice.** It is a single sweep over trashed tickets, not per-slice work.
+
+Rebuilding is always safe to repeat: every write is an upsert on `(source_type, source_id)`, so a slice that runs twice updates in place.
+
+### What this screen deliberately does NOT have
+
+The design in [Full-text search](Full-Text-Search) §8.4 puts two selectors here — *document extraction* and *search backend*. Neither is built, because each would offer exactly **one** option today. A dropdown with a single choice is furniture that implies a capability the product does not have. They belong here when there is something to choose between.
+
+---
+
+## 11. What is deliberately not built
 
 - **Attachment text.** The extractor tiers, the caps and the hostile-input handling are all designed on [Full-text search](Full-Text-Search) §3.2, §6.4 and §8.2, and none of it exists.
-- **Content search in the ⌘K command palette.** Asked for in discussion #53. `api/system/global_search.php` matches names and references with `LIKE` across seven sources and never touches the corpus. The palette is a *jump to a thing* tool, so content hits want their own capped, labelled group rather than being mixed into it.
+- **The two selectors on System → Search.** Extraction and backend, from §8.4. Deferred until either has a second option — see §10.
 - **A second search backend.** The seam is built so it *could* be added; the argument for not writing one until an install needs it is §8.5 there.
 - **Portal search.** `is_internal` is stored, but whether requesters get content search at all is an open product question — nothing here should be read as sufficient to expose it.
