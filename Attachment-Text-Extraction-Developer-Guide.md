@@ -102,9 +102,10 @@ Every attachment ends up with one of these, and **System → Search** lists the 
 | `extracted` | Text was read in full |
 | `truncated` | Read, but longer than the character cap |
 | `too_large` | The file is over the size limit; **never opened** |
-| `unsupported` | No extractor handles this format — every PDF, today |
+| `unsupported` | No extractor handles this format. **Not final** — revisited if a service is configured later |
 | `failed` | An extractor tried and could not |
-| `pending` | Queued for an extractor that runs off the request thread (tier 2) |
+| `pending` | Queued for the external extractor |
+| `extracting` | **Transient.** A worker has claimed it and is reading it now — see §9.4 |
 
 This is §3.4 of the design, and the reasoning is worth restating: **a search that silently returns nothing, because a file was never readable, is worse than one that admits the file could not be read.** The first teaches an analyst that the information is not there. The second tells them where to look instead.
 
@@ -273,7 +274,40 @@ Both produced *a queue that looks busy and clears nothing* — which is much har
 
 🔑 **The lesson for anything queue-shaped: a status that nothing will ever act on is a leak.** Make the worker able to recognise and terminate those, because sooner or later something will put one there.
 
-### 9.4 Operational notes
+### 9.4 🔒 Concurrent workers — the claim
+
+Two or three analysts using FreeITSM at once is the normal case, and the queue has to survive it. Nothing here was ever at risk of *corruption* — every write is an idempotent upsert keyed on `attachment_id` — but without a claim, a cron run and an analyst opening a screen select the **same oldest rows** and send the **same files** to the extractor independently. One answer, paid for two or three times, and for OCR that is minutes of CPU each.
+
+```sql
+UPDATE attachment_text SET status = 'extracting', extracted_datetime = NOW()
+ WHERE attachment_id IN (…) AND status = 'pending'
+```
+
+Conditional and atomic, so of two racing workers exactly one wins each row. `rowCount()` says *how many* were won but not *which*, so the rows are re-read afterwards filtered on `status = 'extracting'`.
+
+⚠️ **`extracting` must also be in the indexer's reconsider list.** The claiming worker is the one that then calls `searchIndexTicket()`, so if the indexer skipped claimed rows, a claim would mean the row is never processed at all. That is the same shape as the `pending` bug in §9.3 — **a transient status nothing acts on is just a different kind of leak.**
+
+**Stale claims** are returned to `pending` after `ATT_TEXT_CLAIM_STALE_MINUTES` (15). A worker can be killed mid-file, and its rows must not be stranded in a status no one will look at again.
+
+### 9.5 ⚠️ The opportunistic drain runs inside somebody's request
+
+Which means it can hold a page. This is bounded three ways, and needed all three:
+
+| Bound | Why |
+|---|---|
+| **One** item per pass | a batch of three scanned PDFs is minutes |
+| A **wall-clock deadline**, checked before each item | cheap, and catches the accumulation |
+| A much **shorter extractor timeout** on this path only | one file cannot be interrupted once curl is waiting on it, so the deadline alone is not enough |
+
+The short timeout is set and restored in a `finally`. A stray short timeout leaking into a cron run would look exactly like an unreliable extractor.
+
+The cron also enforces a **60-second minimum between runs**. The claim makes overlap *safe*; two processes doing half the work each and competing for one extractor is still worth avoiding.
+
+### 9.6 Finding out why one file is not searchable
+
+**System → Search** lists the attachments that are not in the index, by name, with their ticket and the reason. Counts answer *"is something wrong"*; only a filename answers *"why can't I find that invoice"*, which is the question people actually turn up with.
+
+### 9.7 Operational notes
 
 - **`apache/tika:latest-full`**, not `apache/tika`. The smaller image has **no OCR**, so scanned documents come back empty with nothing to explain why.
 - 🔒 **Tika has no authentication whatsoever.** Bind it to loopback or a private container network; never publish the port. The settings screen says so in as many words.
