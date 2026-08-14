@@ -8,11 +8,34 @@ The script lives at **`scripts/Invoke-AssetInventory.ps1`** in your FreeITSM ins
 
 ---
 
-## Before you start
+## Before you start: the API key, and which one
 
-You need an **API key**: go to **Software → Settings → API Keys** and generate one. The same key covers both endpoints the script posts to.
+> ### ⚠️ The key comes from **Software → Settings → API Keys**
+>
+> Not Assets, which is where most people look first, and **not System → API**, which is a different key system altogether.
+>
+> This catches people out regularly, so it is worth thirty seconds now rather than a puzzling failure later.
 
-On a multi-company install, the key decides **which company the assets belong to**, so generate a separate key per company rather than sharing one.
+FreeITSM has **two unrelated things both called "API keys"**:
+
+| Where | What it looks like | What it is for |
+|---|---|---|
+| **Software → Settings → API Keys** | 40 characters, hex, **no prefix** | The inventory agent and the other external ingest endpoints. **This is the one you want.** |
+| **System → API** | starts with **`fitsm_`** | The REST API v1, a separate system with granular permissions and `Bearer` authentication |
+
+They are stored separately and are not interchangeable. A key from **System → API** will never authenticate the inventory script, no matter how valid it is.
+
+**The prefix is the tell.** If the key you are holding begins `fitsm_`, it came from the wrong page. The one you need has no prefix at all.
+
+The failure is not obvious when it happens: the script gets all the way through collection, posts, and comes back with **`Invalid authorization key`**, which reads like the key is expired or mistyped rather than the wrong kind.
+
+### Why Software, when this is about assets?
+
+The same endpoint that receives hardware also receives the installed-application list, which is what feeds the Software module. The key was put where the software inventory settings live and it now serves both. Worth knowing so the location stops feeling arbitrary.
+
+### One key per company
+
+On a multi-company install the key decides **which company the assets belong to**, so generate a separate key per company rather than sharing one.
 
 ## Running it once, by hand
 
@@ -172,7 +195,9 @@ They're posted separately, and the second one only *warns* if it fails. You can 
 | `Could not establish trust relationship for the SSL/TLS secure channel` | The certificate isn't trusted. See [above](#if-freeitsm-uses-a-self-signed-certificate). |
 | `The server did not present the pinned certificate` | Your `-CertificateThumbprint` doesn't match — usually a renewed certificate. |
 | `-CertificateThumbprint should be a 40-character SHA-1 fingerprint` | Something was lost copying it. The script checks this before collecting, so it fails immediately. |
-| `Authorization key missing` / `Invalid authorization key` | No key, or the key isn't active. Check **Software → Settings → API Keys**. |
+| `Authorization key missing` | No `-ApiKey` was passed at all. |
+| `Invalid authorization key` | Wrong key, or an inactive one. **If it starts `fitsm_` it is from System → API and will never work here** — get one from **Software → Settings → API Keys** instead. See [above](#before-you-start-the-api-key-and-which-one). |
+| `Unknown endpoint: POST /api/external/system-info/submit` | `-ApiUrl` has too much on the end. It wants the **root** of the install, e.g. `https://itsm.example.com`, not `.../api/v1`. The script appends the rest itself. |
 | `TPM info skipped` / `BitLocker info skipped` | Not running as Administrator. Everything else still collected. |
 | Runs fine, nothing in FreeITSM | Check the *second* endpoint's line too, and confirm the key belongs to the company you're looking at. |
 

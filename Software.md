@@ -64,4 +64,4 @@ Interactive guide at `software/help.php` covering software inventory, dashboard 
 |-------|---------|
 | `software_inventory` | One row per machine × installed application |
 | `software_licences` | Licence records |
-| `api_keys` | Generated API keys with usage tracking |
+| `apikeys` | Generated API keys with usage tracking. ⚠️ Note the spelling: `apikeys`, **not** `api_keys`, which is the separate REST API v1 key store behind **System → API**. Two different key systems, and only this one authenticates the [inventory agent](Inventory-Agent) |
