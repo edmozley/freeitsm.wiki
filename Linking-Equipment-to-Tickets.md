@@ -80,4 +80,5 @@ On a multi-company install, a ticket and an asset must belong to the **same comp
 - **[Tickets](Tickets)** — the reading pane this section sits in
 - **[Self-Service Portal](Self-Service-Portal)** — where requesters pick their own device
 - **[CMDB](CMDB)** — configuration items are linked to tickets separately, and are not the same thing as assets
+- **[🛠️ Linking equipment — Developer Guide](Linking-Equipment-to-Tickets-Developer-Guide)** — the schema, the three gates, and where a new ticket-child table must be registered
 - In-app guides: **Tickets → Help → Working with tickets**, and **Assets → Help → Tickets on an asset**

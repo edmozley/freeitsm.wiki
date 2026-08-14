@@ -110,6 +110,7 @@
     - [↳ 🛠️ Asset handover — Developer Guide](Asset-Handover-Developer-Guide)
   - [↳ 🖥️ The inventory agent (PowerShell)](Inventory-Agent)
   - [↳ 🔗 Linking equipment to tickets](Linking-Equipment-to-Tickets)
+    - [↳ 🛠️ Linking equipment — Developer Guide](Linking-Equipment-to-Tickets-Developer-Guide)
 - [Knowledge](Knowledge)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
