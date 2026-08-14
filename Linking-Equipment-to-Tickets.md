@@ -16,11 +16,15 @@ The second half is the one that pays for the first. Linking on its own is data e
 
 ## On a ticket
 
-The **Affected equipment** section sits in the reading pane. **+ Link equipment** opens a picker that is already showing something useful before you type: the equipment assigned to the person who raised the ticket, under **Assigned to the requester**.
+Equipment lives in the **Links** bar at the top of the ticket, alongside problems, changes, related tickets and issue-tracker links — everything that answers "what else is this connected to". Each item is a pill marked 🖥️.
+
+Open **Link to… → Equipment** and a picker appears that is already showing something useful before you type: the equipment assigned to the person who raised the ticket, under **Assigned to the requester**.
 
 That is the answer most of the time, and it is one click. Start typing and the search widens to the whole estate under **All equipment**.
 
-Each linked item shows its **asset tag, make and model, serial number, type and location**. Click it to open the asset; use the **×** to unlink.
+Hover a pill for its make, model, serial number and location; click it to open the asset; use the **✕** to unlink.
+
+> **CMDB objects sit in the same bar, marked 🗄️, and are attached the same way.** They are deliberately kept distinct rather than merged into one list, because they are different kinds of thing — a broken mouse is an asset and will never be a configuration item, and linking a configuration item is what feeds impact analysis. The only real overlap is a server, which can reasonably be both.
 
 ### Searching by location is the important part
 

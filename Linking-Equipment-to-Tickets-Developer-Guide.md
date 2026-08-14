@@ -26,8 +26,8 @@ Colour key: 🧠 shared rule · 🔌 API · 🖥️ page · 🗄️ schema · �
 | 🔌 | `api/assets/get_asset_tickets.php` | The reverse view. Two buckets — see §6 |
 | 🔌 | `api/self-service/get_my_assets.php` | The portal's entire permission rule — see §5 |
 | 🔌 | `api/self-service/create_ticket.php` | Re-checks ownership on write. **Not optional** |
-| 🖥️ | `assets/js/inbox.js` | `loadTicketAssets`, `renderTicketAssets`, `openLinkAssetPicker`, `removeTicketAsset` |
-| 🎨 | `assets/css/inbox.css` | `.asset-section` and friends. Themed from real tokens |
+| 🖥️ | `assets/js/inbox.js` | `buildLinksSection` (the strip), `openStripPicker`, `syncLinksStripEmpty`, `loadTicketAssets`, `renderTicketAssets`, `openLinkAssetPicker`, `removeTicketAsset` |
+| 🎨 | `assets/css/inbox.css` | `.strip-pill-group`, `.strip-picker-*`, `.asset-picker-*` |
 | 🖥️ | `asset-management/index.php` | The Tickets tab, `loadAssetTickets`, and its CSS |
 | 🖥️ | `self-service/new-ticket.php` | `loadMyEquipment`, the hidden-by-default field |
 | 🧠 | `includes/tenancy.php` | `analystCanAccessTicket`, `analystCanAccessAsset`, `activeTenantFilter`, `ticketTenantFilter` |
@@ -180,7 +180,32 @@ Controls worth repeating if you change any of this:
 
 ---
 
-## 9. 🚧 Deliberately not done
+## 9. 🎨 Why it is a pill in the Links strip, not a section
+
+It shipped as a bordered card below the thread, copying `ticket_cmdb_objects`. That was wrong, and `buildLinksSection` already said so in a comment written for the Jira work:
+
+> *"A Jira issue IS a link, so it belongs in this strip rather than in a panel of its own — an analyst already looks here for 'what else is this connected to'."*
+
+Equipment and CIs are links by that definition. Both are pills in the strip now, reusing `.pm-ticket-badge`, and both are reached from the same **Link to…** menu.
+
+**The cost was never the number of sections.** A section rendered a bordered card, a heading and 16px margins *whether or not it had anything in it* — so an ordinary email ticket paid full price six times over to be told "nothing here yet" six times. Empty state was most of the bill.
+
+### They are not merged, and should not be
+
+One row, two identities: 🖥️ for equipment, 🗄️ for CIs. Merging them into a single "Affected" list was considered and rejected — a broken mouse is an asset and will never be a CI, and the two links do different downstream work (impact analysis versus warranty and repeat-failure history). Making them look identical invites an analyst to link the wrong one and silently get no blast radius.
+
+### ⚠️ The picker host must be a CHILD of `.problem-strip`
+
+Not a sibling. `mobile.js` relocates the whole strip into a full-screen **Links** sheet on a phone, selecting by `.problem-strip`. A sibling stays behind in the reading pane, so the picker would open somewhere the user cannot see. It takes `flex: 0 0 100%` and wraps onto its own row.
+
+### Two loose ends this left
+
+- `.cmdb-section` / `.cmdb-link-card` and friends are now **dead CSS** in both `inbox.css` and `mobile.css`. Nothing emits that markup. Removing the `mobile.css` ones means bumping `mobile.css` across 21 pages, so it was left as a separate tidy-up.
+- `mobile.js` still lists a `cmdb` entry in `SECTIONS` pointing at `#cmdbObjectsContainer`, which no longer exists. `relocateSections` finds no nodes and returns, so it is inert — but it is dead config, and the CI pills now travel inside the Links sheet instead.
+
+---
+
+## 10. 🚧 Deliberately not done
 
 - **No v1 REST API resource.** The tickets resource does not expose CI links either; matching that was preferred to inventing a surface on one side only.
 - **No ticket-thread event on link/unlink.** Consistent with CMDB linking, which is also silent.
