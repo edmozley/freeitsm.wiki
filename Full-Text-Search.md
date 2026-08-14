@@ -15,13 +15,16 @@
 | **#1072** | **content search in the ⌘K command palette**, as its own group below the name matches |
 | **#1073** | **knowledge articles in the corpus** — searchable by their text, not just their title |
 | **#1074** | **System → Search** — index status and a chunked Rebuild button. The *status* half of §8.4 only |
-| **#1075** | **attachment text, tier 1** — `.docx` / `.xlsx` / `.pptx` and text formats, no dependency. See [Attachment text extraction — Developer Guide](Attachment-Text-Extraction-Developer-Guide) |
+| **#1075** | **attachment text, tier 1** — `.docx` / `.xlsx` / `.pptx` and text formats, no dependency |
+| **#1076** | **attachment text, tier 2** — PDF, legacy Office and OCR via Apache Tika. **Discussion #53 is complete.** See [Attachment text extraction — Developer Guide](Attachment-Text-Extraction-Developer-Guide) |
+| **#1077** | the extraction queue and its two switches, in Tickets → Settings → Indexing |
+
+> **§8.2's three tiers are now two-and-a-half.** Tier 1 (no dependency) and tier 2 (an extraction service) are both built. Tier 3 — an external *search engine* — remains deliberately unbuilt, and §9.5's argument for not writing one until a real install hits a real wall still stands.
 
 | Not built | |
 |---|---|
-| ⬜ | **attachment text, tier 2** — PDF, legacy Office, OCR. Needs the external extractor of §8.2. The last item from discussion #53 |
-| ⬜ | **the two selectors in §8.4** — extraction and backend. Deliberately deferred: each would offer exactly one option today, and a dropdown with one choice implies a capability that does not exist |
-| ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second backend) |
+| ⬜ | **the backend selector in §8.4** — deferred: it would offer exactly one option today, and a dropdown with one choice implies a capability that does not exist. The *extraction* half of that screen was built instead as a normal integration, since a named third-party service is what System → Integrations is for |
+| ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second search backend) |
 
 > **§3.5's open question is now answered.** It asked whether phase 1 should index existing tickets or only new ones from switch-on. It does **both**: the backfill covers history, and the subscriber covers everything from now on. The two share one document builder so a ticket indexed either way produces identical rows.
 
@@ -220,7 +223,11 @@ Taking the request literally, item by item.
 
 ### 5.1 The three questions
 
-> **Where this stands now (2026-08-14).** Q1 is **done** and the index maintains itself. Q3 is **substantially done**: ticket content and knowledge articles are both searchable by their text, from the ticket search and from ⌘K. **Q2, attachments, is the only one still outstanding**, and a fourth question from the thread — *"will full-text search be reachable from Ctrl+K?"* — is answered yes (#1072).
+> **Where this stands now (2026-08-15): all three are done.**
+> **Q1** ticket content — yes, and the index maintains itself.
+> **Q2** attachments — yes. Word, Excel, PowerPoint and text files with no dependency at all; PDFs, older Office formats and scanned documents once an extraction service is connected, including OCR.
+> **Q3** a global search across tickets, notes, articles and attachments — yes, from the ticket search and from ⌘K.
+> The fourth question, asked later in the thread — *"will full-text search be reachable from Ctrl+K?"* — is answered yes (#1072).
 >
 > The table below is the original assessment, kept because the "honest answer today" column is what the discussion was actually replied to with.
 

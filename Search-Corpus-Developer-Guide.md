@@ -258,7 +258,7 @@ The design in [Full-text search](Full-Text-Search) §8.4 puts two selectors here
 
 ## 11. What is deliberately not built
 
-- **Attachment text, tier 2** — PDF, legacy Office formats and OCR, which need an external extractor. Tier 1 (`.docx`, `.xlsx`, `.pptx` and text formats) **is** built: see **[Attachment text extraction — Developer Guide](Attachment-Text-Extraction-Developer-Guide)**, which also explains why a pure-PHP PDF reader is the wrong turn.
+- ~~Attachment text~~ — **built, both tiers.** See **[Attachment text extraction — Developer Guide](Attachment-Text-Extraction-Developer-Guide)**: `.docx`/`.xlsx`/`.pptx` and text formats with no dependency, PDFs and OCR through Apache Tika. That page also explains why a pure-PHP PDF reader is the wrong turn, and the two queue bugs worth learning from.
 - **The two selectors on System → Search.** Extraction and backend, from §8.4. Deferred until either has a second option — see §10.
 - **A second search backend.** The seam is built so it *could* be added; the argument for not writing one until an install needs it is §8.5 there.
 - **Portal search.** `is_internal` is stored, but whether requesters get content search at all is an open product question — nothing here should be read as sufficient to expose it.

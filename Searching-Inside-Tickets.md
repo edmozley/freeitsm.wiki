@@ -53,21 +53,25 @@ Databases do not remember very short words — usually anything under three lett
 
 ## Attachments
 
-**The text inside many attachments is searched**, so a phrase buried in a spreadsheet somebody sent two years ago will turn up.
+**The text inside attachments is searched**, so a phrase buried in a spreadsheet somebody sent two years ago will turn up.
 
-| Read | Not read yet |
+| Read straight away | Read once you add a document reader |
 |---|---|
 | Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`) | **PDF** |
-| Plain text, `.csv`, `.log`, `.md`, `.json`, `.xml` | Older Office formats (`.doc`, `.xls`, `.ppt`) |
-| | Scanned documents and images |
+| Plain text, `.csv`, `.log`, `.md`, `.json`, `.xml` | Older Office files (`.doc`, `.xls`, `.ppt`) |
+| | Scanned documents and photographs of text |
 
-A file is read once, when it arrives. Nothing needs running on a schedule.
+A file is read once, when it arrives. Nothing needs running on a schedule for the left-hand column.
 
-### Why PDFs are not read
+### Reading PDFs and scanned documents
 
-Reading text out of a PDF reliably needs a separate document-reading service, which is not part of FreeITSM yet. A scanned invoice is the harder case still: it contains no text at all, only a picture of text, so it needs character recognition on top.
+Those need a separate document-reading service, because reliably pulling text out of a PDF is a genuinely hard problem — and a scanned invoice is harder still, since it contains no text at all, only a picture of text.
 
-**FreeITSM tells you rather than staying quiet about it.** **System → Search** lists every attachment by outcome — read, too large, format not supported, or could not be read. A search that silently found nothing, when the file was never readable in the first place, would teach you the information was not there. Seeing that the file could not be read tells you to go and open it yourself.
+Set one up under **System → Integrations → Apache Tika**. It is one command to run and one address to paste in, and the page walks you through it. Once it is connected FreeITSM will read PDFs, older Office files, and run character recognition over scans and photographs — a picture of an invoice becomes searchable text.
+
+Because those take much longer to read than a Word file, they are done in the background. **Tickets → Settings → Indexing** decides when: on a schedule, or a few at a time while people are using FreeITSM. Both are on to begin with, so it works whether or not you run scheduled tasks.
+
+**Either way, FreeITSM tells you rather than staying quiet.** **System → Search** lists every attachment by outcome — read, too large, format not supported, or could not be read. A search that silently found nothing, when the file was never readable in the first place, would teach you the information was not there. Seeing that the file could not be read tells you to go and open it yourself.
 
 ### What is still not searched
 

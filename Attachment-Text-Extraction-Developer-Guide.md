@@ -14,8 +14,13 @@ Colour key: 🗄️ schema · ⚙️ shared service · 🔌 API · 🖥️ page 
 
 | 🎨 | File | What it does |
 |---|---|---|
-| ⚙️ | `includes/search/extract.php` | **The extractor.** Format support, the guards, OOXML unzipping, normalisation |
-| ⚙️ | `includes/search/indexer.php` | `searchIndexTicketAttachments()` — path containment, the cache, corpus rows |
+| ⚙️ | `includes/search/extract.php` | **Tier 1.** Format support, the guards, OOXML unzipping, normalisation |
+| ⚙️ | `includes/search/tika.php` | **Tier 2.** The external extractor client — see §9 |
+| ⚙️ | `includes/search/extract_queue.php` | The pending queue, both drains, and their switches |
+| 🧰 | `cron/attachment_extract.php` | The scheduled worker |
+| 🔌 | `api/system/tika_settings.php` | get / save / test the connection |
+| 🖥️ | `system/integrations/tika.php` | **System → Integrations → Apache Tika** |
+| ⚙️ | `includes/search/indexer.php` | `searchIndexTicketAttachments()` — path containment, the cache, corpus rows, and which tier gets asked |
 | 🗄️ | `database/freeitsm.sql` | `attachment_text` — the durable store |
 | 🗄️ | `includes/db_verify_schema.php` | Its columns. ⚠️ Its PK is `attachment_id`, so it is also in `$primaryKeys` |
 | 🔌 | `api/system/search_status.php` | Counts by outcome, for the screen below |
@@ -28,8 +33,8 @@ Colour key: 🗄️ schema · ⚙️ shared service · 🔌 API · 🖥️ page 
 
 | Tier | Formats | Needs |
 |---|---|---|
-| **1 — shipped** | `.txt` `.csv` `.log` `.md` `.json` `.xml` `.yml` `.ini`, and `.docx` `.xlsx` `.pptx` | nothing |
-| **2 — not built** | PDF, legacy `.doc` `.xls` `.ppt`, images, anything scanned | an external extractor |
+| **1** | `.txt` `.csv` `.log` `.md` `.json` `.xml` `.yml` `.ini`, and `.docx` `.xlsx` `.pptx` | nothing |
+| **2** | PDF, legacy `.doc` `.xls` `.ppt`, RTF, OpenDocument, `.eml`/`.msg`, images and anything scanned | an external extractor — see §9 |
 
 The line is not "easy versus hard". It is **whether parsing the format can be done without running a large third-party parser inside the web request**.
 
@@ -219,16 +224,62 @@ The assertions worth keeping when you change anything:
 
 ---
 
-## 9. What tier 2 will need
+## 9. Tier 2 — the external extractor
 
-The seam is already here, which was the point of building tier 1 first:
+Built in #1076–#1077. Configured at **System → Integrations → Apache Tika**; drained on terms set in **Tickets → Settings → Indexing**.
 
-1. A **setting**: extractor URL and timeout. §8.4 of the design sketches the screen; only the status half is built.
-2. `attTextSupports()` gains the tier-2 formats **when a URL is configured** — it must stay format-aware, not "send everything and hope".
-3. A **queue**. OCR takes seconds to minutes per page. It cannot run inside the mailbox poll or a request; `status = 'pending'` exists for exactly this and is currently never written.
-4. `extractor` on each row becomes the service name, so an install that adds a service later can find every `unsupported` row and redo just those.
+Nothing in the corpus, the search function or the search UI changed to add it. That is what the durable-store split in §3 bought.
 
-Nothing in the corpus, the search function or the UI changes. That is what the durable-store split in §3 buys.
+| File | Its job |
+|---|---|
+| `includes/search/tika.php` | The client. Settings, format list, `tikaExtract()`, `tikaPing()` |
+| `includes/search/extract_queue.php` | The queue: depth, drain, opportunistic drain, the switches |
+| `cron/attachment_extract.php` | The scheduled worker |
+| `api/system/tika_settings.php` | get / save / **test** |
+| `system/integrations/tika.php` | The screen |
+
+### 9.1 🔑 Configured and AVAILABLE are different states
+
+The single most important thing in tier 2. `tikaExtract()` returns three outcomes, not two:
+
+| Outcome | Written | Meaning |
+|---|---|---|
+| `ok` | `extracted` / `truncated` | it read the file |
+| `retry = true` | **`pending`** | transport error, timeout, or HTTP 5xx |
+| `retry = false` | `failed` | HTTP 4xx — Tika answered and refused |
+
+⚠️ **A service being down must never write `failed`.** If a five-minute outage marked every PDF that arrived during it as failed, those files would be blacklisted permanently and never looked at again — the index would be quietly wrong forever and nothing would say so. Only Tika *answering* that it cannot read something is terminal.
+
+There is deliberately **no health check before each file**. That would be an extra HTTP round trip per attachment; the extraction attempt *is* the check. `tikaPing()` exists only for the Test button on the settings screen.
+
+### 9.2 Two ways the queue drains, and why both
+
+```
+cron/attachment_extract.php   25 per run   the real answer for a real install
+opportunistic                  3 per pass  on the back of a request somebody made anyway
+```
+
+A cron-only design does **nothing at all** on an installation that has not set one up — which includes every evaluation, and any host that does not offer cron. Opportunistic draining means attachment searching works out of the box; the cron means it keeps up under load. Each has its own switch, both default ON, and the cron refuses to run when its switch is off — a scheduled task somebody set up and forgot is still subject to the setting.
+
+The opportunistic hook currently lives in `api/system/search_status.php`: somebody looking at the search index is the ideal moment to read a few documents, because they are already there and they care about this exact thing.
+
+### 9.3 ⚠️ Two bugs worth knowing, because they share a shape
+
+Both produced *a queue that looks busy and clears nothing* — which is much harder to notice than a crash.
+
+**The indexer would not reconsider `pending`.** It re-extracted rows that were new or `unsupported`, and the requeue wrote `pending`. So the drain reindexed the ticket, the ticket declined to reconsider the row, and the depth never moved. Caught by the cron's own "nothing cleared" warning. Both statuses are now in the reconsider list, and the reason is written down at the top of that block.
+
+**The requeue was indiscriminate.** Configuring Tika flipped *every* `unsupported` row to `pending`, including a `.ogg` voice recording and an `.html` file that Tika is never asked about — so they sat in the queue forever. Two fixes: the requeue filters by `tikaHandles()`, and `extractQueueDrain()` **self-heals** anything already stuck by sending it back to `unsupported`.
+
+🔑 **The lesson for anything queue-shaped: a status that nothing will ever act on is a leak.** Make the worker able to recognise and terminate those, because sooner or later something will put one there.
+
+### 9.4 Operational notes
+
+- **`apache/tika:latest-full`**, not `apache/tika`. The smaller image has **no OCR**, so scanned documents come back empty with nothing to explain why.
+- 🔒 **Tika has no authentication whatsoever.** Bind it to loopback or a private container network; never publish the port. The settings screen says so in as many words.
+- The size cap (`ATT_TEXT_MAX_FILE_BYTES`) applies to **both** tiers — there is no point shipping 200 MB across a network to be told it is large.
+- Turning the extractor on **requeues** everything previously marked `unsupported` that it can handle, so an install does not have to wait for something to touch each old ticket.
+- `extractor` on each row records which tier read it (`builtin` / `tika`), which is what makes that requeue targeted rather than a full re-read.
 
 ---
 
