@@ -147,6 +147,12 @@ A ticket can be linked to a **problem**, a **change**, another **ticket** (Relat
 
 **See the dedicated [Linking tickets](Linking-Tickets) page** for the full walkthrough — relationship types, cardinality rules, reverse views on the problem/change/CMDB side, multi-tenancy scoping, and where each link is stored.
 
+## Affected equipment
+
+Separately from CMDB objects, a ticket can record which **asset** it is about — the actual laptop, monitor or screen. The picker opens showing the requester's own equipment and searches the whole estate, including **by location**, which is how shared kit gets found. Requesters can attach their own equipment from the self-service portal.
+
+**See [Linking equipment to tickets](Linking-Equipment-to-Tickets)**, which also covers the **Tickets** tab this creates on the asset.
+
 ## Canned responses
 
 The reply window has a **Templates** button that inserts a saved reply at the cursor — rich text, with the same `[merge_code]` placeholders as the automated email templates, resolved against the real ticket as you insert them. Two kinds: **shared team templates**, curated in Tickets → Settings → Reply templates behind a permission, and each analyst's **own private ones**, saved straight from the reply window with no permission needed (so having a personal template doesn't depend on someone granting settings access). Private templates are visible only to their owner — not to colleagues, and not to administrators.

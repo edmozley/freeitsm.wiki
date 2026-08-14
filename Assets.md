@@ -111,6 +111,10 @@ Both endpoints authenticate with an API key generated at **Software → Settings
 
 **See [The inventory agent](Inventory-Agent)** for running it, rolling it out as a scheduled task, what it collects, and what to do when FreeITSM is behind a self-signed certificate.
 
+## Tickets raised against an asset
+
+Every asset has a **Tickets** tab listing what has been reported against it — open first, then history. It is populated by linking equipment to a ticket, from the ticket's **Affected equipment** section or by a requester choosing their own device in the portal. See **[Linking equipment to tickets](Linking-Equipment-to-Tickets)**.
+
 ## Settings
 
 - **vCenter**: server URL, username, password (all encrypted at rest)
