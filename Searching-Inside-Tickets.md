@@ -55,17 +55,17 @@ Databases do not remember very short words — usually anything under three lett
 
 **Attachments.** The text inside an attached PDF, Word document or spreadsheet is **not** searched. Filenames are not searched either. That is a separate and considerably harder piece of work — reading text out of arbitrary documents — and it is not built.
 
-**Anything that arrived since the index was last built.** Content search reads a search index rather than the tickets themselves, and nothing updates that index automatically yet. See below.
+**Text inside attachments.** A PDF or a Word document attached to a ticket is not searched — only the message and note text. That is the next substantial piece of work.
 
 ---
 
 ## Setting it up
 
-Two steps, both one-off.
+Two steps, both genuinely one-off.
 
 **1. Create the index.** Open **System → Database Verification** and run it. That creates the table the search uses.
 
-**2. Fill it with your existing tickets.** From a command line in the FreeITSM folder:
+**2. Fill it with the tickets you already have.** From a command line in the FreeITSM folder:
 
 ```
 php scripts/search_backfill.php
@@ -73,7 +73,13 @@ php scripts/search_backfill.php
 
 It reads every ticket subject, message and note already in your database and makes them searchable. On a small installation this takes seconds. It is safe to run again at any time — re-running updates what is there rather than duplicating it.
 
-⚠️ **Until automatic indexing is built, new tickets will not appear in content search until you run that command again.** Everything else about your tickets is unaffected — this only concerns the *content* search box.
+**From then on it looks after itself.** New tickets, replies and notes are indexed as they happen, whether they arrive from an analyst, the self-service portal or by email, and a ticket you send to the trash drops out of the search immediately. You do not need to run anything on a schedule.
+
+### When you might run the backfill again
+
+- After **correcting the full-text settings** (see the word-length warning below) — words that were skipped before need re-reading
+- If you ever suspect the index has drifted; **System → Debug Tools → D007** will tell you what it holds
+- After restoring a database from a backup taken before the index existed
 
 ---
 

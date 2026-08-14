@@ -1,6 +1,6 @@
 # Full-text search across tickets and attachments
 
-**Status: phase 1 is PART BUILT.** Searching inside ticket messages and notes works today. Attachment text does not exist yet, and nothing indexes new tickets as they arrive.
+**Status: phase 1 is PART BUILT.** Searching inside ticket messages and notes works today, **and the index now keeps itself current**. Attachment text does not exist yet.
 
 | Shipped | |
 |---|---|
@@ -10,12 +10,16 @@
 | **#994** | the one search function (`includes/search/`) |
 | **#995** | `scripts/search_backfill.php` — index existing content |
 | **#996** | **Tickets → search → "Anywhere in the ticket"** |
+| **#1070** | the prerequisite nobody expected: `ticket.created` now fires for **portal and emailed** tickets, not only analyst-raised ones |
+| **#1071** | **indexing as tickets arrive** — `includes/search/indexer.php`, a subscriber on `WorkflowEngine::dispatch` |
 
 | Not built | |
 |---|---|
 | ⬜ | **attachment text** — the whole of §3.2, §6.4 and the extractor tiers in §8.2 |
-| ⬜ | **indexing as tickets arrive** — the backfill must be run by hand for now |
+| ⬜ | **content search in the ⌘K command palette** — asked for in the discussion; the palette still matches names and references only |
 | ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second backend) |
+
+> **§3.5's open question is now answered.** It asked whether phase 1 should index existing tickets or only new ones from switch-on. It does **both**: the backfill covers history, and the subscriber covers everything from now on. The two share one document builder so a ticket indexed either way produces identical rows.
 
 📖 **For the part that is built, read these instead — this page is the reasoning, not the manual:**
 > - [🔍 Searching inside tickets](Searching-Inside-Tickets) — how to use it, and the two one-off setup steps

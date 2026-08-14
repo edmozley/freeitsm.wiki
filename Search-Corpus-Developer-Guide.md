@@ -19,8 +19,11 @@ Colour key: 🗄️ schema · ⚙️ shared service · 🔌 API · 🖥️ page 
 | 🗄️ | `scripts/gen_db_verify_indexes.php` | Regenerates the index list from `database/freeitsm.sql` |
 | ⚙️ | `includes/search/search.php` | **THE search function.** Query parsing, scope→SQL, the two-query search, snippets |
 | ⚙️ | `includes/search/corpus.php` | **The only writer.** Upsert/delete, HTML→plaintext, the scope constants |
-| ⚙️ | `includes/search/backfill.php` | Rebuild the corpus from `tickets` / `emails` / `ticket_notes` |
+| ⚙️ | `includes/search/indexer.php` | **`searchIndexTicket()` — the one definition of a ticket's corpus rows**, plus the dispatch subscriber that keeps them current |
+| ⚙️ | `includes/search/backfill.php` | Walks every ticket and calls `searchIndexTicket()`. Batching and commits only |
 | 🧰 | `scripts/search_backfill.php` | CLI wrapper — `--limit`, `--prune`, `--stats` |
+| ⚙️ | `includes/ticket_events.php` | `ticketDispatchCreated()` — the one place `ticket.created` is announced from |
+| ⚙️ | `workflow/includes/engine.php` | Where the subscriber is hooked in, next to the notification bell's |
 | 🔌 | `api/tickets/search_content.php` | The inbox's content search. Builds a scope; decides nothing itself |
 | 🖥️ | `tickets/index.php` | One new field in the search modal |
 | 🎨 | `assets/js/inbox.js` | `performContentSearch()` and `renderContentSearchResults()` |
@@ -150,11 +153,51 @@ Three server variables decide which words exist at all. None errors when wrong.
 
 ---
 
-## 9. Adding a new source
+## 9. Staying current — the dispatch subscriber
+
+`includes/search/indexer.php` subscribes to `WorkflowEngine::dispatch`, alongside the notification bell, in its own try/catch. An index that cannot be written must not cost somebody their ticket.
+
+### It reindexes the WHOLE ticket, on purpose
+
+Every interesting event rebuilds the ticket's subject row, all its message rows and all its note rows, rather than the one row that changed. That looks wasteful and is the right trade:
+
+- **Ordering-immune.** Some paths announce before the opening message is written and some after. Indexing "the row that just changed" would need every caller to fire at exactly the right moment, forever.
+- **Self-healing.** Anything a missed or failed event left stale is rewritten by the next event on that ticket.
+- **Cheap.** A ticket is a handful of rows and every write is an upsert.
+
+The listened-for events are deliberately few: `ticket.created`, `ticket.note_added`, `ticket.reply_received`, `ticket.subject_changed`, `ticket.restored`, `ticket.deleted`. A status or priority change moves no words about, so indexing on it would be pure cost.
+
+### ⚠️ Announce AFTER the commit
+
+Both new call sites dispatch once their transaction has committed. Two reasons, and the second is the one that bites: a rolled-back ticket must never announce itself, and **InnoDB does not expose uncommitted rows to `MATCH...AGAINST`** (§7), so an indexer running inside the transaction writes rows that the very next search cannot see.
+
+### 🔑 One definition, or results depend on how a ticket got indexed
+
+`searchIndexTicket()` is the single description of what a ticket's corpus rows are, and **`searchBackfillRun()` calls it** — the backfill is now just "walk the tickets, batch, commit". The document construction used to be written out in both places.
+
+If those two ever drifted, a search result would depend on whether a ticket happened to be indexed live or by a rebuild. That is close to undebuggable, because both paths look correct in isolation.
+
+---
+
+## 9a. ⚠️ `ticket.created` did not fire for most tickets
+
+Worth knowing, because the same trap will catch anything else that subscribes here.
+
+Until #1070, `ticket.created` was dispatched from exactly one place — `TicketsService::create()`, the analyst path. The self-service portal and the inbound-email ingest both write their own raw `INSERT INTO tickets` and never went near that service, so the event fired for a **minority** of tickets on any real service desk.
+
+The mailbox file even documents the mistaken belief: its `ticket.reply_received` dispatch is deliberately suppressed for the opening message because *"ticket.created already covers that one"*. It did not, so a new emailed ticket announced nothing at all.
+
+`includes/ticket_events.php` now builds the payload once from the stored row, and all three callers use it. Two fields are passed in rather than read, because they describe the **act** of creating rather than the ticket and legitimately differ per channel: `created_by` (analyst id, portal user id, or `null` for email — nobody signed in created it) and `requester_email`.
+
+> **This changed behaviour beyond search.** A workflow triggered on `ticket.created` that had silently never run for emailed or portal tickets starts running. Check what is configured before updating a busy install.
+
+---
+
+## 9b. Adding a new source
 
 1. Add a `SEARCH_SOURCE_*` constant in `includes/search/corpus.php`.
 2. Call `searchCorpusUpsert()` with the right `tenant_scope` (§3) and `is_internal`.
-3. Extend the backfill if the source pre-dates the change.
+3. Add it to `searchIndexTicket()` if it hangs off a ticket, so live indexing and the backfill both pick it up.
 4. Add a `part_*` translation key in **every complete locale**, in the same commit.
 
 Nothing in `includes/search/search.php` needs touching — that is the point of one corpus.
@@ -164,6 +207,6 @@ Nothing in `includes/search/search.php` needs touching — that is the point of 
 ## 10. What is deliberately not built
 
 - **Attachment text.** The extractor tiers, the caps and the hostile-input handling are all designed on [Full-text search](Full-Text-Search) §3.2, §6.4 and §8.2, and none of it exists.
-- **Indexing as tickets arrive.** The backfill is run by hand.
+- **Content search in the ⌘K command palette.** Asked for in discussion #53. `api/system/global_search.php` matches names and references with `LIKE` across seven sources and never touches the corpus. The palette is a *jump to a thing* tool, so content hits want their own capped, labelled group rather than being mixed into it.
 - **A second search backend.** The seam is built so it *could* be added; the argument for not writing one until an install needs it is §8.5 there.
 - **Portal search.** `is_internal` is stored, but whether requesters get content search at all is an open product question — nothing here should be read as sufficient to expose it.
