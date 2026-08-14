@@ -19,12 +19,15 @@ Colour key: 🗄️ schema · ⚙️ shared service · 🔌 API · 🖥️ page 
 | 🗄️ | `scripts/gen_db_verify_indexes.php` | Regenerates the index list from `database/freeitsm.sql` |
 | ⚙️ | `includes/search/search.php` | **THE search function.** Query parsing, scope→SQL, the two-query search, snippets |
 | ⚙️ | `includes/search/corpus.php` | **The only writer.** Upsert/delete, HTML→plaintext, the scope constants |
-| ⚙️ | `includes/search/indexer.php` | **`searchIndexTicket()` — the one definition of a ticket's corpus rows**, plus the dispatch subscriber that keeps them current |
-| ⚙️ | `includes/search/backfill.php` | Walks every ticket and calls `searchIndexTicket()`. Batching and commits only |
+| ⚙️ | `includes/search/indexer.php` | **`searchIndexTicket()` / `searchIndexArticle()` — the one definition of each source's corpus rows**, plus the dispatch subscriber that keeps tickets current |
+| ⚙️ | `includes/services/knowledge.php` | `reindexForSearch()` — articles are indexed from here, by direct call. See §9a |
+| ⚙️ | `includes/search/backfill.php` | Walks tickets then articles, calling the indexer. Batching and commits only |
 | 🧰 | `scripts/search_backfill.php` | CLI wrapper — `--limit`, `--prune`, `--stats` |
 | ⚙️ | `includes/ticket_events.php` | `ticketDispatchCreated()` — the one place `ticket.created` is announced from |
 | ⚙️ | `workflow/includes/engine.php` | Where the subscriber is hooked in, next to the notification bell's |
-| 🔌 | `api/tickets/search_content.php` | The inbox's content search. Builds a scope; decides nothing itself |
+| 🔌 | `api/tickets/search_content.php` | The inbox's content search. Builds a scope; decides nothing itself. **Tickets only** — it skips corpus rows with no `ticket_id` |
+| 🔌 | `api/system/global_search.php` | ⌘K. Seven name-matching sources, then content hits as their own trailing group |
+| 🎨 | `assets/js/command-palette.js` | `ticket_content` / `article_content` groups, rendered last |
 | 🖥️ | `tickets/index.php` | One new field in the search modal |
 | 🎨 | `assets/js/inbox.js` | `performContentSearch()` and `renderContentSearchResults()` |
 | 🎨 | `assets/css/inbox.css` | `.search-result-snippet`, `.search-field-hint`, `.search-results-note` |
@@ -179,7 +182,24 @@ If those two ever drifted, a search result would depend on whether a ticket happ
 
 ---
 
-## 9a. ⚠️ `ticket.created` did not fire for most tickets
+## 9a. Knowledge articles are indexed by a DIRECT CALL, not the seam
+
+Deliberately different from tickets, and the difference is the point.
+
+Tickets need the dispatch seam because **three** separate paths create them and share no code. Articles are the opposite: `KnowledgeService` is the only thing that writes `knowledge_articles`, so calling `searchIndexArticle()` from its five write points (save-update, save-create, archive, restore, purge) is both complete and obvious.
+
+The events would also be the **wrong hook**. A newly created *draft* fires nothing at all — `knowledge.published` is withheld on purpose so a workflow does not announce a page nobody can open — yet a draft still needs indexing, because the palette deliberately shows analysts their own work in progress. *"The text changed"* and *"tell people about it"* are different questions for articles in a way they are not for tickets.
+
+Two traps live in `searchIndexArticle()`:
+
+- 🔑 **`NULL` tenant_id on an article means shared with EVERY company** — the exact opposite of a ticket, where it means the Default company. This is the entire reason `searchCorpusArticleScope()` exists separately from `searchCorpusTicketScope()`. It had been written and never called.
+- 🔒 **`audience` maps onto `is_internal` failing CLOSED.** Anything not explicitly opened to `customer` or `public` counts as internal, so a future portal-facing search cannot leak an internal article by default.
+
+Archived articles have their row **removed** rather than flagged, because the command palette has always excluded them — a search that disagreed with the rest of the product would be worse than one that finds less.
+
+---
+
+## 9b. ⚠️ `ticket.created` did not fire for most tickets
 
 Worth knowing, because the same trap will catch anything else that subscribes here.
 
@@ -193,7 +213,7 @@ The mailbox file even documents the mistaken belief: its `ticket.reply_received`
 
 ---
 
-## 9b. Adding a new source
+## 9c. Adding a new source
 
 1. Add a `SEARCH_SOURCE_*` constant in `includes/search/corpus.php`.
 2. Call `searchCorpusUpsert()` with the right `tenant_scope` (§3) and `is_internal`.

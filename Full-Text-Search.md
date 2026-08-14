@@ -12,11 +12,13 @@
 | **#996** | **Tickets → search → "Anywhere in the ticket"** |
 | **#1070** | the prerequisite nobody expected: `ticket.created` now fires for **portal and emailed** tickets, not only analyst-raised ones |
 | **#1071** | **indexing as tickets arrive** — `includes/search/indexer.php`, a subscriber on `WorkflowEngine::dispatch` |
+| **#1072** | **content search in the ⌘K command palette**, as its own group below the name matches |
+| **#1073** | **knowledge articles in the corpus** — searchable by their text, not just their title |
 
 | Not built | |
 |---|---|
-| ⬜ | **attachment text** — the whole of §3.2, §6.4 and the extractor tiers in §8.2 |
-| ⬜ | **content search in the ⌘K command palette** — asked for in the discussion; the palette still matches names and references only |
+| ⬜ | **attachment text** — the whole of §3.2, §6.4 and the extractor tiers in §8.2. The one remaining item from discussion #53 |
+| ⬜ | **the settings screen** (§8.4) — though see the note there: most of what it configures does not exist yet |
 | ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second backend) |
 
 > **§3.5's open question is now answered.** It asked whether phase 1 should index existing tickets or only new ones from switch-on. It does **both**: the backfill covers history, and the subscriber covers everything from now on. The two share one document builder so a ticket indexed either way produces identical rows.
@@ -215,6 +217,11 @@ Adding a source becomes an `INSERT` with a new `source_type`, not a new query pa
 Taking the request literally, item by item.
 
 ### 5.1 The three questions
+
+> **Where this stands now (2026-08-14).** Q1 is **done** and the index maintains itself. Q3 is **substantially done**: ticket content and knowledge articles are both searchable by their text, from the ticket search and from ⌘K. **Q2, attachments, is the only one still outstanding**, and a fourth question from the thread — *"will full-text search be reachable from Ctrl+K?"* — is answered yes (#1072).
+>
+> The table below is the original assessment, kept because the "honest answer today" column is what the discussion was actually replied to with.
+
 
 | Their question | Honest answer today | With phase 1 |
 |---|---|---|
