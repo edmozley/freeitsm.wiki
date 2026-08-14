@@ -15,10 +15,11 @@
 | **#1072** | **content search in the ⌘K command palette**, as its own group below the name matches |
 | **#1073** | **knowledge articles in the corpus** — searchable by their text, not just their title |
 | **#1074** | **System → Search** — index status and a chunked Rebuild button. The *status* half of §8.4 only |
+| **#1075** | **attachment text, tier 1** — `.docx` / `.xlsx` / `.pptx` and text formats, no dependency. See [Attachment text extraction — Developer Guide](Attachment-Text-Extraction-Developer-Guide) |
 
 | Not built | |
 |---|---|
-| ⬜ | **attachment text** — the whole of §3.2, §6.4 and the extractor tiers in §8.2. The one remaining item from discussion #53 |
+| ⬜ | **attachment text, tier 2** — PDF, legacy Office, OCR. Needs the external extractor of §8.2. The last item from discussion #53 |
 | ⬜ | **the two selectors in §8.4** — extraction and backend. Deliberately deferred: each would offer exactly one option today, and a dropdown with one choice implies a capability that does not exist |
 | ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second backend) |
 

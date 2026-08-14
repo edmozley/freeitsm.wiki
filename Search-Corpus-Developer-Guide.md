@@ -20,6 +20,8 @@ Colour key: 🗄️ schema · ⚙️ shared service · 🔌 API · 🖥️ page 
 | ⚙️ | `includes/search/search.php` | **THE search function.** Query parsing, scope→SQL, the two-query search, snippets |
 | ⚙️ | `includes/search/corpus.php` | **The only writer.** Upsert/delete, HTML→plaintext, the scope constants |
 | ⚙️ | `includes/search/indexer.php` | **`searchIndexTicket()` / `searchIndexArticle()` — the one definition of each source's corpus rows**, plus the dispatch subscriber that keeps tickets current |
+| ⚙️ | `includes/search/extract.php` | Attachment text, tier 1. Its own guide: [Attachment text extraction](Attachment-Text-Extraction-Developer-Guide) |
+| 🗄️ | `attachment_text` (table) | The **durable** extracted text. `search_documents` holds a derived copy |
 | ⚙️ | `includes/services/knowledge.php` | `reindexForSearch()` — articles are indexed from here, by direct call. See §9a |
 | ⚙️ | `includes/search/backfill.php` | Walks tickets then articles, calling the indexer. Batching and commits only |
 | 🧰 | `scripts/search_backfill.php` | CLI wrapper — `--limit`, `--prune`, `--stats` |
@@ -256,7 +258,7 @@ The design in [Full-text search](Full-Text-Search) §8.4 puts two selectors here
 
 ## 11. What is deliberately not built
 
-- **Attachment text.** The extractor tiers, the caps and the hostile-input handling are all designed on [Full-text search](Full-Text-Search) §3.2, §6.4 and §8.2, and none of it exists.
+- **Attachment text, tier 2** — PDF, legacy Office formats and OCR, which need an external extractor. Tier 1 (`.docx`, `.xlsx`, `.pptx` and text formats) **is** built: see **[Attachment text extraction — Developer Guide](Attachment-Text-Extraction-Developer-Guide)**, which also explains why a pure-PHP PDF reader is the wrong turn.
 - **The two selectors on System → Search.** Extraction and backend, from §8.4. Deferred until either has a second option — see §10.
 - **A second search backend.** The seam is built so it *could* be added; the argument for not writing one until an install needs it is §8.5 there.
 - **Portal search.** `is_internal` is stored, but whether requesters get content search at all is an open product question — nothing here should be read as sufficient to expose it.

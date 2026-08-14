@@ -51,11 +51,27 @@ Databases do not remember very short words — usually anything under three lett
 
 ---
 
-## What it does *not* search yet
+## Attachments
 
-**Attachments.** The text inside an attached PDF, Word document or spreadsheet is **not** searched. Filenames are not searched either. That is a separate and considerably harder piece of work — reading text out of arbitrary documents — and it is not built.
+**The text inside many attachments is searched**, so a phrase buried in a spreadsheet somebody sent two years ago will turn up.
 
-**Text inside attachments.** A PDF or a Word document attached to a ticket is not searched — only the message and note text. That is the next substantial piece of work.
+| Read | Not read yet |
+|---|---|
+| Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`) | **PDF** |
+| Plain text, `.csv`, `.log`, `.md`, `.json`, `.xml` | Older Office formats (`.doc`, `.xls`, `.ppt`) |
+| | Scanned documents and images |
+
+A file is read once, when it arrives. Nothing needs running on a schedule.
+
+### Why PDFs are not read
+
+Reading text out of a PDF reliably needs a separate document-reading service, which is not part of FreeITSM yet. A scanned invoice is the harder case still: it contains no text at all, only a picture of text, so it needs character recognition on top.
+
+**FreeITSM tells you rather than staying quiet about it.** **System → Search** lists every attachment by outcome — read, too large, format not supported, or could not be read. A search that silently found nothing, when the file was never readable in the first place, would teach you the information was not there. Seeing that the file could not be read tells you to go and open it yourself.
+
+### What is still not searched
+
+**Filenames.** Searching inside tickets matches the *contents* of an attachment, not what it is called.
 
 ---
 
