@@ -59,6 +59,29 @@ FreeITSM guards against that:
 
 ---
 
+## For developers: the auth mode changes *three* things, not one
+
+Anything that talks to Graph on a mailbox's behalf has to branch on `auth_mode`, and it is easy to remember only the first of these. Missing the other two is what caused [issue #67](https://github.com/edmozley/freeitsm/issues/67) — written up in full, including a plain-English explanation of `/me` versus `/users/...`, in **[Why app-only mailboxes could not send email](Issue-67-App-Only-Email-Sending)**.
+
+| | Delegated | App-only |
+|---|---|---|
+| **Endpoint** | `/me/...` — Graph reads the user out of the token | `/users/<target_mailbox>/...` — there is no user, so `/me` is a **400** |
+| **Token** | Refreshed with the stored `refresh_token` | **No refresh token exists.** Re-minted from the client secret (`mailboxAppOnlyToken()`) |
+| **"Is it usable?"** | Has a stored `token_data` | Has tenant/client/secret/target. `token_data` is empty until the first mint, and testing for it hides a working mailbox |
+
+**Use the shared helpers rather than re-deriving any of this:**
+
+| Helper | File | Gives you |
+|---|---|---|
+| `mailboxIsAppOnly($mailbox)` | `includes/mailbox_graph.php` | The branch itself (Microsoft + `auth_mode = app_only`) |
+| `mailboxResolveGraphBase($mailbox)` | `includes/mailbox_graph.php` | `/me` or `/users/<addr>` |
+| `mailboxCanSend($mailbox)` | `includes/mailbox_graph.php` | Whether a mailbox can send *right now*, per the third row above |
+| `templateGraphContext($conn, $mailbox)` | `includes/template_email.php` | `['token' => …, 'base' => …]` — both halves together, which is the point |
+
+> ⚠️ `mailboxGraphBase()` caches the base in a **static that defaults to `/me`**. A caller that forgets to resolve silently gets `/me`, and a loop over several mailboxes keeps the previous one's value. On send paths, take the base from `templateGraphContext()` and **pass it explicitly** — `templateSendViaGraph()` requires it as a third argument for exactly this reason, and deliberately has no default.
+
+---
+
 ## Scopes & permissions 101 (for dummies)
 
 If "scopes", "delegated vs application permissions", and "admin consent" make your eyes glaze over, read this once and it'll click.
@@ -146,6 +169,9 @@ Both providers above require an OAuth app registration (Azure/Entra or Google Cl
 | Badge stuck on **Unverified** | `authenticated_as` not populated yet | Click **Check emails** once — it back-fills from the token |
 | **⚠ Wrong account** / *"Authentication mismatch"* | The signed-in account doesn't own the target address | Re-authenticate signing in **as the target**, set the target back to an address the account owns, or switch to **app-only** |
 | **⚠ Wrong account** but it *is* the right mailbox (target is an **alias**) | The mailbox was authenticated **without `User.Read`**, so FreeITSM couldn't read the alias list and only knows the primary address | Add `User.Read` to the delegated scopes and **re-authenticate** (the alias list is then fetched and the alias is accepted), or set the target to the mailbox's **primary** address instead of the alias |
+| App-only: *"/me request is only valid with delegated authentication flow"* (HTTP 400) on any **outgoing** email | A FreeITSM older than the fix for [issue #67](https://github.com/edmozley/freeitsm/issues/67). Sending addressed the message to "the signed-in user's mailbox", which does not exist in app-only mode — so reading worked and sending did not | **Update FreeITSM.** It affected every outgoing route (workflow email actions, ticket acknowledgements, SLA alerts, portal verification, password resets), so a mailbox that collected mail perfectly well could still send nothing |
+| App-only: sending worked, then started failing with *"authentication has expired"* roughly an hour after the last mailbox check | Same fix as the row above. The send path asked for its token the delegated way, which needs a refresh token that client credentials never issue — it appeared to work only while the mail poller kept the cached token fresh | **Update FreeITSM.** Until you can, running **Check emails** immediately before a send is a stopgap, not a fix |
+| App-only: *"No email mailbox is configured"* on a password reset or portal email when one clearly is | Same fix as the rows above. A mailbox was judged sendable by whether it had a **stored token** — which an app-only mailbox does not have until its first mail check | **Update FreeITSM**, or click **Check emails** once to populate the token |
 | App-only: *"client-credentials token request failed"* | Secret wrong/expired, or **admin consent not granted** | Check the client secret value; grant admin consent on the **Application** permissions |
 | App-only reads nothing / 404 on the mailbox | App not allowed to access that mailbox | Confirm the target address is correct and (if you set one) the Application Access Policy includes it |
 | Delegated: *"Mailbox is not authenticated"* | No stored token | Click **Authenticate** and sign in |

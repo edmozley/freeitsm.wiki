@@ -79,6 +79,7 @@
 - [Watchtower](Watchtower)
 - [Tickets](Tickets)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
+    - [↳ 🛠️ App-only sending (issue #67)](Issue-67-App-Only-Email-Sending)
   - [↳ Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
   - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)
