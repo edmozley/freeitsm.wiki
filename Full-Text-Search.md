@@ -18,6 +18,8 @@
 | **#1075** | **attachment text, tier 1** — `.docx` / `.xlsx` / `.pptx` and text formats, no dependency |
 | **#1076** | **attachment text, tier 2** — PDF, legacy Office and OCR via Apache Tika. **Discussion #53 is complete.** See [Attachment text extraction — Developer Guide](Attachment-Text-Extraction-Developer-Guide) |
 | **#1077** | the extraction queue and its two switches, in Tickets → Settings → Indexing |
+| **#1078** | the queue made safe for concurrent workers — an atomic claim, a stale-claim reaper, and a hard bound on the in-request drain |
+| **#1079** | System → Search names the attachments it could not read, with the reason |
 
 > **§8.2's three tiers are now two-and-a-half.** Tier 1 (no dependency) and tier 2 (an extraction service) are both built. Tier 3 — an external *search engine* — remains deliberately unbuilt, and §9.5's argument for not writing one until a real install hits a real wall still stands.
 

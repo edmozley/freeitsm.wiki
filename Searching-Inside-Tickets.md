@@ -71,7 +71,11 @@ Set one up under **System → Integrations → Apache Tika**. It is one command 
 
 Because those take much longer to read than a Word file, they are done in the background. **Tickets → Settings → Indexing** decides when: on a schedule, or a few at a time while people are using FreeITSM. Both are on to begin with, so it works whether or not you run scheduled tasks.
 
-**Either way, FreeITSM tells you rather than staying quiet.** **System → Search** lists every attachment by outcome — read, too large, format not supported, or could not be read. A search that silently found nothing, when the file was never readable in the first place, would teach you the information was not there. Seeing that the file could not be read tells you to go and open it yourself.
+### If a document is not turning up
+
+**System → Search** tells you, by name. As well as the totals, it lists **the attachments that are not searchable** — the file, the ticket it is on, and why: too large, format not supported, or could not be read.
+
+That matters because a search that silently found nothing, when the file was never readable in the first place, teaches you the information is not there. Seeing the filename and the reason tells you to go and open it yourself instead.
 
 ### What is still not searched
 

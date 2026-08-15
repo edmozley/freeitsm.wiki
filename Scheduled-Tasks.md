@@ -8,7 +8,7 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 
 ---
 
-## The four jobs
+## The five jobs
 
 | Job | What it does | What breaks without it | Suggested interval |
 |---|---|---|---|
@@ -16,12 +16,15 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 | **`cron/sla_breach_check.php`** | Checks open tickets against their SLA targets | SLA warning and breach notifications are never sent | every 5 minutes |
 | **`cron/webhook_deliveries.php`** | Delivers queued outbound webhooks, with retries | Webhooks fired by workflows sit in the queue and never send | every 1 minute |
 | **`cron/workflow_scheduled.php`** | Fires time-based workflow triggers | Rules like *"this contract expires in 30 days"* never run | every 5 minutes |
+| **`cron/attachment_extract.php`** | Reads the text out of PDFs and scanned documents so they can be searched | Nothing immediately — see the note below | every 5 minutes |
 
-Each also has its own detailed setup document in the `docs/` folder of the application: `integration-poll-cron-setup.md`, `sla-cron-setup.md`, `webhook-cron-setup.md` and `workflow-scheduled-cron-setup.md`.
+The first four each have a detailed setup document in the `docs/` folder of the application: `integration-poll-cron-setup.md`, `sla-cron-setup.md`, `webhook-cron-setup.md` and `workflow-scheduled-cron-setup.md`.
+
+> **The attachment job is the odd one out, deliberately.** It is the only one whose absence is not silent failure. Without it, waiting documents are still read — a few at a time, whenever somebody is using FreeITSM — so attachment searching works on an installation with no scheduled tasks at all. The job just keeps up with a busy service desk rather than trickling. Both behaviours can be turned off in **Tickets → Settings → Indexing**, and neither does anything until a document reader is set up under **System → Integrations → Apache Tika**. See [Attachment text extraction](Attachment-Text-Extraction-Developer-Guide).
 
 ### Which do I actually need?
 
-Only the ones matching the features you use. If you have no issue tracker connected, the tracker poll does nothing useful. If you have never written a workflow, the scheduled-workflow job has nothing to fire. **If in doubt, set up all four** — an unused job costs a second of CPU and prints one line saying it had nothing to do.
+Only the ones matching the features you use. If you have no issue tracker connected, the tracker poll does nothing useful. If you have never written a workflow, the scheduled-workflow job has nothing to fire. **If in doubt, set them all up** — an unused job costs a second of CPU and prints one line saying it had nothing to do.
 
 ---
 
@@ -37,6 +40,8 @@ schtasks /create /tn "FreeITSM SLA Breach Check" /tr "C:\wamp64\bin\php\php8.4.0
 schtasks /create /tn "FreeITSM Webhooks" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\webhook_deliveries.php" /sc minute /mo 1 /ru SYSTEM
 
 schtasks /create /tn "FreeITSM Scheduled Workflows" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\workflow_scheduled.php" /sc minute /mo 5 /ru SYSTEM
+
+schtasks /create /tn "FreeITSM Attachment Text" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\attachment_extract.php" /sc minute /mo 5 /ru SYSTEM
 ```
 
 ### Things that catch people out on Windows
@@ -53,6 +58,7 @@ schtasks /create /tn "FreeITSM Scheduled Workflows" /tr "C:\wamp64\bin\php\php8.
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/sla_breach_check.php    >/dev/null 2>&1
 *   * * * * /usr/bin/php /var/www/freeitsm-app/cron/webhook_deliveries.php  >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/workflow_scheduled.php  >/dev/null 2>&1
+*/5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/attachment_extract.php  >/dev/null 2>&1
 ```
 
 Drop the `>/dev/null` while you are testing, so cron emails you the output.
