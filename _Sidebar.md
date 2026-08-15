@@ -80,6 +80,8 @@
 - [Tickets](Tickets)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
     - [↳ 🛠️ App-only sending (issue #67)](Issue-67-App-Only-Email-Sending)
+  - [↳ 📤 Email send log](Email-Send-Log)
+    - [↳ 🛠️ Email send log — Developer Guide](Email-Send-Log-Developer-Guide)
   - [↳ Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
   - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)
