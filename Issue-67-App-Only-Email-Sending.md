@@ -158,6 +158,29 @@ The most important of those checks is the least obvious one: **delegated must st
 
 ---
 
+---
+
+## 8. A postscript: the same error message, a different bug
+
+Switching the test mailbox *back* to delegated produced the identical error again:
+
+```
+/me request is only valid with delegated authentication flow. (HTTP 400)
+```
+
+Which looks precisely like the fix not working. It wasn't.
+
+Changing a mailbox's auth mode cleared the recorded identity but **left the stored token in place**. The mailbox was now delegated, so the delegated path ran, found a token, and used it - except it was the **app-only** token minted during the test. Graph refuses an app-only token at `/me`, and says so in exactly the same words.
+
+Two lessons worth keeping:
+
+* **The same message can have two causes.** Here it was "the code asked the wrong question" the first time and "the credential is the wrong kind" the second. Reading the message alone would have sent you round in circles.
+* **Clearing an identity is not the same as clearing a credential.** The mailbox went on *looking* authenticated, so nothing ever prompted for a fresh sign-in.
+
+Fixed as **#1081**: changing the auth mode or the target address now clears `token_data` alongside the identity, and a token of the wrong kind is refused outright if one somehow survives. Nobody switches modes often, which is why it had gone unnoticed - we did it twice in an hour.
+
+---
+
 ## Related pages
 
 - **[Mailbox authentication](Mailbox-Authentication)** — setting up either mode, and the troubleshooting table
