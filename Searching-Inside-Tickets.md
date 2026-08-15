@@ -69,6 +69,31 @@ Those need a separate document-reading service, because reliably pulling text ou
 
 Set one up under **System → Integrations → Apache Tika**. It is one command to run and one address to paste in, and the page walks you through it. Once it is connected FreeITSM will read PDFs, older Office files, and run character recognition over scans and photographs — a picture of an invoice becomes searchable text.
 
+If you have Docker, that command is:
+
+```bash
+docker run -d --name tika --restart unless-stopped \
+  -p 127.0.0.1:9998:9998 apache/tika:latest-full
+```
+
+Then paste `http://127.0.0.1:9998` into the settings page and press **Test connection**. There is no account to create and no key to paste, because there is nobody on the other end to have an account with.
+
+> ⚠️ **Use the `-full` image, and bind it to localhost.** Two details that matter more than they look:
+> - The plain `apache/tika:latest` has **no OCR engine**. With it, PDFs and older Office files read perfectly well and scans come back *successfully with no text in them* — the one failure the status screen cannot flag, because as far as it is concerned the file was read.
+> - `-p 127.0.0.1:9998:9998` keeps it reachable only from that machine. **Tika has no authentication of its own**, so it must never be exposed beyond a network you control.
+
+Switching it on **automatically queues everything that could not be read before**, so attachments already sitting on your tickets are picked up without a rebuild.
+
+The full list it adds:
+
+| | Formats |
+|---|---|
+| PDF | `.pdf` |
+| Legacy Office | `.doc` `.xls` `.ppt` |
+| OpenDocument and RTF | `.odt` `.ods` `.odp` `.rtf` |
+| Forwarded mail | `.eml` `.msg` |
+| Scans and photos, by OCR | `.png` `.jpg` `.tif` `.bmp` `.gif` `.heic` `.webp` |
+
 Because those take much longer to read than a Word file, they are done in the background. **Tickets → Settings → Indexing** decides when: on a schedule, or a few at a time while people are using FreeITSM. Both are on to begin with, so it works whether or not you run scheduled tasks.
 
 ### If a document is not turning up
