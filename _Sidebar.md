@@ -5,6 +5,7 @@
 ### Getting Started
 
 - [Installation](Installation)
+  - [↳ 🟩 Running on nginx](Running-on-nginx)
 - [⏰ Scheduled tasks (cron jobs)](Scheduled-Tasks)
 - [Architecture](Architecture)
   - [↳ 🧹 Root folder tidy (URL routing)](Root-Folder-Tidy)

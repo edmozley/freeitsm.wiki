@@ -24,9 +24,23 @@ MultiViews came from the WAMP vhost (`Options +MultiViews`). The Docker image ne
 | `/login.php` (GET) | 301 → `/login` (query string preserved) |
 | `/login.php` (POST) | served internally — a redirect would drop the form body |
 | `/login/`, `/login/index.php`, `/login/anything` | 301 → `/login` |
-| `/auth/login.php` (the file's real location) | **404** — direct access is blocked so a third URL can never exist |
+| `/auth/login.php` (the file's real location) | ✅ 200 — the same page, at the path the application itself uses |
 
-The same pattern applies to `/forgot-password`, `/reset-password` and `/csat`. The ~100 in-app references to `login.php` were deliberately **not** rewritten — they keep working through the 301 and can be migrated to `/login` opportunistically.
+The same pattern applies to `/forgot-password`, `/reset-password` and `/csat`.
+
+> ### ⚠️ Corrected in August 2026 — [issue #68](https://github.com/edmozley/freeitsm/issues/68)
+>
+> **This page previously said two things that turned out to be a bug**, and they are struck out above and below. Both are recorded here rather than quietly edited away, because the reasoning was sound and the conclusion was still wrong.
+>
+> **1. ~~`/auth/login.php` returns 404 so a third URL can never exist.~~** It does return 200 now. Blocking the real path meant the *application* could not name its own login page — every internal redirect had to go through a URL that only existed if Apache read a rewrite rule.
+>
+> **2. ~~The ~100 in-app references to `login.php` were deliberately not rewritten; they keep working through the 301.~~** They have all been rewritten, to `auth/login.php`. "Keeps working through the 301" was only true on Apache with `AllowOverride All`. On **nginx**, which never reads `.htaccess`, a fresh install redirected every logged-out visitor to a 404 — the app was unusable, and the reporter of #68 quite reasonably concluded a file was missing from the repository.
+>
+> **The rule now: application code names real file paths.** A redirect target must resolve with no rewriting of any kind. Pretty URLs are presentation, layered on top for humans, and nothing internal may depend on them.
+>
+> The concern that motivated the old rule — relative assets resolving against `/auth/` and breaking — was real, and is now fixed at source: the pages in `auth/` use `BASE_URL`-absolute paths, so they render identically at either URL.
+>
+> See **[Running on nginx](Running-on-nginx)** for the config nginx needs, including the nine `.htaccess` files that are security controls rather than conveniences.
 
 ## What moved where
 
@@ -56,8 +70,9 @@ Everything is driven by the root **`.htaccess`** (heavily commented in place):
 - `Options -MultiViews -Indexes` — kills the accidental URL mapping and directory listings.
 - **Pretty URLs** are *internal rewrites* (the address bar keeps the pretty form).
 - **Legacy `.php` URLs**: GET → 301 to the pretty URL; POST → internal rewrite (a 301 would discard the body). Redirect targets are built from a `REQUEST_URI` capture (`%1`), never a bare relative substitution — a relative substitution in an `R=` rule leaks the *filesystem* path into the Location header. This also makes the rules deployment-agnostic: they work at `/freeitsm-app/` (WAMP) and `/` (Docker) unchanged.
-- **Guard files** in `auth/` and `tickets/csat/` return 404 on direct access: internal rewrites arrive with `REDIRECT_STATUS` set, direct requests don't. One page, one URL.
-- All rewrite rules sit inside `<IfModule mod_rewrite.c>` (house style, matching `api/v1/.htaccess`) so a server without mod_rewrite serves the rest of the app instead of 500ing — but note that on such a server the auth pages are unreachable: **mod_rewrite is effectively required** since this change. The Docker image enables it (`a2enmod rewrite`); WAMP's vhost has `AllowOverride All`.
+- **Guard file** in `tickets/csat/` returns 404 on direct access: internal rewrites arrive with `REDIRECT_STATUS` set, direct requests don't. ~~The same guard was in `auth/`~~ — **removed in #68**, because it blocked the path the application's own redirects now use. See the correction notice above.
+- All rewrite rules sit inside `<IfModule mod_rewrite.c>` (house style, matching `api/v1/.htaccess`) so a server without mod_rewrite serves the rest of the app instead of 500ing.
+- ~~**mod_rewrite is effectively required** since this change.~~ **No longer true, and that was the bug.** Every internal redirect now names a real file path, so the application works with no rewrite module, no `.htaccess`, and on a web server that has never heard of either. Rewrites are what make the URLs *pretty*, not what makes the app *function*. See **[Running on nginx](Running-on-nginx)**.
 
 ## Things that did *not* change
 

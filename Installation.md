@@ -24,7 +24,7 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 
 ### Prerequisites
 
-- **Web server**: WAMP, XAMPP, LAMP, or any PHP-capable web server
+- **Web server**: Apache (WAMP, XAMPP, LAMP) works out of the box. **nginx is supported but needs a config file** — the security rules Apache picks up from `.htaccess` do not exist on nginx until you install it. See **[Running on nginx](Running-on-nginx)** before going live
 - **PHP**: 7.4 or higher (tested up to 8.4). **PHP 8.3 or 8.4 recommended** — 7.4 and 8.0 still run, but have reached end of life upstream and no longer receive security updates
 - **Database**: MySQL 8.0 or higher (included with WAMP/XAMPP)
 - **Extensions**: PHP `pdo`, `pdo_mysql`, `curl`, `openssl`, `mbstring`
@@ -108,4 +108,4 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 | Rich Text Editor | TinyMCE 6+ |
 | Email integration | Microsoft Graph API + Gmail API (OAuth 2.0) |
 | Encryption | AES-256-GCM (sensitive data at rest) |
-| Web server | Apache (WAMP/XAMPP/LAMP) or any PHP-capable server |
+| Web server | Apache (WAMP/XAMPP/LAMP), or nginx with [its config file](Running-on-nginx) |
