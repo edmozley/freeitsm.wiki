@@ -1,6 +1,6 @@
 # Directory sync — importing people from Active Directory
 
-> **Status: built and shipped, apart from scheduling.** This page records the whole design conversation — the questions, the answers, the reasoning, the three places the first answer was wrong, and what changed once it met a real directory. It is the thinking behind the feature, not the manual for it: for that, see **[LDAP and Active Directory](LDAP-and-Active-Directory)**.
+> **Status: built and shipped, apart from scheduling.** This page records the whole design conversation — the questions, the answers, the reasoning, the three places the first answer was wrong, and what changed once it met a real directory. It is the thinking behind the feature, not the manual for it: for that, see **[Importing people from Active Directory or LDAP](Importing-People-from-a-Directory)**.
 >
 > Sections marked **Built** say how the idea actually turned out, which is not always how it was planned — §3.9 in particular records a design note here that was only half right.
 
