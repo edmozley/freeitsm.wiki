@@ -26,6 +26,38 @@ Every one of those attachment files is meant to be reached through a PHP endpoin
 
 ---
 
+## All twelve `.htaccess` files, and whether nginx needs each
+
+There is no `.htaccess` in FreeITSM that nginx can safely be left ignorant of, but they are not equally important. Three shape URLs; **nine stop something being served that should not be.**
+
+Each row was tested against a real nginx serving a real FreeITSM: a probe file was placed in the directory and requested, once through plain nginx and once through the shipped config.
+
+| File | What it does | Plain nginx | With the config |
+|---|---|---|---|
+| `tickets/attachments/` | denies all + no execute | 🔴 **200** — the file is served | ✅ 404 |
+| `change-management/attachments/` | denies all + no execute | 🔴 **200** | ✅ 404 |
+| `war-room/attachments/` | denies all + no execute | 🔴 **200** | ✅ 404 |
+| `contracts/rfp-builder/uploads/` | denies all | 🔴 **200** | ✅ 404 |
+| `recordings/` | denies all | 🔴 **200** | ✅ 404 |
+| `lms/content/` | no execute (content IS served) | 🔴 **200** on a `.php` | ✅ 404 |
+| `system/uploads/branding/` | no execute (logo IS served) | 🔴 **200** on a `.php` | ✅ 404 |
+| `tickets/csat/` | 404s `survey.php` direct | 🔴 **200** | ✅ 404 |
+| `auth/` | denies backup/config extensions | ✅ 404 | ✅ 404 |
+| `.htaccess` (root) | pretty URLs, session flags, `-Indexes` | ⚠️ URLs and session hardening lost | ✅ applied |
+| `api/v1/` | REST front controller | ⚠️ API unroutable | ✅ applied |
+| `system/integrations/` | provider pretty URLs | ⚠️ those pages unroutable | ✅ applied |
+
+> 🔴 **200 means the file was served.** For an attachment that is a customer's document handed to anyone with the URL, with none of the application's permission checks consulted. For a `.php` in an upload folder it is worse on a real server: the bare test container has no PHP-FPM, so the file came back as source — with PHP-FPM behind it, it executes.
+
+**So: is FreeITSM "broken" on nginx?** Not any more, and in two separate senses:
+
+- **The application works.** Since [issue #68](https://github.com/edmozley/freeitsm/issues/68) nothing in the code depends on a rewrite. Every redirect names a real file. You can delete every `.htaccess` and every rewrite rule and still sign in and use it — that is now covered by a test that runs the whole suite with `.htaccess` moved aside.
+- **The security controls are not automatic.** They were never *broken* on nginx so much as *absent*, which is worse, because absence is silent. That is what the shipped config exists for, and why the verification step in the install section is not optional.
+
+The three ⚠️ rows are the merely-annoying ones: without them URLs 404 or the API stops routing, which you notice immediately. The 🔴 rows are the dangerous ones, because nothing looks wrong at all.
+
+---
+
 ## Install
 
 1. **Copy the config**
