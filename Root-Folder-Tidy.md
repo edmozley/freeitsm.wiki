@@ -40,6 +40,12 @@ The same pattern applies to `/forgot-password`, `/reset-password` and `/csat`.
 >
 > The concern that motivated the old rule — relative assets resolving against `/auth/` and breaking — was real, and is now fixed at source: the pages in `auth/` use `BASE_URL`-absolute paths, so they render identically at either URL.
 >
+> ⚠️ **That fix was itself incomplete for about ten minutes, and the way it failed is the most useful thing on this page.** The asset paths were made absolute; the **redirect** targets were not. `header('Location: index.php')` had always been correct while the page was only served at `/login`, and resolved to `/auth/index.php` — a 404 — the moment the page became reachable at its real path as well. Signing in succeeded and then landed on nothing.
+>
+> **The rule to take away: if a page is reachable at more than one URL depth, every path it emits must be absolute** — assets, links, PHP redirects and JavaScript redirects alike. A relative path silently encodes how deep the current URL is, and that assumption holds only until somebody adds a second route to the page.
+>
+> Written up in full, with the idiom to use and the test that now guards it, in **[Running on nginx → The trap this created](Running-on-nginx#the-trap-this-created-a-page-reachable-at-two-url-depths)**.
+>
 > See **[Running on nginx](Running-on-nginx)** for the config nginx needs, including the nine `.htaccess` files that are security controls rather than conveniences.
 
 ## What moved where

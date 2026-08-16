@@ -84,6 +84,76 @@ That is deliberate. An application should be able to find its own login page wit
 
 ---
 
+## The trap this created: a page reachable at two URL depths
+
+⚠️ Removing the dependency on rewrites introduced a bug within minutes of shipping, and it is worth understanding because **anyone changing routing in this application will meet it again**.
+
+### What happened
+
+The login page lives at `auth/login.php`. It used to be reachable at exactly one URL, `/login`, produced by an internal rewrite. Being served from a root-level URL, its relative redirect worked perfectly:
+
+```php
+header('Location: index.php');     // at /login  ->  /index.php  ✅
+```
+
+Once the application began linking to the real path, the same page became reachable at `/auth/login.php` too. The identical line now resolves one level deeper:
+
+```php
+header('Location: index.php');     // at /auth/login.php  ->  /auth/index.php  ❌ 404
+```
+
+**Signing in succeeded and then landed on a 404.** Nothing was wrong with authentication; the redirect simply pointed at a file that does not exist at that depth.
+
+### Why the tests missed it
+
+The routing suite tested where **signed-out** visitors are sent, in both server modes, and passed 6/6. It never tested where a visitor goes **after** signing in.
+
+That is the whole lesson. The tests covered the half of the journey that the bug report was about, and the untested half was the half a real person reaches first.
+
+### The rule
+
+> **If a page can be reached at more than one URL depth, every path it emits must be absolute.**
+
+Relative paths silently encode an assumption about how deep the current URL is. That assumption holds right up until somebody adds a second way to reach the page — at which point every relative path in it is wrong, and wrong in a way that only shows up at runtime.
+
+This applies to all four kinds of outbound path, and it was the last three that were missed the first time:
+
+| | Example | Fixed to |
+|---|---|---|
+| Assets | `src="assets/images/CompanyLogo.png"` | `BASE_URL . 'assets/…'` |
+| Links | `href="forgot-password.php"` | `BASE_URL . 'auth/forgot-password.php'` |
+| **PHP redirects** | `header('Location: index.php')` | `BASE_URL . 'index.php'` |
+| **JavaScript redirects** | `window.location.href = 'index.php'` | `BASE_URL . 'index.php'` |
+
+The idiom used throughout `auth/` tolerates `config.php` not having loaded:
+
+```php
+header('Location: ' . (defined('BASE_URL') ? BASE_URL : '/') . 'index.php');
+```
+
+```php
+window.location.href = '<?php echo defined('BASE_URL') ? BASE_URL : '/'; ?>index.php';
+```
+
+### The irony worth remembering
+
+The `auth/.htaccess` guard that used to 404 direct access existed *precisely* to stop this — its comment warned about "relative assets resolving against `/auth/` and breaking". When that guard was removed, the asset paths it named were fixed and the **redirect** targets were not, even though they are the same bug in a different disguise.
+
+A comment that names one symptom will be read as naming the whole problem. It named assets; the problem was every outbound path.
+
+### How it is prevented now
+
+`tests/routing-login.sh` forges an analyst session, asks `auth/login.php` where it sends a signed-in visitor, and asserts two things:
+
+- the target **resolves** (200, following with the session cookie), and
+- the target is **not inside `auth/`**
+
+Both are checked with and without `.htaccess`, so a future change cannot fix one server and break the other. 8/8 in both modes.
+
+> A footnote on that test: its first run reported a failure that was not real. It followed the redirect *without* the session cookie, so `index.php` correctly bounced it back to login and the check saw a 302. When a new assertion fails, establish whether the code or the assertion is wrong before changing either.
+
+---
+
 ## Gotchas
 
 **`try_files` in the PHP block.** Debian's `snippets/fastcgi-php.conf` already contains `try_files $fastcgi_script_name =404;`. Adding another one in the `location ~ \.php$` block is a duplicate-directive error and nginx will refuse to start. The shipped config leaves it out for that reason.
@@ -99,6 +169,10 @@ That is deliberate. An application should be able to find its own login page wit
 ## What has been tested
 
 The shipped config is **syntax-validated** (`nginx -t`) and its **security rules are verified behaviourally** against a real nginx container serving a real FreeITSM, with a negative control proving that plain nginx does serve the files the rules block.
+
+`nginx -t` earned its keep immediately: it caught a duplicate `try_files` that clashes with Debian's `snippets/fastcgi-php.conf` and would have stopped nginx starting — see [Gotchas](#gotchas).
+
+**Routing** is covered by `tests/routing-login.sh`, which runs the whole suite twice, once with `.htaccess` present and once with it moved aside, so a change cannot quietly fix one server and break the other. It checks that the login pages are reachable at their real paths, that a signed-out visitor's redirect from three different URL depths resolves, that the logo loads, and — since the trap above — **that a signed-in visitor is sent somewhere that exists and is not inside `auth/`**. 8/8 in both modes.
 
 🔴 **What has NOT been tested is a full end-to-end install on nginx with PHP-FPM.** The pretty-URL rewrites and the PHP handling are written to match the Apache rules one for one, but no signed-in session has been driven through them. If you run FreeITSM on nginx, please report anything that misbehaves — particularly around the REST API front controller and the OAuth callbacks, which are the fiddliest rules here.
 
