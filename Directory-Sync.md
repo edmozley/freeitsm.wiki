@@ -197,9 +197,9 @@ If AD owns `display_name` and an analyst corrects a typo in FreeITSM, the next s
 
 ---
 
-## 4. Three things the first answer got wrong
+## 4. Where the first answer was wrong, and what the build changed
 
-The most useful part of this page. Each was caught by a question rather than by testing, which is worth noting in itself.
+The most useful part of this page. §4.1 to §4.3 were caught by a question before anything was written; §4.4 to §4.6 were caught by *using the thing*, which no amount of design would have found. Every one of the six came from a question rather than from testing, which is worth noting in itself.
 
 ### 4.1 "Two records, unless you match on email" — impossible
 
@@ -263,6 +263,49 @@ Sync stores `smithj` in `directory_username` and never mangles it, so matching a
 
 ---
 
+### 4.4 A modal was the wrong container, and nobody noticed until it was full
+
+The provider settings had been bolted onto the dialog on the Authentication list page, following the pattern OIDC already used. That was reasonable when a provider was an issuer, a client id and a secret.
+
+By the end of slice 2 an LDAP provider carried a connection, a sign-in scope, group gating, an import scope, attribute mapping, safety thresholds and a run history. The verdict on seeing it:
+
+> *"a modal is not the right place to configure the connection as there is an enormous amount of information"* — and, tellingly, *"I couldn't see the preview function"*.
+
+**That second sentence is the real finding.** The Preview button was there and had been for the whole slice; it had simply fallen below the fold of a scrolling dialog. A feature that exists and cannot be found has not shipped. Nothing in the design or the tests could have detected that, because both were checking whether it worked.
+
+**Decision: LDAP providers get a full-width page of their own**, using the shared `renderSettingsTabBar()` and the same `.tabs` markup as every module settings screen — so it behaves the way the rest of the application has already taught people to expect. **OIDC keeps the modal**, because an issuer, a client id and a secret genuinely is a dialog's worth of information. The tab is carried in the URL, so a reload, a bookmark or the back button all land where you were; the modal could not do that at all.
+
+> ⚠️ Two layout traps followed, both found by measuring rather than reading: a `max-width` content cap that made a "full width" page not full width, and `calc(100vh - 48px)` on a page whose header is 58px — which hung the Save bar ten pixels below the fold with no way to scroll to it. The fix is a flex shell (`flex: 1; min-height: 0; overflow-y: auto`) so nothing has to know how tall the header is.
+
+### 4.5 "Everyone" must mean everyone
+
+The people screen shipped with a filter whose *All* option quietly applied `is_active = 1`. Somebody marked as having left vanished from a list labelled **All**.
+
+> *"I marked Alice Johnson as left but she only appears when I filter the list to left/inactive. Should she appear on Everyone?"*
+
+A filter that says *All* and hides people is a contradiction, and the kind that teaches people not to trust the screen. The four scopes were named in that same message and adopted verbatim:
+
+| Scope | Includes leavers? | Why it exists |
+|---|---|---|
+| **Current people** | No | The everyday list |
+| **Leavers** | Only leavers | Offboarding |
+| **Everyone** | **Yes** | Because that is what the word means |
+| **Holding equipment** | **Yes** | 🔑 **Somebody who has left and still has a laptop is the single most useful row on the screen.** Excluding leavers here would hide exactly the case worth looking for |
+
+The last row is the one worth arguing about, and it is why *Holding equipment* is a separate scope rather than a checkbox on *Current people*.
+
+### 4.6 A reporting line is stored once, pointing upwards
+
+`manager_id` gives you "who does Bob report to" for free. It does **not** give you "who reports to Bob" — that direction simply did not exist in the interface, and was noticed within minutes of the field being usable:
+
+> *"I set Bob Traveller as the manager of Bob Taylor. That setting stuck, but how do I see who someone manages?"*
+
+The answer is not another column. `assetsForUser()` now returns the person's **reports** alongside their manager, and both are links, so you can walk up and down the org chart from anybody. People who have left appear in that list rather than being hidden, flagged as such — a leaver who still has three direct reports is a fact somebody needs to act on, not one to filter away.
+
+> 🔑 **The general lesson: importing a hierarchy is only half of adopting it.** The import populated `manager_id` correctly and the feature was still missing the half people actually use.
+
+---
+
 ## 5. The slices
 
 Sliced so that stopping early still leaves something useful.
@@ -308,6 +351,14 @@ Sliced so that stopping early still leaves something useful.
 3. **Nested groups as a sync filter** — the fixture has them (`NW-All-Staff` contains groups, not people). Sign-in already handles the AD chain matching rule; whether sync should filter by group *as well as* OU is not decided.
 4. **Scheduling** — sync belongs on the existing scheduled-task machinery, but nothing has been designed about frequency, overlap or what happens when a run takes longer than its interval. **The only part of slice 3 not built.**
 5. **OU identity across renames** — see §3.9. A renamed branch is now *detected and reported* rather than silently wrong, but storing each OU's GUID and self-healing would make a rename a non-event. Worth doing; not urgent now that it cannot fail quietly.
+
+The three below came out of auditing this page's own question list against the shipped code. All three are **gaps against decisions recorded here**, not newly invented ideas — which is the point of keeping the list.
+
+6. 🔴 **Precedence between two directories that contain the same person.** §3.3 said multiple sources per company were "already possible" and treated the plumbing as the easy part. The plumbing is fine; the *policy* was never decided. Every run sets `auth_provider_id` to the provider that is running, so if a human appears in two directories, each run claims them and overwrites the other's values — a job title can flap between runs depending on which ran last. Nobody is duplicated and nothing breaks, but there is no notion of a winner. Options: first-writer-wins, an explicit priority order on the provider, or per-field precedence. **Found by reading the code, not by hitting it** — a single-directory install will never see this.
+
+7. **Custom attributes (§3.7) were not built.** The key/value side table for whatever a particular customer's directory happens to carry does not exist; only the fixed columns do. Clean gap, nothing half-built. Worth revisiting when somebody actually asks — the fixed columns cover every field asked for so far.
+
+8. **The users screen has one door, not two (§3.12).** The decision was that the canonical screen would live under **System → Users**, with Asset Management keeping an entry point into the same screen. Only the Assets door was built; there is no `system/users/`. Everything works and nothing is missing functionally — people are simply still managed from under Assets, which §3.12 argued against on the grounds that the module which happened to need people first should not own them. Also note §3.5's offboarding alert ("three people who left this month are holding nine items") is reachable as a *filter* on that screen but was never built as a proactive report.
 
 ---
 
