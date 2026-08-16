@@ -43,7 +43,7 @@ Each row was tested against a real nginx serving a real FreeITSM: a probe file w
 | `system/uploads/branding/` | no execute (logo IS served) | 🔴 **200** on a `.php` | ✅ 404 |
 | `tickets/csat/` | 404s `survey.php` direct | 🔴 **200** | ✅ 404 |
 | `auth/` | denies backup/config extensions | ✅ 404 | ✅ 404 |
-| `.htaccess` (root) | pretty URLs, session flags, `-Indexes` | ⚠️ URLs and session hardening lost | ✅ applied |
+| `.htaccess` (root) | pretty URLs, dotfile block, `-Indexes` | ⚠️ URLs lost, `.git` exposed | ✅ applied |
 | `api/v1/` | REST front controller | ⚠️ API unroutable | ✅ applied |
 | `system/integrations/` | provider pretty URLs | ⚠️ those pages unroutable | ✅ applied |
 
@@ -55,6 +55,22 @@ Each row was tested against a real nginx serving a real FreeITSM: a probe file w
 - **The security controls are not automatic.** They were never *broken* on nginx so much as *absent*, which is worse, because absence is silent. That is what the shipped config exists for, and why the verification step in the install section is not optional.
 
 The three ⚠️ rows are the merely-annoying ones: without them URLs 404 or the API stops routing, which you notice immediately. The 🔴 rows are the dangerous ones, because nothing looks wrong at all.
+
+---
+
+## Check it yourself: System → Debug Tools → D009
+
+You do not have to take any of this on trust, and you should not have to remember to re-check it. **D009 "Guarded paths"** asks the questions on this page against your own live install:
+
+- it writes a harmless probe file into each protected folder, **asks your own web server for it over HTTP** exactly as a stranger would, then deletes it and confirms none were left behind
+- it reports each folder as guarded or 🔴 exposed, says which web server answered, and explains what that implies
+- it names the fix, which differs by what is exposed — an upload folder is a server-configuration problem; an exposed `.git` is a deployment one, and telling you to change `AllowOverride` would not fix it
+
+It deliberately reads no `.htaccess` files. The question is never whether the file exists, it is whether the server is reading it, and only a real HTTP request answers that.
+
+> 🔑 **It proves it can see your site before it believes a single 404.** A tool that could not reach the server would find every folder beautifully "protected" — the most dangerous wrong answer available. So it fetches something that must be served first, and if that fails it reports **INCONCLUSIVE** and stops, rather than reporting all-clear.
+
+Run it after installing, after any web server change, and after moving host.
 
 ---
 
@@ -100,11 +116,11 @@ The three ⚠️ rows are the merely-annoying ones: without them URLs 404 or the
 |---|---|---|
 | Attachment folders → 404 | `Require all denied` in five folders | Attachments, RFP uploads and call recordings are unreachable except through the app |
 | Upload folders → no execution | `php_flag engine off`, `RemoveHandler` | An uploaded `.php` is never run. Third defence behind the extension allow-list and storage renaming |
-| Dotfile block | *nothing — Apache does not do this either* | `/.git/`, `.env`, editor backups. See the note below |
+| Dotfile block | the root `.htaccess` (added at the same time) | `/.git/`, `.env`, editor backups. `.well-known` stays reachable so Let's Encrypt still works |
 | `survey.php` → 404 | `tickets/csat/.htaccess` | The CSAT survey is reachable only through `/csat` |
-| PHP session flags | `php_value` in the root `.htaccess` | `HttpOnly`, `SameSite=Lax`, strict mode. **PHP-FPM ignores `.htaccess` entirely**, so these move into `fastcgi_param PHP_VALUE` |
+| PHP session flags | `php_value` in the root `.htaccess` | Already handled: FreeITSM ships a **`.user.ini`**, which is what PHP-FPM reads. Nothing needed in the nginx config -- see the note in the PHP block |
 
-> ⚠️ **The dotfile rule is not an Apache equivalent — it is an improvement.** `/.git/config` is served by *both* Apache and nginx today if you deployed with `git clone` into your web root. It exposes your commit history and often your remote credentials. The nginx config blocks it; on Apache you should block it yourself, or deploy from an export rather than a clone.
+> ⚠️ **The dotfile rule was added because D009 found it live.** Until August 2026 `/.git/config` was served by *both* Apache and nginx if you had deployed with `git clone` into your web root, which exposes your commit history and usually the credentials in your remote URL. Both the nginx config and the root `.htaccess` now block it. **If your install predates that, rotate anything that appears in `.git/config`** — it has been readable by anyone who asked. Better still, deploy from an export rather than a clone, so there is no `.git` to protect.
 
 ### Pretty URLs (safe to remove)
 
