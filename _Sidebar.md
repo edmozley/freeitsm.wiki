@@ -52,6 +52,7 @@
 - [🗂️ LDAP & Active Directory](LDAP-and-Active-Directory)
   - [↳ 🐳 OpenLDAP & Samba AD (Docker) setup](Setting-up-LDAP-with-Docker)
   - [↳ 🛠️ LDAP — Developer Guide](LDAP-Developer-Guide)
+  - [↳ 📥 Directory sync — design](Directory-Sync)
 - [Browser Extension](Browser-Extension)
 - [API Reference](API-Reference)
 - [🔌 REST API — how it works](REST-API)

@@ -1,0 +1,255 @@
+# Directory sync — importing people from Active Directory
+
+> **Status: designed, slice 1 in build.** This page records the whole design conversation — the questions, the answers, the reasoning, and the three places the first answer was wrong. It is the thinking behind the feature, not the manual for it.
+
+**The request, verbatim, by email:**
+
+> *"And another thing: how do I import my Active Directory users to assign them the assets?"*
+
+Related: [LDAP and Active Directory](LDAP-and-Active-Directory) (sign-in, which already exists) · [LDAP — Developer Guide](LDAP-Developer-Guide) · [Setting up LDAP with Docker](Setting-up-LDAP-with-Docker) · [Multi-tenancy: users and self-service](Multi-Tenancy-Users-and-Self-Service)
+
+---
+
+## 1. Why the answer was "you can't"
+
+FreeITSM has had LDAP/AD **sign-in** since #47. It binds with a service account, gates on a group, and creates the person's record when they first sign in — *just-in-time provisioning*.
+
+That is a complete answer to "let my staff log in" and **no answer at all to the question asked**, for one reason:
+
+> **To assign a laptop to Jane, Jane must already exist. JIT means Jane does not exist until she signs in — and the people you most want to assign assets to are exactly the people who will never sign in.**
+
+The no-mailbox warehouse and shop-floor staff the self-service portal was built for are the same population that holds equipment and never logs into anything. So the asset register cannot be populated ahead of the humans arriving, which is the normal direction of work: kit is issued to a new starter *before* they turn up.
+
+A search of the codebase for any bulk import or sync returned nothing. `ldapFindUser()` substitutes one login into one filter — it is built to answer "is this person real", not "list everyone".
+
+---
+
+## 2. What already exists, and is better than expected
+
+| Thing | Where | Why it matters here |
+|---|---|---|
+| Per-company providers | `auth_providers.tenant_id` | "sync per company" needs no schema change |
+| Multiple providers per company | multiple rows | "one or more sources per company" already possible |
+| **A stable identity anchor** | `user_sso_identities.subject` + `auth_providers.ldap_attr_guid` | This is `objectGUID`. **Tracking a person across an OU move or a rename is already architecturally solved** — the hard part of question 4 was done before we started |
+| Attribute mapping, partially | `ldap_attr_username`, `_email`, `_name`, `_guid` | The pattern to extend, rather than invent |
+| A two-flavour test directory | `docker/ldap-test/` | Samba AD *and* OpenLDAP, so code cannot silently grow one directory's assumptions |
+
+And one thing that does not exist and blocks everything:
+
+> 🔴 **`users` has no `is_active` column.** There is no way to record that somebody has left. The only options today are delete — which destroys asset history, tickets and handover records — or nothing.
+
+---
+
+## 3. The questions, the answers, and the reasoning
+
+These were asked in one go after the survey above. They are answered in the order asked.
+
+### 3.1 Users, analysts, or both?
+
+**Users first, and they are separate problems.**
+
+Analysts get *permissions*, so bulk-creating them is a security event, not a convenience — and analysts already have a reasonable answer in JIT plus a group gate. An analyst who has never signed in does not need to exist.
+
+Asset holders are the exact opposite: **the entire point is that they exist before they ever log in.**
+
+### 3.2 Sync per company
+
+**Already supported.** `auth_providers.tenant_id` and `users.tenant_id` exist. A sync inherits its provider's company.
+
+### 3.3 One or more sources per company
+
+**Already possible.** The interesting part is not the plumbing, it is what happens when the same human appears in two directories — see §4, where the first answer to this was wrong.
+
+### 3.4 Somebody moves out of a synced OU, or cannot be found
+
+**This is the question that decides whether the feature is safe**, and it deserves more caution than the others combined.
+
+Never delete: assets, tickets and handover documents all hang off `user_id`.
+
+Three rules:
+
+1. **A sanity brake.** If a run finds dramatically fewer people than the last one — more than about 20% missing — it **stops and reports rather than deactivating anybody**. A typo in a base DN, a service account quietly losing read rights, or a directory being slow would otherwise deactivate an entire company in one pass. That failure would end trust in the feature permanently, and it would be *our* bug presenting as *their* disaster.
+2. **N consecutive misses before acting.** Missing once is noise. Missing three runs is a fact.
+3. **Record `last_seen_in_source`,** so "when did this person stop appearing" is answerable after the event.
+
+### 3.5 Accounts disabled in the directory
+
+Deactivate, never delete — which needs the `is_active` column from §2.
+
+There is a bonus here worth building for deliberately: **a deactivated person still holding equipment is an offboarding alert.** "Three people who left this month are holding nine items between them" is a report every IT manager wants and almost none have.
+
+⚠️ **"Disabled" and "moved out of scope" are different states** and a sync must not conflate them. The test fixture has one of each on purpose (`q.deleon` disabled but still in Sales; `y.tanaka` disabled *and* moved to Leavers).
+
+### 3.6 What fields do we have, and do we need more?
+
+Today `users` is an *authentication* record, not a person: id, email, display_name, password_hash, preferred_name, TOTP and MFA columns, auth_provider_id, theme_preference, tenant_id, username.
+
+Proposed additions:
+
+| Field | Why |
+|---|---|
+| `is_active` | §3.4/§3.5 — nothing else will do |
+| `department`, `job_title` | "who in Finance has a laptop" |
+| `office` | 🔑 **only 1 of 566 assets on the development install has a location set.** AD's `physicalDeliveryOfficeName` populates the very field the ticket asset-picker needs and nobody fills in by hand |
+| `phone`, `mobile` | contacting whoever is holding a thing |
+| `employee_id` | matching against HR and payroll exports |
+| `manager_id` | 📌 **already wanted and absent** — catalogue-request approvals (#928 slice 2) has been blocked on this. AD gives you the org chart for free |
+| `directory_username` | §4.3 |
+| `last_seen_in_source`, `sync_source`, `is_managed` | bookkeeping for §3.4 and §3.13 |
+
+### 3.7 Custom attributes
+
+**Yes, but not as columns.** A key/value side table for whatever a particular customer's directory happens to carry, with the fields above kept as real columns because you will want to search and filter on them. Columns for what FreeITSM understands; key/value for what it merely stores.
+
+### 3.8 An attribute-mapping interface
+
+**Essential, not optional** — and the test directory proves why: Samba AD uses `sAMAccountName`, OpenLDAP uses `uid`, and nothing can guess between them. The pattern already exists in `ldap_attr_*`; this extends it.
+
+### 3.9 An OU browser with tick boxes
+
+**The best idea on the list.** Typing a base DN is where people fail; browsing a tree is where they succeed.
+
+⚠️ One thing to design around: **you would be storing DNs, and DNs change** when an OU is renamed or moved, at which point the ticked boxes silently stop matching. Worth storing each OU's own GUID alongside and self-healing — the same trick as §3.4.
+
+### 3.10 A sync log
+
+**Yes**, following the pattern of the [email send log](Email-Send-Log): a per-run summary plus per-record detail, recording **what changed**. "47 updated" is useless. "47 updated, 3 deactivated, and here they are" is what somebody would actually read.
+
+### 3.11 A preview / test run
+
+**Yes, and mandatory for the first run of a new source.** A dry run that shows exactly what would be created, updated and deactivated, writing nothing.
+
+This is the natural partner to the sanity brake: together they turn "I hope this is right" into "I can see what it will do".
+
+### 3.12 The users screen
+
+[asset-management/users.php](https://github.com/edmozley/freeitsm) is read-only today — search, select, view assets, print a handover.
+
+The dilemma raised was: it belongs under Assets, but users also relate to tickets. **That dilemma dissolves once you separate two decisions:**
+
+- **Sync configuration** is not in question. LDAP providers are configured at **System → SSO**, and the sync settings belong beside the directory they describe. Putting them under Asset Management would mean configuring the same AD twice, and the next module that wants directory data makes it three.
+- **The people screen** is the real question, and the industry pattern is consistent: *the person is a core record owned by the platform, and modules provide filtered views of it.* The module that happened to need people first should not own them.
+
+**Decision: one screen, two doors.** The screen becomes the canonical directory under **System → Users**; Asset Management keeps its entry point, linking to the same screen filtered to people holding equipment. One place a person is managed, and nobody has to learn that people live under Assets for historical reasons.
+
+⚠️ Whatever moves, **the old URL keeps working, and the redirect goes in the code, not in `.htaccess`** — see [issue #68](Issue-67-App-Only-Email-Sending) for what that costs when it is done the other way round.
+
+### 3.13 The directory as source of truth
+
+Agreed in principle, but **"source of truth" has to be per-field or it will bite.**
+
+If AD owns `display_name` and an analyst corrects a typo in FreeITSM, the next sync silently reverts it, and they conclude FreeITSM lost their edit.
+
+**Decision: directory-owned fields are shown read-only in the UI for directory-managed people**, with a note saying where the value comes from. If it cannot be edited, nothing is silently overwritten. Fields FreeITSM owns stay editable.
+
+---
+
+## 4. Three things the first answer got wrong
+
+The most useful part of this page. Each was caught by a question rather than by testing, which is worth noting in itself.
+
+### 4.1 "Two records, unless you match on email" — impossible
+
+The original answer to §3.3 offered a setting: when the same human appears in two sources, either match them by email or create two separate records.
+
+**The second option does not exist.** `users.email` carries a `UNIQUE` index (`uq_users_email`). A second row with the same address is rejected by the database. The setting as described could never have been implemented, and the schema comment had already anticipated the whole question:
+
+```sql
+-- NULL because a directory (LDAP) user may genuinely have no mailbox —
+-- warehouse and shop-floor staff are never given one (GitHub #47). The
+-- UNIQUE index below still applies: MySQL permits many NULLs in a unique
+-- index, so any number of mailbox-less people coexist while real addresses
+-- stay unique.
+--
+-- ⚠️ An absent address MUST be stored as NULL, never ''.
+```
+
+🔑 **The lesson: check the constraints before designing a setting that depends on them.** The database had already made this decision and the design was arguing with it.
+
+### 4.2 The setting that survived, in better shape
+
+Reframed, the setting is still worth having — it is just a different question:
+
+> **When sync meets somebody who is already here:**
+> ○ **Adopt them** — attach the directory identity to the existing record *(default)*
+> ○ **Leave them alone and flag it** for review
+
+**The consequence that makes this a genuine decision:** adopting sets `auth_provider_id`, and from that moment their **portal password stops working**. Sign-in takes the pinned-provider branch and refuses the local password. That is either exactly right — the directory becomes the source of truth for authentication too — or an unexpected lockout for somebody who never asked for it.
+
+Two constraints regardless of the setting:
+
+- 🔴 **Matching is within one company only.** Two tenants can legitimately share `admin@`, or a contractor's address. Cross-company matching would merge two customers' people: a data leak wearing a convenience costume.
+- ⚠️ Email matching means a second directory can take over a record created by the first. Fine when both are yours; less fine for an MSP. An argument for the setting existing, not against the default.
+
+### 4.3 Usernames: a real problem, but not the one it looked like
+
+The concern raised: *"if my AD username is `smithj`, it would be annoying to get a mangled username because another company also has a `smithj`."*
+
+Correct, and worth understanding precisely. `username` is **globally unique** (`uq_users_username`), but `sAMAccountName` is only unique **within one directory**.
+
+**Why global uniqueness is there, and is not simply a mistake:** the multi-company portal routes sign-in by **email domain** (`resolveTenantIdForAddress`). Somebody with no email has no domain to route on, so when they type `smithj` there is nothing to say which company they belong to. **Global uniqueness is what makes username sign-in work at all in the absence of company context.**
+
+So the blast radius is narrow:
+
+| Install | Affected |
+|---|---|
+| Single company | **Never** |
+| Multi-company, everyone has an email | **Never** — email is legitimately globally unique |
+| Multi-company, mailbox-less staff at two companies sharing a username | **Yes** |
+
+**Decision: split the two jobs that one column was doing.**
+
+| Column | Means | Unique |
+|---|---|---|
+| `directory_username` *(new)* | what the directory calls them — `smithj`, always, faithfully | per provider |
+| `username` | what they type into the portal | globally, as now |
+
+Sync stores `smithj` in `directory_username` and never mangles it, so matching and re-linking are unaffected by any collision. `username` is populated only for people who actually sign in — which most mailbox-less asset holders never do — and on the rare genuine collision FreeITSM **reports it rather than silently inventing `smithj2`**.
+
+**Explicitly not done now:** making `username` unique per tenant. The proper fix is per-company portal URLs so the tenant is known before sign-in, and that is a multi-tenancy feature deserving its own discussion — not something to smuggle in through an AD import.
+
+---
+
+## 5. The slices
+
+Sliced so that stopping early still leaves something useful.
+
+| Slice | Contents | Standalone value |
+|---|---|---|
+| **1** | Schema (`is_active`, the person fields, `manager_id`, `directory_username`) + the expanded users screen | **Useful with no directory at all** — and unblocks catalogue approvals, which has been waiting on `manager_id` |
+| **2** | Sync engine: manual run, preview, log, sanity brake. Base DN typed by hand | The actual request answered |
+| **3** | OU browser, attribute-mapping interface, scheduling | Makes it pleasant instead of merely possible |
+| **4** | Analysts, if still wanted once users are done | Probably unnecessary — JIT may be the right answer for analysts |
+
+---
+
+## 6. The test fixture
+
+`docker/ldap-test/seed-ad-people.sh` grows the Northwind test directory to ~30 people across 8 OUs, **awkward on purpose**, because a tidy fixture would let us build a sync that only works on tidy directories:
+
+- `OU=Contractors` that must **not** be synced — proves OU selection selects
+- two different people with the same display name — matching must not fall back to names
+- somebody whose email is another person's username — a near miss
+- three accounts with **no `mail` attribute at all**
+- one person disabled but still in Sales; another disabled *and* moved to Leavers
+- a manager chain three deep, and IT reporting to Finance — a sync assuming managers share a department gets it wrong
+- non-ASCII names, an apostrophe, a double-barrelled surname, a deeply nested OU
+
+---
+
+## 7. Open questions
+
+1. **Should adoption clear the local `password_hash`?** Leaving it is harmless but untidy; clearing it is irreversible. Undecided.
+2. **What happens to a person's assets when they are deactivated?** The offboarding report in §3.5 is the obvious answer, but whether deactivation should *prompt* for return is not settled.
+3. **Nested groups as a sync filter** — the fixture has them (`NW-All-Staff` contains groups, not people). Sign-in already handles the AD chain matching rule; whether sync should filter by group *as well as* OU is not decided.
+4. **Scheduling** — sync belongs on the existing scheduled-task machinery, but nothing has been designed about frequency, overlap or what happens when a run takes longer than its interval.
+
+---
+
+## Related pages
+
+- **[LDAP and Active Directory](LDAP-and-Active-Directory)** — directory sign-in, which exists today
+- **[LDAP — Developer Guide](LDAP-Developer-Guide)** — how the sign-in code works
+- **[Setting up LDAP with Docker](Setting-up-LDAP-with-Docker)** — the test directories
+- **[Multi-tenancy: users and self-service](Multi-Tenancy-Users-and-Self-Service)** — why the portal routes by email domain
+- **[Email send log](Email-Send-Log)** — the logging pattern §3.10 follows
