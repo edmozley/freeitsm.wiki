@@ -1,6 +1,8 @@
 # Directory sync — importing people from Active Directory
 
-> **Status: designed, slice 1 in build.** This page records the whole design conversation — the questions, the answers, the reasoning, and the three places the first answer was wrong. It is the thinking behind the feature, not the manual for it.
+> **Status: built and shipped, apart from scheduling.** This page records the whole design conversation — the questions, the answers, the reasoning, the three places the first answer was wrong, and what changed once it met a real directory. It is the thinking behind the feature, not the manual for it: for that, see **[LDAP and Active Directory](LDAP-and-Active-Directory)**.
+>
+> Sections marked **Built** say how the idea actually turned out, which is not always how it was planned — §3.9 in particular records a design note here that was only half right.
 
 **The request, verbatim, by email:**
 
@@ -105,11 +107,47 @@ Proposed additions:
 
 **Essential, not optional** — and the test directory proves why: Samba AD uses `sAMAccountName`, OpenLDAP uses `uid`, and nothing can guess between them. The pattern already exists in `ldap_attr_*`; this extends it.
 
+**Built, as a tab of its own.** The eleven attribute boxes had ended up split across two tabs — four on *Signing in*, seven on *Importing people* — which read as two unrelated settings rather than the single map they are. They are now one table: FreeITSM's field on the left, the directory's attribute on the right, in the order the sentence is actually written.
+
+**The Test button is the point of it.** An attribute name is abstract and has to be taken on trust; `employeeID → NW-1011` does not. A mistyped attribute is the mistake nobody catches, because *nothing fails* — a column is simply empty, and it goes unnoticed for weeks.
+
+An empty result is ambiguous on its own, so the test also lists **every attribute the sample person carries**. That is what separates "the attribute name is wrong" from "this person has not filled it in":
+
+| Sample | Attributes carried | Result |
+|---|---|---|
+| Nia Hughes | 38 | every mapped field found a value |
+| Wendy Warehouse | 33 | six mapped fields empty — and the list shows she genuinely has none of them |
+
+It tests **the values on the form**, not the saved ones: testing saved values would only ever confirm the last thing saved, which is not the question anybody is asking. And if neither the sign-in name nor the unique id resolves, it says so outright and in red, because an import would skip that person entirely — the table and the attribute list still render, since those are exactly what show you why.
+
 ### 3.9 An OU browser with tick boxes
 
 **The best idea on the list.** Typing a base DN is where people fail; browsing a tree is where they succeed.
 
-⚠️ One thing to design around: **you would be storing DNs, and DNs change** when an OU is renamed or moved, at which point the ticked boxes silently stop matching. Worth storing each OU's own GUID alongside and self-healing — the same trick as §3.4.
+**Built.** Two things about it were decided during the build rather than here.
+
+**A ticked branch means the whole branch, including anything added to it later.** The alternative — ticking exactly the OUs you want, and nothing else — was rejected because a new top-level OU then never imports and *nothing says so*: the new starters are simply absent. So what is stored is **the exceptions, not the members**: which branches are in, and which have been carved back out of them. Storing every member OU would freeze the selection at today's shape of the directory, which is the same silent-staleness problem wearing a different hat.
+
+That makes "everybody in Staff except Contractors" expressible while still picking up `Staff/Legal` when HR creates it next year. Unticking something inside a ticked branch writes a carve-out, and the tree draws it struck through.
+
+> ⚠️ **The comma in the suffix test is load-bearing.** "Is this DN under that branch?" is a string comparison, and without requiring `,` before the ancestor, `OU=Sales` matches `OU=WholesaleSales` — so a carve-out silently swallows an unrelated department. A wrong answer that looks exactly like a working feature; asserted in both directions in `tests/directory-sync-scopes.php`.
+
+**Head counts are what make a tick checkable.** Each branch shows how many people sit in it directly and how many are in the whole branch, using **the same filter the import uses** — a different one would promise 24 and deliver 19, which is worse than showing no number at all. They come from one paged search rolled up in PHP, not a search per OU.
+
+#### The DN-versus-GUID question, answered honestly
+
+The concern above was real, and **the GUID self-healing was not built**. DNs are stored on their own. What was built instead is *detection* — because the failure has two halves and only one of them had been noticed:
+
+| What changed in AD | What the next run does | Why |
+|---|---|---|
+| A **selected** branch is renamed or moved | **Refuses, and changes nothing**, naming the branch | Importing the branches that *do* still exist is precisely how the damage happens: everybody in the missing branch looks like they have left, and after `sync_deactivate_after` runs they are marked as such |
+| A **carved-out** branch is renamed or moved | **Proceeds, and says so loudly** | The people you excluded start arriving. Unwanted, but additive and undoable — refusing would stop everybody's import over the smaller problem |
+
+The second row is the half the original note missed, and it is the more dangerous one to leave silent: **the sanity brake only guards against a sudden drop**, so people being *added* is invisible to it. Nothing in the system would ever have mentioned it.
+
+The check costs one base-scope existence test per stored branch, and there are usually one or two. It is skipped entirely for installs still using a typed starting point, which have always behaved this way — warning on every run of a working setup only teaches people to ignore warnings.
+
+GUID self-healing is still the better answer and still worth doing: it would make a rename a non-event rather than a message. Detection came first because the thing worth killing is the *silent* wrong answer, and a message you can act on kills it.
 
 ### 3.10 A sync log
 
@@ -120,6 +158,21 @@ Proposed additions:
 **Yes, and mandatory for the first run of a new source.** A dry run that shows exactly what would be created, updated and deactivated, writing nothing.
 
 This is the natural partner to the sanity brake: together they turn "I hope this is right" into "I can see what it will do".
+
+**Built in slice 2** — and then found to be only half-built, which is worth recording because the half that was missing was not the hard one.
+
+A preview produced four numbers: *"31 found, 1 added, 1 updated, 0 marked as left"*. That **asks to be trusted**, which is the opposite of what a preview is for. The per-person detail had been written to `directory_sync_entries` since the engine was first built, and `get_directory_sync_log.php` had served it by `run_id` the whole time. **Nothing ever called it.** The information existed, was correct, and was invisible.
+
+Previewing now opens the list of everyone the import would touch, with what would happen to each and — for a change — **which field, from what, to what**:
+
+| Person | What happens | Detail |
+|---|---|---|
+| Priya Newstarter | Will be added | Email: p.newstarter@northwind.test; Job title: Sales Executive; Department: Sales |
+| Nia Hughes | Will be updated | Job title: 1st Line Analyst → 2nd Line Analyst; Phone: 020 7946 0011 → 020 7946 0099 |
+
+**The tense follows the mode.** A preview says *"Will be added"*; a completed import says *"Added"*. Labelling a preview row "Added" states as fact something nobody has agreed to yet, and not-having-happened is the entire value of the feature.
+
+Every row of the import history opens the same view, so a run from three weeks ago answers "updated how, and who?" exactly as readily as the one just performed. Two smaller things surfaced while building it: the detail was printing the database's column names (`job_title:`) rather than yours, and a person about to be created said only *"Would be created."* — true, and impossible to check. A new arrival now lists what their record will hold, or says plainly *"No details beyond a name"*, which is itself worth seeing before an import.
 
 ### 3.12 The users screen
 
@@ -216,10 +269,21 @@ Sliced so that stopping early still leaves something useful.
 
 | Slice | Contents | Standalone value |
 |---|---|---|
-| **1** | Schema (`is_active`, the person fields, `manager_id`, `directory_username`) + the expanded users screen | **Useful with no directory at all** — and unblocks catalogue approvals, which has been waiting on `manager_id` |
-| **2** | Sync engine: manual run, preview, log, sanity brake. Base DN typed by hand | The actual request answered |
-| **3** | OU browser, attribute-mapping interface, scheduling | Makes it pleasant instead of merely possible |
+| **1** ✅ | Schema (`is_active`, the person fields, `manager_id`, `directory_username`) + the expanded users screen | **Useful with no directory at all** — and unblocks catalogue approvals, which has been waiting on `manager_id` |
+| **2** ✅ | Sync engine: manual run, preview, log, sanity brake. Base DN typed by hand | The actual request answered |
+| **3** ◐ | OU browser ✅, attribute-mapping interface ✅, preview detail ✅, **scheduling still to do** | Makes it pleasant instead of merely possible |
 | **4** | Analysts, if still wanted once users are done | Probably unnecessary — JIT may be the right answer for analysts |
+
+**Scheduling is the only part of slice 3 outstanding.** Everything else in this page is built and tested against the Samba fixture.
+
+### What the tests cover
+
+| File | Needs the fixture? | Covers |
+|---|---|---|
+| `tests/directory-sync-scopes.php` | **No** | The scope arithmetic: what counts as "under" a branch, overlapping ticks, carve-outs, and the upgrade fallback. 19 assertions, runs anywhere |
+| `tests/directory-sync.sh` | Yes — `freeitsm-samba-ad` | End to end against the real directory: the brake, deactivation, reporting lines, non-ASCII names, OU selection and the missing-branch warnings. 26 assertions, skips cleanly when the container is not running |
+
+> ⚠️ An end-to-end check that a carve-out worked **cannot be a count**: excluding the wrong two people satisfies it exactly as well as excluding the right two. The assertions name who must be present and who must not. The first attempt at that control asserted on contractor names that had been invented rather than looked up, passed, and proved nothing.
 
 ---
 
@@ -242,7 +306,8 @@ Sliced so that stopping early still leaves something useful.
 1. **Should adoption clear the local `password_hash`?** Leaving it is harmless but untidy; clearing it is irreversible. Undecided.
 2. **What happens to a person's assets when they are deactivated?** The offboarding report in §3.5 is the obvious answer, but whether deactivation should *prompt* for return is not settled.
 3. **Nested groups as a sync filter** — the fixture has them (`NW-All-Staff` contains groups, not people). Sign-in already handles the AD chain matching rule; whether sync should filter by group *as well as* OU is not decided.
-4. **Scheduling** — sync belongs on the existing scheduled-task machinery, but nothing has been designed about frequency, overlap or what happens when a run takes longer than its interval.
+4. **Scheduling** — sync belongs on the existing scheduled-task machinery, but nothing has been designed about frequency, overlap or what happens when a run takes longer than its interval. **The only part of slice 3 not built.**
+5. **OU identity across renames** — see §3.9. A renamed branch is now *detected and reported* rather than silently wrong, but storing each OU's GUID and self-healing would make a rename a non-event. Worth doing; not urgent now that it cannot fail quietly.
 
 ---
 

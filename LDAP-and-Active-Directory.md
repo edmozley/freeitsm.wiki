@@ -114,6 +114,53 @@ There is no need to invent a fake address like `w.noemail@example.local`. That w
 
 ---
 
+## Importing people, rather than waiting for them to sign in
+
+Signing in creates somebody the **first time they log in**. That is a complete answer to "let my staff log in" and no answer at all to *"how do I import my Active Directory users to assign them the assets?"* — because to assign a laptop to Jane, Jane must already exist, and **the staff who hold equipment are largely the staff who never log in at all**.
+
+Importing brings everyone in beforehand. Turn it on under **System → Authentication → your directory → Importing people**.
+
+### What comes across
+
+Name, sign-in name, email, job title, department, office, phone, mobile, employee number, and **who they report to** — the reporting line is read as a directory entry and matched to the person it points at, so the org chart survives the import. Office matters more than it looks: the ticket equipment picker searches an asset's location, and this is usually where that comes from.
+
+### Choosing what to import
+
+Press **Browse directory** and tick the parts you want. Each branch shows how many people sit in it directly and how many are in the whole branch, so you can see that ticking *Staff* brings in 32 people **before** running anything.
+
+**Ticking a branch takes the whole branch, including anything added to it later** — so a department created next year imports on its own. To leave one part out, untick it inside the ticked branch: contractors, service accounts, or a site that belongs to somebody else. It is shown struck through and skipped.
+
+> If your service account cannot browse the directory, **Type a starting point instead** still takes a distinguished name by hand. It is used only when nothing is ticked, and the page says so plainly when the tree is overriding it.
+
+### Check the mapping before you trust it
+
+Different directories name things differently — Active Directory uses `sAMAccountName`, OpenLDAP uses `uid`, and nothing can guess between them. The **Field mapping** tab pairs each FreeITSM field with its directory attribute, and **Test** reads one real person and shows the value each row would actually import.
+
+This catches the mistake nobody notices: a mistyped attribute name **does not fail**, it just leaves a column empty, and usually goes unremarked for weeks. Where a field comes back empty, the test also lists every attribute that person genuinely has — which is what tells "the name is wrong" apart from "they have not filled it in".
+
+### Preview first, every time
+
+**Preview** runs exactly the same job with every write suppressed, and shows you the people it would touch — who would be added, who would change, and for a change, *which field, from what, to what*. Nothing is written. The wording follows: a preview says *"Will be added"*, a real import says *"Added"*.
+
+Every run is kept under **History**, previews included, and each row opens the same view — so "updated how, and who?" has an answer weeks later.
+
+### Nobody is ever deleted
+
+| Situation | What FreeITSM does |
+|---|---|
+| Somebody disappears from the directory | Marked as having left after several imports running (**Safety** sets how many; `0` never does it automatically). They keep every ticket, asset and handover document they were ever part of |
+| Their account is disabled in the directory | Marked as having left here too |
+| They come back | Reactivated |
+| The import suddenly finds far fewer people than last time | **It stops and changes nothing.** A mistyped starting point, or a service account quietly losing read rights, looks exactly like everybody leaving at once — this is what stops that emptying your list. Set the threshold to `0` to switch the check off, which is a decision worth making deliberately |
+| A branch you ticked has been renamed or moved in AD | **The run refuses and changes nothing**, naming the branch. Importing only the branches that still exist is how everybody in the missing one would end up marked as left |
+| A branch you *excluded* has been renamed or moved | The run goes ahead but says so loudly — the people you left out have started arriving |
+
+### Somebody who already exists here
+
+If the directory has a person who already exists in FreeITSM with the same email address — they registered on the portal themselves, say — **When somebody is already here** decides what happens. *Link them to this directory* attaches the two, after which **their FreeITSM portal password stops working** and they sign in through the directory instead. That is why it is a choice and not automatic; the alternative leaves them alone and flags it for you.
+
+---
+
 ## How FreeITSM decides: local, directory, or single sign-on
 
 There is **one box** on each login page. What you type — an email address, or a username — plus what FreeITSM already knows about that account decides what happens next. Nobody has to pick "I am an LDAP user" from a dropdown.
@@ -242,5 +289,6 @@ Your directory requires an encrypted connection. Switch Encryption to LDAPS or S
 
 - [Setting up OpenLDAP & Samba AD in Docker](Setting-up-LDAP-with-Docker) — try this without touching your real directory
 - [LDAP — Developer Guide](LDAP-Developer-Guide) — how it's built, the schema, the guards, and the Docker test rigs
+- [Directory sync — the design](Directory-Sync) — why importing works the way it does, and the questions behind each decision
 - [Single Sign-On (SSO)](Single-Sign-On) — the OIDC half of System → Authentication
 - [Admin Access Control](Admin-Access-Control) — who can reach System at all
