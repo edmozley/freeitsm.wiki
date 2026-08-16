@@ -53,6 +53,8 @@
   - [↳ 📥 Importing people from a directory](Importing-People-from-a-Directory)
   - [↳ 🐳 OpenLDAP & Samba AD (Docker) setup](Setting-up-LDAP-with-Docker)
   - [↳ 🛠️ LDAP — Developer Guide](LDAP-Developer-Guide)
+  - [↳ 🛠️ Directory sync — Developer Guide](Directory-Sync-Developer-Guide)
+  - [↳ 🧩 Extending directory sync](Extending-Directory-Sync)
   - [↳ 📥 Directory sync — design](Directory-Sync)
 - [Browser Extension](Browser-Extension)
 - [API Reference](API-Reference)

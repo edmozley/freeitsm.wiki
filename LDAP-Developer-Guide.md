@@ -6,6 +6,8 @@ Shipped for [issue #47](https://github.com/edmozley/freeitsm/issues/47).
 
 ---
 
+> 📥 **Importing people is a separate subsystem with its own code and its own traps.** This page covers sign-in only. For the import engine see **[Directory sync — Developer Guide](Directory-Sync-Developer-Guide)**, and to change it, **[Extending directory sync](Extending-Directory-Sync)**. They share `ldap.php`'s connection and bind, and nothing else.
+
 ## Where it lives
 
 | File | Role |
