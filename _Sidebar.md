@@ -204,6 +204,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔔 #78 Bell opened to nothing](Issue-78-Notification-Bell-Empty)
   - [↳ 🚦 #70 Renaming an impact level](Issue-70-Renaming-an-Impact-Level)
   - [↳ 📤 #67 App-only mailboxes could not send](Issue-67-App-Only-Email-Sending)
 
