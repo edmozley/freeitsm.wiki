@@ -204,6 +204,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📬 #77 Mail only collected from Inbox](Issue-77-Reading-Mail-From-Another-Folder)
   - [↳ 🔔 #78 Bell opened to nothing](Issue-78-Notification-Bell-Empty)
   - [↳ 🚦 #70 Renaming an impact level](Issue-70-Renaming-an-Impact-Level)
   - [↳ 📤 #67 App-only mailboxes could not send](Issue-67-App-Only-Email-Sending)
