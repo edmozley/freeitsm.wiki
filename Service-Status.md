@@ -16,6 +16,8 @@ Service health dashboard with incident-driven status tracking. Each service's cu
 
 A service's current status = the worst-impact open incident affecting it. When all incidents affecting a service are resolved, the service returns to Operational automatically. No manual *"flip this service back to green"* step.
 
+A healthy service has no impact level stored against it at all — there is no incident, so there is nothing to record. Its status is worked out as the page is drawn, from the level marked as the **default** on the Impact levels tab. That level can be renamed and recoloured, and the board, the portal, Watchtower and the API all follow it. It did not always: that is [issue #70](https://github.com/edmozley/freeitsm/issues/70), written up in full in **[Renaming an impact level](Issue-70-Renaming-an-Impact-Level)**.
+
 ## History and uptime
 
 Every service also carries a **history**: a day-by-day strip, an uptime percentage over 7/30/90/365 days, and each period it spent at a given impact level. It is derived from incidents rather than logged separately, so it covers outages that happened before the feature existed.

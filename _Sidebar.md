@@ -201,6 +201,12 @@
     - [↳ PHP 8: the features we can't use](PHP-8-Language-Features)
     - [↳ Enums and the RBAC capabilities](PHP-Enums-and-RBAC)
 
+### Bugs resolved
+
+- [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🚦 #70 Renaming an impact level](Issue-70-Renaming-an-Impact-Level)
+  - [↳ 📤 #67 App-only mailboxes could not send](Issue-67-App-Only-Email-Sending)
+
 ### Links
 
 - [🌐 freeitsm.co.uk](https://freeitsm.co.uk)
