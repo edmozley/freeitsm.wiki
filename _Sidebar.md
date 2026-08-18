@@ -112,6 +112,8 @@
   - [↳ 🛠️ Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)
   - [↳ 👥 Collision detection](Collision-Detection)
     - [↳ 🛠️ Collision detection — Developer Guide](Collision-Detection-Developer-Guide)
+  - [↳ ⏱️ Time tracking](Time-Tracking)
+    - [↳ 🛠️ Time tracking — Developer Guide](Time-Tracking-Developer-Guide)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
 - [Assets](Assets)
