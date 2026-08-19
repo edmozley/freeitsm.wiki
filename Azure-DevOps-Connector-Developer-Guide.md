@@ -214,6 +214,8 @@ Worse, the **workflow** path wrote the reference as plain text with no link at a
 
 `integrationsAbsoluteUrl()` resolves: a configured public address first (**the only one that works from cron**, where there is no request at all), then the request's scheme + host, then `BASE_URL` — so an install that has configured nothing is no worse off than before.
 
+That resolution now lives in `includes/public_url.php` and is shared with the `[ticket_url]` merge code; the address itself has a proper home in the UI. See [The public web address](Public-Web-Address), which also covers the subfolder fault this used to have.
+
 ### #966 — `\x27` on screen
 
 `'Send the ticket\x27s attachments to {name}'`. PHP does not interpret hex escapes inside **single** quotes, so it rendered literally. Visible on the Jira page too. `lang/` was swept for others; this was the only one.

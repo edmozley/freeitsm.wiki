@@ -216,7 +216,7 @@ It **warns and never blocks**: two people may legitimately both need to write (a
 - **Basic IMAP / SMTP** — a third provider option for plain username/password mailboxes (hosting/cPanel inboxes, Fastmail, etc.) with no OAuth app registration. See **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)**.
 - **Mailbox whitelist** — per-mailbox domain and email-address whitelisting; non-whitelisted senders are rejected and logged
 - **Email actions** — configurable per-mailbox: reject actions (delete / move to Deleted Items / mark as read) and import actions (delete / move to folder) with folder verification
-- **Email templates** — automated responses triggered by ticket events (new ticket from email, assigned, closed) with merge codes: `[ticket_reference]`, `[requester_name]`, `[analyst_name]`, etc. The editor has an **Edit / Preview** tab so you can see the rendered email with sample merge values — HTML bodies are supported, so templates can include styled buttons.
+- **Email templates** — automated responses triggered by ticket events (new ticket from email, assigned, closed) with merge codes: `[ticket_reference]`, `[requester_name]`, `[analyst_name]`, etc. The editor has an **Edit / Preview** tab so you can see the rendered email with sample merge values — HTML bodies are supported, so templates can include styled buttons. `[ticket_url]` links straight to the requester's own view of the ticket, which needs the [public web address](Public-Web-Address) set. Each template can be [limited to particular senders](Email-Template-Sender-Rules) — an address or a whole domain — with the most specific template winning, never the order they are listed in.
 
 ### Email import flow
 

@@ -45,6 +45,7 @@ These are the **same merge codes as the automated email templates**, so there's 
 | `[requester_name]` | Their full name |
 | `[requester_email]` | Their email address |
 | `[ticket_reference]` | The ticket reference, e.g. `INC-482-11920` |
+| `[ticket_url]` | A link to the requester's own view of the ticket in the portal. Needs the [public web address](Public-Web-Address) set, or links sent from a scheduled job have no site name in them |
 | `[ticket_subject]` | The ticket's subject line |
 | `[ticket_status]` | Its current status |
 | `[ticket_priority]` | Its current priority |

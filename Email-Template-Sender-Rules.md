@@ -138,6 +138,7 @@ Two behaviours are load-bearing and easy to undo by accident:
 
 ## Related pages
 
+- **[Sender rules — Developer Guide](Email-Template-Sender-Rules-Developer-Guide)** — how the matcher works, and what not to undo
 - **[The public web address](Public-Web-Address)** — the other half of discussion #80, and `[ticket_url]`
 - **[Email signatures](Email-Signatures)** — request 3 from the same discussion
 - **[Email Send Log](Email-Send-Log)** — where *Not sent* appears

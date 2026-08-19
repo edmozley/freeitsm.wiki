@@ -135,6 +135,7 @@ Three behaviours are load-bearing:
 
 ## Related pages
 
+- **[Email signatures — Developer Guide](Email-Signatures-Developer-Guide)** — the merge vocabulary, the scoping, and two TinyMCE traps
 - **[Limiting replies to particular senders](Email-Template-Sender-Rules)** — request 2 from the same discussion
 - **[The public web address](Public-Web-Address)** — request 1, and `[ticket_url]`
 - **[Email Send Log](Email-Send-Log)** — where you can see what actually went out

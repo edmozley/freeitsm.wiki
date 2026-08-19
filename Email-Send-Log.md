@@ -31,7 +31,9 @@ Three failures over half an hour, invisible from the UI. If the fault had affect
 | **To** | The recipient, and a link to the ticket if there was one |
 | **Subject** | The subject line, and the error text underneath when it failed |
 | **Sent by** | Which part of FreeITSM asked for the send — the eight routes below |
-| **Result** | **Sent** or **Failed** |
+| **Result** | **Sent**, **Failed**, or **Not sent** |
+
+**Not sent** means FreeITSM decided not to send at all, and says why underneath — at present that is an automatic email whose templates are all [limited to particular senders](Email-Template-Sender-Rules), none of which covered this one. It is not a failure and does not count towards the red badge: nothing went wrong, and nothing arrived either, which is exactly the combination that is otherwise impossible to find out about.
 
 A red number on the **Outbound** tab is the count of failures for that mailbox. It loads as soon as you open the activity view, so you don't have to click into the tab to discover something is wrong.
 
