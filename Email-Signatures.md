@@ -95,9 +95,20 @@ The list of saved signatures also shows each one **rendered**, not raw. The poin
 
 ---
 
-## 6. What does not happen yet
+## 6. In the reply box
 
-**Nothing inserts a signature into a reply.** This update is the manager: writing, storing and previewing them. Wiring the default one into the reply box is the next step, and the intended design is that it appears **in the editor, visible and editable**, rather than being stapled on invisibly when you press send — so that what the analyst sees is what the customer gets.
+Open a reply or a forward and your default signature is already in the editor, with a blank line above it to write in.
+
+**It is put into the editor, not added when you press Send.** You can read it, change it, or delete it for this one email. A signature appended invisibly at send time is how somebody ends up with two sign-offs, or the wrong one, and never finds out — so what the analyst sees in front of them is what the customer receives.
+
+A **Signature** button sits beside Templates above the message box. It lists everything you have, marks the default, and lets you swap the one in the draft or take it out altogether. Swapping **replaces** the signature rather than adding a second, and leaves whatever you have typed alone.
+
+If your signatures could not be loaded, **nothing is inserted** rather than a reply going out with a signature nobody chose.
+
+Two details that had to be right, both invisible when they work:
+
+- **An empty editor reports no content at all** — TinyMCE does not hand back the empty paragraph sitting in it. Concatenating onto that made the signature the first thing in the body, and the cursor landed inside it, so the analyst would start typing in the middle of their own sign-off. The blank paragraph is now put there deliberately.
+- **The wrapper carries `data-signature` so the picker can find and replace it**, and that attribute only survives because it is declared in the editor’s `extended_valid_elements`. TinyMCE drops attributes its schema does not know about, silently — the swap would simply have stopped working.
 
 ---
 
@@ -110,7 +121,8 @@ The list of saved signatures also shows each one **rendered**, not raw. The poin
 | `api/myaccount/save_signature.php` | Create/update; every statement paired with `analyst_id` |
 | `api/myaccount/delete_signature.php` | Delete, scoped the same way |
 | `api/myaccount/save_profile.php` | Job title, department, phone, mobile |
-| `system/preferences/index.php` | The UI, alongside the other personal settings |
+| `system/preferences/index.php` | The manager UI, alongside the other personal settings |
+| `assets/js/inbox.js` | `applyDefaultSignature()`, `setSignatureInEditor()`, the picker. Remember to bump the `?v=` on `inbox.js` in `tickets/index.php` |
 | `analyst_signatures` | `analyst_id`, `name`, `body`, `is_default`, `display_order` |
 
 Three behaviours are load-bearing:
