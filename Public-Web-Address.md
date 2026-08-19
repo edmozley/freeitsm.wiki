@@ -99,6 +99,7 @@ The general one wins where both are set. If you only ever configured the messagi
 
 ## Related pages
 
+- **[Limiting replies to particular senders](Email-Template-Sender-Rules)** — the other half of discussion #80
 - **[Email Send Log](Email-Send-Log)** — every email FreeITSM tries to send, and what happened to it
 - **[Issue Trackers](Issue-Trackers)** — the Jira and Azure DevOps links this same address builds
 - **[Self-Service Portal](Self-Service-Portal)** — where `[ticket_url]` sends people
