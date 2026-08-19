@@ -60,6 +60,7 @@
   - [↳ 🧩 Extending directory sync](Extending-Directory-Sync)
   - [↳ 📥 Directory sync — design](Directory-Sync)
 - [Browser Extension](Browser-Extension)
+  - [↳ 🛠️ Browser extension — Developer Guide](Browser-Extension-Developer-Guide)
 - [API Reference](API-Reference)
 - [🔌 REST API — how it works](REST-API)
   - [↳ 🎫 REST API: Tickets](REST-API-Tickets)
@@ -85,6 +86,9 @@
 ### Modules
 
 - [Watchtower](Watchtower)
+  - [↳ ⚙️ Watchtower settings](Watchtower-Settings)
+    - [↳ 🛠️ Watchtower settings — Developer Guide](Watchtower-Settings-Developer-Guide)
+  - [↳ 🏷️ Never identify a lookup row by its name](Configurable-Lookups-Developer-Guide)
 - [Tickets](Tickets)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
     - [↳ 🛠️ App-only sending (issue #67)](Issue-67-App-Only-Email-Sending)
@@ -209,6 +213,8 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎫 #79 A new ticket arrived with no status](Issue-79-Ticket-Status-Not-Set)
+  - [↳ 📧 #79 A ticket from email did not say so](Issue-79-Ticket-Source-Not-Set)
   - [↳ 📬 #77 Mail only collected from Inbox](Issue-77-Reading-Mail-From-Another-Folder)
   - [↳ 🔔 #78 Bell opened to nothing](Issue-78-Notification-Bell-Empty)
   - [↳ 🚦 #70 Renaming an impact level](Issue-70-Renaming-an-Impact-Level)

@@ -59,6 +59,49 @@ FreeITSM guards against that:
 
 ---
 
+## Default ticket origin
+
+Each mailbox carries a **Default ticket origin**, chosen from a dropdown in its settings. Tickets that mailbox opens are recorded as having come from it, so your reports can separate email tickets from any other kind.
+
+It is set **per mailbox**, not once for all email, because a helpdesk address and a monitoring address both arrive as email and are not the same source. Point one at *Email* and another at an origin you have added called *Monitoring*, and the tickets can finally be told apart.
+
+The origin is stored as a reference rather than as the word itself, so renaming it later changes what you see everywhere and breaks nothing.
+
+**On installations with more than one company:** a mailbox pinned to a company may use that company's own origins as well as the standard ones; a shared-intake mailbox may use only the standard ones, because its tickets land in whichever company the sender's domain matches and one client's private label has no business on another client's ticket. The standard origins are always available, so there is no mailbox that cannot be given one.
+
+Leaving it blank is allowed — the mailbox simply records no origin, and the **!** described below will mention it.
+
+> Added in **#1112**, from [issue #79](https://github.com/edmozley/freeitsm/issues/79). Existing tickets are not backfilled: nothing knows which mailbox an old ticket came through, and inventing an answer would be worse than the blank. See **[A ticket from email did not say it came from email](Issue-79-Ticket-Source-Not-Set)**.
+
+---
+
+## The ! beside a mailbox name
+
+A mailbox can be authenticated, green and collecting mail perfectly and still not be doing what you assume. That is not hypothetical — it is how the missing ticket origin above went unnoticed: nothing was broken enough to error, and the only symptom appeared weeks later, on the tickets.
+
+So each mailbox carries an **!** next to its name when something needs attention. Click it for the list, in plain terms, each item saying what the *consequence* is rather than naming a setting.
+
+| Severity | What it covers |
+|---|---|
+| **Error** — mail is not being collected, or is being collected wrongly | Reading the wrong inbox · never signed in · stored credentials cannot be decrypted · the chosen ticket origin has been deleted |
+| **Warning** — mail is collected, but something downstream is not set up | No ticket origin set · cannot confirm which account is signed in · never checked for mail · not checked for several days · set to file imported mail into a folder that was never named · an IMAP mailbox with no outgoing server, so replies cannot be sent |
+
+A mailbox with nothing wrong has **no mark at all**.
+
+### Dismissing a warning
+
+Most warnings describe something you may well have meant — a mailbox that genuinely should record no origin, or a receive-only address with no outgoing server. Each one therefore has a **Dismiss** button.
+
+Dismissing says *"I know"*. The mark clears, and the item stays listed inside the dialog with a **Restore** beside it — acknowledging something is not the same as hiding it.
+
+**Errors cannot be dismissed.** Reading the wrong inbox is a fault rather than a preference, and it is the one case where letting somebody silence the warning would be worse than never having shown it.
+
+Two things are deliberately **not** flagged at all, being ordinary choices already shown as a badge on the same row: a mailbox that is switched off, and a mailbox left as shared intake rather than pinned to a company.
+
+> **Why the dismiss button exists at all:** a warning sign that can never be cleared is one people stop reading, and it would take the useful marks down with it.
+
+---
+
 ## For developers: the auth mode changes *three* things, not one
 
 Anything that talks to Graph on a mailbox's behalf has to branch on `auth_mode`, and it is easy to remember only the first of these. Missing the other two is what caused [issue #67](https://github.com/edmozley/freeitsm/issues/67) — written up in full, including a plain-English explanation of `/me` versus `/users/...`, in **[Why app-only mailboxes could not send email](Issue-67-App-Only-Email-Sending)**.
