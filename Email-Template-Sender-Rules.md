@@ -139,5 +139,6 @@ Two behaviours are load-bearing and easy to undo by accident:
 ## Related pages
 
 - **[The public web address](Public-Web-Address)** — the other half of discussion #80, and `[ticket_url]`
+- **[Email signatures](Email-Signatures)** — request 3 from the same discussion
 - **[Email Send Log](Email-Send-Log)** — where *Not sent* appears
 - **[Mailbox authentication](Mailbox-Authentication)** — where email tickets come from in the first place
