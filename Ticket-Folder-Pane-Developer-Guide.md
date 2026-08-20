@@ -28,9 +28,9 @@ Colour key: ⚙️ engine · 🔌 API · 🖥️ UI
 
 ```jsonc
 {
-  "total_count": 99,                    // All Tickets
-  "unassigned_count": 62,               // no department
-  "unassigned_analyst_count": 54,       // nobody working on it
+  "total_count": 97,                    // All Tickets
+  "unassigned_count": 60,               // no department
+  "unassigned_analyst_count": 53,       // nobody working on it
   "trash_count": 2,
   "snoozed_count": 0,
   "statuses": [ /* active statuses, in display order - drives the UI */ ],
@@ -56,12 +56,13 @@ Every breakdown is built with **the same WHERE clause as the total it sits under
 
 That is what makes the children sum to the parent. A breakdown written as "a similar query" instead drifts the first time somebody changes one and not the other, and the symptom — a folder whose numbers do not add up — looks like a data problem rather than a code one.
 
-The shared `$ttSql` carries three things onto every query at once:
+The shared `$ttSql` carries four exclusions onto every query at once:
 
 ```php
 list($ttSql, $ttParams) = ticketTenantFilter($conn, $analystId, 't');
 $ttSql .= " AND t.deleted_datetime IS NULL";   // trashed tickets leave every folder
 $ttSql .= snoozeHiddenSql($conn, 't');         // and so do sleeping ones
+$ttSql .= " AND t.merged_into_id IS NULL";     // and ones absorbed by a merge
 ```
 
 Team access is applied above that: with team assignments, every query is bounded by `(t.department_id IN (…accessible…) OR t.department_id IS NULL)`.
@@ -149,7 +150,7 @@ const unassignedStatusMap = folderGrouping === 'analyst'
     ? folderCounts.unassigned_analyst_statuses : folderCounts.unassigned_statuses;
 ```
 
-One folder, drawn once, answering **two different questions**: *no department* versus *nobody working on it*. On a real install those were 62 and 54 — a ticket can be filed to a department and still be nobody's job. `loadEmails()` has to make the same choice, sending `department_id=unassigned` or `assignee_id=unassigned`, and a drop onto it clears whichever column the current mode means.
+One folder, drawn once, answering **two different questions**: *no department* versus *nobody working on it*. On a real install those were 60 and 53 — a ticket can be filed to a department and still be nobody's job. `loadEmails()` has to make the same choice, sending `department_id=unassigned` or `assignee_id=unassigned`, and a drop onto it clears whichever column the current mode means.
 
 ---
 
@@ -191,22 +192,57 @@ Every droppable row carries `data-drop-type`, and the drop handler builds a payl
 
 ---
 
-## 8. 🔴 Known: the counts and the list disagree
+## 8. ✅ Fixed: the list is a list of TICKETS
 
-The counts query `tickets`. The **list** is built `FROM emails … INNER JOIN tickets`, so a ticket with **no email row** — raised through the portal, by an analyst, or over the REST API — is counted in a folder and never appears in it.
+Worth knowing about, because the shape it used to have is a shape it would be easy to reintroduce.
 
-On one live install that is 3 tickets: All Tickets reads 99 and lists 96; `Closed` reads 6 and lists 3.
-
-Reproduce with:
+The list and the reading pane were both built like this:
 
 ```sql
-SELECT t.id, t.ticket_number, ts.name
-FROM tickets t LEFT JOIN ticket_statuses ts ON ts.id = t.status_id
-WHERE t.deleted_datetime IS NULL
-  AND NOT EXISTS (SELECT 1 FROM emails e WHERE e.ticket_id = t.id);
+FROM LatestEmails le
+INNER JOIN tickets t ON le.ticket_id = t.id
 ```
 
-Fixing it means driving the list from `tickets` with a `LEFT JOIN` to the latest email instead, which also changes the sort key (`le.received_datetime` is NULL for those rows) and touches **every** view in the inbox. It is a change of its own, not a rider on a UI ticket.
+Read outwards, that starts from **email messages** and hangs a ticket off each one — so the inbox was a list of emails wearing a ticket's clothes, and it worked only because nearly every ticket has one. The counts, meanwhile, queried `tickets`. A ticket with no email was therefore counted in every folder, listed in none, and openable by no route at all.
+
+It is now driven from the thing it is actually listing:
+
+```sql
+FROM tickets t
+LEFT JOIN LatestEmails le ON le.ticket_id = t.id AND le.rn = 1
+WHERE t.merged_into_id IS NULL
+```
+
+**Four things travel with that inversion**, and all four matter if you touch this query:
+
+- **`COALESCE(le.id, -t.id) AS id`.** A row needs a unique id for selection, dragging and the reading pane. Email ids are positive, so a negative can never collide — and the *sign* is what tells `selectEmail()` to call `loadTicketById()` instead. A `NULL` id would be actively harmful: every email-less row would collapse into one selection slot.
+- **`ORDER BY COALESCE(le.received_datetime, t.created_datetime)`**, or email-less rows sink to the bottom whatever their age.
+- **`from_name` / `from_address` fall back to the requester** (`LEFT JOIN users u ON u.id = t.user_id`), so the row shows a person rather than a ticket number and a blank.
+- **`is_read` defaults to 1.** Nothing arrived, so nothing is unread.
+
+### Merged-away tickets are now excluded on purpose
+
+`WHERE t.merged_into_id IS NULL` on the list, and the same clause added to `$ttSql` so every count gets it at once.
+
+> 🔑 **The list used to exclude merged tickets by ACCIDENT.** A merge moves the emails to the surviving ticket, and the list was built from emails — so they fell out of the query without anybody deciding they should. The counts, reading `tickets` directly, kept them. A behaviour that is right by accident holds only until somebody changes the thing it was accidentally relying on.
+
+### ⚠️ The regression this nearly shipped with
+
+`get_email_detail.php` supports two lookups, and they need **different** joins:
+
+```php
+if ($emailId) {                       // clicking a row: ANY message on the thread
+    $from = "FROM emails e INNER JOIN tickets t ON t.id = e.ticket_id";
+} else {                              // by ticket: the email is optional
+    $from = "FROM tickets t LEFT JOIN emails e ON e.ticket_id = t.id AND e.is_initial = 1";
+}
+```
+
+The first attempt used the second form for both. That is right for a ticket-id lookup and wrong for an email-id one, which carries the id of the *latest* message — usually a reply. It would have fixed a bug affecting three tickets and broken opening every ticket that has ever been replied to.
+
+> 🔑 **When a fix changes a shared query, test the case it was already handling.** The new behaviour is the part you are thinking about, which is precisely why it is not the part that breaks. The test now opens a deliberately non-initial email.
+
+Full write-up: [The folder said 99 and the list showed 96](Folder-Counts-Did-Not-Match-The-List).
 
 ---
 

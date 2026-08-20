@@ -99,8 +99,10 @@ Every change made by dragging is written to the ticket's history exactly as if y
 - **Counts respect your access.** If your teams limit you to certain departments, every number in the pane is already narrowed to what you can see.
 - **On a multi-company install**, everything is scoped to the company you are currently in.
 - **The numbers under a folder add up to the number on it.** They are counted the same way as the total above them rather than by a separate rule that could drift.
+- **Merged tickets are not counted.** When one ticket is merged into another the loser is kept so its number goes on working, but it is no longer a job in a queue and does not appear in any folder.
+- **A ticket with no email still counts, and still shows.** Most tickets arrive as an email, but not all do, and the ones that do not are listed exactly like the rest.
 
-> ⚠️ One known exception, being worked on: the ticket **list** is built from email threads, so a ticket raised with no email against it — through the portal, by an analyst, or over the API — is included in a folder's count but does not appear in the list when you open it. If a count looks one or two higher than the list beneath it, that is why.
+> The counts and the list used to be able to disagree — a folder could say 99 and list 96. That turned out to be [two separate faults](Folder-Counts-Did-Not-Match-The-List) and both are fixed, so if you ever see a badge that does not match the list beneath it, that is worth reporting.
 
 ---
 

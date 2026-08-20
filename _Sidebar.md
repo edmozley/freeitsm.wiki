@@ -122,6 +122,7 @@
   - [↳ ✅ Selecting several tickets](Bulk-Actions)
   - [↳ 🗂️ The folder pane](Ticket-Folder-Pane)
     - [↳ 🛠️ The folder pane — Developer Guide](Ticket-Folder-Pane-Developer-Guide)
+    - [↳ 🐞 When counts did not match the list](Folder-Counts-Did-Not-Match-The-List)
     - [↳ 🛠️ Bulk actions — Developer Guide](Bulk-Actions-Developer-Guide)
   - [↳ 🛠️ Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)
   - [↳ 👥 Collision detection](Collision-Detection)
