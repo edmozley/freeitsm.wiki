@@ -120,6 +120,8 @@
   - [↳ ⑂ Splitting tickets](Splitting-Tickets)
     - [↳ 🛠️ Splitting tickets — Developer Guide](Splitting-Tickets-Developer-Guide)
   - [↳ ✅ Selecting several tickets](Bulk-Actions)
+  - [↳ 🗂️ The folder pane](Ticket-Folder-Pane)
+    - [↳ 🛠️ The folder pane — Developer Guide](Ticket-Folder-Pane-Developer-Guide)
     - [↳ 🛠️ Bulk actions — Developer Guide](Bulk-Actions-Developer-Guide)
   - [↳ 🛠️ Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)
   - [↳ 👥 Collision detection](Collision-Detection)
