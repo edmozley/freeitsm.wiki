@@ -95,6 +95,7 @@
   - [↳ 📤 Email send log](Email-Send-Log)
     - [↳ 🛠️ Email send log — Developer Guide](Email-Send-Log-Developer-Guide)
   - [↳ Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
+    - [↳ 🛠️ Verifying a mail folder — Developer Guide](Mailbox-Folder-Verification-Developer-Guide)
   - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)

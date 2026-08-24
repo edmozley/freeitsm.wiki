@@ -137,4 +137,5 @@ The IMAP mailbox tested has a flat folder layout, so the delimiter-normalising m
 - **[Bugs resolved](Bugs-Resolved)** — the index of write-ups like this one
 - **[IMAP mailboxes reported as not authenticated](Issue-45-IMAP-Mailboxes-Reported-As-Not-Authenticated)** — the other half of the same report
 - **[Mail could only ever be collected from Inbox](Issue-77-Reading-Mail-From-Another-Folder)** — the folder-resolution bug this one rhymes with
+- **[Verifying a mail folder — Developer Guide](Mailbox-Folder-Verification-Developer-Guide)** — how Graph, IMAP and Gmail are each checked, with the code
 - **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)** · **[Mailbox authentication](Mailbox-Authentication)**

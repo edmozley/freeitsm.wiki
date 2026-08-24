@@ -147,4 +147,5 @@ Then live through each of the three endpoints:
 
 - **[Bugs resolved](Bugs-Resolved)** — the index of write-ups like this one
 - **[The Verify button only ever worked for Microsoft](Issue-45-Verify-Button-Only-Worked-For-Microsoft)** — the other half of the same report
+- **[Verifying a mail folder — Developer Guide](Mailbox-Folder-Verification-Developer-Guide)** — how Graph, IMAP and Gmail are each checked, with the code
 - **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)** · **[Multi-tenancy: email routing](Multi-Tenancy-Email-Routing)**
