@@ -125,7 +125,7 @@ Each source runs through **its own module's tenancy filter**, exactly as that mo
 | Assets | `assets` | `activeTenantFilter($conn, $id, 'a')` | `assets` — `hostname` / `service_tag` |
 | CMDB | `cmdb` | `activeTenantFilter($conn, $id, 'o')` | `cmdb_objects` — `name` |
 
-> 🔑 **Knowledge uses `knowledgeTenantFilter`, not `activeTenantFilter`.** For Knowledge a `NULL` tenant means "shared with every company" — the *opposite* of tickets/assets, where `NULL` means "unassigned, owned by Default". Feed Knowledge through the wrong filter and every shared article silently vanishes from a non-Default company. See [Multi-Tenancy: worked examples](Multi-Tenancy-Worked-Examples).
+> 🔑 **Knowledge uses `knowledgeTenantFilter`, not `activeTenantFilter`.** For Knowledge a `NULL` tenant means "shared with every company" — the *opposite* of tickets/assets, where `NULL` means "unassigned, owned by Default". Feed Knowledge through the wrong filter and every shared article silently vanishes from a non-Default company. See the [Multi-Tenancy Developer Guide](Multi-Tenancy-Developer-Guide).
 
 > 🔑 **Contracts has no `tenant_id` column** — it's install-wide — so there's deliberately no scope filter to apply. Don't add one reflexively; check the table.
 
@@ -198,7 +198,7 @@ The `Promise.all` matters: `selectAsset()` renders the Type/Status/Location drop
 
 ## 7. Extending it
 
-- **A new search source.** Add a gated `try/catch` block to `global_search.php` returning `{ type, module, id, title, subtitle, url }`, using that module's own tenancy filter and a real deep-link URL (add one to the module first if it has none, as assets needed). Then teach the client four maps (§3). Check the [multi-tenancy meaning of `NULL`](Multi-Tenancy-Concepts) for that table before choosing the filter — it is the easiest thing to get wrong.
+- **A new search source.** Add a gated `try/catch` block to `global_search.php` returning `{ type, module, id, title, subtitle, url }`, using that module's own tenancy filter and a real deep-link URL (add one to the module first if it has none, as assets needed). Then teach the client four maps (§3). Check the [multi-tenancy meaning of `NULL`](Multi-Tenancy-Developer-Guide) for that table before choosing the filter — it is the easiest thing to get wrong.
 - **A new global action.** Push to the `COMMANDS` array in `command-palette.js`: a `label`, some `keywords`, and a `run()`.
 - **Contextual actions** (assign-to-me / close *the ticket you're looking at*) are the intended next step. They differ from today's global actions in that they depend on page context, so they'd be injected per-page (or read from the URL/DOM) rather than hard-coded in `COMMANDS`, and would run through the same [ticket service](Service-Layer-Architecture) the inbox uses — never a second write path.
 
@@ -206,6 +206,6 @@ The `Promise.all` matters: `selectAsset()` renders the Type/Status/Location drop
 
 - [The command palette](Command-Palette) — the analyst-facing page
 - [Module Access Control](Module-Access-Control) — the first of the two gates
-- [Multi-Tenancy: worked examples](Multi-Tenancy-Worked-Examples) — why Knowledge scopes differently
+- [Multi-Tenancy Developer Guide](Multi-Tenancy-Developer-Guide) — the three `tenant_id` conventions, and why Knowledge scopes differently
 - [Theming & Dark Mode](Theming-and-Dark-Mode) — the tokens the overlay is built from
 - [Internationalisation](Internationalisation) — why the module names come through already translated

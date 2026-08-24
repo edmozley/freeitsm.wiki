@@ -35,3 +35,17 @@ The whole design hangs off the fact that the two groups of people behave differe
 - **Requesters (end users)** are a **single global identity** whose individual **tickets** each belong to one company. One person, one login — but each ticket they raise is filed under the right client. See [Users & self-service](Multi-Tenancy-Users-and-Self-Service).
 
 That asymmetry — staff roam, end-user *tickets* stay put — is why the staff and portal experiences are designed quite differently.
+
+## Writing code? `tenant_id` has three meanings
+
+This page is the vocabulary. The one thing it deliberately does **not** cover is what an empty `tenant_id` means in the database, because the answer depends on which kind of table you are looking at:
+
+| Kind of table | Example | `NULL` means |
+|---|---|---|
+| **Scoped data** | `tickets`, `assets`, `tasks` | **the Default company's** (unrouted or pre-migration) |
+| **Config list** | `ticket_types`, canned responses | a **global default**, everyone sees it |
+| **Connection** | mailboxes, messaging channels, issue-tracker connections | **shared intake**, serves every company |
+
+Two of those are opposites, and reaching for the wrong one hides rows rather than erroring — so the mistake is silent.
+
+**The rules, the filters to use for each, and the checklist are in the [Multi-Tenancy Developer Guide](Multi-Tenancy-Developer-Guide).** Read it before scoping any table. Several pages used to send readers *here* for that answer, which is not something this page has ever explained.

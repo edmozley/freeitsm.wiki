@@ -66,7 +66,7 @@ CREATE TABLE ticket_reply_templates (
 > - `analyst_id IS NULL` → shared with the team.
 > - `tenant_id IS NULL` → a global default shared by every **company** — the *config-list* meaning used by `ticket_types`, **not** the scoped-data meaning used by `tickets` (where `NULL` means "unrouted").
 >
-> A global shared template is therefore **both** columns `NULL`, and a private one is `analyst_id = me`. The pair is never a wildcard: reads filter on both axes. See [Multi-Tenancy Concepts](Multi-Tenancy-Concepts) for why this codebase has three meanings of `NULL` and why you must read a table's own comment before scoping it.
+> A global shared template is therefore **both** columns `NULL`, and a private one is `analyst_id = me`. The pair is never a wildcard: reads filter on both axes. See the [Multi-Tenancy Developer Guide](Multi-Tenancy-Developer-Guide) for why this codebase has three meanings of `NULL` and why you must read a table's own comment before scoping it.
 
 Shared templates resolve through `getTenantConfigRows()` — the same "global default + per-company override, minus what this company hid" primitive as ticket types. Private templates are deliberately **never** tenant-filtered: it's one person's text and it follows them between companies.
 
