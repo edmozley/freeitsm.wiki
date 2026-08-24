@@ -24,7 +24,7 @@ Related: [Multi-tenancy: email routing](Multi-Tenancy-Email-Routing) · [Archite
 |---|---|---|
 | `includes/mailbox_graph.php` | `mailboxResolveFolderId()`, `mailboxGraphGet()` | Microsoft 365 |
 | `includes/mailbox_imap.php` | `imapVerifyFolder()`, `imapListFolders()`, `imapStreamFor()` | Basic IMAP |
-| `includes/gmail.php` | `gmailVerifyFolder()`, `gmailGetValidAccessToken()` | Google |
+| `includes/gmail.php` | `gmailVerifyFolder()`, `gmailResolveListLabelId()`, `gmailListLabels()`, `gmailFindLabel()` | Google |
 
 ### ⚪ The caller
 
@@ -250,72 +250,48 @@ $unseen = @imap_search($folderStream, 'UNSEEN', SE_UID);
 
 ---
 
-## 6. Gmail: labels, and the Inbox that is always ANDed in
+## 6. Gmail: labels, not folders
 
-Gmail has no folders. It has labels, a message carries several at once, and "in the Inbox" is itself just a label. So verification resolves against `users/me/labels`:
-
-```php
-$res = $get('https://gmail.googleapis.com/gmail/v1/users/me/labels');
-foreach ($res['body']['labels'] ?? [] as $label) {
-    if (strcasecmp((string) ($label['name'] ?? ''), $folderName) === 0) {
-        $match = $label;
-        break;
-    }
-}
-```
-
-### The part that is easy to get wrong
-
-The obvious next move is to report `messagesTotal` from `labels/<id>`. **That would be a lie**, because of how the reader is built:
+Gmail has no folders. It has labels, a message carries several at once, and "in the Inbox" is itself just a label — archiving removes `INBOX` and leaves the rest. So the configured folder resolves to a label, through the same two helpers the reader uses:
 
 ```php
-// gmailGetEmails(), includes/gmail.php
-$q = 'is:unread';
-$labelId = 'INBOX';                                   // ← always, regardless of config
-$folder = strtoupper($mailbox['email_folder'] ?? 'INBOX');
-if ($folder !== 'INBOX') {
-    $q .= ' label:' . strtolower($mailbox['email_folder']);   // ← an EXTRA filter
-}
+$labels = gmailListLabels($accessToken);
+$match  = gmailFindLabel($labels, $folderName);
 ```
 
-The configured folder is applied **on top of** `labelIds=INBOX`, never instead of it. FreeITSM therefore only ever collects mail that is in the Inbox **and** carries the label. A label whose mail has been archived out of the Inbox — an extremely ordinary Gmail setup — yields nothing at all.
+A miss lists the labels that exist, exactly as the IMAP branch lists folders.
 
-Report the label's own total and you have rebuilt issue #77 exactly: a green "found, 42 messages" for a configuration that will collect zero. So Verify runs the reader's own query instead:
+### Counting: use `labels.get`, never `resultSizeEstimate`
+
+The scope for counting is the label id — the same scope `gmailResolveListLabelId()` hands the reader:
 
 ```php
 $isInbox = strcasecmp($folderName, 'INBOX') === 0;
-$filter  = $isInbox ? '' : ' label:' . strtolower($folderName);
 
-$countFor = function (string $query) use ($get) {
-    $url = 'https://gmail.googleapis.com/gmail/v1/users/me/messages?'
-         . http_build_query(['q' => $query, 'maxResults' => 1, 'labelIds' => 'INBOX']);
-    $res = $get($url);
-    if ($res['code'] !== 200) {
-        throw new Exception('Could not list Gmail messages (HTTP ' . $res['code'] . ').');
-    }
-    return (int) ($res['body']['resultSizeEstimate'] ?? 0);
-};
-
-$total  = $countFor(trim($filter));
-$unread = $countFor(trim('is:unread' . $filter));
+$detail = $get('https://gmail.googleapis.com/gmail/v1/users/me/labels/' . rawurlencode((string) $match['id']));
+$total  = (int) ($detail['body']['messagesTotal'] ?? 0);
+$unread = (int) ($detail['body']['messagesUnread'] ?? 0);
 ```
 
-and when the label exists but the reader's view of it is empty, it says so rather than showing a reassuring zero:
+> ⚠️ **`messages.list` → `resultSizeEstimate` is not a count.** Google documents it as an estimate; measured against a live account it returned **201 for `INBOX`, `SENT` and `TRASH` alike**, when the true totals were 2, 27 and 1. Empty labels agreed at zero, which is what makes it so easy to adopt and so hard to catch.
+
+### The backlog note
+
+Collection takes unread mail from the label wherever it sits, so a label with a long unread history is a backlog waiting to become tickets. Verify says the number first, in amber:
 
 ```php
-if (!$isInbox && $total === 0) {
-    $labelTotal = /* messagesTotal from labels/<id> */;
-    if ($labelTotal > 0) {
-        $note = 'The label holds ' . $labelTotal . ' message(s), but none are in the Inbox. '
-              . 'FreeITSM only reads mail that is in the Inbox AND labelled "' . $match['name'] . '", '
-              . 'so archived mail carrying this label will not be collected.';
-    }
+$note = null;
+$perCheck = (int) ($mailbox['max_emails_per_check'] ?? 10);
+if (!$isInbox && $perCheck > 0 && $unread > $perCheck) {
+    $note = $unread . ' unread message(s) carry this label, including any that have been '
+          . 'archived out of the Inbox. All of them are eligible to become tickets, '
+          . $perCheck . ' per check. Mark the older ones as read first if you only want new mail.';
 }
 ```
 
-> 🐛 **Known limitation, deliberately not fixed here.** The `labelIds=INBOX` hard-coding in `gmailGetEmails()` is arguably the real bug. Changing it changes *what mail gets collected*, which is a much larger blast radius than a diagnostic button, so Verify currently reports the behaviour honestly rather than altering it. If you pick this up, that is the line to change.
+An earlier version of this note warned the opposite — that archived mail would be **missed** — because the reader used to AND the label with `labelIds=INBOX`. That was fixed in **#1173**, and the note had to be inverted in the same change: a caveat describing a bug becomes a confident falsehood the moment the bug is fixed.
 
-Note also that `label:` search treats spaces specially — a label named `Customer Support` is not matched by `label:customer support`. Verify inherits that limitation **on purpose**, because the reader has it too. A verifier that is cleverer than the reader is the #77 failure wearing a different hat.
+**The full model, the old behaviour, and the traps are in [How Gmail mail collection works](Gmail-Mail-Collection-Developer-Guide).** Read that before changing anything in `includes/gmail.php`.
 
 ---
 
@@ -379,4 +355,5 @@ For Graph specifically, `tests/mailbox-folder-resolve.php` carries fixture asser
 - **[The Verify button only ever worked for Microsoft](Issue-45-Verify-Button-Only-Worked-For-Microsoft)** — why two of three providers were broken
 - **[IMAP mailboxes reported as not authenticated](Issue-45-IMAP-Mailboxes-Reported-As-Not-Authenticated)** — the companion bug
 - **[Mail could only ever be collected from Inbox](Issue-77-Reading-Mail-From-Another-Folder)** — the folder-resolution bug this whole design is a reaction to
+- **[How Gmail mail collection works — Developer Guide](Gmail-Mail-Collection-Developer-Guide)** — labels, not folders, and why that keeps biting
 - **[Mailbox authentication](Mailbox-Authentication)** · **[Basic IMAP mailboxes](Basic-IMAP-Mailboxes)**

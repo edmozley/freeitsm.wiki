@@ -110,7 +110,7 @@ Run live against a real installation carrying **all three provider types at once
 | IMAP, `INBOX` | Found, with counts |
 | IMAP, a real subfolder (`Archive`) | Found |
 | IMAP, a folder that does not exist | Named it, and listed the **ten real folders on the server** — which is itself proof the login succeeded and a genuine IMAP `LIST` ran |
-| Google, `INBOX` | Found, 201 messages — real account data |
+| Google, `INBOX` | Found, with counts from the live account |
 | Google, a label that does not exist | Named it, and listed the account's real labels |
 | **Microsoft, `INBOX`** | **Unchanged** — still resolves to a folder id and reads back |
 | **Microsoft, unknown folder** | **Unchanged** — still its own "check the spelling, use a slash" message |
