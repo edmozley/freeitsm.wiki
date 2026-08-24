@@ -148,6 +148,8 @@
   - [↳ 🖥️ The inventory agent (PowerShell)](Inventory-Agent)
   - [↳ 🔗 Linking equipment to tickets](Linking-Equipment-to-Tickets)
     - [↳ 🛠️ Linking equipment — Developer Guide](Linking-Equipment-to-Tickets-Developer-Guide)
+  - [↳ ☑️ Follow-up tasks on a ticket](Tickets#follow-up-tasks)
+    - [↳ 🛠️ Tasks on a ticket — Developer Guide](Tasks-on-Tickets-Developer-Guide)
 - [Knowledge](Knowledge)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)

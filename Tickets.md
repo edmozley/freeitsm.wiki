@@ -92,7 +92,7 @@ The popover acts on the right-clicked ticket *without* changing what's open in t
 
 Every flyout except **Set status** opens with a *(no priority)* / *(no department)* / *(no type)* / *(unassigned)* row that clears the field — status is the exception, because a ticket always has one.
 
-**Linking** — **Link CMDB object**, **Link to problem**, **Link to change**, **Link to ticket**. Each opens a search-as-you-type picker. The CMDB one keeps a *"Recently linked (this session)"* footer log so you can link several objects in one sitting without reopening it. See [Linking tickets](Linking-Tickets).
+**Linking** — **Link CMDB object**, **Link to problem**, **Link to change**, **Link to ticket**, **Link to task**. Each opens a search-as-you-type picker. The CMDB one keeps a *"Recently linked (this session)"* footer log so you can link several objects in one sitting without reopening it. See [Linking tickets](Linking-Tickets).
 
 **Time** — **Record time** opens minutes + description + a datetime picker defaulting to *now*, so backdating is easy.
 
@@ -154,6 +154,16 @@ A ticket can be linked to a **problem**, a **change**, another **ticket** (Relat
 Separately from CMDB objects, a ticket can record which **asset** it is about — the actual laptop, monitor or screen. The picker opens showing the requester's own equipment and searches the whole estate, including **by location**, which is how shared kit gets found. Requesters can attach their own equipment from the self-service portal.
 
 **See [Linking equipment to tickets](Linking-Equipment-to-Tickets)**, which also covers the **Tickets** tab this creates on the asset.
+
+## Follow-up tasks
+
+A ticket often leads to work that is not the ticket itself — order the part, book the engineer, write it up. That work lives as **tasks** attached to the ticket, shown as pills in the same **Links** bar, `☐` while outstanding and `☑` once done, with a fraction such as `2/5` when the task has subtasks.
+
+**Link to… → Task** opens one box that does both jobs: it searches your existing tasks *and* offers to create one with exactly what you typed. Seeing the near matches as you type is what stops a second copy of a task that already exists. A task created here is **assigned to you** and takes the ticket's company. The right-click menu has **Link to task…** as well, so a task can be attached without opening the ticket.
+
+A ticket can have any number of tasks; a task belongs to at most one ticket. The **✕ unlinks rather than deletes** — the task stays in the Tasks module. Closing a ticket that still has unfinished tasks **warns but does not block**.
+
+**See [Tasks](Tasks#linking)** for the task's own side of this, and the [developer guide](Tasks-on-Tickets-Developer-Guide) for how it is built.
 
 ## Canned responses
 

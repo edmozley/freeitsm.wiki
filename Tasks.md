@@ -82,13 +82,30 @@ Two-level hierarchy (a subtask is a `tasks` row with a `parent_task_id`). Parent
 
 ## Linking
 
-Tasks can be linked to:
+A task can be attached to:
 
-- **Tickets** — when a ticket spawns an internal action (e.g. *"raise a PO for the cable"*)
-- **Changes** — pre-implementation prep tasks tied to a [change request](Change-Management)
+- **A ticket** — when a ticket leads to follow-up work (*"order the replacement PSU"*)
+- **A change** — pre-implementation prep tied to a [change request](Change-Management)
+- **A contract** — work carried out under a support agreement
 
-The link is bidirectional: from the linked ticket / change you can see the tasks attached to it.
+A task belongs to **at most one** ticket. A ticket, though, can have as many tasks as it needs — the link is a column on the task, so several tasks can point at the same ticket.
 
+### From the ticket (discussion #83)
+
+Tickets show their tasks, and can create them. In the **Links** bar at the top of a ticket — the same bar that holds problems, changes, equipment and CMDB objects — choose **Link to… → Task**:
+
+- **One box does both jobs.** Typing searches your existing tasks *and* offers to create a task with exactly what you typed. You see the near matches as you type, which is what stops a second copy of a task that already exists.
+- **A task created here is assigned to you** and takes the ticket's company, so it lands on your own list and alongside that client's work.
+- **The pill shows progress** — `☐` while outstanding, `☑` once done, and a fraction such as `2/5` when the task has subtasks.
+- **Right-click a ticket in the list** and choose *Link to task…* to attach one without opening the ticket.
+- **The ✕ unlinks, it does not delete.** The task stays in the Tasks module; deleting is done from the task itself.
+- **Closing a ticket with unfinished tasks warns you**, but never blocks — the outstanding work is often somebody else's by then.
+
+> A task and the ticket it is attached to must belong to the **same company**. That holds even for staff who can reach both, because a scope check alone would happily let one client's task be attached to another's ticket. See [Multi-Tenancy Progress](Multi-Tenancy-Progress).
+
+### From the change or contract
+
+The link is visible **from the task**, in its detail panel. Changes and contracts do not yet list the tasks attached to them — only tickets do. That is the obvious next step if it turns out to be wanted.
 ## Filtering
 
 Every view shares the sidebar filters:
@@ -132,7 +149,7 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 
 | Table | Purpose |
 |-------|---------|
-| `tasks` | Core task record (subtasks are rows with `parent_task_id`) |
+| `tasks` | Core task record (subtasks are rows with `parent_task_id`; `tenant_id` is the owning company, `NULL` = Default) |
 | `task_statuses` | Status lookup — drives the board columns |
 | `task_priorities` | Priority lookup |
 | `task_comments` | Threaded comments |
