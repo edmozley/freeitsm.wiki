@@ -66,6 +66,8 @@ Backed by the `ticket_time_entries` table.
 
 `tickets/calendar.php` plots every ticket with a `work_start_datetime` as a coloured block at its scheduled time. Red = High priority, green = Low, blue = anything else. The header layout matches the standalone [Calendar](Calendar) module — `Today` button + chevron Prev / Next + title on the left, `Month / Week / Day` toggle on the right — and the **Prev** / **Next** buttons step by month, week or day depending on which view is active.
 
+> 📅 **[Scheduled work in your own calendar](Ticket-Calendar-Sync)** — getting these into the calendar an analyst actually uses. A subscription link that works with any calendar app, or real appointments written into an Exchange mailbox over Graph, with changes coming back the other way. Setup, the choices involved, and the [Developer Guide](Ticket-Calendar-Sync-Developer-Guide).
+
 - **Month view** — the classic 6-row grid. Weekday header strip (Mon–Sun, light grey to match the standalone Calendar module), each day cell shows up to three ticket pills with their start time, plus a *+N more* link that drops you straight into the Day view for that date. Today is highlighted with a circular accent on the day number.
 - **Week view** — Mon–Sun across the top over a 24-hour vertical timeline. The day-strip header is a blue band; today's column gets a slightly darker shade plus an inverted (white circle on blue) day number. Tickets render as 1-hour blocks positioned at their start hour (with minute offset). The weekday header stays fixed while the hour grid scrolls.
 - **Day view** — single column for the chosen day with the same 24-hour timeline. Tickets render as larger blocks showing `ticket_number — subject` and start time.

@@ -5,6 +5,8 @@
 
 Event calendar with configurable categories — distinct from the [Change Management](Change-Management) calendar and the [Tickets](Tickets) scheduling calendar (which is filtered to ticket work-start dates).
 
+> 📅 The **Tickets** scheduling calendar can also sync out to an analyst's own mailbox calendar — see [Scheduled work in your own calendar](Ticket-Calendar-Sync). That is a separate mechanism from this module; the two do not share a calendar.
+
 ## Views
 
 - **Month** view with full grid
