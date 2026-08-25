@@ -16,6 +16,8 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 6. [Master‑detail + the device back button](#6-master-detail--the-device-back-button)
 7. [Reflow & polish patterns](#7-reflow--polish-patterns)
 8. [Verifying without a device — headless rendering](#8-verifying-without-a-device)
+   - [⚠️ Measure the property that actually paints](#-measure-the-property-that-actually-paints)
+   - [🔴 Don't explain away a screenshot](#-dont-explain-away-a-screenshot)
 9. [⚠️ Load order — why a whole layer can do nothing](#9-load-order)
 10. [Aligning numbers: grid, not `flex-wrap`](#10-aligning-numbers-grid-not-flex-wrap)
 
@@ -255,6 +257,43 @@ out.textContent = 'docScrollW=' + document.documentElement.scrollWidth +
 
 ---
 
+
+### ⚠️ Measure the property that actually paints
+
+`getComputedStyle(el).backgroundColor` is **not** "the colour behind this element". An element painted with a gradient reports `backgroundColor: rgba(0, 0, 0, 0)`, and a walk up the tree looking for the first non‑transparent background sails straight past it and lands somewhere else entirely.
+
+The app header is exactly this shape:
+
+```css
+.header {
+    background: linear-gradient(135deg, #1e293b, #0f172a);   /* dark navy, BOTH themes */
+    /* background-color computes to transparent */
+}
+```
+
+Measuring `backgroundColor` and walking up landed on `body` — which **does** flip with the theme (`#f5f5f5` light, `rgb(20,23,28)` dark). That measurement argued convincingly for a theme‑aware `var(--text)` on the header's icons, which is correct in dark mode and **invisible in light**. The fix for an invisible icon was very nearly an invisible icon.
+
+So when checking contrast:
+
+```js
+const cs   = getComputedStyle(el);
+const grad = cs.backgroundImage;                       // check this FIRST
+const stops = (grad.match(/rgba?\([^)]+\)/g) || []);   // a gradient's real colours
+const bg    = stops.length ? stops : cs.backgroundColor;
+```
+
+> 🔑 **A measurement is only as good as the property you chose.** `docScrollW === innerWidth` is trustworthy because there is only one way to be wrong. Colour is not — there are at least four ways for something to be painted, and reading one of them tells you nothing about the other three.
+
+### 🔴 Don't explain away a screenshot
+
+The faint hamburger in this round was **visible in a screenshot taken during the original build**, and dismissed as a headless rendering artefact. Ed found it on a device afterwards.
+
+Screenshots are noisy — antialiasing, mid‑transition states, colour profiles — so there is always a plausible reason to discount one. That is exactly what makes the habit dangerous.
+
+> 🔑 **If something looks wrong in a screenshot, measure it.** Deciding it is probably fine costs nothing at the time and everything later. The measurement takes a minute and either clears it or finds a real bug — and the two are indistinguishable until you do it.
+
+---
+
 ## 9. Load order
 
 > `<a name="9-load-order"></a>`
@@ -326,6 +365,9 @@ Three things make it work:
 | LAYER 16 | Calendar — **month pills → dots + a tapped‑day agenda**, week as a contained scroller, popup → bottom sheet — see [Mobile: Calendar](Mobile-Friendly-Calendar) |
 | LAYER 17 | Knowledge — **search relocated into the sub‑bar**, author‑written article HTML contained, the editor's localStorage pop‑out neutralised — see [Mobile: Knowledge](Mobile-Friendly-Knowledge) |
 | LAYER 18 | Service Status — two‑up service board, incidents as a card feed — see [Mobile: Service Status](Mobile-Friendly-Service-Status). **No `mobile.js` branch**: not every module needs one. |
+| LAYER 19 | War Room — no dedicated mobile page yet; see [War Room](War-Room) |
+| LAYER 20 | Inbox row chips — **placements that cost no width survive intact; ones that cost width degrade to their quietest form** (a pill collapses to its dot, a name ellipsises). Nothing is hidden outright, so a chip somebody deliberately switched on never silently disappears. |
+| LAYER 21 | Watchtower — stacked top bar, single-column card grid, **card metrics as an aligned grid rather than a wrapping flex row** ([§10](#10-aligning-numbers-grid-not-flex-wrap)) — see [Mobile: Watchtower](Mobile-Friendly-Watchtower). **No `mobile.js` branch.** |
 
 ### Two later additions worth knowing about
 
@@ -340,6 +382,8 @@ Three things make it work:
 - **⚠️ Read a page's own CSS comments before opting it in.** `tickets/settings/` states outright that `<body>` must not be flex — a flex body turned extension‑injected nodes (LastPass) into flex items and wrecked the layout — and builds its own `.settings-shell` instead. LAYER 2 makes `<body>` a `100dvh` flex column on every opted‑in page, so opting it in blind re‑creates a bug somebody already diagnosed. The escape hatch is a marker: `body[data-mobile-shell="own"] { display: block; height: auto }`. **No harness would have caught this** — a headless run has no browser extensions.
 - **⚠️ A page that renders one tab at a time is 1/N verified.** Measuring `tickets/settings/` as loaded reported clean; walking all **18** tabs and measuring each found under‑sized fields on two of them and crushed grids on another. Drive the tabs.
 - **Exclude what must not change, don't enumerate what must.** The settings anti‑zoom rule listed six input types and missed a `datetime-local` sitting at the browser default. Rewritten as `input:not([type=checkbox]):not([type=radio])…`, a newly added field type is covered by default instead of forgotten.
+- **⚠️ Injected chrome must declare its own colour — never `inherit`.** The views hamburger `mobile.js` injects was `color: inherit`, the only control in the header bar that did; `.user-avatar` and `.nb-btn` both state their own. Two help pages set `--on-accent` on `<body>` — boilerplate that about 25 pages copy and none of them use — which `inbox.css` feeds into `.header { color }`, and the glyph came out near‑black on a dark bar. **Tappable, and completely invisible.** Anything `mobile.js` injects lands in a page whose tokens you do not control, so it has to state everything it depends on. See [§8](#8-verifying-without-a-device) for the near‑miss that followed while fixing it.
+- **Aligning a marker on a row that can wrap.** `align-items: center` on an icon‑plus‑text row centres the icon against the **whole** block, so the moment the text runs to two lines the marker floats between them, belonging to neither. Use `align-items: flex-start` and push the marker down by half a line: with `font-size: 13px; line-height: 1.45` and a 6px dot that is `(13 × 1.45 − 6) / 2 ≈ 6px`. Chosen that way, a **single‑line row is pixel‑identical to before**, so the change only affects rows that actually wrap — which is what makes it safe to put in the module's own CSS rather than behind the `@media` gate. **This kind of bug is not mobile‑only**: the same row wraps on a 404px desktop card.
 - **⚠️ Stacking a grid to one column does nothing if its children `grid-column: span 2`.** A child spanning two columns of a one‑column grid makes the browser create an **implicit** second column, so the layout stays two‑up and the rule looks like it simply failed. The tell is that the tracks come out **unequal** (measured 93px + 111px where `1fr 1fr` would be even). Neutralise the spans too.
 - **Ask the question measurement can answer.** "Contained but crushed" kept slipping past overflow checks — a two‑column grid at 360px doesn't overflow, it just squeezes each column to 150px. Rather than keep relying on screenshots, assert it directly: *nothing inside the container may still be laid out in more than one column at phone width.*
 - **⚠️ `position: sticky` does not pin anything to the bottom of a SHORT container.** Sticky only stops an element scrolling *away* — with less content than screen it just sits where the content ends, halfway up. Pair it with `margin-top: auto` in a flex column: auto-margin handles the short case, sticky the long one. ⚠️ And the two **fight a negative `margin-bottom`** — auto absorbs whatever free space the negative margin creates, so they cancel and the bar lands its own margin short of the edge (measured: 14px). Drop the container's bottom padding instead. `margin-top: auto` must also come **after** any `margin` shorthand.

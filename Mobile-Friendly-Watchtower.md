@@ -138,3 +138,45 @@ The desktop controls are the point of the exercise. `body { display: block }` at
 - **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state
 - **[Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)** — the code‑level catalogue
 - **[Watchtower](Watchtower)** — the module itself
+
+---
+
+## Round 2 (#1180) — after a run through it on a real device
+
+Two faults, both found by Ed on a phone, neither caught by the measurements.
+
+### The dot on a wrapped alert floated between the lines
+
+`.wt-attention-item` was `align-items: center`, which centres the 6px dot against the **whole** two-line block — so on *"12 tickets paused over 24h (SLA clock stopped)"* it belonged to neither line.
+
+```css
+.wt-attention-item { align-items: flex-start; line-height: 1.45; }
+.wt-attention-dot  { margin-top: 6px; }   /* (13 × 1.45 − 6) / 2 = 6.4 */
+```
+
+The offset is chosen so a **single-line row is pixel-identical to the old centring**, which means only wrapped rows move.
+
+Fixed in the module's own stylesheet rather than `mobile.css`: the same row wraps on a 404px desktop card, so this was never a mobile-only bug. It is worth checking whether a "mobile" defect is really a **wrapping** defect before putting it behind the `@media` gate.
+
+### The ☰ was invisible on the Help page
+
+`.mobile-views-btn` used `color: inherit` — and it was the **only** control in the header bar that did. `.user-avatar` and `.nb-btn` both declare their own colour and were never affected.
+
+Watchtower's and War Room's help pages set `--on-accent` on `<body>`, boilerplate that about 25 pages copy and none of them use, which `inbox.css` feeds into `.header { color }`. The result was a near-black glyph on a dark bar: tappable, and completely invisible.
+
+> 🔑 **Anything `mobile.js` injects lands in a page whose tokens you do not control.** It has to state every property it depends on. See [Techniques §8](Mobile-Friendly-Techniques#8-verifying-without-a-device).
+
+### ⚠️ …and the fix was nearly the same bug inverted
+
+The first attempt was `color: var(--text, #333)`, reasoned from measuring the bar with `getComputedStyle(el).backgroundColor` and walking up for the first non-transparent value. That landed on `body`, which flips with the theme.
+
+But `.header` paints with a **background-image**:
+
+```css
+background: linear-gradient(135deg, #1e293b, #0f172a);   /* dark navy in BOTH themes */
+/* background-color computes to rgba(0,0,0,0) */
+```
+
+So `var(--text)` was correct in dark mode and **invisible in light**. The measurement said it was fine; the screenshot showed it was not. The final fix is a flat `#fff`, matching its siblings, verified against the **gradient's** luminance on four pages across both themes — including `tickets/index.php` as an unchanged control.
+
+> 🔴 And the honest part: **that faint hamburger was visible in a screenshot taken during the original build, and explained away as a headless rendering artefact.** If something looks wrong in a screenshot, measure it.
