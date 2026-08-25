@@ -17,6 +17,8 @@
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
+- [📅 Date & Time Formats](Date-and-Time-Formats)
+  - [↳ 🛠️ Date & Time Formats — Developer Guide](Date-and-Time-Formats-Developer-Guide)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
   - [↳ 📘 Help page house style](Help-Page-House-Style)
 - [⌨️ Command palette (⌘K)](Command-Palette)
