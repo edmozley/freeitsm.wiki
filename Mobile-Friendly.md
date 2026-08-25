@@ -82,6 +82,8 @@ The two drawers are symmetric — **modules left, views right** — which keeps 
 
 These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–22)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
 
+> ⭐ **The one design decision that comes up every single time: a wide table becomes a card feed, or it keeps its columns and scrolls sideways.** Both are defensible, so it gets re-argued on every module. The rule — and the tell that settles most cases, *does a column hold prose?* — is written up as **[Techniques §11: Card feed or horizontal scroller?](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller)**. Read it before deciding, not after.
+
 ### 1. Master‑detail pane stack
 A multi‑pane split becomes a **one‑pane‑at‑a‑time slide stack**. State lives in a single attribute on `<body>` (`data-mobile-pane`), and the panes are absolutely positioned and slid with `transform: translateX(...)`. Wiring it to `history.pushState` makes the **device back button** pop the stack, which is what makes it feel native rather than like a resized website.
 
