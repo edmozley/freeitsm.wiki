@@ -151,6 +151,46 @@ I first matched the sticky header's `-30px` full-bleed to `.changes-main`'s new 
 
 **Result:** horizontal scrollbar 15px → **0px**, `scrollWidth === clientWidth`, zero elements past the content edge, vertical scroll unaffected. Desktop at 1400px unchanged on every rule touched.
 
+
+---
+
+## Round 3 (#1186) — "you cannot scroll down the page"
+
+Reported twice, and the second time made it clear the first fix had not touched the real cause. **The page scrolled the whole time.** You could not see it happen.
+
+`.change-detail-sticky-header` carries the title, the actions **and** the 11-item meta grid:
+
+| | bar height | pane height | |
+| --- | --- | --- | --- |
+| 1200px | 388px | 592px | pins, content scrolls beneath, behaves |
+| **360px** | **818px** | **590px** | **taller than the thing it is pinned inside** |
+
+A `position: sticky` element taller than its scrollport can never scroll away — it stays pinned over the whole visible area. *Impact*, *Category* and *Requester* were not the top of a stuck page; they **were** the stuck header, filling the screen.
+
+Static below the breakpoint fixes it. Desktop keeps its pinned summary untouched.
+
+### 🔴 Why I missed it twice
+
+Every measurement said the page scrolled, because it did:
+
+```js
+pane.scrollHeight  // 5332
+pane.clientHeight  //  590
+pane.scrollTop = 500;
+pane.scrollTop     //  500  ← works perfectly
+```
+
+`scrollTop` moves content that is entirely hidden behind a pinned block exactly as it moves content you can see. I was asserting the container **could** scroll, never that anything visible **moved**.
+
+The check that finds it, now written up as [Techniques §13](Mobile-Friendly-Techniques#13--a-sticky-header-taller-than-its-scrollport):
+
+```js
+const before = elementFromPoint(cx, cy);   // detail-meta-label
+pane.scrollTop = 500;
+const after  = elementFromPoint(cx, cy);   // cab-review-section
+// before !== after — THIS is what "the page scrolled" means
+```
+
 ## Reference
 
 - **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state
