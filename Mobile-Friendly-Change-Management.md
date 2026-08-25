@@ -129,6 +129,31 @@ Re‑checked against `asset-management/table.php` as a known‑good control: ide
 
 ---
 
+
+---
+
+## Round 2 (#1185) — "a scrollbar appears but nothing scrolls"
+
+Ed, viewing a change on a phone. The vertical scroll had been working all along; the bar he could see was a **horizontal** one belonging to `.changes-main`, and dragging it moved almost nothing.
+
+Written up in full as **[Techniques §12](Mobile-Friendly-Techniques#12--the-sideways-scrollbar-that-looks-vertical)** — the short version is that `.changes-main` sets only `overflow-y: auto`, and per spec that makes `overflow-x` compute to `auto` too. It was silently a horizontal scroller, and every containment check passed because an ancestor scroller absorbed the overflow.
+
+**The only signal without looking at the page:** the pane's box height was 650px and its `clientHeight` 635px. That 15px is a horizontal scrollbar.
+
+Three things were too wide, all found by measuring against the pane's *content* edge:
+
+| | |
+| --- | --- |
+| `.risk-matrix-wrapper` | a flex row — 140px info panel + 30px gap + 256px grid = **426px in a 336px pane**. Stacked. |
+| `.change-detail-header` | `space-between` with a nowrap action group. The buttons ran past the edge, and once they wrapped, Back sat centred against a two-row block and read as though Delete were lying on top of it. Now packs from the left and wraps as one group. |
+| `.linked-incidents-table` | squeezed a prose *subject*. Card feed by [§11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller) — and it is **headerless already**, so reading order was carrying the meaning anyway. |
+
+### ⚠️ And one mistake worth keeping
+
+I first matched the sticky header's `-30px` full-bleed to `.changes-main`'s new 12px padding. Wrong box — its parent is `.change-detail-content`, whose 30px padding is what the `-30px` cancels. Setting `-12px` against a still-30px padding **un-bled** it and made the overflow worse, which is how the error announced itself.
+
+**Result:** horizontal scrollbar 15px → **0px**, `scrollWidth === clientWidth`, zero elements past the content edge, vertical scroll unaffected. Desktop at 1400px unchanged on every rule touched.
+
 ## Reference
 
 - **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state

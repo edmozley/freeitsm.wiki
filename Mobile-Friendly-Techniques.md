@@ -21,6 +21,7 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 9. [⚠️ Load order — why a whole layer can do nothing](#9-load-order)
 10. [Aligning numbers: grid, not `flex-wrap`](#10-aligning-numbers-grid-not-flex-wrap)
 11. [⭐ Card feed or horizontal scroller?](#11-card-feed-or-horizontal-scroller)
+12. [⚠️ The sideways scrollbar that looks vertical](#12--the-sideways-scrollbar-that-looks-vertical)
 
 ---
 
@@ -410,6 +411,48 @@ Then re-inline the cells that belong together on one line:
 ```
 
 An empty state is usually **one `<td colspan="4">`** — which makes it the `:first-child` *and* the `:last-child` of its row. Any rule keyed on either position applies to it, and "pin the last cell to the corner" quietly deletes *"No incidents linked yet."* That is exactly how the Calendar card feed lost its message.
+
+---
+
+## 12. ⚠️ The sideways scrollbar that looks vertical
+
+*"A scrollbar appears but the contents don't scroll."*
+
+Reported on the change detail view, and the vertical scroll had been working the whole time — it was the **wrong bar**. The pane was scrolling **sideways**, and grabbing that bar moved almost nothing.
+
+### Why a pane you only made vertical scrolls horizontally
+
+```css
+.changes-main { overflow-y: auto; }   /* overflow-x is left at `visible` */
+```
+
+Per spec, **if one axis is not `visible`, the other computes to `auto`.** So a pane given `overflow-y: auto` is silently a horizontal scroller as well, and any child wider than it produces a bar rather than an error.
+
+That is also why every containment check passed. The overflow was absorbed by an ancestor scroller — which the [overflow detector deliberately excludes](#8-verifying-without-a-device), because that exclusion is what stops it crying wolf on shipped code. **The page was contained and the content still sat off the edge of its box.**
+
+### The tell
+
+```js
+const box = Math.round(el.getBoundingClientRect().height);
+box - el.clientHeight   // 15px = a horizontal scrollbar is present
+```
+
+`clientHeight` excludes a horizontal scrollbar; the border box does not. A **15px gap between an element's box height and its `clientHeight`** means one is there. It is the only signal that shows up without looking at the page.
+
+Then measure children against the pane's **content** edge, not its border edge:
+
+```js
+const contentRight = pane.getBoundingClientRect().right
+                   - parseFloat(getComputedStyle(pane).paddingRight);
+```
+
+### ⚠️ A negative margin belongs to its own parent's padding
+
+Three things were too wide, and fixing the third went wrong in a way worth recording. The detail's sticky header full-bleeds with `margin: -30px`, and the obvious move was to match it to the pane's new 12px padding.
+
+Wrong box. Its parent is `.change-detail-content`, whose **30px** padding is what the `-30px` cancels. Setting `-12px` against a still-30px padding *un-bled* it and made the overflow **worse** — which is how the mistake announced itself.
+
+> 🔑 **Find the element whose padding the negative margin is actually cancelling, and move both numbers together.** Walk the parent chain and print each ancestor's padding rather than assuming which box is being escaped — the container you *changed* and the container it is *inside* are often not the same one.
 
 ---
 
