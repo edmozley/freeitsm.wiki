@@ -16,6 +16,8 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 6. [Master‑detail + the device back button](#6-master-detail--the-device-back-button)
 7. [Reflow & polish patterns](#7-reflow--polish-patterns)
 8. [Verifying without a device — headless rendering](#8-verifying-without-a-device)
+9. [⚠️ Load order — why a whole layer can do nothing](#9-load-order)
+10. [Aligning numbers: grid, not `flex-wrap`](#10-aligning-numbers-grid-not-flex-wrap)
 
 ---
 
@@ -253,6 +255,64 @@ out.textContent = 'docScrollW=' + document.documentElement.scrollWidth +
 
 ---
 
+## 9. Load order
+
+> `<a name="9-load-order"></a>`
+
+**`mobile.css` must be linked *after* the page's inline `<style>` block.**
+
+Nearly every module page carries its own `<style>` in the `<head>`. Link `mobile.css` above it and every rule that targets the same selector at the same specificity **silently loses on document order**:
+
+```html
+<!-- WRONG — the page's own .wt-container wins -->
+<link rel="stylesheet" href="../assets/css/mobile.css?v=44">
+<style> .wt-container { padding: 24px; height: calc(100vh - 48px); } </style>
+
+<!-- RIGHT — mobile.css is last, so its @media rules win -->
+<style> .wt-container { padding: 24px; height: calc(100vh - 48px); } </style>
+<link rel="stylesheet" href="../assets/css/mobile.css?v=44">
+```
+
+This happened on the Watchtower round. LAYER 21 was written, the version was bumped, the page was reloaded — and the measurements did not move **at all**: same 24px padding, same 304px card, identical before and after.
+
+> 🔑 **When a stylesheet change has *precisely zero* measured effect, suspect load order before suspecting the rules.** A rule that is merely *wrong* usually moves something. A rule that never applies moves nothing, and looks exactly like a file that did not save or a cache that did not bust — both of which you will check first, and both of which will be fine.
+
+Every opted‑in page already does it correctly, so a new module can be checked against one: Service Status closes its `<style>` at line 33 and links `mobile.css` at line 362.
+
+Avoiding `!important` is the point of getting the order right. LAYER 3 uses it for `.modal-content` because that rule has to beat inline styles; nothing else should need it.
+
+---
+
+## 10. Aligning numbers: grid, not `flex-wrap`
+
+A row of figures — a dashboard card's *Open / In progress / On hold / Awaiting response / Resolved* — is usually built as `display: flex; flex-wrap: wrap`. That is right on desktop and wrong on a phone.
+
+`flex-wrap` packs **as many items as fit per line**. With six metrics on a 328px card that put four on the first row and two on the second, and the two did not line up under the four, because *"AWAITING RESPONSE"* is nearly twice the width of *"OPEN"*. The result is contained, wrapped, and unreadable as a set of comparable numbers.
+
+```css
+.wt-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px 4px;
+}
+.wt-metric { min-width: 0; }          /* grid items default to min-width:auto */
+.wt-metric-label {
+    text-align: center;
+    overflow-wrap: anywhere;          /* long labels wrap INSIDE their column */
+    letter-spacing: 0;
+}
+```
+
+Three things make it work:
+
+- **`repeat(3, 1fr)`** gives every card the same columns whether it holds three figures or six, so the numbers line up down the page as well as across.
+- **`min-width: 0`** is required. Grid items default to `min-width: auto`, which refuses to shrink below the content's intrinsic width — the long label would blow the column out exactly as it did under flex.
+- **`overflow-wrap: anywhere`** makes the long label wrap *within* its column instead of widening it.
+
+> 🔑 **`flex-wrap` optimises for packing; a grid optimises for alignment.** On a dashboard the reader is comparing numbers, so alignment is the property that matters. This is a good default for any "row of stats" on a phone.
+
+---
+
 ## Reference
 
 | Layer | Trick |
@@ -294,6 +354,6 @@ out.textContent = 'docScrollW=' + document.documentElement.scrollWidth +
 - **Harvest a translated word, don't write one.** `common.back` was needed for a shortened mobile button. Rather than an EN‑only key that falls back silently in 23 locales, each locale's `common.php` took **its own existing translation of the same word** from `change-management.php`. Zero invention, zero fallback, and the generic word ends up in `common` where the next module finds it. Worth checking for before assuming a new string is unavoidable.
 - **⚠️ Grep a module for `localStorage` before bringing it along.** Two of the four modules so far have carried a saved DESKTOP mode that re‑applies itself on a phone — the tickets ticket‑popout (#762) and the knowledge editor pop‑out (#1000), which forces a fixed 340px property panel onto a 360px screen. Neither is visible in the markup, both look like the page is broken for one user and fine for everyone else, and the fix is the same: wrap the function that applies it, leave the stored preference alone, keep a CSS backstop.
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–16.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–21.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Related: [Mobile‑Friendly](Mobile-Friendly) (strategy & iOS lessons), [Mobile: Tickets](Mobile-Friendly-Tickets) (what was built), [Mobile: Calendar](Mobile-Friendly-Calendar), [Theming & Dark Mode](Theming-and-Dark-Mode).

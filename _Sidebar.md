@@ -33,6 +33,7 @@
   - [↳ 📅 Mobile: Calendar](Mobile-Friendly-Calendar)
   - [↳ 📚 Mobile: Knowledge](Mobile-Friendly-Knowledge)
   - [↳ 🚦 Mobile: Service Status](Mobile-Friendly-Service-Status)
+  - [↳ 🗼 Mobile: Watchtower](Mobile-Friendly-Watchtower)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**
