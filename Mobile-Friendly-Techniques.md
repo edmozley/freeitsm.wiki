@@ -592,6 +592,30 @@ Same family as [§13](#13--a-sticky-header-taller-than-its-scrollport): the harn
 
 ---
 
+## 15. ⚠️ A generic class name is usually TWO modules' class name
+
+`.editor-form`, `.editor-header`, `.editor-footer`, `.editor-scroll` — Knowledge and Change Management both named their editor the same things. LAYER 17's
+
+```css
+.editor-form { padding: 14px; }     /* written for Knowledge */
+```
+
+had therefore been styling the **change** editor since the day it was written. Harmless in that direction, purely by luck; the same mistake the other way would have silently restyled Knowledge.
+
+The fix is to scope on a marker only one module sets — here `body.cm-editor-open`, toggled by `change-management.js`:
+
+```css
+body.cm-editor-open .editor-form { margin: 8px; padding: 12px; }
+```
+
+That also wins on **specificity** (`0,2,0` vs `0,1,0`) rather than on load order, which is the sturdier of the two — load order is exactly what went wrong in the [Watchtower round](Mobile-Friendly-Watchtower#the-gotcha-that-cost-the-most-time).
+
+> 🔑 **Before writing a rule for a bare `.editor-*` / `.detail-*` / `.list-*` / `.card-*` selector, grep it across the other modules.** The same instinct as [§11](#11-card-feed-or-horizontal-scroller)'s `.pm-modal-content`: there, a module's **own** class made it invisible to a shared rule; here, a **shared** class made one module visible to another module's rule. Both faults come from the name, and neither shows up in a measurement of the page you are working on.
+
+**The check is a second iframe.** Load the other module in the same headless run and assert its values are unchanged — a control, not an inspection.
+
+---
+
 ## Reference
 
 | Layer | Trick |
@@ -609,7 +633,7 @@ Same family as [§13](#13--a-sticky-header-taller-than-its-scrollport): the harn
 | LAYER 20 | Inbox row chips — **placements that cost no width survive intact; ones that cost width degrade to their quietest form** (a pill collapses to its dot, a name ellipsises). Nothing is hidden outright, so a chip somebody deliberately switched on never silently disappears. |
 | LAYER 21 | Watchtower — stacked top bar, single-column card grid, **card metrics as an aligned grid rather than a wrapping flex row** ([§10](#10-aligning-numbers-grid-not-flex-wrap)) — see [Mobile: Watchtower](Mobile-Friendly-Watchtower). **No `mobile.js` branch.** |
 | LAYER 22 | Problem Management — sidebar → header strip, status filters as a chip row, **the module's own `.pm-modal-content` promoted to a sheet** (LAYER 3 only knows `.modal-content`), and the sidebar stepping aside while reading — see [Mobile: Problem Management](Mobile-Friendly-Problem-Management) |
-| LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen**, plus the rich-text editor's **`min-width: auto` shrink floor and a full-screen panel over its tab strip** ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)) — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
+| LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen**, plus the rich-text editor's **`min-width: auto` shrink floor and a full-screen panel over its tab strip**, and its padding trimmed via a marker class because **`.editor-*` is shared with Knowledge** ([\x{a7}15](#15--a-generic-class-name-is-usually-two-modules-class-name)) ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)) — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
 
 ### Two later additions worth knowing about
 

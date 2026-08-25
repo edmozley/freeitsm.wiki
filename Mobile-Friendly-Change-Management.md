@@ -254,6 +254,58 @@ w.editCurrentChange()  → 6 of 6 initialised        ← the real path
 | Device back button | ✅ exits; open button returns |
 | **Desktop @ 1200 and 1400px** | `min-width: auto`, `position: static`, tabs `overflow-x: visible`, **no button, no bar, class never appears** |
 | `mobile.js` parse check | ✅ with a negative control |
+
+---
+
+## Round 5 (#1188) — "lots of padding around the panels"
+
+Ed, still on the edit screen: *"there is lots of padding around the panels — I think we only need a few pixels around them for it to look nice."*
+
+Measured from the viewport down to a single field:
+
+```
+.editor-form   margin 20px 30px  +  padding 30px   = 88px of 360
+field input                                          264px wide
+```
+
+**A quarter of the screen on empty space.** The 30px is *correct* on a wide screen — the form is a card floating on the app background and a card needs to breathe. At 360px there is nothing for it to float against.
+
+| | before | after |
+| --- | --- | --- |
+| `.editor-form` | `margin: 20px 30px` · `padding: 30px` | `margin: 8px` · `padding: 12px` |
+| `.editor-header` | `16px 30px` | `12px` |
+| `.editor-footer` | `12px 30px 16px` | `10px 12px 12px` |
+| **field width** | **264px** | **312px** |
+
+12px is what `.change-detail-content` already uses, so reading a change and editing one now sit on the same margin.
+
+### ⚠️ Every one of those selectors is shared with Knowledge
+
+`.editor-form`, `.editor-header`, `.editor-footer` and `.editor-scroll` are **not Change Management's**. Both modules named their editor the same thing, and LAYER 17's bare rule
+
+```css
+.editor-form { padding: 14px; }     /* written for Knowledge */
+```
+
+has been reaching this page all along — which is why the measured padding was 14px and not the 30px the module's own stylesheet declares.
+
+So every rule in 23d is scoped to `body.cm-editor-open`, a class only `change-management.js` ever sets. That also means it beats the LAYER 17 rule **on specificity** (`0,2,0` vs `0,1,0`) rather than on load order, which is the more robust of the two.
+
+> 🔑 **Before styling a bare `.editor-*` / `.detail-*` / `.list-*` class, grep it across the other modules' CSS.** A generic name is usually two modules' name. The tell here was benign — a padding that did not match the stylesheet — but the same shape of mistake going the other way would have silently restyled Knowledge.
+
+**The control that proves it:** the same headless run loaded `knowledge/index.php` in a second iframe and asserted its `.editor-form` still reads `margin: 0px; padding: 14px` with `body.cm-editor-open === false`.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Field width at 360px | 264 → **312px** |
+| Form contained | 344px wide, `doc scrollWidth` 360 |
+| Genuine spills past the form's content edge | **zero** — the `.rich-text-tab` hits are the swipe strip, an ancestor scrolls ([the Round 1 false positive](#and-a-false-positive-in-my-own-probe)) |
+| Full-screen panel still exact | ✅ 360 × 640, typing area 544px, back button exits |
+| **Knowledge control, same run** | ✅ `margin: 0px`, `padding: 14px`, `cm-editor-open` false |
+| **Desktop @ 1400px** | `margin: 20px 30px`, `padding: 30px`, header `16px 30px`, zero spills |
+| **Looked at**, not only measured | ✅ screenshot |
 ## Reference
 
 - **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state
