@@ -686,6 +686,63 @@ awk '{ n=gsub(/\/\*/,"",$0); m=gsub(/\*\//,"",$0);
 
 ---
 
+## 18. 🔴 A filter that removes false positives will eventually remove a true one
+
+Change Management Round 1 added a filter to the sweep: **ignore anything with a scrolling ancestor**, because a table inside `.dt-wrap` is a working scroller, not a fault. It was the right fix and it stopped a real false alarm.
+
+In the Software round it hid a real bug. `.library-toolbar-right` ran to **527px** and the sweep reported **zero** spills on that page — because `.dashboard-page` was, technically, scrolling.
+
+The difference is one the numbers cannot express:
+
+| | |
+| --- | --- |
+| `.dt-wrap { overflow-x: auto }` | scrolls **by design** — a wide table is meant to be swiped |
+| `.dashboard-page { overflow-y: auto }` | scrolls sideways **by accident** — [§12](#12--the-sideways-scrollbar-that-looks-vertical): declaring only `overflow-y` computes `overflow-x` to `auto` too |
+
+Both look identical to `getComputedStyle`. Only reading the stylesheet — or looking at the page — tells you which one you have.
+
+> 🔑 **"An ancestor scrolls" means either "working as intended" or "the bug is hidden", and the probe cannot tell you which.** When a filter suppresses a finding, that is the moment to look at the page, not the moment to move on.
+
+**A screenshot caught it.** That is now the third round in a row where the thing that mattered most was found by looking rather than measuring — after [the change cards](Mobile-Friendly-Change-Management#the-bug-the-measurements-could-not-see) and [the sticky header](#13--a-sticky-header-taller-than-its-scrollport).
+
+### The practical form
+
+When a sweep passes, check the two accidental‑scroller signatures before believing it:
+
+```js
+// 1. a pane that scrolls sideways when only overflow-y was declared
+el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowY === 'auto'
+
+// 2. the 15px tell — a horizontal scrollbar eating height
+el.getBoundingClientRect().height - el.clientHeight === 15
+```
+
+---
+
+## 19. ⭐ The signature of a card feed, read from measurements alone
+
+Worth knowing because misreading it costs a duplicate rule. From the Software inventory:
+
+```
+Application Name  324 x 20     ← display: block  (the heading cell)
+Publisher          13 x 17     ← display: inline (the width of the text "—")
+Installed On       34 x 17     ← display: inline (a count badge)
+```
+
+I read *"Publisher crushed to 13px"* and wrote a second card feed to fix a table that already had one.
+
+> ⭐ **A real table row shares ONE height across every cell.** Here that would have been 43px, which is exactly what the desktop control reports. Cells measuring 20, 17 and 17px tall, with widths that track their *content* rather than a column grid, are a feed — not a crush.
+
+**Crushed** looks different and is unmistakable once you know both: a crushed cell is *narrow and tall* — `82 × 134`, `106 × 158`, `132 × 110` — because the text is wrapping many times inside a column it cannot escape. A feed's cells are short.
+
+| | width | height |
+| --- | --- | --- |
+| table cell, healthy | column‑sized | **same as every sibling** |
+| table cell, crushed | narrow | **tall** — 5+ lines |
+| feed cell, inline | content‑sized | **one line** |
+
+---
+
 ## Reference
 
 | Layer | Trick |
@@ -703,6 +760,7 @@ awk '{ n=gsub(/\/\*/,"",$0); m=gsub(/\*\//,"",$0);
 | LAYER 20 | Inbox row chips — **placements that cost no width survive intact; ones that cost width degrade to their quietest form** (a pill collapses to its dot, a name ellipsises). Nothing is hidden outright, so a chip somebody deliberately switched on never silently disappears. |
 | LAYER 21 | Watchtower — stacked top bar, single-column card grid, **card metrics as an aligned grid rather than a wrapping flex row** ([§10](#10-aligning-numbers-grid-not-flex-wrap)) — see [Mobile: Watchtower](Mobile-Friendly-Watchtower). **No `mobile.js` branch.** |
 | LAYER 22 | Problem Management — sidebar → header strip, status filters as a chip row, **the module's own `.pm-modal-content` promoted to a sheet** (LAYER 3 only knows `.modal-content`), and the sidebar stepping aside while reading — see [Mobile: Problem Management](Mobile-Friendly-Problem-Management) |
+| LAYER 24 | Software — toolbars stacked (a `width: 350px` search box on a 360px screen), licences and the widget library as card feeds, settings padding trimmed. **Its biggest table needed nothing**: `.software-table` is Asset Management's class too, so LAYER 15a's feed already covered it ([§19](#19--the-signature-of-a-card-feed-read-from-measurements-alone) — I misread the measurement and wrote a duplicate first). The library toolbar was the bug [§18](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one) is about — see [Mobile: Software](Mobile-Friendly-Software) |
 | LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen**, plus the rich-text editor's **`min-width: auto` shrink floor and a full-screen panel over its tab strip**, and its padding trimmed via a marker class because **`.editor-*` is shared with Knowledge** ([§15](#15--a-generic-class-name-is-usually-two-modules-class-name)), then its six rich-text fields turned into **cards with one editor built on demand** ([§16](#16--rules-that-only-misbehave-once-another-layer-restacks-them)) ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)) — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
 
 ### Two later additions worth knowing about
