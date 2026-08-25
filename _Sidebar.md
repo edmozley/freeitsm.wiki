@@ -111,6 +111,8 @@
   - [↳ 🟣 Slack channel](Slack)
     - [↳ 🛠️ Slack — Developer Guide](Slack-Developer-Guide)
   - [↳ 🔗 Linking tickets](Linking-Tickets)
+  - [↳ 📝 Ticket notes: internal or shared](Ticket-Notes)
+    - [↳ 🛠️ Ticket notes — Developer Guide](Ticket-Notes-Developer-Guide)
   - [↳ 🗒️ Canned responses](Canned-Responses)
     - [↳ 🛠️ Canned responses — Developer Guide](Canned-Responses-Developer-Guide)
   - [↳ ✉️ Limiting replies to particular senders](Email-Template-Sender-Rules)
