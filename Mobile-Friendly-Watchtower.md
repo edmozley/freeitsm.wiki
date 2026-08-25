@@ -108,39 +108,6 @@ Every other opted‑in module already does it correctly (Service Status: `</styl
 
 ---
 
-## Verification
-
-Harness per [Techniques](Mobile-Friendly-Techniques): a PHP page under the app dir that seeds the session cookie and iframes the real authenticated page at a pinned 360px, deleted before committing.
-
-| Check | Result |
-| --- | --- |
-| `docScrollW === innerWidth` at 360px | ✅ all three pages |
-| Uncontained elements (with the three documented exclusions) | ✅ zero, all three pages |
-| A working scroller on each page | ✅ `.wt-container`, `.help-container`, `.container` |
-| **Looked at**, not only measured | ✅ screenshots of all three |
-| **Desktop control @ 1100px** | 24px padding, 2‑column grid, `body` not flex |
-| **Desktop control @ 1300px** | 24px padding, **3‑column** grid, `body` not flex |
-
-The desktop controls are the point of the exercise. `body { display: block }` at 1100px proves the `@media` block is not reaching desktop at all — which is a stronger statement than "it looked the same".
-
----
-
-## Known rough edges
-
-- **A card with one metric** (Morning Checks: `0/6 DONE`) now occupies the first of three grid columns rather than sitting alone. It reads correctly and matches the left‑aligned desktop behaviour, but a card‑aware column count would look tidier.
-- **The dashboard is a long scroll** on a phone — nine stacked cards. That is inherent to a dashboard whose job is completeness; a "what needs attention" filter would be a feature, not a mobile fix.
-- **Settings checkboxes** are the shared settings size rather than a phone tap target. That belongs to the shared settings layers, not here.
-
----
-
-## Reference
-
-- **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state
-- **[Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)** — the code‑level catalogue
-- **[Watchtower](Watchtower)** — the module itself
-
----
-
 ## Round 2 (#1180) — after a run through it on a real device
 
 Two faults, both found by Ed on a phone, neither caught by the measurements.
@@ -180,3 +147,37 @@ background: linear-gradient(135deg, #1e293b, #0f172a);   /* dark navy in BOTH th
 So `var(--text)` was correct in dark mode and **invisible in light**. The measurement said it was fine; the screenshot showed it was not. The final fix is a flat `#fff`, matching its siblings, verified against the **gradient's** luminance on four pages across both themes — including `tickets/index.php` as an unchanged control.
 
 > 🔴 And the honest part: **that faint hamburger was visible in a screenshot taken during the original build, and explained away as a headless rendering artefact.** If something looks wrong in a screenshot, measure it.
+
+---
+
+## Verification
+
+Harness per [Techniques](Mobile-Friendly-Techniques): a PHP page under the app dir that seeds the session cookie and iframes the real authenticated page at a pinned 360px, deleted before committing.
+
+| Check | Result |
+| --- | --- |
+| `docScrollW === innerWidth` at 360px | ✅ all three pages |
+| Uncontained elements (with the three documented exclusions) | ✅ zero, all three pages |
+| A working scroller on each page | ✅ `.wt-container`, `.help-container`, `.container` |
+| **Looked at**, not only measured | ✅ screenshots of all three |
+| **Desktop control @ 1100px** | 24px padding, 2‑column grid, `body` not flex |
+| **Desktop control @ 1300px** | 24px padding, **3‑column** grid, `body` not flex |
+
+The desktop controls are the point of the exercise. `body { display: block }` at 1100px proves the `@media` block is not reaching desktop at all — which is a stronger statement than "it looked the same".
+
+---
+
+## Known rough edges
+
+- **A card with one metric** (Morning Checks: `0/6 DONE`) now occupies the first of three grid columns rather than sitting alone. It reads correctly and matches the left‑aligned desktop behaviour, but a card‑aware column count would look tidier.
+- **The dashboard is a long scroll** on a phone — nine stacked cards. That is inherent to a dashboard whose job is completeness; a "what needs attention" filter would be a feature, not a mobile fix.
+- **Settings checkboxes** are the shared settings size rather than a phone tap target. That belongs to the shared settings layers, not here.
+
+---
+
+## Reference
+
+- **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state
+- **[Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)** — the code‑level catalogue
+- **[Watchtower](Watchtower)** — the module itself
+
