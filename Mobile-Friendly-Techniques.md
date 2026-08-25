@@ -22,6 +22,7 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 10. [Aligning numbers: grid, not `flex-wrap`](#10-aligning-numbers-grid-not-flex-wrap)
 11. [⭐ Card feed or horizontal scroller?](#11-card-feed-or-horizontal-scroller)
 12. [⚠️ The sideways scrollbar that looks vertical](#12--the-sideways-scrollbar-that-looks-vertical)
+13. [🔴 A sticky header taller than its scrollport](#13--a-sticky-header-taller-than-its-scrollport)
 
 ---
 
@@ -453,6 +454,68 @@ Three things were too wide, and fixing the third went wrong in a way worth recor
 Wrong box. Its parent is `.change-detail-content`, whose **30px** padding is what the `-30px` cancels. Setting `-12px` against a still-30px padding *un-bled* it and made the overflow **worse** — which is how the mistake announced itself.
 
 > 🔑 **Find the element whose padding the negative margin is actually cancelling, and move both numbers together.** Walk the parent chain and print each ancestor's padding rather than assuming which box is being escaped — the container you *changed* and the container it is *inside* are often not the same one.
+
+---
+
+## 13. 🔴 A sticky header taller than its scrollport
+
+*"All the information is there but the page will not scroll."*
+
+Reported twice on the same screen, and nothing about it looks like a scrolling problem — because there isn't one. The page scrolls perfectly. You just cannot see it happen.
+
+### What happens
+
+```css
+.change-detail-sticky-header { position: sticky; top: -20px; }
+```
+
+That bar holds the title, the actions **and** an 11-item meta grid. Its height depends entirely on how wide the screen is:
+
+| | bar height | pane height | |
+| --- | --- | --- | --- |
+| 1200px | 388px | 592px | pins, content scrolls beneath it, behaves |
+| **360px** | **818px** | **590px** | **taller than the thing it is pinned inside** |
+
+A `position: sticky` element taller than its scrollport **can never scroll away**. It stays pinned, covering the entire visible area, and the content moving underneath is never seen. What looks like the top of a stuck page *is* the stuck header, filling the screen.
+
+Any sticky element whose height grows when the layout stacks — a summary card, a filter bar, a toolbar with wrapping controls — can do this. It is invisible on desktop by construction, because that is the width where somebody designed it.
+
+### ⚠️ Why the usual checks all pass
+
+Every measurement said the page scrolled, **because it did**:
+
+```js
+pane.scrollHeight   // 5332
+pane.clientHeight   // 590
+pane.scrollTop = 500;
+pane.scrollTop      // 500  ← works perfectly
+```
+
+`scrollTop` moves an element whose content is entirely hidden behind a pinned block, exactly as it moves one that is visible. Asserting on it proves the container **can** scroll, not that anything a person can see **moves**.
+
+### ⭐ The check that actually finds it
+
+Ask what is under the finger, scroll, and ask again:
+
+```js
+const before = d.elementFromPoint(cx, cy);
+pane.scrollTop = 500;
+await settle();
+const after  = d.elementFromPoint(cx, cy);
+// before !== after  ← THIS is what "the page scrolled" means
+```
+
+Here it went `detail-meta-label` → `cab-review-section`. Before the fix it returned the same element both times, from inside the sticky header.
+
+`elementFromPoint` at the middle of the viewport is worth reaching for whenever a page "does not respond": it answers *what would a tap or a swipe actually hit*, which is a different question from *what is in the DOM* — and it is the question the person reporting the bug is really asking.
+
+### The fix
+
+Make it static below the breakpoint. A pinned summary earns its place on a wide pane; on a phone it is 818px of chrome you cannot get past.
+
+```css
+.change-detail-sticky-header { position: static; }
+```
 
 ---
 
