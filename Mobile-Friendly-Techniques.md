@@ -616,6 +616,76 @@ That also wins on **specificity** (`0,2,0` vs `0,1,0`) rather than on load order
 
 ---
 
+## 16. ⭐ Rules that only misbehave once ANOTHER layer restacks them
+
+Four faults from one round of Change Management, all the same shape: a declaration that is correct where it was written, and wrong only because a mobile layer changed something around it.
+
+### `align-items` swaps axis with `flex-direction`
+
+```css
+.risk-scoring-row       { align-items: flex-end; }        /* the module: BOTTOM-align */
+.editor-form .form-row  { flex-direction: column; }       /* the mobile layer */
+```
+
+`align-items` acts on the **cross** axis. Flip the row to a column and `flex-end` stops meaning *bottom* and starts meaning *right* — three controls shrank to their content and lined up against the right edge, and neither rule's author could have seen it.
+
+> 🔑 **Before restacking someone else's row, grep it for `align-items`, `justify-content`, `align-self` and `margin-*: auto`.** All four swap axis with the direction. A restack is never just a restack.
+
+### `width` does nothing on an inline box
+
+```css
+.btn      { padding: 10px 20px; }   /* no display */
+.btn-full { width: 100%; }
+```
+
+`<a class="btn btn-full">` is **inline**, and width does not apply to inline boxes — so `btn-full` had never done anything on that element. It looked deliberate (a content-width button) right up until someone wanted it aligned. `display: inline-block` is what makes both the width and a `min-height` tap target take effect.
+
+### A control whose insides are shadow DOM
+
+`<input type="datetime-local">` renders its date, time and picker in shadow DOM. Those parts **overflow inside the control without changing its `scrollWidth`** — the field measured `144 / 144`, perfectly contained, while reading as clipped at 146px wide.
+
+And they cannot be rearranged: `::-webkit-datetime-edit-*` is WebKit/Blink-only and **iOS Safari draws the control as a native spinner that ignores it**. A rule that "works" in headless Chrome does nothing on the phone the bug came from.
+
+> 🔑 **For a native control the only reliable lever is how much room you give it.** When asked to restyle the inside of one, say so and widen it instead.
+
+### A style that was never there at all
+
+```css
+.search-btn { width: 100%; }   /* the ONLY rule for it in that module */
+```
+
+The phone drew the browser's default button — grey, square, 13.3px, **19px tall** — beside a properly styled one. It had presumably always looked like that, and reads as "a button we haven't got to yet" rather than as a bug, which is why it survived a whole rollout.
+
+> **Measure the chrome as well as the content.** A control at 19px is failing a 44px tap target, and that is a number, not an opinion.
+
+---
+
+## 17. ⚠️ CSS comments do not nest — and a brace count cannot see it
+
+```css
+/* Explaining a rule...
+       .risk-scoring-row { align-items: flex-end; }   /* = BOTTOM-align */
+   ...this line is now CSS, not prose... */
+.the-rules-after-it { /* silently eaten while the parser recovers */ }
+```
+
+The inner `*/` **closes the outer comment**. Everything after it is parsed as declarations, and the parser discards until it can resynchronise — taking the following rules with it.
+
+The symptom is **precisely zero measured effect**, which is the [Watchtower signal](Mobile-Friendly-Watchtower#the-gotcha-that-cost-the-most-time) for load order — so it sends you looking in the wrong place. Braces still balance, because the eaten text contained none.
+
+Worth having in the checks next to the brace count:
+
+```sh
+awk '{ n=gsub(/\/\*/,"",$0); m=gsub(/\*\//,"",$0);
+       if (c && n) print "NESTED /* at line " NR;
+       if (!c && m>n) print "STRAY */ at line " NR;
+       c += n-m; if (c<0) c=0; if (c>1) c=1 }' assets/css/mobile.css
+```
+
+> 🔑 A heavily commented stylesheet — which this one is, deliberately — makes this likelier, not less likely. Quoting a rule inside a comment is exactly when it happens.
+
+---
+
 ## Reference
 
 | Layer | Trick |
@@ -633,7 +703,7 @@ That also wins on **specificity** (`0,2,0` vs `0,1,0`) rather than on load order
 | LAYER 20 | Inbox row chips — **placements that cost no width survive intact; ones that cost width degrade to their quietest form** (a pill collapses to its dot, a name ellipsises). Nothing is hidden outright, so a chip somebody deliberately switched on never silently disappears. |
 | LAYER 21 | Watchtower — stacked top bar, single-column card grid, **card metrics as an aligned grid rather than a wrapping flex row** ([§10](#10-aligning-numbers-grid-not-flex-wrap)) — see [Mobile: Watchtower](Mobile-Friendly-Watchtower). **No `mobile.js` branch.** |
 | LAYER 22 | Problem Management — sidebar → header strip, status filters as a chip row, **the module's own `.pm-modal-content` promoted to a sheet** (LAYER 3 only knows `.modal-content`), and the sidebar stepping aside while reading — see [Mobile: Problem Management](Mobile-Friendly-Problem-Management) |
-| LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen**, plus the rich-text editor's **`min-width: auto` shrink floor and a full-screen panel over its tab strip**, and its padding trimmed via a marker class because **`.editor-*` is shared with Knowledge** ([§15](#15--a-generic-class-name-is-usually-two-modules-class-name)) ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)) — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
+| LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen**, plus the rich-text editor's **`min-width: auto` shrink floor and a full-screen panel over its tab strip**, and its padding trimmed via a marker class because **`.editor-*` is shared with Knowledge** ([§15](#15--a-generic-class-name-is-usually-two-modules-class-name)), then its six rich-text fields turned into **cards with one editor built on demand** ([§16](#16--rules-that-only-misbehave-once-another-layer-restacks-them)) ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)) — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
 
 ### Two later additions worth knowing about
 

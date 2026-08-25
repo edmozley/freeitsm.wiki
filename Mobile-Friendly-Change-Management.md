@@ -306,6 +306,139 @@ So every rule in 23d is scoped to `body.cm-editor-open`, a class only `change-ma
 | **Knowledge control, same run** | ✅ `margin: 0px`, `padding: 14px`, `cm-editor-open` false |
 | **Desktop @ 1400px** | `margin: 20px 30px`, `padding: 30px`, header `16px 30px`, zero spills |
 | **Looked at**, not only measured | ✅ screenshot |
+
+---
+
+## Round 6 (#1189-#1193) — the edit screen, five more findings
+
+Ed worked through the edit screen on a phone. Every one of these is a case of a rule that is correct in the place it was written.
+
+### #1189 The three risk fields huddled against the right edge
+
+```css
+.risk-scoring-row { align-items: flex-end; }   /* Change Management: BOTTOM-align */
+.editor-form .form-row { flex-direction: column; }   /* LAYER 17: a KNOWLEDGE rule */
+```
+
+`align-items` acts on the **cross** axis. The moment the second rule flipped the row into a column, the first one stopped meaning *bottom* and started meaning *right* — so all three shrank to their content and lined up on the right at 135 / 135 / 79px.
+
+Neither rule is wrong on its own, and the module that owns each is unaware of the other.
+
+> 🔑 **A property whose meaning depends on `flex-direction` is a booby trap for any layer that restacks a row.** `align-items`, `justify-content`, `align-self` and the `margin: auto` push all swap axis with the direction. Grep for them before restacking someone else's row.
+
+Now likelihood and impact two-up with the derived score as a bar beneath: 150 / 150 / 312.
+
+### #1190 Cards, and one editor at a time
+
+[Round 4](#round-4-1187--the-editor-spilling-off-the-side) put the tabbed widget full screen, and Ed came back with *"the tinymce editor is still causing a bit of havoc with the screen layout"* — because six TinyMCE instances were still living in a 312px column, each an iframe with its own toolbar, sizing itself independently.
+
+His suggestion, and it is the right shape: **show the six fields as read-only cards, each with an Edit button that opens the full-screen editor.**
+
+| | before | after |
+| --- | --- | --- |
+| TinyMCE instances in the form | **6** | **0** |
+| while editing | 6 | **1** |
+| fields visible at once | 1 (behind a swipe strip) | **all 6, with excerpts** |
+
+The cards also answer a question the tab strip could not: *which parts of this change are still empty?* One card reads "Not provided" and you can see it without tapping anything.
+
+#### 🔴 The trap, and why this is not a display rule
+
+```js
+function getEditorContent(id) {
+    const editor = tinymce.get(id);
+    return editor ? editor.getContent() : '';     // ← '' when nothing is initialised
+}
+```
+
+`saveChange()` reads all six fields through that, and `editorsReady` is **set but never read** — nothing guards it. Simply not initialising the editors would have made **Save silently blank all six fields**.
+
+So on mobile the **textarea becomes the source of truth**, and four accessors are wrapped:
+
+| wrapped | why |
+| --- | --- |
+| `getEditorContent` | reads the textarea when no editor is live — this is the one that prevents the data loss |
+| `setEditorContent` | writes the textarea, so loading a change still fills the fields |
+| `initEditors` | skips TinyMCE **and clears the textareas itself** |
+| `destroyEditors` | closes the panel first, so Cancel mid-edit cannot strand it |
+
+That third one is not obvious. The create path clears through `tinymce.get(id)` **directly** rather than through `setEditorContent`:
+
+```js
+initEditors(() => { editorIds.forEach(id => { const e = tinymce.get(id); if (e) e.setContent(''); }); });
+```
+
+With no editors that clears *nothing*, so a new change would have opened pre-filled with the last one's text. The wrapper clears the textareas itself, which covers both callers.
+
+> ⚠️ `editorIds` is a top-level **`const`** and therefore **not** a property of the global object — unlike the four functions, which are `function` declarations and are. The field list is read from the DOM instead. Same trap as the [`let` at script top level](Mobile-Friendly-Techniques#8-verifying-without-a-device) note.
+
+**No sanitiser needed:** the card excerpt is assigned through `textContent`, so no author-written HTML is ever parsed into the page. And the labels reuse `change-management.detail.edit` / `.not_provided` / `common.close` — the detail view already says exactly those words about exactly these fields, so a phone borrows them rather than adding three strings to 24 locales.
+
+### #1191 The date fields, and a limit worth stating
+
+Work start / Work end / Outage start / Outage end are `data-width="half"` — **146px** to show a date, a time and a picker icon.
+
+> ⚠️ **No probe saw this.** The parts of an `<input type="datetime-local">` live in **shadow DOM** and overflow *inside* the control without ever changing its `scrollWidth`. It measured 144 / 144 — perfectly contained — while reading as clipped. Same family as the crushed table in [§11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller): containment is not legibility.
+
+Ed asked for the time on a line below the date. **That cannot be done.** The only styling hooks for the parts of a datetime-local are `::-webkit-datetime-edit-*`, which are WebKit/Blink-only, and iOS Safari renders the control as a native spinner that ignores them entirely — a rule that "worked" in headless Chrome would have done nothing on the phone the bug came from. Full width gives 312px, which shows `23/02/2026 21:06` in full, which is the outcome that was actually wanted.
+
+`:has(input[type="datetime-local"])` rather than the four field keys, so a date field added through **Form fields** settings is covered without another rule.
+
+### #1192 A button that had never been styled
+
+```css
+.search-btn { width: 100%; }     /* its ONLY rule in change-management.css */
+```
+
+So the phone drew the browser's default: grey `rgb(107,107,107)`, square corners, 13.3px text, **19px tall** — under half a tap target, sitting beside a properly drawn teal one. Problem Management styles the same shared class correctly in its own page, so the fix borrows that shape rather than inventing a third look, and stays an *outline* button: two solid teal buttons side by side would both read as "the" action.
+
+> 🔑 And `.btn-full { width: 100% }` had never applied to **New change** either. `.btn` sets no `display`, so `<a class="btn btn-full">` is an **inline** box — and width does not apply to inline boxes. It had been content-width all along, sitting at the left of its grid cell, which is exactly the gap Ed could see. `display: inline-block` is what lets both the width reset and the 44px tap height take effect.
+
+### #1193 Three modules zooming, one report
+
+iOS zooms into any focused field under 16px and leaves the page zoomed. `.search-modal` is shared by **Change Management, Problem Management and Tickets**, and `mobile.css` had no rule for it at all — LAYER 3's anti-zoom only knows `.modal-content`, and this is another module-owned class it cannot see.
+
+All three were zooming for the identical reason, so all three were fixed rather than scoping to the one that got reported.
+
+### 🔴 And one I did to myself
+
+Section 23e had **precisely zero measured effect** — the [Watchtower signal](Mobile-Friendly-Watchtower#the-gotcha-that-cost-the-most-time). It was not load order this time. My explanatory comment contained a nested comment terminator:
+
+```css
+/* ...
+       .risk-scoring-row { align-items: flex-end; }   /* = BOTTOM-align */
+   ...the rest of the comment is now CSS... */
+```
+
+**CSS comments do not nest.** That inner `*/` closed the comment early, and the parser consumed the remaining prose — and the rules after it — while recovering. A brace count cannot see it, so the checks now include a comment-nesting scan:
+
+```sh
+awk '{ n=gsub(/\/\*/,"",$0); m=gsub(/\*\//,"",$0);
+       if (c && n) print "NESTED /* line " NR;
+       c += n-m; if (c<0) c=0; if (c>1) c=1 }' mobile.css
+```
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| TinyMCE instances in the form at 360px | **6 → 0**; exactly **1** while editing |
+| `getEditorContent` with no editor live | **156 chars** — the data-loss trap closed |
+| Captured save payload | all 5 populated fields intact, the empty one empty |
+| Create path | all 6 textareas cleared, all 6 cards read "Not provided" |
+| A field hidden in Form fields settings | **5 cards, PIR absent** |
+| `cancelEdit()` mid-edit | panel closes, instance removed, back to detail |
+| Risk row | 150 / 150 / 312, no longer right-hugging |
+| Date fields | 146 → **312px**, `23/02/2026 21:06` in full |
+| Buttons | Search **19 → 44px** and styled; New change ends at 348 = the exact content edge |
+| Search modal fields under 16px | **0** in Change Management, Problem Management **and** Tickets |
+| **Desktop @ 1400px** | 6 instances, 0 cards, tab strip `flex`, risk row 317×3, dates two-up at 486, buttons untouched |
+| **Looked at**, not only measured | ✅ screenshots of the cards, the schedule and the sidebar |
+
+### Known rough edges
+
+- **The Search button is unstyled on desktop too** — the same 19px grey system button at 1400px. A real defect, but a desktop change sits outside this rollout's "desktop byte-identical" contract, so it is flagged rather than fixed here.
+- `refreshFormLayout()` calls `switchTab(firstVisible)` when the active tab is hidden, and `switchTab` reads the implicit global `event`. Pre-existing, harmless to the cards (they do not read `.active`), untouched.
 ## Reference
 
 - **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state
