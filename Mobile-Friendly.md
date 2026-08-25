@@ -52,10 +52,10 @@ grep -nE "^[^[:space:]/}].*\{" assets/css/mobile.css | grep -v "@media"
 
 ```html
 <link rel="stylesheet" href="../assets/css/inbox.css?v=40">
-<link rel="stylesheet" href="../assets/css/mobile.css?v=31">   <!-- opt in -->
+<link rel="stylesheet" href="../assets/css/mobile.css?v=62">   <!-- opt in -->
 ...
 <script src="../assets/js/inbox.js?v=53"></script>
-<script src="../assets/js/mobile.js?v=14"></script>           <!-- after the page's JS -->
+<script src="../assets/js/mobile.js?v=26"></script>           <!-- after the page's JS -->
 ```
 
 `mobile.js` loads **after** the page's own script so it can *wrap* the globals that page already exposes (see below) rather than editing them. Bump the `?v=` query whenever you change a file.
@@ -202,8 +202,8 @@ This keeps the renderer untouched (desktop safe) while layering mobile behaviour
 | **Service Status** | Done — service board two‑up, incidents as a card feed, settings + help; **no `mobile.js` branch at all** (#1003) | [Mobile: Service Status](Mobile-Friendly-Service-Status) |
 | **Watchtower** | Done — top bar stacked, card grid single column, card metrics on aligned columns rather than a ragged wrapping row, settings + help; **no `mobile.js` branch** (#1179) | [Mobile: Watchtower](Mobile-Friendly-Watchtower) |
 | **Problem Management** | Done — sidebar → header strip, status filters as a chip row, the sidebar steps aside while reading a problem, and the module's own modal class promoted to full-screen sheets (#1181) | [Mobile: Problem Management](Mobile-Friendly-Problem-Management) |
+| **Change Management** | Done — sidebar → header strip, approvals filters as a scrolling row, list cards stacked (their badges carried `flex-shrink: 0`), and table/calendar/settings/help inherited outright (#1184). Five later rounds took the detail and editor views: a sideways scrollbar that looked vertical (#1185), a sticky header taller than its scrollport (#1186), the rich-text editor full screen and then as cards with one editor built on demand (#1187, #1190), and the padding, risk row and date fields (#1188-#1193) | [Mobile: Change Management](Mobile-Friendly-Change-Management) |
 | **Software** | Done — inventory and licence toolbars stacked, licences and the widget library as card feeds, settings padding trimmed; **the inventory table inherited its layout outright** from the Assets round (#1194) | [Mobile: Software](Mobile-Friendly-Software) |
-| **Change Management** | Done — sidebar → header strip, approvals filters as a scrolling row, list cards stacked (their badges carried `flex-shrink: 0`), and table/calendar/settings/help inherited outright (#1184) | [Mobile: Change Management](Mobile-Friendly-Change-Management) |
 | **Landing** (module launcher) | Done — adaptive icon grid | — |
 | **Waffle menu** (module nav) | Done — drawer on every page | — |
 | Other tickets pages (dashboard/calendar/users/settings/help) | Shell only — bodies not reflowed | — |

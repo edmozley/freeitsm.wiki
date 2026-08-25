@@ -307,12 +307,12 @@ Nearly every module page carries its own `<style>` in the `<head>`. Link `mobile
 
 ```html
 <!-- WRONG — the page's own .wt-container wins -->
-<link rel="stylesheet" href="../assets/css/mobile.css?v=44">
+<link rel="stylesheet" href="../assets/css/mobile.css?v=62">
 <style> .wt-container { padding: 24px; height: calc(100vh - 48px); } </style>
 
 <!-- RIGHT — mobile.css is last, so its @media rules win -->
 <style> .wt-container { padding: 24px; height: calc(100vh - 48px); } </style>
-<link rel="stylesheet" href="../assets/css/mobile.css?v=44">
+<link rel="stylesheet" href="../assets/css/mobile.css?v=62">
 ```
 
 This happened on the Watchtower round. LAYER 21 was written, the version was bumped, the page was reloaded — and the measurements did not move **at all**: same 24px padding, same 304px card, identical before and after.
