@@ -519,6 +519,79 @@ Make it static below the breakpoint. A pinned summary earns its place on a wide 
 
 ---
 
+## 14. ⭐ `min-width: auto` — the flex item that will not shrink
+
+The change editor's six rich‑text fields share one widget behind a tab strip. On a phone it measured **578px inside a 264px parent**.
+
+Nothing was overflowing in the way the checks look for:
+
+```
+.cm-rich-text-widget   578px      ← a flex ITEM
+its flex parent        264px
+.editor-form           292 / 292  ← contained, because IT scrolls
+```
+
+A flex item defaults to `min-width: auto`, which means **it will not shrink below its own min‑content width**. Here that was the six tabs laid end to end. The widget therefore ignored its 264px parent, TinyMCE sized its editor to the widget, and an ancestor scroller absorbed the difference — so `docScrollW === innerWidth` held while the form ran off the side.
+
+```css
+.cm-rich-text-widget { min-width: 0; }     /* now it may shrink */
+.rich-text-tabs      { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.rich-text-tab       { flex: 0 0 auto; white-space: nowrap; }
+```
+
+Two rules, and the tabs swipe instead of setting a floor.
+
+> 🔑 **`min-width: 0` is to flex items what `flex-shrink: 1` is to flex rows** — and it is the same family of fault as [§11's crushed table](#11-card-feed-or-horizontal-scroller) and LAYER 21's metrics grid. Whenever a child measures *wider than its parent* and the page is still contained, look for a shrink floor before looking for the overflow.
+
+**How to spot it:** compare an element's width with its **parent's** width, not with the viewport. A viewport check cannot see this at all.
+
+### The full‑screen panel over a *tabbed* widget
+
+The Knowledge editor (LAYER 17i) puts one field full screen. This widget holds six behind a strip, so the **strip goes full screen with it**:
+
+```css
+body.cm-editor-full .cm-rich-text-widget {
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+body.cm-editor-full .rich-text-tabs        { flex-shrink: 0; }
+body.cm-editor-full .rich-text-panel.active{ flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+body.cm-editor-full .rich-text-panel .tox-tinymce {
+    flex: 1 1 auto; min-height: 0;
+    height: auto !important;      /* beat TinyMCE's INLINE pixel height */
+}
+```
+
+> 🔑 **Full screen on Description that could not reach Rollback would only move the problem.** If the widget is tabbed, take the tabs with you.
+
+Three things this pattern always needs:
+
+- **`height: auto !important`.** `tinymce.init({ height: 300 })` writes an inline pixel height. A `flex: 1` that does not beat it gives you a full‑screen panel with a 300px typing area — which looks like the feature working.
+- **A way out that is not the toolbar.** This init has no `fullscreen` plugin, so the panel carries its own Close bar *and* answers the device back button via `history.pushState` / `popstate`.
+- **Re‑measure after the class flip.** TinyMCE laid its iframe out while the container was small; fire `mceAutoResize` and a `resize` on the next tick.
+
+### ⚠️ Anything injected must live where the page will *move* it
+
+The open button started as a **sibling** of the widget. The module's form designer re‑parents the widget with `host.appendChild(richTextWidget)` to follow whichever section anchors it — and sets `display: none` on it when nothing does.
+
+A sibling button would have been stranded in the section the widget left, or left offering full screen on a hidden widget. Both the bar and the button go **inside** the widget, so they travel with it and inherit its visibility.
+
+> **The test for this is to call the relocating function yourself.** `refreshFormLayout()` then `widget.contains(button)` — a page that has only been loaded, never re‑laid‑out, will not show you the fault.
+
+### 🔴 And driving the *wrong* entry point proves nothing
+
+The first run measured a raw 44px `<textarea>` and reported "no editor". `showView('editor')` shows the pane; **`editCurrentChange()` is what calls `initEditors()`**. Reaching a view by the shortest route that renders it can skip the very initialisation you came to measure.
+
+```
+w.showView('editor')        → .tox-tinymce count = 0    ← proves nothing
+w.editCurrentChange()       → 6 of 6 initialised        ← the real path
+```
+
+Same family as [§13](#13--a-sticky-header-taller-than-its-scrollport): the harness answered a question next to the one being asked.
+
+---
+
 ## Reference
 
 | Layer | Trick |
@@ -536,7 +609,7 @@ Make it static below the breakpoint. A pinned summary earns its place on a wide 
 | LAYER 20 | Inbox row chips — **placements that cost no width survive intact; ones that cost width degrade to their quietest form** (a pill collapses to its dot, a name ellipsises). Nothing is hidden outright, so a chip somebody deliberately switched on never silently disappears. |
 | LAYER 21 | Watchtower — stacked top bar, single-column card grid, **card metrics as an aligned grid rather than a wrapping flex row** ([§10](#10-aligning-numbers-grid-not-flex-wrap)) — see [Mobile: Watchtower](Mobile-Friendly-Watchtower). **No `mobile.js` branch.** |
 | LAYER 22 | Problem Management — sidebar → header strip, status filters as a chip row, **the module's own `.pm-modal-content` promoted to a sheet** (LAYER 3 only knows `.modal-content`), and the sidebar stepping aside while reading — see [Mobile: Problem Management](Mobile-Friendly-Problem-Management) |
-| LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen** — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
+| LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen**, plus the rich-text editor's **`min-width: auto` shrink floor and a full-screen panel over its tab strip** ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)) — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
 
 ### Two later additions worth knowing about
 

@@ -191,6 +191,69 @@ const after  = elementFromPoint(cx, cy);   // cab-review-section
 // before !== after — THIS is what "the page scrolled" means
 ```
 
+
+---
+
+## Round 4 (#1187) — the editor "spilling off the side"
+
+Ed, editing a change on a phone: *"can you put the tiny mce editor on its own sort of full screen panel — it's causing all sorts of things to spill off the side of the screen."*
+
+Two asks in one sentence, and the spill turned out to have its own cause.
+
+### The widget was 578px inside a 264px parent
+
+The six rich-text fields — Description, Reason, Risk, Test plan, Rollback, PIR — share **one** widget behind a tab strip. It is a flex item, and a flex item defaults to `min-width: auto`: it will not shrink below its own min-content width, which here was the six tabs laid end to end.
+
+```
+.cm-rich-text-widget   578px      ← a flex ITEM that refuses to shrink
+its flex parent        264px
+.editor-form           292 / 292  ← "contained", because IT is the scroller
+```
+
+TinyMCE then sized its editor to the 578px widget, `.editor-form` absorbed the difference, and **every containment check passed**. Two rules fixed it — `min-width: 0` on the widget and the usual tab scroller — taking the widget to 264px and the form to `scrollWidth === clientWidth`. Written up as [Techniques §14](Mobile-Friendly-Techniques#14--min-width-auto--the-flex-item-that-will-not-shrink).
+
+### The panel takes the tabs with it
+
+| | docked | full screen |
+| --- | --- | --- |
+| widget | 264 × 337 | **360 × 640** — the viewport exactly |
+| typing area | 300px | **544px** |
+
+Modelled on the Knowledge editor's pop-out ([LAYER 17i](Mobile-Friendly-Knowledge)) with one difference that matters: Knowledge has one field, this has six behind a strip, so **the strip goes full screen too**. Full screen on Description that could not reach Rollback would only have moved the problem. The bar names the field being edited, read live from the active tab; Close and the device back button are both ways out, because this `tinymce.init` has no `fullscreen` plugin and therefore no toolbar exit.
+
+`height: auto !important` on `.tox-tinymce` is load-bearing — `init({ height: 300 })` writes an **inline** pixel height, and a `flex: 1` that does not beat it gives you a full-screen panel with a 300px typing area, which looks like the feature working.
+
+### ⚠️ Two faults caught before shipping
+
+**`tr()` was not in scope.** The sibling `tr()` helpers are nested inside *their own* module functions. Using one in `initChangesMobile` would have been a runtime `ReferenceError` that a parse check cannot see — the file parses perfectly.
+
+**The open button was a sibling of the widget.** `refreshFormLayout()` re-parents the widget with `host.appendChild(richTextWidget)` so it follows whichever section anchors it, and sets `display: none` on it when nothing does. A sibling button would have been stranded in the section the widget left — or left offering full screen on a hidden widget. Bar and button now live **inside** the widget. The check is to call the relocating function yourself:
+
+```js
+w.refreshFormLayout();
+widget.contains(button)   // true — a page that was only loaded never shows you this
+```
+
+### 🔴 And a harness that measured the wrong thing
+
+The first run reported no editor at all. `showView('editor')` shows the pane; **`editCurrentChange()` is what calls `initEditors()`**. I had reached the view by the shortest route that rendered it, and skipped the initialisation I came to measure — the same shape of error as [Round 3](#round-3-1186--you-cannot-scroll-down-the-page), where the assertion sat next to the question.
+
+```
+w.showView('editor')   → .tox-tinymce count = 0    ← proves nothing
+w.editCurrentChange()  → 6 of 6 initialised        ← the real path
+```
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Widget width at 360px | 578 → **264**; `.editor-form` 292 / 292 |
+| Tab strip | scrolls, 264 / 799 |
+| Full-screen panel | **360 × 640**, exactly the viewport; typing area 300 → **544** |
+| Survives `refreshFormLayout()` | ✅ button still inside the widget and visible |
+| Device back button | ✅ exits; open button returns |
+| **Desktop @ 1200 and 1400px** | `min-width: auto`, `position: static`, tabs `overflow-x: visible`, **no button, no bar, class never appears** |
+| `mobile.js` parse check | ✅ with a negative control |
 ## Reference
 
 - **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state
