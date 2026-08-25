@@ -133,7 +133,6 @@ Driving all three states — not just the page as it loads — is the reason the
 - **The AI "Detect problems" suggestions list ticket numbers as plain text.** They come from a model rather than the database, so linking them needs a server‑side number→id resolve that would also quietly validate the model's output — see [discussion #91](https://github.com/edmozley/freeitsm/discussions/91). Not a mobile issue, but it shows up here.
 - **The detail view's field grid is two columns** even at 360px (`PRIORITY` / `ASSIGNED TO`). It reads fine with short values; a long assignee name would be tight.
 
----
 
 ---
 
