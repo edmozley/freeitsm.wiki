@@ -35,6 +35,7 @@
   - [↳ 🚦 Mobile: Service Status](Mobile-Friendly-Service-Status)
   - [↳ 🗼 Mobile: Watchtower](Mobile-Friendly-Watchtower)
   - [↳ 🧩 Mobile: Problem Management](Mobile-Friendly-Problem-Management)
+  - [↳ 🔁 Mobile: Change Management](Mobile-Friendly-Change-Management)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**
