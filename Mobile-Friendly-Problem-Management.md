@@ -135,6 +135,38 @@ Driving all three states — not just the page as it loads — is the reason the
 
 ---
 
+---
+
+## Round 2 (#1182) — the detail view's tables
+
+Ed found the **History** panel's *What* column running off the right-hand edge. Measuring the other two tables on the same page found the same fault in a quieter and worse form.
+
+| Table | Measured at 360px | |
+| --- | --- | --- |
+| History | 345px in a 328px section | **spills** — the half a person notices |
+| Linked incidents | 294px, "fits" | subject cell **82 × 134px** — seven lines for one sentence |
+| Fix (linked change) | same shape | same |
+
+> 🔑 **Overflow gets reported; crushing does not.** The two that squeezed passed every automated check — contained, nothing uncontained, no overflow — while being *less* readable than the one that visibly broke.
+
+All three became card feeds, by the rule now written up as **[Techniques §11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller)**: every one of them has a column holding **prose** (*What*, *Subject*, *Title*), and a sentence can be neither scrolled sideways nor squeezed into 82px.
+
+History now reads the way the module's own notes already do — a quiet *when · who* line, then the change itself:
+
+```
+15/07/2026, 01:17:50 · Administrator
+changed linked_incident to "LUN-779-88063"
+```
+
+Two details worth copying:
+
+- **The meta cells are `display: inline`, not a flex row.** Flex blockifies its items, so a flex column cannot put two cells on one line. Plain `inline` on two adjacent cells does.
+- **`:has(.pm-when)` scopes the history-only rules.** Three tables share the `.pm-table` class; that one class appears only on audit rows, so the markup needed no change at all to tell them apart.
+
+⚠️ The empty state is a single `<td colspan>` — the **first and last child** of its row — so any rule keyed on either position swallows it. Asserted explicitly: *"No change linked yet."* still renders after the change.
+
+**Desktop control:** `display: table`, `table-header-group`, `table-row`, `table-cell`, header row visible, four columns, at 1100px and 1400px.
+
 ## Reference
 
 - **[Mobile‑Friendly](Mobile-Friendly)** — the overview and the rollout state

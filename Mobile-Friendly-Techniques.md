@@ -20,6 +20,7 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
    - [🔴 Don't explain away a screenshot](#-dont-explain-away-a-screenshot)
 9. [⚠️ Load order — why a whole layer can do nothing](#9-load-order)
 10. [Aligning numbers: grid, not `flex-wrap`](#10-aligning-numbers-grid-not-flex-wrap)
+11. [⭐ Card feed or horizontal scroller?](#11-card-feed-or-horizontal-scroller)
 
 ---
 
@@ -349,6 +350,66 @@ Three things make it work:
 - **`overflow-wrap: anywhere`** makes the long label wrap *within* its column instead of widening it.
 
 > 🔑 **`flex-wrap` optimises for packing; a grid optimises for alignment.** On a dashboard the reader is comparing numbers, so alignment is the property that matters. This is a good default for any "row of stats" on a phone.
+
+---
+
+## 11. Card feed or horizontal scroller?
+
+A wide table on a phone has two honest answers, and the choice gets re-argued every time because both are defensible. This is the rule the codebase has actually been following, written down.
+
+### The decision
+
+| Turn it into a **card feed** when… | Keep the **table** and contain it in a scroller when… |
+| --- | --- |
+| The reader takes in **one row at a time** | The reader **compares values down a column** |
+| Reading order carries the meaning without the header | Values need their header to mean anything — an unlabelled `Resolved?` / `Default?` boolean |
+| The columns are **known** (you wrote them) | The columns are **user-chosen** or open-ended (the assets table view, the servers list) |
+| Three or four self-describing values | Seven columns — reading order cannot carry that many |
+
+### ⭐ The tell that settles most cases: does a column hold prose?
+
+If any column contains a **sentence**, it is a card feed. There is no second consideration.
+
+- **You cannot scroll prose horizontally.** You would scroll right to finish the sentence and left again to start the next row. Nobody does this twice.
+- **You cannot squeeze prose either.** Measured on the Problem Management detail view: an incident subject in a four-column table got an **82px column and rendered 134px tall** — seven lines for one sentence.
+
+### ⚠️ The crushed table is the dangerous one
+
+Of the three tables on that page, only **one** was reported — the History panel, whose *What* column visibly ran off the right-hand edge at 345px inside a 328px section.
+
+The other two never spilled. They stayed inside the screen and squeezed instead, and so they **passed every check we have**: `docScrollW === innerWidth`, no uncontained elements, nothing overflowing. They were less readable than the one that overflowed.
+
+> 🔑 **Overflow gets reported; crushing does not.** A table that spills looks broken, so somebody tells you. A table that squeezes looks like the app is just a bit cramped, so people put up with it. When you find one wide table on a page, **measure the others** — and measure the *cell*, not the table: a cell that is 82px wide and 134px tall is the signature.
+
+### Building the feed
+
+```css
+.pm-table, .pm-table tbody { display: block; width: 100%; }
+.pm-table thead            { display: none; }
+.pm-table tbody tr         { display: block; border-bottom: 1px solid var(--border-soft, #f0f0f0); }
+.pm-table tbody td         { display: block; border-bottom: none; }
+```
+
+Then re-inline the cells that belong together on one line:
+
+```css
+/* A quiet "when · who" line, then what actually happened — the same shape the
+   module's own notes already use. `display: inline` and NOT a flex row: flex
+   blockifies its items, so a flex column cannot put two cells on one line. */
+.pm-table tbody tr:has(.pm-when) .pm-when,
+.pm-table tbody tr:has(.pm-when) .pm-when + td { display: inline; }
+.pm-table tbody tr:has(.pm-when) .pm-when::after { content: " · "; }
+```
+
+**Use `:has()` to tell sibling tables apart.** Three tables here share one class, and `.pm-when` exists only on history rows — so the history-specific rules scope themselves without a single change to the markup.
+
+### ⚠️ Do not swallow the empty state
+
+```css
+.pm-table tbody tr.pm-empty-row td { display: block; text-align: center; }
+```
+
+An empty state is usually **one `<td colspan="4">`** — which makes it the `:first-child` *and* the `:last-child` of its row. Any rule keyed on either position applies to it, and "pin the last cell to the corner" quietly deletes *"No incidents linked yet."* That is exactly how the Calendar card feed lost its message.
 
 ---
 
