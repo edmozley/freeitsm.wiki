@@ -129,7 +129,6 @@ Re‑checked against `asset-management/table.php` as a known‑good control: ide
 
 ---
 
-
 ---
 
 ## Round 2 (#1185) — "a scrollbar appears but nothing scrolls"
