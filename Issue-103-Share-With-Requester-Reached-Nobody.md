@@ -4,7 +4,7 @@ Ticking **Share this with the requester** on a note made the **Attach** button v
 
 Reported in [issue #103](https://github.com/edmozley/freeitsm/issues/103) by **dschipfel**, who described all three and suggested how Zammad handles the last one.
 
-Fixed across `1a48443a`…`66885702`, released as updates **#1201**, **#1202** and **#1203**.
+Fixed across `1a48443a`…`b1103311`, released as updates **#1201**, **#1202**, **#1203** and **#1204**.
 
 Only one of the three was a bug in the ordinary sense. The other two were things FreeITSM had decided not to do, without ever saying so — which is its own kind of fault.
 
@@ -46,6 +46,14 @@ documents → document_links (parent_type='ticket_note')
 ```
 
 Internal files are therefore unreachable *by construction*, rather than by a condition somebody could later reorder or forget.
+
+### And when a file IS refused, it now says why
+
+Attaching a file can still fail — a `.txt` whose contents are program code, for instance, which the upload guard refuses deliberately. The message named the file and stopped there, leaving you to guess whether the upload broke, the file was too large, or something about it was not allowed.
+
+The server had said exactly what was wrong all along; the message threw the reason away before showing it. `assets/js/documents.js` collects it per file, and the shared documents panel in the same file displays it — the note path was the copy that dropped it.
+
+That matters more than an ordinary unhelpful message. A note has no per-note file controls, so the file cannot be attached afterwards and the note cannot be un-saved. **That one message is the only chance to explain.**
 
 ---
 
@@ -115,7 +123,12 @@ So the eye goes to the consequential, unusual state instead — this one **left 
 | `self-service/tickets.php` | renders them, plus a `safeExternalUrl()` the portal did not have |
 | `assets/js/inbox.js` | Attach no longer hides; `saveNote()` no longer offers to discard files |
 
-### ✏️ The email trigger (#1203)
+### ✏️ Saying why an attachment was refused (#1204)
+
+| File | |
+|---|---|
+| `assets/js/inbox.js` | the toast now carries the server's reason, not just the filename |
+
 
 | File | |
 |---|---|
