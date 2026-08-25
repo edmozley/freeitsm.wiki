@@ -129,8 +129,6 @@ Re‑checked against `asset-management/table.php` as a known‑good control: ide
 
 ---
 
----
-
 ## Round 2 (#1185) — "a scrollbar appears but nothing scrolls"
 
 Ed, viewing a change on a phone. The vertical scroll had been working all along; the bar he could see was a **horizontal** one belonging to `.changes-main`, and dragging it moved almost nothing.
