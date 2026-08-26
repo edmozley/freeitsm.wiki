@@ -23,6 +23,13 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 11. [⭐ Card feed or horizontal scroller?](#11-card-feed-or-horizontal-scroller)
 12. [⚠️ The sideways scrollbar that looks vertical](#12--the-sideways-scrollbar-that-looks-vertical)
 13. [🔴 A sticky header taller than its scrollport](#13--a-sticky-header-taller-than-its-scrollport)
+14. [⭐ `min-width: auto` — the flex item that will not shrink](#14--min-width-auto--the-flex-item-that-will-not-shrink)
+15. [⚠️ A generic class name is usually TWO modules' class name](#15--a-generic-class-name-is-usually-two-modules-class-name)
+16. [⭐ Rules that only misbehave once ANOTHER layer restacks them](#16--rules-that-only-misbehave-once-another-layer-restacks-them)
+17. [⚠️ CSS comments do not nest — and a brace count cannot see it](#17--css-comments-do-not-nest--and-a-brace-count-cannot-see-it)
+18. [🔴 A filter that removes false positives will eventually remove a true one](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one)
+19. [⭐ The signature of a card feed, read from measurements alone](#19--the-signature-of-a-card-feed-read-from-measurements-alone)
+20. [🔴 A native `date` input ignores the width you give it](#20--a-native-date-input-ignores-the-width-you-give-it)
 
 ---
 
@@ -740,6 +747,65 @@ I read *"Publisher crushed to 13px"* and wrote a second card feed to fix a table
 | table cell, healthy | column‑sized | **same as every sibling** |
 | table cell, crushed | narrow | **tall** — 5+ lines |
 | feed cell, inline | content‑sized | **one line** |
+
+---
+
+## 20. 🔴 A native `date` input ignores the width you give it
+
+`<input type="date">` is drawn by the **platform**, not by your CSS. iOS Safari gives it an **intrinsic width that ignores `width: 100%`**, so it sizes itself to the date it renders and disregards the box you put it in.
+
+That produces **two** symptoms, and most of the trouble comes from only ever recognising the first:
+
+| Symptom | What it looks like |
+|---|---|
+| It **spills off the right** | a slight horizontal drag on a panel that otherwise looks fine |
+| It is **wider than its neighbours** | in a row of fields, the date field out-measures the `<select>` beside it — *even though one shared CSS rule sets both* |
+
+The second is the more useful tell, because it is visible **at rest**. When a date field and a select share a single `width: 100%` rule and still render at different widths, nothing is wrong with the CSS — the date field is simply not reading it.
+
+### ⚠️ A desktop browser cannot show you this
+
+This is the trap that makes it recur. **The rendering is platform-specific:**
+
+- **Chrome on Windows** draws `12/05/2026`
+- **iOS Safari** spells the month out — `12 May 2026`
+
+So the field is materially wider on the device than in any browser you can test in, and a desktop measurement **understates** it. On the Tasks detail panel it understated it enough to show the row *fitting* at 13px, while it was spilling on a real iPhone. Sections [§8](#8-verifying-without-a-device) and [§14](#14--min-width-auto--the-flex-item-that-will-not-shrink) both apply, but neither will save you here: **the headless run is measuring a different control**.
+
+> 🔑 **Never clear a native date field on a desktop measurement.** Either test on a device, or force the field to a width wider than iOS would need (~210px) and prove the row survives it.
+
+### The fix
+
+```css
+.detail-panel .detail-input[type="date"] {
+    -webkit-appearance: none;       /* makes iOS honour the box model */
+    appearance: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+.detail-panel .detail-input[type="date"]::-webkit-date-and-time-value {
+    margin: 0;                      /* a default margin that also pushes width */
+    text-align: left;
+}
+```
+
+The native picker still opens on tap. `max-width` alone does **not** tame it.
+
+### 🔴 This has been needed five times
+
+`mobile.css` now carries five copies of that reset, because no selector reaches across modules:
+
+| Where | Layer |
+|---|---|
+| `.modal-content input[type="date"|"time"]` | LAYER 3 — the ticket schedule panel (#767) |
+| `.asset-info-grid input[type="date"]` | Asset detail pane |
+| `body[data-mobile-page="settings"] input[type="date"|"time"|"datetime-local"]` | every settings page |
+| `.editor-form input[type="date"]` | Knowledge editor |
+| `.detail-panel .detail-input[type="date"]` | Tasks detail panel (#1206) |
+
+> 🔑 **Treat a bare `input[type="date"]` in a phone layout as needing this EVERY time, not occasionally.** It is not an edge case that some layouts trip — it is the default behaviour of the control. Add the reset when you add the field, the same way you add 16px for [§3](#3-the-ios-reflow-to-desktop-trap)'s anti-zoom.
+
+**Related:** [Mobile-Friendly §2](Mobile-Friendly#2-native-datetime-inputs-spill-off-the-right) records the original #767 finding, and the [Tickets](Mobile-Friendly-Tickets) and [Assets](Mobile-Friendly-Assets) rounds each hit it. Promoted here in the Tasks round because it kept being written up **per module** and never as a technique — which is exactly why it was missed a fifth time.
 
 ---
 

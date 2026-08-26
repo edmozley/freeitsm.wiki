@@ -39,6 +39,7 @@
   - [↳ 🧩 Mobile: Problem Management](Mobile-Friendly-Problem-Management)
   - [↳ 🔁 Mobile: Change Management](Mobile-Friendly-Change-Management)
   - [↳ 💿 Mobile: Software](Mobile-Friendly-Software)
+  - [↳ ✅ Mobile: Tasks](Mobile-Friendly-Tasks)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**
