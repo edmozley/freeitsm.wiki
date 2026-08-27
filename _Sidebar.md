@@ -162,7 +162,7 @@
 - [Knowledge](Knowledge)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
-  - [↳ 📐 Folders and permissions (design)](Knowledge-Folders-and-Permissions)
+  - [↳ 📐 Folders and permissions](Knowledge-Folders-and-Permissions)
 - [Change Management](Change-Management)
 - [Calendar](Calendar)
 - [Morning Checks](Morning-Checks)

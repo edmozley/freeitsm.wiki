@@ -1,6 +1,6 @@
 # Knowledge — folders and permissions
 
-> **Status: DESIGN. Not built.** This page is the agreed shape before any code exists, so the reasoning survives the build rather than being reconstructed from it. Sections marked **OPEN** are decisions still to be made.
+> **Status: PART BUILT.** The reader, the schema and the permission engine exist and are tested; **there is no interface yet**, so nothing in the product can create a folder or an access row and the feature ships inert. §15 records what is done, what is not, and where the build deviated from this page.
 
 Today the Knowledge module can restrict an article two ways: **which company owns it** (`tenant_id`) and **how much we trust the reader** (`audience`). It cannot say *"only these people."* This page designs that third axis, the folder tree it hangs off, and the audit trail that explains it.
 
@@ -280,6 +280,34 @@ The permission engine wants to land on its own. Steps 1 and 2 change no visible 
 - **Three view modes** — three renderers for one module (§10).
 - **Reusing `lms_learning_groups`** — wrong concept, wrong lifecycle, and the ad hoc case is the requirement (§7).
 - **Filtering AI and search results after the fact** — post-filtering starves results, fails worst for the least-privileged reader, and in the AI case does not work at all: by then the model has already read the text.
+
+---
+
+## 15. Build status
+
+**Done.** Steps 1–3 of §12.
+
+- **`includes/knowledge/visibility.php`** — the choke point. `KnowledgeViewer` (named constructors only), `knowledgeVisibilitySql()` for lists, `knowledgeCanRead()` for one id, built on the same clause so the two cannot drift.
+- **Every reader migrated onto it**, including all six back doors. Search's indexer and backfill are deliberately *not* migrated and are commented saying why — they must index everything, because the corpus is filtered at query time.
+- **The schema**, in both `database/freeitsm.sql` and `includes/db_verify_schema.php`.
+- **The engine**: polarity, inheritance, both permission models, four principal types, group expiry, the administrator floor and its audit row.
+- **`tests/knowledge-visibility/07_acl.php`** — 24 checks, every refusal paired with a positive control.
+
+**Not done.** No interface. Nothing in the product creates a folder, files a document into one, or edits an access list, so the feature is inert on a real install: with no access rows the resolver's fast path returns an empty clause and every query is byte-identical to before.
+
+Still outstanding: the tree and list, the properties/security panel, drag-and-drop, right-click, shortcuts in the UI, the exception badge and report from §9, mobile, and the `knowledge_folder_permission_model` setting screen (the setting is read, but only an admin editing `system_settings` by hand can currently change it).
+
+### Two deviations from this page, both deliberate
+
+**The administrator floor is `Cap::KNOWLEDGE_MANAGE`, not a new `knowledge.admin`.** It already exists as the module's umbrella capability and its holders already administer Knowledge; a new capability would mean an RBAC seed plus a settings screen for no additional safety. Easy to split out later if it earns its own.
+
+**Folder reachability is resolved in PHP, not with `WITH RECURSIVE`.** §11 anticipated a recursive CTE, and MySQL 8 does support one — but the visibility clause is a *fragment appended to somebody else's `WHERE`*, and a `WITH` cannot be introduced there at all. The alternative, a correlated recursive subquery, re-walks the tree once per row. Folders number tens to hundreds, so one pass in PHP is both cheaper and legible. The same reasoning is already recorded in `global_search.php` for its "two queries, merged in PHP — **not** a UNION".
+
+The MySQL 8 finding still stands and is still useful: it is simply not needed here.
+
+### One property worth keeping true
+
+Inheritance needs no pass of its own. A node that inherits has no rules and therefore permits trivially, so the nearest non-inheriting ancestor is the only one that can object — which is why "containers" is just *walk to the root* and "filing" is *stop at the first node that speaks*.
 
 ---
 
