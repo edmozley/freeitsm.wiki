@@ -30,6 +30,7 @@ Asked for in [discussion #55](https://github.com/edmozley/freeitsm/discussions/5
 | `includes/services/tickets.php` | `createNote()` now dispatches `ticket.note_added` |
 | `api/self-service/reply_ticket.php` | `ticket.reply_received`, source `portal` |
 | `api/tickets/check_mailbox_email.php` | `ticket.reply_received`, source `email`, non-initial only |
+| `includes/services/tasks.php` | `assignedDispatch()` fires `task.assigned` from **both** `createTask` and `updateTask` (GH #110) |
 
 ### ⚪ UI and API
 
@@ -192,8 +193,25 @@ Forging a session to act as another analyst is the practical way to test rule 1.
 ## 6. Extending it
 
 - **A new type on an existing event**: add to `types()`, add a case in the router's body/entity helpers, add the two lang keys (nested).
-- **A new type on a new event**: add the `dispatch()` call and register the trigger in `availableTriggers()` — workflows benefit too.
+- **A new type on a new event**: add the `dispatch()` call, register the trigger in `availableTriggers()` and its payload fields — workflows benefit too — then `types()` and the two lang keys (nested — see the `I18n::t()` bug above). **Check the router before writing a case for it**: `notificationsRecipientFor()` and `notificationsEntityFor()` are written per *entity*, not per event, so a new verb on an entity that already has notifications usually needs **no router change at all**. `task.assigned` needed none.
 - **A different recipient rule**: `notificationsRecipientFor()` is the only function that decides. A `ticket_watchers` table would change that one function and nothing else.
+
+### ⚠️ A missing verb is invisible — check the whole set, not the registry
+
+The registry can only be wrong about types that exist. It cannot tell you about an event **nobody ever dispatched**, and that is the failure mode that reached a user (GH #110): tasks announced `created`, `completed` and `deleted`, and assigning one announced nothing, for as long as tasks had existed. There was no broken code to find — the bell was subscribing correctly to a thing that was never published.
+
+Before assuming an entity is covered, list what it actually dispatches and compare it against the equivalent entity:
+
+```
+grep -rn "dispatch('task\." --include=*.php .
+grep -rn "dispatch('ticket\." --include=*.php .
+```
+
+**And check every write path for the verb, not just the obvious one.** `ticket.assigned` fires only on reassignment, because a ticket is normally raised unassigned and picked up afterwards. Copying that rule to tasks would have left the fix half-done: a task is usually handed out by *creating it with an assignee*, so the event has to fire from the create path too. The right question is not "where does the field change?" but **"which of these paths is how the thing actually happens?"** — and for tasks that is the one a ticket-shaped fix would skip.
+
+### The quiet cases are part of the feature
+
+A new notification type fails by being chatty, so decide up front what must **not** fire, and test those first — they are easier to get wrong and harder to notice. For `task.assigned`: re-saving with the same assignee, clearing the assignee, and editing any other field all stay silent, and self-assignment is filtered by **rule 1 in the router** rather than in the service. Keep that filtering in the router: a workflow may want the event even when the notification is suppressed, and a second copy of the rule in a service is how the two drift apart.
 
 ---
 
