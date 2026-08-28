@@ -59,6 +59,33 @@ display layer.)
 turns it into midnight-in-some-zone and can roll it to the previous/next day. A
 renewal date must stay on its date.
 
+### The awkward case: a kind-1 field written from a picker
+
+Kind 1 is described above as "written by the server", and that is true of almost
+every one of them. The exception is a **kind-1 field whose value a person picks**
+— a ticket time entry logged after the fact, where the analyst chooses when the
+work happened. The field is still an absolute instant and is still converted on
+display; only the *writing* is different.
+
+This is the one that goes wrong, because on screen it is a `datetime-local` box
+that looks exactly like a kind-2 field. Two mistakes follow, and
+[issue #116](Issue-116-Time-Logged-From-The-Right-Click-Menu) shipped both:
+
+- **Posting the input's raw value.** It carries no zone, and the server can only
+  read a zone-less string as UTC — so the entry lands the analyst's whole UTC
+  offset out. Convert with `inputToUTC()` before sending.
+- **Prefilling from `new Date().getHours()`.** That is the *browser's* clock, not
+  `USER_TIMEZONE`. For an analyst whose display zone differs from their machine's,
+  the picker then disagrees with the list beside it. Prefill with `nowForInput()`.
+
+The second is invisible whenever the two zones agree, which is nearly always — so
+it will not show up testing on your own machine. Set your display zone to
+something other than your own to see it.
+
+**A kind-2 field must not use these helpers.** If the value is a plan window, a
+work-start or a calendar event, post the input's value as typed: converting it is
+the *opposite* bug.
+
 ### The trap: shared formatters
 
 A single formatter often renders **both** kind-1 and kind-2 fields (e.g. a
@@ -88,6 +115,12 @@ parseUTCDate(str)   // parse a DB string as UTC (appends Z) -> absolute-instant 
 tzOpts(extra)       // merge {timeZone: USER_TIMEZONE} into Intl options (omitted if unset)
 ymdInZone(date)     // 'YYYY-MM-DD' in the analyst zone (Today/Yesterday bucketing)
 parseNaiveDate(str) // parse a naive wall-clock string from its literal components (NO zone)
+
+// Kind-1 fields the USER picks a value for (a datetime-local box whose value is
+// stored as an absolute instant). Resolve USER_TIMEZONE via Intl, DST included.
+nowForInput()       // 'YYYY-MM-DDTHH:MM' for now, in the analyst's DISPLAY zone
+inputToUTC(value)   // a picked wall clock -> ISO-8601 UTC ('...Z'), for POSTing
+utcToInput(dbStr)   // a stored UTC value -> the input's value, for EDITING one
 ```
 
 **Kind-1 (convert):**
@@ -158,8 +191,12 @@ Calendar-style views are almost entirely **kind-2 and kind-3**, so the default i
    - Server-stamped UTC → `parseUTCDate` + `tzOpts` (JS) / `fmt_local` (PHP).
    - Naive `datetime-local` scheduling value → `parseNaiveDate`, **no** `tzOpts`.
    - Bare `YYYY-MM-DD` → render as-is.
-3. If a shared formatter serves more than one kind, split it.
-4. Never timezone-convert values used in SQL/`WHERE`/aggregation/duration math —
+3. If the page lets somebody **pick** a value for a UTC field, the write path
+   needs handling too, not just the display: prefill with `nowForInput()` /
+   `utcToInput()` and send `inputToUTC()`. Posting the input's raw value stores
+   the analyst's wall clock as UTC (issue #116).
+4. If a shared formatter serves more than one kind, split it.
+5. Never timezone-convert values used in SQL/`WHERE`/aggregation/duration math —
    only human-readable display.
 
 See also the local design note `docs/design/timezone-per-user.md` in the app repo.
