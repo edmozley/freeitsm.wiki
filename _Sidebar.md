@@ -6,8 +6,6 @@
 
 - [Installation](Installation)
   - [↳ 🟩 Running on nginx](Running-on-nginx)
-- [⬆️ Upgrading an existing install](Upgrading)
-  - [↳ 🐳 Attachments lost on a Docker update (#109)](Issue-109-Attachments-Lost-On-Docker-Update)
 - [⏰ Scheduled tasks (cron jobs)](Scheduled-Tasks)
 - [Architecture](Architecture)
   - [↳ 🧹 Root folder tidy (URL routing)](Root-Folder-Tidy)
