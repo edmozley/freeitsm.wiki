@@ -219,15 +219,15 @@ One tree, one list — the Explorer shape, because that is what Explorer actuall
 
 - **Left panel** gains a folder tree beside the existing search and tag sections.
 - **Main pane** lists the selected folder's contents.
-- **Properties / Security panel** as a second tab on the left panel, in the iManage idiom.
+- **Properties / Security panel** as a second tab on the left panel, in the iManage idiom. > 🔴 **NOT BUILT AS DESCRIBED.** Permissions ended up in a **modal** opened from the right-click menu and from the article itself, not as a second tab on the left panel. The modal came first because it is reachable from every view and from the article, where the left panel is not always on screen; the panel remains an open question.
 - **Drag and drop** to move; **right-click** for move / rename / permissions / new folder.
 
-**Three view modes (details, explorer, tree) are deliberately not built.** That is three renderers to build, test, theme and mobile-proof, in a `knowledge.js` that is already 61 KB. A tree plus a list *is* the explorer view.
+> 🔴 **SUPERSEDED — all four view modes were built.** This paragraph originally argued that three extra renderers were not worth it, and that a tree plus a list *is* the explorer view. Ed asked for them one at a time — first the Explorer-style main pane, then cards, then the tree in the main pane, then the details table — and the cost estimate was wrong: **list and cards turned out to be ONE renderer** differing only by a class on the container, so it was two new renderers, not three. `renderTreeLayout()` and `renderDetailsLayout()` replace the whole pane; list and cards share the original path. See the [Developer Guide](Knowledge-Folders-and-Security-Developer-Guide) §4.
 
 Two prerequisites, both currently unmet:
 
 - **`knowledge.js` does not use `safe-html.js`** and has ~25 raw `innerHTML` calls. That is a todo today; it becomes a blocker the moment folder names are user-authored and rendered into a tree.
-- **Mobile is a second interface, not a free one.** A tree with drag-and-drop and right-click is desktop-only. The phone gets a drill-down list plus the sticky action row already used in the ticket detail (`mobile.css`), carrying move / edit / permissions as icons.
+- **Mobile is a second interface, not a free one.** A tree with drag-and-drop and right-click is desktop-only. The phone gets a drill-down list plus the sticky action row already used in the ticket detail (`mobile.css`), carrying move / edit / permissions as icons. ✅ **Built** — the article action bar is `mobile.css` layer 17k, carrying Share / Move / Permissions / Edit / Archive as icons pinned to the bottom.
 
 ---
 
@@ -277,7 +277,6 @@ The permission engine wants to land on its own. Steps 1 and 2 change no visible 
 - **A document in several folders** — makes inheritance unanswerable (§4). Shortcuts cover the need without the ambiguity.
 - **Allow and deny on the same object** — the NTFS model. Reintroduces a precedence rule and an effective-permissions dialog nobody can read.
 - **Per-folder permission models** — mixed modes make the tree unanswerable.
-- **Three view modes** — three renderers for one module (§10).
 - **Reusing `lms_learning_groups`** — wrong concept, wrong lifecycle, and the ad hoc case is the requirement (§7).
 - **Filtering AI and search results after the fact** — post-filtering starves results, fails worst for the least-privileged reader, and in the AI case does not work at all: by then the model has already read the text.
 
@@ -285,17 +284,35 @@ The permission engine wants to land on its own. Steps 1 and 2 change no visible 
 
 ## 15. Build status
 
-**Done.** Steps 1–3 of §12.
+**Shipped**, #1209–#1253.
+
+This page is the *design* record and it has been overtaken in places; where it has, the paragraph says so inline rather than being quietly rewritten, because the reasoning that turned out to be wrong is worth keeping. For what the product actually does now, see **[Knowledge — folders and security](Knowledge-Folders-and-Security)** and its **[Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)**.
+
+### The engine
 
 - **`includes/knowledge/visibility.php`** — the choke point. `KnowledgeViewer` (named constructors only), `knowledgeVisibilitySql()` for lists, `knowledgeCanRead()` for one id, built on the same clause so the two cannot drift.
 - **Every reader migrated onto it**, including all six back doors. Search's indexer and backfill are deliberately *not* migrated and are commented saying why — they must index everything, because the corpus is filtered at query time.
-- **The schema**, in both `database/freeitsm.sql` and `includes/db_verify_schema.php`.
-- **The engine**: polarity, inheritance, both permission models, four principal types, group expiry, the administrator floor and its audit row.
-- **`tests/knowledge-visibility/07_acl.php`** — 24 checks, every refusal paired with a positive control.
+- **`includes/knowledge/audit.php`** — the one writer of `knowledge_audit`. Four files had each grown a private copy of the INSERT.
+- The schema in both `database/freeitsm.sql` and `includes/db_verify_schema.php`.
+- Polarity, inheritance, both permission models, four principal types, group expiry, the administrator floor and its audit row.
 
-**Not done.** No interface. Nothing in the product creates a folder, files a document into one, or edits an access list, so the feature is inert on a real install: with no access rows the resolver's fast path returns an empty clause and every query is byte-identical to before.
+### The interface
 
-Still outstanding: the tree and list, the properties/security panel, drag-and-drop, right-click, shortcuts in the UI, the exception badge and report from §9, mobile, and the `knowledge_folder_permission_model` setting screen (the setting is read, but only an admin editing `system_settings` by hand can currently change it).
+Folder tree in the left panel; **four** view modes in the main pane (see §10, superseded); drag-and-drop with Ctrl for shortcuts; right-click menus; breadcrumbs and folder addresses in the URL; the permission exceptions report; the containers-vs-filing settings screen with a blast-radius preview; multi-select with ranges and keyboard; bulk move; and the mobile action bar.
+
+### 🔴 The bug worth remembering: #1217
+
+The ACL fast path asked *"are there any access rows?"* and skipped the join if not. **A folder marked Restricted with an empty list is the tightest possible setting, and it has no rows** — so the guard was off exactly where it mattered most. It survived 24 green checks because every fixture had rows.
+
+⭐ **A fast path keyed on "is anything configured?" is wrong wherever the empty configuration is the strict one.**
+
+### ⬜ Still outstanding
+
+- **User groups have no screen.** `knowledge_user_groups` and its `expires_at` membership exist, the ACL accepts `user_group` principals, and `search_principals` finds them — but **nothing creates a group**. The ad hoc case from §7, which was the requirement, is therefore not yet reachable.
+- **The audit trail is recorded and never shown.** `knowledgeAuditHistory()` has no caller.
+- **The properties/security panel** on the left, as against the modal that was built (§10).
+- **Folders do not carry their own audience** (§13).
+- **i18n** — the module's new English strings are not yet translated.
 
 ### Two deviations from this page, both deliberate
 

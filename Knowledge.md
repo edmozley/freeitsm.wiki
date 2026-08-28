@@ -28,6 +28,36 @@ The two are independent on purpose: scoping an article to a company still hands 
 
 Articles in the recycle bin are never used by the chat AI either, nor is anything unpublished. The [LMS](LMS) can only build lessons from **shared** articles, because a course has no company and is shown to every learner.
 
+## Folders
+
+Articles are organised into folders, one folder per document, so there is always a single honest answer to *"where is it?"*. Drag a document onto a folder to file it; **Ctrl**-drag to leave a shortcut instead. Folders can be nested, and dragging a folder takes everything inside it.
+
+**Home** shows what is filed at the top level, plus the folders — not every article you own, any more than opening a disk lists every file on it. Searching and tag filters still look everywhere, and say which folder each result came from.
+
+The main pane offers **four views** — **List**, **Cards**, **Tree** and **Details** — remembered per analyst. Documents sort alphabetically with folders above them.
+
+Several articles can be **ticked** and then moved into a folder or given a new audience in one go. A plain click always opens a document, so the tick box is the selection mechanism; **Shift** and a tick takes a range, and the arrow keys, **Space**, **Ctrl+A** and **Escape** all work.
+
+→ **[Knowledge — folders and security](Knowledge-Folders-and-Security)**
+
+## Permissions
+
+Beyond the audience above, a folder or an individual document can be restricted to **named** analysts, teams or portal users.
+
+Every folder and every document is either **Open** — the list is who is *shut out* — or **Restricted to chosen people**, where the list is who is *let in*. The list means the opposite thing in each, which is the one thing to understand before using it. Because an object is only ever one or the other, an access list **cannot contradict itself**: there is no allow/deny precedence to learn.
+
+By default a document inherits **the same permissions as the folder above**. **Permission exceptions** in the left panel lists everything that does not, because an exception you cannot see is one nobody will ever audit.
+
+Whether restricting a folder protects what is inside it is an install-wide setting — *folders are containers* (the default) or *folders are filing* — under **Knowledge › Settings › Permissions**, with a preview of how many document readings the change would gain or lose.
+
+The same rules apply to analysts, the self-service portal, the AI assistant, the website chat and the REST API. **An administrator can always read anything**, and every use of that floor is recorded separately from ordinary reads.
+
+→ **[Knowledge — folders and security](Knowledge-Folders-and-Security)** · **[Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)**
+
+## Attached documents
+
+Files and links can be attached to an article — the manuals, procedures and PDFs an article refers to. The article **lists** them; adding and removing lives in the **editor**, because reading an article is not editing it.
+
 ## Editing
 
 - TinyMCE editor with the full toolbar (formatting, lists, tables, links)
@@ -110,8 +140,9 @@ Other notes:
 - Embeddings encode `title + body` only, so ownership isn't baked in — changing either column needs **no regeneration**.
 - `fk_knowledge_articles_tenant` is deliberately **not** `ON DELETE SET NULL` (unlike `fk_assets_tenant`): NULL means shared here, so SET NULL would promote a deleted company's private articles into everyone's.
 - The service layer unified **writes**, not reads — one place to write these columns, ~20 hand-rolled SELECTs to filter. Adding a new reader? Add the filter, and a case to `tests/knowledge-visibility/`.
-- `php tests/knowledge-visibility/run.php` — 57 integration checks (dev installs only).
+- `php tests/knowledge-visibility/run.php` — 88 integration checks (dev installs only).
+- Folders and the access model have their own page: **[Knowledge — folders and security: Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)**. The short version: `includes/knowledge/visibility.php` is the one choke point, `knowledgeCanRead()` is built on the same clause the list uses so the two cannot drift, and `knowledge_acl` has **no allow/deny column** — polarity lives on the object, which is what makes a contradictory list unstorable.
 
 ## On a phone
 
-The knowledge base is one of the four modules built to work properly on a phone. Search sits in a bar across the top of the article list rather than behind a menu, the tag filters move into a panel of their own, and an article's content — wide screenshots, tables, code blocks — is contained so it can be read without the page falling apart. Nothing changes on the desktop. See **[Mobile: Knowledge](Mobile-Friendly-Knowledge)**.
+The knowledge base is one of the modules built to work properly on a phone. Search sits in a bar across the top of the article list rather than behind a menu, the tag filters move into a panel of their own, and an article's content — wide screenshots, tables, code blocks — is contained so it can be read without the page falling apart. An article's own actions — Share, Move, Permissions, Edit and Archive — sit in a row of icons pinned to the bottom of the screen, where a thumb is. Nothing changes on the desktop. See **[Mobile: Knowledge](Mobile-Friendly-Knowledge)**.

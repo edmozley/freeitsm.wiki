@@ -162,6 +162,8 @@
 - [Knowledge](Knowledge)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
+  - [↳ 🔒 Folders and security](Knowledge-Folders-and-Security)
+    - [↳ 🛠️ Folders and security — Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)
   - [↳ 📐 Folders and permissions](Knowledge-Folders-and-Permissions)
 - [Change Management](Change-Management)
 - [Calendar](Calendar)
