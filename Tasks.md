@@ -61,8 +61,30 @@ A slide-in panel; every field auto-saves the moment it changes (no save button):
 - **Description** — TinyMCE rich text
 - **Links** — searchable attach of related tickets / changes
 - **Subtasks** and **Comments**
+- **Work starts / Work ends** and **All day** — when the task is *planned* for. Naive wall-clock values: a 2pm slot reads 2pm for everybody, exactly like a ticket's scheduled work
+- **Time** — how long the work actually took, as many sittings as it needed, each with a note, totalled. A parent also shows the total *including its subtasks*. Unlike the fields above, these are real instants and convert to each reader's timezone
 
 The delete button removes the task and all its subtasks (with confirmation).
+
+### Panel or large window
+
+The panel slides in from the right by default, which keeps the board visible behind it. The **expand** button in its corner swaps to a **large, nearly full-screen window** that lays the same content out in two columns — description, subtasks and comments on the left, the short fields down a narrow right-hand column, the title across the top. It collapses back the same way.
+
+The choice is **remembered per analyst** and can also be set at *System → Preferences → Opening a task*. Both write the same `tasks_detail_view` preference, so they always agree. Below 1100px the window falls back to a single column, and on a phone it fills the screen.
+
+### Right-click a card
+
+Most of the panel is reachable without opening the task:
+
+| | |
+|---|---|
+| **Open** | Opens the task in whichever view you prefer |
+| **Assign to me** | One click, no submenu |
+| **Assign analyst / team**, **Change status / priority** | Submenus built from the configured lookups |
+| **Due date** | Today, tomorrow, next Monday, or clear it |
+| **Mark complete** / **Reopen** | Decided by the status's *Closed* flag, so it still works if you rename *Done* |
+| **Log time** | Opens the task with the cursor in the minutes box. Absent where Settings → Time excludes that kind of task |
+| **Create subtask**, **Copy link**, **Delete** | Delete names the task and asks first |
 
 ## Tags
 
@@ -117,7 +139,7 @@ Every view shares the sidebar filters:
 
 ## Settings
 
-`tasks/settings/` has five tabs:
+`tasks/settings/` has six tabs:
 
 | Tab | Configures |
 |-----|-----------|
@@ -126,8 +148,9 @@ Every view shares the sidebar filters:
 | **Calendar** | Multi-day render mode — deadline chip / spanning bar / every day |
 | **Card** | Which extra fields appear on board cards |
 | **Tags** | The tag list, plus the five tag display options |
+| **Time** | Where scheduled work and time entries are offered: tasks, subtasks, both, or nowhere |
 
-Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`) are stored as keys in the shared `system_settings` table.
+Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`, `tasks_time_scope`) are stored as keys in the shared `system_settings` table.
 
 ## Internationalisation
 
@@ -155,3 +178,12 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 | `task_comments` | Threaded comments |
 | `task_tags` | Tag lookup (name, colour) |
 | `task_tag_map` | Task ↔ tag many-to-many junction |
+| `task_time_entries` | Time recorded against a task — one row per sitting. Mirrors `ticket_time_entries` |
+
+---
+
+## Related pages
+
+- [Time on tasks — developer guide](Time-On-Tasks-Developer-Guide) — how the scheduled slot and the time entries are built, and the traps in the way
+- [Tasks on tickets — developer guide](Tasks-on-Tickets-Developer-Guide)
+- [Timezones and time handling](Timezones-and-Time-Handling)
