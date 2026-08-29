@@ -203,6 +203,65 @@ Driving `openPropertiesDrawer()` and measuring reported the drawer at `(360, 50)
 
 ---
 
+## Round 2 — the device pass (#1290)
+
+Ed went through it on his phone. Seven fixes, and **two of them could not have been found any other way**.
+
+### 🔴 You could not scroll the page for filling a form in
+
+316px of the form was unreachable. `.fill-container` is **also `.main-container`**, so LAYER 2 had already given it `overflow: hidden` for the tickets pane stack — a pane stack this page does not have. The identical fault, on the identical class, was found and fixed on `.servers-container` in the [Assets](Mobile-Friendly-Assets) round six modules earlier.
+
+> ⚠️ **The measurement that finds it, because none of the usual ones do.** The page contains perfectly, the document never spills — and **`scrollTop` can still be *set* from script on an `overflow: hidden` box**, so a test that assigns `scrollTop` and re-measures reports a happy PASS over a screen a finger cannot move. My first run did exactly that and printed a tick.
+>
+> The tells that are real: **`scrollHeight - clientHeight > 0` while the computed `overflow-y` is `hidden`**, or `elementFromPoint` changing after a scroll that only touches genuine scrollers.
+
+`.subs-container` is the same class and the same shape. It did not show the fault only because that page happened to be shorter than the screen — it was fixed at the same time rather than waiting for the second report.
+
+### 🔴 The action bar sat underneath Safari's toolbar
+
+The editor's new bottom bar was hidden behind the browser's own back button and address bar. `.forms-edit-page` was sized by `calc(100vh - 48px)`, and **on iOS `100vh` is the *large* viewport — the height the page would have if Safari's toolbars were hidden**. A pane sized by it is taller than what you can see, so anything pinned to its bottom edge is below the fold.
+
+> ⚠️ **No headless browser has that chrome.** The pane measured exactly right at 360px in Chrome and always would. Ed's device was the only instrument.
+
+The fix is to let LAYER 2's flex body own the height, not to add a margin — a margin would only move the bar up by a guess.
+
+> 🔴 **And then it was too high.** The first fix *also* added `env(safe-area-inset-bottom)` to clear the home indicator, and Ed's verdict was *"that's better but they are a bit high"*. The two allowances stacked. **Clearing the same edge twice is a gap, not safety** — once the pane stops where the visible viewport stops, the browser chrome is already accounted for.
+
+### ⭐ Two controls one rule sizes, rendering at different widths
+
+The From / To date filters. Their labels sat *beside* the fields, and "From" is 30px wide where "To" is 13px — so the two date inputs started at different x positions and came out different lengths, from a single shared rule.
+
+> ⭐ Same family as [§20](Mobile-Friendly-Techniques#20--a-native-date-input-ignores-the-width-you-give-it)'s tell: **a mismatch between two controls that one rule sizes is a layout fault, and it shows AT REST.** Nothing overflows, so no containment check will ever mention it. It is found by looking.
+
+Labels above, the pair at exactly half each, Clear and Export aligned beneath.
+
+### The editor's four tools became one bottom bar
+
+AI Assist / Versions / Save as new version / Properties were **four full-width rows — about 150px before a single field**. They now join Cancel and Save in one row of icons at the bottom, with a `⋯` overflow, reusing LAYER 5's `.mobile-more-panel`.
+
+Three things worth carrying forward:
+
+- ⚠️ **Sharing a CSS class does not share the JS that usually comes with it.** LAYER 5's tap-outside-to-close handler is inside `mobile.js`'s main IIFE, which returns early without an `.email-list-container`. On this page it never runs, and the failure would have been silent — the panel opens correctly and simply never closes. The forms IIFE carries its own copy.
+- ⚠️ **Before hiding a label, check every button has something left to show.** Cancel is a plain `<button>Cancel</button>` with no `<svg>`, so hiding its text left an **empty grey rectangle**. Anything icon-less gets a glyph injected.
+- ⚠️ **`insertBefore(el, footer.firstChild)` in a loop reverses your list.** The bar came out Properties-first. Anchor on the first original child instead.
+
+### Deleting now asks — and says the thing nobody could see
+
+Nothing is written until Save, which is why there was no confirmation. But a mis-tap still loses a question, its options and its rule, and on a phone the delete icon sits a few pixels from the Required tick.
+
+The dialog names the field and states the two facts that make it easy to answer — **answers already given are kept** (`save_form` *retires* a removed field rather than deleting it) and **nothing changes until you save** — plus how many visibility rules on *other* fields depend on it and will be dropped with it. That last part was happening silently before.
+
+> 🔑 **Verify the promise before you print it.** A confirmation that says answers are kept is worse than no confirmation at all if they are not. The claim was checked against the `UPDATE form_fields SET is_deleted = 1` pass in `includes/services/forms.php` before the string was written.
+
+Removing a dropdown option asks too — **unless the option is still blank**. "+ Add option" then "×" is a normal thing to do a second after doing it by accident, and a dialog people learn to dismiss without reading stops protecting the case that matters.
+
+### ⚠️ Two traps while testing this round
+
+- **A top-level `let` is not a window property.** `frame.contentWindow.fields` is `undefined`, so a test that reads it that way concludes there is nothing to test and passes. Use a direct `eval` in the frame's own scope.
+- **A dialog left over from the previous assertion answered the next one.** Checking "a blank option raises no dialog" saw the overlay still open from the test before and reported a failure that was not there. Re-run the case in isolation, with a **negative control on the same page** proving the dialog does appear when it should.
+
+---
+
 ## Known rough edges
 
 - **`forms/index.php` carries a second `<style>` block inside its `<body>`** (the catalogue‑approval modal). That block is *after* `mobile.css` in document order, so [§9's load‑order rule](Mobile-Friendly-Techniques#9-load-order) cannot help and those few rules are the only `!important` in LAYER 27. Moving the block into `<head>` would remove the need; it was left alone as a module change outside this round.
