@@ -28,7 +28,24 @@ Drag a **column header** left or right to reorder the columns — this rewrites 
 - **Drag** a card to another column to change its status, or up/down within a column to reorder. Dropping into a *Closed* status stamps the completion time.
 - **Quick create** — the `+` on a column header opens an inline box; type a title, press Enter, and the task is created in that column's status, assigned to you.
 - **Right-click** any card for a context menu — assign analyst, assign team, change status, change priority, or create a subtask — without opening the card.
-- **Configurable card fields** — Settings → Card toggles which extras each card shows: priority dot, assignee initials, team, start date, due date, a description excerpt (first 250 chars), subtask progress, and a linked-item indicator.
+- **Configurable card fields** — Settings → Card chooses which extras each card shows: assignee initials, team, start date, due date, a description excerpt (first 250 chars), subtask progress, and a linked-item indicator. **Priority** is chosen separately, below.
+
+### Priority on a card
+
+Requested in [discussion #108](https://github.com/edmozley/freeitsm/discussions/108). **Settings → Card** offers four placements for a task's priority, rather than a simple on/off:
+
+| Placement | What appears |
+|---|---|
+| **Hidden** | Nothing |
+| **Dot** | A coloured dot — the default |
+| **Dot and name** | The dot, with the priority's name beside it |
+| **Left edge** | A coloured stripe down the left side of the card |
+
+The choice follows the task everywhere it is drawn — the board, the timeline, and the subtask list inside a task — so all three read the same way. The list view is the one exception: it always shows the dot and the name, because that view is a table with a column headed *Priority*.
+
+A **live preview** sits under the options, built from the real card markup so it cannot drift from the board. It previews **your own default priority**, so you see your names in your colours.
+
+The colour is the one set against each priority under **Settings → Priorities**. Nothing is derived from the priority's *name*, so renaming or translating your priorities — or adding new ones — keeps the indicator working. This was not always true: see [the priority dot was invisible if you had renamed your priorities](Issue-108-Priority-Dot-Invisible-When-Renamed).
 
 ### Search
 
@@ -144,9 +161,9 @@ Every view shares the sidebar filters:
 | Tab | Configures |
 |-----|-----------|
 | **Statuses** | Workflow states (= board columns) — name, colour, display order, default, *Closed* flag, active flag |
-| **Priorities** | Priority bands — name, colour, default |
+| **Priorities** | Priority bands — name, colour, default. The colour set here is the colour drawn on cards, the timeline and subtasks |
 | **Calendar** | Multi-day render mode — deadline chip / spanning bar / every day |
-| **Card** | Which extra fields appear on board cards |
+| **Card** | Which extra fields appear on board cards, and how priority is shown — hidden, dot, dot and name, or a left-edge stripe |
 | **Tags** | The tag list, plus the five tag display options |
 | **Time** | Where scheduled work and time entries are offered: tasks, subtasks, both, or nowhere |
 
@@ -154,7 +171,7 @@ Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_sett
 
 ## Internationalisation
 
-The whole module — PHP pages and JavaScript — runs through the shared i18n system. Strings resolve through `t('tasks.*')`, with `lang/<locale>/tasks.php` files for **all 20 supported locales** and per-key fallback to English. The active language follows the analyst's interface-language preference. Date formatting follows the page locale, so month and weekday names localise too.
+The whole module — PHP pages and JavaScript — runs through the shared i18n system. Strings resolve through `t('tasks.*')`, with `lang/<locale>/tasks.php` files for **all 24 supported locales** and per-key fallback to English. The active language follows the analyst's interface-language preference. Date formatting follows the page locale, so month and weekday names localise too.
 
 ## Help Guide
 

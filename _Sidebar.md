@@ -247,12 +247,28 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎨 #108 The priority dot was invisible](Issue-108-Priority-Dot-Invisible-When-Renamed)
+  - [↳ ⏱️ #116 Time logged from the right-click menu](Issue-116-Time-Logged-From-The-Right-Click-Menu)
+  - [↳ 🔑 #114 API keys refused by our own guard](Issue-114-API-Keys-Refused-By-Our-Own-Guard)
+  - [↳ 🗂️ #110 Assigning a task told nobody](Issue-110-No-Notification-When-A-Task-Is-Assigned)
+  - [↳ 🚪 #107 Signed out while still working](Issue-107-Signed-Out-While-Still-Working)
+  - [↳ 📎 #103 "Share with Requester" reached nobody](Issue-103-Share-With-Requester-Reached-Nobody)
+  - [↳ 🔍 #102 Search found nothing for hyphens](Issue-102-Search-Found-Nothing-For-Hyphenated-Values)
+  - [↳ 🪟 #101 Source code editor opened behind](Issue-101-Source-Code-Editor-Opened-Behind-The-Modal)
+  - [↳ ☑️ #88 Subtasks could not be ticked off](Issue-88-Subtasks-Could-Not-Be-Completed)
+  - [↳ 💻 #84 Asset deep link selected nothing](Issue-84-Asset-Deep-Link-Selected-Nothing)
   - [↳ 🎫 #79 A new ticket arrived with no status](Issue-79-Ticket-Status-Not-Set)
   - [↳ 📧 #79 A ticket from email did not say so](Issue-79-Ticket-Source-Not-Set)
-  - [↳ 📬 #77 Mail only collected from Inbox](Issue-77-Reading-Mail-From-Another-Folder)
   - [↳ 🔔 #78 Bell opened to nothing](Issue-78-Notification-Bell-Empty)
+  - [↳ 📬 #77 Mail only collected from Inbox](Issue-77-Reading-Mail-From-Another-Folder)
+  - [↳ 🔐 #74 The default password could not be changed](Issue-74-Cannot-Change-Default-Password)
   - [↳ 🚦 #70 Renaming an impact level](Issue-70-Renaming-an-Impact-Level)
   - [↳ 📤 #67 App-only mailboxes could not send](Issue-67-App-Only-Email-Sending)
+  - [↳ 📭 #45 Verify only ever worked for Microsoft](Issue-45-Verify-Button-Only-Worked-For-Microsoft)
+  - [↳ 📭 #45 IMAP reported as not authenticated](Issue-45-IMAP-Mailboxes-Reported-As-Not-Authenticated)
+  - [↳ ✉️ An email template stopped escaping itself](Email-Template-Escaping-Followed-The-Data)
+  - [↳ 🕐 The portal dashboard showed the wrong time](Portal-Dashboard-Showed-The-Wrong-Time)
+  - [↳ 🔢 The folder said 99 and the list showed 96](Folder-Counts-Did-Not-Match-The-List)
 
 ### Links
 
