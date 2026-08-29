@@ -178,6 +178,10 @@ Two-tab settings page:
 
 Full-page guide at `forms/help.php` with left-pane navigation, scroll-spy, and 7 sections covering the form builder, field types, filling in forms, submissions, CSV export, settings, quick tips.
 
+## On a phone
+
+All seven pages are mobile-friendly as of **#1289** (LAYER 27) — the list and submissions as card feeds, the approvals sidebar as a chip row, and the builder readable and editable with its drag-to-reorder intact. See **[Mobile: Forms](Mobile-Friendly-Forms)**.
+
 ## Key Tables
 
 | Table | Purpose |

@@ -30,6 +30,8 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 18. [🔴 A filter that removes false positives will eventually remove a true one](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one)
 19. [⭐ The signature of a card feed, read from measurements alone](#19--the-signature-of-a-card-feed-read-from-measurements-alone)
 20. [🔴 A native `date` input ignores the width you give it](#20--a-native-date-input-ignores-the-width-you-give-it)
+21. [⭐ Give a card feed its column headings back — harvested, not hardcoded](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)
+22. [🔴 Which drags actually work on a phone](#22--which-drags-actually-work-on-a-phone)
 
 ---
 
@@ -809,6 +811,64 @@ The native picker still opens on tap. `max-width` alone does **not** tame it.
 
 ---
 
+## 21. ⭐ Give a card feed its column headings back — harvested, not hardcoded
+
+> `<a name="21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded"></a>`
+
+Every card feed in this rollout has dropped its column labels, and always for the same reason: the only pure‑CSS way to put one back is
+
+```css
+td:nth-child(5)::before { content: "Submissions"; }   /* ❌ hardcoded English */
+```
+
+and FreeITSM ships in 24 languages. So [§11](#11-card-feed-or-horizontal-scroller) settled on *"reading order carries the meaning instead"* — which is right when the values are self‑describing, and is also **half the reason a table gets kept as a scroller**: "values need the header" is one of the four rows in §11's decision table.
+
+**The labels are already on the page and already translated** — in the `<thead>` the feed hides. Copy them onto the cells and print them from the attribute:
+
+```js
+// mobile.js — text nodes only, so a .sort-arrow span doesn't come with it
+cell.setAttribute('data-mobile-label', text);
+```
+```css
+td[data-mobile-label]::before { content: attr(data-mobile-label) "\00a0"; }
+```
+
+Zero invented strings, zero new locale keys, and it works in every language the page already works in.
+
+### When to reach for it
+
+Only where a value is **meaningless without its heading**: a bare count, an unlabelled boolean, a bare currency figure. A card whose every line is prefixed reads like a spreadsheet, so the implementation takes an explicit **list of column indexes** rather than labelling everything.
+
+> 🔑 This does not overturn §11 — a seven‑column comparison table is still a scroller. What it removes is the case where a feed was the right shape and the *only* objection was that two of its columns could not speak for themselves.
+
+### Four things that will bite
+
+- **Gate it on `mq.matches`.** Do not write the attribute on a desktop render at all; then the desktop control can assert `[data-mobile-label]` finds nothing, which is a much stronger check than asserting the `::before` is empty.
+- **Take the header's text nodes only.** `textContent` drags sort arrows, badges and counts into the label.
+- **Skip any row whose cell count differs from the header's.** The empty state is one `<td colspan="N">`, and a label stamped on it lands on the wrong thing — [§11's warning](#11-card-feed-or-horizontal-scroller) in a new place.
+- **Observe the table, don't wrap the renderer.** The list is rebuilt on load, on search and on every sort. A `MutationObserver` is one line and cannot get out of step with call sites `mobile.js` does not own; four wraps can.
+
+**Introduced in** [Forms](Mobile-Friendly-Forms#the-general-win-a-card-feed-can-have-its-headings-back) (#1289), where two of eight columns were bare counts.
+
+---
+
+## 22. 🔴 Which drags actually work on a phone
+
+> `<a name="22--which-drags-actually-work-on-a-phone"></a>`
+
+"Drag surfaces are out of scope on a phone" has been written into this rollout since the start, and as a blanket statement **it is wrong**. It cost a scope question in the Forms round that Ed answered by pointing at shipped code doing the thing I had just said was impossible.
+
+| Kind of drag | On a phone |
+| --- | --- |
+| **HTML5 drag‑and‑drop** — `draggable="true"` plus `dragstart` / `dragover` / `drop` | **Works.** iOS Safari has driven this API from a **long press** since iOS 11. It needs `touch-action: none` on the grip so the browser scrolls the page instead of nothing happening. Shipped and working in Morning Checks settings and the Forms builder. |
+| **A hand‑rolled pointer drag** — `mousedown` + `mousemove` + `mouseup` | **Does not work.** There are no touch handlers, so nothing fires. A resize divider or a mapper canvas is this, which is why they really are out of scope. |
+
+> 🔑 **Grep for `draggable="true"` before deciding.** If it is there, the drag is very probably already working on the device and the only question is whether the grip is big enough to press. If the module listens for `mousedown` instead, it is a rewrite, not a CSS layer — and out of scope stands.
+
+⚠️ **You cannot settle this in a headless browser.** Neither kind of drag can be exercised there, so the evidence is either the device or the fact that an identical mechanism is already shipped and working somewhere else in the product.
+
+---
+
 ## Reference
 
 | Layer | Trick |
@@ -828,6 +888,10 @@ The native picker still opens on tap. `max-width` alone does **not** tame it.
 | LAYER 22 | Problem Management — sidebar → header strip, status filters as a chip row, **the module's own `.pm-modal-content` promoted to a sheet** (LAYER 3 only knows `.modal-content`), and the sidebar stepping aside while reading — see [Mobile: Problem Management](Mobile-Friendly-Problem-Management) |
 | LAYER 24 | Software — toolbars stacked (a `width: 350px` search box on a 360px screen), licences and the widget library as card feeds, settings padding trimmed. **Its biggest table needed nothing**: `.software-table` is Asset Management's class too, so LAYER 15a's feed already covered it ([§19](#19--the-signature-of-a-card-feed-read-from-measurements-alone) — I misread the measurement and wrote a duplicate first). The library toolbar was the bug [§18](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one) is about — see [Mobile: Software](Mobile-Friendly-Software) |
 | LAYER 23 | Change Management — sidebar → header strip (with `order` to beat the DOM sequence), the approvals sidebar as a single scrolling row, and **change cards stacked because `flex-shrink: 0` on their badges made them wider than the screen**, plus the rich-text editor's **`min-width: auto` shrink floor and a full-screen panel over its tab strip**, and its padding trimmed via a marker class because **`.editor-*` is shared with Knowledge** ([§15](#15--a-generic-class-name-is-usually-two-modules-class-name)), then its six rich-text fields turned into **cards with one editor built on demand** ([§16](#16--rules-that-only-misbehave-once-another-layer-restacks-them)) ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)) — see [Mobile: Change Management](Mobile-Friendly-Change-Management) |
+
+| LAYER 25 | Tasks — the Kanban board as one status per screen with `scroll-snap` and a dots indicator, the list as a card feed, and the detail panel's native `date` field ([§20](#20--a-native-date-input-ignores-the-width-you-give-it)) — see [Mobile: Tasks](Mobile-Friendly-Tasks) |
+| LAYER 26 | Morning Checks — the seven‑column checklist as a card feed with the status buttons full width, and **the module's own pre‑rollout `@media` block removed and folded in**: before styling anything for a phone, find out what is *already* styling it ([§15](#15--a-generic-class-name-is-usually-two-modules-class-name)) |
+| LAYER 27 | Forms — all seven pages. Two faults that **no containment check could see**: a submissions page 1,400px wide inside a scrolling container that made the document measure clean, and an approvals sidebar that left the content 100px wide with headings at `clientWidth: 0`. Plus the first card feed to keep its column headings ([§21](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)) and the correction to what "drag is out of scope" actually means ([§22](#22--which-drags-actually-work-on-a-phone)) — see [Mobile: Forms](Mobile-Friendly-Forms) |
 
 ### Two later additions worth knowing about
 
@@ -866,6 +930,6 @@ The native picker still opens on tap. `max-width` alone does **not** tame it.
 - **Harvest a translated word, don't write one.** `common.back` was needed for a shortened mobile button. Rather than an EN‑only key that falls back silently in 23 locales, each locale's `common.php` took **its own existing translation of the same word** from `change-management.php`. Zero invention, zero fallback, and the generic word ends up in `common` where the next module finds it. Worth checking for before assuming a new string is unavoidable.
 - **⚠️ Grep a module for `localStorage` before bringing it along.** Two of the four modules so far have carried a saved DESKTOP mode that re‑applies itself on a phone — the tickets ticket‑popout (#762) and the knowledge editor pop‑out (#1000), which forces a fixed 340px property panel onto a 360px screen. Neither is visible in the markup, both look like the page is broken for one user and fine for everyone else, and the fix is the same: wrap the function that applies it, leave the stored preference alone, keep a CSS backstop.
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–23.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–27.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Related: [Mobile‑Friendly](Mobile-Friendly) (strategy & iOS lessons), [Mobile: Tickets](Mobile-Friendly-Tickets) (what was built), [Mobile: Calendar](Mobile-Friendly-Calendar), [Theming & Dark Mode](Theming-and-Dark-Mode).
