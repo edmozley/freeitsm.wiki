@@ -145,6 +145,8 @@
     - [↳ 🛠️ Calendar sync — Developer Guide](Ticket-Calendar-Sync-Developer-Guide)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
+  - [↳ 🔁 Repeating tasks](Recurring-Tasks)
+    - [↳ 🛠️ Repeating tasks — Developer Guide](Recurring-Tasks-Developer-Guide)
 - [Assets](Assets)
   - [↳ 🖨️ Recording anything, and importing it](Custom-Asset-Fields)
     - [↳ 🛠️ Custom asset fields — Developer Guide](Custom-Asset-Fields-Developer-Guide)

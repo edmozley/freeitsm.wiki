@@ -6,6 +6,10 @@ Kanban-style task management for tracking internal work — separate from ticket
 
 <img width="600" height="350" alt="tasks_1" src="https://github.com/user-attachments/assets/50c1a896-3c93-4a39-941a-949a5b23d361" />
 
+Tasks can **repeat** — daily, weekly, monthly or yearly, on chosen weekdays, on a day of the month including the last, or on a named weekday such as the third Monday — either when you complete the last one or on a fixed schedule. See [Repeating tasks](Recurring-Tasks).
+
+> 🔴 A repeat set to a **fixed schedule** needs `cron/task_recurrence.php` running. Without it nothing is created and nothing warns you — see [Scheduled tasks](Scheduled-Tasks).
+
 ## Views
 
 The same tasks are presented through four views. A change made in one is reflected in all of them.
