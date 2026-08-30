@@ -8,7 +8,7 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 
 ---
 
-## The seven jobs
+## The eight jobs
 
 | Job | What it does | What breaks without it | Suggested interval |
 |---|---|---|---|
@@ -19,12 +19,17 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 | **`cron/task_recurrence.php`** | Creates the next occurrence of tasks that repeat **on a fixed schedule** | Fixed-schedule repeats never appear. Repeats set to *after completion* are unaffected — see the note below | once a day |
 | **`cron/calendar_sync_pull.php`** | Reads changes back out of analysts' Outlook calendars | Moving or deleting a synced appointment in Outlook never reaches FreeITSM. The outbound half still works — see [Ticket calendar sync](Ticket-Calendar-Sync) | every 5 minutes |
 | **`cron/attachment_extract.php`** | Reads the text out of PDFs and scanned documents so they can be searched | Nothing immediately — see the note below | every 5 minutes |
+| **`scripts/documents_maintenance.php`** | Reads the text out of files attached through **Documents**, and collects documents whose record has been deleted | Nothing immediately — see the note below | every 5 minutes |
+
+> **One of these is not in `cron/`.** `scripts/documents_maintenance.php` lives with the other command-line scripts, so listing the `cron/` folder will not show it. It is a scheduled job in every other respect.
 
 The first four each have a detailed setup document in the `docs/` folder of the application: `integration-poll-cron-setup.md`, `sla-cron-setup.md`, `webhook-cron-setup.md` and `workflow-scheduled-cron-setup.md`.
 
 > **Only half of recurring tasks needs this job.** A task set to repeat *after completion* makes its next occurrence inside the request that completed the last one, so it works on an installation with no scheduled tasks at all. Only *fixed schedule* repeats — the ones that arrive on their dates whether or not the previous one was finished — need this job running. The calendar draws future fixed-schedule occurrences faintly before they exist, so you can see the plan either way, but the actual tasks are created by this job. See [Tasks](Tasks).
 
 > **The attachment job is the odd one out, deliberately.** It is the only one whose absence is not silent failure. Without it, waiting documents are still read — a few at a time, whenever somebody is using FreeITSM — so attachment searching works on an installation with no scheduled tasks at all. The job just keeps up with a busy service desk rather than trickling. Both behaviours can be turned off in **Tickets → Settings → Indexing**, and neither does anything until a document reader is set up under **System → Integrations → Apache Tika**. See [Attachment text extraction](Attachment-Text-Extraction-Developer-Guide).
+
+> **The documents job is the other one whose absence is not silent failure.** Attaching a file reads it there and then, with a few seconds to do it in — right for one file, useless for somebody who has just attached fifty warranty PDFs, which then sit unread until the next upload nudges the queue. The job clears that backlog. Its second half matters more quietly: a document attached to a contract survives the contract being deleted, because the link can point at any kind of record and so no database rule can clean it up. The document becomes invisible immediately — every permission check asks whether its parent still exists — but the **file stays on the disk forever**. Nothing leaks and nothing is lost without this job; you get prompt searching and disk that does not slowly fill with files nobody can reach. See [Attached documents](Attached-Documents).
 
 ### Which do I actually need?
 
@@ -45,9 +50,11 @@ schtasks /create /tn "FreeITSM Webhooks" /tr "C:\wamp64\bin\php\php8.4.0\php.exe
 
 schtasks /create /tn "FreeITSM Scheduled Workflows" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\workflow_scheduled.php" /sc minute /mo 5 /ru SYSTEM
 
-schtasks /create /tn "FreeITSM Recurring Tasks" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\wwwreeitsm-app\cron	ask_recurrence.php" /sc daily /st 01:00 /ru SYSTEM
+schtasks /create /tn "FreeITSM Recurring Tasks" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\task_recurrence.php" /sc daily /st 01:00 /ru SYSTEM
 
-schtasks /create /tn "FreeITSM Calendar Sync Pull" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\wwwreeitsm-app\cron\calendar_sync_pull.php" /sc minute /mo 5 /ru SYSTEM
+schtasks /create /tn "FreeITSM Calendar Sync Pull" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\calendar_sync_pull.php" /sc minute /mo 5 /ru SYSTEM
+
+schtasks /create /tn "FreeITSM Documents Maintenance" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\scripts\documents_maintenance.php --quiet" /sc minute /mo 5 /ru SYSTEM
 
 schtasks /create /tn "FreeITSM Attachment Text" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\attachment_extract.php" /sc minute /mo 5 /ru SYSTEM
 ```
@@ -69,6 +76,7 @@ schtasks /create /tn "FreeITSM Attachment Text" /tr "C:\wamp64\bin\php\php8.4.0\
 0   1 * * * /usr/bin/php /var/www/freeitsm-app/cron/task_recurrence.php     >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/calendar_sync_pull.php  >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/attachment_extract.php  >/dev/null 2>&1
+*/5 * * * * /usr/bin/php /var/www/freeitsm-app/scripts/documents_maintenance.php --quiet >/dev/null 2>&1
 ```
 
 Drop the `>/dev/null` while you are testing, so cron emails you the output.
@@ -97,6 +105,7 @@ The most reliable test is not "does the task exist" but "did something happen th
 - **Tracker poll** — change an issue's status in Jira, wait for two intervals, and see whether the pill on the linked ticket follows.
 - **Webhooks** — fire a workflow that sends one, then check the delivery queue empties.
 - **SLA** — the notification arrives, or it does not.
+- **Documents** — attach a file to anything, then search for a word that is only inside it. Before the job has run the file is found by its name only; afterwards, by its contents.
 - **Recurring tasks** — set a task to repeat on a fixed schedule with a date that has already passed, run the job by hand, and the next occurrence should appear. Running it twice must not produce two: creating an occurrence is idempotent on the series and the date.
 
 > 💡 Each job refuses to run more often than a minimum interval, and each connection has its own interval too. So running a job twice in quick succession may print **"No connections due"** or **"Rate limited"**. That is the job protecting itself, not a fault — wait and run it again.
