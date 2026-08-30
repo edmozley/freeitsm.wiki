@@ -28,6 +28,40 @@ Each incident in the list carries an **Actions** column — **Edit**, **Resolve*
 It is hidden on an incident that is already resolved rather than shown and inert. If **no** status is marked as resolved, it says so rather than guessing at a name — add one under **Settings → Incident statuses** and tick *Resolved*.
 
 > 🔑 **The title was always a link; it just did not look like one.** That was the whole of [discussion #100](https://github.com/edmozley/freeitsm/discussions/100) — people could not tell there was a way in. The title is now underlined and stays clickable, so anybody who had already found it keeps the habit.
+## Internal notes and external updates
+
+Saving an incident with something in the comment box adds an entry to its **timeline**, and you choose who that entry is for.
+
+| | Who sees it | For |
+|---|---|---|
+| **Internal note** | Your team only | What you are doing, what you have ruled out, which supplier you are chasing |
+| **External update** | End users, in the [self-service portal](Self-Service-Portal) | What the people affected need to know |
+
+> 🔑 **Internal is the default, and it resets to internal every time the dialog opens.** Publishing is the deliberate act, and the choice is not carried over from the last incident you touched — otherwise you could publish because of a decision made an hour ago on something else.
+
+🔴 **Nothing reaches end users until an administrator switches it on** under **System → Service status on the portal**. Until then, choosing *external* marks the update and the hint under the choice says plainly that nobody outside your team will see it yet.
+
+⚠️ **Everything written before this feature existed is internal, and stays internal.** The column defaults that way, so running Database Verification cannot retroactively publish old troubleshooting notes.
+
+### Correcting an entry
+
+Each entry has a **correct** and a **remove** action.
+
+Correcting changes the words that are already there. Before this existed, fixing a typo meant saving the incident again, which posted the sentence a second time — so a reader saw it twice with the wrong version first.
+
+You can also change **who can see** an entry after the fact: an internal note that should have gone out can be published without retyping it, and one published by mistake can be pulled back without losing the record that it happened.
+
+> ⚠️ What an entry says about the **status** and the **service impacts** cannot be changed. Those are what was true at that moment, and rewriting them would make the timeline a record of what somebody wishes had happened.
+
+### What counts as an update
+
+Saving an incident adds to the timeline **only when there is something new to say** — the status changed, the wording changed, or the affected services changed.
+
+- Renaming an incident is not a new message.
+- Opening one and pressing Save posts nothing at all.
+- A status change with no new wording is recorded **on its own**, rather than repeating the previous sentence. Otherwise a reader gets "Investigating — we are aware of delays" followed by "Resolved — we are aware of delays".
+
+Requested by **dschipfel** in [discussion #99](https://github.com/edmozley/freeitsm/discussions/99).
 ## Status Derivation
 
 A service's current status = the worst-impact open incident affecting it. When all incidents affecting a service are resolved, the service returns to Operational automatically. No manual *"flip this service back to green"* step.
@@ -51,6 +85,8 @@ Manage the list of services:
 ## Self-Service Portal Integration
 
 The [Self-Service Portal](Self-Service-Portal) dashboard pulls a live system-status panel from this module so end users can see at a glance whether their issue might already be a known outage.
+
+With **System → Service status on the portal** switched on, it also shows the incidents themselves under **What is happening**, with the services each affects and a collapsed timeline of the updates marked external. Off by default: turning it on publishes incident titles, which were written for your team rather than for customers.
 
 ## Watchtower Integration
 

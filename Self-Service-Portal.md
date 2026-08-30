@@ -12,6 +12,8 @@ Requesters are a **separate identity space** from analysts: they live in `users`
 
 **The portal can be the front door.** By default opening FreeITSM goes to the analyst login, but **System → Branding → Landing page** can point it here instead — with a per-analyst override so analysts do not pay an extra click. See [Landing page](Landing-Page).
 
+The dashboard's status panel can also show the **incidents** behind an outage under *What is happening*, each with the services it affects and a collapsed timeline of updates. Only updates staff have marked **external** are ever shown, and it is off until an administrator turns it on — see [Service Status](Service-Status).
+
 ## Pages in this section
 
 | Page | What it covers |
