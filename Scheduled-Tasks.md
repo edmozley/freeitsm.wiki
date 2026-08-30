@@ -16,7 +16,7 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 | **`cron/sla_breach_check.php`** | Checks open tickets against their SLA targets | SLA warning and breach notifications are never sent | every 5 minutes |
 | **`cron/webhook_deliveries.php`** | Delivers queued outbound webhooks, with retries | Webhooks fired by workflows sit in the queue and never send | every 1 minute |
 | **`cron/workflow_scheduled.php`** | Fires time-based workflow triggers | Rules like *"this contract expires in 30 days"* never run | every 5 minutes |
-| **`cron/task_recurrence.php`** | Creates the next occurrence of tasks that repeat **on a fixed schedule** | Fixed-schedule repeats never appear. Repeats set to *after completion* are unaffected — see the note below | once a day |
+| **`cron/task_recurrence.php`** | Creates the next occurrence of tasks that repeat **on a fixed schedule**, once work on it can start | Fixed-schedule repeats never appear. Repeats set to *after completion* are unaffected — see the note below | once a day |
 | **`cron/calendar_sync_pull.php`** | Reads changes back out of analysts' Outlook calendars | Moving or deleting a synced appointment in Outlook never reaches FreeITSM. The outbound half still works — see [Ticket calendar sync](Ticket-Calendar-Sync) | every 5 minutes |
 | **`cron/attachment_extract.php`** | Reads the text out of PDFs and scanned documents so they can be searched | Nothing immediately — see the note below | every 5 minutes |
 | **`scripts/documents_maintenance.php`** | Reads the text out of files attached through **Documents**, and collects documents whose record has been deleted | Nothing immediately — see the note below | every 5 minutes |
@@ -24,6 +24,8 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 > **One of these is not in `cron/`.** `scripts/documents_maintenance.php` lives with the other command-line scripts, so listing the `cron/` folder will not show it. It is a scheduled job in every other respect.
 
 The first four each have a detailed setup document in the `docs/` folder of the application: `integration-poll-cron-setup.md`, `sla-cron-setup.md`, `webhook-cron-setup.md` and `workflow-scheduled-cron-setup.md`.
+
+> **An occurrence appears when work on it can START, not when it falls due.** A repeat keeps the gap between starting and being due, so a task that needs a fortnight appears a fortnight before its due date and a task with no start date appears on the day. This is why the job runs daily rather than hourly, and why the board only ever holds work you could actually be doing: the lead time is the task&apos;s own duration, which you have already given it, rather than a number to configure.
 
 > **Only half of recurring tasks needs this job.** A task set to repeat *after completion* makes its next occurrence inside the request that completed the last one, so it works on an installation with no scheduled tasks at all. Only *fixed schedule* repeats — the ones that arrive on their dates whether or not the previous one was finished — need this job running. The calendar draws future fixed-schedule occurrences faintly before they exist, so you can see the plan either way, but the actual tasks are created by this job. See [Tasks](Tasks).
 
@@ -106,7 +108,7 @@ The most reliable test is not "does the task exist" but "did something happen th
 - **Webhooks** — fire a workflow that sends one, then check the delivery queue empties.
 - **SLA** — the notification arrives, or it does not.
 - **Documents** — attach a file to anything, then search for a word that is only inside it. Before the job has run the file is found by its name only; afterwards, by its contents.
-- **Recurring tasks** — set a task to repeat on a fixed schedule with a date that has already passed, run the job by hand, and the next occurrence should appear. Running it twice must not produce two: creating an occurrence is idempotent on the series and the date.
+- **Recurring tasks** — set a task to repeat on a fixed schedule with a date that has already passed, run the job by hand, and the next occurrence should appear. Running it twice must not produce two: creating an occurrence is idempotent on the series and the date. To check the start-date rule, give the task a start date a week before its due date and a repeat due a week from now — it should be created straight away, dated in the future.
 
 > 💡 Each job refuses to run more often than a minimum interval, and each connection has its own interval too. So running a job twice in quick succession may print **"No connections due"** or **"Rate limited"**. That is the job protecting itself, not a fault — wait and run it again.
 
