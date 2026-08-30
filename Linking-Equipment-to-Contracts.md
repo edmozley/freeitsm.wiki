@@ -10,9 +10,19 @@ Requested by **dschipfel** in [discussion #106](https://github.com/edmozley/free
 
 ---
 
-## 1. Adding equipment to a contract
+## 1. Adding equipment, from either end
 
-Open a contract and find the **Equipment** panel, then click **Add**.
+**From the contract:** open it and find the **Equipment** panel, then click **Add**.
+
+**From the equipment:** open an asset, go to its **Contracts** tab and click **Add to a contract**. That picker searches by contract number, title or **supplier name**, because "the Vodafone one" is how most people refer to a contract they have not opened in a year, and it offers the contracts closest to ending first — a contract you are about to lose is the one you are most likely to be attaching equipment to.
+
+**Quicker still:** right-click any asset in the equipment list and choose **Add to a contract**, without opening it at all. See [Assets](Assets).
+
+Whichever end you start from the result is the same link, and it can be removed from either end.
+
+> 🔑 **Somebody standing at a desk with a new handset should not have to go and find the agreement first.** That is the whole reason for the second route.
+
+### Searching from the contract side
 
 Search by **name, model, serial number, asset tag or location**. Location matters more than it looks: nobody knows the hostname of a meeting-room television, and nobody knows the serial number of a SIM card. They know what it is and where it lives.
 
@@ -72,7 +82,7 @@ The request that prompted this: managing mobile phones and SIM cards.
 
 1. Create the contract — **Mobile Service Agreement**, with its end date and notice period.
 2. In Asset Management, make sure the handsets and SIMs exist as assets. If you do not already have a type for them, add **Mobile phone** and **SIM card** under the asset type settings; they are ordinary types like any other.
-3. On the contract, **Equipment → Add**, and search for each one.
+3. On the contract, **Equipment → Add**, and search for each one. (Or the other way round: right-click each handset in the asset list and choose **Add to a contract**, which is usually quicker when you are working through a box of new phones.)
 4. Put the line number in the **reference** on each SIM's row.
 5. Set up a workflow on `contract.expiring` if you want to be told before the notice date arrives.
 

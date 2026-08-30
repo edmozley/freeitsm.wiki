@@ -148,3 +148,17 @@ Interactive guide at `asset-management/help.php` covering asset overview, detail
 ## On a phone
 
 Assets is mobile-friendly — the list, the asset itself, the Devices/Software tabs, the History and Custody trails, and the table view, dashboard, settings and Servers pages. See **[Mobile: Assets](Mobile-Friendly-Assets)**.
+
+## Right-click an asset
+
+Right-clicking any asset in the list opens a menu of the things most often done to one piece of equipment, without opening it:
+
+- **Status**, **Type** and **Location** — submenus of everything configured, with a **tick against the current value**, so the menu says what it *is* as well as what it could be
+- **Add to a contract** — the picker from [Equipment covered by a contract](Linking-Equipment-to-Contracts)
+- **Assign to somebody**
+- **Print label**
+- **Copy asset tag** / **Copy serial number** — shown only when the asset has one
+
+> 🔑 **Right-clicking selects the asset first**, so the detail panel and the menu can never disagree about which machine is being changed.
+
+Every entry goes through the same endpoints the detail panel uses, so validation, the audit trail and the warranty-calendar sync come with them rather than being reimplemented. The menu itself reuses `.ticket-context-menu` from `inbox.css`, which this page already loads.

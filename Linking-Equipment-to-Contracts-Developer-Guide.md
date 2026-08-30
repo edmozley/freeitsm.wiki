@@ -18,6 +18,7 @@ Built for [discussion #106](https://github.com/edmozley/freeitsm/discussions/106
 | `api/contracts/save_contract_asset.php` | Link, or change the note |
 | `api/contracts/delete_contract_asset.php` | Unlink |
 | `api/assets/get_asset_contracts.php` | The other direction |
+| `api/assets/search_linkable_contracts.php` | The picker, from the asset side |
 | `contracts/view.php` | The Equipment panel and the picker modal |
 | `asset-management/index.php` | The Contracts tab |
 | `tests/contract-assets.php` | 24 assertions, touches the database |
@@ -81,10 +82,15 @@ The id in a POST body did not necessarily come from the list this server rendere
 |---|---|
 | the four `api/contracts/*` | `requireModuleAccessJson('contracts')` |
 | `api/assets/get_asset_contracts.php` | `requireModuleAccessJson('assets')` |
+| `api/assets/search_linkable_contracts.php` | **both** — assets, then an explicit `analystCanAccessModule(..., 'contracts')` |
 
 The asset-side endpoint is on the **assets** module, because it serves the asset's own page. It then checks `analystCanAccessModule($conn, $analystId, 'contracts')` separately and returns `permitted: false` with an empty list, so the browser can say *"you do not have access to the Contracts module"* rather than *"no contracts"*.
 
 ⚠️ Those are different answers and the UI must not collapse them. Reading one as the other is how somebody concludes a contract was never set up.
+
+🔴 **The asset-side picker needs both modules and refuses outright without contracts access.** It returns contract numbers and titles, so without that second check a search box on an asset page would be a way to read the contract register without access to it. The read-only tab degrades politely; the picker does not degrade at all.
+
+**Writes are not duplicated.** Linking and unlinking from the asset side call `api/contracts/save_contract_asset.php` and `delete_contract_asset.php` — the same endpoints the contract page uses. Only the *search* is mirrored, because the two ends genuinely search different things. One set of rules about who may link what.
 
 ---
 
