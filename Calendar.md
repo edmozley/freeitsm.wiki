@@ -7,6 +7,8 @@ Event calendar with configurable categories — distinct from the [Change Manage
 
 > 📅 The **Tickets** scheduling calendar can also sync out to an analyst's own mailbox calendar — see [Scheduled work in your own calendar](Ticket-Calendar-Sync). That is a separate mechanism from this module; the two do not share a calendar.
 
+The **Table** view supports [saved views](Saved-Table-Views): save the columns, sort and filters under a name, share it with a team or everyone, and set one as the view the table opens with.
+
 ## Views
 
 - **Month** view with full grid

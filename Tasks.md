@@ -10,6 +10,8 @@ Tasks can **repeat** — daily, weekly, monthly or yearly, on chosen weekdays, o
 
 > 🔴 A repeat set to a **fixed schedule** needs `cron/task_recurrence.php` running. Without it nothing is created and nothing warns you — see [Scheduled tasks](Scheduled-Tasks).
 
+The **Table** view supports [saved views](Saved-Table-Views): save the columns, sort and filters under a name, share it with a team or everyone, and set one as the view the table opens with.
+
 ## Views
 
 The same tasks are presented through four views. A change made in one is reflected in all of them.

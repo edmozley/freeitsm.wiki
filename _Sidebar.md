@@ -148,6 +148,8 @@
   - [↳ 🔁 Repeating tasks](Recurring-Tasks)
     - [↳ 🛠️ Repeating tasks — Developer Guide](Recurring-Tasks-Developer-Guide)
 - [Assets](Assets)
+  - [↳ 🔭 Saved table views](Saved-Table-Views)
+    - [↳ 🛠️ Saved table views — Developer Guide](Saved-Table-Views-Developer-Guide)
   - [↳ 🖨️ Recording anything, and importing it](Custom-Asset-Fields)
     - [↳ 🛠️ Custom asset fields — Developer Guide](Custom-Asset-Fields-Developer-Guide)
     - [↳ 🛠️ Asset import — Developer Guide](Asset-Import-Developer-Guide)

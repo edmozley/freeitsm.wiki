@@ -35,6 +35,8 @@ Each asset can be placed in the physical location hierarchy (see **Settings → 
 
 Full-screen spreadsheet-style alternative to the split-pane Assets tab. Built for power users who want to slice, sort and export the estate rather than drill into one asset at a time. Reachable from the **Table** button in the module nav (between Assets and Dashboard).
 
+The **Table** view supports [saved views](Saved-Table-Views): save the columns, sort and filters under a name, share it with a team or everyone, and set one as the view the table opens with.
+
 **Sort, search and filter**
 
 - **Click a column header** to sort — cycles ascending → descending → ascending. Active sort column's arrow highlights in blue.
