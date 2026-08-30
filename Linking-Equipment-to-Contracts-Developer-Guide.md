@@ -20,6 +20,9 @@ Built for [discussion #106](https://github.com/edmozley/freeitsm/discussions/106
 | `api/assets/get_asset_contracts.php` | The other direction |
 | `api/assets/search_linkable_contracts.php` | The picker, from the asset side |
 | `contracts/view.php` | The Equipment panel and the picker modal |
+| `includes/contract_report.php` | The report renderer and its CSS, shared by the page and the email |
+| `contracts/equipment-report.php` | The printable page |
+| `api/contracts/email_equipment_report.php` | The emailed copy |
 | `asset-management/index.php` | The Contracts tab |
 | `tests/contract-assets.php` | 24 assertions, touches the database |
 
@@ -134,7 +137,27 @@ Verified beyond the unit tests: all five endpoints driven with `curl` against re
 
 ---
 
-## 8. ⬜ Not built
+## 8. The equipment report
+
+`includes/contract_report.php` holds the renderer and its CSS. **One renderer, three destinations** — the printable page, the emailed copy, and the CSV built from the same rows. This is the shape asset handover already uses, and for the same reason: a report that looks different depending on how it left the building is one people stop trusting.
+
+🔑 **The CSS is a PHP function, not a `.css` file.** A mail client will not fetch an external stylesheet, so it has to be inlined into the message, so it has to be a string. It is also deliberately literal — no custom properties, no theme, no dark-mode query — because a printed page is white and a mail client resolves none of those reliably.
+
+**"PDF" means printing to one.** There is no PDF library in the stack; `asset-management/handover.php` and the RFP preview already work this way. Adding one to lay out a six-column table would be a dependency to maintain forever in exchange for a button every browser already has. `?print=1` opens the dialog on load; a plain visit does not, because a print dialog nobody asked for is how a page gets closed before it is read.
+
+**The CSV is built in the browser** from `get_contract_assets.php`, matching `software/index.php`. Two things in it are not optional:
+
+- Every field is quoted and its own quotes doubled. A model name with a comma is not exotic, and an unquoted one silently shifts every column after it.
+- The string starts `'\uFEFF'`. Without that byte-order mark Excel guesses at the local codepage and mangles every accented location name. Write it as the **escape**, never as a literal BOM character in the source — an invisible byte is one normalising tool away from vanishing, and nobody reviewing the file can see it is there.
+
+⚠️ **Scoping.** The page and the email both call `contractAssetsFor()` with the **viewer's** analyst id, so a report is never a way around the company filter. The emailed copy contains what the SENDER can see, which is the only honest reading: they are the one choosing to send it.
+
+The email defaults to the contract owner (`contract_owner_id` to `analysts.email`) and an explicit address wins. No address and no owner is reported as *nobody to send to* rather than as a send failure — there is nothing wrong with the mail setup.
+
+🔴 **Messages go through `showToast()`, never `alert()`.** A native alert names the host ("freeitsm.internal says"), blocks the page, and looks nothing like the rest of the product. This page already used showToast eleven times before these functions were added to it.
+---
+
+## 9. ⬜ Not built
 
 The requester also asked to **filter or search the asset list by contract** — "show me everything on contract X" from the Asset Management side. The picker searches, and both panels show their links, but that filter does not exist.
 

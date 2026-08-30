@@ -58,7 +58,23 @@ The confirmation says so in as many words, because "Remove" next to a piece of e
 
 ---
 
-## 5. On an installation serving more than one company
+## 5. The equipment report
+
+**Equipment report**, at the top of a contract, produces a one-page list of everything it covers: the supplier, the dates and the notice date, then a row per item with its type, serial, asset tag, location and reference.
+
+It goes out three ways, and all three show the same rows:
+
+| | What it is for |
+|---|---|
+| **Print or save as PDF** | Opens the report in a new tab and offers your print dialog. There is no PDF library in FreeITSM &mdash; "save as PDF" is your browser doing it, which every browser can. |
+| **Download as CSV** | The same rows as a spreadsheet, for reconciling against a supplier&rsquo;s own list. Quoted properly, so a model name with a comma in it does not shift every column after it, and written with a byte-order mark so Excel reads accented names correctly rather than guessing at a codepage. |
+| **Email** | Sends the report as the body of a message, through the same sending mailbox the portal uses. It goes to the **contract owner** unless you type a different address. |
+
+> ⚠️ **The report is filtered exactly as the panel above it is.** It is never a way to see equipment you could not otherwise see, and the emailed copy contains what the **sender** can see &mdash; they are the one choosing to send it.
+
+---
+
+## 6. On an installation serving more than one company
 
 The equipment list on a contract shows only equipment from the companies you can reach.
 
@@ -68,7 +84,7 @@ Note that **contracts themselves are not company-scoped** — every contract is 
 
 ---
 
-## 6. What this is not
+## 7. What this is not
 
 > 🔑 **Renewal reminders already exist, and this is not them.** A [workflow](Workflows) can fire when a contract approaches its end date, at windows you choose, with nothing linked to it at all. That is driven by `cron/workflow_scheduled.php` — see [Scheduled tasks](Scheduled-Tasks).
 >
@@ -76,7 +92,7 @@ Note that **contracts themselves are not company-scoped** — every contract is 
 
 ---
 
-## 7. A worked example
+## 8. A worked example
 
 The request that prompted this: managing mobile phones and SIM cards.
 
