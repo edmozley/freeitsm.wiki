@@ -181,6 +181,8 @@
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
 - [Contracts](Contracts)
+  - [↳ 🔗 Equipment covered by a contract](Linking-Equipment-to-Contracts)
+    - [↳ 🛠️ Equipment on contracts — Developer Guide](Linking-Equipment-to-Contracts-Developer-Guide)
 - [Service Status](Service-Status)
   - [↳ 📈 Service uptime and history](Service-Uptime-and-History)
     - [↳ 🛠️ Service uptime and history — Developer Guide](Service-Uptime-and-History-Developer-Guide)

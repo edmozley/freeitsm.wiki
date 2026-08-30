@@ -1,0 +1,79 @@
+# Equipment covered by a contract
+
+A contract can list the equipment it covers: the mobile service agreement and the handsets and SIM cards on it, the internet agreement and the router, the maintenance contract and the machines it protects. The link is visible from both ends, so you can start at the paperwork or at the thing on somebody's desk.
+
+The developer guide is [Equipment covered by a contract — Developer Guide](Linking-Equipment-to-Contracts-Developer-Guide).
+
+Related: [Contracts](Contracts) · [Assets](Assets) · [Linking equipment to tickets](Linking-Equipment-to-Tickets-Developer-Guide) · [Workflows](Workflows)
+
+Requested by **dschipfel** in [discussion #106](https://github.com/edmozley/freeitsm/discussions/106).
+
+---
+
+## 1. Adding equipment to a contract
+
+Open a contract and find the **Equipment** panel, then click **Add**.
+
+Search by **name, model, serial number, asset tag or location**. Location matters more than it looks: nobody knows the hostname of a meeting-room television, and nobody knows the serial number of a SIM card. They know what it is and where it lives.
+
+Anything already on the contract is left out of the results — offering it again could only produce a no-op.
+
+---
+
+## 2. The reference on a link
+
+Each link carries an optional **reference**, typed straight onto the row: a phone number, a line ID, a seat number.
+
+> 🔑 **It belongs to the link, not to the equipment**, and that distinction is the useful part. Move a handset onto a different agreement and you keep the handset and lose the line — which is exactly what happens in real life.
+
+Details of the thing itself — a SIM's IMSI, a laptop's purchase date — belong on the **asset**, where [custom asset fields](Custom-Asset-Fields) can hold them.
+
+---
+
+## 3. From the equipment's side
+
+An asset gains a **Contracts** tab listing every agreement covering it, with the supplier, the end date and the **notice date**.
+
+The notice date is picked out in the warning colour on purpose. An end date is easy to plan around; a notice period is what quietly turns a decision you meant to make into a renewal you did not. Having it on the equipment means the question can be asked while somebody is holding the thing, rather than only when the contract happens to be open in front of them.
+
+If the reader cannot see the Contracts module, the tab says so rather than showing an empty list. **"No contracts" and "you may not see contracts" are different answers**, and reading one as the other is how somebody concludes a contract was never set up.
+
+---
+
+## 4. Removing equipment
+
+**Remove** takes the equipment off the contract and nothing else. The asset stays exactly where it was in Asset Management; the contract is untouched.
+
+The confirmation says so in as many words, because "Remove" next to a piece of equipment reads as "delete the equipment" to enough people to be worth a sentence.
+
+---
+
+## 5. On an installation serving more than one company
+
+The equipment list on a contract shows only equipment from the companies you can reach.
+
+> ⚠️ **It does not tell you how many were left out.** A count of things you cannot see is itself a disclosure. If a contract covers ten assets and you may see three, you are shown three and told nothing about the other seven.
+
+Note that **contracts themselves are not company-scoped** — every contract is visible to anybody with the Contracts module. Only the equipment side is filtered, because the equipment is the only half of the link that belongs to a company at all.
+
+---
+
+## 6. What this is not
+
+> 🔑 **Renewal reminders already exist, and this is not them.** A [workflow](Workflows) can fire when a contract approaches its end date, at windows you choose, with nothing linked to it at all. That is driven by `cron/workflow_scheduled.php` — see [Scheduled tasks](Scheduled-Tasks).
+>
+> Linking equipment tells you **what is affected** when that reminder arrives. It is not what produces the reminder.
+
+---
+
+## 7. A worked example
+
+The request that prompted this: managing mobile phones and SIM cards.
+
+1. Create the contract — **Mobile Service Agreement**, with its end date and notice period.
+2. In Asset Management, make sure the handsets and SIMs exist as assets. If you do not already have a type for them, add **Mobile phone** and **SIM card** under the asset type settings; they are ordinary types like any other.
+3. On the contract, **Equipment → Add**, and search for each one.
+4. Put the line number in the **reference** on each SIM's row.
+5. Set up a workflow on `contract.expiring` if you want to be told before the notice date arrives.
+
+From then on: open any handset and its Contracts tab answers "what are we on, and by when do we have to say something?"

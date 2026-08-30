@@ -33,7 +33,11 @@ Read-only detail view with all fields organised into sections. Contract-terms co
 - **Task** — opens an inline modal that prefills sensible defaults (title, description, due date = notice date or end date, assignee = contract owner) and links the new [task](Tasks) back via `contract_id`
 - **Calendar** — same pattern for a new [calendar event](Calendar)
 
-Below the contract details: **Related Tasks** and **Related Calendar Events** sections list everything currently linked.
+Below the contract details: an **Equipment** panel, plus **Related Tasks** and **Related Calendar Events** sections listing everything currently linked.
+
+**Equipment** lists the assets this contract covers — phones and SIMs on a mobile agreement, a router on an internet agreement, machines on a maintenance contract. Add them with a search picker; each link carries an optional reference such as a phone number, and an asset gains a **Contracts** tab showing the supplier, the end date and the notice date. See [Equipment covered by a contract](Linking-Equipment-to-Contracts).
+
+> ⚠️ Assets are company-scoped and contracts are **not**, so the equipment list is filtered to the companies the reader can reach — and deliberately reports no count of what was withheld.
 
 ## Suppliers (`suppliers/`)
 
