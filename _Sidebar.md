@@ -247,6 +247,8 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 💣 Demo data deleted real accounts](Demo-Data-Deleted-Real-Accounts)
+  - [↳ 🔐 #117 Sign-in redirected to the wrong address](Issue-117-Sign-In-Redirected-To-The-Wrong-Address)
   - [↳ 🎨 #108 The priority dot was invisible](Issue-108-Priority-Dot-Invisible-When-Renamed)
   - [↳ ⏱️ #116 Time logged from the right-click menu](Issue-116-Time-Logged-From-The-Right-Click-Menu)
   - [↳ 🔑 #114 API keys refused by our own guard](Issue-114-API-Keys-Refused-By-Our-Own-Guard)
