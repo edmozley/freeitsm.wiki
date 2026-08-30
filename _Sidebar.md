@@ -113,6 +113,8 @@
   - [↳ 🟣 Slack channel](Slack)
     - [↳ 🛠️ Slack — Developer Guide](Slack-Developer-Guide)
   - [↳ 🔗 Linking tickets](Linking-Tickets)
+  - [↳ ⓘ Record previews](Record-Previews)
+    - [↳ 🛠️ Record previews — Developer Guide](Record-Previews-Developer-Guide)
   - [↳ 📝 Ticket notes: internal or shared](Ticket-Notes)
     - [↳ 🛠️ Ticket notes — Developer Guide](Ticket-Notes-Developer-Guide)
   - [↳ 🗒️ Canned responses](Canned-Responses)

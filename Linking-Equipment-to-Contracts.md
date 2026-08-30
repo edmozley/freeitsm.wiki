@@ -103,3 +103,7 @@ The request that prompted this: managing mobile phones and SIM cards.
 5. Set up a workflow on `contract.expiring` if you want to be told before the notice date arrives.
 
 From then on: open any handset and its Contracts tab answers "what are we on, and by when do we have to say something?"
+
+## See also
+
+- [Record previews](Record-Previews) — the **ⓘ** on each piece of equipment, and on the contracts listed against an asset

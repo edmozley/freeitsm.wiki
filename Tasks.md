@@ -209,4 +209,11 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 
 - [Time on tasks — developer guide](Time-On-Tasks-Developer-Guide) — how the scheduled slot and the time entries are built, and the traps in the way
 - [Tasks on tickets — developer guide](Tasks-on-Tickets-Developer-Guide)
+- [Record previews](Record-Previews) — the **ⓘ** beside a task's linked ticket or change
 - [Timezones and time handling](Timezones-and-Time-Handling)
+
+## One ticket, one change
+
+A task links to **at most one ticket and one change** — `tasks.ticket_id` and `tasks.change_id` are single columns, not join tables. The search boxes stay visible once something is linked and offer to link one *instead*, and choosing a different record asks first, naming what would be unlinked.
+
+The same warning appears from the other end: attaching a task that already belongs to another ticket **moves** it, so the Tickets picker marks such a row *currently on TICKET-x* and asks before doing it. Both sides of the relationship confirm, because it is one event and they should not disagree about whether it is worth confirming.

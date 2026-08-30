@@ -476,3 +476,7 @@ Searchable, paginated log of imported and rejected emails per mailbox with click
 | `user_preferences` | Per-analyst settings (e.g. inbox grouping, popout mode) |
 
 SLA-related tables (`sla_calendars`, `sla_calendar_hours`, `sla_calendar_holidays`, `sla_notification_rules`, `sla_notifications_sent`, `sla_cron_runs`) are documented separately on the [SLA Management](SLA-Management) page.
+
+## See also
+
+- [Record previews](Record-Previews) — the **ⓘ** beside every linked record, and what each card shows
