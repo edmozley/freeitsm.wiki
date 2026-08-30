@@ -11,7 +11,23 @@ Service health dashboard with incident-driven status tracking. Each service's cu
 - **Status levels**: Operational (green), Degraded (amber), Partial outage (orange), Major outage (red), Maintenance (blue)
 - **Active and recently resolved incidents** listed below the grid
 - **Create / edit incidents** via modal with a **multi-service impact selector** — one incident can affect multiple services, each with its own impact level
+- **Actions column and right-click menu** on every incident — edit, resolve in one click, delete, show updates
 
+## Acting on an incident
+
+Each incident in the list carries an **Actions** column — **Edit**, **Resolve** and **Delete** — and the same actions are on the **right-click** menu, named rather than drawn, along with **Show updates**.
+
+| Action | What it does |
+|---|---|
+| **Edit** | Opens the incident: title, status, comment and affected services |
+| **Resolve** | Sets it to the first status marked *resolved*, in one click |
+| **Delete** | Removes the incident and its updates. No undo, so it asks first |
+
+**Resolve sends only the status.** The service treats an incident update as partial and keeps the current title, comment and affected services, so a one-click resolve cannot blank an incident. It goes through the same path as resolving in the modal, which means the resolution time is stamped, a line is added to the update thread so the history still reads properly, and the `service_status.incident_resolved` workflow event fires.
+
+It is hidden on an incident that is already resolved rather than shown and inert. If **no** status is marked as resolved, it says so rather than guessing at a name — add one under **Settings → Incident statuses** and tick *Resolved*.
+
+> 🔑 **The title was always a link; it just did not look like one.** That was the whole of [discussion #100](https://github.com/edmozley/freeitsm/discussions/100) — people could not tell there was a way in. The title is now underlined and stays clickable, so anybody who had already found it keeps the habit.
 ## Status Derivation
 
 A service's current status = the worst-impact open incident affecting it. When all incidents affecting a service are resolved, the service returns to Operational automatically. No manual *"flip this service back to green"* step.
