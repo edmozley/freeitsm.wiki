@@ -122,6 +122,54 @@ complete one and the section it loses is the last. Where an answer is stored
 (`ticket_ai_summaries.truncated`), whether it was cut off is stored with it and
 said out loud on screen — never presented as the whole of an answer.
 
+## System → AI thinking
+
+One switch per AI feature, at **System → AI thinking**. The rows come from
+`aiSettingsRegistry()`, so a tenth feature appears there the moment it is
+registered — and `includes/settings_keys.php` generates `<ns>_reasoning` from the
+same registry, so it is writable without a second edit.
+
+### 🔑 It defaults to OFF, and the numbers are why
+
+Measured on one install, one feature summarising a **two-message** ticket on
+`qwen/qwen3.7-plus`:
+
+| | Time | Thinking tokens | Answer |
+|---|---|---|---|
+| Thinking on | **54.7s** | 2,927 | 1,020 chars |
+| Thinking off | **6.9s** | 0 | **1,376 chars** |
+
+Eight times faster **and the better answer** — the fast one caught details the
+slow one missed. That is not a quirk of one prompt: every AI feature in FreeITSM
+summarises, extracts or drafts from text already in front of it. None of them is
+a puzzle, which is what extended thinking is for.
+
+Note the ticket size. Two messages, 324 characters — **none** of that minute was
+the input. A reasoning model deliberates about the same amount whatever you give
+it, so a tiny ticket is just as slow as a huge one.
+
+### ⚠️ OpenRouter only
+
+`reasoning` is OpenRouter's own parameter and OpenAI's `/chat/completions`
+**rejects an unknown field outright** — so sending it to both would break every
+OpenAI-configured feature. `aiProviderCallOpenAICompatible()` tests the base URL,
+not the provider name, because the URL is what decides where the request lands.
+
+It is also only ever sent to turn thinking **off**. Leaving it out means
+"whatever the model does by default", which is what an administrator who wants
+thinking has asked for.
+
+A feature on Anthropic or OpenAI is still listed, still saves its setting, and is
+marked *no effect* — "why is this one not here?" is a worse question than "why is
+this one greyed out?".
+
+### How a caller gets it
+
+It arrives on `$cfg` from `aiSettingsLoad()` with everything else, and
+`aiProviderChat()` reads it from there. **No caller has to know about it**, which
+is how all nine features got it at once. An explicit `$opts['reasoning']` still
+wins, for a caller with a reason.
+
 ## Adding a new AI feature
 
 1. Add a namespace to `aiSettingsRegistry()` in `includes/ai_settings.php` (label + default provider + default model).
