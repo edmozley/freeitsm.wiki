@@ -1,6 +1,6 @@
 # Mobile‑Friendly: LMS
 
-The fifteenth module. Six pages — the courses console, My courses, the course editor, the player (which routes to a SCORM frame or to the authored‑course player), the guide and settings. Shipped in **#1392-#1395**, `mobile.css` **v106** / `mobile.js` **v41**, **LAYER 29**.
+The fifteenth module. Six pages — the courses console, My courses, the course editor, the player (which routes to a SCORM frame or to the authored‑course player), the guide and settings. Shipped in **#1392-#1395**, polished in **#1396-#1399**. `mobile.css` **v109** / `mobile.js` **v42**, **LAYER 29**.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the catalogue this round draws on.
 
@@ -113,6 +113,54 @@ Between roughly **769px and 949px** both the player and the editor overflow — 
 
 ---
 
+## Polish pass (#1396-#1399)
+
+### The one module crowding its own panel
+
+The list rows carried `padding: 12px 4px` where every other card feed in the file uses `12px 14px` — so LMS course titles sat 10px closer to the edge than the identical card in Contracts. Measured: text at x=16 here against x=26 there.
+
+Not broken, just **different** — and the difference was the whole complaint. A reader moving between two modules notices one of them crowding itself.
+
+> 🔑 **A value invented per module is a value that will drift.** It had simply been typed differently.
+
+### 🔴 `calc(100vh - 48px)` is why the bottom bar sat under Safari's address bar
+
+All three LMS shells sized themselves that way, and on iOS **`100vh` is the *large* viewport** — the height the page would have if the browser chrome were hidden. So each shell is taller than what you can see, and anything pinned to its bottom edge is drawn behind the address bar. The `48px` is a second assumption stacked on the first: the header's height, but only while it has not wrapped.
+
+The rollout's answer since LAYER 2 is to stop guessing: `<body>` is already a `100dvh` flex column, so the shell takes what is left. Plus `env(safe-area-inset-bottom)` on the bar itself.
+
+⚠️ Mobile-only — `100vh` and `100dvh` are identical on a desktop, so `lms.css` keeps its own value.
+
+### 🔴 The editor that was empty until you refreshed
+
+```js
+init() {
+    initTinyMCE();   // async: TinyMCE sets up in the background
+    loadLessons();   // async fetch -> selectLesson() -> if (editor) editor.setContent(...)
+}
+```
+
+`setup` fires when TinyMCE *starts* initialising, not when it can be written to. Lose the race and `editor` is still `null`, the guard is false, and **the lesson body is silently discarded**. Refreshing runs the race again and usually wins.
+
+> 🔑 **`if (thing) use(thing)` is not a guard, it is a coin toss** when `thing` is populated asynchronously. It converts a timing bug into a silent data loss, and reports it as *"sometimes"*.
+
+Fixed by waiting on the editor's `init` event and holding the content until then, so the order stops mattering. This affected the desktop too — a slower phone just lost more often — and is therefore **not** gated to mobile.
+
+### Two pages for one lesson (29f)
+
+On a desktop the lesson pane is one column: title, editor, save, questions. Fine with 900px of height, unreadable with 400 — you scroll past an entire rich-text editor to reach the questions and back again to save.
+
+Split behind a switch, with the three scattered actions (*Course settings* and *Preview* from the top bar, *AI: write this lesson* from inside the pane) **relocated** into a bar along the bottom. Each node remembers its original parent **and next sibling**, so above 768px it goes back exactly where it was — verified: the top bar reads "Course settings | Preview" again, the AI button is back in its row, and the page attribute is cleared.
+
+⭐ **The first tab is named after the lesson.** There is no existing key for "text"/"content", and one word is a poor reason to fan out to 24 locales — but on a phone the lesson list is behind a sheet, so the screen otherwise never says *which* lesson you are editing. The name answers both. `lms.editor.questions` supplies the other tab. Zero new keys, and a better bar than a generic one would have been.
+
+### ⚠️ `text-overflow: ellipsis` does nothing inside a flex container
+
+The bar's three labels were set to ellipsise. They did not: `text-overflow` needs a block-level box with `overflow: hidden`, and these buttons are `inline-flex`, so the text is centred and simply overflows. On screen *"AI: write this lesson"* came out clipped at **both** ends, reading `: write this lesso`.
+
+The measurements said the bar was 360px wide and pinned at the bottom — which was true. **Only the screenshot showed the text cut in half**, the fourth time in this rollout a picture has caught what the numbers could not. The labels now wrap, which reads better than truncation anyway: three short lines are legible, a truncated instruction is not.
+
+---
 ## Related
 
 - [Mobile‑Friendly](Mobile-Friendly) · [Techniques & Tricks](Mobile-Friendly-Techniques)
