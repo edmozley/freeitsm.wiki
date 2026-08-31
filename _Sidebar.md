@@ -133,6 +133,7 @@
     - [↳ 🛠️ Raising tickets for others — Developer Guide](Raising-Tickets-for-Others-Developer-Guide)
   - [↳ 🔀 Merging tickets](Merging-Tickets)
     - [↳ 🛠️ Merging tickets — Developer Guide](Merging-Tickets-Developer-Guide)
+  - [↳ 📜 Reading long tickets](Reading-Long-Tickets)
   - [↳ ⑂ Splitting tickets](Splitting-Tickets)
     - [↳ 🛠️ Splitting tickets — Developer Guide](Splitting-Tickets-Developer-Guide)
   - [↳ ✅ Selecting several tickets](Bulk-Actions)

@@ -85,12 +85,50 @@ Two features stream their output live (claude.ai-style SSE). The rollout deliber
 
 This applies to [Forms](Forms) AI Assist and [Tickets](Tickets) Reply Cleanup.
 
+## ⚠️ Reasoning models can return nothing at all
+
+A model that reasons before it answers spends `completion_tokens` on a hidden
+`reasoning` field **before it writes a single character** of `content`. Several
+of the models OpenRouter serves work this way, and the effect on a caller with a
+modest `max_tokens` is:
+
+```
+HTTP 200
+usage: { completion_tokens: 700, reasoning_tokens: 700 }
+choices[0].message.content: ""
+choices[0].finish_reason: "length"
+```
+
+A success, a full bill, and an empty answer. Measured on `qwen/qwen3.7-plus`: a
+one-sentence question about the colour of the sky spent **375 reasoning tokens
+of 383**.
+
+For a long time `aiProviderCallOpenAICompatible()` read only
+`message.content`, so **every AI feature reported this as its own generic
+failure** — which sent administrators to check an API key that was never the
+problem. Two things now guard against it:
+
+- `aiProviderChat()` also returns **`finish_reason`** and **`reasoning_tokens`**
+  (purely additive — a caller that ignores them behaves exactly as before).
+  `finish_reason` of `length` / `max_tokens` with empty content is a **nameable**
+  case: the budget ran out before the answer started.
+- Budgets are set for a model that thinks first, not for the length of the answer
+  asked for. The ticket summary asks for ~180 words and allows **6000** tokens.
+  A model that does not reason out loud stops at its own natural end, so the
+  higher ceiling costs it nothing.
+
+**A truncated answer is worse than an empty one**, because it reads almost like a
+complete one and the section it loses is the last. Where an answer is stored
+(`ticket_ai_summaries.truncated`), whether it was cut off is stored with it and
+said out loud on screen — never presented as the whole of an answer.
+
 ## Adding a new AI feature
 
 1. Add a namespace to `aiSettingsRegistry()` in `includes/ai_settings.php` (label + default provider + default model).
 2. Add `<ns>_api_key` to `ENCRYPTED_SETTING_KEYS` and `MASKED_SETTING_KEYS` in `includes/encryption.php`.
 3. Drop `<?php renderAiSettingsPanel('<ns>'); ?>` on the module's settings page (ensure `ai-settings.js`, the `common` i18n namespace, and `showToast()` are available).
 4. In the backend, load config with `aiSettingsLoad($conn, '<ns>')` and pass it to `aiProviderChat()`.
+5. Set `max_tokens` for a model that **reasons before answering**, and treat empty content with `finish_reason: length` as its own case — see the section above.
 
 That's the whole adoption cost — no per-module provider plumbing.
 
