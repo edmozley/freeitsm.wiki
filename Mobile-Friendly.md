@@ -82,7 +82,7 @@ The two drawers are symmetric — **modules left, views right** — which keeps 
 
 ## Reusable patterns
 
-These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–28)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
+These are the building blocks. Tickets uses all of them; future modules should reach for the same vocabulary. In `mobile.css` they're organised into numbered **LAYERS (1–29)**. For the full code‑level catalogue — including the Shadow‑DOM per‑message horizontal scroll, the iOS "reflow to desktop" trap, and how it's all verified headlessly — see **[Techniques & Tricks](Mobile-Friendly-Techniques)**.
 
 > ⭐ **The one design decision that comes up every single time: a wide table becomes a card feed, or it keeps its columns and scrolls sideways.** Both are defensible, so it gets re-argued on every module. The rule — and the tell that settles most cases, *does a column hold prose?* — is written up as **[Techniques §11: Card feed or horizontal scroller?](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller)**. Read it before deciding, not after.
 
@@ -213,6 +213,7 @@ This keeps the renderer untouched (desktop safe) while layering mobile behaviour
 | **Morning Checks** | Done — the seven‑column checklist as a card feed with the Green/Amber/Red buttons full width, settings and help; **the module had its own pre‑rollout `@media` block, which was removed and folded in** (#1269, then #1271‑#1278 from a device pass) | ⬜ *dedicated page still owed* |
 | **Forms** | Done — all seven pages. The list's eight‑column table and the submissions table as card feeds, the approvals sidebar (which left the content **100px wide**) as a chip row, the builder's rows and fields, and **the first card feed to keep its column headings** — harvested from the table's own translated `<thead>` rather than hardcoded (#1289) | [Mobile: Forms](Mobile-Friendly-Forms) |
 | **Contracts** | Done — all 22 pages, the largest round of the rollout, plus two polish passes. Suppliers and Contacts each carry an **Overview / directory** switch with a search pinned to the bottom, a record fills the screen, and the shared search box became a full-screen sheet **for all four modules that use it**. The 260px sidebar becomes a chip strip (and its per-analyst **hover** mode, which is unopenable without a mouse, is neutralised), six list tables become card feeds with harvested headings while four comparison tables keep their columns and scroll, and **nine module-specific modal shells** are promoted to full-screen sheets by keying on the three overlays rather than the nine cards. Includes the thirteen-page RFP Builder, which inherited the whole shell because it is the same layout under a different prefix (#1362) | [Mobile: Contracts](Mobile-Friendly-Contracts) |
+| **LMS** | Done — all six pages. The console&#39;s four tables split three ways by §11 (three card feeds, one report kept as a scroller), and **the two panels a pre-existing 900px media query simply deleted** — the player&#39;s course contents and the editor&#39;s lesson list, both primary navigation — brought back as a slide-in sheet. Aligning that old breakpoint with the rollout&#39;s closed a band where a tablet had the panels removed and no button to restore them (#1392-#1395) | [Mobile: LMS](Mobile-Friendly-LMS) |
 | **Landing** (module launcher) | Done — adaptive icon grid | — |
 | **Waffle menu** (module nav) | Done — drawer on every page | — |
 | Other tickets pages (dashboard/calendar/users/settings/help) | Shell only — bodies not reflowed | — |
@@ -227,7 +228,7 @@ When another module is brought along, add a `Mobile-Friendly-<Module>.md` page h
 
 For a free, solo‑built product this is a **genuinely strong mobile experience on the core journey** — better than most free ITSM tools, which have no mobile or a broken responsive layout. But it's **good for the core flow, not mobile‑complete**:
 
-- **Thirteen modules deep, not broad** — Tickets, Assets, Calendar, Knowledge, Service Status, Watchtower, Problem Management, Change Management, Software, Tasks, Morning Checks, Forms and Contracts are reflowed; the remaining modules have the shell (waffle/landing) but not their bodies.
+- **Fourteen modules deep, not broad** — Tickets, Assets, Calendar, Knowledge, Service Status, Watchtower, Problem Management, Change Management, Software, Tasks, Morning Checks, Forms, Contracts and the LMS are reflowed; the remaining modules have the shell (waffle/landing) but not their bodies.
 - **Bottom inputs vs the keyboard** — the top remaining rough edge (see iOS lesson #3).
 - **Accessibility** — icon‑only buttons and injected chrome need an `aria-label` sweep.
 - **No PWA / offline / push** — "on the go" would eventually want installable + push.
@@ -240,7 +241,7 @@ For a free, solo‑built product this is a **genuinely strong mobile experience 
 
 ## Reference
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–28 (76 pages opted in).
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–29 (83 pages opted in).
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Shared‑component mobile CSS: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
 - **Code‑level trick catalogue:** [Mobile: Techniques & Tricks](Mobile-Friendly-Techniques).
