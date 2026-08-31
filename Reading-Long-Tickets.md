@@ -15,10 +15,11 @@ the page, in full, the whole time — the most any of it does is fold something
 away behind one tap.
 
 That is not politeness, it is the design constraint. Deciding where quoted
-history ends is genuinely hard: [Mailgun's talon](https://github.com/mailgun/talon),
-the best-known solver, gets ordinary replies right about 98% of the time and
-names forwarded HTML as its weak spot. So **a wrong judgement about what is noise
-has to cost you a click, never a fact**.
+history ends is genuinely hard: every mail client marks a quoted chain
+differently, plenty do not mark it at all, and a forwarded message can look
+identical to a reply. Any approach is right most of the time and wrong some of
+the time. So **a wrong judgement about what is noise has to cost you a click,
+never a fact**.
 
 ## The five things
 

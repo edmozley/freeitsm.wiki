@@ -26,11 +26,12 @@ changing any of it:
   off and every message renders exactly as it did before any of this existed,
   because none of it changed anything that was stored.
 
-Why so absolute: deciding where quoted history ends is genuinely hard —
-[talon](https://github.com/mailgun/talon) gets ordinary replies right about 98% of
-the time and names forwarded HTML as its weak spot. At that accuracy a
-**destructive** rule is wrong on roughly one message in fifty, permanently and
-invisibly. A **presentational** rule that is wrong costs one click. That is the
+Why so absolute: deciding where quoted history ends is genuinely hard. Every mail
+client marks a quoted chain differently, plenty do not mark it at all, and a
+forwarded message can look identical to a reply. Any approach is right most of
+the time and wrong some of the time — so a **destructive** rule is wrong every so
+often, permanently and invisibly, while a **presentational** rule that is wrong
+costs one click. That is the
 entire reason this is built the way it is, and it is why a change here that starts
 dropping content is a change to the design, not an optimisation.
 
