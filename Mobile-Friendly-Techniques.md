@@ -384,6 +384,20 @@ A wide table on a phone has two honest answers, and the choice gets re-argued ev
 | The columns are **known** (you wrote them) | The columns are **user-chosen** or open-ended (the assets table view, the servers list) |
 | Three or four self-describing values | Seven columns — reading order cannot carry that many |
 
+### 🔴 The follow-up question the table above does not ask
+
+*"Does the reader compare values down a column?"* is the right question **on a desktop**. On a phone there is a prior one:
+
+> **CAN they, on this screen?**
+
+The LMS Progress report — analyst, course, group, status, score, deadline, last access — was kept as a scroller on exactly the reasoning in the table: seven columns, a report you read *down* the Status column across people, the case a card feed destroys. That is sound, and it survived until somebody used it.
+
+At 360px the scroller shows **three of eight columns**. So "read down Status across people" means dragging sideways to find Status, then scrolling vertically while holding that horizontal position in your head, on a surface where any vertical drag with a hint of sideways in it moves the wrong axis. The comparison the scroller was protecting **was not available either way**.
+
+> 🔑 **A scroller only preserves a comparison the screen is wide enough to hold.** Past about four columns it preserves the *shape* of one and nothing else. Count what actually fits at 360px before arguing the reader needs the table.
+
+Reversed to a feed, with §21 labels on all five columns that cannot speak for themselves. Ed's word for the old one was that it scrolled left and right; the honest reading is that the original call was right about the desktop and wrong about the phone.
+
 ### ⭐ The tell that settles most cases: does a column hold prose?
 
 If any column contains a **sentence**, it is a card feed. There is no second consideration.
@@ -848,12 +862,14 @@ Only where a value is **meaningless without its heading**: a bare count, an unla
 
 > 🔑 This does not overturn §11 — a seven‑column comparison table is still a scroller. What it removes is the case where a feed was the right shape and the *only* objection was that two of its columns could not speak for themselves.
 
-### Four things that will bite
+### Five things that will bite
 
 - **Gate it on `mq.matches`.** Do not write the attribute on a desktop render at all; then the desktop control can assert `[data-mobile-label]` finds nothing, which is a much stronger check than asserting the `::before` is empty.
 - **Take the header's text nodes only.** `textContent` drags sort arrows, badges and counts into the label.
 - **Skip any row whose cell count differs from the header's.** The empty state is one `<td colspan="N">`, and a label stamped on it lands on the wrong thing — [§11's warning](#11-card-feed-or-horizontal-scroller) in a new place.
 - **Observe the table, don't wrap the renderer.** The list is rebuilt on load, on search and on every sort. A `MutationObserver` is one line and cannot get out of step with call sites `mobile.js` does not own; four wraps can.
+- **🔴 Never label an EMPTY cell.** A label on nothing renders as the word `Score` followed by silence — a heading for a fact that is not there, and on a report where half the rows are *not started* that is half the cards. Every feed before the LMS Progress one happened to have no empty labelled columns, which is why it took five modules to surface. Two guards, because they fail differently: the harvester declines to stamp a cell whose `textContent` is blank, and the CSS hides `td:empty` outright so the row keeps no gap where the cell was.
+  ⚠️ The CSS half needs its specificity checked against the feed's own rules — a bare `td:empty` **loses** to `td:last-child:not(:first-child)`, so the empty *action* cell survived while every other empty cell vanished. Which looked exactly like the rule working.
 
 **Introduced in** [Forms](Mobile-Friendly-Forms#the-general-win-a-card-feed-can-have-its-headings-back) (#1289), where two of eight columns were bare counts.
 
@@ -1081,6 +1097,105 @@ Same class name, same module, two different display types — so neither propert
 
 ⚠️ **And check the display type before writing either.** `getComputedStyle(el).display` on the real page takes a second and settles it; reading the page's own stylesheet does not, because the display may be coming from a shared file the page never mentions.
 
+---
+
+## 28. 🔴🔴 A page that fits the width can still be unreachable
+
+The rollout's whole verification story is *"is anything wider than the screen?"* — `docScrollW` against `innerWidth`, plus the [crushed-cell signature](#11-card-feed-or-horizontal-scroller) for the things that squeeze instead of spilling. Both are about the **horizontal** axis. Neither has ever asked the other question:
+
+> **Can you reach the bottom of it?**
+
+The LMS console could not be scrolled at all on a phone — four tabs, every one of them stopping dead at the fold — and it had passed four rounds of measurement, because **it looked completely right**. Every card rendered, in the right place, at the right width, with nothing overflowing.
+
+### Why the mobile layer itself causes it
+
+[LAYER 2](Mobile-Friendly#layer-2) makes `<body>` a flex column so a wrapped header can take its natural height and the pane below fills the rest:
+
+```css
+body { display: flex; flex-direction: column; height: 100dvh; }
+```
+
+That is load-bearing and correct. But it also means **every direct child of `<body>` is now a flex item**, and a flex item's default is `flex: 0 1 auto` — *it shrinks to fit*. A module whose top-level container is a plain padded div gets squeezed to the viewport, its content spills out of it with `overflow: visible`, and there is then nothing left that can scroll:
+
+- not the container — no `overflow` was ever set on it;
+- not the document — it is already exactly `100dvh`.
+
+```css
+/* what every module that opts in actually needs */
+[data-mobile-module="x"] .x-container {
+    flex: 1 1 auto;
+    min-height: 0;          /* or the content's own height becomes the floor */
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+```
+
+`min-height: 0` is not optional: without it a flex item will not shrink below its content, so the container grows and you are back to a document taller than the viewport with an overflow rule that never fires.
+
+> 🔑 **Opting a module in does not give it the scroller role — you have to hand it over explicitly.** The three LMS *shells* were given it deliberately (they are `display: flex` themselves and it was obvious); the console was opted in and assumed to inherit it. It does not.
+
+### The check, and it is one line
+
+```js
+// on the REAL page, at 360×740, per tab / per view
+const s = [...d.querySelectorAll('body, body *')].find(e => {
+  const o = getComputedStyle(e).overflowY;
+  return (o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 2;
+});
+s.scrollTop = 999999;                     // and assert it actually moved
+```
+
+Two assertions, not one: **something scrolls**, and **it reaches the end**. A container that scrolls 40px of a 400px overflow passes the first and fails the user.
+
+⚠️ **Give the harness a realistic viewport height.** The bug is invisible at `height: 900` — which is what the LMS probes had been using, because the interesting question was always horizontal. 740 is a phone; 900 is not.
+
+### ⬜ Owed: run this across every shipped module
+
+Sixteen modules have been opted in and only the sixteenth was checked this way. Any module whose top-level container is a plain `div` — rather than a `display: flex` shell that had to be reasoned about — is a candidate.
+
+---
+
+## 29. ⚠️ A third-party widget has its own modes — exempt them from your sizing
+
+The mobile layer routinely overrides a mounted widget's geometry, and [§25's runtime-stylesheet note](#quick-lessons) says those rules usually need `!important` to win at all. The corollary took a full-screen button to notice:
+
+**`!important` beats the widget's own modes too.**
+
+TinyMCE's `fullscreen` plugin fixes the editor to the viewport and sizes it with its own `height`. The LMS layer had:
+
+```css
+[data-lms-page="text"] .tox-tinymce { height: auto !important; flex: 1 1 auto; min-height: 240px; }
+```
+
+…which answers a *different* question — how tall the editor should be while it is one of two things stacked in a flex column. Measured at 360×740 with full screen on: `position: fixed`, at `0,0`, **360 wide and 240 tall**. Full width, a fifth of the height, because `min-height` was then the only declaration left with an opinion.
+
+```css
+/* scope the everyday rule out of the widget's own state… */
+.tox-tinymce:not(.tox-fullscreen) { height: auto !important; … }
+/* …and answer the state explicitly */
+.tox-tinymce.tox-fullscreen { height: 100dvh !important; max-height: 100dvh !important; min-height: 0; flex: none; }
+```
+
+⭐ **`100dvh`, not the plugin's `100%`** — same reason as everywhere else in this file: on iOS the static viewport is not the one you can see.
+
+### And your injected chrome will paint over it
+
+A full-screen widget is a `position: fixed` overlay with a z-index it chose. So is every action bar this rollout injects. TinyMCE's is **1200**; `.lms-action-bar` is also 1200 — and being later in the document, it won, covering the bottom of the editor.
+
+```css
+body.tox-fullscreen .lms-action-bar,
+body.tox-fullscreen .lms-pane-tabs,
+body.tox-fullscreen .lms-panel-btn { display: none !important; }
+```
+
+> 🔑 **Anything the layer pins to the viewport needs an off switch for every other thing that fills the viewport.** Most widgets set a class on `<body>` or `<html>` when they take over — key off that rather than trying to out-stack them.
+
+### 🔴 The part worth sitting with
+
+The rule that broke full screen was written **three items after** the change that moved the full-screen button to the front of the toolbar on a phone — a change made *because* it is the one control that rescues a small editor. The control was made easier to reach in the same round that stopped it working, and nothing measured it, because the two changes were filed as different concerns.
+
+> ⭐ **When a round makes a control more prominent, that control has earned a test.** Promoting it is a claim that it matters.
+
 ## Reference
 
 | Layer | Trick |
@@ -1104,6 +1219,8 @@ Same class name, same module, two different display types — so neither propert
 | LAYER 25 | Tasks — the Kanban board as one status per screen with `scroll-snap` and a dots indicator, the list as a card feed, and the detail panel's native `date` field ([§20](#20--a-native-date-input-ignores-the-width-you-give-it)) — see [Mobile: Tasks](Mobile-Friendly-Tasks) |
 | LAYER 26 | Morning Checks — the seven‑column checklist as a card feed with the status buttons full width, and **the module's own pre‑rollout `@media` block removed and folded in**: before styling anything for a phone, find out what is *already* styling it ([§15](#15--a-generic-class-name-is-usually-two-modules-class-name)) |
 | LAYER 27 | Forms — all seven pages. Two faults that **no containment check could see**: a submissions page 1,400px wide inside a scrolling container that made the document measure clean, and an approvals sidebar that left the content 100px wide with headings at `clientWidth: 0`. Plus the first card feed to keep its column headings ([§21](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)) and the correction to what "drag is out of scope" actually means ([§22](#22--which-drags-actually-work-on-a-phone)) — see [Mobile: Forms](Mobile-Friendly-Forms) |
+| LAYER 28 | Contracts — the largest round, 22 pages including the RFP Builder. An **Overview / directory** switch on two list pages, the 260px sidebar as a chip strip, six card feeds beside four scrollers, and **nine module modal shells promoted by keying on the three overlays rather than the nine cards** ([§23](#23--the-flexbasis-that-has-to-be-a-middle-value), [§24](#24--a-shared-include-can-emit-css-after-your-stylesheet), [§25](#25--a-mobile-layer-can-only-reveal--hide-it-at-source), [§26](#26--a-hoverrevealed-control-is-not-a-control-on-a-phone), [§27](#27--a-stacking-property-is-inert-on-the-wrong-display-type--and-a-class-is-often-both)) — see [Mobile: Contracts](Mobile-Friendly-Contracts) |
+| LAYER 29 | LMS — four tables answered three ways and then **one of the answers reversed** ([§11](#11-card-feed-or-horizontal-scroller)), a lesson split into two pages with its actions relocated to a bottom bar, the Progress filters behind one icon, and two faults nothing had ever checked for: **a page that fits the width but cannot be scrolled** ([§28](#28--a-page-that-fits-the-width-can-still-be-unreachable)) and **a widget's own full-screen mode losing to this layer's sizing** ([§29](#29--a-third-party-widget-has-its-own-modes--exempt-them-from-your-sizing)) — see [Mobile: LMS](Mobile-Friendly-LMS) |
 
 ### Two later additions worth knowing about
 
@@ -1142,6 +1259,6 @@ Same class name, same module, two different display types — so neither propert
 - **Harvest a translated word, don't write one.** `common.back` was needed for a shortened mobile button. Rather than an EN‑only key that falls back silently in 23 locales, each locale's `common.php` took **its own existing translation of the same word** from `change-management.php`. Zero invention, zero fallback, and the generic word ends up in `common` where the next module finds it. Worth checking for before assuming a new string is unavoidable.
 - **⚠️ Grep a module for `localStorage` before bringing it along.** Two of the four modules so far have carried a saved DESKTOP mode that re‑applies itself on a phone — the tickets ticket‑popout (#762) and the knowledge editor pop‑out (#1000), which forces a fixed 340px property panel onto a 360px screen. Neither is visible in the markup, both look like the page is broken for one user and fine for everyone else, and the fix is the same: wrap the function that applies it, leave the stored preference alone, keep a CSS backstop.
 
-- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–27.
+- CSS: `assets/css/mobile.css` — one `@media (max-width: 768px)` block, LAYERS 1–29.
 - JS: `assets/js/mobile.js` — one `matchMedia`‑gated IIFE.
 - Related: [Mobile‑Friendly](Mobile-Friendly) (strategy & iOS lessons), [Mobile: Tickets](Mobile-Friendly-Tickets) (what was built), [Mobile: Calendar](Mobile-Friendly-Calendar), [Theming & Dark Mode](Theming-and-Dark-Mode).

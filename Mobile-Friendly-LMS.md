@@ -1,6 +1,6 @@
 # Mobile‑Friendly: LMS
 
-The fifteenth module. Six pages — the courses console, My courses, the course editor, the player (which routes to a SCORM frame or to the authored‑course player), the guide and settings. Shipped in **#1392-#1395**, polished in **#1396-#1399**. `mobile.css` **v109** / `mobile.js` **v42**, **LAYER 29**.
+The fifteenth module, and by some way the most polished — Ed put it through ten rounds of feedback after it shipped, and rather more than half of what is on this page came out of those rounds rather than out of the build. Six pages — the courses console, My courses, the course editor, the player (which routes to a SCORM frame or to the authored‑course player), the guide and settings. Shipped in **#1392-#1395**, then polished in **#1396-#1410**. `mobile.css` **v117** / `mobile.js` **v46** / `lms.css` **v6** / `lms.js` **v5** / `lms-editor.js` **v4**, **LAYER 29**.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the catalogue this round draws on.
 
@@ -56,9 +56,9 @@ The clearest worked example of [§11](Mobile-Friendly-Techniques#11-card-feed-or
 | `#coursesBody` | Title · Version · Uploaded · Status · Actions | **feed** — you are looking for one course, not comparing five |
 | `#groupsBody` | Name · **Description** · Members · Actions | **feed**, without a second consideration: the column holds **prose** |
 | `#assignmentsBody` | Course · Group · Deadline · Assigned by · Actions | **feed** — and note Course and Group are two names side by side |
-| `#progressBody` | Analyst · Course · Group · Status · Score · Deadline · Last access | **scroller** — a report, read *down* Status and Score across people. Seven columns cannot be carried by reading order |
+| `#progressBody` | Analyst · Course · Group · Status · Score · Deadline · Last access | **scroller** — a report, read *down* Status and Score across people. Seven columns cannot be carried by reading order. 🔴 **Reversed to a feed in #1401** — see [below](#-the-scroller-that-did-not-survive-contact-1401) |
 
-⚠️ The header row is hidden **per table**, not with a blanket `.lms-table thead`, or the progress scroller would lose the header row that is the entire reason it stays a table.
+⚠️ The header row is hidden **per table**, not with a blanket `.lms-table thead`. That was originally to protect the progress scroller's header row; all four are feeds now, so a blanket rule would reach the same cells — but §21 reads its labels **out of** those header cells, so the list of tables the harvester knows about and the list whose head is hidden have to stay visibly the same list.
 
 [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) labels only the values that cannot speak for themselves: an upload date, a member count, and — on assignments — the group, deadline and *assigned by*, because a pair of names is unreadable unlabelled whatever the column count says. The version column is left bare: it is a badge reading *Authored* or *SCORM 2004*, which says what it is.
 
@@ -113,7 +113,7 @@ Between roughly **769px and 949px** both the player and the editor overflow — 
 
 ---
 
-## Polish pass (#1396-#1399)
+## Polish, round one (#1396-#1399)
 
 ### The one module crowding its own panel
 
@@ -161,6 +161,139 @@ The bar's three labels were set to ellipsise. They did not: `text-overflow` need
 The measurements said the bar was 360px wide and pinned at the bottom — which was true. **Only the screenshot showed the text cut in half**, the fourth time in this rollout a picture has caught what the numbers could not. The labels now wrap, which reads better than truncation anyway: three short lines are legible, a truncated instruction is not.
 
 ---
+## Polish, round two (#1400-#1410)
+
+Ten separate pieces of feedback, worked one at a time. Three of them were faults **this rollout had introduced**, one was a bug that had nothing to do with phones at all, and one reversed a decision documented further up this page.
+
+### The Questions heading had to stop sharing its row (#1400)
+
+`.lms-questions-head` is a flex row holding a heading and two buttons — *AI: write questions* and *+ Add question* — three things across 360px. Stacked, with the buttons sharing the width below at 42px tall.
+
+Also dropped, **on the questions page only**, the 34px margin / 22px padding / top border that divides the questions from the editor above them. On a page where the questions are the only thing there, that separator divides the heading from nothing — a leftover of the two-page split from #1399. Scoped to `[data-lms-page="questions"]`, so the desktop keeps its divider.
+
+---
+
+### 🔴 The scroller that did not survive contact (#1401)
+
+The [four-tables table above](#four-tables-on-one-page-and-11-answers-them-differently) called Progress a scroller, on the reasoning that it is a report read *down* the Status column across people. Ed's feedback was simply that it scrolled left and right.
+
+He is right, and the reasoning was right about the wrong device. **At 360px the scroller shows three of eight columns** — so the comparison it was protecting was never available on a phone in the first place. Written up as [§11's follow-up question](Mobile-Friendly-Techniques#-the-follow-up-question-the-table-above-does-not-ask): *would they compare?* is a desktop question; **can they, on this screen?** comes first.
+
+It is a card feed now: the analyst is the heading, the status rides beside it, and course / group / score / deadline / last access follow as [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) labelled lines. Five labels is more than any other feed here carries, and that is the honest price of a seven-column report — two of them are **names** side by side and two are **dates** side by side, and neither pair can be told apart by position once the header row is gone.
+
+**The view button** is taken out of the flow and pinned to the card's bottom-right corner. In flow it claimed a whole 40px row to hold one 20px icon; `position: absolute` on a `position: relative` row removes the row entirely. Two details that are not obvious:
+
+- It is inset by **the card's own padding** (`right: 14px; bottom: 12px`), not pinned to the corner — `right: 0` aligns to the padding box, so the button sat hard against an edge that nothing else on the card touches. Ed asked for "the same padding as the pills", and the pills' padding *is* the card's padding. Measured: the button's right edge and the status pill's right edge both land on 326.
+- The two **date** cells reserve `padding-right: 62px`, because one of them is always the card's last line. Score is never last and is deliberately not padded.
+
+---
+
+### The filters behind one icon (#1402)
+
+Four selects — course, group, analyst, status — stacked into four full-width rows and spent most of the screen before a single result. They move into a LAYER 7 sheet behind one filter icon on a bottom bar.
+
+**Moved, not rebuilt.** Each `<select>` keeps its id and its inline `onchange="LMS.loadProgress()"`, so the page's own filtering works with nothing rewired — the same trick the [Knowledge sidebar](Mobile-Friendly-Knowledge) uses, and each node remembers its original parent *and next sibling* so it goes back exactly where it was above 768px.
+
+⭐ **One new word, in `common`.** The visible control is an icon, but the `aria-label` and the sheet's title need a real string. `common.filter` was added to all 25 locales rather than a fourteenth private copy of "Filter" in a module namespace — the generic word belongs where the next module will find it.
+
+⚠️ A single control, so the bar **centres** it rather than stretching it. A filter button 360px wide reads as a primary action, which it is not.
+
+---
+
+### 🔴🔴 And then it turned out you could not scroll the page at all (#1403)
+
+Ed, two messages later: *"for some reason on courses and progress screens I can't scroll at all."*
+
+`<body>` is a `100dvh` flex column, so **every direct child is a flex item that shrinks to fit** — and `.lms-container` is a plain `padding: 20px` div. It was squeezed to the viewport, its content spilled out with `overflow: visible`, and nothing could scroll: not the container (no overflow set) and not the document (already exactly `100dvh`).
+
+> 🔑 **It had passed four rounds of measurement because it LOOKED right.** Every card rendered, in the right place, at the right width, nothing overflowing. The harness has only ever asked *is anything wider than the screen?* — never *can you reach the bottom of it?*
+
+Now [§28](Mobile-Friendly-Techniques#28--a-page-that-fits-the-width-can-still-be-unreachable), with the one-line check and an audit owed across every shipped module. Two details worth carrying: `min-height: 0` is not optional on the container, and **the harness needs a realistic viewport height** — the bug is invisible at `height: 900`, which is what the LMS probes had been using because the interesting question was always horizontal.
+
+---
+
+### The Progress tab was empty on every install (#1404-#1405)
+
+Ed asked for dummy data so the screen could be judged. The reason it had none is worth more than the request: the LMS demo module created **courses and lessons but no groups, assignments or progress**, so the tab where a manager actually lives came up empty on a fresh install of the product.
+
+Fixed in `database/demo-data/lms.json` rather than by hand: two groups, a course assigned to each, and progress covering **every state the screen renders** — passed, failed, incomplete, completed, not started — plus one overdue. Seven rows. That needed `is_demo` on four more tables (`freeitsm.sql` + `db_verify_schema.php`), which is what lets the importer clear its own rows without touching anyone's real ones.
+
+**A fourth filter, by analyst.** Ed asked to be pushed back on if it were risky alongside the group filter. It is not: the two narrow **different joins**, so they compose — picking somebody who is not in the chosen group correctly returns nothing, rather than one filter quietly winning.
+
+⭐ The dropdown lists only the people the current course/group selection covers, built from **the same query without the analyst filter applied** — otherwise choosing somebody empties the list you chose them from. And a selection that drops out of the list (a course filter that excludes them) is *kept* in it rather than silently reset, because resetting to "All analysts" would show rows nobody asked for.
+
+---
+
+### 🔴 A card is not a table row: the overdue tint (#1406)
+
+An overdue row is marked `background: #fff5f5` — a pale tint behind a desktop table row, and unremarkable. As a **card** it is a near-white block filling the width of the screen, and in a dark theme the text on it is the theme's own light grey. The analyst's name all but vanished, on the one row in the list that is trying to shout.
+
+First attempt was the theme-aware pair, `--danger-bg` with `--danger-text`. Legible — and wrong, because the **"Overdue" pill is painted from the same danger pair**, so the badge landed on a background of its own colour and stopped reading as a badge.
+
+> ⭐ **The answer was an edge, not a tint.** A 4px `border-left: var(--danger-accent)` marks the card without touching a single one of its own colours, so every label, pill and value reads exactly as it does on the six cards around it.
+
+⚠️ The colour had to move from an inline style in `lms.js` to a class first — an inline style cannot be overridden without `!important`. The class carries the identical `#fff5f5` in `lms.css`, so the desktop table is byte-identical; the same latent dark-theme problem is still there, over a much smaller area, and was left rather than fixed as a side effect of mobile work.
+
+---
+
+### Two navigation confusions (#1407-#1408)
+
+**"I am a bit confused about where the preview button takes me."** Preview opens the real learner player in the same tab, and the player's back button went to the **course list** — three clicks from the lesson you had been editing. `from=editor` sends you back to the editor instead, checked against the capability rather than just the URL parameter, and reusing `common.back` so no new string was needed. Computed in `player.php` *above* the native handoff, so the authored-course player — which draws its own toolbar — gets the same answer.
+
+**The lessons panel stayed open on top of what you had just asked for.** The delegated handler already closed the panel when you chose a *lesson*, for exactly this reason. Its selector was `a, .lms-toc-item, .lms-lesson-item`, and the panel's two footer controls are plain `<button>`s. Both close it now — not just the reported one: *+ Add lesson* starts a new lesson in the pane behind, which is the same fault with a quieter symptom.
+
+---
+
+### 🔴 "Unsaved changes" on a lesson nobody had edited (#1409)
+
+Ed had the AI draft a course and every navigation between lessons asked whether to discard changes he had never made.
+
+`isDirty()` compared the lesson **as the API returned it** against `editor.getContent()`. Those are two representations of the same document: TinyMCE re-serialises whatever it is given, and by default (`entity_encoding: 'named'`) writes non-ASCII back as named entities. Measured on his own lesson:
+
+```
+stored        ...example — a Customers table...
+getContent()  ...example &mdash; a Customers table...
+```
+
+First difference at index 154; 402 bytes against 414. The lesson was *modified* from the instant it loaded.
+
+> 🔑 **A dirty check must compare like with like.** Take the baseline **from the editor**, immediately after the content lands in it, so whatever normalising the widget does has already happened on both sides.
+
+⭐ It stayed hidden for as long as it did because content **typed** into the editor is saved in the editor's own encoding and therefore compares equal on the way back in. Only text reaching the database *without* passing through TinyMCE is affected — which is exactly what an AI draft is, and AI writing uses em dashes and curly quotes as a matter of course.
+
+⚠️ **Not a mobile bug at all**, and not new: it affects every lesson containing a non-ASCII character, at any width. Recorded here because this is where it was found. A grep confirmed the codebase has no second instance of the pattern. The baseline is captured in `setEditorBody` **and** in TinyMCE's `init` handler, because #1398 made that write deferrable and the baseline has to follow the content, not the request to set it — and re-taken after a successful save, which was the same fault more quietly.
+
+---
+
+### 🔴 Full screen went full WIDTH (#1410)
+
+The last one, and the one worth sitting with.
+
+TinyMCE's fullscreen plugin fixes the editor to the viewport and sizes it with its own `height`. LAYER 29f answers a *different* question — how tall the editor should be while it is one of two things in a flex column — and answers it with `height: auto !important`, which beats the plugin. Measured at 360x740: `position: fixed` at 0,0, **360 wide and 240 tall**, because `min-height` was then the only declaration left with an opinion.
+
+Two halves to the fix, both now [§29](Mobile-Friendly-Techniques#29--a-third-party-widget-has-its-own-modes--exempt-them-from-your-sizing): scope the everyday rule with `:not(.tox-fullscreen)` and answer the state explicitly in `100dvh`; and hide the injected chrome, because `.lms-action-bar` and the plugin **share z-index 1200** and the bar — later in the document — was painting over the bottom of the editor.
+
+> 🔴 The rule that broke it was written **three items after** the change that moved the full-screen button to the front of the toolbar on a phone, a change made *because* it is the one control that rescues a small editor. The control was made easier to reach in the same round that stopped it working. **When a round makes a control more prominent, that control has earned a test.**
+
+---
+
+## How the polish rounds were verified
+
+Every item was measured on the real page through the same-origin harness, with a desktop control at 1100px on anything that touched shared CSS.
+
+- **Progress at 360px**: contained, seven cards, table `scrollWidth === clientWidth === 336`, and the eye's right edge on 326 — the same pixel as the status pill.
+- **Both console tabs scroll to their last row** (gaps of 358 and 253, reached in full) at 360x740.
+- **Desktop control at 1100px**: a real `<table>` with `table-header-group`, the bar `display: none`, the filters back in the panel header, the body attribute cleared, and **zero `data-mobile-label` stamped anywhere**.
+- **The filter API** exercised across five combinations, including analyst-plus-group with no overlap.
+- **The dirty check** driven for real: walking all seven AI-drafted lessons raises **zero** prompts (it was one per navigation), and a genuine edit followed by a navigation still raises exactly one.
+- **Full screen** clicked at 360x740: 0,0 at 360x740, bar and tabs `display: none`, and `elementFromPoint` returning the editor's own iframe at the centre and TinyMCE's status bar at the foot.
+  ⚠️ The 1100px control drove `execCommand('mceFullScreen')` rather than the button — at that width the button sits in TinyMCE's floating overflow and the probe's selector did not reach it. Same plugin path, but a command-level check, not a click-level one.
+- **The §25 audit** on every commit: outside `assets/`, `lang/` and the LMS pages, every changed line is a `?v=` bump and nothing else.
+
+⚠️ **A comment that closes early silently kills the rule after it, and it happened twice in this round** — both times caught by re-measuring rather than by reading, and both times the brace count and the column-0 gate passed happily. The comment-balance check is now run before every commit alongside them.
+
+---
+
 ## Related
 
 - [Mobile‑Friendly](Mobile-Friendly) · [Techniques & Tricks](Mobile-Friendly-Techniques)

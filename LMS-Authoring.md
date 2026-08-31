@@ -46,6 +46,30 @@ Question validation happens **at the door**, server-side in `api/lms/questions.p
 - at least one correct answer (a question with none would silently mark everyone wrong);
 - a `single` / `truefalse` question may not have two correct answers (a contradiction) — the error nudges you to "Choose several".
 
+### Preview comes back here (#1407)
+
+**Preview** opens the real learner player in the same tab, which is the point — you see exactly what a learner sees, through the same access gate. What it used to do afterwards was drop you on the course list, three clicks from the lesson you had been editing.
+
+`player.php?course_id=N&from=editor` now sends the player's back button to `editor.php?course_id=N`. ⚠️ The parameter is checked **against the capability**, not just read: anyone can type `&from=editor`, and a learner must never be handed a link to an authoring screen they cannot open. It is resolved in `player.php` *above* the native handoff, so the authored-course player — which draws its own toolbar — gets the same answer.
+
+### 🔴 "Unsaved changes" and why it must not compare stored text with editor text (#1409)
+
+Moving between lessons asks before discarding an edit. That check compared the lesson **as the API returned it** against `editor.getContent()` — and those are two different serialisations of the same document. TinyMCE re-writes whatever it is handed, and by default (`entity_encoding: 'named'`) turns non-ASCII into named entities:
+
+```
+stored        ...example — a Customers table...
+getContent()  ...example &mdash; a Customers table...
+```
+
+So the lesson counted as modified from the instant it opened, and every navigation asked about changes nobody had made.
+
+> 🔑 **A dirty check must compare like with like.** The baseline is taken **from the editor**, immediately after the content lands in it, so whatever normalising the widget does has already happened on both sides.
+
+⭐ It stayed hidden because content *typed* into the editor is saved in the editor's own encoding and compares equal on the way back in. **Only text that reaches the database without passing through TinyMCE is affected** — which is exactly what [AI-drafted content](LMS-AI-Authoring) is, and AI writing uses em dashes and curly quotes as a matter of course. It surfaced the first time a whole course was drafted rather than typed.
+
+⚠️ The baseline is captured in `setEditorBody` **and** in TinyMCE's `init` handler, because that write can be deferred (the editor and the lesson fetch race at start-up, see #1398) and the baseline has to follow the content rather than the request to set it. It is re-taken after a successful save, which was the same fault more quietly: a lesson stayed "modified" immediately after being written.
+
+
 ## The native player (`lms/native-player.php`)
 
 An authored course has no package and no launch URL, so `player.php` detects `content_type = 'native'` and hands off to the native player instead of the SCORM iframe. It renders lesson-by-lesson from the database, so it **inherits the app's theme and dark mode** rather than being a foreign white box.

@@ -57,7 +57,20 @@ Full detail: **[LMS Authoring](LMS-Authoring)**. The three AI helpers (article �
 
 Per learner, per course: status (*not started · incomplete · completed · passed · failed*), score (raw/min/max), total time, bookmark, completion date, attempt count. Authored courses write their quiz results as SCORM `cmi.interactions.*` rows, so they populate the admin **Progress** tab and the **Learner Data** drill-down with no separate code path.
 
-The admin dashboard has **four tabs — Courses, Groups, Assignments, Progress**. The Progress tab shows every assigned analyst's completion status with **overdue highlighting**, filterable by course, group or status, and works identically for both kinds of course. A **View** button per learner opens the **Learner Data viewer**: quiz responses with correct/incorrect badges, objectives, scores, suspend data with syntax-highlighted JSON, and every raw CMI element — authored courses populate it too, because they write the same CMI elements.
+The admin dashboard has **four tabs — Courses, Groups, Assignments, Progress**. The Progress tab shows every assigned analyst's completion status with **overdue highlighting**, filterable by **course, group, analyst or status**, and works identically for both kinds of course. A **View** button per learner opens the **Learner Data viewer**: quiz responses with correct/incorrect badges, objectives, scores, suspend data with syntax-highlighted JSON, and every raw CMI element — authored courses populate it too, because they write the same CMI elements.
+
+### The four filters compose
+
+Course, group, analyst and status narrow **different joins**, so they combine rather than override one another — you can ask for one person on one course. Picking an analyst who is not in the selected group correctly returns nothing, rather than one filter quietly winning.
+
+⭐ The **analyst** list is not every analyst in the system: it is built from the same query with the course and group filters applied but *not* the analyst one, so it lists only the people the current selection actually covers, and choosing somebody does not empty the list you chose them from. A selection that later drops out of the list — a course filter that excludes them — is **kept** rather than silently reset, because resetting to *All analysts* would show rows nobody asked for. Added in #1405.
+
+### ⚠️ Demo data fills this tab (#1404)
+
+Before #1404 the LMS demo module created **courses and lessons only** — no learning groups, no assignments, no progress — so on a fresh install the Progress tab, which is where a manager spends their time, came up empty and the feature looked unfinished. `database/demo-data/lms.json` now also creates two groups (*All staff*, *New starters*), assigns a course to each, and records progress covering **every state the screen renders** plus one that is overdue.
+
+That needed `is_demo` on `lms_learning_groups`, `lms_learning_group_members`, `lms_course_assignments` and `lms_progress` — the column the importer stamps so it can clear its own rows on a re-import without touching anybody's real ones. Existing installations get the columns from **Database Verification**.
+
 
 ---
 
