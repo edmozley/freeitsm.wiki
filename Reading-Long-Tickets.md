@@ -22,7 +22,7 @@ judgement about what is noise has to cost a click, never a fact**.
 | **Fold older messages** | Beyond N recent messages, the rest go behind one **"{n} older messages"** line. | On, 6 shown |
 | **Flag repeats** | A message that has arrived before is folded away with a line naming which earlier one it matches. | On |
 | **AI summary** | A maintained few lines at the top: where things stand, what was asked, what has been done, who owes the next move. Versioned. | **Off** |
-| **Read it for me** | An on-demand briefing on a ticket you have never seen. Stored nowhere. | **Off** |
+| **Read it for me** | A briefing on a ticket you have never seen. Saved and versioned, so reopening it is instant and free. | **Off** |
 
 The last two are off because, unlike the first three, they **spend money** with
 your own AI provider's key. A feature that starts billing on upgrade is not a
@@ -137,8 +137,24 @@ one**: its last section opens with *"These are suggestions, not conclusions."*
 and it is told to separate what the ticket says from what it is inferring, every
 time. The failure mode here is somebody acting on a confident guess.
 
-**Nothing is stored.** A stored suggestion becomes a fact the next person reads
-without knowing a machine wrote it.
+### It is kept, and versioned
+
+The first build stored nothing, reasoning that a stored suggestion becomes a fact
+the next person reads without knowing a machine wrote it. The lived experience of
+that was **waiting 62 seconds for a briefing you had already read** — so it is
+now saved, in the same table with `kind = 'read'`, and inherits every rule the
+summary has: a datestamp, what it read, how many messages have arrived since, an
+AI label, and a version history that nothing overwrites.
+
+Reopening it is **0.16s and free** — the GET answers from the table and never
+touches the provider. Only **Read again** spends anything.
+
+⚠️ **The busy guard is not cosmetic.** Before it existed, a click during the
+minute-long wait fired a second **paid** call whose answer overwrote the first —
+and a motionless "Reading the ticket…" is exactly what makes somebody click
+again. The wait now counts seconds, so a slow model looks slow rather than
+broken, and both endpoints raise PHP's execution limit so a request cannot be
+killed *after* the provider has been paid and *before* the answer is saved.
 
 ## The provider
 
