@@ -1,6 +1,6 @@
 # Mobile‑Friendly: Contracts
 
-The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374**. `mobile.css` **v93** / `mobile.js` **v35**, **LAYER 28** (28a–28l), and **76 pages** now link the shared layer.
+The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374** and **#1375-#1381**. `mobile.css` **v99** / `mobile.js` **v37**, **LAYER 28** (28a–28r), and **76 pages** now link the shared layer.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the code‑level catalogue this round draws on and adds to.
 
@@ -220,6 +220,104 @@ The icon markup went into `renderContract()`'s template literal along with an HT
 > 🔑 **A helper whose argument is a string in one branch and an object in the other cannot fail loudly.** Both are truthy, both resolve, and the only symptom is a missing sentence. Proven with a negative control: calling it the old way still renders *"Confirm / Cancel / OK"* and an empty body.
 
 This affected **every record type that can hold documents**, not just contracts.
+
+---
+
+## Polish pass 2 (#1375-#1381)
+
+Five items. **This round changed nothing on the desktop** — the only edits to any page file are three `<body>` marker attributes; everything else is inside the `@media` block or in `mobile.js` behind `mq.matches`. Verified with the [§25](Mobile-Friendly-Techniques#25--a-mobile-layer-can-only-reveal--hide-it-at-source) diff audit and a 1100px control.
+
+### A record gets the whole screen (28m)
+
+Measured on the detail page at 360×740: the strip was **279px**, the contract **411px**. So 38% of the screen went on a New contract button for a task you are not doing and five figures about a list you have already left.
+
+> ⭐ **The strip earns its place on a LIST page and nowhere else.** It is orientation, and orientation is what you want *before* you have chosen a record. Once you are in one, the record is the screen — the same reasoning the master‑detail stack is built on. Back is the first control in the bottom bar, so nothing is lost.
+
+### Overview and directory on suppliers and contacts (28q)
+
+Two views over one page, driven by a single `data-contracts-view` attribute on `<body>`:
+
+| | |
+| --- | --- |
+| **Overview** | the headline total and a breakdown by type/status — **and nothing else**. The default, because landing somewhere should tell you where you are |
+| **Directory** | the strip goes, the list gets the whole screen, and a search bar pins to the bottom filtering *that page's* records only |
+
+The first version left the list card visible below the figures in Overview, and Ed's answer settled the design: *"please make the overview for suppliers and contacts full screen — at the moment there is a section at the bottom where you can see the listing of them."* He was right, and it is what makes the switch mean something — Overview‑plus‑the‑list and the‑list are not two views, they are one view and a taller version of it. **Figures, or records.**
+
+> 🔑 And the strip then has to become the **scroller**, because it is the whole page. 28a gives it `flex: 0 0 auto` on the assumption that a pane below it does the scrolling; with that pane hidden, a breakdown with a dozen types runs off the bottom of a page that cannot scroll. *Every opted‑in page must declare its own scroller* — the Calendar round's rule, met again in a view rather than on a page.
+
+**⭐ Zero new translation keys, and the labels came out better for it.** The obvious pair is "Dashboard / Directory" — neither exists in the locale files, and both would have meant a fan‑out to 24 languages. What *does* exist is `contracts.list.overview` and the nav labels, so the switch reads **Overview | Suppliers** on one page and **Overview | Contacts** on the other — naming the thing you are about to browse rather than describing the layout. Same discipline as the Calendar round.
+
+**Injected, not shipped hidden.** §25 says anything a mobile layer reveals must be hidden at source — but that only pays for itself when the desktop *needs* the element. Here it never does, so `mobile.js` builds the switch and the bar and nothing is added to either page. The corollary still applies: both are created with an inline `display: none`, revealed by a `syncChrome()` that also **removes the body attribute** above 768px — otherwise a desktop resize would strand the page in a view whose CSS no longer exists, the strip hidden with no switch left to bring it back.
+
+### 🔴 A rule that is right on one page and wrong on another is usually a DOM difference
+
+The stat‑card grid built for the contracts dashboard produced a tall empty box beside a column of headings on suppliers. No amount of tuning the rule would have fixed it: suppliers and contacts do not hold a flat list of figures, they hold **`#overviewBreakdown`** — a container of `<h4>` headings each followed by its own rows — plus one loose total under a *fourth* class name (`.sidebar-total`, not `.sidebar-stat`).
+
+`display: contents` is the fix and it is the right one: it removes the wrapper from the **layout** without removing it from the DOM, so the headings and figures become direct participants in the grid and lay out exactly as the contracts ones do. A nested second grid would have given the breakdown its own column track and left the two pages looking different again.
+
+> 🔑 When a shared rule produces a shape on one page that tuning cannot fix, **compare the markup before adjusting the rule**.
+
+### 🔴🔴 The mode rule that has now won three fights I did not know I was in
+
+`contracts/includes/header.php` emits the collapsing hover rail's CSS at `html.contracts-sidebar-hover .contracts-layout .contracts-sidebar` — **(0,3,1), and inside `<body>`, so it also wins every tie on document order** ([§24](Mobile-Friendly-Techniques#24--a-shared-include-can-emit-css-after-your-stylesheet)). It has now beaten three separate rules written against the same element:
+
+1. the strip layout itself (fixed at the time, with `html.` for specificity);
+2. the strip's **padding** — my neutralisation undid five properties and not that one, so Ed's "add some padding" was a rule that had never applied;
+3. the Overview **scroller** — `display: none` on the list applied while `overflow-y: auto` on the strip silently did not, so a long overview ran off the bottom with no way to reach it.
+
+> 🔑 **Once a page carries a high‑specificity mode rule, every later rule touching that element is competing with it.** Check the computed value, not the rule you wrote — all three of these looked correct in the stylesheet.
+
+### The search sheet (28o) — and why it was not scoped
+
+> *"the screen gets a bit chaotic especially in dark mode as it's a sea of yellow and black without clear borders"*
+
+`.search-modal` was a 500px box at `top: 100px` with the page showing round three of its edges, and contracts paints its header amber. Two separate faults: it was not a sheet, and its results separated themselves **only by a hover tint**, which a touch screen never shows.
+
+The sheet is fixed for **all four modules** that share the class — Tickets, Problem Management and Change Management too — and the precedent is fifteen lines up in the same file, where the anti‑zoom fix for the same class records: *"All three were zooming for the same reason, so all three are fixed here rather than scoping the fix to the one that got reported."* None of the four is usable as a floating box on a phone, and LAYER 3 already makes every other modal in the product a sheet; this class was simply never taught the rule. **The colours are scoped to contracts**, because only this one paints itself amber.
+
+### Promoting a modal is only half the job (28n)
+
+The asset picker's sheet went full height and its list did not, because the page caps `.asset-pick-results` at `max-height: 320px` — right for a 480px centred dialogue, barely half a phone. Two scroll containers, one inside the other, and the inner one was the shorter.
+
+> 🔑 **Whatever the page put INSIDE a modal still has the height it was given for a small box.** Worth checking on every sheet with a scrolling list in it.
+
+### 🔴🔴 The worst crush in the module, and a second fault hiding behind it (28r, #1380-#1381)
+
+> *"when viewing consolidated requirements in the rfp section we have pills e.g. 'requirement' then 'critical'. please can these pills have their own row and then the text that is currently squished into the right hand column can use the full width below them"*
+
+Measured before the fix:
+
+```
+.req-row-text  =  104px wide × 801px TALL
+```
+
+`.req-row-top` is a single `nowrap` flex row holding a checkbox, two pills, the requirement and three action buttons. Everything except the text sizes to its content, so the one thing on the row anybody is reading got what was left — a sentence set two or three words to a line for eight hundred pixels. Worse than `extracted.php`'s 129×358, which was the previous record for this module.
+
+[§11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller) settles it without argument — the column holds **prose** — and the pills are metadata *about* the requirement, so they get the same treatment as the chips on the `extracted` feed: a short labelled row above the thing they describe, prose full width beneath. Now **304×267**.
+
+⚠️ `flex-wrap: wrap` on the row plus `flex: 1 1 100%` on the text, *not* `display: block` on the text — a flex item's display is blockified anyway, and it needs a flex-basis of 100% to be pushed onto a line of its own. LAYER 26 wrote that up and 28c hit it again.
+
+#### ⭐ And the fault nobody reported, because there was nothing to see
+
+```css
+.req-row-actions                { opacity: 0; }
+.req-row:hover .req-row-actions { opacity: 1; }
+```
+
+Edit, Split and Delete were revealed **by hover** — and a touch screen never hovers. On a phone the three controls existed, took their share of the row (squeezing the text further still), and were permanently invisible: tappable by accident, never on purpose.
+
+> 🔑 **A hover-revealed control is not a control on a phone.** This is the same class of fault as the search results that separated themselves only by a hover tint ([28o](#the-search-sheet-28o--and-why-it-was-not-scoped)) — two instances in one module, found a day apart, neither of them reported as "the buttons are missing" because an invisible control reads as an absent feature rather than a bug.
+>
+> 📌 **Worth a sweep on every module already done:** grep `:hover` for rules that change `opacity`, `visibility` or `display` rather than just colour. Those are controls that do not exist on a phone.
+
+---
+
+### The settings audit (28p)
+
+Ed asked for contracts' settings to be checked against the rules and against the modules already done. **The tables were already right**: every one keeps its header row and scrolls sideways, which is 15e and his own #1004 rule, and the scroll ratio (2.4×) sits between service‑status (2.2×) and calendar (1.7×).
+
+What was *not* consistent was the top of the page. Measured across all fourteen settings screens, `.container` starts at y=50 on eleven and **y=80 on three** — asset‑management, service‑status and contracts — each carrying a `margin: 30px 0` that 15e sets padding against but never overrode. A fifth of the space above the fold, on some screens and not others. Fixed in the shared settings block so all three come right together and the next module cannot reintroduce it.
 
 ---
 

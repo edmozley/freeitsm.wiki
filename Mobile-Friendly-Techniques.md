@@ -35,6 +35,7 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 23. [⭐ The flex‑basis that has to be a middle value](#23--the-flex-basis-that-has-to-be-a-middle-value)
 24. [⚠️ A shared include can emit CSS *after* your stylesheet](#24--a-shared-include-can-emit-css-after-your-stylesheet)
 25. [🔴 A mobile layer can only REVEAL — hide it at source](#25--a-mobile-layer-can-only-reveal--hide-it-at-source)
+26. [🔴 A hover‑revealed control is not a control on a phone](#26--a-hover-revealed-control-is-not-a-control-on-a-phone)
 
 ---
 
@@ -1000,6 +1001,43 @@ Harvest the text from the element's own hidden label rather than inventing a str
 - and changes that are genuinely a **bug fix at every width** — which are fine, but should be named as such rather than arriving as a side effect of mobile work.
 
 Two of this round's survived that test and were flagged to Ed explicitly: a switch track painted with a *surface* token (invisible in both themes, at every width) and a full-screen button he had asked for. Everything else went back behind the gate.
+
+
+## 26. 🔴 A hover‑revealed control is not a control on a phone
+
+> `<a name="26--a-hover-revealed-control-is-not-a-control-on-a-phone"></a>`
+
+A desktop idiom that fails silently on touch: keep a row's actions out of the way until the pointer is over it.
+
+```css
+.req-row-actions                { opacity: 0; }
+.req-row:hover .req-row-actions { opacity: 1; }
+```
+
+A touch screen never hovers. So on a phone those buttons **exist, take up their share of the row, and are permanently invisible** — tappable by accident, never on purpose. In the case this was found in, three hidden buttons were also squeezing the requirement text they sat beside down to 104px.
+
+### Why it does not get reported
+
+An invisible control reads as an **absent feature**, not as a bug. Nobody says "the Edit button is broken", because there is no Edit button to be broken — so it survives a device pass, a screenshot review and a bug report, and only turns up when somebody measures the row for an unrelated reason.
+
+It is also invisible to every containment check: nothing overflows, nothing is crushed *in a way the document notices*, and `docScrollW === innerWidth` throughout.
+
+### The sweep
+
+Two instances turned up in one module a day apart — the row actions above, and search results that separated themselves **only by a hover tint**, so on touch the list had no edges at all. Both are the same mistake wearing different clothes.
+
+```bash
+# rules that HIDE something until hover — these are the dangerous ones
+grep -n ":hover" assets/css/*.css **/*.php | grep -E "opacity|visibility|display"
+```
+
+A `:hover` that changes only a **colour** is fine — it is a nicety a phone simply never sees. A `:hover` that changes **`opacity`, `visibility` or `display`** is a control, a border or a label that does not exist on a phone, and needs a mobile answer:
+
+- **actions** → make them visible and give them a row of their own, thumb‑sized;
+- **separation** (a hover tint standing in for a border) → give the element a real border on mobile;
+- **a tooltip‑ish reveal** → the information has to live somewhere permanent, or go.
+
+> 📌 **Owed:** this sweep has not been run across the modules already shipped. Every one of them was built with the same desktop stylesheets, so the same idiom is very likely sitting in several of them.
 
 ## Reference
 
