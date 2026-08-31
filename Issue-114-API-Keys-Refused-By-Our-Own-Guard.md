@@ -6,6 +6,8 @@ Reported in [issue #114](https://github.com/edmozley/freeitsm/issues/114) by **j
 
 Fixed in `07c06f71`, released as update **#1258**.
 
+> ⚠️ **Reported a second time as [#118](https://github.com/edmozley/freeitsm/issues/118)** by *fbrawner3* on 29 August, with the same three paths and the same message. That report names the commit it was seen on - `bdf34a69`, from 26 August - which is **two days older than the fix**. Nothing had regressed; the build simply predated it. Worth recording because a bug that is fixed but not yet pulled is indistinguishable, from the outside, from one that was never fixed.
+
 The three-line fix is the small half. The interesting half is that FreeITSM broke this itself, seven weeks after the screen was built, and then explained in a comment why it could not have.
 
 ---
