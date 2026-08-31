@@ -210,6 +210,7 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 - [Time on tasks — developer guide](Time-On-Tasks-Developer-Guide) — how the scheduled slot and the time entries are built, and the traps in the way
 - [Tasks on tickets — developer guide](Tasks-on-Tickets-Developer-Guide)
 - [Record previews](Record-Previews) — the **ⓘ** beside a task's linked ticket or change
+- [Scheduled work in your own calendar](Ticket-Calendar-Sync#4-tasks) — putting a task's work slot or its due date into Outlook, and what changes come back
 - [Timezones and time handling](Timezones-and-Time-Handling)
 
 ## One ticket, one change

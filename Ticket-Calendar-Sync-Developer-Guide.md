@@ -65,6 +65,30 @@ Plus two columns on `tickets`, added alongside the existing `work_start_datetime
 
 > 🔴 **Guard every new column behind a schema check.** Shipping `work_end_datetime` unguarded broke *opening any ticket at all* on an install that had not run Database Verification yet — `get_email_detail.php` and `get_scheduled_tickets.php` both selected it. `scheduleSchemaReady()` now gates those reads. The failure mode is nasty because it has nothing to do with calendars: the feature you added is not the feature that breaks.
 
+### Tasks (#75, second pass)
+
+Tasks reuse all of the above rather than growing a parallel set of tables:
+
+| Change | Why |
+|---|---|
+| `calendar_sync_events.ticket_id` → **nullable** | a row belongs to a ticket **or** a task, never both |
+| `calendar_sync_events.task_id` | the other half of that |
+| `calendar_sync_events.kind` — `work` \| `due` | **one task can produce two events** |
+| `calendar_enrolments.task_mode` — `off` \| `work` \| `due` \| `both` | what of a task the analyst wants |
+| `task_audit` (new table) | tasks had **no history at all** |
+
+Tasks needed no new columns of their own: `work_start_datetime`, `work_end_datetime` and `work_all_day` already existed on `tasks`, in the same shape as on `tickets`.
+
+> 🔴 **`kind` is load-bearing, and so is its place in the unique key.** A task can hold a work event and a due event at once. The upsert rides `UNIQUE (task_id, analyst_id, kind)`; drop `kind` from it and the due event finds the work event's row and overwrites it — so an analyst who asked for both gets whichever was reconciled last, and it flips on every save.
+
+> 🔑 **`task_mode` is a SECOND value, not more values on `mode`.** `mode` decides *how* things reach a calendar (push, feed, off); `task_mode` decides *what*. They are independent: folding them together needs eight values to say two things, and switching tickets off would silently take tasks with it.
+
+> ⚠️ **The ticket unique key still holds once `ticket_id` is nullable.** MySQL permits any number of NULLs in a UNIQUE index, so task rows pass through `(ticket_id, analyst_id)` without colliding on `(NULL, analyst)`. Nothing had to change there.
+
+Relaxing `ticket_id` on an **upgraded** install is a probed `MODIFY` in `db_verify.php` — the same shape as `users.email` and `emails.from_address`. Read `IS_NULLABLE` first so it fires once and is a no-op afterwards; relaxing NOT NULL cannot invalidate a row that already exists.
+
+**Why `task_audit` had to exist.** Due dates are draggable from Outlook by request. A due date is a commitment, often to somebody else, and until this there was no record anywhere of a task changing at all. `calendarPullTaskAudit()` writes `source = 'calendar'`, so a change made outside FreeITSM is tellable from one made by a person.
+
 ---
 
 ## 3. The provider contract
@@ -131,6 +155,20 @@ Because every schedule write goes through `api/tickets/schedule_ticket.php`, a d
 
 > ⚠️ **`updateTicket()` takes `assigned_analyst_id` and derives `owner_id`.** Passing `owner_id` is silently ignored — three reassignment tests "passed" while changing nothing.
 
+### The task twin
+
+`calendarSyncReconcileTask($conn, $taskId, $gone = false)` is the same shape, with one difference: it computes the wanted set **per kind**, because a task can want a work event, a due event, both or neither. Narrowing `both` → `due` must *lose* the work event rather than orphan it, and that falls out of the same comparison.
+
+Hooked from `TasksService` at create, update, kanban move and delete — the move included, because dragging a card into a closed column is the commonest way a task gets completed and it dispatches no workflow event.
+
+> 🔴 **DELETE RECONCILES BEFORE THE ROW GOES.** `calendar_sync_events.task_id` is `ON DELETE CASCADE`, so the moment the task is deleted the mapping rows vanish — and those rows are the *only* record of which event, in whose mailbox, to remove. Reconciling afterwards finds nothing and leaves an appointment in somebody's calendar that FreeITSM can no longer touch. `deleteTask()` walks the whole subtask tree first, calling reconcile with `$gone = true` for each.
+
+> 🔴 **ALL-DAY IS STORED ON ONE DAY, 00:00–23:59:59.** Both serializers convert that to the exclusive end their format wants: `icsEvent()` adds a day for `DTEND;VALUE=DATE`, and `toGraphEvent()` adds a day for `isAllDay`. Hand them a day-after end and **the day gets added twice** — a task due on the 5th arrives spanning the 5th and 6th. Shipped exactly that; Ed found it on a real task. The conversion belongs to whoever writes the wire format, never to the caller.
+>
+> The test that was supposed to catch it *asserted the bug*, because it checked my reasoning rather than the outcome. It now runs the real `icsEvent()` and measures the span.
+
+> ⚠️ **Not `TicketsService::SCHEDULE_DEFAULT_MINUTES` directly.** `includes/services/tickets.php` requires `push.php`, so requiring it back is circular — and a task save path may never have loaded it. An undefined class raises an `Error`, which the `catch (Exception)` around the reconcile does **not** catch, turning a missing calendar entry into a fatal on saving a task. Read it via `class_exists()` and fall back.
+
 ---
 
 ## 5. Pull: three guards
@@ -156,6 +194,20 @@ More than five removals in one poll is **refused and reported**, not obeyed. Mas
 On top of those, **accepting deletions at all is opt-in** (`tickets_calendar_accept_deletes`, default off).
 
 > 🔑 **Echo suppression is by COMPARISON, not by marker.** After FreeITSM writes an event, Graph reports it as changed. Rather than tagging events as "ours" — which fails the moment anything else touches them — the pull compares the incoming value against what the ticket already says and does nothing when they match. Idempotent, and it cannot be defeated by an edit that strips a marker.
+
+### Pulling tasks
+
+The lookup is **two queries, not one join** — a row belongs to a ticket or a task, so a single query would need an outer join to both tables and a pile of `COALESCE` to work out which columns meant anything. Each carries an explicit `_entity` instead, and every branch reads that rather than re-deriving it from which column happens to be null.
+
+| Kind | Applied by | Writes |
+|---|---|---|
+| ticket | `calendarPullApply()` | `tickets.work_*` |
+| task `work` | `calendarPullApplyTaskWork()` | `tasks.work_*` |
+| task `due` | `calendarPullApplyTaskDue()` | `tasks.due_date` |
+
+> 🔴 **A due event compares by DATE, not by start/end.** It is an all-day banner mapping to a date column. Compare it like a work slot and every refresh looks like a move, so the due date is rewritten on every single poll — the echo suppression above only works if you compare the same shape of thing you stored.
+
+Deleting a `due` event clears the due date; deleting a `work` event clears the window. Both are behind the existing accept-deletes setting, which is **off by default**, and both write a `task_audit` row.
 
 ---
 
@@ -201,12 +253,16 @@ Subscription validation request failed. HTTP status code is 'UnsupportedMediaTyp
 |---|---|
 | **CRLF line endings** | required by spec; bare `\n` is rejected by strict parsers |
 | **75-octet line folding** | *octets*, not characters — folding mid-UTF-8-sequence corrupts it |
-| **`DTEND` is EXCLUSIVE for all-day** | an all-day event on the 5th ends on the **6th** |
+| **`DTEND` is EXCLUSIVE for all-day** | an all-day event on the 5th ends on the **6th** — and `icsEvent()` does that conversion itself, so callers pass the **same** day at both ends. Passing the day after adds it twice. |
 | **Escape `,` `;` `\` and newlines** | an unescaped comma silently splits a field |
 
 Feed access is a **capability URL** — a secret token in the query string. Hence the "treat it like a password" copy, the HTTPS warning, and **Reset** issuing a new token rather than editing an ACL.
 
 Policy lives in `calendar_sync.php`: `FEED_MODE_OFF` / `FEED_MODE_REF` (numbers only) / `FEED_MODE_FULL`. `scheduleFeedDetail()` resolves the admin ceiling against the analyst's own choice — the analyst can be more private than the ceiling, never less.
+
+The feed emits tasks too, driven by the **same** `task_mode` the push route uses — two answers to one question is how the two routes drift apart. `FEED_MODE_REF` numbers tasks (`Task #123`) rather than naming them, on the grounds that a task title is no less revealing than a ticket subject.
+
+> 🔴 **The uid carries the kind**: `freeitsm-task-work-<id>` and `freeitsm-task-due-<id>`. Two VEVENTs sharing a uid are **one event** to every calendar client, so a task with both dates would show only whichever came last in the file.
 
 ---
 
@@ -277,3 +333,15 @@ Useful proofs when changing this area:
 - Test the Graph handshake with a genuine `POST … Content-Type: text/plain, Content-Length: 0`.
 - Age `delta_synced_datetime` to prove the stale-health branch renders — the guidance note only exists inside that branch.
 - Break the credentials deliberately, then fix them, and check the error pill actually clears.
+
+### Testing the task side
+
+`tests/calendar-sync-tasks.php` — 31 assertions, no network. It covers what the code *decides*: what each `task_mode` means, that an unrecognised mode is not a licence to publish, the shape of both events, and that reconcile is a safe no-op with no connection configured.
+
+Two lessons from writing it, both of which produced confident wrong answers:
+
+> 🔴 **A test of your own reasoning proves nothing.** The all-day assertion checked "the end is the day after" — my premise, not the outcome — and passed happily while every deadline in Outlook was a day too long. It now runs the real `icsEvent()` and *measures* the span, and does the Graph provider's arithmetic explicitly.
+
+> 🔴 **A harness must not depend on a live setting to stay harmless.** The sample task was assigned to a real analyst and asserted that reconcile "writes nothing" — true only while nobody had switched tasks on. The moment somebody did, the test **pushed a fake task into a real mailbox**, and its cleanup deleted the task, cascading the mapping row away and orphaning the event. The sample task is now assigned to **nobody**, so it cannot reach a calendar whatever anyone has chosen — with a positive control proving the assertion is about the assignee and not a broken reconcile.
+
+For the live end, read the mailbox back rather than trusting the write: `GET /users/<addr>/calendarView` with `$select=subject,isAllDay,start,end`. That is what showed `Due: Tidy server room` running `2026-09-05 → 2026-09-07`, and what confirmed the fix.

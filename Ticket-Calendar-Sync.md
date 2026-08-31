@@ -1,6 +1,8 @@
 # Scheduled work in your own calendar
 
-Schedule a ticket in FreeITSM and it appears in the calendar you actually look at — your phone, Outlook, Google, whatever you use. There are two ways to get it there, and this page explains which one to pick and what each one needs.
+Schedule a ticket in FreeITSM and it appears in the calendar you actually look at — your phone, Outlook, Google, whatever you use. **Tasks can go too**, either the slot you set aside for one or its due date. There are two ways to get any of it there, and this page explains which one to pick and what each one needs.
+
+> The page keeps its name for the sake of existing links. It covers tickets *and* tasks; tasks are [section 4](#4-tasks).
 
 The developer guide is [Scheduled work in your own calendar — Developer Guide](Ticket-Calendar-Sync-Developer-Guide).
 
@@ -96,7 +98,41 @@ From then on the appointment follows the ticket: move it and it moves, hand it t
 
 ---
 
-## 4. Changes coming back from Outlook
+## 4. Tasks
+
+Tickets are not the only thing that can reach your calendar. A **task** can put two different things there, and they are not the same kind of fact — so you choose which you want.
+
+**Preferences → General → My work calendar → Tasks in this calendar.** It appears once you have chosen *Add to my calendar*, and starts at **None**.
+
+| Choice | What appears |
+|---|---|
+| **None** | nothing — the default |
+| **When I plan to do it** | the task's **work window**, as an ordinary timed appointment |
+| **When it is due** | the task's **due date**, as an all-day entry titled **Due: …** |
+| **Both** | both, so a task with both dates appears twice |
+
+> 🔑 **Why this is a choice and not a switch.** A work window is a *plan*; a due date is a *commitment*. Most tasks only ever get the second — so syncing only the work window, the way tickets do, would put nothing in most people's calendars at all. Equally, somebody who wants their deadlines in front of them does not necessarily want every half-hour they have blocked out.
+
+**Only tasks assigned to you.** A task assigned to a **team** is never added to anyone's calendar: there is no single diary it belongs in, and writing it into everybody's would fill several calendars with an entry nobody owns.
+
+**Completed tasks are removed**, as closed tickets are. So are the entries for a task you reassign, a due date you clear, or a kind you stop asking for.
+
+### Changing a task from your calendar
+
+Both entries are editable, and they change different things:
+
+- Move the **appointment** and the task's work window moves.
+- Move the **Due: …** entry to another day and **the due date itself changes**.
+
+Every change made from a calendar is written to the task's **history**, naming the mailbox it came from. Tasks had no history at all before this; a deadline that can be moved from outside needs a record of who moved it.
+
+> ⚠️ **This only works if the scheduled job is running** (section 6). Without it the sync is one-way and a task you drag in Outlook will quietly snap back the next time FreeITSM touches it. It is the commonest reason a change appears not to have worked.
+
+> ⚠️ **A due date is a promise to somebody.** Dragging that entry is not a private note to yourself — it changes the deadline the rest of your organisation sees. If that is not what you want, choose *When I plan to do it* and leave due dates out.
+
+---
+
+## 5. Changes coming back from Outlook
 
 Optional, and it needs a scheduled job running. With it, **moving an appointment moves the ticket**; and if an administrator enables it, **deleting the appointment unschedules the ticket**.
 
@@ -112,7 +148,7 @@ Three safeguards:
 
 ---
 
-## 5. The scheduled job, and notifications
+## 6. The scheduled job, and notifications
 
 The most commonly misunderstood part, so plainly:
 
@@ -146,7 +182,7 @@ schtasks /Create /TN "FreeITSM Calendar Sync" /TR "C:\path\to\freeitsm-calendar-
 
 ---
 
-## 6. Is it working?
+## 7. Is it working?
 
 **System → Calendar sync** answers this at the top of *Changes made in the calendar*.
 
@@ -164,7 +200,7 @@ Per analyst:
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | What you see | What it means |
 |---|---|
