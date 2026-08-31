@@ -36,6 +36,7 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 24. [⚠️ A shared include can emit CSS *after* your stylesheet](#24--a-shared-include-can-emit-css-after-your-stylesheet)
 25. [🔴 A mobile layer can only REVEAL — hide it at source](#25--a-mobile-layer-can-only-reveal--hide-it-at-source)
 26. [🔴 A hover‑revealed control is not a control on a phone](#26--a-hover-revealed-control-is-not-a-control-on-a-phone)
+27. [🔴 A stacking property is inert on the wrong display type](#27--a-stacking-property-is-inert-on-the-wrong-display-type)
 
 ---
 
@@ -1038,6 +1039,47 @@ A `:hover` that changes only a **colour** is fine — it is a nicety a phone sim
 - **a tooltip‑ish reveal** → the information has to live somewhere permanent, or go.
 
 > 📌 **Owed:** this sweep has not been run across the modules already shipped. Every one of them was built with the same desktop stylesheets, so the same idiom is very likely sitting in several of them.
+
+
+## 27. 🔴 A stacking property is inert on the wrong display type — and a class is often both
+
+> `<a name="27--a-stacking-property-is-inert-on-the-wrong-display-type"></a>`
+
+Two ways to stack a two-up row, and they are not interchangeable:
+
+```css
+grid-template-columns: minmax(0, 1fr);   /* stacks a GRID  */
+flex-direction: column;                  /* stacks a FLEX row */
+```
+
+Set the wrong one and **nothing happens, silently**. It computes, it appears in devtools, and the layout does not move — which is indistinguishable from a rule that never matched, from a cache that did not bust, and from a file that did not save.
+
+### It has now caused three separate faults
+
+1. **LAYER 3's stacking rule** sets `grid-template-columns`, and `.form-row` in this app is a **flex** row (`inbox.css:2124`) — so the Calendar's Start date / Start time stayed side by side. Fixed in LAYER 16 with `flex-direction: column`, and the comment there says so in as many words.
+2. **LAYER 28h** repeated it ~4000 lines later, against the same class, with the same property. It sat there for two rounds doing nothing, and measured as applied: `display=flex cols=minmax(0px, 1fr)`.
+3. **Swapping one for the other** then broke the page the first one *had* been working on.
+
+### ⭐ Because a class is often both
+
+```
+contracts/edit.php            .form-row { display: grid; 1fr 1fr }   ← the page's own CSS
+rfp-builder/extracted.php     (declares no display)  → inbox.css's FLEX row
+```
+
+Same class name, same module, two different display types — so neither property alone is right for the module.
+
+> 🔑 **Set both.** That is not belt-and-braces: each property is **inert on the display type it does not belong to**, which is the very thing that made the original bug silent and is exactly what makes declaring both safe. One rule that stacks the row whichever it turns out to be.
+
+```css
+[data-mobile-module="…"] .form-row {
+    grid-template-columns: minmax(0, 1fr);   /* if it is a grid */
+    flex-direction: column;                  /* if it is a flex row */
+    gap: 0;
+}
+```
+
+⚠️ **And check the display type before writing either.** `getComputedStyle(el).display` on the real page takes a second and settles it; reading the page's own stylesheet does not, because the display may be coming from a shared file the page never mentions.
 
 ## Reference
 

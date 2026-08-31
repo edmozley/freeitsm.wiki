@@ -1,6 +1,6 @@
 # Mobile‑Friendly: Contracts
 
-The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374** and **#1375-#1382**. `mobile.css` **v100** / `mobile.js` **v37**, **LAYER 28** (28a–28s), and **76 pages** now link the shared layer.
+The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374** **#1375-#1382** and **#1383-#1387**. `mobile.css` **v103** / `mobile.js` **v37**, **LAYER 28** (28a–28v), and **76 pages** now link the shared layer.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the code‑level catalogue this round draws on and adds to.
 
@@ -336,6 +336,57 @@ A `1fr` track is `minmax(auto, 1fr)`, and that `auto` floor is the track's **min
 > 🔑 **Uneven tracks from an even declaration is the signature.** `1fr 1fr 1fr` that measures 133/101/74 is not a tight layout — it is a layout whose widths are coming from somewhere else. `minmax(0, 1fr)` if you want them even; one per row if the screen is a phone.
 
 One field per row, matching what `.contract-details` (28f) and 15e's inline settings grids already do. The desktop dialogue is untouched — at 1100px the same grid measures 192/192/192.
+
+---
+
+## Polish pass 3 (#1383-#1387)
+
+### 🔴🔴 Eleven pixels
+
+`.cat-header` on the generated-document screen measured:
+
+```
+.cat-info        11px wide × 480px tall
+.cat-header h2   11px × 88px      ("Identity and access management")
+.cat-desc        11px × 264px
+.cat-meta        11px × 118px
+.cat-actions     261px
+```
+
+An **eleven-pixel column**. The section title, its description, the requirement count, the version and the generated timestamp all rendering at roughly one character per line down a 480px ribbon, while three buttons held 261px of a 328px card. It is the worst measurement found anywhere in this module, and the fourth instance of one mechanism:
+
+```css
+.cat-info    { flex: 1; min-width: 0; }   /* I will take whatever is left */
+.cat-actions { flex-shrink: 0; }          /* there is nothing left */
+```
+
+> ⭐ **Note the inversion.** `min-width: 0` is usually the *fix* — [§14](Mobile-Friendly-Techniques#14--min-width-auto--the-flex-item-that-will-not-shrink) exists because a flex item that *cannot* shrink pins its container open. Here it is half the fault, because the item beside it is the one that will not give way. Neither declaration is wrong alone; together they are 11px.
+
+Same shape, same round: `.req-row-text` at 104×801 (28r), `.framing-card-header h3` at 83px against 261px of buttons, and `.contract-card-header` back in pass 1. **A nowrap flex row holding prose and a button group is the signature** — it has now appeared four times in one module under four different class names.
+
+### 🔴 The Delete button that had never worked, on any device
+
+```html
+onclick="deleteDoc(3, " risk-department-secure-data-room.docx")"=""
+```
+
+`JSON.stringify()` wraps the filename in **double quotes**, and the attribute is itself delimited by double quotes — so the parser ended the attribute at the first inner quote and the filename became stray attributes. The handler was the truncated string `deleteDoc(3, ` and every press raised `SyntaxError: Unexpected end of input`.
+
+Silent, because **an inline handler that fails to parse throws into nothing** — no dialogue, no error, no clue. It presents exactly as "the button does nothing", which is why it survived on the desktop too since the page was written.
+
+> 🔑 **A value going into an HTML attribute needs HTML escaping even when it is already valid JavaScript.** The attribute is parsed first. `escapeHtml(JSON.stringify(x))`, not `JSON.stringify(x)`.
+
+⚠️ Its neighbour was a different fault with the same symptom: *"an icon that looks like refresh but it doesn't do anything"*. That one fired correctly every time — it just said nothing, and re-running text extraction on a document that already has text produces an identical-looking row. **A silent success and a silent failure are indistinguishable from the outside.** It now confirms with the character count, using `documents.chars` ('{n} chars') which already existed — no new key — and as a toast rather than `setStatus()`, because `#uploadStatus` sits mid-page beside the upload box and measured `height: 0`.
+
+### A sheet is not a size
+
+The procurement-context note was a fixed six rows — **166px inside a 626px sheet**. Promoting a modal to full screen ([28n](#promoting-a-modal-is-only-half-the-job-28n)) does not resize what the page put inside it, and this is the second instance in two rounds. Scoped by ID (`#contextModal`), following LAYER 3's `#noteModal`, which records why: a fill-the-sheet rule is right for a modal holding one field and wrong for every multi-field form.
+
+### 🔴 A backtick in a comment is still a backtick — second time
+
+Documenting the Delete fix, the explanation went in as an HTML comment *inside the backtick template literal that builds the row* — and it contained backticks of its own. It closed the string and took the whole `<script>` with it: every function came out `undefined` and the table sat on "Loading...".
+
+**The identical mistake was made in `view.php` two rounds earlier and written up in that very file.** Writing a lesson down does not stop you repeating it; the thing that caught it both times was asserting `typeof renderDocs` rather than looking at the page, which showed only a plausible loading state.
 
 ---
 
