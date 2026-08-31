@@ -4,6 +4,13 @@
 
 Everything here **trims a dashboard that is already correct**. Leave the whole screen alone and Watchtower behaves exactly as it does out of the box: every card drawn, every status counted. Nothing needs configuring for the numbers to be right.
 
+> ⚠️ **These settings are installation-wide, and the screen is not restricted to administrators.** What you choose here is what *everybody* sees, and anyone who can open Watchtower can change it. Per-analyst card choice is not built yet.
+
+Two things *are* personal to each analyst, and neither is set here:
+
+- **Mine / My team / Everyone** — the scope toggle on the dashboard itself, remembered per person. See [Watchtower](Watchtower#whose-work-mine-my-team-everyone).
+- **What happens to the cards that cannot narrow** while you are on Mine — kept and labelled, or hidden. Under **Preferences → General**.
+
 ---
 
 ## Why the settings live here and not in each module

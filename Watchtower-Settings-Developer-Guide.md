@@ -195,6 +195,82 @@ Two checks, both cheap.
 
 ---
 
+## 9. Scoping the dashboard: Mine / My team / Everyone (#58)
+
+`getWatchtowerData($conn, $analystId, $scope)`. The third argument is new; **two arguments still behave exactly as before**, which is why the browser-extension endpoint needed no change at all.
+
+Everything lives in `includes/watchtower_settings.php`:
+
+| Function | Answers |
+|---|---|
+| `wtScopeFor()` | what this analyst last chose (`user_preferences.watchtower_scope`) |
+| `wtScopeClause()` | a `AND <column> = ?` / `IN (…)` fragment plus its parameters |
+| `wtTeamAnalystIds()` | everyone on any team the analyst is in, **including themselves** |
+| `wtMorningCheckScope()` | the bespoke clause for checks, which are routed differently |
+| `wtImpersonalCards()` | the six cards that cannot narrow |
+| `wtImpersonalOnMine()` | `show` or `hide` (`user_preferences.watchtower_impersonal`) |
+
+No schema change: both preferences are ordinary `user_preferences` rows.
+
+### 🔴 The scope goes in the JOIN, not the WHERE
+
+Every by-status list is a `LEFT JOIN` so that a status with no work still appears with a zero:
+
+```sql
+-- RIGHT
+FROM ticket_statuses ts
+LEFT JOIN tickets t ON t.status_id = ts.id AND t.assigned_analyst_id = ?
+WHERE ts.is_closed = 0
+
+-- WRONG: the LEFT JOIN silently becomes an INNER one
+FROM ticket_statuses ts
+LEFT JOIN tickets t ON t.status_id = ts.id
+WHERE ts.is_closed = 0 AND t.assigned_analyst_id = ?
+```
+
+In the WHERE, every row where the join found nothing is discarded — so a status you happen to own nothing in **vanishes from the card** rather than showing 0, and the list is shorter on Mine for a reason nobody can see. Assert the *number of statuses listed* is identical across all three scopes; on this install that is 5 tickets and 3 tasks.
+
+### 🔴 A morning check is routed through its GROUP
+
+`morningChecks_Checks.AssignedAnalystID` exists and on a real install is **empty on every row**. Routing is done by putting a check in a group and pointing the group (`morningChecks_Groups.AssignedTeamID` / `.AssignedAnalystID`) at a team or a person.
+
+Scope on the check's own column and every analyst is told they have **0 of 0** checks — a confident zero on the one card whose job is to say otherwise. Watchtower has shipped that shape of bug before, counting statuses by names nothing matched. `wtMorningCheckScope()` therefore matches the check *or* its group, and the queries `LEFT JOIN morningChecks_Groups g` so the clause has a `g` to talk about.
+
+> ⚠️ **Bracket the OR group.** The clause is `AND (a OR b OR c)` appended to a WHERE that already contains an AND. Without the outer brackets the last branch binds alone and the filter quietly does nothing — the same trap as the tenancy clauses.
+
+### 🔴 Some numbers must never be scoped
+
+`tickets.unassigned` stays team-wide on every setting. An unassigned ticket is by definition not yours, so "mine" is `0` for ever — and `0` there reads as *the queue is clear*, the opposite of what an unclaimed pile means.
+
+The same reasoning drives `wtImpersonalCards()`. Note that **assets** is in that list although `users_assets` exists: an asset is assigned to a **user**, and an analyst is not a user — different tables, and an analyst often has no user row, so "my assets" would be empty for nearly everybody.
+
+### Adding scope to another card
+
+1. Get the clause once at the top of the card:
+   ```php
+   [$xScopeSql, $xScopeArgs] = wtScopeClause($conn, $analystId, $scope, 'c.assigned_to_id');
+   ```
+2. Append `{$xScopeSql}` to each query and convert `$conn->query()` to `prepare()` + `execute($xScopeArgs)`. For a `LEFT JOIN` count, append it to the **ON**.
+3. Where a query already has placeholders, order the arguments to match:
+   ```php
+   $stmt->execute(array_merge([$today], $xScopeArgs));
+   ```
+4. Remove the card from `wtImpersonalCards()`.
+
+> ⚠️ The column name is **interpolated** into the SQL. Every caller passes a literal; it must never come from a request.
+
+### The front end
+
+`markImpersonalCards()` in `watchtower/index.php` marks or hides the six, driven by `impersonal_cards` **from the server** — not a second list in JavaScript, which would drift the first time a card gained an owner column.
+
+> 🔴 **It runs LAST, and only ever HIDES.** `applyCardVisibility()` and `renderWorkflows()` both set `display` themselves, so calling it earlier has its decision silently overwritten a few lines later. And un-hiding would resurrect a card the settings screen switched off, or the Workflows card on an install with no workflows — neither of which is its business.
+
+The scope is rendered **server-side** into the toggle so the lit button matches the data on first paint. Painting "Everyone" and swapping to "Mine" a moment later reads as a bug; the tickets calendar has the same note for the same reason.
+
+`tests/watchtower-scope-live.html` drives the real dashboard and restores the preference afterwards.
+
+---
+
 ## Related pages
 
 - **[Watchtower settings](Watchtower-Settings)** — the user-facing description
