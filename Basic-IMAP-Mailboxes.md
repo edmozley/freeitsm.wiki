@@ -39,8 +39,22 @@ Inbound mail is fetched with a *peek* (messages aren't marked read until your co
    - **IMAP server / port / encryption** — e.g. `imap.yourhost.com`, `993`, **SSL/TLS** (STARTTLS on `143` and plaintext are also supported)
    - **Username** and **Password** — usually the full email address and its mailbox password
    - **SMTP server / port / encryption** — e.g. `smtp.yourhost.com`, `587`, **STARTTLS** (implicit SSL on `465` also supported)
+   - **Use the IMAP login for sending** — on by default. Turn it off if your provider issues a *different* username and password for SMTP, and a second pair of fields appears (see below)
    - The usual shared settings: **folder** (default `INBOX`), **max emails per check**, and the **post-import / rejected-email actions**
 4. **Save.** There's no sign-in step — click the **Check emails** (envelope) icon to pull mail immediately, or let the scheduled poll do it. The mailbox shows a **Connected** badge and reads straight from the target inbox.
+
+### Separate SMTP credentials
+
+Most hosts use one account for both reading and sending, which is why **Use the IMAP login for sending** is on by default and there is nothing extra to fill in. Some do not: a provider may issue a distinct SMTP username, or the mailbox may sit behind a submission relay with its own login. Turn the switch off and a **SMTP username** and **SMTP password** appear.
+
+- Both are **encrypted at rest**, exactly as the IMAP password is.
+- The password behaves like every other secret in FreeITSM: it is never sent back to the browser, and leaving the box blank when you re-open the mailbox **keeps the stored one**. The placeholder tells you when one is saved.
+- Turning the switch back on **clears both**, so sending returns to the IMAP login rather than leaving credentials behind that nothing reads.
+- On an existing installation the two columns are added by **System → Database Verification**.
+
+> ⚠️ **This is not a way to send without authenticating.** With the switch on, FreeITSM sends using the IMAP username and password, and a basic mailbox always has those. A relay that wants no authentication at all is not configurable here.
+
+Added in #1411, from a contribution by [Kraleemil](https://github.com/edmozley/freeitsm/pull/119).
 
 > **App passwords.** If your provider offers an **app-specific password** (many do for IMAP/SMTP access), prefer it over your main account password — it's scoped to mail and easy to revoke.
 
