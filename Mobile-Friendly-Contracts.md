@@ -1,6 +1,6 @@
 # Mobile‑Friendly: Contracts
 
-The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, `mobile.css` **v91** / `mobile.js` **v34**, **LAYER 28** (28a–28i), and **76 pages** now link the shared layer.
+The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374**. `mobile.css` **v93** / `mobile.js` **v35**, **LAYER 28** (28a–28l), and **76 pages** now link the shared layer.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the code‑level catalogue this round draws on and adds to.
 
@@ -165,6 +165,61 @@ Its six‑column table scrolls rather than becoming a feed: three of the six col
 Seven of the eight were invisible to every containment number, and two of those needed a picture. That is [§11's](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller) "overflow gets reported; crushing does not" holding for the fourth module running.
 
 **Desktop is provably untouched**: at 1100px, every page measures identically to the pristine stylesheet — `docScrollW=1258`, `.rfp-sidebar` 260px, `.contracts-sidebar` 16px, `.contract-card-header` still a row, `.contract-details` still `474px 474px`.
+
+---
+
+## Polish pass 1 (#1366-#1374)
+
+Ed's first review of the shipped round. Nine items, of which four were bugs rather than layout:
+
+| # | What | Root cause |
+| --- | --- | --- |
+| 1 | The quick-links row duplicated the drawer | Judgement call reversed &mdash; see below |
+| 2 | No padding around Search / New contract | The hover rail's `padding: 0` at (0,3,0) beat the strip's `padding: 12px` |
+| 3 | Totals as dashboard cards, not chips | The one figure people open the module for was behind a swipe |
+| 4 | Actions as a bottom icon bar | LAYER 5 / 17k's pattern, third user |
+| 5 | Terms bullets outside the panel | `inbox.css`'s global `* { padding: 0 }` strips a `<ul>`'s indent |
+| 6 | Save/Cancel not at the bottom | `sticky` cannot escape its parent; plus a `-30px` bleed against a 12px parent |
+| 7 | Empty document-removal confirmation | `showConfirm` takes an object; it was passed a string |
+| 8 | No full-screen button on the terms editor | Plugin absent |
+| 9 | Dark-mode switches invisible when off | Track painted with a **surface** token |
+
+### ⚠️ The quick links: I kept them, and that was wrong
+
+The shipped round deliberately kept the row, reasoning that hiding it would cost the RFP Builder the only link to its own guide. Ed's answer was that the four contracts links are in the hamburger and should simply go. The right fix was there all along and more precise than either position: hide the **contracts** row entirely and, on the RFP Builder, hide only the one link whose destination is already in the drawer (`../`), keeping `help.php`. Keying on the href states the actual test &mdash; *is this already in the drawer* &mdash; instead of guessing from the row.
+
+### 🔴🔴 The one that matters most: I altered the desktop
+
+The bottom icon bar needs icon spans in the markup. I added them **and styled them in view.php's own stylesheet**, which put emoji beside every button label on the desktop contract screen. Ed spotted it immediately:
+
+> *"we now have emoji icons on the desktop version buttons... we need to be really careful that mobile friendly work does not alter desktop otherwise it doubles my work checking."*
+
+That is the rollout's [one hard rule](Mobile-Friendly#the-one-hard-rule-never-break-desktop), and the failure is worth recording precisely because the rule was being followed everywhere else in the same change.
+
+> 🔑 **`mobile.css` is `@media`-only by design, so it can only ever REVEAL &mdash; it cannot set a desktop default.** Anything a mobile layer shows must therefore be hidden **at source**, in the page's own stylesheet. That is the wiki's existing *"injected chrome must be hidden off-mobile"* corollary, and it applies to markup the page ships as much as to nodes `mobile.js` injects. `.cv-act-icon { display: none }` in view.php, `display: inline` inside the media block.
+
+The same audit caught three more leaks in the same change, all reverted to mobile-only:
+
+- **`title` attributes** on the five buttons &mdash; needed only when the label is hidden, so they are now stamped by `mobile.js` behind `mq.matches` and removed again when the viewport leaves mobile. Zero invented strings: the text is harvested from the button's own `.cv-act-label`, the same trick [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) uses for column headings.
+- **A border on two secondary buttons**, which Ed had not asked for.
+- **The list-indent fix**, moved from view.php into LAYER 28l. The cause is width-independent, but the desktop panel's 30px of padding absorbs the markers, so there is nothing to fix there.
+
+**Two changes remain deliberately global, and both were flagged rather than slipped in:**
+
+- **The switch track** (#9). It was `#f8f8f8` on a white panel in light mode too, so it was near-invisible at every width in both themes &mdash; a reported bug, not mobile work. Gating it would have left the desktop carrying the fault Ed had just asked to have fixed.
+- **The full-screen button** (#8), which he asked for. It is appended to the **end** of the desktop toolbar, exactly where `lms-editor.js` puts it, so a desktop user gains one button and nothing moves. On a phone it goes **first**, because at 360px TinyMCE's own overflow collapsed the bar to `undo redo …` and buried the one control that rescues a 300px editor. Branched on `matchMedia`, so above 768px the desktop config is byte-identical.
+
+### 🔴 A backtick in a comment is still a backtick
+
+The icon markup went into `renderContract()`'s template literal along with an HTML comment explaining it &mdash; and that comment contained backticks. It closed the template string and took the whole `<script>` block with it: `renderContract` and `loadContract` both came out `undefined` and the page sat on *"Loading contract..."*. Caught by asserting `typeof renderContract` rather than by looking at the page, which showed only a plausible-looking loading state.
+
+### The empty confirmation box (#7), and why it could not fail loudly
+
+`window.showConfirm` takes an **options object**. `documents.js` passed the message as a bare string, so `opts.message` was `undefined` and the dialogue rendered a title, an OK and a Cancel with **no question in it**. The browser `confirm()` fallback took the same string and read correctly, which is why it only ever showed where the app dialogue was present.
+
+> 🔑 **A helper whose argument is a string in one branch and an object in the other cannot fail loudly.** Both are truthy, both resolve, and the only symptom is a missing sentence. Proven with a negative control: calling it the old way still renders *"Confirm / Cancel / OK"* and an empty body.
+
+This affected **every record type that can hold documents**, not just contracts.
 
 ---
 

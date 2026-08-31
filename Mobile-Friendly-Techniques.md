@@ -34,6 +34,7 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 22. [🔴 Which drags actually work on a phone](#22--which-drags-actually-work-on-a-phone)
 23. [⭐ The flex‑basis that has to be a middle value](#23--the-flex-basis-that-has-to-be-a-middle-value)
 24. [⚠️ A shared include can emit CSS *after* your stylesheet](#24--a-shared-include-can-emit-css-after-your-stylesheet)
+25. [🔴 A mobile layer can only REVEAL — hide it at source](#25--a-mobile-layer-can-only-reveal--hide-it-at-source)
 
 ---
 
@@ -934,6 +935,71 @@ html.contracts-sidebar-hover .contracts-layout .contracts-sidebar { /* … */ }
 > 🔑 **Before assuming `mobile.css` is last, grep the page's includes for `<style>`.** A component that is on every page of a module puts its rules after yours on every page of that module, and the symptom — a mobile rule with no measurable effect — is the one §9 teaches you to blame on load order, which is exactly what it is, just not in the file you are looking at.
 
 ⚠️ The same applies to a shared component's rules winning on **specificity** from a *stylesheet*, which has bitten three times now and always from `inbox.css`: `inbox.css:2653` at `(0,3,1)` beat LAYER 3's anti‑zoom rule, `inbox.css:2549` at `(0,3,0)` beat 16i's modal inset, and `inbox.css:3039`'s `.form-grid .form-group.full-width` at `(0,3,0)` beat a `(0,2,0)` grid override. **Grep the shared stylesheet for any class you are overriding** — a rule that loses on specificity is indistinguishable from one that was never written, and from a cache that did not bust.
+
+
+## 25. 🔴 A mobile layer can only REVEAL — hide it at source
+
+> `<a name="25--a-mobile-layer-can-only-reveal--hide-it-at-source"></a>`
+
+`mobile.css` contains nothing but one `@media (max-width: 768px)` block. That is what makes the rollout safe, and it has a consequence that is easy to state and easy to forget:
+
+> **A file that only exists below 768px cannot set a default above it.**
+
+The wiki already records this for nodes `mobile.js` injects — *"injected chrome must be hidden off-mobile"*, solved with an inline `style="display:none"` or a `syncBar()` toggle. The same rule applies to **markup the page itself ships**, and that case is easier to get wrong because the element is not injected, it is simply *there*.
+
+### How it goes wrong
+
+A bottom action bar needs an icon for each button, so the icons go into the page's markup — and it feels natural to style them next to the rule for the button they sit in:
+
+```css
+/* view.php's own <style> — ❌ this is a DESKTOP change */
+.contract-card-header .btn { display: inline-flex; gap: 7px; }
+.cv-act-icon { font-size: 15px; }
+```
+
+Nothing here is wrong on a phone. It is wrong on the 1400px screen the module is mostly used on, where five buttons quietly grew emoji. Ed found it within minutes of the round shipping:
+
+> *"we now have emoji icons on the desktop version buttons... fine for mobile not for desktop. we need to be really careful that mobile friendly work does not alter desktop otherwise it doubles my work checking."*
+
+That last clause is the real cost, and it is worth more than the pixels: the whole value of the `@media` gate is that **a desktop screen never needs re-checking after a mobile change**. One leak and that guarantee is gone for the entire round, because there is no way to know from the outside which change leaked.
+
+### The shape that is always safe
+
+```css
+/* the page's own stylesheet — the DEFAULT, i.e. desktop */
+.cv-act-icon { display: none; }
+```
+```css
+/* mobile.css — the REVEAL */
+@media (max-width: 768px) {
+    [data-mobile-module="contracts"] .cv-act-icon { display: inline; }
+}
+```
+
+Desktop keeps the markup and renders nothing, which is provable rather than a matter of inspection.
+
+### ⚠️ It applies to attributes too, not just styles
+
+The same round added a `title` to each button so the icon-only bar would still have an accessible name once `display: none` had taken the label out of the tree. Correct on a phone — and on a desktop it put a hover tooltip on five buttons that never had one. Small, but "small" is how a rule stops being a rule.
+
+Attributes cannot be set from CSS, so this one goes in `mobile.js` behind `mq.matches`, and is **removed again** when the viewport leaves mobile:
+
+```js
+function apply() { if (!mq.matches) return; /* … set title … */ }
+function clear() { if (mq.matches) return;  /* … remove title … */ }
+```
+
+Harvest the text from the element's own hidden label rather than inventing a string, exactly as [§21](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) does for column headings — then it is right in all 24 locales for free.
+
+### The audit worth running before you ship a round
+
+`git diff` the module and read **every line that is not inside the `@media` block**. There should be nothing but:
+
+- rules that hide something the mobile layer reveals,
+- markup that renders identically because of them,
+- and changes that are genuinely a **bug fix at every width** — which are fine, but should be named as such rather than arriving as a side effect of mobile work.
+
+Two of this round's survived that test and were flagged to Ed explicitly: a switch track painted with a *surface* token (invisible in both themes, at every width) and a full-screen button he had asked for. Everything else went back behind the gate.
 
 ## Reference
 
