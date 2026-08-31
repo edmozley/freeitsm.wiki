@@ -258,6 +258,7 @@
 
 - [🐞 Bugs resolved](Bugs-Resolved)
   - [↳ ⚙️ #120 Workflow notes could never be written](Issue-120-Workflow-Notes-Could-Never-Be-Written)
+  - [↳ ⚙️ #123 Three errors when running Database Verification](Issue-123-Database-Verification-Errors-On-Setup)
   - [↳ 📝 #122 The description box was a stub in the corner](Issue-122-Description-Box-Was-A-Stub-In-The-Corner)
   - [↳ 💣 Demo data deleted real accounts](Demo-Data-Deleted-Real-Accounts)
   - [↳ 🔐 #117 Sign-in redirected to the wrong address](Issue-117-Sign-In-Redirected-To-The-Wrong-Address)
