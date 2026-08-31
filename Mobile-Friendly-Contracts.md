@@ -1,6 +1,6 @@
 # Mobile‑Friendly: Contracts
 
-The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374** and **#1375-#1381**. `mobile.css` **v99** / `mobile.js` **v37**, **LAYER 28** (28a–28r), and **76 pages** now link the shared layer.
+The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374** and **#1375-#1382**. `mobile.css` **v100** / `mobile.js` **v37**, **LAYER 28** (28a–28s), and **76 pages** now link the shared layer.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the code‑level catalogue this round draws on and adds to.
 
@@ -223,7 +223,7 @@ This affected **every record type that can hold documents**, not just contracts.
 
 ---
 
-## Polish pass 2 (#1375-#1381)
+## Polish pass 2 (#1375-#1382)
 
 Five items. **This round changed nothing on the desktop** — the only edits to any page file are three `<body>` marker attributes; everything else is inside the `@media` block or in `mobile.js` behind `mq.matches`. Verified with the [§25](Mobile-Friendly-Techniques#25--a-mobile-layer-can-only-reveal--hide-it-at-source) diff audit and a 1100px control.
 
@@ -318,6 +318,24 @@ Edit, Split and Delete were revealed **by hover** — and a touch screen never h
 Ed asked for contracts' settings to be checked against the rules and against the modules already done. **The tables were already right**: every one keeps its header row and scrolls sideways, which is 15e and his own #1004 rule, and the scroll ratio (2.4×) sits between service‑status (2.2×) and calendar (1.7×).
 
 What was *not* consistent was the top of the page. Measured across all fourteen settings screens, `.container` starts at y=50 on eleven and **y=80 on three** — asset‑management, service‑status and contracts — each carrying a `margin: 30px 0` that 15e sets padding against but never overrode. A fifth of the space above the fold, on some screens and not others. Fixed in the shared settings block so all three come right together and the next module cannot reintroduce it.
+
+---
+
+### ⭐ "Squished in randomly" is a diagnosis, not a complaint (28s, #1382)
+
+The edit-requirement sheet put Type, Priority and Category in a `1fr 1fr 1fr` grid. At 360px the three tracks measured:
+
+```
+133px    101px    74px
+```
+
+Not thirds — and Ed's word for it was *"squished in randomly"*, which is precisely what a reader sees when column widths are driven by their own contents rather than by the share they were asked for.
+
+A `1fr` track is `minmax(auto, 1fr)`, and that `auto` floor is the track's **min-content width**. So each column was sized by its own longest `<option>`, and Category — whose options happen to be shortest — ended up a 74px dropdown that cannot show a category name. [§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)'s `min-width: auto` in its grid form, and the third time this round it has been the answer.
+
+> 🔑 **Uneven tracks from an even declaration is the signature.** `1fr 1fr 1fr` that measures 133/101/74 is not a tight layout — it is a layout whose widths are coming from somewhere else. `minmax(0, 1fr)` if you want them even; one per row if the screen is a phone.
+
+One field per row, matching what `.contract-details` (28f) and 15e's inline settings grids already do. The desktop dialogue is untouched — at 1100px the same grid measures 192/192/192.
 
 ---
 
