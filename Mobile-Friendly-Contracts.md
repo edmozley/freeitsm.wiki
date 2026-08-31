@@ -1,6 +1,6 @@
 # Mobile‑Friendly: Contracts
 
-The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374** **#1375-#1382** and **#1383-#1387**. `mobile.css` **v103** / `mobile.js` **v37**, **LAYER 28** (28a–28v), and **76 pages** now link the shared layer.
+The fourteenth module brought along, and the largest single round of the rollout: **22 pages** — the contracts list, a contract's detail and edit views, suppliers, contacts, settings, the in‑app guide, a printable equipment report, and the **thirteen‑page RFP Builder** that hangs off the same navigation. Shipped in **#1362-#1365**, polished in **#1366-#1374** **#1375-#1382** and **#1383-#1388**. `mobile.css` **v103** / `mobile.js` **v37**, **LAYER 28** (28a–28v), and **76 pages** now link the shared layer.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the code‑level catalogue this round draws on and adds to.
 
@@ -339,7 +339,7 @@ One field per row, matching what `.contract-details` (28f) and 15e's inline sett
 
 ---
 
-## Polish pass 3 (#1383-#1387)
+## Polish pass 3 (#1383-#1388)
 
 ### 🔴🔴 Eleven pixels
 
@@ -390,6 +390,48 @@ Documenting the Delete fix, the explanation went in as an HTML comment *inside t
 
 ---
 
+
+### 🔴🔴 The big one, in six of eleven editors (#1388)
+
+> *"when you edit a section e.g. introduction can you make it so when you type in the tinymce editor to start making changes it doesn't zoom in — this is safari I think"*
+
+Ed is right, and it is [iOS lesson #1](Mobile-Friendly#1-the-16px-focus-zoom-cascade-the-big-one) — **the worst failure mode in the whole rollout**, because it does not merely look wrong:
+
+> focus a field under 16px → iOS zooms → the sheet spills wide → **Safari re-lays the page out at desktop width** → `max-width: 768px` stops matching → the entire mobile layer switches off until you reload.
+
+CSS cannot reach inside a TinyMCE iframe, so the fix has to be in the editor's own `content_style`, keyed on `pointer: coarse` rather than a width query — a width query is unreliable inside an iframe, and `coarse` means the desktop is untouched by construction.
+
+```js
+content_style: '… body { font-size: 14px; } @media (pointer: coarse) { body { font-size: 16px; } }'
+```
+
+**The audit is the point.** Grepping every `tinymce.init` in the product found **eleven editors, six of them unguarded** — and three of those six are in modules that are already shipped as mobile-friendly:
+
+| Editor | |
+| --- | --- |
+| `contracts/rfp-builder/document.php` | the one reported |
+| `assets/js/change-management.js` | **shipped mobile module** |
+| `assets/js/tasks.js` | **shipped mobile module** |
+| `tickets/settings/index.php` (×2) | **shipped mobile module** |
+| `assets/js/lms-editor.js` | not yet rolled out |
+| `system/preferences/index.php` | not yet rolled out |
+
+All six fixed. This is the same shape as the `.search-modal` anti-zoom fix in #1193 — *"all three were zooming for the same reason, so all three are fixed here rather than scoping the fix to the one that got reported"* — and there is no desktop risk to weigh, because `pointer: coarse` cannot match a mouse.
+
+> 📌 **Add `tinymce.init` to the pre-flight for every future module**, alongside the `@media`-in-a-module-stylesheet check. An editor is exactly the kind of thing that gets added to a page long after its mobile round shipped, and this failure is silent right up until somebody taps into one.
+
+#### How it was verified without a touch device
+
+Headless Chrome reports `pointer: fine`, so the computed size cannot be read as 16px — measuring it would prove nothing either way. What *can* be proved is that the rule reached the iframe at all, which is the part that was actually missing:
+
+```js
+const idoc = document.querySelector('#framingEditModal iframe').contentDocument;
+// walk idoc.styleSheets for a rule containing "pointer:coarse"
+```
+
+→ `@media (pointer: coarse) { body { font-size: 16px; } }` **present inside the editor iframe**, with `body` computing to **14px** in headless — which is the desktop value, and therefore also the proof that the desktop is unaffected.
+
+---
 ## Still owed
 
 - **A real device pass.** Everything here was verified in a headless 360px iframe driving the real authenticated pages, plus a 1100px desktop positive control. That finds overflow and crushing; it cannot judge a tap target or an iOS date picker, and [§20](Mobile-Friendly-Techniques#20--a-native-date-input-ignores-the-width-you-give-it) is emphatic that a desktop browser cannot show you the native control at all. A contracts module is mostly dates.

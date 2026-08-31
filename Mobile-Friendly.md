@@ -114,6 +114,9 @@ A fixed‑width desktop side panel (e.g. the 420px Ask‑AI chat) becomes **full
 These are the bugs that separate "works in DevTools device mode" from "works on an actual iPhone." **Every one of them cost a test‑loop round; bank them.**
 
 ### 1. The <16px focus‑zoom cascade (the big one)
+
+> 📌 **Audit `tinymce.init` on every module.** A sweep in #1388 found **eleven rich‑text editors in the product and six of them unguarded**, three of those inside modules already shipped as mobile‑friendly. CSS cannot reach into a TinyMCE iframe, so the guard has to be in each editor's own `content_style` — and it is therefore missed every time an editor is added to a page after that page's mobile round. There is no desktop risk to weigh: `pointer: coarse` cannot match a mouse.
+
 iOS Safari **auto‑zooms** when you focus any form field whose font is **smaller than 16px**. In a full‑screen modal sheet this cascades disastrously: the zoom makes the sheet **spill wide** → Safari **reflows the page to a desktop‑width layout** → the `max-width: 768px` rules **stop matching** → the phone modal reverts to the big centred **desktop box**. It looks like everything "went to desktop mode."
 
 **Fix: force 16px on every focusable field on mobile.**
