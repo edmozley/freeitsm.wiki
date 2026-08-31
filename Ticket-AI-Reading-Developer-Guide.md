@@ -168,9 +168,10 @@ stranger's email is ever echoed back into anything FreeITSM renders**.
 ## The prompts: the rules are prohibitions
 
 The two rules doing the real work in the summary prompt are both about what *not*
-to do:
+to do (this is the prompt text as the model receives it, assembled in
+`ticketAiSummarySystemPrompt()`):
 
-```
+```text
 - State only what the conversation says. Never infer a cause, a fix or a
   resolution nobody wrote down.
 - If something important is unclear or missing, say it is unclear. That is a
@@ -181,9 +182,10 @@ A summary that invents a fix reads **exactly** like one that did not. And a
 summary that hides its uncertainty removes the only signal telling somebody to go
 and read the thread themselves.
 
-"Read it for me" is *allowed* to suggest, and therefore has to mark suggestions:
+"Read it for me" is *allowed* to suggest, and therefore has to mark suggestions
+(from `ticketAiReadSystemPrompt()`):
 
-```
+```text
 What I would do next
 - concrete suggestions. Begin this section with the line 'These are suggestions,
   not conclusions.'
@@ -316,13 +318,15 @@ So neither endpoint treats an empty answer as a generic failure:
 
 ```php
 if ($text === '') {
-    /* Nothing came back, and there are two very different reasons for that.
-       A reasoning model that ran out of budget mid-thought is a SETTINGS
-       problem with a fix the administrator can act on; anything else is not. */
-    $ranOut = in_array($result['finish_reason'] ?? '', ['length', 'max_tokens'], true)
-              || (int)($result['reasoning_tokens'] ?? 0) > 0;
-    echo json_encode(['success' => false, 'error' => $ranOut ? 'reasoning_overran' : 'empty_response']);
-    exit;
+        /* Nothing came back, and there are two very different reasons for that.
+           A reasoning model that ran out of budget mid-thought is a SETTINGS
+           problem with a fix the administrator can act on; anything else is not.
+           Reported as itself, because "that did not work" sends somebody looking
+           at their API key for a problem that is nowhere near it. */
+        $ranOut = in_array($result['finish_reason'] ?? '', ['length', 'max_tokens'], true)
+                  || (int)($result['reasoning_tokens'] ?? 0) > 0;
+        echo json_encode(['success' => false, 'error' => $ranOut ? 'reasoning_overran' : 'empty_response']);
+        exit;
 }
 ```
 

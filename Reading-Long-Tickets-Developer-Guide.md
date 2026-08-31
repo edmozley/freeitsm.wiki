@@ -328,9 +328,9 @@ annoyance. A hidden one is not — hence flag, never remove.
 break a reading pane are the ones a real service desk receives.
 
 ```bash
-scripts/insert_messy_thread.sh          # newest ticket
-scripts/insert_messy_thread.sh 109      # a specific ticket id
-scripts/insert_messy_thread.sh --clean  # remove everything it made
+scripts/insert_messy_thread.sh                 # newest open ticket
+scripts/insert_messy_thread.sh 109             # a specific ticket id
+scripts/insert_messy_thread.sh --clean         # remove everything it made
 ```
 
 It builds Outlook top-posts with **no `<blockquote>`** (which our quote stripping
@@ -346,7 +346,8 @@ and a near-duplicate resend. Every row carries a `[MESSY-TEST]` subject prefix.
 DBPASS="$(sed -n "s/.*DB_PASSWORD'[^']*'\([^']*\)'.*/\1/p" c:/wamp64/db_config.php 2>/dev/null | head -1)"
 
 # ⚠️ stderr is filtered, NOT discarded. Swallowing it made a failed INSERT
-# look like a silent success under `set -e`.
+# look like a silent success under `set -e` — the exact trap this script is
+# meant to help find in other people's data.
 run() { "$MYSQL" -u "$DBUSER" -p"$DBPASS" "$DB" -sN -e "$1" 2>&1 | grep -v "insecure" || true; }
 ```
 
