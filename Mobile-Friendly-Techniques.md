@@ -32,6 +32,8 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 20. [🔴 A native `date` input ignores the width you give it](#20--a-native-date-input-ignores-the-width-you-give-it)
 21. [⭐ Give a card feed its column headings back — harvested, not hardcoded](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)
 22. [🔴 Which drags actually work on a phone](#22--which-drags-actually-work-on-a-phone)
+23. [⭐ The flex‑basis that has to be a middle value](#23--the-flex-basis-that-has-to-be-a-middle-value)
+24. [⚠️ A shared include can emit CSS *after* your stylesheet](#24--a-shared-include-can-emit-css-after-your-stylesheet)
 
 ---
 
@@ -329,6 +331,8 @@ This happened on the Watchtower round. LAYER 21 was written, the version was bum
 > 🔑 **When a stylesheet change has *precisely zero* measured effect, suspect load order before suspecting the rules.** A rule that is merely *wrong* usually moves something. A rule that never applies moves nothing, and looks exactly like a file that did not save or a cache that did not bust — both of which you will check first, and both of which will be fine.
 
 Every opted‑in page already does it correctly, so a new module can be checked against one: Service Status closes its `<style>` at line 33 and links `mobile.css` at line 362.
+
+> ⚠️ **Ordering the `<head>` is not always sufficient.** A shared component included inside `<body>` can emit its own `<style>`, which lands after every stylesheet in the `<head>` including this one — see [§24](#24--a-shared-include-can-emit-css-after-your-stylesheet). There the override has to win on specificity instead.
 
 Avoiding `!important` is the point of getting the order right. LAYER 3 uses it for `.modal-content` because that rule has to beat inline styles; nothing else should need it.
 
@@ -868,6 +872,68 @@ Only where a value is **meaningless without its heading**: a bare count, an unla
 ⚠️ **You cannot settle this in a headless browser.** Neither kind of drag can be exercised there, so the evidence is either the device or the fact that an identical mechanism is already shipped and working somewhere else in the product.
 
 ---
+
+
+## 23. ⭐ The flex‑basis that has to be a middle value
+
+> `<a name="23--the-flex-basis-that-has-to-be-a-middle-value"></a>`
+
+Every card feed in this rollout opens the same way: an **identifier** on the left of the first line and a **status badge** pushed to the right. One flex row, two items, and the rule for the identifier is one line — which was written three times before it was right, because *both* obvious values are wrong and they fail in opposite directions.
+
+```css
+/* the card's first line */
+tbody tr { display: flex; flex-wrap: wrap; }
+```
+
+### `flex: 0 1 auto` — the identifier claims the whole line
+
+`auto` makes the basis the item's **content width**, and `flex-wrap` decides what fits from the **basis**, *before* `flex-shrink` ever runs. So a long value takes the line to itself and its own badge wraps beneath it.
+
+Measured on a documents feed: a 273px filename on a 328px line, with its status badge pushed to the next row at `y=520` while the filename sat at `y=500`. Every other page in the same feed put them on one line.
+
+### `flex: 1 1 0` — everything else joins the line
+
+A zero basis asks for nothing, so the identifier fits beside the badge — and beside every other short cell in the row too. On a feed that also carried three bare counts, the header line became *identifier + badge + docs + reqs* and squeezed the name to **65px wide by 60px tall**: [§11's crushed signature](#11-card-feed-or-horizontal-scroller), introduced while fixing the other page.
+
+### `flex: 1 1 60%` — the value that holds both
+
+Wide enough that the identifier plus its badge fill the line and the next cell has to wrap; small enough to shrink when the badge is wide. It still grows into the remainder, which is what pushes the badge right — so the `margin-left: auto` that usually does that job is not needed either.
+
+> 🔑 **The tell, and it is general: one page in six laid out differently under rules that were identical.** The difference was the **data** — a single long filename — not the CSS. When a shared rule misbehaves on exactly one page, measure that page's *content* before re‑reading the rule.
+
+⚠️ Pair it with `min-width: 0` on the cells, which is load‑bearing for the [reason LAYER 27 records](Mobile-Friendly-Forms): a flex item's automatic minimum size is its content width, so one `nowrap` cell pins the whole card wider than the screen while the document stays perfectly contained.
+
+---
+
+## 24. ⚠️ A shared include can emit CSS *after* your stylesheet
+
+> `<a name="24--a-shared-include-can-emit-css-after-your-stylesheet"></a>`
+
+[§9](#9-load-order) says to link `mobile.css` after the page's own `<style>` block, and that is right as far as it goes. It is a rule about **the page**, and a page is not the only thing that emits CSS.
+
+`contracts/includes/header.php` — a shared component included at the top of `<body>` — carries its own `<style>`. Everything in it therefore lands **after** every stylesheet in `<head>`, `mobile.css` included, no matter how carefully the `<head>` is ordered:
+
+```html
+<head>
+  <style> /* the page's own rules */ </style>
+  <link rel="stylesheet" href="../assets/css/mobile.css">   <!-- correctly last… -->
+</head>
+<body>
+  <?php include 'includes/header.php'; ?>                   <!-- …but not last -->
+  <!--  ↳ emits <style> .contracts-sidebar-hover … </style> -->
+```
+
+The rule it emitted was `(0,3,0)` and collapsed a sidebar to a 16px hover rail — which on a phone is unopenable, since there is no hover. Ordering could not beat it.
+
+**Win on specificity instead.** The class sits on `<html>`, so prefixing the element name takes the override to `(0,3,1)`:
+
+```css
+html.contracts-sidebar-hover .contracts-layout .contracts-sidebar { /* … */ }
+```
+
+> 🔑 **Before assuming `mobile.css` is last, grep the page's includes for `<style>`.** A component that is on every page of a module puts its rules after yours on every page of that module, and the symptom — a mobile rule with no measurable effect — is the one §9 teaches you to blame on load order, which is exactly what it is, just not in the file you are looking at.
+
+⚠️ The same applies to a shared component's rules winning on **specificity** from a *stylesheet*, which has bitten three times now and always from `inbox.css`: `inbox.css:2653` at `(0,3,1)` beat LAYER 3's anti‑zoom rule, `inbox.css:2549` at `(0,3,0)` beat 16i's modal inset, and `inbox.css:3039`'s `.form-grid .form-group.full-width` at `(0,3,0)` beat a `(0,2,0)` grid override. **Grep the shared stylesheet for any class you are overriding** — a rule that loses on specificity is indistinguishable from one that was never written, and from a cache that did not bust.
 
 ## Reference
 
