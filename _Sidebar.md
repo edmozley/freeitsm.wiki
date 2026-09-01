@@ -262,6 +262,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🚪 The portal was down for everyone signed in](Portal-Was-Down-For-Everyone-Signed-In)
   - [↳ ⚙️ #120 Workflow notes could never be written](Issue-120-Workflow-Notes-Could-Never-Be-Written)
   - [↳ ⚙️ #123 Three errors when running Database Verification](Issue-123-Database-Verification-Errors-On-Setup)
   - [↳ 📝 #122 The description box was a stub in the corner](Issue-122-Description-Box-Was-A-Stub-In-The-Corner)
