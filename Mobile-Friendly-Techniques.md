@@ -37,6 +37,9 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 25. [🔴 A mobile layer can only REVEAL — hide it at source](#25--a-mobile-layer-can-only-reveal--hide-it-at-source)
 26. [🔴 A hover‑revealed control is not a control on a phone](#26--a-hover-revealed-control-is-not-a-control-on-a-phone)
 27. [🔴 A stacking property is inert on the wrong display type](#27--a-stacking-property-is-inert-on-the-wrong-display-type)
+28. [🔴🔴 A page that fits the width can still be unreachable](#28--a-page-that-fits-the-width-can-still-be-unreachable)
+29. [⚠️ A third-party widget has its own modes](#29--a-third-party-widget-has-its-own-modes--exempt-them-from-your-sizing)
+30. [🔴 A clipping body cannot report an overflow](#30--a-clipping-body-cannot-report-an-overflow)
 
 ---
 
@@ -1196,6 +1199,61 @@ The rule that broke full screen was written **three items after** the change tha
 
 > ⭐ **When a round makes a control more prominent, that control has earned a test.** Promoting it is a claim that it matters.
 
+---
+
+## 30. 🔴 A clipping body cannot report an overflow
+
+[§28](#28--a-page-that-fits-the-width-can-still-be-unreachable) found that the vertical question had never been asked. This is its horizontal twin, and it is worse in one specific way: the check that *does* exist **cannot fail**, whatever the page does.
+
+CMDB's browse page opens with:
+
+```css
+body { overflow: hidden; height: 100vh; }
+```
+
+`docScrollW === innerWidth` is now a tautology. A document that clips has no scroll width beyond its client width, so the assertion this whole rollout leans on returns *contained* for every possible layout — a correct one, a squeezed one, or one three times the width of the screen with two thirds of it thrown away.
+
+The page measured clean at 360px on every run. What it actually was:
+
+```
+.browse-sidebar   x=0    w=260
+.browse-main      x=260  w=100     <- the object list, on a 360px screen
+.main-header      x=260  w=100
+```
+
+A fixed 260px sidebar taking 72% of the viewport, and 100px left for the content you came for. The same fault as the [Forms approvals sidebar](Mobile-Friendly-Forms) — except that there the page could at least be *caught* being wrong.
+
+### The check
+
+Stop asking the document and ask the boxes:
+
+```js
+// at 360×740, on the REAL page
+for (const sel of ['.x-sidebar', '.x-main', '.x-header', '.x-list']) {
+  const r = d.querySelector(sel).getBoundingClientRect();
+  console.log(sel, 'x=' + Math.round(r.left), 'w=' + Math.round(r.width), 'right=' + Math.round(r.right));
+}
+```
+
+Two things to assert, neither of them about overflow:
+
+- **no pane holding content is narrower than roughly 60% of the viewport** — a 100px column is not a layout, it is a symptom;
+- **nothing has a `right` beyond `innerWidth`** — on a clipping page that is content which does not exist, rather than content you can scroll to, which is strictly worse than an overflow.
+
+### ⚠️ Where to look before measuring anything
+
+```bash
+grep -n "overflow: *hidden" <module>/*.php
+```
+
+`overflow: hidden` on `body` or a top-level container is common and usually deliberate — it is how an app-shell layout stops the whole page scrolling behind a fixed pane. It is not a bug. But **it silently disarms the containment check for that page**, so any page carrying it needs the pane measurement and cannot be signed off on the width assertion alone.
+
+> 🔑 The general form, and it now has two instances: **an assertion that cannot fail is not passing, it is absent.** §28's version was a document pinned to `100dvh`, so it could never be taller than the viewport; this one is a body that clips, so it can never be wider. Both report success eagerly, and both do it most confidently on the pages that are worst.
+
+### ⚠️ And distrust a NEW probe on its first red, not its tenth
+
+The existing rule is [suspect the probe](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one) when it flags code that has already had a device pass. The CMDB round added the other half: of the faults a freshly written probe reported, **three of four were the probe's own** — a guessed class name for the injected hamburger, headless Chrome not advancing CSS transitions so a drawer read as frozen, and a table flagged as overflowing when the table *itself* was the scroller. Each cost a round of diagnosis. A probe earns trust by agreeing with a known-good control page first.
+
 ## Reference
 
 | Layer | Trick |
@@ -1221,6 +1279,7 @@ The rule that broke full screen was written **three items after** the change tha
 | LAYER 27 | Forms — all seven pages. Two faults that **no containment check could see**: a submissions page 1,400px wide inside a scrolling container that made the document measure clean, and an approvals sidebar that left the content 100px wide with headings at `clientWidth: 0`. Plus the first card feed to keep its column headings ([§21](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)) and the correction to what "drag is out of scope" actually means ([§22](#22--which-drags-actually-work-on-a-phone)) — see [Mobile: Forms](Mobile-Friendly-Forms) |
 | LAYER 28 | Contracts — the largest round, 22 pages including the RFP Builder. An **Overview / directory** switch on two list pages, the 260px sidebar as a chip strip, six card feeds beside four scrollers, and **nine module modal shells promoted by keying on the three overlays rather than the nine cards** ([§23](#23--the-flexbasis-that-has-to-be-a-middle-value), [§24](#24--a-shared-include-can-emit-css-after-your-stylesheet), [§25](#25--a-mobile-layer-can-only-reveal--hide-it-at-source), [§26](#26--a-hoverrevealed-control-is-not-a-control-on-a-phone), [§27](#27--a-stacking-property-is-inert-on-the-wrong-display-type--and-a-class-is-often-both)) — see [Mobile: Contracts](Mobile-Friendly-Contracts) |
 | LAYER 29 | LMS — four tables answered three ways and then **one of the answers reversed** ([§11](#11-card-feed-or-horizontal-scroller)), a lesson split into two pages with its actions relocated to a bottom bar, the Progress filters behind one icon, and two faults nothing had ever checked for: **a page that fits the width but cannot be scrolled** ([§28](#28--a-page-that-fits-the-width-can-still-be-unreachable)) and **a widget's own full-screen mode losing to this layer's sizing** ([§29](#29--a-third-party-widget-has-its-own-modes--exempt-them-from-your-sizing)) — see [Mobile: LMS](Mobile-Friendly-LMS) |
+| LAYER 30 | CMDB — the **sixteenth** module, and the first that mostly arrived ready: the object page already carried its own `@media (hover: none)` touch guards and a stacking breakpoint, and three of five pages needed nothing past the shell. The browse page's 260px class sidebar left the object list **100px wide**, which the containment check **could not have caught** because that page sets `body { overflow: hidden }` and a clipping document can never report an overflow ([§30](#30--a-clipping-body-cannot-report-an-overflow)); it became a chip strip. Then a screenshot found the empty state still pointing *"on the left"* after the classes moved to the top — and on the next pass, that the direction-free replacement said the same words twice — see [Mobile: CMDB](Mobile-Friendly-CMDB) |
 
 ### Two later additions worth knowing about
 

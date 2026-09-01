@@ -43,6 +43,7 @@
   - [↳ 📝 Mobile: Forms](Mobile-Friendly-Forms)
   - [↳ 📄 Mobile: Contracts](Mobile-Friendly-Contracts)
   - [↳ 🎓 Mobile: LMS](Mobile-Friendly-LMS)
+  - [↳ 🗺️ Mobile: CMDB](Mobile-Friendly-CMDB)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**
