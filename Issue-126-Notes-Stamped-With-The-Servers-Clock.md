@@ -145,7 +145,7 @@ The probe note was deleted afterwards, by id, after re-reading its text to confi
 
 ---
 
-## 8. ⚠️ What this find implies, and has not fixed
+## 8. ⚠️ What this find implied — now fixed, in #1446
 
 The interesting question is not "why was this note wrong" but **"where else is a datetime column filled in by its own default?"** — because every one of those is written in the server's zone.
 
@@ -156,9 +156,11 @@ That number is much less alarming than it looks, and it is worth being precise a
 - **Most of those columns are never shown to anybody.** `ticket_time_entries` is in the list, but only its `created_datetime` and `updated_datetime` are — the `entry_datetime` that the screen actually displays is stamped explicitly with `gmdate()`, which is why time entries read correctly. A column that is wrong and never displayed and never compared is a latent fault, not a live one.
 - **On a server running UTC every one of them is correct**, which is the normal deployment.
 
-But some of them will be doing what notes were doing, and the honest position is that **they have not been audited one by one**. The list exists and the sweep is repeatable.
+But some of them will be doing what notes were doing.
 
-The structural answer, if it is wanted, is to set the connection's session time zone to `+00:00`, which makes `CURRENT_TIMESTAMP` and `UTC_TIMESTAMP()` the same thing and corrects all 302 at once. It is a small change — there are eleven places that open a connection — with a wide blast radius, because it also changes every `NOW()` used in a comparison. That is a deliberate decision rather than a bug fix, and it has not been taken.
+**The structural answer was taken, as [#1446](Storing-Every-Date-In-UTC).** Every connection now opens with its session time zone pinned to `+00:00`, so `CURRENT_TIMESTAMP` and `UTC_TIMESTAMP()` are the same instant and a forgotten column cannot be wrong. That corrects all 302 at once and every one written from here on.
+
+It is not a one-line change, because a handful of dates in FreeITSM are deliberately **not** instants — and those had to be given a wall clock explicitly before the pin could go in, or the fix would have introduced its own bug. That story is worth its own page: **[Storing every date in UTC](Storing-Every-Date-In-UTC)**.
 
 ---
 
