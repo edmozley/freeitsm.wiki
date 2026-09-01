@@ -158,8 +158,60 @@ would have broken dark mode for every existing install as a side effect of addin
 a setting. **Opt in, do not opt out.**
 
 The same reasoning fixes the other defaults: `#667eea → #764ba2` at `diagonal`,
-logo at `250` — those are exactly what `login.php` used to hardcode, so an install
-that never opens the designer looks precisely as it always did.
+logo at `250` — those are exactly what `auth/login.php` used to hardcode, so an install
+that never opens the designer looks precisely as it always did. `logo_height`
+defaults to `0`, meaning **no limit**, for the same reason: the height was never
+constrained before, so nothing moves.
+
+### ⭐ Two maxima, never two fixed dimensions
+
+`logo_size` and `logo_height` are both **maxima**, and neither `width` nor `height`
+is set:
+
+```css
+width: auto;
+height: auto;
+max-width: min(var(--login-logo-size, 250px), 100%);
+max-height: var(--login-logo-height, none);
+```
+
+This is not a stylistic choice. A `width` with a `max-height` beside it **distorts
+the image** — the used width stays as declared while the height is cut, so the
+logo is squashed. Leaving both dimensions `auto` and constraining the box lets the
+browser keep the aspect ratio, and whichever limit binds first wins.
+
+The `min(…, 100%)` is a separate guarantee: the sign-in card is 400px but only
+about 296px of it is usable at 360px wide, and the logo is a file the customer
+supplies, so a 600px upload must not push the card wider than the phone.
+
+`--login-logo-height` is emitted as the literal `none` when the stored value is
+`0`, because that is CSS's own word for no limit and the page reads the token
+straight into `max-height`. The slider stores `0`; the screen shows *no limit*
+rather than *0px*, which would describe a logo that is not drawn at all.
+
+**One control cannot serve both logo shapes**, which is why there are two. The
+bundled logo is 1124×301, so its width is the binding dimension and its height
+never matters. A square logo asked for 250px wide is 250px *tall* and swallows the
+card — reported by a customer whose logo is square. Width is the wrong handle for
+that logo and no range on it would have helped.
+
+### 🔴 The size control worked on one screen out of three
+
+Worth knowing before you add the next token, because both failures are ordinary
+and neither produced an error.
+
+| Screen | What was wrong |
+|---|---|
+| `auth/login.php` | nothing — this is the one that worked, and the one that got tested |
+| `self-service/login.php` | still had a hardcoded `width: 250px`. The token was never read |
+| `index.php` | read the token, then a second `.company-logo { width: 300px }` further down the same stylesheet set it again. Same selector, same specificity, later in the file, so it won every time |
+
+A token that is emitted correctly and a token that is *used* are different claims,
+and only the second one is worth anything. The designer offered that control on
+all three tabs the whole time. When you add a setting to a shared field table,
+**verify it on every scope the table serves** — measuring the rendered element,
+not reading the CSS, because the landing page's stylesheet said the right thing
+one rule before it said the wrong one.
 
 ## ⚠️ The `sprintf` bug worth knowing about
 

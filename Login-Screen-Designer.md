@@ -34,6 +34,21 @@ be **dimmed** so the form stays readable on top of a busy photograph.
 **Logo** — your uploaded logo, at a size you choose, placed above the form, in the
 top-left, across the top-centre, or hidden.
 
+The size is **two settings, and both are maxima**: a maximum width and a maximum
+height. The logo is drawn as large as it can be without exceeding either, and it
+always keeps its own proportions — you are describing the box it has to fit
+inside, not stretching it to fill one.
+
+Which of the two you reach for depends on the shape of your logo, and this is
+worth knowing because the wrong one is frustrating. A **wide** logo — a wordmark,
+say — is held back by its width, and the height setting will never come into it.
+A **square or tall** logo is the opposite case: ask for 250px wide and you get
+something 250px tall, which is most of a sign-in card. For that one, set the
+maximum height and leave the width alone.
+
+Maximum height starts at **no limit**, which is how the screens behaved before
+the setting existed, so nothing moves until you ask it to.
+
 **Words** — a heading and a subheading of your own, and an accent colour used for
 the sign-in button and links.
 
