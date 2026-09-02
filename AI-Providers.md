@@ -1,6 +1,6 @@
 # AI Providers
 
-FreeITSM's AI features share a single, provider-agnostic building block. Any module can offer a **provider / model / key** settings panel and call out to an LLM without re-implementing the plumbing. Three providers are supported — **Anthropic (Claude)**, **OpenAI (GPT)** and **OpenRouter** — and each AI feature is configured independently with its own key.
+FreeITSM's AI features share a single, provider-agnostic building block. Any module can offer a **provider / model / key** settings panel and call out to an LLM without re-implementing the plumbing. Four providers are supported — **Anthropic (Claude)**, **OpenAI (GPT)**, **OpenRouter**, and **Azure OpenAI** using a deployment in your own Azure subscription — and each AI feature is configured independently with its own key.
 
 This page documents the shared layer added in June 2026. For the per-module behaviour see the individual module pages ([Knowledge](Knowledge), [CMDB](CMDB), [Workflows](Workflows), [Forms](Forms), [Tickets](Tickets), [Contracts](Contracts)).
 
@@ -16,19 +16,31 @@ Five pieces, of which a module only ever touches the first:
 | `includes/ai_provider.php` | Provider-agnostic `aiProviderChat()` — the only code that knows each vendor's wire format. Plus the OpenRouter model catalogue. |
 | `api/system/ai/{get_settings,save_settings,test_connection,openrouter_models}.php` | Shared endpoints behind the panel. No per-module logic. |
 
-The split matters: `ai_provider.php` is **storage-agnostic** (it takes a plain config array and never reads settings itself), so it can be reused anywhere, while `ai_settings.php` is the part that knows about `system_settings`.
+The split matters: `includes/ai_provider.php` is **storage-agnostic** (it takes a plain config array and never reads settings itself), so it can be reused anywhere, while `includes/ai_settings.php` is the part that knows about `system_settings`.
 
 ## Providers
 
-`aiProviderChat(array $cfg, array $opts)` normalises all three into one return shape (`content`, `tokens_in`, `tokens_out`, `provider`, `model`, `duration_ms`).
+`aiProviderChat(array $cfg, array $opts)` normalises all four into one return shape (`content`, `tokens_in`, `tokens_out`, `provider`, `model`, `duration_ms`).
 
 | Provider | Endpoint | Wire format |
 |----------|----------|-------------|
 | `anthropic` | `https://api.anthropic.com/v1/messages` | Anthropic Messages API (`x-api-key`, `anthropic-version: 2023-06-01`) |
 | `openai` | `https://api.openai.com/v1/chat/completions` | OpenAI chat-completions (`Authorization: Bearer`) |
 | `openrouter` | `https://openrouter.ai/api/v1/chat/completions` | OpenAI-compatible — same code path as `openai` |
+| `azure` | `{endpoint}/openai/deployments/{deployment}/chat/completions?api-version=…` | OpenAI-compatible, but `api-key:` instead of `Authorization: Bearer`, and **no `model` field** |
 
-OpenAI and OpenRouter share one implementation (`aiProviderCallOpenAICompatible()`) because OpenRouter speaks the OpenAI wire format. All outbound POSTs go through `aiProviderHttpPost()`, which **retries on 429 / 5xx / network errors** with exponential backoff (3 attempts, 2s base).
+OpenAI, OpenRouter and Azure share one implementation (`aiProviderCallOpenAICompatible()`) because all three speak the OpenAI wire format. It takes a **full URL and an auth-header list** rather than a base URL and a key, which is what lets Azure reuse it: Azure differs in exactly those two places. All outbound POSTs go through `aiProviderHttpPost()`, which **retries on 429 / 5xx / network errors** with exponential backoff (3 attempts, 2s base).
+
+### Azure OpenAI specifics
+
+Added for [discussion #86](https://github.com/edmozley/freeitsm/discussions/86), for organisations whose governance will not let prompts leave their own Azure tenant.
+
+- **A deployment, not a model.** On a deployment-based endpoint the deployment already decides the model, so `aiAzureChatUrl()` puts it in the path and **no `model` is sent in the body** — some api-versions reject one that does not match. The panel hides the Model box entirely when Azure is selected.
+- **The URL cannot be a base URL.** `api-version` is a required *query string*, which is why Azure gets its own URL builder rather than another entry in the base-URL ternary.
+- **The endpoint is normalised.** Administrators paste it from the portal with or without a trailing slash, and sometimes with `/openai` already on the end. All four spellings resolve to the same URL.
+- **`max_tokens` → `max_completion_tokens`.** Newer deployments refuse `max_tokens` by name. FreeITSM retries **once**, and only when Azure's own error text names the replacement — so it cannot loop, and cannot fire on an unrelated 400 such as a bad key or a content filter.
+
+> 🔴 **Never tested against a real Azure tenant.** This was written without an Azure subscription. `tests/azure-openai/` covers everything FreeITSM *sends* — the URL, the `api-key` header, the absent model field, the retry, and controls proving the OpenAI path is unchanged — against a local stand-in (`tests/azure-openai/mock.php`). It cannot cover what Azure does at its end: content filtering, api-version drift, quota or regional behaviour. **Debug tool D014** exists for exactly that gap: it prints the URL and headers, makes one live call, and reads back Azure's answer with a diagnosis of the common failures.
 
 ### OpenRouter specifics
 
@@ -58,14 +70,19 @@ The registry is also a **security boundary** — see below.
 
 ## Storage & security
 
-Config for a namespace `<ns>` lives in four `system_settings` rows:
+Config for a namespace `<ns>` lives in a handful of `system_settings` rows:
 
 | Key | Contents |
 |-----|----------|
-| `<ns>_provider` | `anthropic` \| `openai` \| `openrouter` |
-| `<ns>_model` | Model id |
+| `<ns>_provider` | `anthropic` \| `openai` \| `openrouter` \| `azure` |
+| `<ns>_model` | Model id (unused for `azure` — the deployment stands in for it) |
 | `<ns>_api_key` | **Encrypted at rest** (AES-256-GCM). Must be listed in `ENCRYPTED_SETTING_KEYS` + `MASKED_SETTING_KEYS` in `includes/encryption.php`. |
 | `<ns>_verify_ssl` | `'1'` \| `'0'` (absent → falls back to the global `SSL_VERIFY_PEER`) |
+| `<ns>_azure_endpoint` | Azure only — the resource address from the portal |
+| `<ns>_azure_deployment` | Azure only — the deployment name, which stands in for the model |
+| `<ns>_azure_api_version` | Azure only — blank falls back to `2024-02-01` |
+
+The three Azure rows are **not** encrypted: a hostname, a deployment name and a date-shaped version string are not secrets, and `aiSettingsForUi()` returns them in the clear on purpose — an endpoint you cannot read back is an endpoint whose typo you cannot find. They are also written whenever the client sends them, **whatever the provider is**, so switching a namespace to OpenAI and back does not quietly empty an endpoint somebody spent time getting right.
 
 Security properties:
 
@@ -174,7 +191,7 @@ wins, for a caller with a reason.
 
 1. Add a namespace to `aiSettingsRegistry()` in `includes/ai_settings.php` (label + default provider + default model).
 2. Add `<ns>_api_key` to `ENCRYPTED_SETTING_KEYS` and `MASKED_SETTING_KEYS` in `includes/encryption.php`.
-3. Drop `<?php renderAiSettingsPanel('<ns>'); ?>` on the module's settings page (ensure `ai-settings.js`, the `common` i18n namespace, and `showToast()` are available).
+3. Drop `<?php renderAiSettingsPanel('<ns>'); ?>` on the module's settings page (ensure `assets/js/ai-settings.js`, the `common` i18n namespace, and `showToast()` are available).
 4. In the backend, load config with `aiSettingsLoad($conn, '<ns>')` and pass it to `aiProviderChat()`.
 5. Set `max_tokens` for a model that **reasons before answering**, and treat empty content with `finish_reason: length` as its own case — see the section above.
 
