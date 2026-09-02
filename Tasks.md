@@ -218,3 +218,27 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 A task links to **at most one ticket and one change** — `tasks.ticket_id` and `tasks.change_id` are single columns, not join tables. The search boxes stay visible once something is linked and offer to link one *instead*, and choosing a different record asks first, naming what would be unlinked.
 
 The same warning appears from the other end: attaching a task that already belongs to another ticket **moves** it, so the Tickets picker marks such a row *currently on TICKET-x* and asks before doing it. Both sides of the relationship confirm, because it is one event and they should not disagree about whether it is worth confirming.
+
+---
+
+## The large window: one page, or tabs
+
+A task opens in the side panel by default; the ⤢ button in its header switches to a **large window**, and remembers which you prefer.
+
+Inside the large window there is a second button, offering two shapes for the same task:
+
+| Layout | What it does | |
+|---|---|---|
+| **Two columns** | The description, subtasks and comments down the left, the short fields stacked on the right. | *the default* |
+| **Tabs** | Details · Subtasks · Time · Comments · Links · Documents. | |
+
+A task carries a lot now — its fields, the people [involved](People-on-a-Task), tags, a description, repeats, links, subtasks, time recorded, comments and any [attached documents](Attached-Documents) — so reaching the comments can mean scrolling past all of it. Tabs put each part one click away.
+
+Neither is imposed, and columns stay the default: one long page is genuinely better when you want to take the whole task in at once.
+
+- **Tabs holding a list carry a count**, so three subtasks behind a tab are never mistaken for none.
+- **An empty tab is not drawn.** A subtask cannot have subtasks of its own, so it simply shows fewer tabs.
+- The button appears **only in the large window** — there is nothing in the side panel it could apply to.
+- On a phone the strip scrolls sideways rather than wrapping into three rows.
+
+The choice is remembered per analyst, so it does not affect anybody else.
