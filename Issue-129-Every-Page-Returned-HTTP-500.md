@@ -1,0 +1,198 @@
+# Every page returned HTTP 500 after upgrading (issue #129)
+
+**Reported by [tjedelhauser](https://github.com/edmozley/freeitsm/issues/129) · Fixed in #1457/#1458**
+
+---
+
+## 1. What you saw
+
+You pulled the latest `main`, rebuilt, and the whole product was gone. Not degraded — gone. Every URL answered with **HTTP 500 and a zero-byte body**: the analyst login, the self-service portal, the landing page, the API. Nothing rendered, nothing was logged, and there was no message anywhere to act on.
+
+```
+GET /                        500   0 bytes
+GET /auth/login.php          500   0 bytes
+GET /self-service/login.php  500   0 bytes
+```
+
+The underlying error, which you had to go and find for yourself:
+
+```
+PHP Fatal error: Uncaught Error: Call to undefined function dbConnectionOptions()
+in /var/www/html/includes/functions.php:59
+```
+
+---
+
+## 2. What was actually wrong
+
+Update [#1446](Timezones-and-Time-Handling) pinned every database connection to UTC. It did so by adding one function:
+
+```php
+function dbConnectionOptions(): array
+{
+    return [ PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+00:00'" ];
+}
+```
+
+...and changing all **eleven** places in the product that open a PDO connection to pass it.
+
+The function was put in **`config.php`**.
+
+### 🔴 config.php is not ours
+
+That is the entire bug. `config.php` is the operator's file:
+
+- It ships as a **template**, with a developer's own `C:\wamp64\db_config.php` path in it. Every install must edit it before the product runs at all.
+- Having edited it, operators **keep their copy** across upgrades. That is the documented and sensible thing to do.
+- The Docker image does not even leave it to chance — the `Dockerfile` copies `docker/config.php` **straight over the top** of it:
+
+```dockerfile
+COPY docker/config.php /var/www/html/config.php
+```
+
+So upgrading delivered the eleven **callers** and left the **definition** behind. `docker/config.php` was never updated in #1446, which is why Docker broke 100% of the time; a hand-installed site broke the moment it preserved its own `config.php`, which is every hand-installed site that had ever been configured.
+
+PHP resolves a function name when it reaches the call, so `config.php` parsed fine, `functions.php` parsed fine, and the process died at the first attempt to open a database connection — which is to say, on every request the product can serve.
+
+### Why it was not caught
+
+The development machine's `config.php` **is** the repository's `config.php`. On the one install in the world where that file is not customised, the function was present and everything worked.
+
+---
+
+## 3. 🔑 The rule this broke
+
+> **Nothing the application has to execute may live in `config.php`.**
+>
+> That file is for **values the operator chooses** — credentials, paths, switches. **Behaviour lives in `includes/`**, which upgrades with the product.
+
+A function defined in `config.php` is invisible to every install that kept its own copy.
+
+---
+
+## 4. The fix
+
+The definition moved to a new file, **`includes/db.php`**, which upgrades with the product like everything else under `includes/`. The rule above is written at the top of it, so the next person tempted to reach for `config.php` reads why not.
+
+It is declared behind a guard:
+
+```php
+if (!function_exists('dbConnectionOptions')) {
+    function dbConnectionOptions(): array { ... }
+}
+```
+
+**That is an upgrade path, not defensiveness.** An install coming from #1446 still has the copy in its own `config.php`, and every caller loads `config.php` first. Theirs wins; this fills the hole for everybody else. Without the guard, those installs would trade a fatal *undefined function* for a fatal *cannot redeclare* — the same outage with a different message.
+
+`includes/functions.php` requires it, which covers seven of the eleven callers. The four sign-in and password-reset paths that deliberately do **not** load `functions.php` require it directly.
+
+### The same fault, one file away
+
+`includes/ssl.php` — which defines `sslApplyCurl()`, the helper every outbound HTTPS request in the product calls — is **also** reached only through `config.php`. It has **43 callers** and only five of them guard with `function_exists()`. An operator whose `config.php` predates the SSL work is one identical fatal away from the same outage.
+
+`functions.php` now requires that too, so it no longer depends on the operator's file either.
+
+---
+
+## 5. Why the container told you nothing
+
+Diagnosing this meant reading our source, because `docker compose logs` showed a 500 in the access log and **not one word about the error**.
+
+The image sets no value for `log_errors`, and PHP's built-in default is **off**. So in the Docker image, no PHP error has ever been written anywhere at all.
+
+```ini
+log_errors = On       ; goes to stderr, where Docker collects it
+display_errors = Off  ; and stays out of the browser
+```
+
+`display_errors` was already switched off — but in `docker/config.php`, with `ini_set()`, which **only takes effect once `config.php` has run**. A failure earlier than that would have printed file paths and a stack trace into a visitor's page. Setting it in `php.ini` covers the whole request. This particular fatal did not leak, as it happens: it was in `functions.php`, after `config.php` had run. A parse error in `config.php` itself would have.
+
+---
+
+## 6. 📁 Files
+
+| File | Change |
+|---|---|
+| `includes/db.php` | **New.** Canonical `dbConnectionOptions()`, guarded, with the rule documented |
+| `config.php` | Definition removed; replaced by a comment saying where it went and why |
+| `includes/functions.php` | Requires `db.php` and `ssl.php` |
+| `api/auth/request_password_reset.php` | Requires `db.php` |
+| `api/auth/reset_password.php` | Requires `db.php` |
+| `auth/oauth_callback.php` | Requires `db.php` |
+| `auth/google_oauth_callback.php` | Requires `db.php` |
+| `docker/php.ini` | `log_errors = On`, `display_errors = Off` |
+| 11 call sites | Comment repointed from `config.php` to `includes/db.php` |
+
+`docker/config.php` was deliberately **not** given the function. Adding it there would have fixed Docker and left every hand-installed site broken — the same mistake in the other direction.
+
+---
+
+## 7. How it was verified
+
+**Reproduced first, against the real container**, before anything was changed:
+
+```
+GET /                        500   0 bytes
+GET /auth/login.php          500   0 bytes
+GET /self-service/login.php  500   0 bytes
+
+require "config.php"; var_dump(function_exists("dbConnectionOptions"));
+bool(false)
+```
+
+After the fix, on a rebuilt image:
+
+```
+302  /                                200  /setup/index.php
+200  /auth/login.php                  200  /api/auth/reset_password.php
+200  /self-service/login.php          200  /auth/oauth_callback.php
+302  /self-service/register.php       200  /auth/google_oauth_callback.php
+
+PHP errors logged during the sweep: none
+```
+
+### The pinning still works
+
+A fix that quietly dropped the UTC pinning would test exactly like a fix that kept it — every page would load either way. So it was asserted directly, against a server whose own clock is **not** pinned:
+
+```
+session time_zone  : +00:00     <- ours
+global  time_zone  : SYSTEM     <- the server's
+NOW()              : 2026-09-03 23:02:35
+UTC_TIMESTAMP()    : 2026-09-03 23:02:35
+```
+
+The same on the hand-installed development machine, which no longer has the function in its `config.php` at all.
+
+### All three upgrade paths
+
+| Starting point | Result |
+|---|---|
+| Fresh Docker (no function in `config.php`) | `includes/db.php` supplies it ✅ |
+| Hand install with the new `config.php` | `includes/db.php` supplies it ✅ |
+| Upgrading from #1446, old `config.php` still defines it | Guard holds, no redeclare ✅ |
+
+### The logging was proved by breaking something
+
+A file calling an undefined function was dropped into the container on purpose. **Before**: HTTP 200, the error printed into the response body, nothing in the log. **After**: HTTP 500, empty body, and the fatal in `docker compose logs`. An `ini` setting that reads `On` is not evidence that anything is actually written.
+
+---
+
+## 8. What this means for you
+
+**Replace your files and it is fixed. There is nothing to edit.**
+
+- Keeping your own `config.php`, as you should: the function now arrives with the product.
+- Already carrying the #1446 copy in your `config.php`: it keeps working. You may delete it if you like; you do not have to.
+- Docker: rebuild the image.
+
+Nothing was written to the database while this was happening, because nothing could open a connection. There is no data to repair.
+
+---
+
+## 9. Related
+
+- **[Timezones and Time Handling](Timezones-and-Time-Handling)** — what `dbConnectionOptions()` is for
+- **[Issue #126 — Notes were stamped with the server's clock](Issue-126-Notes-Stamped-With-The-Servers-Clock)** — the fix that introduced this
+- **[The portal was down for everyone who had signed in](Portal-Was-Down-For-Everyone-Signed-In)** — the same shape three weeks earlier: a function that existed, in a file the caller had not loaded
+- **[Installation](Installation)**

@@ -88,7 +88,7 @@ The Intune dashboard's 90-day enrolment count compares a UTC column, so the UTC 
 
 | 🎨 | File | What changed |
 |---|---|---|
-| 🔌 | `config.php` | `dbConnectionOptions()` — the pin, and the explanation everything else points at |
+| 🔌 | `includes/db.php` | `dbConnectionOptions()` — the pin, and the explanation everything else points at. **It lived in `config.php` at first, which broke every install ([#129](Issue-129-Every-Page-Returned-HTTP-500)) — that file is the operator's, and upgrading left the definition behind.** |
 | 🔌 | `includes/functions.php` | `connectToDatabase()` passes it |
 | 🔌 | `auth/login.php` · `auth/oauth_callback.php` · `auth/google_oauth_callback.php` | the three sign-in paths |
 | 🔌 | `api/auth/request_password_reset.php` · `api/auth/reset_password.php` | password reset |

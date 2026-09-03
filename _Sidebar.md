@@ -267,6 +267,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 💥 #129 Every page returned HTTP 500 after upgrading](Issue-129-Every-Page-Returned-HTTP-500)
   - [↳ 🐳 #127 A PHP warning above the System page](Issue-127-Open-Basedir-Warning-On-The-System-Page)
   - [↳ 🕐 #126 Notes stamped with the server's clock](Issue-126-Notes-Stamped-With-The-Servers-Clock)
   - [↳ 🌍 Storing every date in UTC](Storing-Every-Date-In-UTC)
