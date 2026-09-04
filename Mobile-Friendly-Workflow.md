@@ -1,6 +1,6 @@
 # Mobile‑Friendly: Workflow
 
-The **eighteenth** module, and the **third canvas** — but the first one that is fully usable on a phone, which is a fact about the module rather than about how much harder anyone tried. Seven pages: the rules list, the editor, the execution log, settings and three guides. Shipped in **#1469‑#1470**, `mobile.css` **v130** / `mobile.js` **v53**, **LAYER 32**.
+The **eighteenth** module, and the **third canvas** — but the first one that is fully usable on a phone, which is a fact about the module rather than about how much harder anyone tried. Seven pages: the rules list, the editor, the execution log, settings and three guides. Shipped in **#1469‑#1471**, `mobile.css` **v131** / `mobile.js` **v54**, **LAYER 32** — plus **LAYER 33** for `system/webhooks/`, the page this round missed because it sits in another directory and the module nav links to it anyway.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the catalogue this round draws on.
 
@@ -146,6 +146,57 @@ The last four rounds were each saved by a screenshot. This one was the reverse: 
 - **Dragging a node to rearrange it** still needs a mouse. Deliberate, and explained at the top — it rearranges a generated layout.
 - 🔴 **Four strings in the editor are hardcoded English** and show that way in all 24 languages: the detail panel's own title (`showBody('Workflow', …)`) and the three save states (*Unsaved changes*, *Saving…*, *Saved*). The module calls `window.t()` 28 times elsewhere, so this is four that were missed rather than a module without i18n — but the keys do not exist, so fixing it needs new locale entries across 24 files. **Found here, not fixed here**: it is a bug at every width, not a mobile one, and it belongs in its own round.
 - **`contracts/help.php` scrolls sideways by 13px** with a 15px scrollbar (§12's tell). Noticed while checking whether the guide finding generalised; pre‑existing, unrelated to this module, recorded rather than chased.
+
+---
+
+## 🔴 The page the round missed: `system/webhooks/` (LAYER 33, #1471)
+
+Ed, straight after the round shipped:
+
+> *"on the webhooks screen there's a panel at the bottom with content 'when', 'Workflow', 'format' etc spilling off to the right so we might need to rearrange this table"*
+
+⭐ **A gap in this round, not a separate discovery.** Workflow's own module nav links straight to it —
+
+```php
+// workflow/includes/header.php
+<a href="<?php echo BASE_URL; ?>system/webhooks/" …>  <?php echo t('workflow.nav.webhooks'); ?>
+```
+
+— so opting seven Workflow pages in and stopping at the **directory** boundary left a phone user one tap from a screen that had never been touched. The page lives in `system/` and renders the System header, so no grep of `workflow/` would ever have found it.
+
+> 🔑 **Scope a round by the module's own navigation, not by its directory.** Walk the nav bar the module actually renders and check every destination, including the ones that belong to somebody else.
+
+### What it was
+
+The delivery log is **nine columns** — When · Workflow · Format · URL · Status · Attempts · Last code · Next retry · Actions — measured at **556px wide, right edge at 600** on a 360px screen.
+
+⭐ And Ed named the **headings**, not data, which is the tell: the log is empty on his install, so what was spilling is the nine-column `<thead>` on its own. A table with no rows can still be 556px wide.
+
+### 🔴 Why nothing had ever reported it
+
+```css
+.wh-container { height: calc(100vh - 48px); overflow-y: auto; }
+```
+
+[§12](Mobile-Friendly-Techniques#12--the-sideways-scrollbar-that-looks-vertical): declaring one axis computes the other to `auto`, so the container was a horizontal scroller nobody asked for. It absorbed the table, and the containment sweep — which [deliberately excludes anything with a scrolling ancestor](Mobile-Friendly-Techniques#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one) — reported the page clean.
+
+§18 says a suppressed finding is either *working as intended* or *the bug is hidden*, and the probe cannot tell you which. This was the second, in its worst form: **the whole page dragged sideways instead of the table scrolling in its own box**, and nothing on screen says that has happened. `overflow-x: hidden` on the container is the load‑bearing half of the fix — without it, the next oversized table hides the same way.
+
+### The layer
+
+- **33a** the shell → LAYER 2, plus that `overflow-x: hidden`, plus card padding (22px 24px was 48px of a 360px screen, on five cards).
+- **33b** the log as a **card feed**, with [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) labels on **six of nine** — When, Format, URL, Attempts, Last code and Next retry are every one a bare value. Consistency decided it as much as §11 did: this is the **delivery** log, one tap from the **execution** log (32f), which is already a feed.
+- **33c** the payload dialogue's `<pre>` blocks contained — `.modal-content` means LAYER 3 already makes it a sheet, but not what is inside it.
+
+⚠️ **Keyed on `table.wh`, and the first draft keyed on `#deliveries` — an id this page does not have.** It would have been a whole layer with *precisely zero measured effect*, which §9 teaches you to blame on load order and which looks identical to a cache that did not bust. **Read the markup for the selector.** It also matters that `.wh` excludes the two `table.mini` summaries, which stay tables.
+
+### How it was verified
+
+- **556px → 304px** at 360, and the container now clips rather than absorbing.
+- **The feed driven with fabricated rows through the page's own `renderRows()`** — no database writes — giving 12 labels across two cards, all six per row correct, **zero on empty cells**, and the feed signature in the cell heights (16, 20, 16, 16, 19, 16, 16, 16, 38).
+- **Desktop at 1100: `display: table`, every cell 49px — one shared row height — and `[data-mobile-label]` finds NOTHING**, which is §21's own strongest control.
+- **The two `.mini` summaries measured with real data**, because they are server‑rendered and simply absent when the log is empty: two throwaway rows inserted (the table had **0** rows, so nothing of Ed's was at risk), measured at 304px with every cell 29px, then deleted by the exact ids captured on insert. They stay tables and they fit.
+- **The §25 audit**: three lines of opt‑in, every other page only its `?v=`.
 
 ## Related
 
