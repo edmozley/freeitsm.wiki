@@ -893,6 +893,18 @@ Only where a value is **meaningless without its heading**: a bare count, an unla
 
 ⚠️ **You cannot settle this in a headless browser.** Neither kind of drag can be exercised there, so the evidence is either the device or the fact that an identical mechanism is already shipped and working somewhere else in the product.
 
+### ⭐ And this section answers a narrower question than it looks
+
+It tells you whether **the drag fires**. It does not tell you whether **the feature the drag belongs to is usable**, and the [Network Mapper](Mobile-Friendly-Network-Mapper) round is the case that separates them.
+
+That canvas has both kinds at once. Repositioning a node is hand-rolled `mousemove` and cannot work. Dropping a *new* node from the palette is `draggable="true"` and, by everything above, very probably does — it even places the node at the drop point.
+
+Shipping the half that works would have been wrong:
+
+> ⭐ **You could place a node and then never move it again.** On a 360px canvas a mis-drop is permanent, and the half that is missing is the **recovery**, not the action.
+
+> 🔑 **After establishing that a drag fires, ask what the user does next if they get it wrong.** A feature whose undo is the part that needs a mouse is not a working feature — it is a trap with a working first step. Both canvas modules ended up scoped read-only, by two different arguments reaching the same place.
+
 ---
 
 
@@ -924,6 +936,23 @@ Wide enough that the identifier plus its badge fill the line and the next cell h
 > 🔑 **The tell, and it is general: one page in six laid out differently under rules that were identical.** The difference was the **data** — a single long filename — not the CSS. When a shared rule misbehaves on exactly one page, measure that page's *content* before re‑reading the rule.
 
 ⚠️ Pair it with `min-width: 0` on the cells, which is load‑bearing for the [reason LAYER 27 records](Mobile-Friendly-Forms): a flex item's automatic minimum size is its content width, so one `nowrap` cell pins the whole card wider than the screen while the document stays perfectly contained.
+
+### 🔴 `flex-grow` is inert when the row is already full — and it looks like a rule that never applied
+
+The [Network Mapper](Mobile-Friendly-Network-Mapper) editor bar, after stacking, still measured its title at **4px** with `flex: 1 1 auto` *and* `min-width: 0` both set on it and visibly applied:
+
+```
+.nm-back-btn      w=101   flex 0/0/auto   "← All diagrams"
+.nm-editor-title  w=4     flex 1/1/auto   "My network"
+.nm-version-pill  w=76
+.nm-palette-btn   w=131   flex 0/0/auto   "☰ CMDB classes"
+```
+
+101 + 76 + 131 + three 8px gaps = **332 of a 336px line**.
+
+> 🔑 **`flex-grow` distributes POSITIVE free space.** With none to distribute it does nothing at all, and `min-width: 0` — which you added to let the item shrink — is then the only declaration with an effect. It shrinks. The two rules you reach for to make an item *bigger* combine, in a full row, to make it as small as it can go.
+
+The tell is that the item has a grow factor and is still the smallest thing in the row. The fix is not a bigger grow factor; it is to **let the row wrap and give the item a middle basis** (above), or to take something off the line. Same family as [§27](#27--a-stacking-property-is-inert-on-the-wrong-display-type--and-a-class-is-often-both): a declaration that is inert in its context is indistinguishable from one that never matched.
 
 ---
 
@@ -1280,8 +1309,12 @@ The existing rule is [suspect the probe](#18--a-filter-that-removes-false-positi
 | LAYER 28 | Contracts — the largest round, 22 pages including the RFP Builder. An **Overview / directory** switch on two list pages, the 260px sidebar as a chip strip, six card feeds beside four scrollers, and **nine module modal shells promoted by keying on the three overlays rather than the nine cards** ([§23](#23--the-flexbasis-that-has-to-be-a-middle-value), [§24](#24--a-shared-include-can-emit-css-after-your-stylesheet), [§25](#25--a-mobile-layer-can-only-reveal--hide-it-at-source), [§26](#26--a-hoverrevealed-control-is-not-a-control-on-a-phone), [§27](#27--a-stacking-property-is-inert-on-the-wrong-display-type--and-a-class-is-often-both)) — see [Mobile: Contracts](Mobile-Friendly-Contracts) |
 | LAYER 29 | LMS — four tables answered three ways and then **one of the answers reversed** ([§11](#11-card-feed-or-horizontal-scroller)), a lesson split into two pages with its actions relocated to a bottom bar, the Progress filters behind one icon, and two faults nothing had ever checked for: **a page that fits the width but cannot be scrolled** ([§28](#28--a-page-that-fits-the-width-can-still-be-unreachable)) and **a widget's own full-screen mode losing to this layer's sizing** ([§29](#29--a-third-party-widget-has-its-own-modes--exempt-them-from-your-sizing)) — see [Mobile: LMS](Mobile-Friendly-LMS) |
 | LAYER 30 | CMDB — the **sixteenth** module, and the first that mostly arrived ready: the object page already carried its own `@media (hover: none)` touch guards and a stacking breakpoint, and three of five pages needed nothing past the shell. The browse page's 260px class sidebar left the object list **100px wide**, which the containment check **could not have caught** because that page sets `body { overflow: hidden }` and a clipping document can never report an overflow ([§30](#30--a-clipping-body-cannot-report-an-overflow)); it became a chip strip. Then a screenshot found the empty state still pointing *"on the left"* after the classes moved to the top — and on the next pass, that the direction-free replacement said the same words twice — see [Mobile: CMDB](Mobile-Friendly-CMDB) |
+| LAYER 31 | Network Mapper — the **seventeenth** module and the second canvas, where the 240px class palette left the diagram **119px wide** and the fifteen-button toolbar crushed the diagram's own title to **4px** — a case `flex-grow` cannot fix, because a grow factor is inert when the other items already fill the line ([§23](#23--the-flexbasis-that-has-to-be-a-middle-value)). Its palette drag is HTML5 and **would** have worked on touch ([§22](#22--which-drags-actually-work-on-a-phone)), and was still declined: you could place a node and never move it again, so the missing half is the *recovery*, not the action. LAYER 30f's `58dvh` detail sheet copied straight over left **71px of map**, because this module has 240px of chrome above it rather than 48 — **a dvh split only works when the two halves are the whole viewport**. Opting its guide in found two faults **outside** the module: the guide could not be scrolled at all (§28, a third file — `help.css`'s own 900px block — handing the scroll to a document that clips), and the numbered contents strip has been **inert on a phone in all seventeen guides** since LAYER 16, because each page scrolls `#helpMain`, which is `overflow-y: visible` below 900px. Three of four probe reds were the probe's own (§30's addendum), and the one real fault was found by **looking**: a full-width **Delete** on a card that is itself a tap target — see [Mobile: Network Mapper](Mobile-Friendly-Network-Mapper) |
 
 ### Two later additions worth knowing about
+
+- **🔴 A `dvh` split only works when the two halves are the whole viewport.** LAYER 30f pairs a `58dvh` bottom sheet with the canvas above it, and that is right in Process Mapper, whose bar is 48px. Copied into [Network Mapper](Mobile-Friendly-Network-Mapper), whose header, stacked editor bar and meta row take **240px before the map gets a pixel**, the same figure left **71px of map** — the selected node was in it, so the assertion passed, and there was no room for anything *around* the node, which is most of why you look at a diagram. **Reuse the pattern, re-derive the number**, and prefer the form that does not need it: a `margin-bottom` equal to the sheet's height on a `flex: 1` item in a `100dvh` column leaves it exactly the rest, whatever the chrome above has wrapped to, in any locale. A `max-height` is a second guess at the same arithmetic and drifts the moment the bar changes.
+- **⚠️ Making a control bigger also makes it easier to hit BY ACCIDENT.** A card action row given `flex: 1 1 100%` produced a full-width 38px button — 22px → 38px, a tap-target floor being met, and a tap-target check passes it. The button was **Delete**, on a card whose entire surface is the tap target for *opening* the record. **Every number said improvement.** When a control is destructive, or sits inside a larger tap target, size is not the only property it has: give it the height and leave it its natural width. Found by looking at a screenshot, which is now four rounds in a row.
 
 - **⚠️ A rule that "already covers this" is worth measuring.** LAYER 3's 16px anti‑zoom rule (`.modal-content .form-input`, specificity `0,2,0`) had **never** applied to the typed inputs, because `inbox.css` styles them as `.modal .form-group input[type="date"]` (`0,3,1`) at 14px — so every native date/time/number field and every `<select>` in every modal stayed at 14px on a phone, springing [§3](#3-the-ios-reflow-to-desktop-trap) on focus. Fixed in #999 by mirroring the inbox selector list exactly, so specificity ties and `mobile.css` wins on load order. Found by *measuring computed styles*, not by reading the CSS.
 - **A JS‑positioned element can often be re‑positioned in pure CSS.** Author `!important` beats an inline style, so the calendar's click‑positioned quick‑view popup became a bottom sheet with no JS wrap at all — `top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important`. The knowledge Share dropdown took the same treatment.
