@@ -1,6 +1,8 @@
 # Mobile‑Friendly: Network Mapper
 
-The **seventeenth** module, and the second canvas after [Process Mapper](Mobile-Friendly-Process-Mapper) where the honest answer is that a phone can **read** the thing but not **build** it. Three pages — the diagram list, the mapper and the guide. Shipped in **#1464‑#1467**, `mobile.css` **v128** / `mobile.js` **v51**, **LAYER 31**.
+The **seventeenth** module, and the second canvas after [Process Mapper](Mobile-Friendly-Process-Mapper). Three pages — the diagram list, the mapper and the guide. Shipped in **#1464‑#1468**, `mobile.css` **v129** / `mobile.js` **v52**, **LAYER 31**.
+
+> ⚠️ **This round shipped in two halves, and the second one overturns the first's scope.** #1464‑#1467 made the module **readable** and said plainly that authoring stayed on the desktop, for a reason worth keeping (below). Ed then asked for the drag, so #1468 added **placing, moving and deleting a node with a finger** — see [Ed asked for the drag anyway](#-and-then-ed-asked-for-the-drag-anyway-1468). The reasoning that declined it is left standing rather than rewritten, because it is what shaped what got built: the objection was never *"placing is impossible"*, it was *"placing without a way back is a trap"*, and the answer was to supply the way back. **Drawing connectors is still desktop-only.**
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the catalogue this round draws on.
 
@@ -212,9 +214,66 @@ Thumb‑sized in height, natural width, still pushed right by the row's own `spa
 - **[§17](Mobile-Friendly-Techniques#17--css-comments-do-not-nest--and-a-brace-count-cannot-see-it) caught a stray `*/`** introduced by editing a comment — braces balanced, and the rules after it were being dropped. The awk check is worth running after *every* comment edit, not just at the end.
 - **The [§25 audit](Mobile-Friendly-Techniques#25--a-mobile-layer-can-only-reveal--hide-it-at-source)**: the module's own diff is **nine lines** — three `<link>`, three `<body>` markers, three `<script>` — and every one of the other 91 pages changed only its `?v=`. **Zero desktop changes.**
 
+---
+
+## ⭐ And then Ed asked for the drag anyway (#1468)
+
+> *"on mobile version can you make it so you can drag something from the cmdb classes panel onto the diagram"*
+
+Which makes it the right thing to build. The objection above was not withdrawn, though, so what got built is **all three halves**, because the question that settles whether placement is a feature or a trap is *what can a phone do about a mistake*:
+
+| | gesture | ends by dispatching |
+| --- | --- | --- |
+| **place** | long-press a class tile, drag onto the map, release | a real `drop` `DragEvent` carrying a `DataTransfer` |
+| **move** | long-press a node, drag it | `mousedown` on the node, then `mousemove` / `mouseup` |
+| **delete** | the node's own sheet gains a **Delete** | `keydown { key: 'Delete' }` |
+
+> 🔴 **The second and third are not extras.** `deleteSelectedNode()` is bound to **Delete/Backspace and nothing else**, and a phone has neither — so without them a node of the wrong class, or in the wrong place, was permanent. **A feature whose undo needs a keyboard is a one-way door.**
+
+### ⭐ Not one line of `network-mapper.js` changed
+
+Each gesture ends by dispatching the event the module already listens for, so snap-to-grid, the model-coordinate maths (scroll offset, zoom, the half-icon centring), the read-only guard, the dirty flag, the connector cleanup and autosave all run exactly as they do under a mouse — including guards this layer would otherwise have had to duplicate and keep in step. [§1](Mobile-Friendly-Techniques#1-wrap-dont-edit)'s *wrap, don't edit*, applied to **a feature rather than a layout**.
+
+`deleteSelectedNode` and `openObjectPicker` are not on `window.NM`, which turned out to be the useful constraint: reaching them through the module's own event handlers is better than exporting them would have been.
+
+### ⚠️ And it deliberately does NOT use the HTML5 drag §22 pointed at
+
+[§22](Mobile-Friendly-Techniques#22--which-drags-actually-work-on-a-phone) says the palette's `draggable="true"` drag would probably work on touch. It is not what this uses, because **the palette is a sheet covering the canvas** — it has to get out of the way *mid-gesture*, and a native drag will not survive its source element sliding off screen. A hand-rolled touch drag can close the sheet and carry on. (`touchmove`/`touchend` are bound to `document`, not to the tile, for exactly that reason.)
+
+⭐ **A side benefit worth banking: §22 says you cannot settle a drag headlessly, and that is true of the NATIVE one.** A hand-rolled touch drag can be driven with synthetic `TouchEvent`s, so all three gestures were exercised end to end before shipping. It is still not a device pass.
+
+### The long press, and why it is 320ms
+
+A short drag starting on the canvas is a **pan**; one starting on the palette is a **scroll of the class list**. Both had to stay exactly as they were. The gesture only becomes a drag after **320ms without the finger travelling more than 10px** — the browser's own long-press-to-drag behaviour — and travelling first hands the gesture straight back. Verified: a 40px move before the timer left no ghost.
+
+`e.preventDefault()` in a **non-passive** `touchmove` does double duty: it stops the canvas panning under the drag, and it suppresses the compatibility mouse events the browser would otherwise synthesise at `touchend`, which would arrive after ours and re-select.
+
+### 🔴 The iOS guard a headless run cannot test for
+
+A long press is also the system gesture for the **selection callout and magnifier**. Both elements already carried `user-select: none`, which is a different property and does not suppress the callout on its own — so `-webkit-touch-callout: none` is set on the tiles, the nodes and the ghost.
+
+### How #1468 was verified
+
+Driven end to end with synthetic `TouchEvent`s **on a throwaway diagram**, because autosave is on and the dev database is real data:
+
+```
+place   long press -> ghost present, sheet closed; ghost follows to (200,420);
+        elementFromPoint under the finger = the canvas; release -> object
+        picker OPEN with 6 objects; choosing one -> 1 node        ✅
+move    long press -> .nm-touch-drag applied; drag -> left/top
+        180,160 -> 280,220, snapped to the 20px grid              ✅
+delete  tap -> sheet open, Delete 73x42 at x=271 (thumb-sized,
+        NOT full width); click -> 0 nodes, sheet closed           ✅
+guard   40px of travel before the timer -> no ghost, still a scroll ✅
+desktop 1100px: both injected buttons display:none, a long-press
+        drag produces no ghost, no picker, no node                ✅
+```
+
+⚠️ **Synthetic touch proves the handler logic and the module integration, not a real finger.** iOS Safari's own gesture arbitration — whether a scroll it has already begun can still be cancelled — is the one thing left for a device pass.
+
 ### ⬜ Known and not fixed
 
-- **Authoring on a phone.** Deliberate, and explained at the top.
+- **Drawing connectors.** Still `mousedown`/`mousemove` on an edge handle, still desktop-only. The handles are visible on touch (they follow `.selected`), so this is a gesture that is missing rather than a control that is hidden.
 - **`.nm-editor-actions` overflows a 1100px desktop window** (1206px of toolbar). Pre‑existing, identical before and after this round, and **not** a mobile question — recorded here because the baseline measured it.
 - **Present mode fits the whole diagram to the viewport and clips**, so on a phone it is an honest but very small picture with no way to pan. Left alone; the normal canvas is the read path.
 
