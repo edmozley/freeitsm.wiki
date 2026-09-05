@@ -1207,6 +1207,8 @@ Two assertions, not one: **something scrolls**, and **it reaches the end**. A co
 
 Sixteen modules have been opted in and only the sixteenth was checked this way. Any module whose top-level container is a plain `div` — rather than a `display: flex` shell that had to be reasoned about — is a candidate.
 
+> 🔴 **This came due in #1473.** War Room shipped as LAYER 19 — ten layers before this check was invented — and its conversation could not be scrolled at all. Ed found it, not the sweep. The candidate list is wider than the note above says: **any flex item between the shell and the scroller that carries `min-width: 0` but not `min-height: 0`** will do the same thing, and an `overflow-y: auto` further down does not save you, because an overflow rule on a box already as tall as its content is inert.
+
 ---
 
 ## 29. ⚠️ A third-party widget has its own modes — exempt them from your sizing
@@ -1318,7 +1320,7 @@ The existing rule is [suspect the probe](#18--a-filter-that-removes-false-positi
 | LAYER 16 | Calendar — **month pills → dots + a tapped‑day agenda**, week as a contained scroller, popup → bottom sheet — see [Mobile: Calendar](Mobile-Friendly-Calendar) |
 | LAYER 17 | Knowledge — **search relocated into the sub‑bar**, author‑written article HTML contained, the editor's localStorage pop‑out neutralised — see [Mobile: Knowledge](Mobile-Friendly-Knowledge) |
 | LAYER 18 | Service Status — two‑up service board, incidents as a card feed — see [Mobile: Service Status](Mobile-Friendly-Service-Status). **No `mobile.js` branch**: not every module needs one. |
-| LAYER 19 | War Room — no dedicated mobile page yet; see [War Room](War-Room) |
+| LAYER 19 | War Room — the chat: channels across the top, the feed in the middle, the composer pinned at the bottom. 🔴 **And for a long time it could not be SCROLLED** (#1473): `.wr-main` had `min-width: 0` and not `min-height: 0`, so on a phone — where LAYER 2 makes the height content-driven rather than the desktop's fixed `calc(100vh - 48px)` — it refused to shrink below its messages and the feed grew to **9,011px**. The feed's own `overflow-y: auto` was there the whole time and had nothing to do. **`min-width: 0` and `min-height: 0` are two different guards**, and seeing the first is what makes the missing second easy to walk past. See [War Room](War-Room) |
 | LAYER 20 | Inbox row chips — **placements that cost no width survive intact; ones that cost width degrade to their quietest form** (a pill collapses to its dot, a name ellipsises). Nothing is hidden outright, so a chip somebody deliberately switched on never silently disappears. |
 | LAYER 21 | Watchtower — stacked top bar, single-column card grid, **card metrics as an aligned grid rather than a wrapping flex row** ([§10](#10-aligning-numbers-grid-not-flex-wrap)) — see [Mobile: Watchtower](Mobile-Friendly-Watchtower). **No `mobile.js` branch.** |
 | LAYER 22 | Problem Management — sidebar → header strip, status filters as a chip row, **the module's own `.pm-modal-content` promoted to a sheet** (LAYER 3 only knows `.modal-content`), and the sidebar stepping aside while reading — see [Mobile: Problem Management](Mobile-Friendly-Problem-Management) |
