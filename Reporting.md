@@ -55,3 +55,7 @@ Interactive guide at `reporting/help.php` covering ticket reports, system logs, 
 | `mailbox_activity_log` | Email import / rejection audit |
 | `system_event_logs` | Administrative actions |
 | `intune_devices` | Intune-synced device records (data source for the Intune dashboard) |
+
+## On a phone
+
+All five pages work on a phone — see [Mobile: Reporting](Mobile-Friendly-Reporting). The four-item nav moves into the drawer behind the ☰ button; the two log tables and the Intune drill-down device list become a card per row, each value printed against its column heading; and the Intune drill-down fills the screen instead of floating in the middle of it. The desktop is unchanged.

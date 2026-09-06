@@ -46,6 +46,11 @@
   - [↳ 📄 Mobile: Contracts](Mobile-Friendly-Contracts)
   - [↳ 🎓 Mobile: LMS](Mobile-Friendly-LMS)
   - [↳ 🗺️ Mobile: CMDB](Mobile-Friendly-CMDB)
+  - [↳ 🗺️ Mobile: Network Mapper](Mobile-Friendly-Network-Mapper)
+  - [↳ 🧭 Mobile: Process Mapper](Mobile-Friendly-Process-Mapper)
+  - [↳ ⚙️ Mobile: Workflow](Mobile-Friendly-Workflow)
+  - [↳ 🖥️ Mobile: System](Mobile-Friendly-System)
+  - [↳ 📊 Mobile: Reporting](Mobile-Friendly-Reporting)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**

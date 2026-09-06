@@ -1307,6 +1307,63 @@ grep -n "overflow: *hidden" <module>/*.php
 
 The existing rule is [suspect the probe](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one) when it flags code that has already had a device pass. The CMDB round added the other half: of the faults a freshly written probe reported, **three of four were the probe's own** — a guessed class name for the injected hamburger, headless Chrome not advancing CSS transitions so a drawer read as frozen, and a table flagged as overflowing when the table *itself* was the scroller. Each cost a round of diagnosis. A probe earns trust by agreeing with a known-good control page first.
 
+### 🔴🔴 And the corollary the Reporting round added: a NEGATIVE coordinate
+
+The two assertions above both ask about the right‑hand edge. Reporting's landing page slipped past both, and it is the worst instance of §30 so far:
+
+```
+.reporting-landing   w=360  scrollW=530  overflow: hidden/hidden
+.landing-content     left=-170  w=700
+.report-card[0]      left=-170  w=217   <- entirely off-screen
+.report-card[2]      left= 313  w=217   <- clipped at 360
+docScrollW = 360                        <- green
+```
+
+Three cards on a `justify-content: center` row, 700px wide, centred in 360. A centred box that is wider than its container overhangs **symmetrically**, so the first card was at `x = −170` — not truncated, not scrollable to, simply not on the screen. The page reported itself perfectly contained because the container clips, and *both* the pane‑width check and the `right > innerWidth` check passed: nothing was narrow, and nothing extended past the right edge.
+
+> 🔑 **Add `left < 0` to the pair.** `right > innerWidth` finds content pushed off the end of a row; it cannot find content pulled off the front of one, and `justify-content: center` on any row wider than its container produces exactly that. The two failures look nothing alike in the numbers and identical to the user.
+
+⭐ The question that would have found it without any check at all is the one §30 already recommends and this round proves the value of: *is anything still laid out in more than one column at phone width?* `.report-cards w=700` in a 360px screen answers it in one line, whatever the coordinates say.
+
+### 🔴 A labelled feed whose `<table>` does not exist at load
+
+[§21](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)'s harvester observes each feed's table so a re‑render cannot undo the labels. Every feed up to LAYER 33 shipped its `<table>` in the markup and filled the `tbody` from a fetch, which made watching the table both correct and the tightest scope available.
+
+Reporting has three feeds that do not work that way: both log tabs and the Intune drill‑down replace their container's **entire `innerHTML`, table and all**. So at load:
+
+```js
+var el = document.querySelector(FEEDS[i].table);   // null — the table isn't built yet
+if (el) watched.push(el);
+...
+if (!watched.length) return;                       // the whole IIFE gives up
+```
+
+The feed then renders perfectly, forever, without a single label, and **nothing anywhere says why**. That failure is indistinguishable from a cache that did not bust and from [§9](#9-load-order) load order — the two things you would check first, both of which come back clean.
+
+The fix is an optional `watch` selector per feed naming a box that *is* present at load (`#logsTableContainer`, `#drillBody`); without one the behaviour is unchanged, so no earlier feed is affected.
+
+> 🔑 **The check that catches it is counting stamped cells, not looking at the feed.** `document.querySelectorAll('td[data-mobile-label]').length` — 150 on one tab, 100 on the other, 100 in the drill‑down — is a number that cannot be satisfied by a feed that merely *looks* right. Run it against an already‑shipped feed in the same pass as a positive control.
+
+### ⚠️ The harness can lie in the direction this section does not warn about
+
+[Don't explain away a screenshot](#-dont-explain-away-a-screenshot) is the right default and has earned its place. The Reporting round produced the inverse, and it is worth recording because the artefact is a perfect impostor of a real bug.
+
+The first screenshots of the landing page showed every card's text **cut off mid‑word at the right edge**, while `getBoundingClientRect` insisted the cards were 332px wide inside 360. Then:
+
+```
+--window-size=360,740   ->   innerWidth = 504
+--window-size=400,740   ->   innerWidth = 504
+```
+
+**This Chrome build ignores `--window-size` for the layout viewport entirely**, old headless included. It sets the *capture rectangle* and nothing else. Every direct screenshot was therefore a **504px render cropped** to the width asked for — which is pixel‑for‑pixel what content overflowing looks like.
+
+Screenshot **through an iframe with an explicit `width`** instead: that is a real viewport of that width, whatever the capture window is doing. Two artefacts of the same family, both of which read as "the feature does nothing":
+
+- **`behavior: 'smooth'` never advances** under `--virtual-time-budget`, so a guide's contents strip measures and photographs as inert. Settle it by intercepting the call rather than the result — patch `Element.prototype.scrollTo` on the frame's window and record what the handler asked for. Here it proved the handler fires and asks `.help-container` for `top: 3796`.
+- **A modal that fades in via `opacity` / `visibility` photographs blank.** Inject `*{transition:none !important;animation:none !important}` before the click. A modal that toggles `display` is unaffected, which is why one of the two dialogues in this module photographed and the other did not.
+
+> 🔑 **A harness is a client, and when one client passes while another fails, it is the client.** The way to tell a harness fault from a page fault costs one run: point the identical check at something already known to work. An already‑shipped guide gave the identical `0 → 0`, which settled it before any code was touched.
+
 ## Reference
 
 | Layer | Trick |
@@ -1337,6 +1394,7 @@ The existing rule is [suspect the probe](#18--a-filter-that-removes-false-positi
 | LAYER 32 | Workflow — the **eighteenth** module and the **third canvas**, but the first fully usable on a phone, which is a fact about the module: its nodes are added by toolbar buttons, **auto-stacked in one column** (`COL_X`), configured in the panel and deleted with a real button, so dragging one is decoration ([§22](#22--which-drags-actually-work-on-a-phone)'s follow-up question — *what is the drag FOR?*). The editor's 340px inspector is never closed, leaving the diagram **20px** — the narrowest pane in the rollout. It now stacks map-over-inspector, split as **a percentage of the pane holding both** rather than in `dvh`, which is LAYER 31f's lesson used rather than repeated. Opting the list pages in made them **worse first**: `.container` grew 360 → 705px because LAYER 2's flex body turned it into a flex item with a 637px table for a floor ([§14](#14--min-width-auto--the-flex-item-that-will-not-shrink)), and the pin that fixes it existed only under `data-mobile-page="settings"`. Two card feeds, a **538px filter stack** halved, and [§20](#20--a-native-date-input-ignores-the-width-you-give-it) for the sixth time. **All three probe reds were the probe** — see [Mobile: Workflow](Mobile-Friendly-Workflow) |
 | LAYER 33 | System: webhook deliveries — **the page the Workflow round missed**, because Workflow's own nav links to it and it lives in `system/`. A **nine-column** delivery log at 556px on a 360px screen, which Ed saw as spilling headings even with an empty log (a table with no rows is still as wide as its `<thead>`). 🔴 **And no sweep had ever reported it**: the page's shell declares only `overflow-y: auto`, so [§12](#12--the-sideways-scrollbar-that-looks-vertical) computed `overflow-x` to `auto` and the container absorbed the table — [§18](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one)'s hidden-bug case in its worst form, since the whole PAGE dragged sideways and nothing said so. Now a card feed with §21 labels on six of nine, `overflow-x: hidden` on the container so the next one cannot hide, and the two `table.mini` summaries left as tables — see [Mobile: Workflow](Mobile-Friendly-Workflow#-the-page-the-round-missed-systemwebhooks-layer-33-1471) |
 | LAYER 34 | System — the **nineteenth** module and the largest round: **53 pages**, **34 file edits**, because three shared shells carry 43 of them (the 14 debug tools are stubs behind one renderer, the 19 help topics fragments behind one `_top.php`). 🔴 The landing page **could not be scrolled at all** — 5008px of cards — because LAYER 2's `.main-container { overflow: hidden }` beat the `overflow-y: auto` the page had declared for itself, on load order, by design (§9 cuts both ways). Config tables scroll sideways ([Ed's #1004 rule](Mobile-Friendly-Calendar)); the 20 guides' tables become **stacked blocks**, because their last column is a sentence ([§11](#11-card-feed-or-horizontal-scroller)). Branding: a bare `1fr` track at **1282px** inside 264 (its own breakpoint dropped the `minmax(0, …)` the desktop rule had) and six inputs at **55px** — contained but crushed. And the **desktop control done properly for the first time**: toggle `mobile.css` off in place, diff every element's box, identical — see [Mobile: System](Mobile-Friendly-System) |
+| LAYER 35 | Reporting — the **twentieth** module and the smallest round, five pages, and the strongest case the rollout has made for shared layers: the drawer (LAYER 1), the JSON sheet (LAYER 3), the whole Intune dashboard shell and one-chart-per-row grid (**15d**, because `.dashboard-page` / `.widget-grid` are the same class names Assets and Software use) and the guide's scroller plus its contents-strip fix (16h + #1464) all arrived **free** — which also retired an unfired `calc(100vh - 48px)` on a page nobody had opened on a phone. 🔴🔴 The landing page was showing **one and a half cards out of three**: a 700px `justify-content: center` row inside a 360px container that clips hangs 170px off *both* sides, so the first card sat at **x = −170** — off-screen, unreachable, and `docScrollW` a perfectly contained 360. [§30](#30--a-clipping-body-cannot-report-an-overflow) in its cleanest form yet, and the lesson sharpened: **a card at a negative coordinate is invisible to every check that asks about the right-hand edge**; the clip was LAYER 2's own `.main-container { overflow: hidden }` for the third module running (§9 cutting both ways). Both log tables become card feeds — a 264px row for five short values, because a user agent is prose ([§11](#11-card-feed-or-horizontal-scroller)) — and since **both tabs render the same class into the same container while wanting different columns labelled**, the renderers now stamp `data-log-type`: LAYER 33b's *read the markup for the selector* one step on, **if the markup cannot say which table this is, make it say so**. These are also the **first labelled feeds whose `<table>` does not exist at load** (the container's whole `innerHTML` is replaced), which made the §21 IIFE find nothing, `return` silently and never stamp a cell — indistinguishable from a cache that did not bust; `FEEDS` now takes an optional `watch` selector, and the check that catches it is **counting stamped cells** rather than looking at the feed. The Intune drill-down, never a `.modal-content`, was a 320px floating dialogue holding a 578px six-column table: now a full-screen sheet of cards with **`Encrypted Yes`** labelled — the clearest case in the rollout of a cell that means nothing alone, and a card feed chosen over a sideways scroller even though no column holds prose, because the list is read *down*. `minmax(0, 1fr)` for the third time (34i). ⚠️ And the round's own harness lied in the direction §8 does not warn about: **this Chrome build ignores `--window-size` for the layout viewport** (504px regardless), so every direct screenshot was a 504 render *cropped*, which looks exactly like text overflowing — screenshot through an explicit-width iframe, and remember that `behavior: 'smooth'` and `opacity` transitions never advance under virtual time. The one real fault a screenshot found was a rule of mine: Refresh as a **full-width accent slab above the tabs that are the page's navigation**, which every measurement passed — see [Mobile: Reporting](Mobile-Friendly-Reporting) |
 
 ### Two later additions worth knowing about
 
