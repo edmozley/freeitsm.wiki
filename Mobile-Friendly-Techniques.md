@@ -1364,6 +1364,79 @@ Screenshot **through an iframe with an explicit `width`** instead: that is a rea
 
 > 🔑 **A harness is a client, and when one client passes while another fails, it is the client.** The way to tell a harness fault from a page fault costs one run: point the identical check at something already known to work. An already‑shipped guide gave the identical `0 → 0`, which settled it before any code was touched.
 
+### 🔴🔴 The third form: a module with no ROWS
+
+[§28](#28--a-page-that-fits-the-width-can-still-be-unreachable)'s version of this is a document pinned to `100dvh`, so it can never be taller than the viewport. §30's is a body that clips, so it can never be wider. The System Wiki round produced the third and the easiest to walk past: **every `wiki_*` table on the install was empty**, because the codebase had never been scanned. All eight pages drew *"no scan data"*, the probe came back clean on every one, and the whole run was worthless.
+
+The other two announce themselves once you know the shape — an `overflow: hidden` in a grep, a `100dvh` on a shell. **An empty module announces nothing**: the page renders, the layout is valid, the checks are green, and it looks finished rather than untested.
+
+⭐ The fix is the harness upgrade the Calendar round introduced, taken one level further. These pages take everything from `api/wiki/*.php`, so:
+
+1. **stub `fetch` on the frame's window** with fixtures;
+2. **re-run the page's OWN loaders** (`loadFiles()`, `loadTables()`, `loadHistory()`) — the real renderers do the rendering, only the transport is fake;
+3. **write nothing to the database.**
+
+⚠️ Two costs, one round each, and both look like page faults:
+
+- **A fixture has to speak the app's own vocabulary.** `table.php` groups references by `typeOrder = ['SELECT', 'INSERT', …]`; a lowercase fixture matched no group and the reference lists silently never rendered at all.
+- **And it must not invent values the app cannot produce.** A screenshot showed a `css` file badge with no pill, which read exactly like the unstyled-badge bug found in [Reporting](Mobile-Friendly-Reporting) the same week. It was the fixture: the scanner is `$IncludeExtensions = @("*.php", "*.js")` and writes `'PHP'` or `'JS'` and nothing else, and the page styles exactly those two. **Reporting it would have been reporting a fault in my own test data** — [§18](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one)'s suspect-the-probe rule, applied to the data rather than the measurement.
+
+> 🔑 Before writing a single rule for a module, ask **what is on this page right now** — and if the answer is "nothing", that is the first thing to fix about the *test*, not a licence to proceed.
+
+### 🔴 A shared class shares a DESIGN, not only a fix
+
+LAYER 35's headline was the happy version: `.dashboard-page` and `.widget-grid` are the same class names two earlier rounds had already answered, so Reporting's Intune dashboard inherited a whole treatment for free. This is the same coin's other face.
+
+The System Wiki's scan page uses `.history-table`. So does the Assets history trail, and **LAYER 15b's card feed for it is entirely unscoped**. The moment the wiki opted in it inherited half of that feed from a module it has nothing to do with:
+
+```
+.history-table  w=320  rowH=170  every <th> measuring 0
+```
+
+`display: block` on the rows and cells, `thead { display: none }` — and **no labels, no card, and seven values stacked one per line with four of them bare numbers.** Contained, so no width check could see it; a plausible-looking layout, so no glance would either.
+
+> 🔑 **The tell is a `<th>` measuring 0.** A column width of zero on a table you have not touched means somebody else's `thead { display: none }` is already applying to it. It costs one line in a probe and it is the only cheap way to find this.
+
+⬜ **And the fix is usually NOT to re-scope the old rule.** 15b is correct for Assets, and its own comment records that it deliberately avoids column indices because Assets has two variants of that table — so narrowing it risks a shipped module to repair a page it was never aimed at. Take what it already did right (the blocks, the hidden head) and add, under a page marker, the two things it could not know: the card, and the labels. The head is still *in the DOM*, which is all §21's harvester needs — **hiding a head is not the same as removing it.**
+
+### ⚠️ The desktop control has a blind spot, and it is `mobile.js`
+
+[The three-line control](#-the-strongest-desktop-control-available-is-three-lines) — snapshot every element's box, disable `mobile.css` in place, snapshot again, compare — is the strongest proof available that a round did not touch the desktop. It has one gap, and anything that injects chrome falls straight into it.
+
+**Both snapshots are taken after `mobile.js` has already run.** So a node that file injected is present in each, differs in neither, and the control returns a confident *identical* while the desktop DOM carries a sub-bar and a full-screen sheet it never had before.
+
+The separate assertion is short and belongs beside the control wherever a round adds chrome:
+
+```js
+// at DESKTOP width
+sub-bar   display === 'none'
+sheet     display === 'none'
+sidebar   is back inside the container, not left in the sheet
+shell     back to the page's own height / flex / overflow
+```
+
+> 🔑 **A control proves exactly what it varies.** Toggling the stylesheet varies the stylesheet; it says nothing about the script. The `sync()` on `matchMedia('change')` that puts everything back is the thing under test, and only a desktop-width read of the injected nodes tests it.
+
+### ⚠️ `:nth-of-type` counts TAGS, and a positional selector on an optional section is worse than wrong
+
+Two mistakes in one selector, and the second is the interesting one.
+
+`.section:nth-of-type(1)` reads as "the first section". It means "an element that is the first `<div>` among its siblings **and** has class `section`" — and on this page the first div is the breadcrumb, so it matched nothing at all. Measured: every cell still `order: 0`, six tables still tables, a whole layer with no effect. **§9's symptom with a completely different cause**, which is exactly why it is worth naming: the instinct is to blame load order or a cache.
+
+The obvious repair is `:nth-child(3)`. That would have been **worse than wrong rather than merely wrong**, because the Classes section is rendered only when the file has classes — so a positional selector points at a *different table depending on which record you opened*, and it would have looked right on every file that happened to have both.
+
+⭐ The answer was to key on **the thing that decides the treatment**: how many columns the table has.
+
+```css
+.detail-table:has(thead th:nth-child(5))                      /* Functions  */
+.detail-table:has(thead th:nth-child(4))                      /* + Classes  */
+/* three columns matches neither, and is left alone */
+```
+
+§11's decision was *made* on column count and content, so the selector now says the same thing the comment says, and it survives the conditional section, a reordering, and a seventh section being added later.
+
+⚠️ A postscript from the same block: `table-layout: fixed` was added to make one long file path wrap, and it turned the four tables that already fitted into **three equal 112px columns** — `Type` and `Line` handed as much room as a path. **`overflow-wrap: anywhere` was the whole fix**: it drops a cell's min-content width to a single character, which is all the *auto* layout ever needed in order to be allowed to shrink it. Reach for the property that removes the constraint, not the one that replaces the algorithm.
+
 ## Reference
 
 | Layer | Trick |
@@ -1395,6 +1468,7 @@ Screenshot **through an iframe with an explicit `width`** instead: that is a rea
 | LAYER 33 | System: webhook deliveries — **the page the Workflow round missed**, because Workflow's own nav links to it and it lives in `system/`. A **nine-column** delivery log at 556px on a 360px screen, which Ed saw as spilling headings even with an empty log (a table with no rows is still as wide as its `<thead>`). 🔴 **And no sweep had ever reported it**: the page's shell declares only `overflow-y: auto`, so [§12](#12--the-sideways-scrollbar-that-looks-vertical) computed `overflow-x` to `auto` and the container absorbed the table — [§18](#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one)'s hidden-bug case in its worst form, since the whole PAGE dragged sideways and nothing said so. Now a card feed with §21 labels on six of nine, `overflow-x: hidden` on the container so the next one cannot hide, and the two `table.mini` summaries left as tables — see [Mobile: Workflow](Mobile-Friendly-Workflow#-the-page-the-round-missed-systemwebhooks-layer-33-1471) |
 | LAYER 34 | System — the **nineteenth** module and the largest round: **53 pages**, **34 file edits**, because three shared shells carry 43 of them (the 14 debug tools are stubs behind one renderer, the 19 help topics fragments behind one `_top.php`). 🔴 The landing page **could not be scrolled at all** — 5008px of cards — because LAYER 2's `.main-container { overflow: hidden }` beat the `overflow-y: auto` the page had declared for itself, on load order, by design (§9 cuts both ways). Config tables scroll sideways ([Ed's #1004 rule](Mobile-Friendly-Calendar)); the 20 guides' tables become **stacked blocks**, because their last column is a sentence ([§11](#11-card-feed-or-horizontal-scroller)). Branding: a bare `1fr` track at **1282px** inside 264 (its own breakpoint dropped the `minmax(0, …)` the desktop rule had) and six inputs at **55px** — contained but crushed. And the **desktop control done properly for the first time**: toggle `mobile.css` off in place, diff every element's box, identical — see [Mobile: System](Mobile-Friendly-System) |
 | LAYER 35 | Reporting — the **twentieth** module and the smallest round, five pages, and the strongest case the rollout has made for shared layers: the drawer (LAYER 1), the JSON sheet (LAYER 3), the whole Intune dashboard shell and one-chart-per-row grid (**15d**, because `.dashboard-page` / `.widget-grid` are the same class names Assets and Software use) and the guide's scroller plus its contents-strip fix (16h + #1464) all arrived **free** — which also retired an unfired `calc(100vh - 48px)` on a page nobody had opened on a phone. 🔴🔴 The landing page was showing **one and a half cards out of three**: a 700px `justify-content: center` row inside a 360px container that clips hangs 170px off *both* sides, so the first card sat at **x = −170** — off-screen, unreachable, and `docScrollW` a perfectly contained 360. [§30](#30--a-clipping-body-cannot-report-an-overflow) in its cleanest form yet, and the lesson sharpened: **a card at a negative coordinate is invisible to every check that asks about the right-hand edge**; the clip was LAYER 2's own `.main-container { overflow: hidden }` for the third module running (§9 cutting both ways). Both log tables become card feeds — a 264px row for five short values, because a user agent is prose ([§11](#11-card-feed-or-horizontal-scroller)) — and since **both tabs render the same class into the same container while wanting different columns labelled**, the renderers now stamp `data-log-type`: LAYER 33b's *read the markup for the selector* one step on, **if the markup cannot say which table this is, make it say so**. These are also the **first labelled feeds whose `<table>` does not exist at load** (the container's whole `innerHTML` is replaced), which made the §21 IIFE find nothing, `return` silently and never stamp a cell — indistinguishable from a cache that did not bust; `FEEDS` now takes an optional `watch` selector, and the check that catches it is **counting stamped cells** rather than looking at the feed. The Intune drill-down, never a `.modal-content`, was a 320px floating dialogue holding a 578px six-column table: now a full-screen sheet of cards with **`Encrypted Yes`** labelled — the clearest case in the rollout of a cell that means nothing alone, and a card feed chosen over a sideways scroller even though no column holds prose, because the list is read *down*. `minmax(0, 1fr)` for the third time (34i). ⚠️ And the round's own harness lied in the direction §8 does not warn about: **this Chrome build ignores `--window-size` for the layout viewport** (504px regardless), so every direct screenshot was a 504 render *cropped*, which looks exactly like text overflowing — screenshot through an explicit-width iframe, and remember that `behavior: 'smooth'` and `opacity` transitions never advance under virtual time. The one real fault a screenshot found was a rule of mine: Refresh as a **full-width accent slab above the tabs that are the page's navigation**, which every measurement passed — see [Mobile: Reporting](Mobile-Friendly-Reporting) |
+| LAYER 36 | System Wiki — the **twenty-first** module, eight pages, and the last one in the waffle menu. 🔴🔴 **Every `wiki_*` table on the install is EMPTY** (the codebase has never been scanned), so the first probe run came back clean on all eight pages and proved nothing — [§28](#28--a-page-that-fits-the-width-can-still-be-unreachable)'s *an assertion that cannot fail is not passing* in its **third** form, and the easiest of the three to walk past because the page looks finished rather than broken. Fixed by stubbing `fetch` and **re-running each page's own loaders** against fixtures shaped like the codebase's worst case — real renderers, fake transport, nothing written. ⚠️ And a fixture has to speak the app's own vocabulary: lowercase reference types matched no group in `typeOrder` so a whole list silently never rendered, and a screenshot's unstyled `css` badge turned out to be **my fixture inventing a file type the scanner cannot emit** (it only ever writes PHP or JS) — reporting that would have been reporting a fault in the test data. ⭐ **Six shells, one shape**: all six are `height: calc(100vh - 48px)`, so one rule covers eight pages, and six of them could not be scrolled at all before. 🔴 A 280px folder tree beside the file list left `.wiki-main` at **80px** holding a **1110px** table — the second-narrowest pane after Workflow's 20 — clipped by two ancestors that both say `overflow: hidden`, so nothing reported it. The tree goes to a sheet (a tree cannot be CMDB's chip strip: **the hierarchy is the information**), and 🔴🔴 **closing it on every folder tap would have left `api/tickets` unreachable on a phone**, because `selectFolder()` **expands** the tapped folder as well as selecting it — so the sheet would shut at the exact moment it revealed the next level down. **A parent is a step; a leaf is an arrival**, and `renderTree` only fills `.tree-toggle` when a node has children, so the markup already says which is which. That fault passed every measurement: the sheet opened, the tree was on screen, the rows were tap-sized — what was broken was the *second* tap. The per-analyst hover rail is the **third** module to ship that dead end and the **first needing `!important`**: [§24](#24--a-shared-include-can-emit-css-after-your-stylesheet), `header.php` emits its `<style>` inside `<body>`, so the specificity route the whole rollout has relied on is closed. 🔴 The scan history had already inherited **another module's card feed** — LAYER 15b's `.history-table` is entirely unscoped ([§15](#15--a-generic-class-name-is-usually-two-modules-class-name)) — giving it blocks and a hidden head and no labels, seven values one per line with four bare numbers: **a shared class shares a DESIGN, not just a fix, and the tell is a `<th>` measuring 0.** A file's page has six tables and takes **three answers** ([§11](#11-card-feed-or-horizontal-scroller)), keyed on **column count** via `:has()` because `:nth-of-type` counts by tag (it matched nothing) and `:nth-child` would point at a different table depending on the file, since the Classes section only exists when there are classes. Also an **inline** `white-space: nowrap` only `!important` could reach, and `table-layout: fixed` making four fitting tables three equal 112px columns when `overflow-wrap: anywhere` was the whole fix. ⭐ Search's `.result-item` results were **the only list in twenty-one modules that arrived already in the right shape** — see [Mobile: System Wiki](Mobile-Friendly-System-Wiki) |
 
 ### Two later additions worth knowing about
 
