@@ -52,6 +52,7 @@
   - [↳ 🖥️ Mobile: System](Mobile-Friendly-System)
   - [↳ 📊 Mobile: Reporting](Mobile-Friendly-Reporting)
   - [↳ 📖 Mobile: System Wiki](Mobile-Friendly-System-Wiki)
+  - [↳ 🙋 Mobile: Self-Service Portal](Mobile-Friendly-Self-Service)
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - **Layer 1 — which modules you can enter**

@@ -1437,6 +1437,51 @@ The obvious repair is `:nth-child(3)`. That would have been **worse than wrong r
 
 ⚠️ A postscript from the same block: `table-layout: fixed` was added to make one long file path wrap, and it turned the four tables that already fitted into **three equal 112px columns** — `Type` and `Line` handed as much room as a path. **`overflow-wrap: anywhere` was the whole fix**: it drops a cell's min-content width to a single character, which is all the *auto* layout ever needed in order to be allowed to shrink it. Reach for the property that removes the constraint, not the one that replaces the algorithm.
 
+### 🔴 A `flex: 1` is measured against its own parent — print the WHOLE chain
+
+Giving a shell the remaining height is the most repeated move in this rollout: make the ancestor a flex column, give the scroller `flex: 1 1 auto; min-height: 0; overflow-y: auto`. The portal's guide is where that failed in a way worth recording, because the rule was *right* and did nothing.
+
+```
+DIV.help-container   flex: 1 1 auto   height 7069px   <- resolved
+DIV.portal-layout    display: block   height 7069px   <- against THIS
+BODY.portal-help     display: flex    height  740px
+```
+
+`<body>` was a flex column and `.help-container` asked for the remainder — but **`.help-container` is not a child of `<body>`.** The portal's header include wraps every page in a `.portal-layout`, which stayed a block, grew to its content, and handed 7069px down as "the remainder".
+
+> 🔑 **Every element between the viewport-height box and the scroller has to pass the height down.** One block in the middle absorbs it, and the symptom is a `flex: 1 1 auto` that computes exactly as written while the page still cannot scroll.
+
+⭐ Measuring the container alone said `flex: 1 1 auto; min-height: 0; overflow-y: auto` — all three correct — and looked like a fix that should have worked. What found it in one run was **printing the entire ancestor chain**, innermost first, with `display`, `height`, `min-height`, `flex` and `overflow` for each. That is now the first thing to print when a scroller will not take, and it is four lines of probe:
+
+```js
+var n = scroller;
+while (n && n.tagName !== 'HTML') {
+  var c = getComputedStyle(n);
+  log(n.tagName + '.' + n.className + ' {display:' + c.display + '; height:' + c.height +
+      '; minH:' + c.minHeight + '; flex:' + c.flex + '; ovf:' + c.overflowY + '}' +
+      ' box=' + n.getBoundingClientRect().height + ' scrollH=' + n.scrollHeight);
+  n = n.parentElement;
+}
+```
+
+### ⚠️ `min-height` is inert on an inline box — and the tap-target fix is the display type
+
+`min-height: 24px` on `.ticket-link` had never applied to anything. An `<a>` wrapping text is `display: inline`, and an inline box's height comes from its line box and nothing else, so the declaration computed correctly and changed nothing — measured at **90×17**.
+
+This is the same family as [§16's](Mobile-Friendly-Techniques#16--rules-that-only-misbehave-once-another-layer-restacks-them) *`width` does nothing on an inline box*, and it is the **third** rule found inert in that one stylesheet, after a `padding` that could not beat a `min-width` floor and a `.col-optional` class that appears nowhere in the markup.
+
+> 🔑 **When a tap-target rule has not worked, check the display type before raising the number.** And ask whether the row is tappable at all: here the `<tr>` had no handler, so a 17px line of text was the *whole* target on the page a requester lands on — which is what made a cosmetic-looking number into the thing worth fixing.
+
+### 🔴 …and then the fix looked broken, which only a screenshot showed
+
+The obvious repair — `display: flex; min-height: 44px; width: 100%` on `.ticket-link` — is wrong, because there are **two** anchors per card (the reference and the subject, in separate cells). Forcing a 44px block on each added ~50px of empty space to every card and left the reference floating above a gap.
+
+Every measurement improved: contained, no overflow, two comfortable targets, correct order. **The card looked broken.**
+
+> 🔑 **Put the height where the TARGET is, not on everything that could be one.** The subject is what a person aims at, so it takes the full-width 44px row; the reference above it is a short identifier and takes a 32px inline box. One generous target per card, and the card keeps its shape.
+
+⭐ The general form, and it has now happened twice in a week — the other was Refresh as a full-width accent slab in [Reporting](Mobile-Friendly-Reporting): **a tap-target or emphasis rule applied uniformly will pass every check and read wrong.** There is no measurement for proportion. Take the screenshot.
+
 ## Reference
 
 | Layer | Trick |
