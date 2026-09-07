@@ -263,6 +263,7 @@
 ### Blue sky thinking
 
 - [What this is](Blue-Sky-Thinking)
+  - [↳ 📇 CalDAV and CardDAV](CalDAV-and-CardDAV)
   - [↳ 🔍 Full-text search (tickets + attachments)](Full-Text-Search)
   - [↳ 🤝 CRM + service catalogue](CRM-and-Service-Catalogue)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
