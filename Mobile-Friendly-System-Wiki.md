@@ -1,6 +1,6 @@
 # Mobile‑Friendly: System Wiki
 
-The **twenty‑first** module and the last one in the waffle menu: **eight pages** — browse, search, database tables, scan management, and the file, function and table detail pages. Shipped in **#1487–#1490**, `mobile.css` **v135** / `mobile.js` **v57**, **LAYER 36**.
+The **twenty‑first** module and the last one in the waffle menu: **seven pages** — browse, search, database tables, scan management, and the file, function and table detail pages. Shipped in **#1487–#1490**, `mobile.css` **v135** / `mobile.js` **v57**, **LAYER 36**.
 
 > Read [Mobile‑Friendly](Mobile-Friendly) first for the strategy and the one hard rule, and [Techniques & Tricks](Mobile-Friendly-Techniques) for the catalogue this round draws on.
 
@@ -8,7 +8,7 @@ The **twenty‑first** module and the last one in the waffle menu: **eight pages
 
 ## 🔴🔴 The whole module rendered an empty state, and the first pass passed everything
 
-Every `wiki_*` table on the development install is empty — the codebase has never been scanned — so all eight pages draw *"no scan data"* and there is nothing anywhere to measure. The first probe run came back clean on every page, and it was worthless.
+Every `wiki_*` table on the development install is empty — the codebase has never been scanned — so all seven pages draw *"no scan data"* and there is nothing anywhere to measure. The first probe run came back clean on every page, and it was worthless.
 
 > 🔑 **An assertion that cannot fail is not passing, it is absent** — [§28's rule](Mobile-Friendly-Techniques#28--a-page-that-fits-the-width-can-still-be-unreachable) and [§30's](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow) in a third form. §28's version is a document pinned to `100dvh` so it can never be taller than the screen; §30's is a body that clips so it can never be wider. This one is a page with **no rows**, and it is the easiest of the three to walk past, because the page looks finished.
 
@@ -23,9 +23,11 @@ Every page takes its data from `api/wiki/*.php`, so the fix was to stub `fetch` 
 
 ## ⭐ Six shells, one shape
 
-`.wiki-container`, `.wiki-detail` (×3), `.wiki-tables`, `.wiki-scan` and `.wiki-search` are **all** `height: calc(100vh - 48px)`, so 36a is one rule for all eight pages. The System round's *find the shared shells before estimating* — except that here the shell is a **shape** rather than an include, which grepping the container class per page still finds.
+`.wiki-container`, `.wiki-detail` (×3), `.wiki-tables`, `.wiki-scan` and `.wiki-search` are **all** `height: calc(100vh - 48px)`, so 36a is one rule for all seven pages. The System round's *find the shared shells before estimating* — except that here the shell is a **shape** rather than an include, which grepping the container class per page still finds.
 
-Six of the eight could not be scrolled at all before, because `100vh` is the large viewport on iOS and LAYER 2 already makes `<body>` a `100dvh` flex column; the shell only has to take what is left. This is the **seventh** module built that way.
+**Five of the seven** could not be scrolled at all before — search and the file‑detail page were the two that already could — because `100vh` is the large viewport on iOS and LAYER 2 already makes `<body>` a `100dvh` flex column; the shell only has to take what is left. This is the **seventh** module built that way.
+
+⚠️ Only the browse page had a lot of unreachable content (950px in a 740px screen). The other four were 26px over *with fixtures* — which is exactly the point of the empty‑module problem above: on an installation that has actually run a scan, those tables grow with the codebase and every one of them would have been badly stuck.
 
 ---
 
@@ -136,13 +138,13 @@ Search needed **nothing** for its results. All three panels render `.result-item
 
 | check | result |
 | --- | --- |
-| width containment, 8 pages @360×740 | `docScrollW = 360` on every one |
-| reachability (§28) | a real scroller or a genuine fit on all eight; **six had neither before** |
+| width containment, 7 pages @360×740 | `docScrollW = 360` on every one |
+| reachability (§28) | a real scroller or a genuine fit on all seven; **five had neither before** |
 | the folder sheet, driven | button 336×42 and a tap reaches it; sheet 360×740 on screen; the **real** sidebar moved in and `#folderTree` still unique; rows 360×50; **a parent expands and the sheet stays** (1 → 5 visible rows); **a leaf closes it** and the list retitles |
 | the chevron | never closes the sheet |
 | harvested labels | 10 / 28 / 12 cells stamped, counted not eyeballed |
 | the hover rail forced on | `position: static`, `width: auto`, `min-width: 0` — the `!important` beats the in‑body `<style>` |
-| **desktop control @1100×900** | **every element's box identical with `mobile.css` disabled in place, all 8 pages** |
+| **desktop control @1100×900** | **every element's box identical with `mobile.css` disabled in place, all 7 pages** |
 | **and `mobile.js` at desktop width** | sub‑bar hidden, sheet hidden, sidebar back in the container, `.wiki-container` back to its own `height: 852px; flex: 0 1 auto; overflow: hidden` — because **the desktop control cannot prove this**: both its snapshots are taken after mobile.js has run, so an injected node is in each and diffs to nothing |
 | nested CSS comments (§17) | clean, braces balanced |
 | other pages | diff contains nothing but the two version numbers |
