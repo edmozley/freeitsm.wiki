@@ -151,6 +151,26 @@ A form's history is a chain of rows in the `forms` table — each pointing back 
 - **Versions dropdown** — lists every version in the chain with the current row badged green. Click any to navigate. Latest at the top.
 - **Read-only mode** — when viewing a frozen version, an orange banner appears, the Save button is disabled, and the *Save as new version* button is hidden. The banner links to the current version. Server-side guard rejects in-place saves of non-leaf rows so a stale tab can't mutate history.
 
+## What happens next — the form's own actions (#95)
+
+A third tab beside **Fields** and **Preview**. Three sections — *when submitted*, *when approved*, *when rejected* — each an ordered list of actions. Stored on the form in `forms.submission_actions`; run by the workflow engine. See the [Catalogue Request Approvals developer guide](Catalogue-Request-Approvals-Developer-Guide) for the storage and execution contract, and [Workflows](Workflows) for what each action does.
+
+**The catalogue is not described twice.** `forms/edit/index.php` exports `WorkflowEngine::availableActions()` as `FA_ACTION_DEFS` and resolves every `lookup` argument into `FA_ACTION_LOOKUPS`, exactly as `workflow/editor.php` does. What actions exist, what arguments each takes and which widget each argument gets all come from the engine — a second description here would drift the first time an action gained an option, and the two editors would then disagree about what the same feature can do.
+
+The list renderer is deliberately *not* shared with `workflow-editor.js`: that one is bound to the canvas node model. Sharing the **data** is what matters; sharing the drawing code would have meant loading a canvas to render a list.
+
+### The three touches that make the gate honest
+
+- The submitted heading becomes **"When submitted (before approval)"** when the form is gated. "When submitted" and "when submitted, before anyone has approved it" are different promises, and the name does most of the work.
+- A warning appears **only** when a ticket-raising action actually sits in the submitted list of a gated form — the one configuration that defeats the gate. Warning on every action would train people to ignore it.
+- On a gated form with nothing configured, the approved section says **a ticket gets raised anyway**. Otherwise an empty section reads as "nothing happens", when in fact the hard-coded raise is about to fire.
+
+> ⚠️ **`null` and `[]` are different, and the editor must preserve the difference.** A section nobody has opened stays `null` and is left out of the save payload entirely, so the service keeps its "never configured" meaning. Removing the last action leaves `[]` — a deliberate "do nothing" — which on the approved section is the difference between *no ticket* and *the default ticket*. Rendering an unconfigured section as an empty list would silently convert one into the other on the next unrelated save.
+>
+> ⚠️ Approved/rejected are **dimmed, not hidden**, when there is no gate. Hiding them leaves no clue the capability exists, and configuration you cannot see is configuration you cannot fix.
+>
+> ⚠️ The editor's state lives in top-level `let` bindings, which are **not** `window` properties. Drive the page through its exported functions (`faAddAction`, `faSetArg`, `faPayload`) and the rendered DOM — the surface a person actually uses. Same trap as `PM` in the Process Mapper.
+
 ## Filler (`fill.php`)
 
 A4-style form rendering with company logo (alignment configurable in settings — left / centre / right).
