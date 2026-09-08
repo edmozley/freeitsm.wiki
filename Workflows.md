@@ -184,6 +184,58 @@ Every template's trigger and action types are checked against the live engine ca
 
 ---
 
+## Chaining — what an earlier action produced
+
+Until #95 every action ran in the dark. `runInner()` put each result into the execution row's `step_log` and nowhere else, so a workflow could create a ticket and its very next action had no way to name it. "Raise a ticket, then email the requester about it" was unbuildable — and unbuildable as *two* workflows too, because `create_ticket` dispatches no event of its own.
+
+A successful action's result is now merged back into the payload under two names:
+
+| Merge code | Reaches |
+|---|---|
+| `{{last.ticket_id}}` | the action immediately before this one |
+| `{{steps.1.ticket_number}}` | a particular action, by the number shown beside it |
+
+`last` covers the common two-action chain; `steps` is what a third action needs, because by then `last` is the second action's result.
+
+> 🔑 **Merged under their OWN keys, never into the payload's natural namespace.** Writing a new ticket's id over `ticket.id` would silently repoint every later `{{ticket.*}}` on a ticket-triggered workflow at a different ticket from the one that fired it — a workflow that had been correct for a year would quietly start emailing about the wrong record.
+>
+> ⚠️ `steps` is **one-based**, matching the number the editor prints next to each action. A merge code that disagreed with the number on screen would be wrong in the one place people copy it from.
+>
+> ⚠️ Nothing is merged on a **dry run** (nothing ran, so a later action's preview shows the merge code unresolved — which is honest) or after a **failed** action (the chain stops there anyway).
+
+Both prefixes are returned by `variablePrefixes()` for **every** trigger, since what an earlier action produced depends on the actions chosen, not on what fired the workflow.
+
+## One ticket, however a form raised it
+
+FreeITSM had **two** implementations of "turn a form submission into a ticket", and they disagreed:
+
+| | `catalogueCreateTicketFromSubmission()` | `action_create_ticket()` |
+|---|---|---|
+| Requester | resolved by **`users.id`** | matched by **email string**, upserting |
+| Company | from the requester's `tenant_id` | **not set at all** |
+| Body | answers as a fully-escaped table | whatever the author typed |
+| Reachable by | approval only, no config | any trigger, fully configurable |
+
+So the *configurable* path produced the *worse* ticket. `action_create_ticket()` now delegates to the shared path whenever the payload carries a `submission.id`, with the configured args applied on top as overrides.
+
+> 🔑 **The rule is: an override always wins, and the submission fills in whatever was left blank.** That single sentence is what lets one function serve the approval path (which configures nothing) and a form's own action list (which may configure everything).
+>
+> ⚠️ A **blank body** now means "show me what they asked for" — the escaped answer table — rather than an empty ticket. That is a behaviour change for any existing `form.submitted` workflow that left the body empty, and a strict improvement.
+>
+> ⚠️ The engine must **lazily** `require_once` `includes/catalogue_approvals.php` inside the handler. Both that file and `includes/services/forms.php` require the engine at file level, so a top-level require back would be circular. Same idiom as the notifications router and the search indexer.
+
+Anything with **no** submission in its payload — a fan-out from `ticket.created`, say — keeps the original behaviour untouched.
+
+## Sending an email without a ticket
+
+`send_email` took its mailbox from the ticket, so it could not acknowledge anything that was not yet a ticket. It now takes **either** a ticket **or** a `mailbox_id`, with an explicitly chosen mailbox winning over the ticket's own.
+
+> ⚠️ **No ticket means no reply marker.** `buildTemplateEmailBody()` appends "please reply above this line" over an `[*** SDREF:… ***]` token, which is what threads a reply back onto the ticket. With no ticket the token is empty, so the trailer would invite a reply that lands nowhere — a standalone send uses `plainEmailBody()`, which is the same styling without the marker.
+>
+> ⚠️ `templateSaveSentEmail()` is skipped without a ticket (there is no conversation to file the copy against), but `emailLogSent()` still records the send, so a standalone message is auditable in **Email send log** — it just isn't attached to anything.
+>
+> `mailbox` is an **action** lookup only, never a condition field: nothing dispatches a mailbox id in a payload, so there would be nothing to compare against.
+
 ## Dry run
 
 **Dry run** (toolbar, beside Test fire) evaluates the workflow's conditions **for real**, then *describes* each action instead of executing it.
