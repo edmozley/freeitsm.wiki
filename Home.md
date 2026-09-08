@@ -34,7 +34,7 @@
 | [Morning Checks](Morning-Checks) | Daily RAG health checks with trend charts, optional [groups and routing](Morning-Check-Groups-and-Routing) |
 | [Reporting](Reporting) | System logs, audit trails, and Intune analytics |
 | [Software](Software) | Software inventory, dashboards, and licence management |
-| [Forms](Forms) | Dynamic form builder with AI assist |
+| [Forms](Forms) | Dynamic form builder with AI assist, plus [what happens when a form is used](Form-Submission-Actions-Developer-Guide) — raise a ticket, send an email, call a webhook |
 | [Contracts](Contracts) | Supplier and contract lifecycle + RFP Builder |
 | [Service Status](Service-Status) | Service health dashboard with incident tracking |
 | [Self-Service Portal](Self-Service-Portal) | End-user portal for ticket submission — can be set as the [landing page](Landing-Page) |
@@ -42,7 +42,7 @@
 | [Process Mapper](Process-Mapper) | Flowchart builder with swimlanes, groups, and Mermaid export |
 | [CMDB](CMDB) | Configuration Management Database with relationships and AI |
 | [Network Mapper](Network-Mapper) | Visual architecture diagrams bound to the CMDB |
-| [Workflows](Workflows) | Cross-module automation engine — visual canvas, conditions, 8 action handlers, AI co-author |
+| [Workflows](Workflows) | Cross-module automation engine — visual canvas, conditions, action handlers that can [use what an earlier one produced](Workflows#chaining--what-an-earlier-action-produced), AI co-author |
 | [Notifications](Notifications) | The bell on every screen — replies, assignments and SLA warnings on your tickets, built to stay switched on |
 | [System](System) | Encryption, module access, demo data |
 
