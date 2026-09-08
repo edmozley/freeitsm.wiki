@@ -80,6 +80,38 @@ Three deliberate rules live in that one line:
 
 ---
 
+## 🧩 A form's own action lists (#95)
+
+`forms.submission_actions` is one TEXT column holding JSON:
+
+```json
+{ "submitted": [ {"type":"create_ticket","args":{…}} ], "approved": […], "rejected": […] }
+```
+
+Each list is `{type, args}` in the workflow engine's own action shape, because they **are** workflow actions — `WorkflowEngine::runActionList()` runs them through the same `executeActionList()` loop a stored workflow uses, so chaining (`{{last.ticket_id}}`), error isolation and the step log all behave identically. JSON-in-TEXT for the same reason `workflows.actions` is: no migration each time a new action kind lands.
+
+Runs are written to `workflow_executions` with `workflow_id` NULL and the form's name in `workflow_name` (the column is nullable and carries a name snapshot exactly so a run can have no parent row). Without that, a form's automation would be the one kind nobody could audit — and *"it didn't do anything and I can't see why"* is the worst failure mode automation has.
+
+Executed from **`FormsService::submitForm()`** and **`catalogueApprovalDecide()`**, never from an adapter, so the UI, the portal and REST API v1 behave identically without any of them knowing the feature exists.
+
+### 🔑 NULL is not the same as `[]` — and that is what removes the migration
+
+| Stored | Means | Behaviour |
+|---|---|---|
+| `NULL` | never configured | **pre-#95 behaviour**: nothing on submit; an approval raises a ticket the hard-coded way |
+| `[]` | somebody opened the panel and chose nothing | obeyed — an approval raises **no** ticket |
+| a list | configured | the list runs *instead of* the hard-coded raise |
+
+This is the whole safety argument. Every form that existed before the upgrade has `NULL` and keeps doing exactly what it did, so **no data migration seeds anything and nothing can be half-migrated**. The alternative — seeding every gated form with a `create_ticket` action — had two failure modes (a form missed by the seed silently stops raising tickets; a form seeded *and* still running the hard-coded path raises two) and this design has neither.
+
+> ⚠️ **A configured `approved` list raises its ticket AFTER the commit**, not inside the decision transaction like the hard-coded path. An action list can send email, and a rolled-back email is still an email somebody received. The submission's `ticket_id` is stamped afterwards from the `create_ticket` step's result — that column is what the requester's *Your requests* panel reads, so a request showing no ticket after one was raised would look like a failure.
+>
+> ⚠️ A **gated** submission runs no `submitted` list, for the same reason it fires a different event: raising a ticket at submission time steps straight over the gate.
+>
+> ⚠️ `submission_actions` is written by `createVersion()`. Leaving it out would repeat the exact fault below — a per-form setting that Save deletes — except this time the form would quietly stop raising tickets.
+>
+> ⚠️ Saving validates every `type` against `WorkflowEngine::availableActions()`. An unknown type stored here would fail at run time *inside a form submission*, where the person who typed it will never see the error.
+
 ## ⚠️ Three faults this shipped with — fixed under discussion [#95](https://github.com/edmozley/freeitsm/discussions/95)
 
 All three were found while working out where form-submission actions should live. None had been reported: each one fails **silently**, which is what made them survive.
