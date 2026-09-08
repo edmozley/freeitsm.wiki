@@ -80,6 +80,42 @@ Three deliberate rules live in that one line:
 
 ---
 
+## ⚠️ Three faults this shipped with — fixed under discussion [#95](https://github.com/edmozley/freeitsm/discussions/95)
+
+All three were found while working out where form-submission actions should live. None had been reported: each one fails **silently**, which is what made them survive.
+
+### 1. Editing a gated form removed its gate
+
+`FormsService::createVersion()` copies the leaf into a new row, and its INSERT named `title, description, is_active, is_portal_visible` — **not `requires_approval` or `approver_id`**. `requires_approval` defaults to `0`, so the new version came out ungated.
+
+The catalogue lists **leaves**, so the ungated copy is the one the portal offers from that moment. Two behaviours changed at once and neither announced itself: sign-off stopped being required, and — because the approve path is the only thing that raises the ticket — requests stopped becoming tickets at all.
+
+> 🔑 The general shape: **a per-form setting that does not travel through `createVersion()` is a setting that Save deletes.** The fix carries both columns; `approver_id` is passed as NULL rather than 0, because "nobody assigned" is a real state the gate reads as unconfigured.
+>
+> ⚠️ **Not retrospectively repairable.** A form edited before the fix lost the value at the moment of editing; there is nothing to recover it from. Any install that used approvals needs its forms checked by hand.
+
+### 2. All three approval events fired into nothing
+
+`catalogueApprovalDecide()` dispatches `catalogue_request.approved` / `.rejected`, and `FormsService::submitForm()` dispatches `catalogue_request.submitted` for a gated request. **None of the three was in `WorkflowEngine::availableTriggers()`.**
+
+`dispatch()` matches on `trigger_event`, and the editor's trigger dropdown is built from `availableTriggers()` — so no workflow could ever hold one of those values, and every dispatch matched zero rows. The code comments describe these as the hook to notify the approver and to tell the requester the outcome. Neither could happen; an approver had to think to go and look.
+
+> 🔑 **A `dispatch()` call is only half a trigger.** The catalogue entry is the other half, and nothing links them — no error, no warning, no failing test. Adding a `dispatch()` without the `availableTriggers()` line produces an event that exists and can never be heard.
+
+⚠️ The event is `catalogue_request.**rejected**`, not `.declined`. The name is built as `'catalogue_request.' . $decision`, and `$decision` is validated against `['approved','rejected']` — the same word the column, the API contract and the UI button all use.
+
+### 3. The decision events couldn't see the answers
+
+The decide dispatch carried `form` and `request` (comment, ticket id, ticket number) but no `submission`. So `{{submission.fields.Device type}}` resolved to nothing on approve/reject while working fine on `form.submitted` — the same merge code meaning two different things depending on when it ran.
+
+`catalogueSubmissionAnswerMap()` now supplies the label-keyed map plus the first email answer, and the four form-shaped triggers share one `SUBMISSION_FIELD_TRIGGERS` const so the merge-code hint and the editor's unknown-variable warning can't drift apart.
+
+> ⚠️ **`catalogueSubmissionAnswerMap()` and `catalogueSubmissionAnswers()` are not duplicates and must not be merged.** The map is keyed by label because a merge code addresses an answer by name; the list is ordered because the approval card renders every row. **A map cannot represent two fields sharing a label** — the second would silently swallow the first — so the card keeps its list.
+>
+> ⚠️ Values in the map go through `catalogueAnswerText()`, so a checkbox reads `Yes`/`No`. `form.submitted` still flattens raw (`1`/`0`). Unifying them changes what already-built rules receive, so it is a deliberate decision rather than a tidy-up.
+
+---
+
 ## 5. 🖥️ The three surfaces
 
 - **Config** (`forms/index.php`): the shield button opens a self-contained modal (`#approvalModal`). Active analysts are fetched once from `api/tickets/get_analysts.php`. Save posts **only** `{id, requires_approval, approver_id}` — a partial update, the same contract as the portal `togglePortal`, so nothing else about the form is touched.
