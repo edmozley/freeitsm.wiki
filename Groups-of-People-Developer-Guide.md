@@ -44,6 +44,8 @@ This is the part that actually matters, and the part that is inconsistent.
 
 Both are perfectly reasonable things to want, and neither is possible. Each consumer grew its own vocabulary at the time it was built, and nothing has since reconciled them.
 
+> 💭 **What to do about that is written up in [Consolidating groups of people](Consolidating-Groups-of-People)** (parked). Short version: converge the *consumers*, never the tables — a team is not a group with extra fields, and merging learning groups into people groups would silently widen what every existing learning group can be used for.
+
 Everything else routes through **team**, which is the de facto standard principal — except the two newest consumers, Knowledge and the LMS, which are the two that needed to reach portal users and so grew their own answers.
 
 ### Where a group resolves to a principal
@@ -112,5 +114,6 @@ Two tables are named `*_groups` and contain no people. Both are easy to trip ove
 - **[People Groups](People-Groups)** · [developer guide](People-Groups-Developer-Guide)
 - **[Training for Portal Users](Training-for-Portal-Users)** · [developer guide](Training-for-Portal-Users-Developer-Guide)
 - **[Knowledge Folders and Permissions](Knowledge-Folders-and-Permissions)**
+- **[Consolidating groups of people](Consolidating-Groups-of-People)** — 💭 what to do about the asymmetry above, and why the obvious fix is wrong (parked)
 - **[Roles and Permissions](Roles-and-Permissions)** — teams, roles and module access
 - **[Multi-Tenancy](Multi-Tenancy)** — companies as an axis of visibility
