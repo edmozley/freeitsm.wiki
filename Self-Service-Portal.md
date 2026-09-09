@@ -241,6 +241,14 @@ The FK is **`ON DELETE SET NULL`**, not CASCADE: if a message is ever removed th
 
 Each has its own page — see the table at the top.
 
+## Training (`training.php`, `course.php`)
+
+Portal users can be given LMS courses and take them here, with the same player and the same marking the analyst side uses. Outstanding training also appears on the dashboard, above the ticket counts.
+
+The **Training** nav item is shown only to somebody who actually has a course — the first use of the nav's `cap` mechanism. Full detail in **[Training for Portal Users](Training-for-Portal-Users)**.
+
+> 🔴 The analyst app and the portal share one PHP session, so anybody signed into both has two identities at once. Every LMS call from the portal carries `?as=portal` for exactly that reason. See the [developer guide](Training-for-Portal-Users-Developer-Guide#-two-identities-in-one-session).
+
 ## Help (`help.php`)
 
 The portal's own end-user guide — deliberately separate from the analyst-facing [Tickets help page](Tickets), and separate from **Knowledge** (which is your knowledge base, not instructions for the portal).

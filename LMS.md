@@ -8,7 +8,9 @@ A learning platform built into the service desk. Two kinds of course live side b
 - **Authored courses** — written *in* FreeITSM: lessons in a rich-text editor, quiz questions, a pass mark you set. No external tool needed. See **[LMS Authoring](LMS-Authoring)** and the **[AI Authoring](LMS-AI-Authoring)** deep dive.
 - **SCORM courses** — uploaded packages (SCORM 1.1 / 1.2 / 2004) authored in Articulate, Rise, iSpring and the like, played in a sandboxed runtime.
 
-Both are assigned to learning groups, taken by analysts, and tracked through the same progress model — so an admin's Progress tab and a learner's My Courses page work identically whichever kind a course is.
+Both are assigned to people, taken, and tracked through the same progress model — so an admin's Progress tab and a learner's My Courses page work identically whichever kind a course is.
+
+**A learner is not necessarily an analyst.** A course can go to a group of analysts, to a group holding analysts and self-service portal users together, to one named person, or to everyone on the portal — and a portal user takes it in the portal, with the same player and the same marking. See **[Training for Portal Users](Training-for-Portal-Users)**.
 
 A course's **kind is a column**, `lms_courses.content_type` (`'native'` | `'scorm'`), and `player.php` dispatches on it. Everything downstream (groups, assignments, progress, the learner drill-down) is shared.
 
@@ -48,10 +50,12 @@ Full detail: **[LMS Authoring](LMS-Authoring)**. The three AI helpers (article �
 - Files extract to `lms/content/<course-id>/`. **Uploads are vetted before extraction** — an allowlist of course file types (never `.php`), zip-slip rejection, and size/ratio caps against zip bombs, plus an `.htaccess` that disables code execution for the whole tree. See **[LMS Authoring → SCORM upload safety](LMS-Authoring#scorm-upload-safety)**.
 - **Player** (`player.php`): a sandboxed full-viewport iframe with a **dual JavaScript API bridge** — both `window.API` (SCORM 1.x) and `window.API_1484_11` (2004) — so a package finds whichever it looks for. CMI calls bridge to the backend; `cmi.suspend_data` / `cmi.location` persist for **resume**.
 
-## Learning groups & assignments
+## Groups & assignments
 
-- Create groups of analysts (*"Service Desk L1"*, *"Engineers"*). Membership is many-to-many.
-- **Assign a course to a group** with an optional deadline — everyone in the group gets the assignment. Assignment is by group, so training one person means a group of one.
+- **Learning groups** are groups of analysts (*"Service Desk L1"*, *"Engineers"*), made on the Groups tab here. Membership is many-to-many.
+- **People groups** hold analysts and portal users together and are made under **Tickets → Users → Groups**. They are shared with the rest of FreeITSM — the same group can be given a knowledge folder. See **[People Groups](People-Groups)**.
+- **Assign a course** with an optional deadline to a learning group, a people group, **everyone on the portal**, or **one named person**. An assignment can be edited afterwards without affecting anybody's progress, since training records hang off the person and the course rather than the assignment.
+- **Reminder emails** chase people as a deadline approaches and after it passes. Off until switched on, under **LMS → Settings → Reminders**. See **[Training for Portal Users](Training-for-Portal-Users#reminder-emails)**.
 
 ## Progress tracking
 
@@ -84,8 +88,9 @@ That needed `is_demo` on `lms_learning_groups`, `lms_learning_group_members`, `l
 | `lms_answers` | A question's options; `is_correct` is the answer key — **never sent to a learner** |
 | `lms_learning_groups` | Learning groups |
 | `lms_learning_group_members` | Many-to-many group membership |
-| `lms_course_assignments` | Course → group assignments, with an optional `deadline` |
-| `lms_progress` | Per-learner per-course status, score, bookmark, times |
+| `lms_course_assignments` | Who a course is for, with an optional `deadline`. `target_type` says what `group_id` means: a learning group, a people group, everyone on the portal, or one named person |
+| `lms_progress` | Per-learner per-course status, score, bookmark, times. Keyed on `(learner_type, learner_id)` — a learner is an analyst **or** a portal user |
+| `lms_reminders_sent` | The fire-once record for reminder emails, so nobody is reminded twice about the same deadline |
 | `lms_cmi_data` | Raw CMI key/value pairs (SCORM runtime *and* authored-quiz results) |
 
 > The three authored-content tables cascade: deleting a course removes its lessons, their questions and those questions' answers, so no orphaned answer key is ever left behind.
@@ -98,6 +103,8 @@ That needed `is_demo` on `lms_learning_groups`, `lms_learning_group_members`, `l
 
 ## Related pages
 
+- **[Training for Portal Users](Training-for-Portal-Users)** — assigning to portal users, what they see, and reminder emails ([developer guide](Training-for-Portal-Users-Developer-Guide))
+- **[People Groups](People-Groups)** — groups holding analysts and portal users together ([developer guide](People-Groups-Developer-Guide))
 - **[LMS Authoring](LMS-Authoring)** — native courses, the editor, the native player, server-side grading, and the learner/manager split
 - **[LMS AI Authoring](LMS-AI-Authoring)** — how the AI turns a knowledge article into a lesson, drafts an outline, and writes quiz questions
 - **[Roles & Permissions](Roles-and-Permissions)** — the `lms.manage` capability and how it's granted
