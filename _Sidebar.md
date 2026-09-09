@@ -228,6 +228,7 @@
     - [↳ 🛠️ Training for portal users — Developer Guide](Training-for-Portal-Users-Developer-Guide)
   - [↳ 👥 People groups](People-Groups)
     - [↳ 🛠️ People groups — Developer Guide](People-Groups-Developer-Guide)
+    - [↳ 🗺️ Groups of people — the map](Groups-of-People-Developer-Guide)
 - [Process Mapper](Process-Mapper)
 - [CMDB](CMDB)
   - [↳ 🛠️ CMDB — Developer Guide](CMDB-Developer-Guide)

@@ -92,6 +92,7 @@ Anything the scope removes is **counted and returned as `hidden_count`**, never 
 
 ## See also
 
+- **[Groups of People — Developer Guide](Groups-of-People-Developer-Guide)** — 🗺️ **the map of every "group" in FreeITSM**, and which features accept which. Read this before adding another one.
 - **[People Groups](People-Groups)** — the user-facing guide
 - **[Knowledge Folders and Security Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)** — how a group resolves to a principal
 - **[Training for Portal Users Developer Guide](Training-for-Portal-Users-Developer-Guide)**
