@@ -55,6 +55,13 @@ The rules that keep the two honest:
 - **Clearing the person leaves the team behind**, so a ticket falls back into the queue rather than into the void when somebody goes on holiday.
 - **Team assignment is routing, not permission.** It does not change who can see a ticket — that stays with the existing department/team visibility. Escalating a ticket must never *hide* it from someone who could see it a moment ago.
 
+**Four ways to set it**, all going through the same code so the audit row, the notification and any workflow rule behave identically whichever you use:
+
+- **The reading pane** — a **Team** field beside the analyst.
+- **The right-click menu** — a **Team** submenu beside **Assign to**, so you can escalate straight from the list without opening the ticket. It carries a **None** entry to take a ticket back out of a queue, and only appears if your install actually has teams.
+- **In bulk** — select a morning's worth and hand them over in one go. Bell notifications are suppressed for a bulk change, so a team does not get fifty rows in its bell.
+- **From a workflow** — the **Create a ticket** action can name a team, so a rule can raise a follow-up straight into Infrastructure's queue rather than onto one named person who may be on leave.
+
 ### 🚧 A notification when something lands in your team
 
 Every member of the team gets it on the bell panel.
