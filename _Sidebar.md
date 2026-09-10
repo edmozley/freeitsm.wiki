@@ -112,6 +112,7 @@
 - [Tickets](Tickets)
   - [↳ 🏷️ Ticket categories](Ticket-Categories)
     - [↳ 🛠️ Ticket categories — Developer Guide](Ticket-Categories-Developer-Guide)
+  - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
