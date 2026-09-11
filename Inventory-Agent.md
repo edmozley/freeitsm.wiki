@@ -169,7 +169,7 @@ Add `-CertificateThumbprint` to the arguments if you need it.
 | System | Hostname, manufacturer, model, serial, domain, logged-in user, last boot and uptime |
 | OS | Edition, feature release (23H2, 24H2), full build number |
 | Processor & memory | Name, clock speed, total physical memory |
-| Disks | Logical drives with labels and free space, plus physical disk detail |
+| Disks | Logical drives with labels and free space, plus the physical drives behind them — model, **serial number**, capacity, media type and interface |
 | Network | Adapters, addressing |
 | Graphics | GPU adapters |
 | Security | TPM presence and version, BitLocker protection status *(both need Administrator)* |
@@ -184,6 +184,10 @@ Two endpoints, both authenticated with the same key:
 - **`api/external/device-manager/submit/`** — the Device Manager tree
 
 They're posted separately, and the second one only *warns* if it fails. You can end up with a complete asset and no device list, so read the whole output rather than just the first `Success!`.
+
+**Drives need a database verification first.** Physical drive detail is stored in a table that only exists once **System → Database Verification** has been run on this version. Until then every other part of the report still lands — the agent is not held up by it — and the Drives panel on the asset simply stays empty. Run the verification, let the agent report once more, and the drives appear.
+
+Every report also stamps **First seen** and **Last seen** on the asset, which is how the asset list and the Watchtower dashboard tell a machine that has stopped reporting from one that never did.
 
 ---
 

@@ -47,12 +47,12 @@ The **Table** view supports [saved views](Saved-Table-Views): save the columns, 
 
 **Customise columns**
 
-The default visible set is Hostname, Type, Status, Manufacturer, Model, OS and Assigned users. Click the **Columns** button on the toolbar to open a drawer with:
+The default visible set is Hostname, Type, Status, Manufacturer, Model, OS, Assigned users and Last seen. Click the **Columns** button on the toolbar to open a drawer with:
 
 - A checkbox per column for show/hide.
 - Drag handles (⋮⋮) to reorder. Drag-reorder also works directly on the table headers themselves.
 
-The available hidden-by-default columns include Feature release, Build, Service tag, CPU, CPU speed, Memory and BIOS. **Visible columns, column order and sort direction persist per analyst** — saved against the account via `user_preferences` (key: `asset_table_v1`) so the layout follows the user across browsers. Search and active filters are deliberately *transient* session state.
+The available hidden-by-default columns include Feature release, Build, Service tag, CPU, CPU speed, Memory, BIOS and First seen. **Visible columns, column order and sort direction persist per analyst** — saved against the account via `user_preferences` (key: `asset_table_v1`) so the layout follows the user across browsers. Search and active filters are deliberately *transient* session state.
 
 **Export**
 
@@ -113,6 +113,29 @@ Both endpoints authenticate with an API key generated at **Software → Settings
 
 **See [The inventory agent](Inventory-Agent)** for running it, rolling it out as a scheduled task, what it collects, and what to do when FreeITSM is behind a self-signed certificate.
 
+## Is this asset still reporting?
+
+Every agent report stamps **First seen** and **Last seen** on the asset, and both are shown on the **Key info** tab alongside how long ago that was — *"20.08.2026 16:29 · 21 days ago"*, in your own timezone. Once a machine has gone more than **seven days** without reporting the relative phrase turns amber, which is the same seven days the Watchtower dashboard counts as *"not seen"*.
+
+An asset that no agent will ever report — a television, a SIM card, anything added by hand — says **Never reported** rather than showing a blank, so the two cases are distinguishable at a glance.
+
+**Last seen** is also a column in the [Table view](#table-view-tablephp), visible by default and sortable; sort it ascending and the machines that stopped reporting come to the top. **First seen** is available in the column picker.
+
+From the Watchtower **Assets** card, the *"N assets not seen in 7+ days"* line is a link: it opens the asset table filtered to exactly those machines, with a banner saying so and a **Show all** link back out.
+
+## Drives
+
+The **Storage** section of an asset's Key info tab lists two things:
+
+- the **volumes** — C:, D:, their labels, how full they are
+- the **Drives** underneath them — the physical disks, each with its model, **serial number**, capacity, media type and interface
+
+They are separate because one drive can carry several volumes and one volume can span several drives. The serial is the useful part: it is what a warranty claim and a disposal certificate both ask for, and nothing else in FreeITSM records it. A drive that reports no serial — common with USB enclosures and virtual disks — says **No serial reported**.
+
+The Drives panel is hidden entirely on an asset that has none, so a hand-entered asset does not carry an empty section around. Drives need **System → Database Verification** to have been run on this version; until then the rest of the agent's report still lands normally.
+
+Also available over the API as `GET /api/v1/assets/{id}/physical-disks`.
+
 ## Tickets raised against an asset
 
 Every asset has a **Tickets** tab listing what has been reported against it — open first, then history. It is populated by linking equipment to a ticket, from the ticket's **Affected equipment** section or by a requester choosing their own device in the portal. See **[Linking equipment to tickets](Linking-Equipment-to-Tickets)**.
@@ -139,8 +162,9 @@ Interactive guide at `asset-management/help.php` covering asset overview, detail
 | `servers` | vCenter-synced VM inventory (incl. `raw_data` JSON) |
 | `intune_devices` | Intune-synced managed devices |
 | `asset_disks`, `asset_network_adapters` | Inventory detail tables |
+| `asset_physical_disks` | The physical drives behind the volumes — model, serial, capacity, media type, interface |
 | `asset_software`, `software_inventory` | Installed software |
-| `asset_device_manager` | Windows Device Manager enumeration |
+| `asset_devices` | Windows Device Manager enumeration |
 | `asset_checkout_log` | Check-out / check-in custody trail |
 | `asset_locations` | Physical location hierarchy (adjacency-list tree) |
 | `suppliers` | Shared supplier registry (with Contracts); `supplies_assets` flags availability for assets |
