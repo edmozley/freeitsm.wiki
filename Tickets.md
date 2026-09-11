@@ -356,6 +356,21 @@ Per-analyst customisable dashboard with Chart.js widgets.
 
 Weekly grid showing analyst shift patterns, WFH/office location, and on-call status. Per-day entry management, configurable shift definitions, and a Sunday/Monday week-start toggle.
 
+### Copying shifts around
+
+**One cell:** right-click it and choose **Copy**, then right-click another and choose **Paste**. If the target already has a shift you are asked first, and the question names both — *"James Smith already has Early (AM-PM) on Monday 7 Sep. Replace it with Late?"* The same menu has **Clear** for removing a shift without opening the editor.
+
+**A whole week:** **Copy week** puts the week on the clipboard and a **Paste week** button appears, telling you which week it is holding. Navigate to the week you want and press it. Entries are remembered as a day of the week rather than a date, so Monday lands on Monday.
+
+Pasting a week **replaces** it rather than merging into it — a merge would leave you with a week matching neither the one you copied nor the one you had. If the target week already has anything, you are told how much before it happens: *"This week has 5 entries already. Pasting replaces the whole week with the 5 you copied, so the 5 currently here are removed."*
+
+Two things it will not touch, because you cannot see them on the grid you are pasting over:
+
+- **Entries belonging to deactivated analysts.** The rota only lists active analysts, so those rows are already invisible and are left alone.
+- **Weekend entries, when weekends are switched off.** With a Monday-to-Friday grid, a paste covers Monday to Friday; anything on the Saturday or Sunday survives.
+
+The clipboard lives in the browser tab and is not saved, so it is gone when you close the rota. If a shift is deleted between copying and pasting, those entries cannot be pasted and you are told how many rather than losing them silently.
+
 ## Help
 
 Each module has an interactive help guide at `tickets/help.php` — scroll-spy sidebar, sectioned content. 11 sections: Overview, The inbox, Working with tickets (including drag-and-drop triage, full-screen view, right-click menu with Status / Priority / Assign-to / Link-CMDB / Record-time submenus, time recording), Comments &amp; attachments, **AI tools** (Reply Cleanup ✨ + Ask AI 🤖), **CSAT surveys** (both trigger modes, the analytics page, attribution semantics), **User management** (Add / Edit / Delete on `tickets/users.php`), Dashboard, Calendar &amp; rota, Settings (with a prominent callout to the dedicated [SLA Management](SLA-Management) help page), Quick tips.
