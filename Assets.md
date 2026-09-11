@@ -136,6 +136,18 @@ The Drives panel is hidden entirely on an asset that has none, so a hand-entered
 
 Also available over the API as `GET /api/v1/assets/{id}/physical-disks`.
 
+### Hiding drives you don't want to see
+
+Windows reports mounted virtual disks through the same class as real hardware, so most machines carry a ~31 MB **Microsoft Virtual Disk** beside their actual drive. One is a curiosity; six hundred is a panel nobody reads.
+
+Hover a drive card and press **Hide**. The dialog offers to take the rest with it — *"Also hide the other 49 drives like this, across every asset"* — with the count worked out live and scoped to the companies you can see. A **Show hidden (n)** link appears in the Drives header whenever something is being withheld.
+
+Hiding is a display choice. The drive stays in the database and stays in the REST API; all that changes is whether the asset screen draws it.
+
+**Rules describe the drive, not the row.** A rule matches on the model *and* the exact size, and there are no wildcards — a drive with the same model at a different size stays visible until you hide that one as well. That is deliberate: a rule tuned to the data in front of you behaves unpredictably on data nobody has seen yet. It also has to work this way, because the inventory agent deletes and reinserts every drive row on every report, so anything remembered against a row would be forgotten by the next run.
+
+**Show** is broader than **Hide**: it clears every rule that could be hiding that drive, estate-wide ones included. The dialog tells you when that is about to bring other drives back before you confirm.
+
 ## Tickets raised against an asset
 
 Every asset has a **Tickets** tab listing what has been reported against it — open first, then history. It is populated by linking equipment to a ticket, from the ticket's **Affected equipment** section or by a requester choosing their own device in the portal. See **[Linking equipment to tickets](Linking-Equipment-to-Tickets)**.
@@ -163,6 +175,7 @@ Interactive guide at `asset-management/help.php` covering asset overview, detail
 | `intune_devices` | Intune-synced managed devices |
 | `asset_disks`, `asset_network_adapters` | Inventory detail tables |
 | `asset_physical_disks` | The physical drives behind the volumes — model, serial, capacity, media type, interface |
+| `asset_disk_hide_rules` | Drives you have chosen not to display; matched on model + exact size, never on a disk row id |
 | `asset_software`, `software_inventory` | Installed software |
 | `asset_devices` | Windows Device Manager enumeration |
 | `asset_checkout_log` | Check-out / check-in custody trail |
