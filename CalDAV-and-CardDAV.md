@@ -4,7 +4,7 @@
 
 Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), who runs SabreDAV for both calendars and contacts.
 
-> ⭐ **The estimate in §5 held up.** It called this "a new fetch-and-map layer under an existing policy layer — genuinely smaller than starting from nothing, and genuinely larger than adding a flavour", and that is exactly what it turned out to be: about 1,000 lines across two new files, with **five policy-layer functions reused verbatim** and one touched additively. §5 also predicted the test fixture would be needed "or it ships untested against a real server" — `docker/carddav-test/` exists because of that sentence.
+> ⭐ **The estimate in §5 held up.** It called this "a new fetch-and-map layer under an existing policy layer — genuinely smaller than starting from nothing, and genuinely larger than adding a flavour", and that is exactly what it turned out to be: about 1,000 lines across two new files, with **nine policy-layer functions reused unchanged** and one touched additively. §5 also predicted the test fixture would be needed "or it ships untested against a real server" — `docker/carddav-test/` exists because of that sentence.
 
 ---
 ## What is built, and what is not

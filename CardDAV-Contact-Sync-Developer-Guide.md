@@ -33,7 +33,7 @@ So this is **a fetch-and-map layer bolted under an existing policy layer**, deli
                                     users, directory_sync_runs
 ```
 
-🔑 **The policy layer turned out to be genuinely transport-agnostic**, which was not a given — it was written with only LDAP in mind. Five of its functions contain zero LDAP references and were reused verbatim. The one change needed was cosmetic: `syncBrakeTripped()` gained an optional `$words` parameter so its message can say *"the wrong address book, or a group renamed on the server"* instead of naming a base DN. LDAP's defaults are untouched, so that path behaves identically.
+🔑 **The policy layer turned out to be genuinely transport-agnostic**, which was not a given — it was written with only LDAP in mind. The import calls ten of its functions and nine are used exactly as the LDAP path uses them. The one change needed was cosmetic: `syncBrakeTripped()` gained an optional `$words` parameter so its message can say *"the wrong address book, or a group renamed on the server"* instead of naming a base DN. LDAP's defaults are untouched, so that path behaves identically.
 
 ---
 
