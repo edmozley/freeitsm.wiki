@@ -8,7 +8,7 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 
 ---
 
-## The eight jobs
+## The nine jobs
 
 | Job | What it does | What breaks without it | Suggested interval |
 |---|---|---|---|
@@ -20,8 +20,13 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 | **`cron/calendar_sync_pull.php`** | Reads changes back out of analysts' Outlook calendars | Moving or deleting a synced appointment in Outlook never reaches FreeITSM. The outbound half still works — see [Ticket calendar sync](Ticket-Calendar-Sync) | every 5 minutes |
 | **`cron/attachment_extract.php`** | Reads the text out of PDFs and scanned documents so they can be searched | Nothing immediately — see the note below | every 5 minutes |
 | **`scripts/documents_maintenance.php`** | Reads the text out of files attached through **Documents**, and collects documents whose record has been deleted | Nothing immediately — see the note below | every 5 minutes |
+| **`scripts/directory_sync.php --all`** | Imports people from every enabled **directory** (LDAP / Active Directory) and **address book** (CardDAV) — see [Directory sync](Directory-Sync) and [Contact details](Contact-Details) | Nothing immediately, and nothing loudly. People are imported only when somebody presses **Run** on the source's own page, so a new starter added to your directory on Monday does not exist in FreeITSM until a human remembers | once or twice a day |
 
-> **One of these is not in `cron/`.** `scripts/documents_maintenance.php` lives with the other command-line scripts, so listing the `cron/` folder will not show it. It is a scheduled job in every other respect.
+> **Two of these are not in `cron/`.** `scripts/documents_maintenance.php` and `scripts/directory_sync.php` live with the other command-line scripts, so listing the `cron/` folder will not show them. They are scheduled jobs in every other respect.
+
+> **The people import was missing from this page until 1.8.0**, which is worth saying plainly: it has been schedulable since directory sync shipped, and anyone running a directory had no way to find that out from the documentation. If you use LDAP or Active Directory today and have been pressing **Run** by hand, this is the job you wanted.
+
+> **`--all` means every enabled source of either kind.** It skips anything switched off, and skips OIDC providers entirely — they sign people in and import nobody. Add `--preview` to have it report what it would do and write nothing, which is the sensible way to see what a schedule is about to start doing on its own. A single source can be run on its own with `--provider=<id>`.
 
 The first four each have a detailed setup document in the `docs/` folder of the application: `integration-poll-cron-setup.md`, `sla-cron-setup.md`, `webhook-cron-setup.md` and `workflow-scheduled-cron-setup.md`.
 
@@ -59,6 +64,8 @@ schtasks /create /tn "FreeITSM Calendar Sync Pull" /tr "C:\wamp64\bin\php\php8.4
 schtasks /create /tn "FreeITSM Documents Maintenance" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\scripts\documents_maintenance.php --quiet" /sc minute /mo 5 /ru SYSTEM
 
 schtasks /create /tn "FreeITSM Attachment Text" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\attachment_extract.php" /sc minute /mo 5 /ru SYSTEM
+
+schtasks /create /tn "FreeITSM People Import" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\scripts\directory_sync.php --all --quiet" /sc daily /st 02:00 /ru SYSTEM
 ```
 
 ### Things that catch people out on Windows
@@ -79,6 +86,7 @@ schtasks /create /tn "FreeITSM Attachment Text" /tr "C:\wamp64\bin\php\php8.4.0\
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/calendar_sync_pull.php  >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/attachment_extract.php  >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/scripts/documents_maintenance.php --quiet >/dev/null 2>&1
+0   2 * * * /usr/bin/php /var/www/freeitsm-app/scripts/directory_sync.php --all --quiet >/dev/null 2>&1
 ```
 
 Drop the `>/dev/null` while you are testing, so cron emails you the output.
