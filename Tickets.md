@@ -406,8 +406,56 @@ The `tickets/users.php` page lists every **end user** known to the system (peopl
 - Email (required, validated, must not collide with another user *or* an analyst account)
 - Display name
 - Preferred name
+- Job title, Department, Office, Phone, Mobile, Employee ID, Manager (all optional)
 - Password (optional)
 - Company (multi-company installs only — hidden at N=1)
+
+### The person, as opposed to the login
+
+Those seven middle fields describe the *human* rather than the account, and they are the
+same columns [Directory sync](Directory-Sync) writes — `job_title`, `department`,
+`office`, `phone`, `mobile`, `employee_id`, `manager_id` on `users`, added by slice 1 in
+August 2026.
+
+⚠️ **They were on `asset-management/users.php` from the start and not here**, which meant
+FreeITSM had two editors for the same person at two different depths, and which details
+an analyst could see depended on whether they arrived from Assets or from Tickets.
+`api/tickets/get_users.php` did not even return the columns. Both screens now show all
+seven.
+
+Three of them earn their place beyond tidiness:
+- **Office** is what the ticket asset picker searches on, and almost nobody fills in an
+  asset's location by hand.
+- **Manager** is the chain [catalogue request approvals](Catalogue-Request-Approvals)
+  route along. A loop is refused server-side by `userManagerIsSafe()` — A managing B
+  managing A is not hypothetical, it happens whenever two people cover for each other,
+  and anything walking the chain for an approver would walk it forever.
+- **Employee ID** is the join key when reconciling against a payroll system that has
+  never heard of an email address.
+
+**Where a directory owns the record** (`users.is_managed = 1`), all seven are shown
+disabled with one note saying why. This is not decoration: `api/tickets/save_user.php`
+refuses the *entire* save if a managed record's request mentions any of them — an edit
+accepted now and reverted by the next sync is how somebody concludes FreeITSM lost their
+change — so a form that posted them anyway would turn "I changed their company" into an
+error about a job title. The detail pane says **"Details from: a directory, not editable
+here"** so the reason is visible before the modal is opened. Everything else on the
+record, company and password included, stays editable.
+
+**The manager picker is scoped, twice over.** Its options come from the list the page has
+already loaded, which `activeTenantFilter()` has scoped — so you can only pick somebody
+you are allowed to see. And `manager_id` itself is *not* tenant-scoped, so the manager's
+name is resolved client-side from that same list rather than by a `LEFT JOIN users mgr`,
+which would have handed an analyst scoped to one company a name from another. A manager
+outside reach therefore has no option to select; the id is parked on the element and the
+key is **omitted** from the payload, because selecting nothing would otherwise post back
+as "no manager" and clear a reporting line the analyst was never shown.
+
+🔑 The list of field names is emitted into the page's JS from `USER_PERSON_FIELDS` in
+`includes/users.php` rather than retyped. That file says plainly that a list duplicated
+across writers "is a list that will disagree with itself within a month", and it is
+already hardcoded twice more in `asset-management/users.php` — **still outstanding**, and
+tied up with whether the two people editors should be one screen at all.
 
 Leaving the password blank creates a **passwordless** account — exactly the same state inbound-ticket users start in. The user can then later claim the account by visiting `self-service/register.php` with that email and choosing their own password (the register endpoint detects the existing passwordless row and updates it rather than creating a duplicate). Setting the password from the analyst side is the shortcut path — useful when you want to hand a fresh login over to someone in person. Note that the portal's register flow now **confirms ownership by email** before the password is set — see [Self-Service Portal](Self-Service-Portal).
 
