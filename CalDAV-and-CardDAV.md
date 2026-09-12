@@ -1,8 +1,10 @@
 # CalDAV and CardDAV — syncing calendars and contacts with an open standard
 
-**Status: the protocol work is parked; the two local steps underneath it are BUILT.** Explored, understood, and not committed to being built — see [Blue sky thinking](Blue-Sky-Thinking) for what that means. Phases 1 and 2 of §8 shipped in **1.8.0** and stand on their own without any protocol; see [Contact details](Contact-Details).
+**Status: the one-way CardDAV import is BUILT and shipped in 1.8.0. What remains parked is the write-back half, and CalDAV.** Phases 1, 2 and 3 of §8 are done — see [CardDAV contact sync](CardDAV-Contact-Sync) for the administrator's view and [the developer guide](CardDAV-Contact-Sync-Developer-Guide) for how it works. This page is kept as the analysis that led there, and as the record of what is still open.
 
 Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), who runs SabreDAV for both calendars and contacts.
+
+> ⭐ **The estimate in §5 held up.** It called this "a new fetch-and-map layer under an existing policy layer — genuinely smaller than starting from nothing, and genuinely larger than adding a flavour", and that is exactly what it turned out to be: about 1,000 lines across two new files, with **five policy-layer functions reused verbatim** and one touched additively. §5 also predicted the test fixture would be needed "or it ships untested against a real server" — `docker/carddav-test/` exists because of that sentence.
 
 ---
 
@@ -145,7 +147,7 @@ If any part of this page is ever acted on, **that is the piece to do first**, an
 ## 8. A phase order, if it were ever built
 
 1. ✅ **Let a portal user maintain their own contact details.** **BUILT — 1.8.0.** Independently useful. Prerequisite for everything below. ⚠️ It turned out to be two steps, not one: the fields were missing from **Tickets → Users** as well, and `api/tickets/get_users.php` did not even return the columns — so FreeITSM had two people editors of different depth before it had a portal one at all. Both now show the same seven; the portal offers the four a person owns about themselves. See [Contact details](Contact-Details).
-2. **Read-only CardDAV import**, scoped to one group, reusing the directory-sync policy layer. Delivers "stop typing contacts twice".
+2. ✅ **Read-only CardDAV import**, reusing the directory-sync policy layer. **BUILT — 1.8.0.** Delivers "stop typing contacts twice". ⚠️ One thing changed on the way: the plan said *"scoped to one group"*, which is what was asked for. It ships with the server **enumerating its own groups and categories** and the operator ticking whichever they want — `cardDavScanBook()` has to read every card to count them anyway, so offering a list cost nothing over accepting a typed name, and it removed the need to explain which of the two conventions their address book uses. See [CardDAV contact sync](CardDAV-Contact-Sync).
 3. **Write-back of the fields a person owns about themselves** — phone, mobile, job title. Deliberately not everything: the fields the *service desk* owns should not be overwritten from outside.
 4. **CalDAV**, as a separate piece, on its own argument.
 
@@ -153,20 +155,23 @@ Phase 3 is where the conflict rules live, and it should not be started until 1 a
 
 ---
 
-## 9. Why it is parked
+## 9. Why the rest is still parked
 
 - **Uncertain demand.** One request, from one installation, from somebody already running a DAV server. That is a real need and not yet evidence of a common one. CalDAV and CardDAV are the sort of thing that either matters enormously to a site or not at all.
 - **Complexity versus reward** for the two-way half specifically. A second bidirectional sync route is a permanent maintenance commitment, and the failure modes of a contact sync that gets precedence wrong are worse than not having one: silently overwriting a corrected phone number is harder to notice, and harder to undo, than never importing it.
-- **The cheap half was not blocked by any of this**, and has now been done — which is the point rather than a caveat. Phase 1 needed no protocol work at all, and splitting it off got the reporter something real while the protocol question stayed open. ✅ Shipped in 1.8.0.
+- **The cheap half was not blocked by any of this**, and was done first — which is the point rather than a caveat. Phase 1 needed no protocol work at all, and splitting it off got the reporter something real while the protocol question stayed open. ✅ Shipped in 1.8.0, and phase 2 followed the same day once it was clear how little the transport actually needed.
+- ⚠️ **The demand argument did not change, and the work happened anyway.** It is still one site asking. What moved was the *cost*: reading the policy layer properly showed it had no LDAP in it, so the one-way import was a fetch-and-map layer rather than a second sync engine. Worth remembering as a pattern — "uncertain demand" and "expensive" were doing the parking jointly, and only one of them turned out to be true.
 
-**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived. ⚠️ What is parked now is narrower than when this page was written: **the transport and the write-back**, not the whole idea.
+**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived. ⚠️ What is parked now is narrower again: **the write-back, and CalDAV.** The transport is built.
+
 
 ---
 
-## 10. What would revive it
+## 10. What would revive the write-back
 
-- A second and third installation asking for it, particularly ones **not** already running a DAV server — that would move it from "an idea looking for a need" to a gap. **Still the one that matters, and still outstanding: it remains one site.**
-- ✅ **Phase 1 shipping on its own merits**, which removes the prerequisite and makes phase 2 much smaller. Done in 1.8.0.
+- ✅ **Phase 2 shipping**, which is now done — and it changes the write-back question rather than answering it. There is a working connection, a working scope picker and a working field map, so write-back is no longer "build a CardDAV client"; it is "decide precedence and write three properties back through one that already exists". The remaining cost is the conflict rules, which was always the real cost.
+- **Feedback from the one site now running it.** This is the thing most likely to move it, and it did not exist before 1.8.0. Which fields actually drift, and in which direction, is exactly what §8 said phase 3 should wait to learn — and now there is somewhere to learn it from.
+- A second and third installation asking, particularly ones **not** already running a DAV server. **Still outstanding: it remains one site.**
 - ✅ **A concrete answer to §6 from somebody who would actually use it.** Given — see §0. He would take one-way as "a very good start" but wants two-way to be the target, which keeps the larger cost in view rather than removing it.
 - Interest in CalDAV specifically from anyone who cannot use the Microsoft Graph route, which is the argument that route cannot answer.
 
@@ -174,6 +179,9 @@ Phase 3 is where the conflict rules live, and it should not be started until 1 a
 
 ## See also
 
+- [CardDAV contact sync](CardDAV-Contact-Sync) — what shipped, for the person running it
+- [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — transport, auth and vCard parsing
+- [CardDAV import internals](CardDAV-Import-Internals) — scope, the run lifecycle and the test rig
 - [Directory sync](Directory-Sync) — the existing import, and the three safety rules
 - [Extending directory sync](Extending-Directory-Sync) — §2 in particular, before estimating anything here
 - [Importing people from a directory](Importing-People-from-a-Directory) — the administrator's view

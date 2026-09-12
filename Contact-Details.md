@@ -2,13 +2,14 @@
 
 A person in FreeITSM is more than a login. Beyond an email address and a password, their record holds a **job title, department, office, phone, mobile, employee ID** and **who they report to** — the things an asset register, an approval chain and a service desk actually need in order to reach somebody.
 
-There are three ways those details get filled in, and the whole design is about keeping them straight:
+There are four ways those details get filled in, and the whole design is about keeping them straight:
 
 | Who fills them in | Where | What they may change |
 |---|---|---|
 | **An analyst** | **Tickets → Users** or **Assets → Users** | all seven |
 | **The person themselves** | Self-service portal, **My Account** | job title, office, phone, mobile |
-| **A directory** | automatically, on every sync | all seven, and nothing else may touch them |
+| **A directory** | automatically, on every import | all seven, and nothing else may touch them |
+| **A CardDAV address book** | automatically, on every import | six of the seven - not employee ID, and not manager |
 
 ---
 
@@ -62,7 +63,7 @@ The short version: the people in FreeITSM should not be an island.
 
 The longer version came from [issue #133](https://github.com/edmozley/freeitsm/issues/133), where an operator running his own CardDAV address book pointed out that setting FreeITSM up had meant typing his customers in a second time, and that the two lists would drift from that moment on. He also made a data-protection argument: if customers can correct their own details, the correction becomes theirs to make rather than the service desk's obligation to chase.
 
-He was right, and the useful discovery was that the portal did not let anybody edit their own contact details at all — so the self-correction his argument rested on did not exist yet, before any question of syncing it anywhere. That gap is what this page describes, and it is worth having whether or not FreeITSM ever speaks CardDAV. Where that idea stands: [CalDAV and CardDAV](CalDAV-and-CardDAV).
+He was right, and the useful discovery was that the portal did not let anybody edit their own contact details at all — so the self-correction his argument rested on did not exist yet, before any question of syncing it anywhere. That gap is what this page describes, and it was worth having on its own merits. ✅ **FreeITSM does now speak CardDAV**, one way: see [CardDAV contact sync](CardDAV-Contact-Sync). The write-back his data-protection argument actually needs is still not built — [CalDAV and CardDAV](CalDAV-and-CardDAV) is where that stands.
 
 ---
 
@@ -71,5 +72,6 @@ He was right, and the useful discovery was that the portal did not let anybody e
 - [Tickets](Tickets) — the analyst people screen, in context
 - [Directory sync](Directory-Sync) — importing people, and the rules that keep it safe
 - [Self-Service Portal](Self-Service-Portal) — everything else a portal user can do
-- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the address-book sync this came out of
+- [CardDAV contact sync](CardDAV-Contact-Sync) — importing these details from an address book
+- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the analysis this came out of, and the write-back that is still open
 - [Contact details — Developer Guide](Contact-Details-Developer-Guide)
