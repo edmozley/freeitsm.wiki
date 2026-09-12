@@ -9,7 +9,7 @@ There are four ways those details get filled in, and the whole design is about k
 | **An analyst** | **Tickets → Users** or **Assets → Users** | all seven |
 | **The person themselves** | Self-service portal, **My Account** | job title, office, phone, mobile |
 | **A directory** | automatically, on every import | all seven, and nothing else may touch them |
-| **A CardDAV address book** | automatically, on every import | six of the seven - not employee ID, and not manager |
+| **A CardDAV address book** | automatically, on every import | five of the seven - not employee ID, and not manager |
 
 ---
 

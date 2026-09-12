@@ -7,6 +7,36 @@ Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), wh
 > ⭐ **The estimate in §5 held up.** It called this "a new fetch-and-map layer under an existing policy layer — genuinely smaller than starting from nothing, and genuinely larger than adding a flavour", and that is exactly what it turned out to be: about 1,000 lines across two new files, with **five policy-layer functions reused verbatim** and one touched additively. §5 also predicted the test fixture would be needed "or it ships untested against a real server" — `docker/carddav-test/` exists because of that sentence.
 
 ---
+## What is built, and what is not
+
+The work was planned as seven steps. **Five shipped in 1.8.0; two are still open**, and both were deliberate rather than forgotten.
+
+| | Step | State |
+|---|---|---|
+| 1 | Show the person fields on the Edit user dialog *(no CardDAV involved)* | ✅ **Done** — all seven, on both people screens. [Contact details](Contact-Details) |
+| 2 | Let a portal user edit their own *(no CardDAV involved)* | ✅ **Done** — job title, office, phone, mobile |
+| 3 | Connect to a CardDAV server | ✅ **Done** — `includes/carddav.php`, plus a connection test that enumerates the server's address books |
+| 4 | Import contacts from one group | ✅ **Done, and wider than planned** — the server enumerates its own groups *and* categories, and you tick as many as you like |
+| 5 | **Write changes back** *(the hard one)* | ❌ **Not built** |
+| 6 | A test server to develop against | ✅ **Done** — `docker/carddav-test/`, Baïkal 0.12.1 |
+| 7 | **CalDAV** | ❌ **Not built** — separate thing, separate argument. §2 |
+
+🔑 **The import is provably read-only.** The transport issues only `PROPFIND` and `REPORT` — no `PUT`, no `PROPPATCH` — so step 5 is genuinely absent rather than half-present. Nothing FreeITSM does can alter an address book.
+
+### What step 5 would actually take
+
+Not a CardDAV client — there is one, and it works. What is missing is the part that was always the real cost:
+
+- **Precedence.** When a phone number differs on both sides, which wins? "Last write" needs a per-field timestamp neither side reliably has.
+- **What a person owns about themselves.** §8 phase 3 named phone, mobile and job title — deliberately not department, employee ID or manager, because those are the service desk's to state rather than the person's. ⚠️ Note that the local answer shipped as **four** fields, not three: `USER_SELF_EDITABLE_FIELDS` is `job_title, office, phone, mobile`. Whoever builds step 5 should decide whether **office** joins the write-back list too — the argument that a person knows their own site better than the service desk does is the same argument that put it in the portal.
+- **The failure mode is worse than not having it.** Silently overwriting a corrected number in somebody's address book is harder to notice, and harder to undo, than never having pushed it.
+- **A `PUT` needs an ETag** to avoid clobbering a card somebody edited meanwhile. The transport already reads ETags on fetch and simply does not use them yet, which is the one piece of groundwork that is done.
+
+⚠️ **And this is the half mbsouth actually argued for.** His Article 16 case — a customer corrects their own details, and the correction flows back — is answered by step 5 and *not at all* by step 4. A reply that says "CardDAV sync is done" without that distinction would overclaim. He said one-way would be "a very good start", which is precisely the right description of what shipped.
+
+§10 is what would move it, and the honest answer there has changed: the thing most likely to move it now is **feedback from the one site running the import**, which did not exist before 1.8.0.
+
+---
 
 ## 0. What the reporter answered, and three things it changed
 
