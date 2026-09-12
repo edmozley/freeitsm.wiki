@@ -1,8 +1,10 @@
-# Help Page House Style
-
-Every module in FreeITSM has an in-app guide — 26 pages in all, from `tickets/help.php` down to `workflow/help-ssl.php`. They all look the same because they all use **one stylesheet**: [`assets/css/help.css`](https://github.com/edmozley/freeitsm/blob/main/assets/css/help.css).
+Every module in FreeITSM has an in-app guide — 26 module pages, from `tickets/help.php` down to `workflow/help-ssl.php`, plus the 19 admin-area guides and the landing page under `system/help/`. They all look the same because they all use **one stylesheet**: [`assets/css/help.css`](https://github.com/edmozley/freeitsm/blob/main/assets/css/help.css).
 
 This page is the rule they follow. Read it before writing a new guide, and before adding anything to an existing one.
+
+> ⚠️ **The System help pages were missed by the original sweep**, and only came onto the house style in **1.8.0** — five weeks later. They were built on 26 June 2026, six weeks *before* `help.css` existed, so the August sweep of "every guide" never saw them, and they quietly carried the **27th private copy** of the layout. Everything the next section describes as a solved problem was still live in them: a 118-line block under a `syshelp-` prefix, hardcoded indigo instead of theme tokens, a decorative `.highlight` band with `margin: 0 -48px` bleeding 48px wider than its neighbours — the identical CMDB bug — a contents rail `display:none`d below 900px, and no indent model at all, so headings and body copy sat at the same level on every page.
+>
+> 🔑 **The lesson is about the sweep, not the pages.** "Every help page" was resolved in practice as `*/help.php`, which structurally cannot match `system/help/<topic>.php`. A pattern that answers a slightly different question than the one you asked reports complete, and looks complete. **When you sweep a category, enumerate the category and count it** — do not assume one glob is the same shape as the idea.
 
 ---
 
@@ -197,6 +199,34 @@ Note the pill and note modifiers are named for **what they mean**, not for a col
 
 Copy the scroll-spy script from any existing guide — it listens on `#helpMain` and filters on `[data-section]`.
 
+### Writing a System help page — the registry does most of it
+
+The guides under `system/help/` use the same classes, but they are assembled differently: **one registry drives everything**, so a page cannot disagree with its own navigation.
+
+```php
+<?php require __DIR__ . '/_init.php';
+      $helpSlug = 'carddav';          // the key in system/help/_registry.php
+      require __DIR__ . '/_top.php'; ?>
+
+<div class="help-section" id="setup">
+    <div class="help-section-header"><?php echo helpSectionNum('setup'); ?>
+        <div><h3>Setting one up</h3><p>The standfirst.</p></div>
+    </div>
+    <p>Body copy.</p>
+</div>
+
+<?php require __DIR__ . '/_bottom.php'; ?>
+```
+
+`_registry.php` owns the hero, the standfirst, the ordered section list and a `terms` synonym string. From that one entry you get the `<h1>`, the sidebar rail, the section badges, and the page's deep-linkable rows in the landing-page search. The card's icon, title and description are **not** repeated there — they come from `getSystemAreas()`, so a card and its help page cannot drift apart, and an area with no registry entry simply gets no card instead of a link to a page that does not exist.
+
+Two things to know:
+
+- 🔑 **A section on the page but not in the registry gets no badge, no nav entry and no search row.** That is the design, not a bug — but it means **adding a section means editing two files**. Count them against each other before you ship.
+- ⚠️ **`terms` is a SECOND search haystack**, separate from the System landing card's `*_keywords` in `lang/en/system.php`. A new feature needs its vocabulary in both, or it is half-findable. CardDAV shipped complete, tested and documented and still could not be found by searching for "address book", because only one of the two had been updated.
+
+System help is **English-only**, consistent with the System module, so its content is written inline rather than through `lang/` — which is also why the class-names-in-translation-strings trap below does not apply to it.
+
 **If you find yourself adding layout CSS to a help page, it belongs in `assets/css/help.css`** so every module gets it. What legitimately stays in a page is a diagram of that module and nothing else: the knowledge guide's mock AI conversation, morning checks' trend chart, watchtower's drawing of a real module card, contracts' tab strip, the change lifecycle, the RFP phase strip. Everything else has a 5-to-9-line style block.
 
 ---
@@ -217,6 +247,34 @@ Two failures, both from the same cause:
 
 - **self-service** numbered two of its nine sections with an *empty* badge. The numbers were hardcoded in the headings, two sections had been inserted later, and JavaScript patched the numbers at runtime to paper over it. It now derives the number from the `$helpNav` array in PHP, so the heading and the sidebar cannot disagree — and it no longer needs JS to show a number at all.
 - **workflow** rendered "1." twice, once in the badge and once in the heading text, because the number was baked into the translation string. Stripped from the ten headings in `en`, `pt-BR` and `uk` — and note that **only 3 of 21 locales had ever carried them**, which is its own argument for keeping numbers out of prose.
+
+- **System help** went further and numbered its sections **entirely in JavaScript**: `_bottom.php` counted `.syshelp-section` nodes and inserted a badge into each one. That numbers whatever is in the DOM rather than what the sidebar lists, so a section present on the page but absent from `_registry.php` silently shifted every number after it — and no number appeared at all without JS. Fixed in 1.8.0 by `helpSectionNum()` in `system/help/_init.php`:
+
+```php
+/** The badge for a section, resolved from the same array that builds the sidebar. */
+function helpSectionNum(string $id): string
+{
+    global $helpNav;
+    foreach (($helpNav ?? []) as $i => $s) {
+        if (($s['id'] ?? '') === $id) {
+            return '<span class="help-section-num">' . ($i + 1) . '</span>';
+        }
+    }
+    return '';          // unregistered id: no badge, rather than a wrong number
+}
+```
+
+```php
+<div class="help-section" id="passwords">
+    <div class="help-section-header"><?php echo helpSectionNum('passwords'); ?>
+        <div>
+            <h3>Passwords</h3>
+            <p>The section's standfirst.</p>
+        </div>
+    </div>
+```
+
+> 🔑 **Returning nothing for an unregistered id is the point**, not a shortcoming. A missing badge is visible and honest; a number that is confidently wrong is neither. It also gives you a check worth running — **count sections against badges against sidebar links, and prove the check can fail** by injecting an unregistered section before you trust a pass.
 
 ### ⚠️ `.help-table` is a wrapper, not a table class
 
