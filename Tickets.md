@@ -424,12 +424,18 @@ an analyst could see depended on whether they arrived from Assets or from Ticket
 seven.
 
 Three of them earn their place beyond tidiness:
-- **Office** is what the ticket asset picker searches on, and almost nobody fills in an
-  asset's location by hand.
-- **Manager** is the chain [catalogue request approvals](Catalogue-Request-Approvals)
-  route along. A loop is refused server-side by `userManagerIsSafe()` — A managing B
-  managing A is not hypothetical, it happens whenever two people cover for each other,
-  and anything walking the chain for an approver would walk it forever.
+- **Office** says which site somebody is at, and a directory fills it in for you from
+  `physicalDeliveryOfficeName`. ⚠️ It does **not** feed the ticket asset picker —
+  `api/tickets/search_linkable_assets.php` searches `asset_locations.name` through the
+  asset's own `location_id` and never reads `users.office`. The schema comment beside
+  the column is easy to read as saying otherwise.
+- **Manager** records the reporting line. ⚠️ It does **not** route approvals today:
+  [catalogue request approvals](Catalogue-Request-Approvals) go to a *designated
+  analyst*, and `includes/catalogue_approvals.php` says in as many words that
+  manager-based routing is "a later slice". The chain is stored so it is already
+  populated when that lands. A loop is refused server-side by `userManagerIsSafe()` —
+  A managing B managing A is not hypothetical, it happens whenever two people cover for
+  each other, and anything walking the chain for an approver would walk it forever.
 - **Employee ID** is the join key when reconciling against a payroll system that has
   never heard of an email address.
 
@@ -456,6 +462,10 @@ as "no manager" and clear a reporting line the analyst was never shown.
 across writers "is a list that will disagree with itself within a month", and it is
 already hardcoded twice more in `asset-management/users.php` — **still outstanding**, and
 tied up with whether the two people editors should be one screen at all.
+
+📌 **Full treatment, including what a portal user may change about themselves and why
+three of the seven are withheld from them: [Contact details](Contact-Details)**, with
+[its developer guide](Contact-Details-Developer-Guide).
 
 Leaving the password blank creates a **passwordless** account — exactly the same state inbound-ticket users start in. The user can then later claim the account by visiting `self-service/register.php` with that email and choosing their own password (the register endpoint detects the existing passwordless row and updates it rather than creating a duplicate). Setting the password from the analyst side is the shortcut path — useful when you want to hand a fresh login over to someone in person. Note that the portal's register flow now **confirms ownership by email** before the password is set — see [Self-Service Portal](Self-Service-Portal).
 

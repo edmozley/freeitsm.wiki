@@ -104,6 +104,17 @@ A provider can be **owned by a client company**, and on a multi-company install 
 
 New accounts are pre-filled by `resolveTenantForNewUser()` wherever a requester comes into being — registration, SSO JIT provisioning, admin create and REST `POST /users`. An SSO provider pinned to a company **outranks** the email domain, since the provider vouches for whoever it signs in. The company picker in **Tickets → Users** is hidden at N=1 and only offers companies the analyst can reach — and `save_user.php` re-checks server-side, so the dropdown is a convenience, not the guard. The company is deliberately **not** re-derived at ticket time, so editing a company's registered domains can never silently re-file people who already exist. The Database Verify run that first adds `users.tenant_id` also performs a **one-time back-fill** from each existing requester's email domain — only on that run, so a later deliberate choice is never overwritten.
 
+## Your own contact details
+
+**My Account** also lets a requester maintain their own **job title, office, phone and
+mobile**, alongside their preferred name. Department, employee ID and manager are
+deliberately withheld — nobody chooses their own approver, a payroll number is an
+identity claim, and department is the service desk's to maintain. Where a directory owns
+the record the four are shown but read-only, with a note saying to ask the IT team.
+
+Full treatment, including the endpoint's guards: **[Contact details](Contact-Details)**
+and [its developer guide](Contact-Details-Developer-Guide).
+
 ## Appearance
 
 Each requester picks **Light** or **Dark** from **My Account → Appearance**. It applies immediately and is stored on their own account (`users.theme_preference`) — analysts' preferences live in a table keyed by analyst id, which portal users don't have, so the portal needed its own.

@@ -1,8 +1,20 @@
 # CalDAV and CardDAV — syncing calendars and contacts with an open standard
 
-**Status: parked.** Explored, understood, and not committed to being built. See [Blue sky thinking](Blue-Sky-Thinking) for what that means.
+**Status: the protocol work is parked; the two local steps underneath it are BUILT.** Explored, understood, and not committed to being built — see [Blue sky thinking](Blue-Sky-Thinking) for what that means. Phases 1 and 2 of §8 shipped in **1.8.0** and stand on their own without any protocol; see [Contact details](Contact-Details).
 
 Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), who runs SabreDAV for both calendars and contacts.
+
+---
+
+## 0. What the reporter answered, and three things it changed
+
+He replied on 8 September, and it settles §6 as well as correcting something in §4.
+
+- **The fork is answered.** One-way "would be much better than none and a very good start" — **but the focus should also be on two-way**. His reason is the sharp one: the change surfaces *during the phone call*, and having to fix it in a second application is exactly what an ITSM tool should remove. §10 says an answer like that is what would revive this.
+- 🔴 **He disagrees with "nobody is ever deleted"** (§4 rule 1), and wants a person removed once their last relationship goes. **FreeITSM already agrees with him more than §4 implies:** `api/tickets/delete_user.php` is FK-safe rather than absolute — a person with no tickets and no `users_assets` rows deletes outright, and the refusal only fires when something still points at them, naming it. What does not exist, and should not, is a *sync* deciding that by itself: a source that stops returning somebody is not evidence they should be removed.
+- ⭐ **A legal-basis argument that was nowhere in this page.** If the customer database is the record of who you have a lawful basis to process, then "is this caller in the address book" stops being a lookup and becomes a different question with different consequences for the analyst. That makes the sync more than a copy of some fields, and it is the most interesting idea in the thread.
+
+⚠️ **And a correction to §4 in his favour.** He assumed the LDAP/AD import applies only to employees and analysts. It does not: `includes/directory_sync.php` writes to **`users`**, the requester table, and mentions `analysts` in exactly three places, all "who triggered this run". So the policy layer already governs precisely the records he cares about. The distance to a CardDAV source is shorter than §4 makes it sound — the policy is there and it is the transport that is missing.
 
 ---
 
@@ -124,11 +136,15 @@ That is worth separating out, because it is:
 
 If any part of this page is ever acted on, **that is the piece to do first**, and it can be done on its own merits.
 
+✅ **It was, in 1.8.0.** A portal user can now maintain their own job title, office, phone and mobile. Deliberately not department, employee ID or manager — the reasons differ per field and are set out in [Contact details](Contact-Details); the short version is that nobody should choose their own approver. So the rectification the GDPR argument rests on now exists locally, and if the two-way half is ever built it has somewhere to write to and a defensible list of what a person owns about themselves.
+
+🔑 **The useful discovery was that this prerequisite was even smaller and even more missing than the page thought.** The seven columns had existed since directory sync slice 1, `api/tickets/save_user.php` had accepted and guarded them the whole time, and **Assets → Users** had edited them from the start — but **Tickets → Users**, the screen an analyst actually lands on when looking up a requester, had none of them and its endpoint did not return them. A blue-sky page about a protocol turned up a plain inconsistency two screens deep.
+
 ---
 
 ## 8. A phase order, if it were ever built
 
-1. **Let a portal user maintain their own contact details.** Independently useful. Prerequisite for everything below.
+1. ✅ **Let a portal user maintain their own contact details.** **BUILT — 1.8.0.** Independently useful. Prerequisite for everything below. ⚠️ It turned out to be two steps, not one: the fields were missing from **Tickets → Users** as well, and `api/tickets/get_users.php` did not even return the columns — so FreeITSM had two people editors of different depth before it had a portal one at all. Both now show the same seven; the portal offers the four a person owns about themselves. See [Contact details](Contact-Details).
 2. **Read-only CardDAV import**, scoped to one group, reusing the directory-sync policy layer. Delivers "stop typing contacts twice".
 3. **Write-back of the fields a person owns about themselves** — phone, mobile, job title. Deliberately not everything: the fields the *service desk* owns should not be overwritten from outside.
 4. **CalDAV**, as a separate piece, on its own argument.
@@ -141,17 +157,17 @@ Phase 3 is where the conflict rules live, and it should not be started until 1 a
 
 - **Uncertain demand.** One request, from one installation, from somebody already running a DAV server. That is a real need and not yet evidence of a common one. CalDAV and CardDAV are the sort of thing that either matters enormously to a site or not at all.
 - **Complexity versus reward** for the two-way half specifically. A second bidirectional sync route is a permanent maintenance commitment, and the failure modes of a contact sync that gets precedence wrong are worse than not having one: silently overwriting a corrected phone number is harder to notice, and harder to undo, than never importing it.
-- **The cheap half is not blocked by any of this.** Phase 1 needs no protocol work at all, which weakens the case for treating the whole thing as one project.
+- **The cheap half was not blocked by any of this**, and has now been done — which is the point rather than a caveat. Phase 1 needed no protocol work at all, and splitting it off got the reporter something real while the protocol question stayed open. ✅ Shipped in 1.8.0.
 
-**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived.
+**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived. ⚠️ What is parked now is narrower than when this page was written: **the transport and the write-back**, not the whole idea.
 
 ---
 
 ## 10. What would revive it
 
-- A second and third installation asking for it, particularly ones **not** already running a DAV server — that would move it from "an idea looking for a need" to a gap.
-- Phase 1 shipping on its own merits, which removes the prerequisite and makes phase 2 much smaller.
-- A concrete answer to §6 from somebody who would actually use it. One-way alone would change the size of this page considerably.
+- A second and third installation asking for it, particularly ones **not** already running a DAV server — that would move it from "an idea looking for a need" to a gap. **Still the one that matters, and still outstanding: it remains one site.**
+- ✅ **Phase 1 shipping on its own merits**, which removes the prerequisite and makes phase 2 much smaller. Done in 1.8.0.
+- ✅ **A concrete answer to §6 from somebody who would actually use it.** Given — see §0. He would take one-way as "a very good start" but wants two-way to be the target, which keeps the larger cost in view rather than removing it.
 - Interest in CalDAV specifically from anyone who cannot use the Microsoft Graph route, which is the argument that route cannot answer.
 
 ---

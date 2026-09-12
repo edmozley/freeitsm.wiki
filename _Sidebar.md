@@ -227,6 +227,8 @@
     - [↳ 🛠️ Login screen designer — Developer Guide](Login-Screen-Designer-Developer-Guide)
   - [↳ 🛒 Request catalogue](Portal-Request-Catalogue)
   - [↳ 🔒 Portal privacy](Portal-Privacy)
+  - [↳ 📇 Contact details](Contact-Details)
+    - [↳ 🛠️ Contact details — Developer Guide](Contact-Details-Developer-Guide)
   - [↳ 🛠️ Developer guide](Self-Service-Developer-Guide)
 - [LMS](LMS)
   - [↳ ✍️ Authoring courses](LMS-Authoring)

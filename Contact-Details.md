@@ -1,0 +1,75 @@
+# Contact details — who knows a phone number, and who gets to change it
+
+A person in FreeITSM is more than a login. Beyond an email address and a password, their record holds a **job title, department, office, phone, mobile, employee ID** and **who they report to** — the things an asset register, an approval chain and a service desk actually need in order to reach somebody.
+
+There are three ways those details get filled in, and the whole design is about keeping them straight:
+
+| Who fills them in | Where | What they may change |
+|---|---|---|
+| **An analyst** | **Tickets → Users** or **Assets → Users** | all seven |
+| **The person themselves** | Self-service portal, **My Account** | job title, office, phone, mobile |
+| **A directory** | automatically, on every sync | all seven, and nothing else may touch them |
+
+---
+
+## An analyst editing somebody
+
+Either people screen will do — **Tickets → Users** if you came in from a ticket, **Assets → Users** if you came in from a piece of equipment. They show the same record and the same seven fields, deliberately, so it never matters which door you used.
+
+Select a person, choose **Edit**, and fill in what you know. Everything is optional. Three of them earn their place beyond tidiness:
+
+- **Office** tells you which site somebody is at before you set off looking for them, and is one of the fields a directory fills in for you (`physicalDeliveryOfficeName`). ⚠️ It does **not** feed the ticket asset picker — that searches an asset's own location, from `asset_locations`, and never reads `users.office`.
+- **Employee ID** is the join key the day somebody reconciles FreeITSM against a payroll system that has never heard of an email address.
+- **Manager** records the reporting line. It does not route approvals today — [catalogue request approvals](Catalogue-Request-Approvals) go to a designated analyst — but the chain is stored so it is already there when that changes.
+
+Blank fields are left out of the person's detail panel rather than shown as a column of dashes, so what you see is what somebody actually answered.
+
+---
+
+## Somebody keeping their own details current
+
+A signed-in portal user opens **My Account** from their initials in the top-right, and can now maintain **job title, office, phone and mobile** themselves, alongside their preferred name and their password.
+
+This exists because the alternative is worse. A phone number that changed is a phone number the service desk cannot reach, and routing every correction through a ticket means most of them never get made. Letting the person fix it themselves is both faster and more likely to be right — they know their own mobile number better than anyone.
+
+> **They see a note saying only the IT team can see these details.** That is worth leaving in place. People are reasonably cautious about typing a mobile number into a web form, and the honest answer — it goes to the service desk, nowhere else — is what makes them willing to do it.
+
+### What the portal deliberately does not offer
+
+**Department, employee ID and manager are not editable by the person themselves**, and the reasons are different in each case:
+
+- **Manager** — nobody should choose their own approver. Nothing routes along the reporting line yet, so this is not a hole today; it would quietly become one the day approvals start following the chain, by which point a portal full of self-chosen managers would already be in place.
+- **Employee ID** — a payroll number is a claim about who you are in another system, not a contact detail.
+- **Department** — an organisational fact the service desk maintains. Somebody moving themselves between departments is other people's data changing under them.
+
+The line is "what does this person know better than the service desk?", not "what is harmless?".
+
+---
+
+## When a directory is the source of truth
+
+Where somebody was imported from LDAP or Active Directory — see [Directory sync](Directory-Sync) — the same details are **read-only everywhere**: on both analyst screens and in the portal. Each screen says so, in place, rather than letting an edit through.
+
+That is a deliberate refusal rather than an oversight. The next sync would overwrite anything typed locally, so an edit accepted now and reverted overnight is precisely how somebody concludes FreeITSM lost their change. Refusing it immediately is the kinder answer, and it points at the fix: **change the value in the directory**, and it reaches FreeITSM on the next run.
+
+Everything that is *not* the directory's stays editable on those records — the person's preferred name, their portal password, their company, their theme. Only the seven person fields are locked.
+
+---
+
+## Why this is worth bothering with
+
+The short version: the people in FreeITSM should not be an island.
+
+The longer version came from [issue #133](https://github.com/edmozley/freeitsm/issues/133), where an operator running his own CardDAV address book pointed out that setting FreeITSM up had meant typing his customers in a second time, and that the two lists would drift from that moment on. He also made a data-protection argument: if customers can correct their own details, the correction becomes theirs to make rather than the service desk's obligation to chase.
+
+He was right, and the useful discovery was that the portal did not let anybody edit their own contact details at all — so the self-correction his argument rested on did not exist yet, before any question of syncing it anywhere. That gap is what this page describes, and it is worth having whether or not FreeITSM ever speaks CardDAV. Where that idea stands: [CalDAV and CardDAV](CalDAV-and-CardDAV).
+
+---
+
+## See also
+
+- [Tickets](Tickets) — the analyst people screen, in context
+- [Directory sync](Directory-Sync) — importing people, and the rules that keep it safe
+- [Self-Service Portal](Self-Service-Portal) — everything else a portal user can do
+- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the address-book sync this came out of
+- [Contact details — Developer Guide](Contact-Details-Developer-Guide)
