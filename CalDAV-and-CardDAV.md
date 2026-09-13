@@ -1,6 +1,6 @@
 # CalDAV and CardDAV — syncing calendars and contacts with an open standard
 
-**Status: the one-way CardDAV import is BUILT and shipped in 1.8.0. What remains parked is the write-back half, and CalDAV.** Phases 1, 2 and 3 of §8 are done — see [CardDAV contact sync](CardDAV-Contact-Sync) for the administrator's view and [the developer guide](CardDAV-Contact-Sync-Developer-Guide) for how it works. This page is kept as the analysis that led there, and as the record of what is still open.
+**Status: CardDAV contact sync is BUILT in both directions. The import shipped in 1.8.0; the write-back is built and awaiting release. What remains parked is CalDAV alone.** See [CardDAV contact sync](CardDAV-Contact-Sync) for the administrator's view and [the developer guide](CardDAV-Contact-Sync-Developer-Guide) for how it works. This page is kept as the analysis that led there, and as the record of what is still open.
 
 Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), who runs SabreDAV for both calendars and contacts.
 
@@ -9,7 +9,7 @@ Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), wh
 ---
 ## What is built, and what is not
 
-The work was planned as seven steps. **Five shipped in 1.8.0; two are still open**, and both were deliberate rather than forgotten.
+The work was planned as seven steps. **Five shipped in 1.8.0, the write-back followed, and CalDAV alone is still open.**
 
 | | Step | State |
 |---|---|---|
@@ -17,13 +17,23 @@ The work was planned as seven steps. **Five shipped in 1.8.0; two are still open
 | 2 | Let a portal user edit their own *(no CardDAV involved)* | ✅ **Done** — job title, office, phone, mobile |
 | 3 | Connect to a CardDAV server | ✅ **Done** — `includes/carddav.php`, plus a connection test that enumerates the server's address books |
 | 4 | Import contacts from one group | ✅ **Done, and wider than planned** — the server enumerates its own groups *and* categories, and you tick as many as you like |
-| 5 | **Write changes back** *(the hard one)* | ❌ **Not built** |
+| 5 | **Write changes back** *(the hard one)* | ✅ **Done** — surgical vCard editing, a per-field three-way merge, and a permission probe. [CardDAV write-back internals](CardDAV-Write-Back-Internals) |
 | 6 | A test server to develop against | ✅ **Done** — `docker/carddav-test/`, Baïkal 0.12.1 |
 | 7 | **CalDAV** | ❌ **Not built** — separate thing, separate argument. §2 |
 
-🔑 **The import is provably read-only.** The transport issues only `PROPFIND` and `REPORT` — no `PUT`, no `PROPPATCH` — so step 5 is genuinely absent rather than half-present. Nothing FreeITSM does can alter an address book.
+🔑 **The import is still provably read-only, and that claim survived step 5.** `PUT` lives in a separate file, `includes/carddav_write.php`, that the import path never loads — so *"the import issues only `PROPFIND` and `REPORT`"* remains a fact about the code rather than a promise. Write-back is off by default and gated on its own column.
 
-### What step 5 would actually take
+### What step 5 was expected to take — and what it actually took
+
+The predictions below were written before it was built. Two held, one was answered differently, and one turned out to be the wrong worry.
+
+- ✅ **The conflict rules were the real cost**, exactly as §10 said. The answer is a per-field three-way merge: re-read the card, compare the server's current value against what FreeITSM held *before* the save, and refuse only on a same-field difference.
+- ✅ **The ETag groundwork paid off.** It was already being read and discarded; it is now stored per person and sent as `If-Match`.
+- 🔄 **"Precedence" turned out to be the wrong frame.** There is no per-field timestamp and there did not need to be — the question is not *whose value is newer* but *did anyone else touch this same field since we last looked*, which the three-way merge answers without a clock.
+- 🔄 **The scope question was settled by the vCard, not by policy.** The writable set is the five details a card can actually hold; employee ID and manager have nowhere to go. **Office is in**, resolving the open question below.
+- ⚠️ **The failure mode worry was right and shaped the design.** The answer to "silently overwriting a corrected number is hard to notice and harder to undo" is that FreeITSM never generates a card — it edits the one line that changed and leaves every other byte alone.
+
+### The original analysis, kept for the record
 
 Not a CardDAV client — there is one, and it works. What is missing is the part that was always the real cost:
 
@@ -32,9 +42,7 @@ Not a CardDAV client — there is one, and it works. What is missing is the part
 - **The failure mode is worse than not having it.** Silently overwriting a corrected number in somebody's address book is harder to notice, and harder to undo, than never having pushed it.
 - **A `PUT` needs an ETag** to avoid clobbering a card somebody edited meanwhile. The transport already reads ETags on fetch and simply does not use them yet, which is the one piece of groundwork that is done.
 
-⚠️ **And this is the half mbsouth actually argued for.** His Article 16 case — a customer corrects their own details, and the correction flows back — is answered by step 5 and *not at all* by step 4. A reply that says "CardDAV sync is done" without that distinction would overclaim. He said one-way would be "a very good start", which is precisely the right description of what shipped.
-
-§10 is what would move it, and the honest answer there has changed: the thing most likely to move it now is **feedback from the one site running the import**, which did not exist before 1.8.0.
+⚠️ **This was the half mbsouth actually argued for**, and it is now built — but the Article 16 case is still only *partly* answered, and the difference is worth stating rather than glossing. His scenario is a **customer** correcting their own details. What is built writes back an **analyst's** edit. A portal self-service edit is still refused on an imported contact, because those five details are owned by the address book. Closing that gap is a separate decision about who owns what, not more protocol work.
 
 ---
 
@@ -192,17 +200,20 @@ Phase 3 is where the conflict rules live, and it should not be started until 1 a
 - **The cheap half was not blocked by any of this**, and was done first — which is the point rather than a caveat. Phase 1 needed no protocol work at all, and splitting it off got the reporter something real while the protocol question stayed open. ✅ Shipped in 1.8.0, and phase 2 followed the same day once it was clear how little the transport actually needed.
 - ⚠️ **The demand argument did not change, and the work happened anyway.** It is still one site asking. What moved was the *cost*: reading the policy layer properly showed it had no LDAP in it, so the one-way import was a fetch-and-map layer rather than a second sync engine. Worth remembering as a pattern — "uncertain demand" and "expensive" were doing the parking jointly, and only one of them turned out to be true.
 
-**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived. ⚠️ What is parked now is narrower again: **the write-back, and CalDAV.** The transport is built.
+**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived. ⚠️ What is parked now is narrower again: **CalDAV alone.** Both directions of the contact sync are built.
 
+⚠️ **And the demand argument was overtaken twice, in the same way both times.** It was never demand that moved this work — it was discovering the cost was lower than the parking assumed. First the policy layer turned out to have no LDAP in it, so the import was a fetch-and-map layer rather than a second sync engine. Then write-back turned out not to need precedence rules or timestamps at all, because "did anyone else touch this field" is a cheaper question than "whose value is newer". **Worth keeping as a pattern: when something is parked on two grounds, check whether only one of them is real.**
 
 ---
 
 ## 10. What would revive the write-back
 
-- ✅ **Phase 2 shipping**, which is now done — and it changes the write-back question rather than answering it. There is a working connection, a working scope picker and a working field map, so write-back is no longer "build a CardDAV client"; it is "decide precedence and write three properties back through one that already exists". The remaining cost is the conflict rules, which was always the real cost.
-- **Feedback from the one site now running it.** This is the thing most likely to move it, and it did not exist before 1.8.0. Which fields actually drift, and in which direction, is exactly what §8 said phase 3 should wait to learn — and now there is somewhere to learn it from.
-- A second and third installation asking, particularly ones **not** already running a DAV server. **Still outstanding: it remains one site.**
-- ✅ **A concrete answer to §6 from somebody who would actually use it.** Given — see §0. He would take one-way as "a very good start" but wants two-way to be the target, which keeps the larger cost in view rather than removing it.
+⚠️ **Kept as the record of what was expected to move it, since it was built before most of this happened.** The predictions are worth reading against the outcome rather than deleting.
+
+- ✅ **Phase 2 shipping**, which is now done — and it changed the write-back question rather than answering it. Correct, and the remaining cost was indeed the conflict rules.
+- 🔄 **Feedback from the one site now running it** — called "the thing most likely to move it". It is **not what moved it**: the write-back was built before that feedback arrived. Which fields actually drift is still unknown, and is still worth asking.
+- ❌ A second and third installation asking. **Still outstanding: it remains one site**, and that never changed.
+- ✅ **A concrete answer to §6 from somebody who would actually use it.** Given — see §0. He would take one-way as "a very good start" but wanted two-way as the target.
 - Interest in CalDAV specifically from anyone who cannot use the Microsoft Graph route, which is the argument that route cannot answer.
 
 ---

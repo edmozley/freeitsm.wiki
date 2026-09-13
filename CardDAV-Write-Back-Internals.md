@@ -1,0 +1,227 @@
+# CardDAV write-back — internals
+
+How FreeITSM sends a change made here back to a contact card, without damaging the card. Asked for in [#133](https://github.com/edmozley/freeitsm/issues/133), where the argument for it is that a phone number changes *during the call* and correcting it again in a second application is exactly the double entry a service desk tool ought to remove.
+
+This page covers **the write half only**. Reading — connecting, `PROPFIND`, `REPORT`, and turning a vCard into a person — is on [the developer guide](CardDAV-Contact-Sync-Developer-Guide); the import lifecycle is on [CardDAV import internals](CardDAV-Import-Internals); the administrator's view is on [CardDAV contact sync](CardDAV-Contact-Sync).
+
+---
+
+## 1. Why this is a separate file, and a separate page
+
+`includes/carddav_write.php` exists so that a sentence stays true:
+
+> **The import issues `PROPFIND` and `REPORT` and nothing else.**
+
+That is the honest answer when an operator asks whether connecting FreeITSM can damage their address book, and it is worth more as a fact about the code than as a promise about intentions. `PUT` lives in a file the import path never loads. Nothing about switching write-back on changes what an import does.
+
+The page is separate for the same reason the file is: reading a vCard is a small idea, and editing one safely is not.
+
+---
+
+## 2. The one rule everything else follows
+
+> 🔴 **Never generate a vCard. Edit the bytes the server sent.**
+
+The obvious implementation takes the person fields, renders a card, and PUTs it. That silently destroys everything FreeITSM does not model:
+
+| On the card | FreeITSM models it? |
+|---|---|
+| `PHOTO` | no |
+| `BDAY` | no |
+| `NOTE` | no |
+| `ADR` street, region, postcode, country | **only the town** |
+| `X-*` properties written by the operator's CRM | no |
+| `CATEGORIES` | read for scope, never stored |
+| `item1.X-ABLabel` and other Apple group labels | no |
+
+A regenerating implementation looks like it worked. The damage is discovered months later, and there is nothing on our side to restore from.
+
+So `cardDavApplyPersonEdits()` rewrites **only the line whose value changed** and passes every other line through untouched, understood or not.
+
+🔑 **This also disposes of the vCard 3.0 versus 4.0 question**, which otherwise needs a policy nobody wants to own. The card keeps whatever `VERSION` it already declares, because nothing rewrites it.
+
+---
+
+## 3. The pieces
+
+| Function | Job |
+|---|---|
+| `cardDavLineSpans()` | split into logical lines **remembering byte offsets**, the counterpart to `cardDavUnfold()` which throws them away |
+| `cardDavLineProperty()` | the property name of a line, group prefix stripped |
+| `cardDavReplaceLineValue()` | swap a value, keeping the name, the group prefix and every parameter |
+| `cardDavInsertLine()` | add a property before `END:VCARD` |
+| `cardDavRemoveLine()` | delete a line and its continuations |
+| `cardDavSetComponent()` | change one field inside a semicolon-separated value |
+| `cardDavFoldLine()` | fold at 75 octets, UTF-8 safe |
+| `cardDavEscapeText()` / `cardDavUnescapeText()` | the vCard TEXT escaping pair (these two live in `carddav.php`, because reading needs them too) |
+| `cardDavApplyPersonEdits()` | the whole surgical edit, field by field |
+| `cardDavGetCard()` / `cardDavPutCard()` | one card in, one card out |
+| `cardDavCanWrite()` | ask the server what this account may do |
+| `cardDavPushPersonChanges()` | the orchestrator, including the conflict rule |
+
+---
+
+## 4. What is writable, and what is deliberately not
+
+Exactly five, matching `USER_CARDDAV_OWNED` in `includes/users.php`:
+
+| Field | Where it lives on the card |
+|---|---|
+| `job_title` | `TITLE`, the whole value |
+| `phone` | `TEL` without a `CELL` type |
+| `mobile` | `TEL;TYPE=CELL` |
+| `department` | `ORG`, **component 1 of 2** |
+| `office` | `ADR`, **component 3 of 7** (the locality) |
+
+`employee_id` and `manager_id` are never sent. A vCard has nowhere to keep a payroll number, and almost nothing in the wild writes `RELATED;TYPE=manager`.
+
+> ⚠️ **This is also why they became editable.** Before this work, `USER_DIRECTORY_OWNED` greyed out all seven person fields on any managed record — so an imported contact had their employee ID and manager locked against edits on behalf of an import that would never populate them. `userDirectoryOwnedFields($protocol)` now answers per protocol: LDAP and OIDC keep all seven, CardDAV owns five.
+
+### Structured values are edited per component
+
+`ORG:Acme Ltd;Finance` and `ADR:;;12 High St;Norwich;;NR1 1AA;UK` each hold several fields in one line. Writing the whole value back would erase the company name and the entire street address respectively.
+
+🔑 **An emptied component is blanked in place, never removed.** Deleting the `ADR` line because somebody cleared the office would take the postcode with it. A whole-value field like `TITLE` *is* removed when cleared, because there is nothing else on that line.
+
+⚠️ `cardDavSetComponent()` pads with empty components when the stored value is shorter than the index being written. A card carrying only `ADR:;;12 High St` has no town slot at all, and appending one needs the separators in between or the town lands in `street`.
+
+---
+
+## 5. 🔴 Read and write share one selector
+
+A card routinely carries three or four `TEL` lines. "The mobile" is not a property name — it is the result of a selection rule: first `CELL`, else first `WORK`, else the first untyped one.
+
+If the writer re-implemented that rule and got it even slightly different, editing somebody's mobile would overwrite their desk number and leave the mobile untouched, **with no error anywhere**.
+
+So `cdsyncPhoneLines()` was split out of `cdsyncPhones()` and returns line *indexes*. The reader takes the values at those indexes; `cardDavLocateField()` writes to the same ones. One selector, used by both ends, makes the mismatch unrepresentable rather than merely unlikely.
+
+---
+
+## 6. Escaping, and the trap in it
+
+RFC 6350 §3.4: inside a text value, `\\`, `\,`, `\;` and `\n` stand for a backslash, comma, semicolon and line break.
+
+> 🔴 **A single left-to-right pass, not chained `str_replace` calls.**
+
+Chaining gets `\\,` wrong in both directions. Unescaping `\\` first leaves `\,`, which the next pass then reads as an escaped comma — so a value that legitimately ended in a backslash before a comma comes out having silently lost the separator.
+
+⚠️ **Two of the four import mappers never unescaped at all.** `cdsyncOrg()` and `cdsyncLocality()` handled `\;` and `\,`; `TITLE` and `TEL` did not, so a job title of `Head\, Sales` imported with the backslash in it. Harmless while the sync was one-way — and **compounding the moment a value can be written back**, since it would be re-escaped to `Head\\, Sales` and the card would gain a backslash on every run.
+
+The property that matters is not "escapes correctly once" but **round-trips without drift**: a value read and written five times must come back identical. That is what the tests assert.
+
+---
+
+## 7. Folding, and why it is UTF-8 aware
+
+The 75-character limit is defined in **octets**, not characters. A naive `substr($s, 0, 75)` splits a multi-byte character across the fold, and the two halves either side rejoin into a byte sequence that is not valid UTF-8.
+
+This is not an edge case for FreeITSM: there are real users running Polish and Danish installs, and ordinary names and job titles hit it.
+
+`cardDavFoldLine()` walks back off a continuation byte (`10xxxxxx`), at most three bytes, so a character is never cut in two. Continuations carry a leading space, which counts toward the 75.
+
+> ⚠️ **Testing this needs a case that would actually have broken.** A test that folds a long string and checks the result is valid UTF-8 passes trivially when the boundary happens to land cleanly. The suite searches for paddings where the naive cut *would* have split the character, asserts it found at least one, and only then checks the guard — for 2-, 3- and 4-byte characters.
+
+---
+
+## 8. 🔴 The conflict rule: a per-field three-way merge
+
+Three schemes are plausible and two are wrong.
+
+| Scheme | Verdict |
+|---|---|
+| PUT with the ETag stored at import time | **Safe but unusable.** Refuses whenever *any* field on the card changed since the last sync. Correcting a phone number is blocked because somebody added a birthday last week. |
+| GET the card, edit it, PUT with the ETag that GET just returned | **Never refuses anything.** This is not convenience — it is the concurrency guard switched off, because `If-Match` can no longer fail: we just asked the server which value would make it pass. |
+| **What FreeITSM does** | GET fresh; compare the server's **current value of each field being written** against what FreeITSM held before the save; refuse only on a same-field difference; apply the edit to the fresh bytes; PUT with the fresh ETag. |
+
+The third is the only one that both preserves other people's work and notices when two people changed the same thing.
+
+- Somebody else edited **a different property** → their change survives, ours goes through.
+- Somebody else edited **the same detail** → refused, and the operator is told what their version says.
+- Somebody else edits **between our GET and our PUT** → `If-Match` catches it, 412.
+
+> 🔑 **A 412 is the feature, not a failure.** It means somebody got there first. The right next step is to import again and look at their version, which is what the message says.
+
+⚠️ `cardDavPutCard()` **refuses an empty ETag** rather than sending `If-Match: *`, which means "any existing card" and would be exactly the unguarded overwrite this exists to prevent. No stored ETag means we have not really read this card.
+
+### Where the third leg comes from
+
+`api/tickets/save_user.php` reads the five person fields **before** the `UPDATE`, not after — comparing the new value with itself would make every write look uncontested.
+
+---
+
+## 9. Asking the server, not keeping a list
+
+There is no roster of "CardDAV servers FreeITSM can write to", and there should not be. Writing is a plain `PUT` from RFC 6352, the same standard as the reads, so any server the import works against can in principle be written to.
+
+What genuinely varies is **permission**. A shared, subscribed or published address book is very commonly read-only however correct the password is.
+
+`cardDavCanWrite()` issues a `PROPFIND` for `current-user-privilege-set` and looks for `all`, `write` or `write-content`.
+
+> 🔴 **It writes nothing.** Testing by creating a card and deleting it again is worse than it sounds: the delete can fail, and the operator is left with a contact called "FreeITSM test" in their real address book.
+
+⚠️ A server that does not report privileges at all is treated as **unknown**, not permitted — the setting stays off and the screen says the server did not answer, rather than pretending it said no.
+
+---
+
+## 10. Storage
+
+`user_sso_identities` gained two columns:
+
+| Column | Meaning |
+|---|---|
+| `source_ref` | **where** the record lives in the source — an LDAP distinguished name, or the URL of the individual `.vcf` |
+| `source_etag` | the source's version marker (a CardDAV ETag). `NULL` for LDAP and OIDC |
+
+Named for the job rather than the protocol, because `subject` on that table already means two different things depending on the provider.
+
+Without `source_ref`, changing one contact's phone number would mean re-fetching the entire address book to find their card — slow, and a race against anybody editing in between.
+
+> 🔴 **Both are refreshed on every sighting**, not just on first link. A card that moves between address books gets a new URL, and its ETag changes whenever anybody edits it. A stale pair is worse than none: the href would write to a card that has moved, and the ETag would make every write look like a conflict.
+
+---
+
+## 11. A failed write-back never loses the analyst's work
+
+The push happens **after** FreeITSM's own record is saved, and cannot undo it.
+
+An address book that is unreachable, read-only, or holding a newer value is a fact to report — not a reason to throw away the edit somebody just made, about a problem they cannot do anything about. Every outcome is returned; none of them is an exception.
+
+`save_user.php` adds an `address_book` block to its response **only when a write was actually attempted**, so an ordinary save carries no new keys and nothing downstream has to learn about a feature it does not use.
+
+---
+
+## 12. The safety asymmetry, stated once
+
+> A bad **import** damages our data, and can be re-imported.
+> A bad **write-back** damages the operator's address book, and we cannot undo it at all.
+
+That is why write-back is deliberately narrower than import rather than its mirror: only fields FreeITSM owns, only on cards it imported, only when a human deliberately edited one.
+
+**There is no bulk reconciliation pass, and there should never be one.** "Put the whole address book right" is the feature request that turns a careful integration into a data-loss incident.
+
+---
+
+## 13. Testing it
+
+`docker/carddav-test/` — Baïkal 0.12.1 on port 8092. See its README for the seed script and credentials.
+
+What the live run against it proved, and what to re-prove after any change here:
+
+1. `cardDavCanWrite()` returns real privileges.
+2. A `PUT` returns 204 and a **new ETag**, which is then stored.
+3. Reading the card back shows **exactly one logical line changed** out of the card's total — this is the assertion that matters most, and it is the one a regenerating implementation fails.
+4. A deliberately stale ETag returns **412** and is reported as a conflict.
+5. A same-field change made behind FreeITSM's back is caught by the three-way merge, with the other person's value in the message.
+6. With write-back **off**, nothing is attempted at all.
+7. `employee_id` sent through the push does not appear on the card.
+
+> ⚠️ Restore the card afterwards. The rig is scratch, but a test that leaves the fixture changed makes the next run's "before" wrong.
+
+---
+
+## 14. What to read next
+
+- [CardDAV contact sync](CardDAV-Contact-Sync) — the administrator's view, including the write-back setting
+- [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — the transport and the mapping
+- [CardDAV import internals](CardDAV-Import-Internals) — scope, the run, and the test rig
+- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, and CalDAV, which is still not built

@@ -4,6 +4,8 @@ How FreeITSM reads a CardDAV address book and turns its contacts into rows in `u
 
 This page covers the **transport and the mapping** — connecting, reading, and turning a vCard into a person. The import itself, the scope rules and the run lifecycle are on [CardDAV import internals](CardDAV-Import-Internals).
 
+> 🔑 **Reading only.** Sending a change the other way — surgical vCard editing, folding, escaping and the conflict rule — is a separate file (`includes/carddav_write.php`) and a separate page: [CardDAV write-back internals](CardDAV-Write-Back-Internals). The split is deliberate, so that *"the import issues `PROPFIND` and `REPORT` and nothing else"* stays a fact about the code.
+
 For the administrator's view, see [CardDAV contact sync](CardDAV-Contact-Sync).
 
 ---
@@ -225,4 +227,5 @@ if ($uid === '') return null;
 - [Extending directory sync](Extending-Directory-Sync) — §2, the extension points this deliberately does NOT use
 - [CalDAV and CardDAV](CalDAV-and-CardDAV) — §5 priced this work before it was done, and was right
 - [CardDAV contact sync](CardDAV-Contact-Sync) — the administrator's view
-- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, and the write-back half that is still not built
+- [CardDAV write-back internals](CardDAV-Write-Back-Internals) — the other direction, and the reason it is a separate file
+- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, and CalDAV, which is still not built

@@ -170,11 +170,27 @@ An import runs only when something runs it. Check the scheduled task exists and 
 
 ---
 
-## What this does not do
+## Sending changes back
 
-**It does not write back.** If a customer corrects their own phone number in the self-service portal, that correction stays in FreeITSM — it does not reach your address book.
+By default the import only ever **reads**. Switch on **Write changes made in FreeITSM back to the address book**, on the Contacts tab, and it works the other way too: when an analyst corrects a contact's details, the contact card is updated as well.
 
-That matters because write-back is the half that answers the GDPR argument in the original request, and it is the harder half: it needs conflict rules, precedence, and an answer for what happens when both sides changed. It is not built. The reasoning is on [CalDAV and CardDAV](CalDAV-and-CardDAV), which is also where to say so if you want it.
+This is the half that answers the GDPR argument in the original request, and it is the harder half — so it is worth knowing exactly what it does.
+
+**What it changes:** job title, department, office, phone and mobile. Employee number and manager stay in FreeITSM, because a contact card has nowhere to keep them — which is also why those two are yours to fill in freely even on an imported contact.
+
+**What it never touches:** everything else on the card. FreeITSM edits the single line that changed and leaves the rest exactly as it found it — photo, notes, birthday, the full street address, group membership, and anything your other systems have added. It does not rebuild the card from what it knows.
+
+**When two people change the same thing:** before writing, FreeITSM re-reads the card and compares it with what it last imported. If somebody has changed *that same detail* in the address book meanwhile, the change is refused and you are told what their version says. If they changed something else, that is left alone and your change goes through. A refusal is not an error to work around — it means two people had different information.
+
+**Check permission first.** The button on the Contacts tab asks the server what your account is allowed to do, without writing anything. Shared and subscribed address books are commonly read-only however correct the password is, and it is far better to know here than to find out halfway through somebody's edit. If the answer is no, grant write access on the address book server; nothing in FreeITSM can work around a permission the server has not given.
+
+---
+
+## What this still does not do
+
+**Calendars.** CalDAV is a separate protocol and a separate argument, and it is not built. The reasoning is on [CalDAV and CardDAV](CalDAV-and-CardDAV), which is also where to say so if you want it.
+
+**Portal self-service edits do not reach the address book.** A customer correcting their own phone number in the self-service portal is still refused on an imported contact, because those five details are owned by the address book. Only an analyst's edit is written back.
 
 ---
 
@@ -184,5 +200,6 @@ That matters because write-back is the half that answers the GDPR argument in th
 - [Directory sync](Directory-Sync) — the safety rules this shares, in more depth
 - [LDAP and Active Directory](LDAP-and-Active-Directory) — the other import, for staff
 - [Scheduled tasks](Scheduled-Tasks) — automating the import
-- [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — how it works inside
-- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, the write-back question, and CalDAV
+- [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — how the reading half works inside
+- [CardDAV write-back internals](CardDAV-Write-Back-Internals) — how the writing half works, and why it is careful
+- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, and CalDAV

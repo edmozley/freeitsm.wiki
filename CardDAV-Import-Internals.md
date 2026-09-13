@@ -242,8 +242,9 @@ And the lesson that cost two rounds: **assert that the response parses, not that
 ## See also
 
 - [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — transport, auth and vCard parsing
+- [CardDAV write-back internals](CardDAV-Write-Back-Internals) — the other direction. ⚠️ The import records `source_ref` and `source_etag` on every sighting *for* the write-back; if you change what `dsyncLinkIdentity()` stores, read that page first.
 - [CardDAV contact sync](CardDAV-Contact-Sync) — the administrator's view
 - [Directory sync developer guide](Directory-Sync-Developer-Guide) — the policy layer in full
-- [CalDAV and CardDAV](CalDAV-and-CardDAV) — §5 priced this work before it was done, and §10 is where the write-back stands
+- [CalDAV and CardDAV](CalDAV-and-CardDAV) — §5 priced this work before it was done, and §10 records what was expected to move the write-back
 - [Scheduled tasks](Scheduled-Tasks) — automating the import
 - [Contact details](Contact-Details) — the seven fields and who owns each one
