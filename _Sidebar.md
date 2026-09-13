@@ -83,6 +83,7 @@
   - [↳ 🛠️ CardDAV — Developer Guide](CardDAV-Contact-Sync-Developer-Guide)
   - [↳ ⚙️ CardDAV import internals](CardDAV-Import-Internals)
   - [↳ ✍️ CardDAV write-back internals](CardDAV-Write-Back-Internals)
+  - [↳ 🩺 CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting)
 - [Browser Extension](Browser-Extension)
   - [↳ 🛠️ Browser extension — Developer Guide](Browser-Extension-Developer-Guide)
 - [API Reference](API-Reference)

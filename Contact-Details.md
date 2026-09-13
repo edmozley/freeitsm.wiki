@@ -11,6 +11,22 @@ There are four ways those details get filled in, and the whole design is about k
 | **A directory** | automatically, on every import | all seven, and nothing else may touch them |
 | **A CardDAV address book** | automatically, on every import | five of the seven - not employee ID, and not manager |
 
+### Which details go read-only, and when
+
+A record kept up to date from somewhere else shows those details greyed out, because the next import would overwrite anything typed here — an edit that silently reverts an hour later is worse than one that says no.
+
+**Which** details depends on where the person came from, and this is not cosmetic:
+
+| Source | Read-only | Still yours to fill in |
+|---|---|---|
+| LDAP / Active Directory | all seven | — |
+| CardDAV address book | the five it holds | **employee ID and manager** |
+| CardDAV **with write-back on** | **none** | all seven |
+
+> 🔴 **The middle row was wrong until recently, and the bug is worth knowing about.** Every managed record locked all seven fields regardless of source — but a contact card has nowhere to keep a payroll number or a reporting line, so a CardDAV import never sets those two. They were greyed out and refused on save on behalf of an import that would never populate them: **permanently unfillable**, while the help text cheerfully said the import left them alone.
+
+The bottom row follows from the reason itself. Fields are locked because the next import would overwrite them — and an address book with **write changes back** switched on does not have that problem, because what you type is sent to the card. The justification disappears, so the lock does too. See [CardDAV contact sync](CardDAV-Contact-Sync).
+
 ---
 
 ## An analyst editing somebody

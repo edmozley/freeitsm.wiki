@@ -203,6 +203,8 @@ That is why write-back is deliberately narrower than import rather than its mirr
 
 ## 13. What happens when it fails, and how anyone finds out
 
+> 📖 **This section is the *why*.** For how to actually diagnose a broken write-back — what each result means, how to read the log, both tools rung by rung, and a symptom-to-cause table — see [CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting).
+
 Three things, and the first two were missing from the first cut of this feature.
 
 ### The analyst is always told
@@ -277,6 +279,7 @@ What the live run against it proved, and what to re-prove after any change here:
 ## 16. What to read next
 
 - [CardDAV contact sync](CardDAV-Contact-Sync) — the administrator's view, including the write-back setting
+- [CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting) — the operator's half: results, the log, D015 and D016
 - [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — the transport and the mapping
 - [CardDAV import internals](CardDAV-Import-Internals) — scope, the run, and the test rig
 - [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, and CalDAV, which is still not built

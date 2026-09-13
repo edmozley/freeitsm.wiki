@@ -215,6 +215,8 @@ Two tools under **System → Debug Tools**, answering two different questions.
 
 > D016 changes nothing and offers no "fix it" button on purpose. Which side is right is a judgement, and one button reconciling hundreds of contacts at once is how a careful integration turns into a data-loss incident.
 
+📖 **[CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting)** covers all of this properly: what each result means and what to do about it, the Digest trap that makes a correct password look wrong, how to read the log, both tools rung by rung, and a symptom-to-cause table.
+
 ---
 
 ## What this still does not do
@@ -232,5 +234,6 @@ Two tools under **System → Debug Tools**, answering two different questions.
 - [LDAP and Active Directory](LDAP-and-Active-Directory) — the other import, for staff
 - [Scheduled tasks](Scheduled-Tasks) — automating the import
 - [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — how the reading half works inside
+- [CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting) — diagnosing it: the four results, the log, D015 and D016
 - [CardDAV write-back internals](CardDAV-Write-Back-Internals) — how the writing half works, and why it is careful
 - [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, and CalDAV
