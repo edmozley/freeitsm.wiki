@@ -186,6 +186,37 @@ This is the half that answers the GDPR argument in the original request, and it 
 
 ---
 
+## When something goes wrong
+
+**Your work is never lost.** The person's record is saved in FreeITSM first and completely. Sending the change onward happens afterwards and cannot undo it, so an address book that is down, read-only or holding a newer value never costs you the edit you just made.
+
+**You are always told.** A save that reached the card says so; one that did not says what stopped it. An unreachable server costs a couple of seconds rather than holding the form open — a write-back runs on a shorter time limit than an import.
+
+**Every attempt is recorded.** The **History** tab has a *Changes sent back* section: who, when, which details, and **what the server itself said**, kept word for word rather than tidied up. When an address book refuses something the reason is in its own response, and that is the thing worth having when the server is one FreeITSM cannot log in to.
+
+| It says | It means |
+|---|---|
+| **Written** | the contact card was updated |
+| **Refused** | somebody had already changed the same detail there. Nothing was overwritten |
+| **Failed** | the server could not be reached, or said no |
+| **Nothing to send** | the card already matched |
+
+> **"Refused" is not a fault.** It is the safety net doing its job. Import first to see their version, then decide which is right.
+
+---
+
+## Checking it is working
+
+Two tools under **System → Debug Tools**, answering two different questions.
+
+**D015 — CardDAV health.** Walks the connection one rung at a time: reach the server, sign in, read the chosen book, and may this account write to it. They fail for different reasons, so each is reported on its own rather than as one verdict. It names the mismatch that catches people out — write-back switched on while the account has no write permission, which saves every change here and has every one refused — and how many contacts are missing the card reference a write-back needs. It writes nothing to find any of this out.
+
+**D016 — CardDAV drift.** A top-to-bottom comparison: every imported person against their card as it stands, detail by detail, with both values side by side. Worth running before you switch write-back on, and whenever somebody says a number is out of date and you need to know *which side* is stale. It also tells you which details drift most across everybody, which is the honest answer to whether keeping them in step is worth the trouble.
+
+> D016 changes nothing and offers no "fix it" button on purpose. Which side is right is a judgement, and one button reconciling hundreds of contacts at once is how a careful integration turns into a data-loss incident.
+
+---
+
 ## What this still does not do
 
 **Calendars.** CalDAV is a separate protocol and a separate argument, and it is not built. The reasoning is on [CalDAV and CardDAV](CalDAV-and-CardDAV), which is also where to say so if you want it.

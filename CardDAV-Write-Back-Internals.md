@@ -201,7 +201,62 @@ That is why write-back is deliberately narrower than import rather than its mirr
 
 ---
 
-## 13. Testing it
+## 13. What happens when it fails, and how anyone finds out
+
+Three things, and the first two were missing from the first cut of this feature.
+
+### The analyst is always told
+
+`save_user.php` returns an `address_book` block, and **both** people editors render it — Tickets and Assets. That second half was briefly missing and it mattered: the API reported the failure perfectly and no screen read it, so an analyst on an unreachable server saw *"Saved"* and had no way to learn the card had not been updated. A silent failure, in the feature built end to end to avoid them.
+
+⚠️ The wording leads with **"Saved here, but…"**. The first thing somebody needs to know is that their own work is safe; what happened to the address book is the second sentence.
+
+### A dead server costs seconds, not the form
+
+A write-back runs *inside* a save. `CARDDAV_INTERACTIVE_TIMEOUT` (8s, 4s to connect) applies only on the push path, because the import's 20 seconds is fine for something you started and are watching, and unbearable when you have pressed Save and the page has gone quiet. Measured against a closed port: **2 seconds**.
+
+### Every attempt is logged
+
+`carddav_write_log`, one row per attempt, surfaced under *Changes sent back* on the History tab.
+
+| Outcome | Means |
+|---|---|
+| `ok` | written to the card |
+| `conflict` | **refused on purpose** — somebody had changed the same detail |
+| `failed` | the server could not be reached, or said no |
+| `skipped` | nothing needed sending |
+
+🔑 **The server's own response is stored verbatim**, truncated rather than summarised. When an address book refuses something the reason is in its error body, and a paraphrase is useless for diagnosing a server this install cannot log into.
+
+🔑 **`conflict` is coloured as a warning, not a danger.** Refusing to overwrite a newer value is the safety net working. Red teaches an operator to treat it as a fault to clear, which is the opposite of what should happen.
+
+⚠️ **The log is deleted explicitly when a provider is deleted**, in `delete_sso_provider.php`, rather than left to the foreign key. `database/freeitsm.sql` declares `ON DELETE CASCADE`, but **Database Verify creates tables from a column list and adds no constraints** — so on an install where the table arrived via a verify there is no cascade at all. Confirmed rather than assumed: `directory_sync_entries` has the same 0 foreign keys, so this is a general property of verified tables.
+
+---
+
+## 14. The two diagnostics
+
+Both under **System → Debug Tools**, and they answer genuinely different questions.
+
+### D015 — CardDAV health
+
+Walks the connection one rung at a time: **reach → sign in → read the book → may this account write**. Reported separately, because they fail for different reasons and a single verdict leaves four things to check.
+
+It names the mismatch that actually bites: **write-back on, no write privilege** — every change saved locally and every one refused. It also reports how many people are missing `source_ref`, which is exactly what a pre-write-back import leaves behind.
+
+🔴 **Writes nothing.** The permission question is the `current-user-privilege-set` PROPFIND, not a create-and-delete probe — that can fail halfway and leave a contact called "FreeITSM test" in a real address book.
+
+### D016 — CardDAV drift
+
+The top-to-bottom compare: every imported person against their card, field by field, both values shown. Plus cards that have vanished, and contacts on the server that never came here.
+
+⭐ **It answers the question the reporter never did.** The #133 reply asked which details actually drift and in which direction, because that is the evidence that would shape two-way sync. No answer came. D016 measures it on the operator's own data and summarises which fields drift most.
+
+🔴 **No "fix it" button, deliberately.** Which side is right is a judgement, and one button reconciling hundreds of contacts is the data-loss incident this whole design avoids. ⚠️ It also names the trap it reveals: a drifted value is precisely what makes a later write-back get *refused*, so import first and edit second.
+
+---
+
+## 15. Testing it
 
 `docker/carddav-test/` — Baïkal 0.12.1 on port 8092. See its README for the seed script and credentials.
 
@@ -219,7 +274,7 @@ What the live run against it proved, and what to re-prove after any change here:
 
 ---
 
-## 14. What to read next
+## 16. What to read next
 
 - [CardDAV contact sync](CardDAV-Contact-Sync) — the administrator's view, including the write-back setting
 - [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — the transport and the mapping
