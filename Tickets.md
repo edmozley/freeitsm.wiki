@@ -368,15 +368,27 @@ Weekly grid showing analyst shift patterns, WFH/office location, and on-call sta
 
 A plain click still opens the shift editor, which is what it has always done and is the commoner action. Selecting is a gesture the grid can tell apart: a drag *across* cells, or a Ctrl-click. A press and release inside a single cell is never a selection, and the click that finishes a drag does not open anything.
 
-If every cell you are pasting into is empty it simply happens. If some of them already have a shift, you are asked which you meant:
+If every cell you are pasting into is empty it simply happens. If some of them already have a shift, the menu offers both ways by name and you choose before you commit:
 
-> Pasting Early (AM-PM) into 7 cells - 3 already filled, 4 empty.
->
-> **Cancel** &middot; **Empty only** &middot; **Overwrite all**
+> **Paste into all 7**
+> **Paste into 6 empty cells**
 
-**Empty only** is worked out on the server at the moment of writing, not from the grid your browser last drew. If a colleague filled one of those cells while you were deciding, it is left alone &mdash; which is the whole reason the option exists.
+The second only appears when there is genuinely a mix &mdash; with nothing in the way, or with nothing empty, it would be the same action under two names. Pasting into all of them asks you to confirm and says how many shifts it replaces; filling the gaps just happens, because nothing is lost.
+
+**Empty** is worked out on the server at the moment of writing, not from the grid your browser last drew. If a colleague filled one of those cells while you were deciding, it is left alone &mdash; which is the whole reason the option exists.
 
 The same two exclusions as a week paste apply, and for the same reason: a cell belonging to a deactivated analyst, or one falling on a weekend while weekends are switched off, is not written. You are told how many were refused rather than left to notice.
+
+
+**Copying a whole day, or one person's whole week:** right-click a **day heading** and choose *Copy* to lift every shift on that day; right-click an **analyst's name** to lift their whole week. Paste it onto another day, or another analyst, and that line is made to match the one you copied &mdash; cells the copy did not have are cleared, so you get the day you copied rather than a mixture of the two. The confirmation says how many shifts arrive and how many go.
+
+A day can only be pasted onto another day, and an analyst only onto another analyst. A day is one shift **per person** and a week is one shift **per day**, so there is no honest way to lay one over the other &mdash; and quietly doing something plausible instead would be worse than saying no. The menu says so where you clicked, and says where it *can* go:
+
+> *A day cannot go onto an analyst* &mdash; you copied a whole day, which is one shift per analyst. It can only be pasted onto another day heading.
+
+The same applies to dropping a whole line into a single cell, and to pasting a line back onto the one it came from.
+
+**Clearing:** the same three menus &mdash; a day heading, an analyst's name, a selection &mdash; will also empty what is there. It always asks, and always names the number: *"This removes the 5 shifts on Monday 7 Jun. It cannot be undone."* Clearing respects the same two exclusions as everything else here: a deactivated analyst's entries and hidden weekend entries are never touched.
 
 **A whole week:** **Copy week** puts the week on the clipboard and a **Paste week** button appears, telling you which week it is holding. Navigate to the week you want and press it. Entries are remembered as a day of the week rather than a date, so Monday lands on Monday.
 
