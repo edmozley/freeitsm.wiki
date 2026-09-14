@@ -115,6 +115,8 @@
     - [↳ 🛠️ Watchtower settings — Developer Guide](Watchtower-Settings-Developer-Guide)
   - [↳ 🏷️ Never identify a lookup row by its name](Configurable-Lookups-Developer-Guide)
 - [Tickets](Tickets)
+  - [↳ ✅ Checklists & SOPs](Checklists-and-SOPs-Developer-Guide)
+    - [↳ 🛠️ Checklists module — house style](Checklists-Module-House-Style)
   - [↳ 🏷️ Ticket categories](Ticket-Categories)
     - [↳ 🛠️ Ticket categories — Developer Guide](Ticket-Categories-Developer-Guide)
   - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)
