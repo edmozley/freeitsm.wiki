@@ -99,14 +99,30 @@ Two practical notes on full-text specifically:
 
 `tests/db-verify-indexes/run.php` pins all of this, including a control proving the drift guard can actually go red.
 
-### You can't forget step 2 — the drift guard catches it
+### Step 2 is enforced by CI — and only CI
 
-The whole point of a generated mirror is that it can go stale: add an index to `freeitsm.sql`, forget to regenerate, and grown installs silently miss it — the exact drift the backfill exists to end. So **Database Verification checks itself on every run.** `dbVerifyIndexListSelfCheck()` ([`includes/db_verify_index_parse.php`](https://github.com/edmozley/freeitsm/blob/main/includes/db_verify_index_parse.php)) re-parses `freeitsm.sql` and compares it to the committed list; if they've drifted, the results show a red **"index backfill list"** card naming the offending index and telling you to regenerate. It's silent when in sync (every shipped install — both files come from one commit), so it only ever fires for a developer mid-change.
+The whole point of a generated mirror is that it can go stale: add an index to `freeitsm.sql`, forget to regenerate, and grown installs silently miss it — the exact drift the backfill exists to end.
 
-Crucially, the **same parser** produces the list and audits it (both call `dbVerifyParseIndexesFromSql()`), so the generator and the checker can't disagree about what an index *is* — the classic way two "consistent" halves quietly diverge. This mirrors the `capSelfCheck()` / settings-manifest self-checks: the source of truth is code, and the app proves the mirror matches rather than trusting a human to have kept it so.
+There are two guards, and it matters which one is load-bearing.
 
-> [!TIP]
-> This is the answer to *"how do we not let this drift happen again?"* — not "remember to run the generator" (discipline fails), but "the app fails loudly the moment you don't". If you ever add a **third** generated mirror of the schema, give it a self-check too.
+**`.github/workflows/schema-drift.yml` is the one that works.** It runs on every push and pull request:
+
+1. `php scripts/gen_db_verify_indexes.php --check` — the mirror matches the schema, naming any index that does not.
+2. **Regenerating is a no-op.** This is what catches a *hand-edit* of the generated file, which step 1 can miss: a comment added to it changes nothing the parser sees.
+3. `freeitsm.sql` and `db_verify_schema.php` agree about columns.
+4. `tests/db-verify-indexes/run.php`.
+
+**`dbVerifyIndexListSelfCheck()` is the backstop, and it runs in somebody else's installation.** ([`includes/db_verify_index_parse.php`](https://github.com/edmozley/freeitsm/blob/main/includes/db_verify_index_parse.php).) Database Verification re-parses `freeitsm.sql` on every run and compares it to the committed list. Since #1705 the row it produces is a **warning** addressed to the administrator reading it — *your database is fine, this is a fault in the release, please report it* — not a red error telling them to run a script they do not have.
+
+Crucially, the **same parser** produces the list and audits it (both call `dbVerifyParseIndexesFromSql()`), so the generator and the checker can't disagree about what an index *is*. Whitespace is stripped from **both** sides of the comparison: a mirror generated before that normalisation carried `(a, b)` where a fresh parse yields `(a,b)`, and a user was shown that as drift.
+
+> [!CAUTION]
+> **This page used to say the check "only ever fires for a developer mid-change, because both files ship from one commit". That was wrong, and it shipped three times** — [#113](https://github.com/edmozley/freeitsm/issues/113), then 1.6, then 1.9 ([#121](Issue-121-Index-List-Out-Of-Date-After-Upgrading)). Two files shipping from one commit says nothing about whether they **agreed** in that commit.
+>
+> The fix after the first report was the `--check` mode, which is the right tool and caught **none** of the three, because nothing was obliged to run it: a checkbox on an internal list, and a CI workflow that only fires on a version tag. 🔑 **A guard a human has to remember is not a guard.** If you add a third generated mirror of the schema, give it a self-check *and a CI step*; the self-check alone only tells the user.
+
+> [!WARNING]
+> **Never hand-edit `includes/db_verify_indexes.php`** — that is what caused [#121](Issue-121-Index-List-Out-Of-Date-After-Upgrading). If the generator appears to be *dropping* an index you want, it is because the index is **not in `freeitsm.sql`**. Add it there. Do not keep it in the mirror, and do not simply regenerate either: regenerating deletes it, and if the code needs that index you have then quietly cost every grown install one. Work out which of the two files is wrong — that is the whole job, and it is not a one-liner.
 
 > [!WARNING]
 > `db_verify`'s `$schema` **never creates a foreign key**, not even for a brand-new table — only the FK groups do. Add a table's columns to `$schema` but forget its FK group and you ship a grown install with no referential integrity. This is the single most common schema-maintenance miss; the [Database Integrity checklist](Database-Integrity#-developer-checklist-adding-or-changing-tables) exists to catch it. (Indexes are now covered automatically by the generated list; FKs still need the manual group.)
@@ -191,7 +207,7 @@ A tempting idea: dump a known-good install's structure to JSON and have Database
 - A new table lands in **Other**? Add a prefix rule or override in `includes/db_verify_modules.php`. A table filed under the wrong module? Add an exact-name override.
 - A table serves several modules? File it under the module that owns its **lifecycle**, via an override for clarity.
 
-**Adding or changing an index:** add it to `database/freeitsm.sql`, then run `php scripts/gen_db_verify_indexes.php` to rebuild `includes/db_verify_indexes.php`, and commit both. Database Verification restores it on grown installs automatically — and if you forget the regenerate step, its **drift guard** turns red naming the index, so you can't ship the mismatch unnoticed.
+**Adding or changing an index:** add it to `database/freeitsm.sql`, then run `php scripts/gen_db_verify_indexes.php` to rebuild `includes/db_verify_indexes.php`, and commit both. Database Verification restores it on grown installs automatically. If you forget the regenerate step, **CI fails the push** (`.github/workflows/schema-drift.yml`) naming the index. ⚠️ The in-app drift guard also reports it, but only once the release is in somebody else's hands — it was the only guard for three releases and caught none of [three reports](Issue-121-Index-List-Out-Of-Date-After-Upgrading). Never add the index to the generated mirror by hand instead; that is what caused the third one.
 
 **Changing the schema** (the important one) — follow the full [Database Integrity checklist](Database-Integrity#-developer-checklist-adding-or-changing-tables): both `freeitsm.sql` *and* `db_verify` (`$schema` + regenerated index list + FK group), matching names, explicit delete rules, explicit children-first deletes in endpoints, tested on a grown database.
 

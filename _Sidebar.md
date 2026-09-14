@@ -299,6 +299,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🗂️ #121 The index list is out of date after upgrading](Issue-121-Index-List-Out-Of-Date-After-Upgrading)
   - [↳ 📅 #133 The calendar subscription was empty](Issue-133-Calendar-Feed-Returned-No-Events)
   - [↳ 📋 #131 Tasks always reopened on the board](Issue-131-Tasks-Forgot-Your-View)
   - [↳ 💥 #129 Every page returned HTTP 500 after upgrading](Issue-129-Every-Page-Returned-HTTP-500)
