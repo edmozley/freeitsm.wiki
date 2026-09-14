@@ -1,0 +1,109 @@
+# ✅ Checklists & SOPs
+
+Write a procedure once, attach it to any ticket, and see at a glance which steps are done.
+
+Some jobs are done the same way every time, and the cost of getting one step wrong is high. A new starter with no mailbox on day one. A leaver whose VPN token is still live a month later. This module holds those procedures as reusable templates and tracks them per ticket, so nothing is finished from memory.
+
+> **Contributed by [Santhosh Srinivasan](https://github.com/srinivasansanthosh).** Designed and built from scratch and offered to the project unprompted — the first whole module FreeITSM has received from the community. It arrived in **2.0.0**, which is why that release is a 2. Developers: see the [Checklists & SOPs — Developer Guide](Checklists-and-SOPs-Developer-Guide).
+
+---
+
+## 🗺️ How it fits together
+
+| | |
+|---|---|
+| **A template** | A procedure written once — a title, a description, and an ordered list of steps. Lives in **Checklists**. |
+| **An attached checklist** | A **copy** of a template's steps, living on one ticket. Ticking a step records who and when, on that ticket only. |
+| **A mandatory step** | A step marked as one that must actually happen. FreeITSM can warn — or refuse — when a ticket is closed with one outstanding. |
+
+**Editing a template never changes work already in progress.** An attached checklist is a copy taken at the moment it was attached, so an analyst half way through an onboarding keeps the steps they started with, and every *future* ticket gets the improved procedure.
+
+---
+
+## ✍️ Writing a procedure
+
+**Checklists → New template** opens the editor on its own screen. It is a writing job rather than a dialogue, and it needs the room.
+
+| Field | What it is for |
+|---|---|
+| **Title** | What the procedure is, as somebody searching would say it. *New starter onboarding*, not *Process 4b*. |
+| **Category** | Groups templates on the list and colours their pill. Yours to define, in **Settings → Categories**. |
+| **Applies to** | Whether it is offered on tickets, on tasks, or on both. |
+| **Description** | When and why to use this one. This is what somebody reads when choosing between two similar procedures. |
+| **Keywords** | Comma separated, and the reason a procedure finds its own ticket — see below. |
+
+### Steps
+
+A step is **one thing the analyst does**. If it cannot be answered yes or no, it is two steps: a step reading *set the account up* cannot be ticked off honestly, and a procedure full of those gets ignored.
+
+Each step carries:
+
+- **A title** — what the analyst does.
+- **A suggested role** — *IT*, *HR*, *Facilities*. Guidance printed beside the step, **not a permission**: anybody can tick any step. Roles are defined in **Settings → Roles**.
+- **Mandatory** — this must be done before the ticket is closed. See [below](#-mandatory-steps-and-closing-a-ticket).
+- **Ask for a value** — the step prompts the analyst to type something as they tick it: an asset tag, a serial number, a reference. Set the prompt so it is obvious what is wanted; the answer is stored against that ticket's step and shown beside it.
+
+**Drag a step by the handle on its left to reorder it.** The numbers renumber themselves. Order is the point of a procedure, so it is worth getting right rather than living with "do step 6 before step 4".
+
+Removing a step asks first and names it. Deleting a template removes its steps with it.
+
+---
+
+## 🎫 Using one on a ticket
+
+Open a ticket and find the **SOP checklist** panel.
+
+1. **Attach a procedure** — search by name or keyword and press **Attach**. More than one can be attached to the same ticket.
+2. **Best match** — if a template's keywords match the ticket, FreeITSM offers it at the top without being asked. *This is what keywords are for*, and it is the difference between a library people use and one they forget exists.
+3. **Tick steps off** as you do them. Each tick records who and when; a step set to ask for a value prompts for it.
+4. **The ticket history records it.** A note is added each time a step is completed or reopened, so the ticket tells the story on its own — useful months later, and to anybody auditing the work.
+5. **Remove** takes a procedure off the ticket. It asks first, because the ticks go with it.
+
+> [!TIP]
+> Spend a minute on keywords, and use the words a **requester** would use rather than the words you would — *"cannot get in"*, not *"authentication failure"*. A procedure nobody can find is a procedure nobody follows.
+
+---
+
+## 🔒 Mandatory steps and closing a ticket
+
+A mandatory step is only worth marking if something happens when it is skipped. What happens is your choice, in **Tickets → Settings → Checklists**.
+
+| Setting | What happens |
+|---|---|
+| **Warn** *(default)* | The ticket closes, and an internal note records that it was closed with steps outstanding — which ones, who closed it, and whether they did it from the web interface or the API. Right for most desks: the analyst usually has a reason, and the note means nobody has to remember it. |
+| **Block** | The close is refused until the mandatory steps are done, and the message names them. Choose this where the procedure *is* the point — a regulated process, or a leaver checklist where a missed step leaves access live. |
+
+> [!IMPORTANT]
+> **Whichever you choose is enforced everywhere a ticket can be closed**, not just on the button in front of you: bulk actions, the REST API and workflow automation all obey it. A rule that only lives in one screen is not a rule, and a gate that can be walked around reports control that is not there.
+
+**Be sparing with mandatory.** Mark everything and people learn to close through the warning without reading it. Mark the three that matter and the warning still means something.
+
+---
+
+## ⚙️ Settings
+
+Two screens, doing different jobs.
+
+**Checklists → Settings**
+
+- **Categories** — group templates and colour their pills.
+- **Roles** — fill the *suggested role* list on a step.
+- **Left panel** — a per-account preference: keep the template sidebar always visible, or let it appear on hover.
+
+Categories and Roles both tell you how many templates or steps use an entry before you delete it.
+
+**Tickets → Settings → Checklists** — warn or block on close, as above. It sits with the ticket settings rather than with the module because it is a rule about *closing tickets*, and that is where somebody will look for it.
+
+---
+
+## 🎬 Seeing it work first
+
+**System → Demo data** seeds five realistic procedures — onboarding, offboarding, server decommissioning, VPN troubleshooting and a firewall change — with 29 steps between them, 22 mandatory and 7 not. Removing the demo data removes exactly those and nothing you wrote.
+
+---
+
+## 📖 Also
+
+- **In-app help:** the **Help** button in the Checklists header.
+- **Developers:** [Checklists & SOPs — Developer Guide](Checklists-and-SOPs-Developer-Guide) and [Checklists module — house style](Checklists-Module-House-Style).
+- **Tickets:** [the Tickets module](Tickets).

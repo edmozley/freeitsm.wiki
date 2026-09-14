@@ -328,6 +328,41 @@ Email isn't the only way into the inbox. Customers can also reach the desk over 
 - **[WhatsApp channel](WhatsApp)** — Twilio or the Meta WhatsApp Cloud API behind one provider-agnostic interface (`includes/messaging/`), webhook ingress in direct or relay mode, the 24-hour service window with pre-approved templates, AI summarise / suggest helpers, inbound images and files attached to the ticket, and a 15-second live refresh on open channel tickets
 - **[Web chat channel](Web-Chat)** — public widget key + copy-paste embed snippet, Shadow-DOM widget, per-conversation tokens, origin allowlist, office hours, and AI answers grounded strictly in published **public** Knowledge articles, with assist / deflect modes and escalation
 
+## Closing a ticket with a one-off message
+
+Sometimes the closing email needs one sentence that belongs to that ticket alone — *"the spare charger is on your desk"*, *"closing as agreed on the phone"* — and nothing about it is worth storing or configuring.
+
+Put `[ticket_closed_message]` anywhere in an active **Ticket closed** template:
+
+```
+Hi [requester_first_name],
+
+Your ticket [ticket_reference] has been closed.
+
+[ticket_closed_message]
+
+If this isn't resolved, just reply to reopen it.
+```
+
+From then on, setting a ticket to a closed status asks the analyst for a note, and whatever they type lands exactly where you put the placeholder — so you keep control of the wording around it. Type nothing and the line simply is not there: no gap, no stray punctuation.
+
+🔑 **The prompt appears only when the placeholder is actually in an active template.** Two reasons. Without it, anything an analyst typed would be silently thrown away and they would have no way of knowing. And every desk that does not want this would otherwise gain an extra click on every single close, forever. So it switches itself on when you configure it, and stays out of the way when you have not.
+
+⚠️ The note is escaped before it goes into an HTML email and newlines become line breaks, so an analyst typing `<` or pressing Enter cannot mangle the message. Closes that cannot prompt anybody — a bulk close, a REST API close, a workflow close — send the code as empty rather than leaving the literal text in the email.
+
+Asked for by [mbsouth](https://github.com/edmozley/freeitsm/issues/142).
+
+## Mandatory SOP steps and closing
+
+If the [Checklists & SOPs](Checklists-and-SOPs) module is in use, a ticket can carry procedure steps marked **mandatory**. **Tickets → Settings → Checklists** decides what happens when somebody closes a ticket with one still outstanding:
+
+| Setting | What happens |
+|---|---|
+| **Warn** *(default)* | The ticket closes, and an internal note records which mandatory steps were outstanding, who closed it, and whether they did it from the web interface or the API. |
+| **Block** | The close is refused until those steps are done, and the message names them. |
+
+🔑 **Whichever you choose is enforced at the point every close goes through**, not in the browser — so bulk actions, the REST API and workflow automation obey it too. A gate that can be walked around reports control that is not there.
+
 ## Reopen on Customer Reply
 
 When a requester comes back on a ticket whose status is flagged `is_closed`, the ticket returns to your first open status (`includes/ticket_reply.php`; toggle under **Tickets → Settings → General**). It's one rule shared by **every** channel a customer can arrive on — the self-service portal, a reply to a notification email, WhatsApp, and web chat — because "reply to a finished ticket" means the same thing whichever door they used, and two copies of the rule would drift into a ticket that reopens by email but not from the portal.

@@ -152,6 +152,14 @@ Finds and rehomes tickets stuck in a deleted department.
 - Writes a `ticket_audit` entry per change. Shows a clean "✅ none" state when everything resolves
 - Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Searchable System landing card (*orphaned / stuck / deleted department / reassign*)
 
+## Contributors (`system/contributors/`)
+
+A card for each person who has made a substantial contribution to FreeITSM — name, GitHub username, what they did and when. Added in 2.0.0, when the project received its first whole module from outside ([Checklists & SOPs](Checklists-and-SOPs), from Santhosh Srinivasan), because a line in a changelog is not adequate thanks for that.
+
+🔑 **The list is a code file, not a table** — `includes/contributors.php`. A table would need a migration, a schema entry, an editing screen and a permission deciding who may use it, all so that a list which grows a handful of times a year can change without a deploy. It is also not an operator's data: it is part of what FreeITSM *is*, so it reads the same on every install rather than being something each site curates.
+
+⚠️ **Ask before adding somebody.** Putting a name and a GitHub handle on a public product page is their decision, not the maintainer's. Sandy was asked in [discussion #138](https://github.com/edmozley/freeitsm/discussions/138) and chose how he wanted to be credited. And write the *what* properly — "helped with the project" credits nobody.
+
 ## Database Verification (`system/db-verify/`)
 
 Checks every table and column exists, auto-creates anything missing, then adds known foreign keys and **restores every missing index** — strictly **non-destructive**, it never deletes data. Results are a searchable card grid (one card per table, with a module colour swatch, a status dot and a click-through to that table's live structure). The schema machinery, the index backfill and the orphaned-row **Fix** flow are documented on [Database Integrity](Database-Integrity); how the page itself works — and how to maintain it — on the [Database Verification — Developer Guide](Database-Verification-Developer-Guide).
