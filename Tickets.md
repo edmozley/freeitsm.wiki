@@ -360,6 +360,24 @@ Weekly grid showing analyst shift patterns, WFH/office location, and on-call sta
 
 **One cell:** right-click it and choose **Copy**, then right-click another and choose **Paste**. If the target already has a shift you are asked first, and the question names both — *"James Smith already has Early (AM-PM) on Monday 7 Sep. Replace it with Late?"* The same menu has **Clear** for removing a shift without opening the editor.
 
+**Several cells:** once something is on the clipboard there are three ways to aim it at more than one cell, because three different jobs want different ones.
+
+- **Drag across a block** of cells to select a rectangle, or hold **Ctrl** (**Cmd** on a Mac) and click cells one at a time to pick out scattered ones. Then right-click anywhere inside the selection.
+- **Hover a day heading** and that whole column lights up &mdash; everybody, on one day. Right-click the heading to paste into all of it.
+- **Hover an analyst's name** and their whole row lights up &mdash; one person, all week. Right-click the name to paste into all of it.
+
+A plain click still opens the shift editor, which is what it has always done and is the commoner action. Selecting is a gesture the grid can tell apart: a drag *across* cells, or a Ctrl-click. A press and release inside a single cell is never a selection, and the click that finishes a drag does not open anything.
+
+If every cell you are pasting into is empty it simply happens. If some of them already have a shift, you are asked which you meant:
+
+> Pasting Early (AM-PM) into 7 cells - 3 already filled, 4 empty.
+>
+> **Cancel** &middot; **Empty only** &middot; **Overwrite all**
+
+**Empty only** is worked out on the server at the moment of writing, not from the grid your browser last drew. If a colleague filled one of those cells while you were deciding, it is left alone &mdash; which is the whole reason the option exists.
+
+The same two exclusions as a week paste apply, and for the same reason: a cell belonging to a deactivated analyst, or one falling on a weekend while weekends are switched off, is not written. You are told how many were refused rather than left to notice.
+
 **A whole week:** **Copy week** puts the week on the clipboard and a **Paste week** button appears, telling you which week it is holding. Navigate to the week you want and press it. Entries are remembered as a day of the week rather than a date, so Monday lands on Monday.
 
 Pasting a week **replaces** it rather than merging into it — a merge would leave you with a week matching neither the one you copied nor the one you had. If the target week already has anything, you are told how much before it happens: *"This week has 5 entries already. Pasting replaces the whole week with the 5 you copied, so the 5 currently here are removed."*

@@ -135,6 +135,8 @@ The group table above shows the shape of the whole surface; the tables below lis
 | GET  | `get_rota.php` | Get rota entries for a week |
 | POST | `save_rota_entry.php` | Create/update rota entry |
 | POST | `delete_rota_entry.php` | Delete rota entry |
+| POST | `paste_rota_cells.php` | Paste one shift into many cells (a selection, a whole day, an analyst's week) in one transaction |
+| POST | `paste_rota_week.php` | Replace a week with a copied one, in one transaction |
 | GET  | `get_ticket_dashboard.php` | Get analyst's dashboard widgets |
 | GET  | `get_ticket_widget_data.php` | Aggregated data for a widget chart |
 | GET  | `get_ticket_widget_library.php` | List all widget definitions |
