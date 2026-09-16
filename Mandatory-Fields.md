@@ -52,10 +52,12 @@ It only applies to the two warning options. Under **Refuse the close** the ticke
 
 ## 🎫 What analysts see
 
-Pick a closed status on a ticket with a ticked field empty:
+Close a ticket with a ticked field empty, whichever way you do it: the status dropdown, the right-click menu, dragging it onto a closed status, or a bulk action on a selection.
 
-- **Warn** - *Close with fields empty?* lists the fields. **Close anyway** closes the ticket; **Cancel** puts the status back so you can fill them in.
-- **Refuse the close** - *Fill these in first* lists the fields, and the status goes back to what it was.
+- **Warn** - *Close with fields empty?* lists the fields. **Close anyway** closes the ticket; **Cancel** leaves it as it was so you can fill them in.
+- **Refuse the close** - *Fill these in first* lists the fields, and nothing changes.
+
+Closing several tickets at once lists each ticket with its empty fields. If only some of them are refused, **Close the rest** closes the others, and the result tells you which ones stayed open.
 
 ---
 

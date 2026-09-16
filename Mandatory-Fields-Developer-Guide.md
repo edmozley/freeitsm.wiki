@@ -121,7 +121,18 @@ Under `block` the action throws `ServiceError`. The engine records it as a faile
 
 ## 5. 🖥️ The inbox dialog
 
-`assignStatus()` asks `get_mandatory_fields_check.php` before sending a close, and shows **Close with fields empty?** or **Fill these in first**. The inbox saves each field the moment it changes, so the stored ticket is what the close will be judged on.
+**Every way of closing a ticket** calls `confirmCloseWithMandatoryFields(ticketIds)` first, which asks `get_mandatory_fields_check.php` and shows **Close with fields empty?** or **Fill these in first**:
+
+| Path | Function |
+|---|---|
+| reading-pane status dropdown | `assignStatus()` |
+| right-click → Status | `setStatusFromContext()` (a selection goes through `bulkSetField()`) |
+| drag onto a closed status | `handleTicketDrop()` (several dragged go through `bulkSetField()`) |
+| bulk action | `bulkSetField()`, whenever `fields.status` is a closed status |
+
+> 🔴 **It first shipped wired to the dropdown alone** (#1715), and Ed closed a ticket from the right-click menu within minutes with no warning (#1721). The server still enforced the rule, so the close was recorded, but the analyst was never asked. **A new way of closing a ticket must call this helper**, and `isClosedStatusName()` is the test for whether a status change is a close.
+
+The endpoint takes `ticket_id` or `ticket_ids` (up to 500; the inbox asks 100 at a time) and reports `mode` per ticket, because it resolves per company. For several tickets the dialog lists each with its empty fields. Where only some are refused it offers **Close the rest**: the server refuses the others and the bulk result names them. The inbox saves each field the moment it changes, so the stored ticket is what the close will be judged on.
 
 > ⚠️ **If the question fails, the inbox says nothing and sends the close anyway.** The server enforces the rule again, so a failed check can never turn into a refusal nobody can clear. That is the same principle as the task warning: *"a warning that cannot be shown must not become a block that cannot be cleared."*
 
