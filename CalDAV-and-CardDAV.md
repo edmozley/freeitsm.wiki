@@ -1,6 +1,6 @@
 # CalDAV and CardDAV — syncing calendars and contacts with an open standard
 
-**Status: CardDAV contact sync is BUILT in both directions. The import shipped in 1.8.0; the write-back is built and awaiting release. What remains parked is CalDAV alone.** See [CardDAV contact sync](CardDAV-Contact-Sync) for the administrator's view and [the developer guide](CardDAV-Contact-Sync-Developer-Guide) for how it works. This page is kept as the analysis that led there, and as the record of what is still open.
+**Status: ALL SEVEN STEPS ARE BUILT.** CardDAV contact sync works in both directions (the import shipped in 1.8.0, the write-back in 1.9.0), and **CalDAV calendar sync is built** too: scheduled tickets and tasks go into a calendar on any CalDAV server, two-way, signed in as each analyst. See [Scheduled work in your own calendar §3b](Ticket-Calendar-Sync#3b-a-caldav-server---the-same-without-microsoft) for CalDAV, [CardDAV contact sync](CardDAV-Contact-Sync) for contacts, and the developer guides linked from each. This page is kept as the analysis that led there.
 
 Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), who runs SabreDAV for both calendars and contacts.
 
@@ -9,7 +9,7 @@ Raised by [mbsouth in #133](https://github.com/edmozley/freeitsm/issues/133), wh
 ---
 ## What is built, and what is not
 
-The work was planned as seven steps. **Five shipped in 1.8.0, the write-back followed, and CalDAV alone is still open.**
+The work was planned as seven steps. **Five shipped in 1.8.0, the write-back followed in 1.9.0, and CalDAV came last.**
 
 | | Step | State |
 |---|---|---|
@@ -19,7 +19,7 @@ The work was planned as seven steps. **Five shipped in 1.8.0, the write-back fol
 | 4 | Import contacts from one group | ✅ **Done, and wider than planned** — the server enumerates its own groups *and* categories, and you tick as many as you like |
 | 5 | **Write changes back** *(the hard one)* | ✅ **Done** — surgical vCard editing, a per-field three-way merge, and a permission probe. [CardDAV write-back internals](CardDAV-Write-Back-Internals) |
 | 6 | A test server to develop against | ✅ **Done** — `docker/carddav-test/`, Baïkal 0.12.1 |
-| 7 | **CalDAV** | ❌ **Not built** — separate thing, separate argument. §2 |
+| 7 | **CalDAV** | ✅ **Done** - a second provider under the existing calendar sync, two-way, signed in as each analyst. [Calendar sync §3b](Ticket-Calendar-Sync#3b-a-caldav-server---the-same-without-microsoft), [developer guide §3](Ticket-Calendar-Sync-Developer-Guide) |
 
 🔑 **The import is still provably read-only, and that claim survived step 5.** `PUT` lives in a separate file, `includes/carddav_write.php`, that the import path never loads — so *"the import issues only `PROPFIND` and `REPORT`"* remains a fact about the code rather than a promise. Write-back is off by default and gated on its own column.
 
@@ -186,8 +186,8 @@ If any part of this page is ever acted on, **that is the piece to do first**, an
 
 1. ✅ **Let a portal user maintain their own contact details.** **BUILT — 1.8.0.** Independently useful. Prerequisite for everything below. ⚠️ It turned out to be two steps, not one: the fields were missing from **Tickets → Users** as well, and `api/tickets/get_users.php` did not even return the columns — so FreeITSM had two people editors of different depth before it had a portal one at all. Both now show the same seven; the portal offers the four a person owns about themselves. See [Contact details](Contact-Details).
 2. ✅ **Read-only CardDAV import**, reusing the directory-sync policy layer. **BUILT — 1.8.0.** Delivers "stop typing contacts twice". ⚠️ One thing changed on the way: the plan said *"scoped to one group"*, which is what was asked for. It ships with the server **enumerating its own groups and categories** and the operator ticking whichever they want — `cardDavScanBook()` has to read every card to count them anyway, so offering a list cost nothing over accepting a typed name, and it removed the need to explain which of the two conventions their address book uses. See [CardDAV contact sync](CardDAV-Contact-Sync).
-3. **Write-back of the fields a person owns about themselves** — phone, mobile, job title. Deliberately not everything: the fields the *service desk* owns should not be overwritten from outside.
-4. **CalDAV**, as a separate piece, on its own argument.
+3. ✅ **Write-back of the fields a person owns about themselves** — phone, mobile, job title. Deliberately not everything: the fields the *service desk* owns should not be overwritten from outside. **BUILT — 1.9.0.**
+4. ✅ **CalDAV**, as a separate piece, on its own argument. **BUILT.** It turned out to be a second provider under the calendar sync that already existed for Microsoft, not a new sync: the "which ticket goes in whose calendar" logic, the three pull guards and the event map were all reused unchanged. The genuinely new part was that FreeITSM has to sign in **as each analyst**, because a CalDAV server has nothing like Microsoft's tenant-wide app permission.
 
 Phase 3 is where the conflict rules live, and it should not be started until 1 and 2 have been in use long enough to know what actually drifts.
 
@@ -200,7 +200,7 @@ Phase 3 is where the conflict rules live, and it should not be started until 1 a
 - **The cheap half was not blocked by any of this**, and was done first — which is the point rather than a caveat. Phase 1 needed no protocol work at all, and splitting it off got the reporter something real while the protocol question stayed open. ✅ Shipped in 1.8.0, and phase 2 followed the same day once it was clear how little the transport actually needed.
 - ⚠️ **The demand argument did not change, and the work happened anyway.** It is still one site asking. What moved was the *cost*: reading the policy layer properly showed it had no LDAP in it, so the one-way import was a fetch-and-map layer rather than a second sync engine. Worth remembering as a pattern — "uncertain demand" and "expensive" were doing the parking jointly, and only one of them turned out to be true.
 
-**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived. ⚠️ What is parked now is narrower again: **CalDAV alone.** Both directions of the contact sync are built.
+**Being here is not a rejection.** The analysis is on record so it does not have to be re-derived. ✅ **Nothing from this request is parked any more.** Both directions of the contact sync are built, and so is CalDAV.
 
 ⚠️ **And the demand argument was overtaken twice, in the same way both times.** It was never demand that moved this work — it was discovering the cost was lower than the parking assumed. First the policy layer turned out to have no LDAP in it, so the import was a fetch-and-map layer rather than a second sync engine. Then write-back turned out not to need precedence rules or timestamps at all, because "did anyone else touch this field" is a cheaper question than "whose value is newer". **Worth keeping as a pattern: when something is parked on two grounds, check whether only one of them is real.**
 
@@ -214,7 +214,7 @@ Phase 3 is where the conflict rules live, and it should not be started until 1 a
 - 🔄 **Feedback from the one site now running it** — called "the thing most likely to move it". It is **not what moved it**: the write-back was built before that feedback arrived. Which fields actually drift is still unknown, and is still worth asking.
 - ❌ A second and third installation asking. **Still outstanding: it remains one site**, and that never changed.
 - ✅ **A concrete answer to §6 from somebody who would actually use it.** Given — see §0. He would take one-way as "a very good start" but wanted two-way as the target.
-- Interest in CalDAV specifically from anyone who cannot use the Microsoft Graph route, which is the argument that route cannot answer.
+- Interest in CalDAV specifically from anyone who cannot use the Microsoft Graph route, which is the argument that route cannot answer. ✅ **Built** - and again not because demand grew: the calendar sync had been written with a provider layer from the start, so CalDAV was a provider rather than a project.
 
 ---
 

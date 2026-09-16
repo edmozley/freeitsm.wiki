@@ -15,7 +15,10 @@ Colour key: ⚙️ engine · 🔌 API · 🖥️ UI · ⏰ cron · 📖 docs
 | 🎨 | File | What it does |
 |---|---|---|
 | ⚙️ | `includes/calendar_sync/CalendarSyncProvider.php` | the abstract contract every provider implements |
-| ⚙️ | `includes/calendar_sync/MicrosoftCalendarProvider.php` | the Graph implementation — the only one so far |
+| ⚙️ | `includes/calendar_sync/MicrosoftCalendarProvider.php` | the Graph implementation |
+| ⚙️ | `includes/calendar_sync/CalDavCalendarProvider.php` | the CalDAV implementation (#133). Signs in **as each analyst** - see §3 |
+| ⚙️ | `includes/carddav.php` | `cardDavRequest()`, the negotiated-auth DAV transport CalDAV shares with the contact sync |
+| 🧪 | `tests/caldav-provider.php` | 45 checks against the Baïkal fixture in `docker/carddav-test/` |
 | ⚙️ | `includes/calendar_sync/calendar_sync.php` | modes, credentials, connection loading, feed policy |
 | ⚙️ | `includes/calendar_sync/push.php` | FreeITSM → calendar. `calendarSyncReconcileTicket()` |
 | ⚙️ | `includes/calendar_sync/pull.php` | calendar → FreeITSM, plus subscription lifecycle |
@@ -131,6 +134,49 @@ App-only client credentials against `/users/<address>/events` — **no per-analy
 > ```
 >
 > Same rule as iCalendar `DTEND`. Get it wrong and every all-day job renders a day short.
+
+### CalDAV specifics (#133)
+
+The one structural difference from Microsoft: **there is no app that can write into everybody's calendar.** Each calendar belongs to its owner's account, so the provider signs in as the analyst whose event it is touching.
+
+```php
+// calendar_sync.php
+calendarSyncProviderFor(array $connection, ?array $enrolment = null): CalendarSyncProvider
+calendarSyncAccount(array $enrolment): array   // ['username' => …, 'password' => …], decrypted
+calendarSyncActiveProviderName(PDO $conn): string
+
+// the base class
+protected $account = [];
+public function withAccount(array $account): self
+const CAP_NOTIFY      = 'notify';        // Microsoft only
+const CAP_PER_ANALYST = 'per_analyst';   // CalDAV only
+```
+
+> 🔴 **Pass the enrolment wherever an analyst is involved.** push.php passes the owner's; `calendarSyncRemoveRow()` passes the enrolment of **the row's** analyst, because only their sign-in can take the event out of their calendar. A CalDAV provider built without one refuses every call with *"No calendar sign-in has been saved"* rather than guessing. Microsoft ignores the argument.
+
+| | Microsoft | CalDAV |
+|---|---|---|
+| `calendar_connections.credentials` | tenant, client id, secret | `server_url`, `auth` - **no password** |
+| `calendar_enrolments.calendar_address` | a mailbox address, **admin-set** | the calendar's URL, **analyst-set** |
+| `calendar_enrolments.credentials` | unused | `username`, `password`, `calendar_name`, encrypted (the column was reserved for this) |
+| email fallback for the address | `analysts.email` | **none** - `calendarSyncEnrolment()` returns null until they choose |
+| `remote_event_id` | Graph's id | `freeitsm-<32 hex>`, also the UID and the resource name `…/<id>.ics` |
+| `delta_token` | a Graph deltaLink | `sync:<sync-token>` or `etags:<json>` |
+| notifications | yes | no - `CAP_NOTIFY` is false, so the cron never tries |
+
+**Why the analyst may choose the address here and not with Microsoft.** With Microsoft the app's permission reaches every mailbox, so an analyst choosing their own target could write into anyone's. With CalDAV the analyst's own password is the limit. The remaining risk is server-side request forgery - a saved address pointing at the metadata service or an internal page - so **`calendarUrl()` refuses any address not on the configured server's origin** (`sameOrigin()`: scheme, host and port), and `eventUrl()` refuses any event id FreeITSM did not mint.
+
+**Writes.** `createEvent()` PUTs with `If-None-Match: *`. `updateEvent()` GETs the event, **rewrites only the lines FreeITSM owns** (`DTSTART`, `DTEND`, `DURATION`, `SUMMARY`, `DESCRIPTION`, `URL`, `DTSTAMP`, `LAST-MODIFIED`, at event level only, never inside a `VALARM`) and PUTs with `If-Match`, retrying once on 412. A reminder or note the analyst added survives. Same rule as the contact write-back: never regenerate what you did not create in full. The body has no `METHOD` - RFC 4791 forbids it in a stored object - so it is built directly rather than with `icsHeader()`.
+
+**Reads.** `sync-collection` (RFC 6578) lists hrefs and ETags; only `freeitsm-*.ics` hrefs are kept, so the analyst's own appointments are never fetched, and ours are read with a `calendar-multiget` in batches of 50. A server without sync-collection falls back to a Depth-1 PROPFIND of ETags, remembered in the token as JSON.
+
+> 🔴 **sabre/dav does not refuse a token from the future.** A token it never issued - what FreeITSM holds after the calendar server is restored from a backup - gets "no changes" and the same token back, for ever, so inbound sync would stop with no error anywhere. So an empty answer that echoes our token is checked against the calendar's own `sync-token`; if they differ it asks once more (a change may have landed in between) and then re-baselines. A token in a foreign format is refused by the server with `valid-sync-token`, and that re-baselines too.
+
+**Times.** `eventTimes()` reads UTC (`Z`), named zones (`TZID`) and floating times, converts to FreeITSM's wall clock, and turns a `VALUE=DATE` pair into `00:00` to `23:59:59` of the last day (`DTEND` is exclusive). A zone PHP does not know - Outlook's Windows names - is read as local rather than dropped.
+
+**Discovery.** `current-user-principal`, then `calendar-home-set`, then a Depth-1 listing. Only collections that are calendars, hold `VEVENT` and are writable are offered, and only on the configured origin.
+
+**Switching provider.** `api/system/calendar_sync.php` treats Microsoft ↔ CalDAV, or a CalDAV server on a different origin, as a reset: it asks first (`needs_confirm` with the counts), then takes every mapped event back **with the old connection**, removes Microsoft subscriptions, and clears every enrolment's address, credentials, token and subscription, turning `push` off.
 
 ---
 
@@ -345,3 +391,15 @@ Two lessons from writing it, both of which produced confident wrong answers:
 > 🔴 **A harness must not depend on a live setting to stay harmless.** The sample task was assigned to a real analyst and asserted that reconcile "writes nothing" — true only while nobody had switched tasks on. The moment somebody did, the test **pushed a fake task into a real mailbox**, and its cleanup deleted the task, cascading the mapping row away and orphaning the event. The sample task is now assigned to **nobody**, so it cannot reach a calendar whatever anyone has chosen — with a positive control proving the assertion is about the assignee and not a broken reconcile.
 
 For the live end, read the mailbox back rather than trusting the write: `GET /users/<addr>/calendarView` with `$select=subject,isAllDay,start,end`. That is what showed `Due: Tidy server room` running `2026-09-05 → 2026-09-07`, and what confirmed the fix.
+
+### Testing CalDAV
+
+```bash
+docker compose -f docker/carddav-test/docker-compose.yml up -d
+bash docker/carddav-test/seed.sh      # users itsm/itsm and tech2/tech2, each with a Work calendar
+php tests/caldav-provider.php         # 45 checks, no database
+```
+
+The provider test needs no FreeITSM database and cleans up after itself. It covers the reminder surviving an update, the analyst's own appointments never being reported, tokens (refused, from the future, malformed - each a baseline, with a positive control that a current token is not), the ETag fallback, the origin guard, and one analyst being unable to touch another's calendar.
+
+> 🔴 **Test the whole feature in the Docker clean room, never on a real install.** Switching the connection to CalDAV takes every Microsoft event back out of real Outlook calendars - which is correct, and is exactly why it must not be done on a machine with a live Microsoft connection. `docker compose up -d --build` gives an app on 8080 that reaches Baïkal at `http://host.docker.internal:8092/dav.php/`. Sessions go in the container's `/tmp`.

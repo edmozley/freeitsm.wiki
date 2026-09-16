@@ -1,6 +1,6 @@
 # Scheduled work in your own calendar
 
-Schedule a ticket in FreeITSM and it appears in the calendar you actually look at — your phone, Outlook, Google, whatever you use. **Tasks can go too**, either the slot you set aside for one or its due date. There are two ways to get any of it there, and this page explains which one to pick and what each one needs.
+Schedule a ticket in FreeITSM and it appears in the calendar you actually look at — your phone, Outlook, Google, whatever you use. **Tasks can go too**, either the slot you set aside for one or its due date. There are three ways to get any of it there, and this page explains which one to pick and what each one needs.
 
 > The page keeps its name for the sake of existing links. It covers tickets *and* tasks; tasks are [section 4](#4-tasks).
 
@@ -14,19 +14,20 @@ Related: [Tickets](Tickets) · [Calendar](Calendar) · [Mailbox Authentication](
 
 When you schedule a ticket — **Schedule work**, either on the ticket or from the inbox right-click menu — FreeITSM records when you intend to do it, and draws it on **Tickets → Calendar**. Calendar sync puts that same information into your ordinary calendar, so your day lives in one place.
 
-Two routes out. They are not really alternatives; they are different levels of ambition.
+Three routes out. They are not really alternatives; they are different levels of ambition.
 
-| | Subscription link (iCalendar) | Microsoft 365 (Graph) |
-|---|---|---|
-| **Works with** | any calendar app | Exchange / Microsoft 365 mailboxes |
-| **Admin setup** | none | one connection, once |
-| **How fast** | whenever your calendar app refreshes — often **hours** | **immediately** when the ticket changes |
-| **Marks you busy** | no — a read-only overlay | yes — a real appointment |
-| **Direction** | out of FreeITSM only | both ways, if enabled |
-| **Edit in your calendar** | no | yes — move it and the ticket follows |
-| **Needs internet access** | only your calendar app → FreeITSM | FreeITSM → Microsoft |
+| | Subscription link (iCalendar) | Microsoft 365 (Graph) | CalDAV server |
+|---|---|---|---|
+| **Works with** | any calendar app | Exchange / Microsoft 365 mailboxes | Nextcloud, Baïkal, Radicale, iCloud, Fastmail and other CalDAV servers |
+| **Admin setup** | none | one connection, once | the server address, once |
+| **Analyst setup** | paste a link | one click | sign in and pick a calendar |
+| **How fast** | whenever your calendar app refreshes — often **hours** | **immediately** when the ticket changes | **immediately** when the ticket changes |
+| **Marks you busy** | no — a read-only overlay | yes — a real appointment | yes - a real appointment |
+| **Direction** | out of FreeITSM only | both ways, if enabled | both ways, if enabled |
+| **Edit in your calendar** | no | yes — move it and the ticket follows | yes - on the next scheduled check |
+| **Needs network access** | only your calendar app → FreeITSM | FreeITSM → Microsoft | FreeITSM → your calendar server |
 
-Both are **per analyst**, and each analyst chooses for themselves under **Preferences → General → My work calendar**. An administrator sets up what is *possible*; they never switch it on for somebody else.
+All three are **per analyst**, and each analyst chooses for themselves under **Preferences → General → My work calendar**. An administrator sets up what is *possible*; they never switch it on for somebody else.
 
 > 🔑 **The subscription link exists so that not being a Microsoft house still gets you something.** The Graph route is better where it is available, but an organisation whose calendar FreeITSM does not support natively should not be left with nothing.
 
@@ -95,6 +96,42 @@ Turning it on **back-fills everything you already have scheduled**. Turning it o
 From then on the appointment follows the ticket: move it and it moves, hand it to a colleague and it **leaves your calendar and appears in theirs**, close or unschedule it and it disappears. A calendar should say what you are *going* to do, not accumulate everything you have ever finished.
 
 > A calendar problem can never stop you scheduling a ticket. If Microsoft is unreachable the save still succeeds and the schedule is still recorded; the failure is reported on the settings screen rather than in your way.
+
+---
+
+## 3b. A CalDAV server - the same, without Microsoft
+
+The same real, two-way appointments, in a calendar on **Nextcloud, Baïkal, Radicale, SOGo, iCloud, Fastmail** or any other CalDAV server. Asked for in [#133](https://github.com/edmozley/freeitsm/issues/133). An installation uses Microsoft 365 or a CalDAV server, not both.
+
+### What an administrator does, once
+
+**System → Calendar sync → Calendar system → A CalDAV server**, then the server's **DAV address** (not its web page):
+
+| Server | Address |
+|---|---|
+| Baïkal | `https://server/dav.php/` |
+| Nextcloud | `https://server/remote.php/dav/` |
+| Radicale | `https://server/` |
+
+Leave the sign-in method on **Automatic**: a standard Baïkal wants Digest, and a server sent the wrong scheme answers exactly as if the password were wrong. **Test** checks the address is a calendar server; type a username and password into its optional boxes and it also lists the calendars that person would be offered. That sign-in is used for the test only and is not saved.
+
+> 🔑 **There is no password on the connection.** Microsoft lets one approved app write into everybody's calendar. A CalDAV server has no such thing, because each calendar belongs to its owner, so **FreeITSM signs in as each analyst**. That is also why the *Which mailbox is whose* table does not apply: nobody but the analyst has the password that reaches their calendar, so only they can choose it.
+
+### What each analyst does
+
+**Preferences → General → My work calendar → Add to my calendar** opens a sign-in form:
+
+1. Enter your calendar username and password and press **Find**. Use an **app password** where your server offers them - Nextcloud, iCloud and Fastmail all do - so it can be withdrawn without changing your main one.
+2. Choose a calendar and press **Save**. Only calendars your account can add events to, on the server your administrator entered, are listed.
+3. Anything already scheduled from the last week onwards is added straight away, exactly as with Microsoft.
+
+**Change** moves your work to another calendar or account (the old appointments are taken out first). **Forget** takes them all out and forgets your sign-in. **Off** takes them out but keeps the sign-in, so turning it back on is one click. The password is stored encrypted and never shown again.
+
+### What is different from Microsoft
+
+- **Changes you make in the calendar come back on the scheduled job only.** CalDAV servers send no notifications, so there is nothing faster; every five minutes is sensible.
+- **Your own additions are kept.** Add a reminder or a note to one of these appointments and it survives the next change to the ticket: FreeITSM rewrites only the time, the title, the description and the link.
+- **Switching an installation between Microsoft and CalDAV**, or to a different CalDAV server, takes FreeITSM's appointments back out of everyone's calendars and switches calendar sync off for everybody, after telling the administrator how many there are. Each analyst then sets it up again. Subscription links are not affected.
 
 ---
 
