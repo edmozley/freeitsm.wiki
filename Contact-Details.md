@@ -7,7 +7,7 @@ There are four ways those details get filled in, and the whole design is about k
 | Who fills them in | Where | What they may change |
 |---|---|---|
 | **An analyst** | **Tickets → Users** or **Assets → Users** | all seven |
-| **The person themselves** | Self-service portal, **My Account** | job title, office, phone, mobile |
+| **The person themselves** | Self-service portal, **My Account** | job title, office, phone, mobile - whichever of those an administrator allows on **System → Portal profile** |
 | **A directory** | automatically, on every import | all seven, and nothing else may touch them |
 | **A CardDAV address book** | automatically, on every import | five of the seven - not employee ID, and not manager |
 
@@ -51,6 +51,10 @@ This exists because the alternative is worse. A phone number that changed is a p
 
 > **They see a note saying only the IT team can see these details.** That is worth leaving in place. People are reasonably cautious about typing a mobile number into a web form, and the honest answer — it goes to the service desk, nowhere else — is what makes them willing to do it.
 
+### Choosing which ones
+
+**System → Portal profile** has a tick box for each of the four. On a new or upgraded system all four are ticked, which is what the portal has always offered. Untick one and it disappears from the portal form; nothing already stored is removed, and analysts can still change it. The setting can only narrow the four - the three below cannot be switched on from it.
+
 ### What the portal deliberately does not offer
 
 **Department, employee ID and manager are not editable by the person themselves**, and the reasons are different in each case:
@@ -81,7 +85,9 @@ The longer version came from [issue #133](https://github.com/edmozley/freeitsm/i
 
 He was right, and the useful discovery was that the portal did not let anybody edit their own contact details at all — so the self-correction his argument rested on did not exist yet, before any question of syncing it anywhere. That gap is what this page describes, and it was worth having on its own merits. ✅ **FreeITSM now speaks CardDAV in both directions** — see [CardDAV contact sync](CardDAV-Contact-Sync).
 
-⚠️ **His data-protection argument is still only partly answered, and it is worth being exact about which part.** Write-back sends an **analyst's** correction to the address book. His scenario is a **customer** correcting their own details in the portal, and that is still refused on an imported contact, because the five address-book details are owned by the address book. Closing that is a decision about who owns what, not more protocol work.
+✅ **His data-protection argument is now answered, as a choice for each organisation.** Write-back sends an **analyst's** correction to the address book. His scenario was a **customer** correcting their own details in the portal. That is now possible too, but **off by default**, because it lets customers write into the operator's address book: tick **Let them change these too, and send their change to the address book** on **System → Portal profile**. It only reaches address books with write-back switched on.
+
+With it on, a customer's change is **sent to the address book first and saved in FreeITSM only if the address book accepts it** - the opposite order from an analyst's edit. An analyst told "the address book refused this" can do something about it; a customer cannot, and a local save the address book refused would be put back by the next import, which is exactly the vanishing edit this page is about avoiding. A refusal (the server is unreachable, or the same detail was changed on the card since the last import) changes nothing anywhere and tells the person so. Each write is in the address book's write log, marked as the person's own change from the portal.
 
 ---
 

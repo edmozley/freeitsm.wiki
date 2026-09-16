@@ -42,7 +42,7 @@ Not a CardDAV client — there is one, and it works. What is missing is the part
 - **The failure mode is worse than not having it.** Silently overwriting a corrected number in somebody's address book is harder to notice, and harder to undo, than never having pushed it.
 - **A `PUT` needs an ETag** to avoid clobbering a card somebody edited meanwhile. The transport already reads ETags on fetch and simply does not use them yet, which is the one piece of groundwork that is done.
 
-⚠️ **This was the half mbsouth actually argued for**, and it is now built — but the Article 16 case is still only *partly* answered, and the difference is worth stating rather than glossing. His scenario is a **customer** correcting their own details. What is built writes back an **analyst's** edit. A portal self-service edit is still refused on an imported contact, because those five details are owned by the address book. Closing that gap is a separate decision about who owns what, not more protocol work.
+✅ **This was the half mbsouth actually argued for, and his Article 16 case is now answered as a setting.** Write-back first sent only an **analyst's** edit. His scenario is a **customer** correcting their own details, and that is now possible from the portal too, **off by default** because it lets customers write into the operator's address book: **System → Portal profile → Let them change these too, and send their change to the address book**. The customer's change goes to the card first and is saved in FreeITSM only once the address book accepts it. See [Contact details](Contact-Details).
 
 ---
 

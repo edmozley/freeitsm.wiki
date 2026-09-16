@@ -221,9 +221,9 @@ Two tools under **System → Debug Tools**, answering two different questions.
 
 ## What this still does not do
 
-**Calendars.** CalDAV is a separate protocol and a separate argument, and it is not built. The reasoning is on [CalDAV and CardDAV](CalDAV-and-CardDAV), which is also where to say so if you want it.
+**Calendars are a separate feature.** CalDAV calendar sync is built too - see [Scheduled work in your own calendar](Ticket-Calendar-Sync) §3b.
 
-**Portal self-service edits do not reach the address book.** A customer correcting their own phone number in the self-service portal is still refused on an imported contact, because those five details are owned by the address book. Only an analyst's edit is written back.
+**Portal self-service edits reach the address book only if you allow it.** By default a customer correcting their own phone number in the self-service portal is refused on an imported contact, because those five details are owned by the address book. Tick **Let them change these too, and send their change to the address book** on **System → Portal profile** and their change is sent to the card first, and saved in FreeITSM only once the address book has accepted it. See [Contact details](Contact-Details).
 
 ---
 
