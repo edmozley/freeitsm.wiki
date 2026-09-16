@@ -119,6 +119,8 @@
   - [↳ ✅ Checklists & SOPs](Checklists-and-SOPs)
     - [↳ 🛠️ Checklists & SOPs — Developer Guide](Checklists-and-SOPs-Developer-Guide)
     - [↳ 🛠️ Checklists module — house style](Checklists-Module-House-Style)
+  - [↳ ☑️ Mandatory fields](Mandatory-Fields)
+    - [↳ 🛠️ Mandatory fields — Developer Guide](Mandatory-Fields-Developer-Guide)
   - [↳ 🏷️ Ticket categories](Ticket-Categories)
     - [↳ 🛠️ Ticket categories — Developer Guide](Ticket-Categories-Developer-Guide)
   - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)

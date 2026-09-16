@@ -348,7 +348,7 @@ From then on, setting a ticket to a closed status asks the analyst for a note, a
 
 🔑 **The prompt appears only when the placeholder is actually in an active template.** Two reasons. Without it, anything an analyst typed would be silently thrown away and they would have no way of knowing. And every desk that does not want this would otherwise gain an extra click on every single close, forever. So it switches itself on when you configure it, and stays out of the way when you have not.
 
-⚠️ The note is escaped before it goes into an HTML email and newlines become line breaks, so an analyst typing `<` or pressing Enter cannot mangle the message. Closes that cannot prompt anybody — a bulk close, a REST API close, a workflow close — send the code as empty rather than leaving the literal text in the email.
+⚠️ The note is escaped before it goes into an HTML email and newlines become line breaks, so an analyst typing `<` or pressing Enter cannot mangle the message. Closes that cannot prompt anybody — a bulk close, a REST API close — send the code as empty rather than leaving the literal text in the email. A workflow's *Set ticket status* action sends no closing email at all.
 
 Asked for by [mbsouth](https://github.com/edmozley/freeitsm/issues/142).
 
@@ -362,6 +362,10 @@ If the [Checklists & SOPs](Checklists-and-SOPs) module is in use, a ticket can c
 | **Block** | The close is refused until those steps are done, and the message names them. |
 
 🔑 **Whichever you choose is enforced at the point every close goes through**, not in the browser — so bulk actions, the REST API and workflow automation obey it too. A gate that can be walked around reports control that is not there.
+
+## Mandatory fields and closing
+
+**Tickets → Settings → Mandatory fields** lists the ticket's fields (priority, category, resolution code, owner and the rest), each with a tick for *must be filled in before closing*. Choose what happens when a ticket is closed with a ticked field empty: **warn**, **warn and email** named people such as a service delivery manager, or **refuse the close**. A separate switch records it on the ticket as an internal note. The same rule applies on the ticket screen, in bulk actions, through the REST API and in workflows. A field switched off for a company is never required, and merging never triggers it. Full detail: [Mandatory fields](Mandatory-Fields).
 
 ## Reopen on Customer Reply
 

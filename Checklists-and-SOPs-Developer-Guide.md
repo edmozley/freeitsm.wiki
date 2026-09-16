@@ -121,7 +121,9 @@ ChecklistsService::assertClosureAllowed($conn, $ticketId, $tenantId);  // may th
 ChecklistsService::recordClosureOverride($conn, $ctx, $ticketId);      // writes the note
 ```
 
-Both are called from `TicketsService::updateTicket()`, which is the single choke point every closure path goes through — the inbox, bulk actions, assign/schedule, and the v1 REST API. Putting the rule in the browser would mean the API ignored it, and a compliance control the API ignores is not a control.
+Both are called from `TicketsService::updateTicket()`, which is the choke point for the inbox, bulk actions, assign/schedule, and the v1 REST API. Putting the rule in the browser would mean the API ignored it, and a compliance control the API ignores is not a control.
+
+> 🔴 **And from `WorkflowEngine::action_set_ticket_status()`**, which writes the status itself and does not go through `updateTicket()`. Until the [mandatory fields](Mandatory-Fields-Developer-Guide) work, this gate did not apply to workflows at all, although the help card said it did. A workflow acts as `ActorContext(0, null, 'workflow')`. `ticket_notes.analyst_id` cannot hold 0 (it has a foreign key), so a workflow close writes its override as a **`Workflow Note`** in `ticket_audit`, the same place the engine's own notes go.
 
 **Tickets → Settings → Checklists** chooses the behaviour:
 
