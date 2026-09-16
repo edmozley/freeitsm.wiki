@@ -237,6 +237,10 @@ And the lesson that cost two rounds: **assert that the response parses, not that
 
 > A PHP *warning* printed before the JSON breaks every caller's `JSON.parse` while the body still reads perfectly to a human. It happened twice in one day — once from `in_array($data['x'] ?? 'auto', […]) ? $data['x'] : 'auto'`, which reads the key twice, and once from the carddav branch of `save_sso_provider.php` never setting `$secretInput`. A test that greps the body for the right words passes both times.
 
+> 🔴 **And a third time, shipped** ([#133](Issue-133-CardDAV-Source-Could-Not-Be-Saved), #1722). The read-it-twice fix was applied to `carddav_auth`, and the **identical line for `carddav_scope`, directly below it**, was left alone. It stayed harmless for exactly as long as the Add dialog sent a scope, which was twelve minutes; after the picker moved to `carddav.php`, nobody could add an address book from 1.8.0 to 2.0.0. **When you fix a pattern, grep for its twins.**
+>
+> The same report exposed #1723: three screens save a provider and none sends every setting, so the endpoint now follows the house rule from [Contact details](Contact-Details-Developer-Guide) - **on an update, absent means don't touch** - for every setting the protocol reads from the request.
+
 ---
 
 ## See also

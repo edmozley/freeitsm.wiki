@@ -44,7 +44,7 @@ Optionally `dsyncFieldLabel()` (so the run log says "Office" and not `office`) a
 
 | File | What to add |
 |---|---|
-| `api/system/save_sso_provider.php` | The `$ldap` array entry, the `$cols` list **and** the `$vals` list — these are positional, so they must stay in step |
+| `api/system/save_sso_provider.php` | The `$ldap` array entry, the `$cols` list **and** the `$vals` list — these are positional, so they must stay in step. **Name the column after its request key, with an `ldap_` or `sync_` prefix**: on an update, a setting the screen does not send keeps its stored value, and that rule finds LDAP settings by prefix and matches them to the request by name (#1723) |
 | `system/sso/provider.php` | A row in `$mapRows`, and the field in `payload()` |
 | `api/system/test_directory_mapping.php` | The form-value passthrough list **and** the `$fields` array, or Test will not show it |
 
