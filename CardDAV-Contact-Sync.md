@@ -184,6 +184,18 @@ This is the half that answers the GDPR argument in the original request, and it 
 
 **Check permission first.** The button on the Contacts tab asks the server what your account is allowed to do, without writing anything. Shared and subscribed address books are commonly read-only however correct the password is, and it is far better to know here than to find out halfway through somebody's edit. If the answer is no, grant write access on the address book server; nothing in FreeITSM can work around a permission the server has not given.
 
+### Adding people who are not in it yet
+
+Someone who emailed in exists in FreeITSM but not in your address book. On the address book's Contacts tab, tick **Let analysts add people to this address book** - it needs write-back on, and is off by default, because for some organisations being in the address book is the record of who they may hold details about.
+
+Analysts then get **Add to address book** on that person in **Tickets → Users** and **Assets → Users**. It asks first, showing what goes on the card, then creates the contact and links the person - their existing FreeITSM record, never a copy.
+
+- **No duplicates.** If a card in the book already has their email address, nothing is written; run the import and it links that card instead. The link records the new card's own ID, so the next import recognises the person and neither creates nor adopts anyone.
+- **It lands where the import looks.** If the address book only imports one tag or group, the new card gets the tag or joins the group. FreeITSM then reads the book back and asks the import's own rules whether the card would be picked up; if not, it deletes the card again and links nobody. Otherwise the next imports would not see the person and would, after three runs, mark them as having left.
+- It appears in the write log as **Added**.
+
+⚠️ If you later narrow an address book to one tag or group, people added before then are treated like any other card without it.
+
 ---
 
 ## When something goes wrong
