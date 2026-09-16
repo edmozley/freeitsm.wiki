@@ -11,6 +11,12 @@ There are four ways those details get filled in, and the whole design is about k
 | **A directory** | automatically, on every import | all seven, and nothing else may touch them |
 | **A CardDAV address book** | automatically, on every import | five of the seven - not employee ID, and not manager |
 
+### Where a person comes from
+
+**Tickets → Users** and **Assets → Users** name it. Select somebody and their details say, for example, *Details from: Baikal - address book* (Tickets) or *Kept up to date from the address book Baikal* (Assets); somebody who only signs in through single sign-on says *Signs in with* instead. In the Assets list, the flag reads **Address book** or **Directory** accordingly.
+
+Both lists also have a **Source** filter - everyone, only the people added in FreeITSM, or just the people from one directory or address book, with a count beside each. It only appears once at least one person is linked to one, and the counts only include people in the companies you can see.
+
 ### Which details go read-only, and when
 
 A record kept up to date from somewhere else shows those details greyed out, because the next import would overwrite anything typed here — an edit that silently reverts an hour later is worse than one that says no.
