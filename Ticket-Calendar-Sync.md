@@ -19,7 +19,7 @@ Three routes out. They are not really alternatives; they are different levels of
 | | Subscription link (iCalendar) | Microsoft 365 (Graph) | CalDAV server |
 |---|---|---|---|
 | **Works with** | any calendar app | Exchange / Microsoft 365 mailboxes | Nextcloud, Baïkal, Radicale, iCloud, Fastmail and other CalDAV servers |
-| **Admin setup** | none | one connection, once | the server address, once |
+| **Admin setup** | none | a connection, once | the server address, once |
 | **Analyst setup** | paste a link | one click | sign in and pick a calendar |
 | **How fast** | whenever your calendar app refreshes — often **hours** | **immediately** when the ticket changes | **immediately** when the ticket changes |
 | **Marks you busy** | no — a read-only overlay | yes — a real appointment | yes - a real appointment |
@@ -66,7 +66,7 @@ Here FreeITSM writes **real appointments** into your Exchange mailbox. They bloc
 
 **System → Calendar sync.**
 
-1. **Connection.** Either *Borrow the credentials from a mailbox* — reusing the Azure app registration already set up for reading email, which is the normal answer — or *Enter credentials* for a separate tenant. The second only matters if the calendars live in a different tenant from your intake mailbox.
+1. **Connections → Add → Microsoft 365.** Either *Borrow the credentials from a mailbox* — reusing the Azure app registration already set up for reading email, which is the normal answer — or *Enter credentials* for a separate tenant. The second only matters if the calendars live in a different tenant from your intake mailbox.
 2. **The Azure permission.** `Calendars.ReadWrite` as an **Application** permission, with admin consent granted.
 3. **Test.** The button answers two separate questions — do the credentials work, and can this particular mailbox be reached — so a failure points at its own fix.
 4. **Which mailbox each analyst syncs to.** See below; this is the step most likely to be skipped.
@@ -99,13 +99,17 @@ From then on the appointment follows the ticket: move it and it moves, hand it t
 
 ---
 
-## 3b. A CalDAV server - the same, without Microsoft
+## 3b. A CalDAV server - instead of Microsoft, or as well
 
-The same real, two-way appointments, in a calendar on **Nextcloud, Baïkal, Radicale, SOGo, iCloud, Fastmail** or any other CalDAV server. Asked for in [#133](https://github.com/edmozley/freeitsm/issues/133). An installation uses Microsoft 365 or a CalDAV server, not both.
+The same real, two-way appointments, in a calendar on **Nextcloud, Baïkal, Radicale, SOGo, iCloud, Fastmail** or any other CalDAV server. Asked for in [#133](https://github.com/edmozley/freeitsm/issues/133).
+
+### Any number of connections
+
+A system can have **as many calendar connections as it needs**: Microsoft 365 for most people and a Nextcloud for a few, several CalDAV servers, or more than one Microsoft tenant. Each analyst picks which one their work goes to, under **Which calendar** in Preferences. With only one connection there is nothing to pick. The analyst table on **System → Calendar sync** shows who is on which.
 
 ### What an administrator does, once
 
-**System → Calendar sync → Calendar system → A CalDAV server**, then the server's **DAV address** (not its web page):
+**System → Calendar sync → Connections → Add**, choose **A CalDAV server**, then enter the server's **DAV address** (not its web page):
 
 | Server | Address |
 |---|---|
@@ -119,19 +123,19 @@ Leave the sign-in method on **Automatic**: a standard Baïkal wants Digest, and 
 
 ### What each analyst does
 
-**Preferences → General → My work calendar → Add to my calendar** opens a sign-in form:
+**Preferences → General → My work calendar → Add to my calendar** opens a sign-in form. If the system has more than one connection, pick yours under **Which calendar** first.
 
 1. Enter your calendar username and password and press **Find**. Use an **app password** where your server offers them - Nextcloud, iCloud and Fastmail all do - so it can be withdrawn without changing your main one.
 2. Choose a calendar and press **Save**. Only calendars your account can add events to, on the server your administrator entered, are listed.
 3. Anything already scheduled from the last week onwards is added straight away, exactly as with Microsoft.
 
-**Change** moves your work to another calendar or account (the old appointments are taken out first). **Forget** takes them all out and forgets your sign-in. **Off** takes them out but keeps the sign-in, so turning it back on is one click. The password is stored encrypted and never shown again.
+**Change** moves your work to another calendar or account (the old appointments are taken out first). Picking a different connection under **Which calendar** does the same across connections: a Microsoft 365 one moves straight away once your mailbox is confirmed, and a CalDAV one waits until you have signed in there, so nothing is taken out until the new calendar works. **Forget** takes them all out and forgets your sign-in. **Off** takes them out but keeps the sign-in, so turning it back on is one click. The password is stored encrypted and never shown again.
 
 ### What is different from Microsoft
 
 - **Changes you make in the calendar come back on the scheduled job only.** CalDAV servers send no notifications, so there is nothing faster; every five minutes is sensible.
 - **Your own additions are kept.** Add a reminder or a note to one of these appointments and it survives the next change to the ticket: FreeITSM rewrites only the time, the title, the description and the link.
-- **Switching an installation between Microsoft and CalDAV**, or to a different CalDAV server, takes FreeITSM's appointments back out of everyone's calendars and switches calendar sync off for everybody, after telling the administrator how many there are. Each analyst then sets it up again. Subscription links are not affected.
+- **Changing a connection between Microsoft and CalDAV**, moving it to a different CalDAV server, or deleting it, takes that connection's appointments back out of calendars and switches calendar sync off for the analysts using it, after telling the administrator how many there are. Those analysts then set it up again. Analysts on other connections, and subscription links, are not affected.
 
 ---
 

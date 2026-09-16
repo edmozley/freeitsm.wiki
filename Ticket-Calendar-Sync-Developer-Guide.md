@@ -29,7 +29,7 @@ Colour key: ⚙️ engine · 🔌 API · 🖥️ UI · ⏰ cron · 📖 docs
 | 🔌 | `api/tickets/schedule_feed.php` | an analyst's `.ics` feed |
 | 🔌 | `api/calendar/feed.php` | the Calendar module's `.ics` feed (same engine) |
 | 🔌 | `api/tickets/calendar_enrolment.php` | an analyst turning it on/off for themselves |
-| 🔌 | `api/system/calendar_sync.php` | admin: connection, mailbox map, policy, health |
+| 🔌 | `api/system/calendar_sync.php` | admin: connections, mailbox map, policy, health |
 | 🔌 | `api/calendar/graph_notify.php` | Microsoft's change-notification endpoint |
 | ⏰ | `cron/calendar_sync_pull.php` | renews subscriptions **and** polls |
 | 🖥️ | `system/calendar-sync/index.php` | the admin screen |
@@ -48,9 +48,9 @@ Three tables, all created by `freeitsm.sql` and by `api/system/db_verify.php`.
 
 | Table | Holds |
 |---|---|
-| `calendar_connections` | one row per connection: provider, credentials (or `mailbox_id` to borrow), `allow_feed`, last error |
-| `calendar_enrolments` | **one row per analyst**: `mode`, `calendar_address`, delta token, subscription id/expiry/secret, `last_error` |
-| `calendar_sync_events` | the map: `ticket_id` + `analyst_id` → `remote_event_id`, `remote_calendar` |
+| `calendar_connections` | **any number of rows**, one per connection: provider, credentials (or `mailbox_id` to borrow), `allow_feed`, last error |
+| `calendar_enrolments` | **one row per analyst**: `mode`, `connection_id` (which connection they use), `calendar_address`, delta token, subscription id/expiry/secret, `last_error` |
+| `calendar_sync_events` | the map: `ticket_id` + `analyst_id` → `remote_event_id`, `remote_calendar`, and the `connection_id` that wrote it |
 
 Plus two columns on `tickets`, added alongside the existing `work_start_datetime`:
 
@@ -143,7 +143,6 @@ The one structural difference from Microsoft: **there is no app that can write i
 // calendar_sync.php
 calendarSyncProviderFor(array $connection, ?array $enrolment = null): CalendarSyncProvider
 calendarSyncAccount(array $enrolment): array   // ['username' => …, 'password' => …], decrypted
-calendarSyncActiveProviderName(PDO $conn): string
 
 // the base class
 protected $account = [];
@@ -176,7 +175,27 @@ const CAP_PER_ANALYST = 'per_analyst';   // CalDAV only
 
 **Discovery.** `current-user-principal`, then `calendar-home-set`, then a Depth-1 listing. Only collections that are calendars, hold `VEVENT` and are writable are offered, and only on the configured origin.
 
-**Switching provider.** `api/system/calendar_sync.php` treats Microsoft ↔ CalDAV, or a CalDAV server on a different origin, as a reset: it asks first (`needs_confirm` with the counts), then takes every mapped event back **with the old connection**, removes Microsoft subscriptions, and clears every enrolment's address, credentials, token and subscription, turning `push` off.
+### Any number of connections
+
+There is no "the" connection. `calendar_connections` holds as many rows as the admin adds, of either provider; **each enrolment names its own** (`calendar_enrolments.connection_id`) and **each event names the one that wrote it** (`calendar_sync_events.connection_id`).
+
+```php
+// calendar_sync.php
+calendarSyncConnectionIds(PDO $conn): array                  // active ids, oldest first
+calendarSyncOnlyConnection(PDO $conn): ?array                // the one connection, or null when there are 0 or 2+
+calendarSyncConnectionFor(PDO $conn, array $enrolment): ?array   // theirs, else the only one
+calendarSyncConnectionProvider(PDO $conn, ?int $id): string  // cached per request
+```
+
+> 🔑 **"The only connection" is a fallback, never a guess.** An enrolment that names no connection works on a single-connection install and on nothing else. So `api/system/calendar_sync.php` runs `csAdoptOrphans()` before it adds, resets or removes anything: while there is still exactly one connection it writes that id onto every enrolment and event that only implied it. Without that, adding a second connection would silently stop everybody who enrolled before connections could be chosen.
+
+> 🔴 **Remove through the connection that WROTE the event.** `calendarSyncRemoveRow()` loads the row's `connection_id`, not the analyst's current one. And push.php has a backstop: if the analyst's mapped row belongs to a different connection or address from the one they use now, it is removed and written again rather than updated in the wrong place.
+
+**Changing a connection** (`action=save` with an `id`). Microsoft ↔ CalDAV, or a CalDAV server on a different origin, is a reset **of that connection only**: `needs_confirm` with counts scoped to its `connection_id`, then `csTakeBack()` removes its events **with the old settings**, deletes its analysts' Microsoft subscriptions, and resets its enrolments (`push` off; address, credentials, token, subscription and `connection_id` cleared). Analysts on other connections are untouched. **Deleting** a connection does the same, then deletes the row.
+
+**An analyst changing connection** (`api/tickets/calendar_enrolment.php`, `connection_id` on the POST). `enrolSwitchConnection()` takes their events back through the old connection, deletes a Microsoft subscription, and clears the sign-in and token - and the address whenever either side is CalDAV. It only runs once the new target is proven: a Microsoft target's mailbox is verified first, and a CalDAV target answers `needs_account` until `caldav_save` succeeds there. A failed check moves nothing. A saved CalDAV password is never carried to another connection. With several connections and none chosen, `mode=push` answers `needs_connection`, and Preferences shows a **Which calendar** chooser.
+
+`set_address` (admin) is refused for an analyst whose connection is CalDAV, and verified against their Microsoft connection, or the first Microsoft one when they have not chosen.
 
 ---
 
@@ -402,4 +421,4 @@ php tests/caldav-provider.php         # 45 checks, no database
 
 The provider test needs no FreeITSM database and cleans up after itself. It covers the reminder surviving an update, the analyst's own appointments never being reported, tokens (refused, from the future, malformed - each a baseline, with a positive control that a current token is not), the ETag fallback, the origin guard, and one analyst being unable to touch another's calendar.
 
-> 🔴 **Test the whole feature in the Docker clean room, never on a real install.** Switching the connection to CalDAV takes every Microsoft event back out of real Outlook calendars - which is correct, and is exactly why it must not be done on a machine with a live Microsoft connection. `docker compose up -d --build` gives an app on 8080 that reaches Baïkal at `http://host.docker.internal:8092/dav.php/`. Sessions go in the container's `/tmp`.
+> 🔴 **Test the whole feature in the Docker clean room, never on a real install.** Changing or deleting a Microsoft connection takes its events back out of real Outlook calendars - which is correct, and is exactly why it must not be done on a machine with a live Microsoft connection. `docker compose up -d --build` gives an app on 8080 that reaches Baïkal at `http://host.docker.internal:8092/dav.php/`. Sessions go in the container's `/tmp`.
