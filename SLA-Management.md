@@ -153,6 +153,8 @@ DELETE FROM sla_notifications_sent WHERE ticket_id = 12345;
 
 `cron/sla_breach_check.php` walks every open SLA-tracked ticket on a schedule (every 5 minutes is the sweet spot), decides which warnings/breaches should fire, and sends the emails via the ticket's originating mailbox (Microsoft Graph or Gmail — same OAuth tokens as inbound mail polling).
 
+**Every address on a rule is tried.** Before 2.1.0 the sender stopped at the first recipient that failed, so one bad address on an escalation list meant nobody listed after it was told. The sending now goes through the shared `internalTicketEmail()` in `includes/template_email.php` (also used by the mandatory-fields closure alert - see [Mandatory fields — Developer Guide](Mandatory-Fields-Developer-Guide)), which sends to each recipient in turn, logs each one, and only then reports the first failure - so the breach check still knows something went wrong.
+
 ### Invocation
 
 | Mode | Command | Auth |

@@ -103,6 +103,17 @@ And the force-include is gone — `getAnalystAllowedModules()` no longer appends
 
 ## Layer 1 — the page gate
 
+> 🔴 **Since 2.1.0 the gate that counts is `system/includes/page_gate.php`, required before any output.** The checks below originally lived only in the header, and the header is included in the middle of the `<body>` - after the `<head>` has already been sent. So `header('Location')` could only raise "headers already sent", and the `exit` after it left a half-drawn page: a signed-out analyst saw a **blank** System page instead of the sign-in screen, and a non-administrator saw one instead of being sent home. Found in the demo Pi's Apache error log.
+>
+> Every System page (and `system/help/_init.php`) now does this straight after setting `$current_page`, before anything is echoed:
+>
+> ```php
+> $current_page = 'portal-profile';
+> require_once __DIR__ . '/../includes/page_gate.php';
+> ```
+>
+> `page_gate.php` makes the same two checks as below - signed in, and administrator unless `$current_page === 'preferences'` - where a redirect still works. The header keeps its copy as a backstop, and the APIs still enforce admin themselves with `requireAdminJson()`.
+
 Almost every System page includes a shared header, `system/includes/header.php`, which already did the login check. The admin gate slots in right after it:
 
 ```php
@@ -275,7 +286,7 @@ The analyst form (System → Analysts) gains an **Administrator** toggle mirrori
 
 ## Adding a new System feature (contributor checklist)
 
-1. **New page under `system/`?** If it includes `system/includes/header.php`, it's admin-gated automatically. If not (like the debug tools), add the `sessionIsAdmin()` bounce yourself.
+1. **New page under `system/`?** Set `$current_page`, then `require_once __DIR__ . '/../includes/page_gate.php';` **before any output** - the header's own checks run too late to redirect. If the page does not use the header (like the debug tools), it still needs the gate.
 2. **New endpoint that mutates config or performs an admin action?** Add `require_once '.../includes/admin_api_guard.php';` right after the config require. Adjust the `../` depth for the directory.
 3. **New endpoint that's a read used by normal ticket flows, or by the login page?** Do **not** gate it.
 4. **Touching the last-admin invariant?** Preserve the "can't remove the last active admin" checks.
