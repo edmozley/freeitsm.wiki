@@ -513,9 +513,22 @@ disabled with one note saying why. This is not decoration: `api/tickets/save_use
 refuses the *entire* save if a managed record's request mentions any of them — an edit
 accepted now and reverted by the next sync is how somebody concludes FreeITSM lost their
 change — so a form that posted them anyway would turn "I changed their company" into an
-error about a job title. The detail pane says **"Details from: a directory, not editable
-here"** so the reason is visible before the modal is opened. Everything else on the
-record, company and password included, stays editable.
+error about a job title. The detail pane names the source - **"Details from: Contoso AD -
+directory"**, or **"Baikal - address book"** - so the reason is visible before the modal
+is opened; someone who only signs in through a provider shows **"Signs in with"** instead.
+Everything else on the record, company and password included, stays editable. (An
+address book with write-back on locks nothing: edits are sent to the card.)
+
+**The Source filter**, under the search box, lists everyone, only the people added in
+FreeITSM, or only those from one directory or address book, with a count beside each. It
+appears once anybody is linked to a source.
+
+**Add to address book.** Somebody who emailed in exists here but in no address book. If an
+administrator has switched on *Let analysts add people to this address book* on that
+address book, the person gets an **Add to address book** button beside Edit: it asks
+first, creates their card, and links this record rather than making a copy. It refuses if
+the book already has their email address, and checks the next import will pick the card
+up. See [CardDAV contact sync](CardDAV-Contact-Sync).
 
 **The manager picker is scoped, twice over.** Its options come from the list the page has
 already loaded, which `activeTenantFilter()` has scoped — so you can only pick somebody

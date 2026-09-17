@@ -100,6 +100,14 @@ Populates:
 
 Designed for **fresh installations** — each module can be imported once. Existing data is preserved.
 
+## Calendar sync (`system/calendar-sync/`)
+
+The connections that write analysts' scheduled tickets and tasks into their own calendars - **any number, Microsoft 365 and CalDAV servers side by side** - each added, tested and deleted on its own. Each analyst picks one under Preferences → My work calendar. Changing a connection's type or server, or deleting it, asks first and resets only the analysts on that connection. Also on this page: whether a change made in a calendar may unschedule a ticket, the Microsoft notification address, who is on which connection, and the install-wide subscription-link policy. Full guide: [Scheduled work in your own calendar](Ticket-Calendar-Sync).
+
+## Portal profile (`system/portal-profile/`)
+
+Which of their own contact details people may change under **My Account** in the self-service portal - job title, office, phone and mobile, all four until changed - and, off by default, whether people from a CardDAV address book (with write-back on) may change theirs too, their change going to the address book first. Department, employee ID, manager and email are shown as never offered, with the reason. See [Contact details](Contact-Details).
+
 ## Preferences (`system/preferences/`)
 
 Per-analyst preferences page surfaced via the **avatar menu** (top-right). Replaces the older browser-local approach — every preference is now stored in `user_preferences` keyed by analyst, so settings follow the user across devices and browsers.
@@ -111,6 +119,7 @@ Consolidated panel covers:
 - **Process Mapper sidebar** — collapsed / expanded default
 - **Morning Checks chart fill** — plain vs gradient bar style (mirrored on Morning Checks → Settings → Chart)
 - **Interface language** — the analyst's UI language (see [Internationalisation](Internationalisation))
+- **My work calendar** — off, a subscribe link, or appointments written into their own calendar; with more than one calendar connection, **Which calendar** picks theirs (see [Scheduled work in your own calendar](Ticket-Calendar-Sync))
 - **Left panels** — per-module control of whether a module's left panel stays pinned open (*Always visible*) or collapses to a thin 16px strip that expands on hover (*Show on hover*, freeing space for the main content). Covers every module that has a left panel — Knowledge, Process Mapper, Contracts, Calendar, Tasks, CMDB, Change Management, Asset Management and System Wiki — each stored as `<module>_sidebar_mode`. Modules with their own settings page also expose the same toggle on a **Left panel** tab there, and the module header applies the choice on every page
 
 Module-specific preferences (e.g. the Morning Checks chart split percentage, Forms editor tab memory) live in the same `user_preferences` table but are managed from each module's own UI rather than this central page.

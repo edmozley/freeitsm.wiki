@@ -56,6 +56,10 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🌍 i1
 | 🖥️ | `system/sso/index.php` | the provider list, and the `carddav` type option |
 | ⚙️ | `scripts/directory_sync.php` | `--all` filters `protocol IN ('ldap','carddav')` and routes |
 | 🌍 | `lang/en/system.php` | `field_carddav_*`, `carddav_*`, and the `sso_keywords` that make it findable |
+| ⚙️ | `includes/carddav_write.php` | **the write half**: editing an existing card, and the portal and analyst pushes - see [write-back internals](CardDAV-Write-Back-Internals) |
+| ⚙️ | `includes/carddav_create.php` | **adding a new contact** and linking the person - [write-back internals](CardDAV-Write-Back-Internals) §17 |
+| 🔌 | `api/tickets/address_book_add.php` · 🖥️ `assets/js/address-book-add.js` | the **Add to address book** button on Tickets → Users and Assets → Users |
+| 🗄️ | `auth_providers.carddav_write_back` · `carddav_allow_create` | write-back, and letting analysts add people (both default 0; the second is forced off without the first) |
 | 🐳 | `docker/carddav-test/` | Baïkal 0.12.1 in a container, with a seed script |
 
 ---

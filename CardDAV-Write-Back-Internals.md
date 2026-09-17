@@ -276,10 +276,56 @@ What the live run against it proved, and what to re-prove after any change here:
 
 ---
 
-## 16. What to read next
+## 16. A customer's own change, from the portal
 
-- [CardDAV contact sync](CardDAV-Contact-Sync) — the administrator's view, including the write-back setting
+`api/self-service/update_profile.php` uses the same `cardDavPushPersonChanges()`, with `$fromPortal = true`, when System → Portal profile allows address-book contacts to change their details (and the book has write-back on). Two differences, both deliberate:
+
+- 🔴 **It pushes FIRST and saves only on success.** §11 says a failed write-back never loses the analyst's work, because the analyst is told and can act. A customer cannot, and a local value the book refused is exactly what the next import reverts - the vanishing edit this whole design exists to prevent. So a refusal (`attempted` false, or `ok` false) returns an error and **nothing is saved on either side**.
+- **The log says who.** A written row ends *"Changed by the person themselves, in the self-service portal"*, and a conflict row says *"the person set, in the self-service portal,"* instead of *"the analyst set"*. `triggered_by_analyst_id` is NULL.
+
+Only the fields whose value actually changed are passed, so a save that only touched the preferred name sends nothing and logs nothing. Details and tests: [Contact details — Developer Guide](Contact-Details-Developer-Guide) §3.
+
+---
+
+## 17. Adding a new contact
+
+`includes/carddav_create.php` - **Add to address book** on an unlinked person (`api/tickets/address_book_add.php`, the button from `assets/js/address-book-add.js` on both people screens). Only for providers with `carddav_write_back = 1` **and** `carddav_allow_create = 1`; the provider save forces the second to 0 whenever the first ends up 0, including when write-back was kept from the stored row.
+
+> 🔑 **This file generates a vCard, and §2 still stands.** The rule is about EXISTING cards, where rendering one from FreeITSM's fields destroys what FreeITSM does not model. A new card has nothing to destroy. The one existing card this code touches - the group card - is still edited byte-wise: one `MEMBER:urn:uuid:<uid>` line inserted before `END:VCARD`, `If-Match`, one re-read on 412. It is a separate file so the import path, which must stay provably read-only, never loads it.
+
+```php
+cardDavCreateTargets(PDO $conn, array $user): array   // books this person could go to, and why not
+cardDavCreatePreview(PDO $conn, array $user, array $provider): array
+cardDavBuildCard(string $uid, array $preview, ?string $organisation): string   // vCard 3.0
+cardDavCreateContact(PDO $conn, int $userId, int $providerId, ?int $analystId): array
+```
+
+The order, and why:
+
+1. **Read the book.** Refuse (`duplicate`, logged `skipped`) if any non-group card has the person's email address - the import would adopt that card instead. For a group scope, find the group card with the import's either-or match (UID or `FN`); refuse (`out_of_scope`) if there is none.
+2. **Create** `<book>/<uuid>.vcf` with **`If-None-Match: *`**. UID is a v4 UUID. `ORG:<company>;<department>` and `ADR;TYPE=WORK:;;;<office>;;;` are written in the components `cdsyncOrg()` / `cdsyncLocality()` read. A tag-scoped source gets `CATEGORIES:<first chosen tag>`.
+3. **Group scope:** add the `MEMBER` line to the group card. On failure, `DELETE` the new card.
+4. 🔴 **Ask the import.** Read the book again and run the import's own `cdsyncResolveScope()` → `cdsyncMapCard()` → `cdsyncInScope()` on the new card. Not a copy of the rule - the rule. If it would not be imported, remove the `MEMBER` line again, `DELETE` the card, link nobody, return `out_of_scope`. Without this, a card outside the source's scope is invisible to the next import, which counts the person as missing and, after `sync_deactivate_after` runs, marks them as left.
+5. **Link the existing record** - `is_managed = 1`, `auth_provider_id`, `sync_missed_count = 0` - and `dsyncLinkIdentity()` with the **new UID** as subject and the card's href and ETag as read back in step 4. The next import finds the person by UID (`dsyncFindExisting()`'s first rung), so it neither creates nor adopts.
+6. Log `created` (pill **Added**) with the fields written.
+
+Also refused: a person already linked to a provider that still exists, a person with no email address, and a provider owned by a different company from the person's.
+
+⚠️ **Narrowing a source later** (all → one tag or group) leaves earlier-added cards outside it, like any other card without the tag. That is the administrator's choice, and the help says so.
+
+⚠️ **A tag containing a backslash can never match** in `cdsyncResolveScope()`, which unescapes only `\,`. The rollback test uses exactly that to force step 4 to fail; the import side is not fixed.
+
+⚠️ **Before Database Verification** an upgraded install has no `carddav_allow_create`. The provider list must not select it (it once did, and System → Authentication showed *No providers yet*), and the save drops it - including from the keep-stored step - until it exists.
+
+**Tests** (Docker clean room against Baïkal, 51 checks): the provider switch rules; what is offered and to whom; an add under "everyone", with an import afterwards that creates and adopts nobody; duplicate email refused with nothing written; tag scope with a **control** that an untagged card really is missed by a tag-only import (brake off, `sync_missed_count` preset to 2 so a real sighting must reset it); group scope, existing members untouched; an unfindable group refused before writing; a real post-write rollback; switched off, including a direct request.
+
+---
+
+## 18. What to read next
+
+- [CardDAV contact sync](CardDAV-Contact-Sync) — the administrator's view, including the write-back setting and adding people
 - [CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting) — the operator's half: results, the log, D015 and D016
 - [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — the transport and the mapping
 - [CardDAV import internals](CardDAV-Import-Internals) — scope, the run, and the test rig
-- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis, and CalDAV, which is still not built
+- [Contact details — Developer Guide](Contact-Details-Developer-Guide) — the portal writer and the Source filter
+- [CalDAV and CardDAV](CalDAV-and-CardDAV) — the original analysis; both halves are now built

@@ -112,6 +112,17 @@ deliberately withheld — nobody chooses their own approver, a payroll number is
 identity claim, and department is the service desk's to maintain. Where a directory owns
 the record the four are shown but read-only, with a note saying to ask the IT team.
 
+**System → Portal profile** decides which of the four the portal offers (all of them until
+somebody changes it). Its second setting, off by default, lets people who came from a
+**CardDAV address book** change theirs too: their change is sent to the address book first
+and saved in FreeITSM only once it is accepted, and the form tells them it goes there.
+
+People imported from an address book can sign in to the portal with a password like anyone
+else - an address book is where their details come from, not a way to sign in. (Before
+2.1.0 they were wrongly told to use single sign-on.)
+
+Signing out asks first, in the same dialog the rest of FreeITSM uses.
+
 Full treatment, including the endpoint's guards: **[Contact details](Contact-Details)**
 and [its developer guide](Contact-Details-Developer-Guide).
 

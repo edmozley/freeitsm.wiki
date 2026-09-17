@@ -20,6 +20,9 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🌍 i1
 | 🔌 | `api/assets/get_people.php` | reader for **Assets → Users** |
 | 🔌 | `api/self-service/get_profile.php` | reader for the **portal** |
 | 🔌 | `api/self-service/update_profile.php` | the **portal** writer — reached by a customer |
+| 🔌 | `api/system/portal_profile.php` | **System → Portal profile**: which fields the portal offers, and whether address-book contacts may change theirs |
+| 🖥️ | `system/portal-profile/index.php` | that screen |
+| 🔌 | `api/tickets/address_book_add.php` | **Add to address book** - see [CardDAV write-back internals](CardDAV-Write-Back-Internals) §17 |
 | ⚙️ | `includes/directory_sync.php` | the sync writer; owns the values when `is_managed = 1` |
 | 🖥️ | `tickets/users.php` | analyst modal + detail pane |
 | 🖥️ | `asset-management/users.php` | the other analyst editor |
@@ -62,8 +65,11 @@ Both analyst screens post here. Three rules:
 
 🔴 **This endpoint is reached by a portal user, not an analyst, and it writes to the same table.** The differences from the analyst writer are all consequences of that:
 
-- **The field list comes from the constant, never the body.** `foreach (USER_SELF_EDITABLE_FIELDS …)` and `array_key_exists` — so `POST {"manager_id":1,"employee_id":"X"}` has those keys **ignored**, and the response is still a success because nothing was wrong with the request; it simply did not contain anything this endpoint writes. Verify by reading the row back, not by reading the response.
-- **A managed record is refused**, same rule, but the error is the token `"managed"` rather than prose — the portal is translated into 24 languages and the string belongs in `lang/`, not in an API response.
+- **The field list comes from the server, never the body.** `foreach (USER_SELF_EDITABLE_FIELDS …)` and `array_key_exists` — so `POST {"manager_id":1,"employee_id":"X"}` has those keys **ignored**, and the response is still a success because nothing was wrong with the request; it simply did not contain anything this endpoint writes. Verify by reading the row back, not by reading the response.
+- **An administrator can narrow the four** on System → Portal profile. `portalProfileEditableFields()` returns the intersection of the constant and the `portal_profile_fields` setting — **never saved means all four** (an upgrade must not take a field away), **saved empty means none**. It can only narrow: a name outside the constant is dropped, so manager and employee ID cannot be switched on. A field that is in the constant but switched off is **refused** as `"not_offered"` rather than ignored, so a form drawn before the change says so and redraws.
+- 🔑 **`portalProfileAccess($conn, $userId)` is the one answer** both portal endpoints use: `fields` (offered), `locked` (offered but directory-owned), `address_book` (changes go to the address book) and `row` (current values). The form and the save cannot disagree.
+- **A managed record is refused** for the fields in `locked`, same rule, but the error is the token `"managed"` rather than prose — the portal is translated into 24 languages and the string belongs in `lang/`, not in an API response.
+- 🔴 **Unless its address book takes the change.** `address_book` is true only when the record is managed by a **CardDAV** provider **with write-back on** *and* the `portal_profile_address_book` setting is on - write-back alone is an answer about analysts' edits, not customers'. Then the change is sent **first** (`cardDavPushPersonChanges(..., $fromPortal = true)`) and saved here **only if accepted**; a refusal returns `"address_book"` (with `conflict`) and writes nothing. The analyst path does it the other way round on purpose: an analyst told "the address book refused this" can act; a customer cannot, and a local save the book refused would be reverted by the next import. Only fields that actually changed are sent, so a preferred-name edit does not fill the write log with "nothing to send".
 - **Lengths are checked in PHP** (150 for job title and office, 50 for the numbers). MySQL in non-strict mode **truncates silently**, and a value saved quietly shorter than the one typed is worse than a refusal.
 - **`preferred_name` follows "absent means don't touch" too.** It used to be written unconditionally, which was harmless while the only caller always sent it and a live bug the moment partial payloads were accepted: `POST {"phone":"…"}` wiped the name the person is addressed by in every email. Found by posting only the contact fields and reading the row back — the response said `success`.
 - **`$input = json_decode(…) ?? []`.** `array_key_exists($f, null)` is a TypeError in PHP 8, so an empty POST would have been a 500 in an endpoint a customer's browser reaches.
@@ -77,7 +83,7 @@ Both editors must **omit the directory-owned fields wholesale** on a managed rec
 
 Send them and the refusal is correct but the *message* is absurd: "I changed their company" comes back as an error about a job title. So `is_managed` has to travel from the reader, and it is load-bearing rather than decoration.
 
-⚠️ **An unloaded boolean looks exactly like `false`.** In the portal, `ssProfileManaged` starts as **`true`** and a failed `get_profile.php` **locks** the form and says why. The alternative is an empty editable form whose Save writes blanks over values the user was never shown. There is a harness case for exactly this.
+⚠️ **An unloaded list looks exactly like "everything".** In the portal, `ssEditableFields` starts **empty**, is filled from `fields` minus `locked`, and is the only list Save posts; a failed `get_profile.php` **locks** the form and says why. Fields that are not offered are hidden (their `.ss-form-group`), and locked ones are `disabled` and styled as such (`.ss-form-input:disabled`) - without that style a locked field looked editable in the dark theme. The alternative is an empty editable form whose Save writes blanks over values the user was never shown. There is a harness case for exactly this.
 
 🔴 **And in `tickets/users.php`, a manager with no matching `<option>` must omit the key.** `manager_id` is not tenant-scoped, so the manager's *name* is resolved client-side from the already-scoped list rather than by `LEFT JOIN users mgr` — that join would hand an analyst scoped to one company a name from another. A manager outside reach therefore has no option; assigning the value would select nothing and post back as "no manager", **clearing a reporting line the analyst was never shown**. The id is parked on `dataset.unresolved` and the key is left out.
 
@@ -105,7 +111,31 @@ The cases that matter, all of which have been run:
 | Empty / malformed body | no 500 |
 | `get_profile.php` fails | form **locked**, error shown, Save posts no blanks |
 
+Added with Portal profile, run end to end in the Docker clean room against Baïkal (47 checks):
+
+| Case | Expected |
+|---|---|
+| Setting never saved | all four offered |
+| Admin saves `phone` plus `manager_id`, `employee_id` | only phone stored |
+| Portal posts a switched-off field | `"not_offered"`, **nothing** in that save written |
+| Admin saves none | nothing offered; preferred name still saves |
+| Address-book contact, write-back off | all four locked, whatever the portal setting |
+| Write-back on, portal setting off | still locked |
+| Both on, phone changed | card updated, then FreeITSM; write log `ok`, marked as from the portal |
+| Save with nothing changed | success, **no** write-log row |
+| Same detail changed on the card first | `"address_book"` + `conflict`, nothing changed on either side |
+| Address book unreachable | `"address_book"`, nothing saved |
+| Non-admin posts the setting | refused |
+
 ⚠️ The dev database is real data. Capture the rows first, scope every UPDATE to the ids you captured, and restore afterwards.
+
+---
+
+## 6. Where a person comes from, and portal sign-in
+
+**Source.** `get_users.php` and `AssetsService::people()` return `source_id` / `source_name` (the provider a person is linked to) alongside `managed_protocol`. `userSourceFilter($source)` turns the Source dropdown into SQL (`''` everyone, `'local'` = `ap.id IS NULL`, so a person pointing at a deleted provider counts as unlinked, or a provider id), and `userSourcesInScope()` lists the providers with a count **inside the caller's company scope**, so the list never reveals how many people another company has in a shared directory. Asked for only with `include_sources=1`, so the requester picker, which calls `get_users.php` per keystroke, does not pay for it. A linked person who is not managed (they only sign in through the provider) shows *Signs in with* rather than *Details from*.
+
+🔴 **Linked is not "signs in elsewhere".** Five portal paths - sign-in, register, email confirmation, forgotten password, reset - used to treat any `auth_provider_id` as "this account signs in through its provider", which was true while only LDAP and OIDC could be linked. A CardDAV link is a source of contact details, not a sign-in method, so every imported contact was told *"this account signs in with single sign-on"* and could never use a password. `userSignsInElsewhere($conn, $providerId)` is now the question: only a non-CardDAV link counts, and an unknown or deleted provider keeps the old, safe answer. An LDAP-linked account is still refused a local password, reset link and registration.
 
 ---
 

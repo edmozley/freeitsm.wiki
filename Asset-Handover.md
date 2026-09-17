@@ -16,9 +16,11 @@ Assets could always be assigned to people, but the register is organised by *ass
 
 **Assets → Users.**
 
-The list on the left is everybody currently holding equipment, with a count beside each name. Search by name or email if it is long.
+The list on the left is your current people, with a count of what each holds. Search by name, email or department if it is long.
 
-> Somebody holding nothing does not appear. The list answers "who has kit", so an empty person is not an entry — they are simply not on it.
+- The first dropdown chooses **Current people** (the default), **Leavers**, **Everyone**, or only those **Holding equipment**. Somebody holding nothing is still listed by default, because you cannot issue a laptop to a new starter the list refuses to show.
+- Where people come from a directory or an address book, a second dropdown, **Source**, narrows the list to one of them or to the people added in FreeITSM. Each person's panel names where their details come from, and the list flags them **Directory** or **Address book**.
+- Someone in no address book can be added to one with **Add to address book**, if an administrator has allowed it on that address book - see [CardDAV contact sync](CardDAV-Contact-Sync).
 
 Click a person and you get everything assigned to them: type, name, make and model, serial number, asset tag, and the date each item was assigned. That is the list an audit or an offboarding check actually needs, on one screen.
 
