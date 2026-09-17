@@ -12,7 +12,7 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🌍 i1
 
 | 🎨 | File | What it does |
 |---|---|---|
-| ⚙️ | `includes/users.php` | **the three field lists**, `userPersonFieldValue()`, `userManagerIsSafe()` |
+| ⚙️ | `includes/users.php` | **the three field lists**, `userPersonFieldValue()`, `userManagerIsSafe()`; the portal settings (`portalProfileEditableFields()`, `portalProfileAccess()`); the Source helpers (`userSourceFilter()`, `userSourcesInScope()`); `userSignsInElsewhere()` |
 | 🗄️ | `database/freeitsm.sql` | the columns, under "the person, as opposed to the login" |
 | 🗄️ | `includes/db_verify_schema.php` | the same columns for the upgrade path |
 | 🔌 | `api/tickets/save_user.php` | the **only** analyst writer. Both people screens post here |
