@@ -205,6 +205,8 @@ Generated client-side with **jsPDF**, vendored at `assets/js/vendor/jspdf.umd.mi
 - ⚠️ **Use `fmtDate`, never `fmtNaiveDate`.** A submission date is a real instant stamped by the server and must convert into the viewer's zone. See [Timezones and Time Handling](Timezones-and-Time-Handling).
 - ⚠️ **The selection is cleared at the *top* of `renderTable()`, above the empty-list early return.** It was at the foot to begin with, so filtering down to no results left the bar reading "2 selected" over an empty table and still offering to export rows that had gone.
 - ⚠️ **The selection bar is shown with a class, not the `hidden` attribute** — an element carrying its own `display` rule ignores `hidden` entirely.
+- 🔴 **Every colour on the bar is a real token from `theme.css`.** It first shipped asking for `var(--surface-alt, …)`, a token defined in neither theme — a `var()` with a fallback fails *silently* to that fallback, so the bar came out bright white on a dark page and nothing reported it. See [Theming and Dark Mode](Theming-and-Dark-Mode).
+- ⚠️ **Measuring this in a headless browser:** `.btn` carries `transition: background-color 0.15s`, and `getComputedStyle` during a transition returns the interpolated value — so the background appears to ignore the theme while the (untransitioned) text colour flips instantly. Disable transitions before sampling, and set both `data-theme` and `data-theme-mode`.
 
 ## Settings (`settings/`)
 
