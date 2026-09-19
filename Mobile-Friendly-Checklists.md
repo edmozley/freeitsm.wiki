@@ -1,7 +1,7 @@
 # Mobile‑Friendly: Checklists & SOPs
 
 > **Scope:** all four pages — the list, the editor, settings, and the guide.
-> **Layers:** `mobile.css` LAYERS 40-40d, and `mobile.js` LAYER 40c (the editor's footer).
+> **Layers:** `mobile.css` LAYERS 40-40e, and `mobile.js` LAYERS 40c-40e (the editor's footer, and the list's filter sheet).
 > **Parent:** [Mobile‑Friendly](Mobile-Friendly) · **Techniques:** [§9](Mobile-Friendly-Techniques#9-load-order), [§14](Mobile-Friendly-Techniques#14--min-width-auto--the-flex-item-that-will-not-shrink), [§30](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow), [§32](Mobile-Friendly-Techniques#32--a-pane-with-no-width--and-the-fix-that-moves-nothing)
 
 ---
@@ -50,6 +50,7 @@ main.chk-main         w=100      <- the pane holding it
 | **Three pages** | `mobile.css` moved below the page's own `<style>` |
 | **List page** | layout stacks, sidebar capped at 32vh with the house 12px padding, `.chk-main` given the scroller role, grid to one column, card allowed to shrink |
 | **Settings, guide** | nothing — they measured clean and still do |
+| **List page, round two** | the scope panel became a sheet and the step role badges stopped spilling — see below |
 | **Editor** | measured clean, then gained a sticky footer and the 16px rule — see below |
 
 **Desktop control at 1400px**, run after moving the stylesheet because moving a stylesheet changes the cascade: flex row, 260px sidebar with its right border and 20px padding, main at 28px/36px, grid three 342px columns, card `min-width: auto` — all untouched.
@@ -84,9 +85,42 @@ So the symptom is not a bit of zoom, it is every mobile rule switching off at on
 Verified at 360x740: 21 fields, none under 16px, the search box exactly 16.
 
 ---
+## The list page, round two (LAYER 40e)
+
+Both from Ed, using it.
+
+### 🔴 The badge that spilled
+
+The teal pill on each step — a suggested role, reading things like *Tier 2 support* — was pushing the page sideways.
+
+```
+.chk-step-row    a tick · the step title · the role badge      (space-between)
+.chk-step-role   white-space: nowrap
+.chk-step-main   min-width: (auto)        <- the fault
+```
+
+[§14](Mobile-Friendly-Techniques#14--min-width-auto--the-flex-item-that-will-not-shrink) again: a flex item's automatic minimum is its **content** width, so the title would not shrink and the badge was pushed past the card's edge. The badge now drops to its own line, indented under the title — a role is a property of the step, not a continuation of its name, and at 336px there is no arrangement that fits both on one line.
+
+> ⚠️ **Those rows are styled INLINE**, and an inline style beats any selector without `!important`. See [§9's note on `!important`](Mobile-Friendly-Techniques#9-load-order) for the third option that was taken here: the markup was given three class names and **nothing else changed**, so desktop renders identically and the mobile layer has something to aim at.
+
+### The scope panel becomes a sheet
+
+A New button, a search box and three filter groups — scope, categories, roles — is most of a phone screen before a single template is shown. [§4](Mobile-Friendly-Techniques#4-section-sheets): a crowded panel gets its own screen. A **Filters** button in a sticky footer opens it full‑screen.
+
+The **real** `.chk-sidebar` is relocated in and out, not cloned — the calendar's 16a move — and here the reason is concrete: the filter links call `setScopeFilter(..., this)` with `this`, and the active‑link bookkeeping walks `.scope-link` / `.cat-link` / `.role-link`. Two copies would be two sets of links disagreeing about which one is active.
+
+> 🔑 **The sheet closes on a filter tap and not on a search keystroke.** A filter is an *arrival* — you have chosen, and the thing you chose is behind the sheet. A keystroke is not. The [System Wiki](Mobile-Friendly-System-Wiki) round is why that distinction is written down: closing on every tap there would have made a whole branch of the tree unreachable.
+
+**Verified by driving it** at 360×740: 20 step rows with zero badges past the edge, **one** sidebar copy, the sheet full‑screen when open and `display: none` when closed, still open after typing in search, and a tap on **Task** both closed it and took the list from 5 cards to 3. Desktop at 1400px: no sheet, no bar, sidebar still in the layout, step rows back to `nowrap`.
+
+### ⬜ Noted, not fixed: this module is English‑only in the browser
+
+Checklists calls `t()` in PHP but never loads `i18n.js` and never exports `window.translations`, so `window.t` does not exist on these pages and the client‑side strings are hard‑coded English. Pre‑existing — the labels added here fall back to English to match rather than inventing a second mechanism — but it is a real gap if the module is ever to be translated.
+
+---
 ## Reference
 
 - `assets/css/mobile.css` (LAYERS 40, 40b, 40c, 40d) and `assets/js/mobile.js` (LAYER 40c - the editor's footer).
 - Pages: `checklists/index.php`, `checklists/edit/`, `checklists/settings/`, `checklists/help.php`.
-- Changelog: #1770, #1771.
+- Changelog: #1770-#1772.
 - Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Knowledge](Mobile-Friendly-Knowledge).

@@ -345,6 +345,8 @@ Every opted‑in page already does it correctly, so a new module can be checked 
 
 Avoiding `!important` is the point of getting the order right. LAYER 3 uses it for `.modal-content` because that rule has to beat inline styles; nothing else should need it.
 
+> ⭐ **And when the thing in your way is an inline style, there is a third option that is usually better than either.** An inline style beats any selector without `!important`, so the choice looks binary — reach for `!important`, or give up. It is not: **give the markup a class and change nothing else.** Adding `class="x"` alters no rendering at any width, so desktop is untouched by construction, and the mobile layer then has a normal selector to aim at. The Checklists step rows were done this way (three class names, no style changes) rather than adding a fourth `!important` to the file.
+
 ---
 
 ## 10. Aligning numbers: grid, not `flex-wrap`
