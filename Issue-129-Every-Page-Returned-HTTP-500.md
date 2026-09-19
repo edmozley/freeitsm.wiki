@@ -190,7 +190,64 @@ Nothing was written to the database while this was happening, because nothing co
 
 ---
 
-## 9. Related
+## 9. It happened again - and this page had already named the files
+
+**19 September 2026.** A user running 1.9.0 connected a Microsoft 365 mailbox and got:
+
+```
+Fatal error: Uncaught Error: Call to undefined function sslApplyCurl()
+ in auth/oauth_callback.php:119
+```
+
+Same rule broken, different function. `sslApplyCurl()` lives in `includes/ssl.php`, and `auth/oauth_callback.php` loaded `config.php`, `includes/db.php` and `includes/encryption.php` - but never `includes/ssl.php`. It had been reaching the definition only because **the operator's `config.php` requires that file**. On an install whose `config.php` does not, there is no definition to reach.
+
+His `config.php` is missing the whole block, not just the require. The debug tool **D006** reported `SSL_CA_BUNDLE` undefined, and `config.php` defines that constant two lines below the require - so a file missing only the require would fatal inside `config.php` on every page instead, and his application worked. The block has been in the shipped template since 22 July 2026, before the 1.0.0 tag, so **no released version lacks it**; his copy is hand-assembled or predates 1.0.0.
+
+### The part worth being uncomfortable about
+
+Section 6 of this page already named the two files. It listed `auth/oauth_callback.php` and `auth/google_oauth_callback.php` among "the four that deliberately do not load `functions.php`", gave them `db.php`, and never gave them `ssl.php`. The risk was identified, written down, and left open for two weeks.
+
+**A noted risk is not a fixed one.**
+
+### His own fix was incomplete
+
+He added `require_once __DIR__ . '/ssl.php';` to `includes/mailbox_graph.php`, and his Microsoft sync started working. Two problems:
+
+- `includes/mailbox_graph.php` is one of ours. His edit disappears on his next upgrade, taking his working mailbox with it.
+- It only worked by include order - `oauth_callback.php` requires `mailbox_graph.php` at line 14, before line 119 runs. **`auth/google_oauth_callback.php` never requires `mailbox_graph.php` at all**, so Gmail produced the identical fatal and would have stayed broken.
+
+### What changed
+
+- Both callbacks now `require_once` `includes/ssl.php` themselves.
+- Both definitions in `includes/ssl.php` gained the `function_exists()` guard `includes/db.php` has had since #1446, for the same upgrade-path reason given in section 4.
+- `sslApplyCurl()` attached a CA bundle only when `SSL_CA_BUNDLE` was defined - again the operator's constant. With the fatal cleared, the reproduction's very next error was *unable to get local issuer certificate*. It now falls back to `sslResolveCaBundle()`, the same resolver `config.php` would have called. An operator who sets `SSL_CA_BUNDLE` still wins.
+
+### Why the guard test did not catch it
+
+`tests/config-not-load-bearing.php` asked *"does this function have a home under `includes/`?"* - and its probe required `includes/ssl.php` itself. It never asked the question that matters: *"does each caller load that home?"* The guard had the same blind spot as the bug.
+
+It now walks the include graph of every directly-requestable caller **with `config.php`'s own edges cut out**. That detail is the whole test: an earlier hand audit let paths run *through* `config.php` and therefore cleared `auth/oauth_callback.php`, the one file already known to be broken. If the operator's file is what carries you to the definition, you have proved the bug, not its absence. It uses PHP's tokeniser rather than a regex, because `sslApplyCurl()` appears inside a description string in the debug-tool registry and a regex audit reported that file as a broken caller.
+
+Proved by reintroducing the fault: with the two `require_once` lines removed the suite fails and names both callbacks.
+
+### D006 was reporting a healthy install
+
+Worse than not catching it, the diagnostic said everything was fine. D006 printed:
+
+```
+includes/ssl.php loaded : YES
+...
+✓ Working. Certificate verification is on and succeeded against 6 of 6 services.
+```
+
+on the same machine, at the same time, as the fatal. It computed that line from `function_exists('sslApplyCurl')` having itself required `includes/functions.php`, which requires `includes/ssl.php` - **so the line could only ever say YES.** It measured its own include path, not the one that was broken.
+
+D006 now has a **Where sslApplyCurl() comes from** section that asks the structural question, reports whether your `config.php` still carries the SSL block, prints the lines to add when it does not, and refuses to show an unqualified tick when it has found something the live requests cannot exercise.
+
+**The general lesson, for any diagnostic:** a check whose answer cannot come back negative is not a check. Ask what would have to be true for this line to print NO, and if nothing would, the line is decoration.
+
+---
+## 10. Related
 
 - **[Timezones and Time Handling](Timezones-and-Time-Handling)** — what `dbConnectionOptions()` is for
 - **[Issue #126 — Notes were stamped with the server's clock](Issue-126-Notes-Stamped-With-The-Servers-Clock)** — the fix that introduced this
