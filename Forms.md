@@ -187,6 +187,25 @@ Per-type validation: required-empty for text/textarea/email/number/checkbox/drop
 - **Questions you have since removed still get a column**, marked *removed*. This is the one view that looks backwards: dropping the heading would make answers people genuinely gave look as though they had never been given. Section headings are not shown — they never held an answer.
 - Reading submissions requires **Forms module access**, like every other action in the module.
 
+### Keeping a submission as a PDF (#1775-#1781)
+
+Requested by a user who needed an audit trail: a form you can file, not just a row you can read.
+
+- **A single record** — the *Export as PDF* button on the open submission, or the download icon in the row's actions column. Both run the same code: `exportSubmissionPdf(idx)` takes an index and falls back to whatever the detail panel has open, rather than the list growing a copy of the export that would drift from the panel's.
+- **Several at once** — tick rows and choose **Bundle** (one PDF, one page per record) or **Separate** (one PDF each). Neither needs a zip library: *Separate* is a run of `doc.save()` calls with a 150 ms beat between them, because a browser drops all but the first few when they fire back to back, and it confirms first above ten files.
+- **What a record contains**: the operator's own logo, the form title, submission number, who submitted it and when, **the approval trail**, and every answer including those to questions since removed. The approval block is the point of the document — a list of answers with no decision on it is a form, not a record.
+
+Generated client-side with **jsPDF**, vendored at `assets/js/vendor/jspdf.umd.min.js`. Nothing is uploaded and no server-side PDF tooling is needed.
+
+#### Things that are easy to get wrong here
+
+- 🔑 **`drawSubmission()` is the only place that decides what a record looks like.** The single export, the row icon and the bundle all call it. A separate drawing routine for bundles drifts the first time a field type changes.
+- 🔑 **The logo is embedded once per document, under a jsPDF alias** (`doc.addImage(..., 'brandlogo', 'FAST')`), and `loadBrandLogo()` caches the image for the page. Without the alias jsPDF re-embeds the same PNG per record: measured at **59 KB for one submission and 68 KB for four**, about 3 KB per extra record instead of 56 KB. Without `'FAST'` a single page reached 1.45 MB.
+- ⚠️ **A date template is not a filename.** Files are named `Form title - Person - date.pdf` using the reader's **own** date preference, so a US install writes `09.19.2026`. Three of the nine shipped templates contain a slash, which no filesystem accepts — separators are converted to dots rather than stripped, trailing dots and spaces are trimmed for Windows, and the whole name is capped at 180 characters to leave room for the extension and the `(1)` a browser adds on a collision.
+- ⚠️ **Use `fmtDate`, never `fmtNaiveDate`.** A submission date is a real instant stamped by the server and must convert into the viewer's zone. See [Timezones and Time Handling](Timezones-and-Time-Handling).
+- ⚠️ **The selection is cleared at the *top* of `renderTable()`, above the empty-list early return.** It was at the foot to begin with, so filtering down to no results left the bar reading "2 selected" over an empty table and still offering to export rows that had gone.
+- ⚠️ **The selection bar is shown with a class, not the `hidden` attribute** — an element carrying its own `display` rule ignores `hidden` entirely.
+
 ## Settings (`settings/`)
 
 Two-tab settings page:
