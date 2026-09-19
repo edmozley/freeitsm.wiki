@@ -40,6 +40,7 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 28. [🔴🔴 A page that fits the width can still be unreachable](#28--a-page-that-fits-the-width-can-still-be-unreachable)
 29. [⚠️ A third-party widget has its own modes](#29--a-third-party-widget-has-its-own-modes--exempt-them-from-your-sizing)
 30. [🔴 A clipping body cannot report an overflow](#30--a-clipping-body-cannot-report-an-overflow)
+31. [🔴 A chooser must not be made of the things it filters](#31--a-chooser-must-not-be-made-of-the-things-it-filters)
 
 ---
 
@@ -1507,6 +1508,55 @@ Every measurement improved: contained, no overflow, two comfortable targets, cor
 
 ⭐ The general form, and it has now happened twice in a week — the other was Refresh as a full-width accent slab in [Reporting](Mobile-Friendly-Reporting): **a tap-target or emphasis rule applied uniformly will pass every check and read wrong.** There is no measurement for proportion. Take the screenshot.
 
+## 31. 🔴 A chooser must not be made of the things it filters
+
+The rota is `160px repeat(5, 1fr)` - six columns at phone width, which [§11](#11-card-feed-or-horizontal-scroller) says a sideways scroller cannot help. Ed's answer was better than picking one reading for everybody: keep all three - one day, one analyst, the whole grid - and flip between them from a sticky footer, because which one you want is a personal preference.
+
+The filtering was the obvious part. In day view, show the name column and the chosen day; in analyst view, show the chosen analyst's row. The grid's own cells were the chooser: tap a day heading to change day, tap a name to change analyst. Both are already in the markup, both already translated, and [§21](#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) says to prefer what is there.
+
+And that is the bug. **The rule that hid the other days hid the other day HEADINGS with them**, and the rule that hid the other analysts hid their name cells. Each view came up showing exactly one choice, with no way to reach another. Ed found both within a minute of opening them.
+
+> 🔑 **If the chooser is made of the things being filtered, the filter eats the chooser.** Put it somewhere the filter cannot reach - a strip above the grid, labels *harvested* from those same cells rather than made of them. Harvesting keeps §21's benefit (no new strings, right in all 24 locales) without the coupling.
+
+### ⭐⭐ And the probe said all three views were working
+
+This is the part worth keeping. The probe was not lazy. For each view it checked the document did not scroll sideways, that no box clipped content wider than itself, that `grid-template-columns` had actually changed, that the [empty state](#11-card-feed-or-horizontal-scroller) had not been swallowed, and that the tags survived a week change. Every one passed, in all three views.
+
+It never asked **"can you now change which day?"**
+
+```js
+// what it measured                    // what it should also have measured
+cellsVisible: 16                       const before = shownDates();
+gridCols: "104px 224px"                chip(2).click();
+emptyStateKept: true                   assert(shownDates() !== before);
+```
+
+Both checks are one line. The first describes the screen; only the second describes the *feature*. This is [§28](#28--a-page-that-fits-the-width-can-still-be-unreachable)'s shape in a third place: an assertion that cannot fail is not passing, it is absent - and a suite of them reads as thorough.
+
+> 🔑 **For anything with a state the user chooses, the test is: change the choice and assert the screen changed.** Counting what is on screen in one state cannot see a control that does not work, because a broken chooser and a working one render identically until something taps them.
+
+⚠️ **Related, from the same round:** when the probe *did* eventually report something - the day chips as untappable - three re-measurements showed all five reachable. It had measured chip 0 after a `scrollIntoView` moved it. [§30](#30--a-clipping-body-cannot-report-an-overflow)'s "distrust a new probe on its first red" held again: of the two reds a fresh probe produced this round, one was real and one was its own.
+
+### The relocation, because it is the other half
+
+Ed also asked for Copy week in the footer. **Move the real button, never a copy of it.** `rota.js` finds `#rotaCopyWeekBtn` and `#rotaPasteWeekBtn` by id and toggles Paste's visibility, so a clone leaves it talking to the one still in the header - and two elements share an id. Same move as the calendar's 16a: the node goes, and it goes home again when the viewport leaves mobile.
+
+That makes the footer two rows, and its height stops being a constant because Paste appears only once a week has been copied. Measure it into a custom property and let the container reserve exactly that:
+
+```js
+document.body.style.setProperty('--rota-bar-h', Math.ceil(bar.getBoundingClientRect().height) + 'px');
+```
+```css
+padding-bottom: calc(var(--rota-bar-h, 108px) + 10px + env(safe-area-inset-bottom));
+```
+
+A hard-coded clearance is wrong in whichever state you did not measure, and being wrong hides the last row behind the bar.
+
+### ⚠️ And check the padding against the other modules, not against the page
+
+The rota's panels looked over-padded to Ed, and they were: `.rota-container` was still on the desktop's 20px and `.rota-header` on 15px/20px. The house figure is **12px** - `.knowledge-main`, `.review-container`, `.ka-page` and `.servers-content` all use it, and `.wr-main` uses 10px/12px. None of that is discoverable from the page you are working on, which is exactly why it drifts.
+
+---
 ## Reference
 
 | Layer | Trick |
