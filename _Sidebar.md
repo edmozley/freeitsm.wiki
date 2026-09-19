@@ -6,6 +6,7 @@
 
 - [Installation](Installation)
   - [↳ 🟩 Running on nginx](Running-on-nginx)
+  - [↳ 🔌 Offline & air-gapped installs](Offline-and-Air-Gapped-Installs)
 - [⏰ Scheduled tasks (cron jobs)](Scheduled-Tasks)
 - [Architecture](Architecture)
   - [↳ 🧹 Root folder tidy (URL routing)](Root-Folder-Tidy)
@@ -215,6 +216,8 @@
   - [↳ ☁️ Cloud applications & renewals](Cloud-Applications-and-Renewals)
     - [↳ 🛠️ Cloud apps & renewals — Developer Guide](Cloud-Applications-and-Renewals-Developer-Guide)
 - [Forms](Forms)
+  - [↳ 🗂️ Collections — grouping submissions](Form-Collections-Developer-Guide)
+  - [↳ 📄 Submissions as PDFs](Submission-PDF-Export-Developer-Guide)
   - [↳ ⚡ What happens next — a form's own actions](Form-Submission-Actions-Developer-Guide)
   - [↳ 🛠️ Sections & conditional logic — Developer Guide](Form-Sections-and-Conditional-Logic-Developer-Guide)
   - [↳ 🛠️ Lookup fields — Developer Guide](Forms-Lookup-Fields-Developer-Guide)
