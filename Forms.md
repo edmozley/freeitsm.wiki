@@ -89,6 +89,29 @@ Dates work with [conditional questions](#conditional-questions) using **is befor
 
 > ⚠️ **A date on a form is not converted between timezones.** Most dates in FreeITSM are moments in time and are shown in each viewer's own timezone. A form answer is not: *"I need this by the 14th"* means the 14th to whoever typed it and to whoever reads it, so it is stored, exported and displayed exactly as entered. An analyst in another country reading it as the 13th would be a bug, not a feature.
 
+### Field widths — several questions on one line
+
+Every field has a **Width**, chosen from the dropdown next to the **Required** tick on the field's header row in the editor:
+
+| | |
+|---|---|
+| Full width | the whole row (the default) |
+| Three-quarters / Two-thirds | pairs with a quarter / a third |
+| Half | two on a line |
+| Third | three on a line |
+| Quarter | four on a line |
+
+Anything narrower than the full row shares its line with whatever follows, until the line is full. Two halves make a row; a two-thirds and a third make a row; four quarters make a row.
+
+The asymmetric pairs are usually what a real document wants — on a purchase requisition, *Área* deserves more room than *Fecha*, so two-thirds and a third reads better than two halves.
+
+⚠️ **A narrow field's label wraps before its input does.** At quarter width you have roughly 200px, which is fine for a quantity or a postcode but turns a label like "Cantidad solicitada" into three lines and makes the whole row tall. Quarters suit short labels.
+
+**On a phone every field is full width**, whatever you choose. Two controls side by side on a small screen is harder to use than one underneath the other, and this is the same form your customers fill in from the self-service portal.
+
+Widths apply to headings too — a heading spanning half a row beside another is a real layout.
+
+Nothing changes on a form you have already built: a field that has never been given a width is full width, which is where they all started.
 ### Sections
 
 A **Section heading** is added from the same menu as any question, and everything below it belongs to that section until the next heading — *Your details*, *Equipment needed*, *Manager sign-off*. It turns one long intimidating form into what it really is: a few short ones.
