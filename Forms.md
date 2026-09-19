@@ -208,6 +208,47 @@ Generated client-side with **jsPDF**, vendored at `assets/js/vendor/jspdf.umd.mi
 - 🔴 **Every colour on the bar is a real token from `theme.css`.** It first shipped asking for `var(--surface-alt, …)`, a token defined in neither theme — a `var()` with a fallback fails *silently* to that fallback, so the bar came out bright white on a dark page and nothing reported it. See [Theming and Dark Mode](Theming-and-Dark-Mode).
 - ⚠️ **Measuring this in a headless browser:** `.btn` carries `transition: background-color 0.15s`, and `getComputedStyle` during a transition returns the interpolated value — so the background appears to ignore the theme while the (untransitioned) text colour flips instantly. Disable transitions before sampling, and set both `data-theme` and `data-theme-mode`.
 
+## Collections
+
+A collection groups the submissions of several forms under one name — *Staff Survey 2026*, an audit round, an onboarding wave. Entirely optional: most forms, a laptop request say, belong to none. Several forms may share one collection; a form belongs to at most one.
+
+- **Created** in **Forms → Settings → Collections** (its own capability, `forms.collections`), where they can also be renamed, closed, reopened and deleted.
+- **Paired** from the folder icon on the **forms list**, beside portal visibility and approval — because that is where every other per-form setting already lives, and a dropdown in Settings would be the only form property you configure on a screen that does not list forms.
+- The list shows a form's collection as a pill, marked when the collection is closed, so nobody has to open the form to find out.
+
+### 🔑 Two `collection_id` columns, and they are ALLOWED to disagree
+
+| Column | Means |
+|---|---|
+| `forms.collection_id` | where **new** submissions of this form go |
+| `form_submissions.collection_id` | which collection this submission **was** part of |
+
+The second is stamped at submit time and never read live again. Reading it through the form instead would let re-pairing rewrite history: unpair a form and last year's 340 responses stop being part of anything; move it and they defect to the new collection. For a feature whose job is an audit trail that is the one failure that makes it worthless. `form_submissions.approver_id` is snapshotted for exactly the same reason.
+
+Carried forward by `createVersion()` — a form is a chain of rows and the catalogue lists leaves, so a new version that dropped `collection_id` would unpair the form the moment somebody pressed Save. That is how approval gating was lost before #95.
+
+### 🔴 Closing never writes to a form
+
+What closing does is an operator setting, `forms_collection_close_effect`, because organisations mean different things by "closed":
+
+| Value | Effect |
+|---|---|
+| `reporting_only` | nothing stops; the label says the exercise is over |
+| `stop_submissions` (default) | `submitForm()` refuses, naming the collection |
+| `stop_and_hide` | as above, and the portal catalogue does not offer the forms |
+
+Whichever is chosen, `setCollectionClosed()` writes to `form_collections` and nothing else. If closing stamped `is_portal_visible = 0` on the forms, reopening would switch all of them back on — including one deliberately kept off the portal. The question is asked at the moment it matters, by `submissionsBlockedBy()` and `portalCatalogueFilter()`, so reopening restores exactly what was there.
+
+A form's own `is_active` stays independent: two separate reasons a form may be shut, and neither overwrites the other. The submission guard sits *after* the `is_active` check, so a form that is both inactive and in a closed collection reports being inactive — its own state, and the one an analyst can act on.
+
+### Deleting
+
+A collection holding submissions is **closable but not deletable** — the service says so in a sentence and the FK has no delete rule behind it. Deleting one with no submissions simply unpairs any forms pointing at it (`ON DELETE SET NULL`). The Delete button is disabled with the explanation as its tooltip, so nobody has to discover the rule by pressing it.
+
+### Before Database Verification
+
+Every read and write is behind `FormsService::collectionsAvailable()`, which checks the table **and** both columns — all three, because two of three is a half-migrated database where the feature would write stamps nothing can read. With it false the module is exactly the one that shipped before: `get_forms.php` and the portal catalogue build their queries without naming the column, submissions still save, and the settings tab says to run Database Verification rather than showing an empty list that looks like a working feature nobody has used.
+
 ## Settings (`settings/`)
 
 Two-tab settings page:
