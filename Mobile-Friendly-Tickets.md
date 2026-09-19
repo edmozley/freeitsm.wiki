@@ -176,7 +176,7 @@ Before being opted in, every page measured `docScrollWidth: 1404` on a 360px scr
 | the public survey | reached at `/csat`; see the 404 note below |
 | all five guides | `.help-container` takes the scroller role from LAYER 16h and the contents strip already scrolled sideways |
 
-### The rota: three readings, because the reading is a preference
+### The rota: three readings, because the reading is a preference (LAYER 37)
 
 Six columns — a name column and five days — which [§11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller) says a sideways scroller cannot help past about four. It was already scrolling sideways **by accident**, with both of [§18](Mobile-Friendly-Techniques#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one)'s signatures on `.rota-grid-wrapper`: `overflow-y` declared alone computes `overflow-x` to `auto`, and a horizontal scrollbar was eating 15px of height.
 
@@ -190,20 +190,20 @@ Three things that only driving it found, all written up in [Techniques §31](Mob
 
 ⚠️ **Dates in the analyst view use `fmtNaiveDate()`, never `fmtDate()`.** A rota day is a naive calendar date; the UTC-instant formatter converts into the viewer's zone and moves the date across midnight for anyone west of UTC — wrong for some users and correct for everybody testing in London.
 
-### Users: the pane that had no width
+### Users: the pane that had no width (LAYER 39a)
 
 Tapping a user, or a group, appeared to do nothing and was working the whole time — 1,748 characters loaded into a box 0px wide at x=360. Full write-up in [Techniques §32](Mobile-Friendly-Techniques#32--a-pane-with-no-width--and-the-fix-that-moves-nothing). It is a pane stack now, one at a time with a Back control, and groups come along because `selectGroup()` draws into the same pane.
 
 🔴 The Back button was wiped by the first tap, because that same redraw replaces the pane's contents — [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)'s observer reasoning, needed again one layer after it was written down for the rota.
 
-### Mailbox activity, triage, calendar
+### Mailbox activity, triage, calendar (LAYER 38, and 39b for the icon buttons)
 
 - **Activity** was [§30](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow) in its plainest form: a flex row with a fixed **280px** sidebar left the content pane **80px** wide, and the clipping body reported the page perfectly contained. Its search box was 194px starting at x=310.
 - **Triage** measured 843px with four cells that could not be scrolled to. Both it and activity became card feeds — each has a prose column, and you cannot scroll a sentence sideways. Labels are harvested from the tables' own headers through the [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) registry.
 - **The calendar's two toggles** ran to x=432. ⚠️ `.view-toggle` / `.view-btn` are **four modules' class names** and `mobile.css` already said so: the existing fixes are scoped to `.calendar-main` and `.tasks-main`, and the tickets calendar has neither — precisely how the Tasks calendar missed out before it. Scoped to this page's own marker rather than widening either rule.
 - Its **ticket panel uses icon buttons** on a phone (Ed's request). The icons cannot come from CSS: an icon-only button with no text has no accessible name, so the already-translated label is harvested into `aria-label` and the markup is put back exactly when the viewport leaves mobile.
 
-### CSAT: a comment column 57 pixels wide
+### CSAT: a comment column 57 pixels wide (LAYER 39d)
 
 `grid-template-columns: 60px 56.83px 160px` — a fixed 60 for the rating and a fixed 160 for the analyst and date, leaving the subject *and* the customer's comment fifty-seven pixels. One word per line.
 
