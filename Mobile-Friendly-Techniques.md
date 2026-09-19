@@ -41,6 +41,8 @@ Everything here lives inside the one `@media (max-width: 768px)` block in `asset
 29. [⚠️ A third-party widget has its own modes](#29--a-third-party-widget-has-its-own-modes--exempt-them-from-your-sizing)
 30. [🔴 A clipping body cannot report an overflow](#30--a-clipping-body-cannot-report-an-overflow)
 31. [🔴 A chooser must not be made of the things it filters](#31--a-chooser-must-not-be-made-of-the-things-it-filters)
+32. [🔴 A pane with no width — and the fix that moves nothing](#32--a-pane-with-no-width--and-the-fix-that-moves-nothing)
+33. [⚠️ Four ways a probe reports a page it never measured](#33--four-ways-a-probe-reports-a-page-it-never-measured)
 
 ---
 
@@ -1555,6 +1557,86 @@ A hard-coded clearance is wrong in whichever state you did not measure, and bein
 ### ⚠️ And check the padding against the other modules, not against the page
 
 The rota's panels looked over-padded to Ed, and they were: `.rota-container` was still on the desktop's 20px and `.rota-header` on 15px/20px. The house figure is **12px** - `.knowledge-main`, `.review-container`, `.ka-page` and `.servers-content` all use it, and `.wr-main` uses 10px/12px. None of that is discoverable from the page you are working on, which is exactly why it drifts.
+
+---
+## 32. 🔴 A pane with no width — and the fix that moves nothing
+
+Tapping a user in **Tickets → Users** did nothing. So did tapping a group. No error, no blank screen, no flicker — the row highlighted and the screen did not change.
+
+Both were working perfectly. Measured immediately after a tap:
+
+```
+.user-detail-container   x=360  w=0  h=689   textContent: 1748 characters
+```
+
+The fetch ran, the markup arrived, 1,748 characters of it, and it was all rendered into a box **zero pixels wide, parked at x=360**. The pane is `flex: 1 1 0` beside a list that is `width: 400px; min-width: 300px`, so on a 360px screen the list takes everything and there is nothing left.
+
+> 🔑 **Nothing was broken, so nothing could be found by looking for a break.** Every check this rollout owns asks whether something is wrong with what is on the screen. This was right, in a container with no width. The question that finds it is the [§30](#30--a-clipping-body-cannot-report-an-overflow) one — *is any pane holding content narrower than about 60% of the viewport* — and it is the third time that question has been the only one that would have worked (Problem Management's 110px list, CMDB's 100px browse pane, this).
+
+**The shape to recognise:** a fixed-width pane beside a flexible one, on a screen narrower than the fixed pane. It has now appeared five times, and the treatment is always the same — stack them, cap the chooser, and hand the scroller role to the content pane explicitly ([§28](#28--a-page-that-fits-the-width-can-still-be-unreachable)).
+
+### ⭐ And the part that is easier to get wrong than the fix: the order
+
+Checklists' list page had **three** faults stacked on top of each other, and each one hid the next.
+
+```css
+.chk-grid   { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.chk-layout { display: flex; }           /* with a 260px flex-shrink: 0 sidebar */
+.chk-card   { /* a grid item, so min-width: auto */ }
+```
+
+1. `minmax(340px, 1fr)` reads as *at least 340*. On a 360px screen `auto-fill` lays out a 340px track anyway, so the cards overflow. **A genuine fault.** Fixed first — and it changed *nothing measurable*.
+2. Because upstream, `.chk-layout` is a flex row whose 260px sidebar carries `flex-shrink: 0`, leaving `.chk-main` **one hundred pixels** wide. A `1fr` track inside a 100px box is 100px, and the cards overflow exactly as before.
+3. And with both fixed the card still sat **489px wide in a 336px track**, because a grid item has `min-width: auto` as well — [§14](#14--min-width-auto--the-flex-item-that-will-not-shrink) on a grid rather than a flex row. The track was right and the item ignored it.
+
+> 🔑 **When a fix that should have moved something moves nothing, look OUTWARD before you look again at the rule.** [§9](#9-load-order) teaches this for load order — *a rule that is merely wrong usually moves something; a rule that never applies moves nothing* — and the same instinct applies one level up: a correct rule inside a container that is already the wrong size also moves nothing. Both times the temptation is to re-read the rule you just wrote.
+
+⚠️ And that page had a load-order fault too: `mobile.css` was linked **above** the page's own `<style>`, so every same-specificity rule in it was losing on document order. The module was contributed with `mobile.css` already linked, which is why three of its four pages measured clean and nobody looked at where the link sat.
+
+---
+
+## 33. ⚠️ Four ways a probe reports a page it never measured
+
+Every one of these happened in a single round, and each produced a green result on a page that was wrong.
+
+### 1. A server error page is served AT the path you asked for
+
+`tickets/csat/survey.php` returns **404 by design** — `/csat` is the canonical URL and a direct hit would be a third URL for the same page. The probe asked for the file path, got a 404, and reported *no blocking fault*, because its "did the right page load?" check compared **paths** and the path matched.
+
+```js
+res.wrongPage = landedOn.split('?')[0].indexOf(want) === -1;   // a 404 passes this
+res.serverErrorPage = /\b(404|403|500)\b|not found|forbidden/i.test(title);   // add this
+```
+
+### 2. A module with data, but none in range
+
+[§28](#28--a-page-that-fits-the-width-can-still-be-unreachable) already covers a module whose tables are empty. This is the subtler cousin: CSAT **had** data — two responses, both with comments — and its default window is 30 days, and both were months old. So every panel rendered its empty state and the page measured perfectly clean. `?days=365` brought them in and the real fault appeared immediately.
+
+> 🔑 A filtered view with nothing in the filter is indistinguishable from a finished one. **Check what the page's default range actually includes before trusting a clean run.**
+
+### 3. The checker falls for the exact thing it was written to catch
+
+[§11](#11-card-feed-or-horizontal-scroller) says plainly: *overflow gets reported, crushing does not*. So the probe grew a crushed-cell check — and CSAT's comment column, **57 pixels wide**, walked straight past it, because the check demanded a cell more than 60px *tall* and a 57px comment that wraps to 34px is already unreadable.
+
+> 🔑 A threshold copied from one example is a description of that example. The width alone was damning; the height was incidental to the case the rule was written from.
+
+### 4. A mention is not a use
+
+`tickets/users.php` shipped with the marker and the script and **no stylesheet**, because the file contains this comment:
+
+```php
+// the `.modal-content .form-row` rule at mobile.css:223 sets a GRID
+```
+
+A survey looking for the string `mobile.css` counted the page as converted. So did the opt-in tool, which then silently skipped the link. Both now look for `<link[^>]+mobile\.css`.
+
+This is the same fault as `sslApplyCurl()` appearing inside a description string in the debug-tool registry ([§31](#31--a-chooser-must-not-be-made-of-the-things-it-filters) has the tokeniser version). **Grep finds text; the question is almost always about code.**
+
+### ⚠️ A related trap in the tooling itself
+
+The marker was inserted with `<body([^>]*)>` and the whole tag rewritten. Checklists opens with PHP inside that tag, so `[^>]*` stopped at the first `>` — the one closing the PHP — and three files were left unparseable. Insert **after the literal `<body`** and the tag's contents stop mattering.
+
+And a PHP `//` comment does **not** protect a close tag: writing that explanation into the tool's own source broke the tool.
 
 ---
 ## Reference

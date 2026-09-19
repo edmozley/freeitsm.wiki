@@ -4,7 +4,7 @@ The tickets **inbox** is the first module made mobile‑friendly and the referen
 
 > 🧰 For the **code‑level catalogue** of every CSS/JS trick used here — the Shadow‑DOM per‑message horizontal scroll, the iOS reflow trap, section sheets, the sticky day‑heading, and how it's all verified headlessly — see **[Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)**.
 
-> **Scope:** the inbox (`/tickets/`) and, since #1005, the **settings page** — see [The settings page](#the-settings-page-1005) below. The remaining tickets pages (dashboard, calendar, users, help) are reachable via the views drawer but their *bodies* aren't reflowed yet.
+> **Scope:** the whole module. The inbox (`/tickets/`), the **settings page** (#1005), and since LAYERS 37-39 **every remaining page**: rota, dashboard, widget library, users, calendar, triage, mailbox activity, CSAT analytics, the public CSAT survey and all five guides. See [The rest of the module](#the-rest-of-the-module-layers-37-39) below.
 
 ---
 
@@ -158,19 +158,75 @@ Verification walked **all 18 tabs**, activating each and measuring it. The page 
 
 ---
 
+
+## The rest of the module (LAYERS 37-39)
+
+Fourteen pages, done in one round: rota, dashboard, widget library, users, calendar, triage, mailbox activity, CSAT analytics, the public CSAT survey and the five guides.
+
+### ⭐ All fourteen were 1404px wide for the same reason
+
+Before being opted in, every page measured `docScrollWidth: 1404` on a 360px screen — the same number, to the pixel, on pages that share almost nothing else. The cause is the desktop navigation bar they all include, and opting them in fixed it on all of them at once: `.header-nav` becomes the right-side drawer from LAYER 1, and `injectViewsHamburger()` gives it an opener **wherever `.header` and `.header-nav` exist**, because it keys on those rather than on the inbox.
+
+> 🔑 One identical number across unrelated pages is a shared cause. It is worth measuring the whole set before fixing any of it — five of the fourteen then needed nothing else at all.
+
+| Needed nothing beyond the opt-in | Why |
+| --- | --- |
+| `dashboard/index.php`, `dashboard/library.php` | `.dashboard-page` and `.widget-grid` are the same class names Assets and Software already carry, so the whole shell arrived free — the fourth round to benefit from that pair |
+| `csat/index.php` | already fitted |
+| the public survey | reached at `/csat`; see the 404 note below |
+| all five guides | `.help-container` takes the scroller role from LAYER 16h and the contents strip already scrolled sideways |
+
+### The rota: three readings, because the reading is a preference
+
+Six columns — a name column and five days — which [§11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller) says a sideways scroller cannot help past about four. It was already scrolling sideways **by accident**, with both of [§18](Mobile-Friendly-Techniques#18--a-filter-that-removes-false-positives-will-eventually-remove-a-true-one)'s signatures on `.rota-grid-wrapper`: `overflow-y` declared alone computes `overflow-x` to `auto`, and a horizontal scrollbar was eating 15px of height.
+
+Ed's call, and it settled a question that had no single right answer: **which reading you want is a personal preference**, so all three stay — **Day** (one day, everyone on it), **Analyst** (one person, days stacked) and **Week** (the grid, scrolling sideways deliberately now) — flipped by a sticky footer in the shape Knowledge's `.article-actions` already uses. Zero new translation keys: `common.view_day`, `tickets.group_analyst` and `common.view_week` already existed, and each stacked cell labels itself from its own `data-date`.
+
+Three things that only driving it found, all written up in [Techniques §31](Mobile-Friendly-Techniques#31--a-chooser-must-not-be-made-of-the-things-it-filters):
+
+- **The chooser was made of the things it filters**, so each view showed one choice and no way to reach another. The probe reported all three views working.
+- `1fr` resolves against `.rota-grid`'s `min-width: 700px`, so day view computed `104px 596px` and **nothing actually narrowed**.
+- The tagging had to be re-applied on a `MutationObserver`, because `rota.js` rebuilds the grid on every week change — otherwise the view reverts on the first tap of next-week with nothing announcing it.
+
+⚠️ **Dates in the analyst view use `fmtNaiveDate()`, never `fmtDate()`.** A rota day is a naive calendar date; the UTC-instant formatter converts into the viewer's zone and moves the date across midnight for anyone west of UTC — wrong for some users and correct for everybody testing in London.
+
+### Users: the pane that had no width
+
+Tapping a user, or a group, appeared to do nothing and was working the whole time — 1,748 characters loaded into a box 0px wide at x=360. Full write-up in [Techniques §32](Mobile-Friendly-Techniques#32--a-pane-with-no-width--and-the-fix-that-moves-nothing). It is a pane stack now, one at a time with a Back control, and groups come along because `selectGroup()` draws into the same pane.
+
+🔴 The Back button was wiped by the first tap, because that same redraw replaces the pane's contents — [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)'s observer reasoning, needed again one layer after it was written down for the rota.
+
+### Mailbox activity, triage, calendar
+
+- **Activity** was [§30](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow) in its plainest form: a flex row with a fixed **280px** sidebar left the content pane **80px** wide, and the clipping body reported the page perfectly contained. Its search box was 194px starting at x=310.
+- **Triage** measured 843px with four cells that could not be scrolled to. Both it and activity became card feeds — each has a prose column, and you cannot scroll a sentence sideways. Labels are harvested from the tables' own headers through the [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) registry.
+- **The calendar's two toggles** ran to x=432. ⚠️ `.view-toggle` / `.view-btn` are **four modules' class names** and `mobile.css` already said so: the existing fixes are scoped to `.calendar-main` and `.tasks-main`, and the tickets calendar has neither — precisely how the Tasks calendar missed out before it. Scoped to this page's own marker rather than widening either rule.
+- Its **ticket panel uses icon buttons** on a phone (Ed's request). The icons cannot come from CSS: an icon-only button with no text has no accessible name, so the already-translated label is harvested into `aria-label` and the markup is put back exactly when the viewport leaves mobile.
+
+### CSAT: a comment column 57 pixels wide
+
+`grid-template-columns: 60px 56.83px 160px` — a fixed 60 for the rating and a fixed 160 for the analyst and date, leaving the subject *and* the customer's comment fifty-seven pixels. One word per line.
+
+⭐ It had measured clean **twice**, for two different reasons, both in [Techniques §33](Mobile-Friendly-Techniques#33--four-ways-a-probe-reports-a-page-it-never-measured): the page had no data inside its default 30-day window, and then the crushed-cell check demanded a cell over 60px tall.
+
+### ⬜ Not reproduced
+
+Ed reports the **calendar day view** using only half the screen width. It measures correctly on every route in — the Day button from month, from week, and a month-cell tap — at 60px for the time column and 300px for the events column. Two latent faults of that shape are guarded (`.day-events-column` would not shrink below its content, and `.day-body` declares only `overflow-y`), but the report is open.
+
+---
 ## Known rough edges / future polish
 
 - **Bottom‑anchored inputs vs the keyboard** — the note/reply/Ask‑AI compose inputs can sit **behind the iOS keyboard**. A `visualViewport` fix was tried and made it worse, so it was reverted. **This is the top remaining rough edge** and needs a safer approach.
 - **Accessibility** — icon‑only action buttons rely on the emoji being recognisable; an `aria-label` sweep across the injected chrome is still owed.
 - The collapsed header shows the **subject only** — not a Gmail‑style one‑line sender+date summary (that would need editing the shared ticket renderer).
-- The other tickets pages (dashboard, calendar, users, help) have the shell but their **bodies aren't reflowed** yet. **Settings is done** — see above.
+- ✅ The other tickets pages are **done** — LAYERS 37-39, see [The rest of the module](#the-rest-of-the-module-layers-37-39). Every one of them was 1404px wide before being opted in, for the same shared reason: the desktop navigation bar.
 - General density/spacing polish is ongoing.
 
 ---
 
 ## Reference
 
-- `assets/css/mobile.css` (LAYERS 1–10, plus 15e for the settings page), `assets/js/mobile.js`.
+- `assets/css/mobile.css` (LAYERS 1–10, 15e for the settings page, and 37–39 for the rest of the module), `assets/js/mobile.js`.
 - Waffle drawer: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
 - Opt‑in wiring lives in `tickets/index.php` and `tickets/settings/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=39`, `mobile.js?v=21`, `inbox.js?v=53`). ⚠️ `mobile.css` and `mobile.js` are now **shared across five modules** — bump the `?v=` on **every** one of the 19 pages that link them, not just this one, or a page will run the stale file.
 - Changelog: settings page **#1005**; mobile inbox shipped across entries **#756–#768** (plus **#855** audit‑history feed) (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI).
