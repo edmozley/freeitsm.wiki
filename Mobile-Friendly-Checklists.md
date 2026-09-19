@@ -65,9 +65,27 @@ Both faults here came from the same place: the module was written by somebody fo
 
 ---
 
+
+## The editor, and the zoom (LAYER 40c/40d)
+
+**Back and Save move to a sticky footer as icons** (Ed). The top bar carried Back, the title, an unsaved-changes flag and Save, which at 360px left the title almost nothing - and Save is the control you reach for after scrolling to the bottom of a long template, the far end of the page from where it lived.
+
+The **real nodes** are relocated, not copied: `#edSave` has a click handler bound in the page's own script and `#edBack` is an `<a>` carrying the href, so a clone would be a control that does nothing beside an original that still works. Each one's own label is harvested into `aria-label`, because an icon with no text has no accessible name, and everything is restored exactly above 768px.
+
+### 🔴 And the zoom, which is not cosmetic
+
+Tapping **Search templates** zoomed the page. `.chk-search` is 13px, and [§3](Mobile-Friendly-Techniques#3-the-ios-reflow-to-desktop-trap) is unambiguous about what that costs:
+
+> iOS zooms on focus for any field under 16px → the page spills wider than the screen → Safari reflows the layout to a desktop width → **the whole `max-width: 768px` block stops matching**.
+
+So the symptom is not a bit of zoom, it is every mobile rule switching off at once. Fixed for the **module** rather than the one box: there are 21 focusable fields across these pages and the next one added would inherit the fault. No TinyMCE here, so the `pointer: coarse` `content_style` case does not arise.
+
+Verified at 360x740: 21 fields, none under 16px, the search box exactly 16.
+
+---
 ## Reference
 
-- `assets/css/mobile.css` (LAYER 40). No module JavaScript.
+- `assets/css/mobile.css` (LAYERS 40, 40b, 40c, 40d) and `assets/js/mobile.js` (LAYER 40c - the editor's footer).
 - Pages: `checklists/index.php`, `checklists/edit/`, `checklists/settings/`, `checklists/help.php`.
-- Changelog: #1770.
+- Changelog: #1770, #1771.
 - Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Tickets](Mobile-Friendly-Tickets), [Mobile: Knowledge](Mobile-Friendly-Knowledge).
