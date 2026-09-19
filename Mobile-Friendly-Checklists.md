@@ -1,7 +1,7 @@
 # Mobile‑Friendly: Checklists & SOPs
 
 > **Scope:** all four pages — the list, the editor, settings, and the guide.
-> **Layers:** `mobile.css` LAYER 40. No JavaScript of its own.
+> **Layers:** `mobile.css` LAYERS 40-40d, and `mobile.js` LAYER 40c (the editor's footer).
 > **Parent:** [Mobile‑Friendly](Mobile-Friendly) · **Techniques:** [§9](Mobile-Friendly-Techniques#9-load-order), [§14](Mobile-Friendly-Techniques#14--min-width-auto--the-flex-item-that-will-not-shrink), [§30](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow), [§32](Mobile-Friendly-Techniques#32--a-pane-with-no-width--and-the-fix-that-moves-nothing)
 
 ---
@@ -49,7 +49,8 @@ main.chk-main         w=100      <- the pane holding it
 | **All four pages** | `data-mobile-page` markers added (`checklists`, `checklists-help`, `checklists-edit`, `checklists-settings`) |
 | **Three pages** | `mobile.css` moved below the page's own `<style>` |
 | **List page** | layout stacks, sidebar capped at 32vh with the house 12px padding, `.chk-main` given the scroller role, grid to one column, card allowed to shrink |
-| **Editor, settings, guide** | nothing — they measured clean and still do |
+| **Settings, guide** | nothing — they measured clean and still do |
+| **Editor** | measured clean, then gained a sticky footer and the 16px rule — see below |
 
 **Desktop control at 1400px**, run after moving the stylesheet because moving a stylesheet changes the cascade: flex row, 260px sidebar with its right border and 20px padding, main at 28px/36px, grid three 342px columns, card `min-width: auto` — all untouched.
 
