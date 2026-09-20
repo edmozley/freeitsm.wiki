@@ -13,7 +13,8 @@ This is the architecture behind the planned full-screen form designer. The desig
 | **1a** | One shared walk over a form's fields | ✅ #1813–#1815 |
 | **1b** | Layout becomes its own object | ✅ #1816–#1817 |
 | **2 (groundwork)** | "Is this a question?" is one decision · an info colour | ✅ #1818–#1819 |
-| **2** | Blocks, named styles, label position | ⬜ |
+| **2** | The note block, with named styles | ✅ #1820–#1821 |
+| **2** | Label position, the image block | ⬜ |
 | **3** | The table question's builder, filler and exports | ⬜ |
 | **4** | The full-screen designer | ⬜ |
 | **5** | Split and merge cells | ⬜ only if 4 proves it is needed |
@@ -198,6 +199,48 @@ Reaching for it to mean "is this a question" would drop every table answer out o
 
 ---
 
+## Part 3a — blocks, and why their styles are names
+
+A **block** is an item on a form that is read rather than answered. `section` was the only one for years; `note` is the second, and the pattern it establishes is the one an image block and a heading block will follow.
+
+| | |
+|---|---|
+| `field_type` | `note` |
+| `label` | the message itself, one line |
+| `config.note_body` | an optional longer paragraph, absent when empty |
+| `config.note_style` | one of `plain`, `info`, `warning`, `danger`, `success` |
+
+⚠️ **A note is not a section.** It collects nothing, like a section, but it does **not own the fields below it** — it is simply there to be read. That distinction is why the heading-specific checks in Part 3 had to stay as `=== 'section'`.
+
+### 🔴 The style is a name, never a colour
+
+The theme defines each semantic pair **twice**, once per mode, and dark is not light darkened — the background sits *darker* than the page while the text goes *lighter*, so the pair inverts:
+
+```
+--info-bg  light #e0f2fe   dark #12293a
+--info-text light #075985  dark #7dd3fc
+```
+
+A form author cannot be asked to get that right twice, and a form built by someone who was not asked is a form that looks broken at night. Named styles also keep every form looking like FreeITSM and carry all of them through a re-skin.
+
+The names describe what the note **is** ("Warning"), not what it looks like ("an amber box"), so a re-skin does not turn every label into a lie.
+
+⚠️ **An unrecognised style must fall back, not pass through.** `FormLogic.noteStyle()` returns the default for anything off the list. A value that reaches the DOM as `data-note-style="amber"` matches no rule and renders an unstyled panel that looks like a fault — and the AI generator will happily propose exactly that, so it is whitelisted server-side too.
+
+### 🔑 Block CSS is one shared stylesheet
+
+`assets/css/form-blocks.css`, loaded by all three surfaces.
+
+The three places a form is drawn load three different stylesheets and share only `theme.css`, which is a **token registry with no component classes in it and should stay that way**. A block is presentational, so unlike an input it can and should look identical everywhere — which makes one shared file right, where sharing an input's markup would be wrong.
+
+### ⭐ Nothing had to change in the save path
+
+`buildRulesForSave()` **preserves** every `config` key it does not itself rebuild, since #1806 inverted it from "copy the keys I know" to "keep everything, take over what I manage". So `note_style` and `note_body` survived a save with no change to that function at all.
+
+That is the property to protect when adding any per-field setting: if you find yourself adding a key to a list of things to keep, the list is the wrong shape.
+
+---
+
 ## Part 4 — the readers that have to be taught
 
 Adding a field type means teaching every one of these. This list is the checklist, and it has grown every time something was missed.
@@ -210,7 +253,9 @@ Adding a field type means teaching every one of these. This list is the checklis
 | `FormLogic.TYPES` / `PRESENTATIONAL` | the client-side mirrors |
 | `forms/fill.php` | the analyst filler |
 | `self-service/catalogue.php` | the portal |
-| `forms/edit/index.php` | the preview **and** the Add menu (11 hardcoded buttons) and the settings panel |
+| `forms/edit/index.php` | the preview, the Add menu (hardcoded buttons), `typeName()`'s known list, and the settings panel |
+| `assets/css/form-blocks.css` | a presentational block's shared styling |
+| `lang/en/forms.php` | `fieldtypes.*`, `typename.*` and any per-type settings labels |
 | `assets/js/form-pdf.js` | the PDF — reads *answers*, not inputs |
 | `forms/submissions.php` | the submissions table and detail panel |
 | CSV export | one column per question |
@@ -237,6 +282,25 @@ The real functions are **lifted out of the PHP page** by brace-matching rather t
 
 - **A check whose answer cannot come back negative is not a check.** A JS parse checker reported "ALL OK" for a deliberately broken file, because its final "all clear" line was its own `<script>` and always ran. Every block must own a marker that starts at FAIL. *Always run a deliberately broken control.*
 - **`<script\b[^>]*>` matches too early** on `<script src="<?php echo BASE_URL; ?>…">`, because the PHP close tag contains `>`. Strip PHP tags from the whole file *before* splitting on `<script>`. The self-service pages carry their JS in a `$pageScripts` nowdoc and have no `<script>` tag at all.
+
+### 🔴🔴 `data-theme` and `data-theme-mode` are different attributes
+
+Both sit on `<html>` and both say "dark", and they are **not** interchangeable:
+
+| Attribute | What reads it |
+|---|---|
+| `data-theme="dark"` | `theme.css` — every token override |
+| `data-theme-mode="dark"` | `forms.css` and others — component rules |
+
+A probe that set only `data-theme-mode` reported that every note style was **identical in light and dark**, which looked exactly like the tokens being missing. Set both, as the real pages do.
+
+More generally: when checking a theme-aware component, read `getComputedStyle` in both modes and assert three things — each style differs from the plain base (or its tokens are missing and it has silently fallen back), each differs from the others (or two styles are indistinguishable), and dark differs from light (or nothing is theme-aware at all).
+
+### ⚠️ Check that every translation key exists
+
+`i18n.js` surfaces the **key** on a miss, deliberately, so a gap is visible rather than blank. That means a key nobody added appears to a user as the literal text `forms.field.note_style`. It shipped that way on the portal once: a lookup field's placeholder read `forms.fill.lookup_placeholder` to customers in every language, because `catalogue.php` called into the `forms` namespace that was never exported to it (#1815).
+
+Scrape the keys out of the source rather than listing them by hand, and remember that a key built by concatenation — `t('forms.field.note_style_' + s)` — cannot be scraped and has to be expanded from whatever list decides the suffixes.
 
 ### 🔴 Measure in an iframe, never a browser window
 
