@@ -14,7 +14,8 @@ This is the architecture behind the planned full-screen form designer. The desig
 | **1b** | Layout becomes its own object | ✅ #1816–#1817 |
 | **2 (groundwork)** | "Is this a question?" is one decision · an info colour | ✅ #1818–#1819 |
 | **2** | The note block, with named styles | ✅ #1820–#1821 |
-| **2** | Label position, the image block | ⬜ |
+| **2** | Label position — above or beside | ✅ #1822–#1823 |
+| **2** | The image block | ⬜ |
 | **3** | The table question's builder, filler and exports | ⬜ |
 | **4** | The full-screen designer | ⬜ |
 | **5** | Split and merge cells | ⬜ only if 4 proves it is needed |
@@ -227,11 +228,37 @@ The names describe what the note **is** ("Warning"), not what it looks like ("an
 
 ⚠️ **An unrecognised style must fall back, not pass through.** `FormLogic.noteStyle()` returns the default for anything off the list. A value that reaches the DOM as `data-note-style="amber"` matches no rule and renders an unstyled panel that looks like a fault — and the AI generator will happily propose exactly that, so it is whitelisted server-side too.
 
-### 🔑 Block CSS is one shared stylesheet
+### 🔑 Shared presentation is one stylesheet
 
-`assets/css/form-blocks.css`, loaded by all three surfaces.
+`assets/css/form-shared.css`, loaded by all three surfaces.
 
-The three places a form is drawn load three different stylesheets and share only `theme.css`, which is a **token registry with no component classes in it and should stay that way**. A block is presentational, so unlike an input it can and should look identical everywhere — which makes one shared file right, where sharing an input's markup would be wrong.
+The three places a form is drawn load three different stylesheets and share only `theme.css`, which is a **token registry with no component classes in it and should stay that way**.
+
+What belongs in the shared file is presentation with no reason to differ: **blocks** (a notice panel is a notice panel everywhere) and **label position** (one authored decision that must produce the same shape on all three). What does not belong there is an input's own styling — those look deliberately different, and merging them would change every existing form for no gain.
+
+> It was briefly called `form-blocks.css`. Label position is a property of a *question*, not a block, so the name was already lying one commit in and was changed rather than stretched.
+
+---
+
+## Part 3b — label position
+
+`config.label_position`, one of `above` (the default) or `beside`. Absent means above, so nothing existing changed and the default lives in one place.
+
+**`beside` is what produces a row reading `| First name | [input] | Surname | [input] |`** out of two half-width questions — with no cell editor, which is the point. It is offered only on answerable types: a block has no control for its text to sit beside, and a picker that does nothing is worse than no picker.
+
+### 🔑 One edit, three surfaces
+
+The decision is made once — `FormLogic.labelPosition()` — and applied once, in `FormRender`'s `ctx.wrapAttrs`. That single line put `data-label-pos` on every field type on all three surfaces.
+
+Anything that applies to *every* field type belongs in `ctx` for exactly this reason. Width went there first; putting either inside a surface's `switch` would be eleven edits per surface and a silently unstyled twelfth type.
+
+The CSS then needs one selector per surface, because the three nest differently — the filler and portal put the attribute on the field wrapper, while the preview puts it on the slot with the field one level further in. **The decision is shared; only the markup it lands on differs**, which is the same split the renderers follow.
+
+### 🔴 Beside collapses to above on a phone
+
+Non-negotiable, and the same rule and the same reason as every width going full below 768px: a label beside an input at 360px leaves roughly 200px for the control, and a label long enough to be worth reading wraps to three lines first.
+
+⚠️ A single checkbox is excluded — it already draws its label beside the box, so `beside` would make it a two-column grid containing a two-column row.
 
 ### ⭐ Nothing had to change in the save path
 
@@ -254,7 +281,7 @@ Adding a field type means teaching every one of these. This list is the checklis
 | `forms/fill.php` | the analyst filler |
 | `self-service/catalogue.php` | the portal |
 | `forms/edit/index.php` | the preview, the Add menu (hardcoded buttons), `typeName()`'s known list, and the settings panel |
-| `assets/css/form-blocks.css` | a presentational block's shared styling |
+| `assets/css/form-shared.css` | anything that looks the SAME on all three surfaces |
 | `lang/en/forms.php` | `fieldtypes.*`, `typename.*` and any per-type settings labels |
 | `assets/js/form-pdf.js` | the PDF — reads *answers*, not inputs |
 | `forms/submissions.php` | the submissions table and detail panel |
