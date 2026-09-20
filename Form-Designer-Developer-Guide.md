@@ -15,7 +15,7 @@ This is the architecture behind the planned full-screen form designer. The desig
 | **2 (groundwork)** | "Is this a question?" is one decision · an info colour | ✅ #1818–#1819 |
 | **2** | The note block, with named styles | ✅ #1820–#1821 |
 | **2** | Label position — above or beside | ✅ #1822–#1823 |
-| **2** | The image block | ⬜ |
+| **2** | The image block | ✅ #1824–#1825 |
 | **3** | The table question's builder, filler and exports | ⬜ |
 | **4** | The full-screen designer | ⬜ |
 | **5** | Split and merge cells | ⬜ only if 4 proves it is needed |
@@ -240,6 +240,45 @@ What belongs in the shared file is presentation with no reason to differ: **bloc
 
 ---
 
+### The image block, and the two questions it forces
+
+| | |
+|---|---|
+| `field_type` | `image` |
+| `label` | what the picture shows — it becomes the **alt text** |
+| `config.image_path` | `<formId>/<32 hex>.<ext>`, written only by the upload endpoint |
+| `config.image_name` | the author's filename, **display only** |
+| `config.image_max` | 100 / 75 / 50 / 25, a percentage of the column |
+
+Files live in `forms/images/<formId>/`, gitignored except the `.htaccess` and `web.config` guards, which **ship** rather than waiting for the first upload to write them.
+
+#### 🔴 Serve by field id, never by path
+
+`api/forms/image.php?field=<id>` reads the stored filename out of that field's own config, server-side. **There is no caller-supplied string anywhere near the filesystem**, so `?path=../../config.php` has nothing to attach itself to — traversal is removed as a category rather than filtered for.
+
+The stored value is still re-checked against the one shape the upload ever writes, in **two** places: `validateFieldConfig()` on the way in, and the serve endpoint on the way out. One check is a single point of failure, and the stored row is exactly what an attacker who reached the database would edit.
+
+#### 🔴 Writing and reading are different questions
+
+| | May write | May read |
+|---|---|---|
+| Analyst with Forms access | yes | any form's image |
+| Signed-in portal customer | **no** | **only** a form that is in the catalogue, active and current |
+
+Conflating them is how an image on an unpublished form leaks. The portal gate is **in the SQL**, the same shape `get_catalogue_form.php` uses, so a form that is not in the catalogue is indistinguishable from one that does not exist.
+
+Every refusal is a **404, never a 403** — a refusal that distinguishes "not yours" from "does not exist" tells an unauthenticated person which ids are real.
+
+#### ⚠️ UPLOAD_TYPES_IMAGE, not the default whitelist
+
+The default is the ceiling for a ticket attachment and includes documents and archives. An image block can only ever be an image, so it passes the narrower constant — which also keeps **SVG refused**: it is XML, it can carry `<script>`, and a browser will run it if ever served inline. Branding accepts one because an administrator uploads the logo; nothing a form shows a customer should.
+
+#### ⚠️ Not offered to the AI generator
+
+A model cannot upload a picture, so it would only ever propose an empty block. This is the second legitimate exclusion from `tests/forms-lookup/run.php`'s "every type appears in all four lists" rule, after `grid` — two deliberate exceptions is a sign the rule wants teaching about them rather than the code bending to satisfy it.
+
+---
+
 ## Part 3b — label position
 
 `config.label_position`, one of `above` (the default) or `beside`. Absent means above, so nothing existing changed and the default lives in one place.
@@ -282,6 +321,7 @@ Adding a field type means teaching every one of these. This list is the checklis
 | `self-service/catalogue.php` | the portal |
 | `forms/edit/index.php` | the preview, the Add menu (hardcoded buttons), `typeName()`'s known list, and the settings panel |
 | `assets/css/form-shared.css` | anything that looks the SAME on all three surfaces |
+| `api/forms/image.php` | a new block type that serves a FILE needs its own authorised endpoint |
 | `lang/en/forms.php` | `fieldtypes.*`, `typename.*` and any per-type settings labels |
 | `assets/js/form-pdf.js` | the PDF — reads *answers*, not inputs |
 | `forms/submissions.php` | the submissions table and detail panel |
