@@ -16,7 +16,7 @@ This is the architecture behind the planned full-screen form designer. The desig
 | **2** | The note block, with named styles | ✅ #1820–#1821 |
 | **2** | Label position — above or beside | ✅ #1822–#1823 |
 | **2** | The image block | ✅ #1824–#1825 |
-| **3** | The table question's builder, filler and exports | ⬜ |
+| **3** | The table question's builder, filler and exports | ✅ #1826–#1831 |
 | **4** | The full-screen designer | ⬜ |
 | **5** | Split and merge cells | ⬜ only if 4 proves it is needed |
 
@@ -307,6 +307,54 @@ That is the property to protect when adding any per-field setting: if you find y
 
 ---
 
+## Part 3c — the table question
+
+One question whose answer is many rows. The author defines the columns; whoever fills the form in adds the rows.
+
+```
+config.columns        [ {id, label, type, required, options?, deleted?} ]
+config.next_column_id int
+field_value           [ {"<columnId>": "value", …}, … ]   JSON, in the ONE value
+```
+
+### 🔑 Columns have a stable id, and the id is never reused
+
+Not a position, not a label. An id survives reorder, rename **and** retire — the same rule `form_fields` already follows for questions, one level down.
+
+Every mutation in the builder finds its column **by id**. Looking one up by index works perfectly until the first reorder and then quietly edits the wrong column, and the damage only surfaces when an old submission is read back under a heading that has moved.
+
+`next_column_id` only ever goes forward, enforced in the builder and again in the service. Reusing a retired column's id would make its old answers reappear under a new heading — the one failure the soft delete exists to prevent.
+
+> The test fixture uses column ids **7, 3, 9, 5, 2** — deliberately neither sequential nor in display order. Anything addressing a cell by position fails immediately instead of passing by coincidence.
+
+### 🔴 Filling in uses the LIVE columns. Reading out uses ALL of them.
+
+| | Function | Why |
+|---|---|---|
+| Filler, portal, preview | `gridLiveColumns()` | nobody is asked a retired question again |
+| Detail panel, collection, PDF, CSV, REST | `gridColumns()` | a value stored against a withdrawn column must still say what it was answering |
+
+A reader that used the live list would **silently lose part of an older record**, with the submission still looking complete. Retired headings are marked as removed, exactly as a removed question already is.
+
+### The restricted cell palette
+
+text, number, dropdown, choose-one, tick box, date. A file upload or a signature pad in a 200px column is unusable and per-cell conditional logic is combinatorial. [Cognito Forms](https://www.cognitoforms.com/product/repeating-sections-tables) restricts its Table the same way and offers a separate repeating section for the rich case. **Widening later is easy; narrowing after people have built forms is not.**
+
+### Other decisions worth not re-deriving
+
+- **A row nobody typed into is not an answer** and is dropped on the way out. That is what lets a table start with one blank row — so there is somewhere to type — without it becoming an empty record on every submission, or making a required table look answered.
+- **Each row's radios get their own group name**, and a new row is built fresh rather than cloned. Cloning duplicates the name and silently joins two rows into one group.
+- **The CSV gets one column per TABLE column**, values joined down the rows — not one per row, which cannot survive a header that must be identical for every submission in the file.
+- **The submissions list shows a count**, not the contents: that list is one row per submission with a single value everywhere else.
+- **`grid` is not in `ANSWERABLE_TYPES`** — see Part 3. It stores a real answer but cannot be a condition trigger.
+- **The table scrolls sideways on a narrow screen** rather than squeezing. Six columns in 360px is four characters each.
+
+### ⚠️ The Add-menu button went in LAST
+
+Through #1808 and #1826–#1828 the type existed, validated, rendered and filled in — and no form could contain one, because no button created it. That was deliberate: a table you can define and fill but cannot read back on a submission, a PDF or an export takes real answers from real people and then loses them. **The button is what makes a feature exist, so it goes on when the feature is whole.**
+
+---
+
 ## Part 4 — the readers that have to be taught
 
 Adding a field type means teaching every one of these. This list is the checklist, and it has grown every time something was missed.
@@ -321,6 +369,8 @@ Adding a field type means teaching every one of these. This list is the checklis
 | `self-service/catalogue.php` | the portal |
 | `forms/edit/index.php` | the preview, the Add menu (hardcoded buttons), `typeName()`'s known list, and the settings panel |
 | `assets/css/form-shared.css` | anything that looks the SAME on all three surfaces |
+| `forms/submissions.php` | the list CELL and the detail panel are two different renderings |
+| `forms/collection.php` | the cross-form detail panel, which is a SECOND copy of that decision |
 | `api/forms/image.php` | a new block type that serves a FILE needs its own authorised endpoint |
 | `lang/en/forms.php` | `fieldtypes.*`, `typename.*` and any per-type settings labels |
 | `assets/js/form-pdf.js` | the PDF — reads *answers*, not inputs |
