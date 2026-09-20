@@ -8,13 +8,19 @@ Two related requests from the CNSS (Dominican Republic) users:
 
 The source document is a purchase requisition: a header of paired fields (`ÁREA | FECHA`), a five-row table of ITEM / DESCRIPCIÓN / UNIDAD DE MEDIDA / CANTIDAD SOLICITADA, and three signature blocks side by side. **Every element on it sits in a rectangular grid** — nothing is freely positioned, which is the observation the whole design rests on.
 
+> 🔑 **The architecture moved on after this page was written.** A form's layout is now **its own object**, separate from its questions, and the three renderers share one walk. Read [The Form Designer — Developer Guide](Form-Designer-Developer-Guide) first; it is the current picture. Everything below about *widths* and *the table question* still holds — it is the detail that page does not repeat.
+>
+> ⚠️ **Vocabulary:** what this page calls "the grid" is a **table question** — one question whose answer is many rows. The *layout* is a separate thing and is never called a table. `field_type` is still the string `grid` in the database, because a field type cannot be renamed once rows exist.
+
 ## Where this has got to
 
 | | State |
 |---|---|
 | **Field widths** — several controls on one line | ✅ shipped, #1805-#1807 |
-| **Grid — service layer** | ✅ shipped, #1808-#1809 |
-| **Grid — builder, filler, reading out** | ⬜ not started |
+| **Table question — service layer** | ✅ shipped, #1808-#1809 |
+| **One shared walk over the fields** | ✅ shipped, #1813-#1815 — see the [designer guide](Form-Designer-Developer-Guide) |
+| **Layout as its own object** | ✅ shipped, #1816-#1817 — see the [designer guide](Form-Designer-Developer-Guide) |
+| **Table question — builder, filler, reading out** | ⬜ not started |
 | **Text and image blocks** | ⬜ not started |
 | **Full-screen designer** | ⬜ not started |
 

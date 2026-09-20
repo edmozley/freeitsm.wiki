@@ -1,0 +1,259 @@
+# The Form Designer — Developer Guide
+
+How a form knows **where** its questions go, as opposed to **what** they are.
+
+This is the architecture behind the planned full-screen form designer. The designer itself is not built; everything described in Parts 1–4 **is**, and shipped in 2.2.x. Read this before touching any of the three places a form is drawn.
+
+> **Companion pages.** [Form Layout and the Grid](Form-Layout-and-Grid-Developer-Guide) covers field widths and the table question. [Form Sections and Conditional Logic](Form-Sections-and-Conditional-Logic-Developer-Guide) covers visibility. This page is about the layout model and the renderer contract.
+
+## Where this has got to
+
+| Phase | | State |
+|---|---|---|
+| **1a** | One shared walk over a form's fields | ✅ #1813–#1815 |
+| **1b** | Layout becomes its own object | ✅ #1816–#1817 |
+| **2 (groundwork)** | "Is this a question?" is one decision · an info colour | ✅ #1818–#1819 |
+| **2** | Blocks, named styles, label position | ⬜ |
+| **3** | The table question's builder, filler and exports | ⬜ |
+| **4** | The full-screen designer | ⬜ |
+| **5** | Split and merge cells | ⬜ only if 4 proves it is needed |
+
+---
+
+## Part 0 — two different things are called "table"
+
+This caused real confusion while designing and the vocabulary is now fixed.
+
+| | What it is | Who makes the rows |
+|---|---|---|
+| **A table question** | one question whose answer is many rows — ITEM / DESCRIPCIÓN / UNIDAD / CANTIDAD | the person **filling in** the form, unbounded |
+| **The layout** | how the questions sit on the page | the **author**, at design time |
+
+🔑 **The word "grid" is retired as a user-facing term.** The field type added in #1808 is a *table question*. The layout is never called a table. (`field_type` is still the string `grid` in the database, because a field type cannot be renamed once rows exist.)
+
+---
+
+## Part 1 — layout is its own object
+
+Before #1816, a question and its position were the same thing: `sort_order` and `config.width` lived on the field. So there was nothing to *rearrange* without editing the questions themselves.
+
+Now:
+
+- `form_fields` is a **pool of questions**. Id, type, label, options, required, conditional rule, soft delete. It no longer decides *where*.
+- `forms.layout` (LONGTEXT NULL) says where they go, referencing questions **by id**.
+
+Everything downstream — stored answers, conditional logic, the PDF, the CSV, the REST output, the portal, workflow payloads — addresses questions by id and never reads the layout at all.
+
+### The format
+
+```json
+{
+  "type": "flow",
+  "rows": [
+    { "cells": [ {"field": 12, "width": 8, "rowspan": 1},
+                 {"field": 13, "width": 4, "rowspan": 1} ] },
+    { "cells": [ {"field": 14, "width": 12, "rowspan": 1} ] }
+  ]
+}
+```
+
+### 🔑 `flow` and `grid` are the same format
+
+A grid cell may span rows (`rowspan > 1`) and may hold no question at all (`field: null`, a spacer). **A flow layout is a grid where every rowspan is 1.**
+
+This is deliberate and load-bearing. It is what makes a future split-and-merge designer a *user interface* rather than a rewrite: the model does not change, only the editor that writes it and the renderer's willingness to emit real rows. `tests/form-layout.php` asserts it, so it cannot quietly stop being true.
+
+### 🔑 NULL means "derive", and NULL is every existing form
+
+`layout IS NULL` is the normal case and is not a missing value — it means *never laid out*. `FormsService::layoutFor()` then derives a flow layout from `sort_order` plus each field's width, packing into rows of twelve.
+
+That packing is the same arithmetic the CSS grid already does when it wraps, so **the derived rows describe exactly what is already on the screen**. That is why this shipped with no data migration and no visible change, proved by rendering every field type through all three surfaces before and after and comparing character by character.
+
+### ⚠️ A flow layout emits no row elements
+
+Its rows are **structural, not markup**. `FormRender` flattens them back to a stream of cells, because the CSS grid already wraps at twelve columns and drawing real rows would change how every existing form renders.
+
+Real row elements arrive only when `rowspan` does — which is the one thing a wrapping grid cannot express.
+
+### Reconciliation: the layout meets the pool
+
+`layoutFor()` never trusts a stored layout blindly. `reconcileLayout()`:
+
+- drops a cell pointing at a question that no longer exists;
+- drops a duplicate placement, so no question is drawn (or submitted) twice;
+- **appends any question the layout does not mention**, as its own rows;
+- forces a bad `width` back to *the field's own width*, never to 12 — otherwise a half-width field placed deliberately would silently fill the row;
+- forces `rowspan < 1` to 1, and an unknown `type` to `flow`.
+
+🔴 **The append is the important one.** A question added after the layout was saved would otherwise never render — the same silent-drop failure as an untaught field type, arriving by a different road. A *required* question that nobody can see is a form that cannot be submitted and gives no reason why.
+
+`FormRender` appends unplaced fields again, client-side. That is belt and braces on purpose: the server always reconciles, so the client should never find anything, which is exactly why it is cheap to leave in.
+
+### 🔴 Two sources of order — the rule, in one sentence
+
+**If a layout exists it wins; if it does not, `sort_order` does.**
+
+`sort_order` remains the pool's own ordering, which is what the simple builder edits. Do not add a second place that decides order.
+
+### 🔴 A new version renumbers every field
+
+`FormsService::createVersion()` copies each question to a **new id**, deliberately, so conditional rules do not point back at the frozen original. The layout references questions by id too.
+
+Two things are therefore required, and the second is easy to miss:
+
+1. `layout` must be named in the INSERT's column list. A per-form setting left out of that list is a setting that pressing Save deletes — that is how approval gating was lost before #95, and why `collection_id` had to be added in 2.2.0.
+2. **The ids must be remapped** through the same `$idMap` the conditional rules use.
+
+Carried verbatim, every cell would have pointed at the previous version's questions, each would have been dropped as unreadable, and every question appended in pool order. The form would have come back **looking laid out while silently being in default order** — indistinguishable from never having been designed.
+
+> ⭐ The test for this first passed for the wrong reason: its sample layout agreed with what the derivation produces anyway, so losing it was invisible. **A layout that merely agrees with the derivation cannot show whether it survived.** It now uses an order the derivation could never produce.
+
+### ⚠️ It must work before Database Verification
+
+`FormsService::layoutAvailable()` feature-detects the column, and every read is guarded by it. Every install is in that state between pulling an update and remembering to verify, and a new column that only works afterwards means a form that will not open.
+
+---
+
+## Part 2 — one walk, three sets of markup
+
+A form is drawn in three places:
+
+| | File | Looks like |
+|---|---|---|
+| Analyst filler | `forms/fill.php` | `.form-field`, error divs, real inputs |
+| Self-service portal | `self-service/catalogue.php` | `.cat-field`, `id="fN"` |
+| Builder preview | `forms/edit/index.php` | `.preview-field`, disabled inputs with placeholders |
+
+Before #1813 each owned its own loop, its own width handling, and its own answer to "what if I have never heard of this field type".
+
+### 🔑 The split: the walk is shared, the markup is not
+
+`assets/js/form-render.js` owns **what is drawn, in what order, and at what width**. Each surface supplies the markup for one field.
+
+```js
+FormRender.render(fields, {
+    name: 'analyst filler',
+    field: (f, ctx) => {
+        switch (f.field_type) {
+            case 'text': return `<div class="form-field" ${ctx.wrapAttrs}>…</div>`;
+            …
+            default: return null;          // "I cannot draw this"
+        }
+    }
+}, form.layout);
+```
+
+`form-logic.js` already argued against merging the markup and it is right: the three genuinely look different, and one function emitting all three would change every existing form for no benefit.
+
+- `ctx.wrapAttrs` — `data-wrap-id` plus `data-width`, ready to interpolate.
+- `ctx.width` — the number alone, for a surface that does not need `data-wrap-id` (the preview has no conditional visibility to drive).
+
+🔑 **The width comes from the CELL, not the field.** For a derived layout they are identical, because the derivation reads the field's own width. Once a form has been laid out deliberately, where a question sits is a property of the layout and must win.
+
+### 🔑 One edit, not eleven
+
+Everything that applies to *every* field type goes into `ctx`, which is built once. That is how field widths covered all eleven types in a single line, and it is how label position will. Editing each `case` is eleven chances to miss one, and a missed case is a field that silently ignores the setting.
+
+### 🔴 Returning `null` is how a surface says "I cannot draw this"
+
+Before this existed, an unhandled type failed three different silent ways:
+
+| | Before |
+|---|---|
+| Filler | no `default:` branch at all — the question **vanished** from the form |
+| Preview | `default: return ''` — vanished |
+| **Portal** | `default:` drew a **text box** — a control that looks like it works, accepts whatever is typed, and stores it as that question's answer |
+
+The portal's was much the worst: the other two lost a question, that one **took a wrong answer from a customer with nothing to tell them**.
+
+A surface now returns `null` and `FormRender` draws a visible, non-submittable notice and logs to the console. If you add a field type, you still have to teach all three surfaces — but forgetting is now loud.
+
+---
+
+## Part 3 — "is this a question?" is one decision
+
+`FormsService::isAnswerable()` and `FormLogic.isAnswerable()`, backed by `PRESENTATIONAL_TYPES` on each side. A test asserts the two lists agree.
+
+This replaced `field_type === 'section'` written out in **thirteen** places across PHP, SQL and three JavaScript files. That is harmless while a heading is the only thing on a form that collects nothing, and a silent bug the moment there are two: every un-updated site treats standing text as a question — collected on submit, demanded if *required* was ticked, and a column in every export.
+
+### ⚠️ The sites that are genuinely about a heading were left alone
+
+A `section` **owns the fields beneath it until the next section**, so hiding the heading hides the group. That is about what a section *is*, not about whether it collects anything, and a note or an image block must not inherit it. Those checks are still `=== 'section'` on purpose:
+
+- `includes/form_logic.php` — section visibility owning its block
+- `assets/js/form-logic.js` `visibility()` — the same rule client-side
+- the three renderers' `case 'section':` — drawing an `<h2>`
+
+**Deciding which of the thirteen were which was the actual work.** When you add a presentational type, ask the same question of each site rather than replacing by pattern.
+
+### 🔑 Written as an exclusion
+
+`presentationalSqlExclusion()` produces `field_type NOT IN ('section')`, not a list of question types. A new *question* type is then included automatically and only a new *presentational* type has to be declared — the direction that fails safe. The opposite shape is what left `grid` out of three lists.
+
+### ⚠️ `ANSWERABLE_TYPES` is narrower than its name
+
+It means **"what a conditional rule may depend on"**, not "everything that collects an answer". `grid` stores a real answer and is deliberately absent, because a table cannot be a condition trigger.
+
+Reaching for it to mean "is this a question" would drop every table answer out of the submissions view. Use `isAnswerable()`.
+
+---
+
+## Part 4 — the readers that have to be taught
+
+Adding a field type means teaching every one of these. This list is the checklist, and it has grown every time something was missed.
+
+| Where | What it does |
+|---|---|
+| `FormsService::FIELD_TYPES` | what may be saved |
+| `FormsService::PRESENTATIONAL_TYPES` | whether it collects an answer |
+| `FormsService::ANSWERABLE_TYPES` | whether a condition may depend on it |
+| `FormLogic.TYPES` / `PRESENTATIONAL` | the client-side mirrors |
+| `forms/fill.php` | the analyst filler |
+| `self-service/catalogue.php` | the portal |
+| `forms/edit/index.php` | the preview **and** the Add menu (11 hardcoded buttons) and the settings panel |
+| `assets/js/form-pdf.js` | the PDF — reads *answers*, not inputs |
+| `forms/submissions.php` | the submissions table and detail panel |
+| CSV export | one column per question |
+| `api/v1/resources/forms.php` | the REST shape |
+| `api/forms/ai_generate.php` | the generator whitelist **and** the prompt text |
+| `FormsService::submitForm()` | validation and storage of the answer |
+| workflow payload flattening | `implode()` is wrong for anything non-scalar |
+
+🔴 **`tests/forms-lookup/run.php` asserts four of these agree** and has been red since #1808, because `grid` is deliberately service-only until its screens exist. That is a known, accepted state — not drift. It is not in CI (CI runs only `tests/db-verify-indexes/run.php`).
+
+---
+
+## Part 5 — how this gets verified
+
+**Drive the real pages; do not read the code.** Every round of this work found a fault that reading had missed.
+
+### The markup comparison
+
+The claim for a markup-preserving refactor is exact: *for every field type, every surface emits what it emitted before*. So render the same synthetic form through the working copy and through `git show HEAD:<file>`, and compare the strings.
+
+The real functions are **lifted out of the PHP page** by brace-matching rather than retyped — a retyped copy agrees with itself while disagreeing with the page, which is the failure the harness exists to catch. Lift the SHOUTY_CASE constants by pattern too; naming them one at a time is whack-a-mole.
+
+### ⚠️ Two traps that made a check lie
+
+- **A check whose answer cannot come back negative is not a check.** A JS parse checker reported "ALL OK" for a deliberately broken file, because its final "all clear" line was its own `<script>` and always ran. Every block must own a marker that starts at FAIL. *Always run a deliberately broken control.*
+- **`<script\b[^>]*>` matches too early** on `<script src="<?php echo BASE_URL; ?>…">`, because the PHP close tag contains `>`. Strip PHP tags from the whole file *before* splitting on `<script>`. The self-service pages carry their JS in a `$pageScripts` nowdoc and have no `<script>` tag at all.
+
+### 🔴 Measure in an iframe, never a browser window
+
+`--window-size` is **not** the layout viewport, so media queries ignore it. An iframe's width is. Put the same document in a 1200px and a 400px iframe and measure both; that is how the one-column rule gets proved. Serve over `http://localhost` so frames are same-origin — `file://` blocks `contentDocument`.
+
+Kill transitions before measuring: `getBoundingClientRect` includes transforms.
+
+### Accounts
+
+The analyst account used by older form probes **no longer has Forms access** and lands on `?denied=forms`, so any probe built on it asserts against a refusal page. The portal login is a JSON POST to `api/self-service/login.php` with `{identifier, password}` — not a form-encoded `email` field.
+
+---
+
+## Part 6 — what comes next, and the one rule for it
+
+Phase 4 adds a second, full-screen builder alongside the existing one. The existing builder stays: the AI-assisted path to a simple form is worth protecting.
+
+🔴 **Both edit ONE model, and the simple builder must never save away what it cannot edit.** Either it preserves what it does not manage verbatim, or it declines to open the form and links to the designer. Silently dropping is the one outcome that must be impossible — and it is the failure this codebase has already had twice, most recently in #1806 where the builder was deleting every config key it did not recognise.
+
+The builder's preview deliberately does **not** take the stored layout: it renders what is being edited right now, and the pool *is* the layout while the simple builder is open. When forms start carrying explicit layouts, that is the point at which the builder must refuse rather than paper over it.

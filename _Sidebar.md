@@ -216,6 +216,7 @@
   - [↳ ☁️ Cloud applications & renewals](Cloud-Applications-and-Renewals)
     - [↳ 🛠️ Cloud apps & renewals — Developer Guide](Cloud-Applications-and-Renewals-Developer-Guide)
 - [Forms](Forms)
+  - [↳ 🎨 The form designer — Developer Guide](Form-Designer-Developer-Guide)
   - [↳ 📐 Layout & the grid — Developer Guide](Form-Layout-and-Grid-Developer-Guide)
   - [↳ 🗂️ Collections — grouping submissions](Form-Collections-Developer-Guide)
   - [↳ 📄 Submissions as PDFs](Submission-PDF-Export-Developer-Guide)
