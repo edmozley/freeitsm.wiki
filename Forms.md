@@ -272,6 +272,53 @@ A collection holding submissions is **closable but not deletable** — the servi
 
 Every read and write is behind `FormsService::collectionsAvailable()`, which checks the table **and** both columns — all three, because two of three is a half-migrated database where the feature would write stamps nothing can read. With it false the module is exactly the one that shipped before: `get_forms.php` and the portal catalogue build their queries without naming the column, submissions still save, and the settings tab says to run Database Verification rather than showing an empty list that looks like a working feature nobody has used.
 
+## Laying a form out
+
+Every question has a **Width** — full, three-quarters, two-thirds, half, third or quarter — and anything narrower than the full line shares that line with what follows. Twelfths rather than a fixed set of halves and thirds, so the asymmetric pairs a real document wants come free: *Área | Fecha* is two-thirds plus a third, not half and half.
+
+Each question also has a **Label** position — *Above* (the default) or *Beside*. Two half-width questions set to Beside give a row reading `First name [____] Surname [____]`, which is how a printed form normally reads, with no table involved.
+
+🔴 **Everything goes to one question per line on a phone, and every label goes back above its box.** Not a setting, and not negotiable per form.
+
+## Notes, warnings and images
+
+Two things on a form that are read rather than answered:
+
+- **Note** — a one-line message with an optional paragraph beneath it, and a **style**: Plain, Information, Warning, Important or Success. The author picks a *name*, never a colour, so it reads correctly in light mode and in dark. A note can be conditional, so a warning appears only when it becomes true — which is worth roughly ten that sit on screen permanently.
+- **Image** — a logo, a floor plan, a diagram. Sized as a share of its column (full / three-quarters / half / quarter) rather than in pixels, and full width again on a phone. The label becomes the alt text. ⚠️ SVG is not accepted: it is a document that can carry a script, and these are shown to customers.
+
+⚠️ A note is **not** a section heading. A heading owns the questions beneath it until the next one; a note owns nothing.
+
+## Table questions
+
+One question whose answer is many rows, with the rows added by whoever fills the form in — the CNSS purchase requisition's ITEM / DESCRIPCIÓN / UNIDAD / CANTIDAD.
+
+The author defines the columns once; each is text, number, dropdown, choose-one, tick box or date. The palette is deliberately restricted: a file upload or a signature pad in a 200px column is unusable, and per-cell conditional logic is combinatorial.
+
+🔑 **Columns carry a stable id, so they can be renamed, reordered *and* retired without orphaning an answer.** A retired column still labels its old answers on the submissions that used it, marked as removed, and its id is never reused — which is what stops last year's answers reappearing under this year's heading.
+
+Answers appear as a real table on the submission, in the PDF and in a collection. The submissions *list* shows a count ("3 rows"), because that list is one line per submission. The CSV gets **one column per table column**, values joined down the rows — a spreadsheet needs the same headings for every row in the file, and rows are unbounded.
+
+## Drafts
+
+Every form has a **Save draft** button beside Submit, on the analyst side and in the portal. It keeps what has been typed and leaves the form unsent; opening the form again picks it back up and says when it was saved.
+
+- **Nothing is validated.** Required fields may be empty and a number box may say "tbc". That is the point; validation belongs to Submit.
+- **Hidden answers are kept** — a draft is a snapshot of the typing, not of the answer. Submit does the opposite deliberately.
+- **Only the person who saved it can see it.** A draft is not a submission: it appears in no list, no export, no PDF, no approval queue and no API response, and it raises nothing.
+- 🔴 **If the form gets a new version, the draft cannot be filled back in** and says so. A new version renumbers every question, so old answers would land in the wrong boxes.
+
+## Who can request a form
+
+By default any customer who can reach the request catalogue can request any form in it. **Who can request this form**, on the Forms list, restricts it to one or more groups from **Tickets → Users → Groups** — the one group kind in FreeITSM that holds customers as well as members of staff.
+
+- **No groups means everyone**, so no existing form narrowed when this arrived.
+- An **expired** membership and a **deactivated** group both fail *closed*.
+- A **new version inherits** the restriction, so editing a form never republishes it.
+- A customer outside the groups is told the form does not exist, not that they are not allowed — "you cannot see this one" tells somebody which forms are worth asking about.
+- Enforced on the catalogue list, opening by id, drafts, images **and submitting**. A hidden card has never been a check.
+- **Analysts are unaffected**: this answers who may *request*, not who may administer.
+
 ## Settings (`settings/`)
 
 Two-tab settings page:
@@ -281,7 +328,9 @@ Two-tab settings page:
 
 ## Help
 
-Full-page guide at `forms/help.php` with left-pane navigation, scroll-spy, and 7 sections covering the form builder, field types, filling in forms, submissions, CSV export, settings, quick tips.
+Full-page guide at `forms/help.php` with left-pane navigation and scroll-spy, covering the builder, field types, filling forms in, submissions, exports and settings.
+
+Since 2.3.0 it also links to five **in-depth topic pages** under `forms/help/`, each with its own contents rail — laying a form out, notes and images, table questions, drafts, and who can request a form. The guide was already the longest in the product and six new areas would have doubled it; the topics are driven by one registry (`forms/help/_registry.php`) so the guide cannot link to a page that does not exist.
 
 ## On a phone
 
@@ -295,4 +344,6 @@ All seven pages are mobile-friendly as of **#1289** (LAYER 27) — the list and 
 | `form_fields` | Per-form field definitions (type, label, options JSON, required, sort order, `config` for the visibility rule, `is_deleted` for a retired question). Cloned forward on *Save as new version*. See the [developer guide](Form-Sections-and-Conditional-Logic-Developer-Guide) |
 | `form_submissions` | One row per submission |
 | `form_submission_data` | Per-field values per submission. Multi-select values stored as JSON-encoded arrays |
+| `form_drafts` | A form somebody started and has not submitted. Its OWN table, deliberately, so a draft is invisible to every reader of `form_submissions` |
+| `form_audiences` | Which people-groups may request a form from the catalogue. No rows = everyone |
 | `system_settings` | Houses `forms_ai_provider`, `forms_ai_model`, `forms_ai_api_key` (encrypted), `forms_ai_verify_ssl` for the per-module AI billing |
