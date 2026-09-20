@@ -438,3 +438,27 @@ Phase 4 adds a second, full-screen builder alongside the existing one. The exist
 🔴 **Both edit ONE model, and the simple builder must never save away what it cannot edit.** Either it preserves what it does not manage verbatim, or it declines to open the form and links to the designer. Silently dropping is the one outcome that must be impossible — and it is the failure this codebase has already had twice, most recently in #1806 where the builder was deleting every config key it did not recognise.
 
 The builder's preview deliberately does **not** take the stored layout: it renders what is being edited right now, and the pool *is* the layout while the simple builder is open. When forms start carrying explicit layouts, that is the point at which the builder must refuse rather than paper over it.
+
+### Decisions still open before phase 4 can start
+
+Three questions, none of them blocked by code — the model already stores everything the
+designer will write, so `forms.layout` needs no change. They are behaviour choices, and
+they are written here rather than left in somebody's head because the answer shapes the
+first screen that gets built.
+
+| | Question | Proposed |
+|---|---|---|
+| 1 | Does a question that has **not been placed** in the layout still appear on the form? | No — and warn on save, rather than silently dropping it or silently appending it. |
+| 2 | **Deleting a slot** — does the question return to the pool, or is it deleted outright? | Back to the pool. Deleting a slot is a layout action; deleting a question should take a separate, deliberate one. |
+| 3 | Where does **AI generation** write, now that layout is a separate object? | The questions, plus a plain flow layout — so a generated form is immediately editable in either builder. |
+
+🔴 **Whatever is decided for (1), the answer has to hold on the READ side too.** `FormRender.render()` already appends any field the layout does not place, as belt and braces against a layout that has drifted from its questions. If the product's answer becomes "an unplaced question does not appear", that fallback becomes a silent contradiction of the rule and has to be revisited at the same time — not left as a surprise for whoever next reads a form that renders a question the designer said was not on it.
+
+### What is deliberately NOT built
+
+- **Merged cells (phase 5).** Held back until phase 4 proves it is wanted. The model already
+  permits it: a cell grid is this layout plus `rowspan`, so it is an editor, not a migration.
+- **Banded rows on a table question** (None / Subtle / Stronger). Agreed in the design
+  conversation, never implemented — the word appears nowhere in the codebase. Worth saying
+  out loud, because the design notes read as though it exists.
+
