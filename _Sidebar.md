@@ -309,6 +309,11 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🛡️ The approvals inbox said "Error" and nothing else](Approvals-Inbox-Said-Error)
+  - [↳ 📄 A table's answers were missing from the PDF](Table-Answers-Were-Missing-From-The-PDF)
+  - [↳ ◉ A single-select column let you tick every option](Single-Select-Column-Allowed-Every-Option)
+  - [↳ 📐 The portal ignored a form's field widths](Portal-Ignored-Field-Widths)
+  - [↳ 📋 The tasks board stopped taking clicks](Tasks-Board-Stopped-Taking-Clicks)
   - [↳ 🗂️ #121 The index list is out of date after upgrading](Issue-121-Index-List-Out-Of-Date-After-Upgrading)
   - [↳ 📅 #133 The calendar subscription was empty](Issue-133-Calendar-Feed-Returned-No-Events)
   - [↳ 📋 #131 Tasks always reopened on the board](Issue-131-Tasks-Forgot-Your-View)
