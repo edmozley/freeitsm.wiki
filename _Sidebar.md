@@ -14,6 +14,7 @@
   - [↳ 🛠️ Database Verification — Developer Guide](Database-Verification-Developer-Guide)
   - [↳ 🧩 Service Layer (UI + API share code)](Service-Layer-Architecture)
   - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
+- [🧪 Developer tests](Developer-Tests)
 - [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
