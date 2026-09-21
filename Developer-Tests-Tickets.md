@@ -238,16 +238,17 @@ works end to end — that still needs a live run against a real account.
 
 ---
 
-## `tests/test_email_thread.php`
+## `tests/test_email_thread.php` — deleted in 2.3.1
 
-⚠️ **This is not a test.** It is a leftover scratch page: it renders the email
+⚠️ **It was never a test.** It was a leftover scratch page: it rendered the email
 thread of **ticket #45**, hardcoded, as an HTML page, with no assertions and no
 pass/fail count. It was written to look at thread formatting.
 
 It also had **no authentication check of any kind** — it called `session_start()`
 and then printed that ticket's `from_address` and `body_content` to whoever asked.
-Until the CLI guard was added it was fetchable over HTTP by anyone who knew the
-path. It now returns 404 like everything else in `tests/`.
+Until `tests/` was closed off it was fetchable over HTTP by anyone who knew the
+path. See [Test suite exposure](Developer-Tests-Web-Exposure).
 
-**It should probably be deleted rather than documented.** It is listed here so
-that nobody mistakes it for coverage of email threading — there is none.
+It is recorded here so nobody goes looking for it, and so nobody mistakes its
+former existence for coverage of email threading. **There is none** — email
+threading has no automated test.
