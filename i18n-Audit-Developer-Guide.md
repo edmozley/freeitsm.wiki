@@ -6,6 +6,45 @@ Related: **[Internationalisation](Internationalisation)** for how translations w
 
 ---
 
+## 0. 🔴 THE MOST IMPORTANT THING ON THIS PAGE
+
+**A locale cannot be more complete than its source.** This script asks *"how much
+of `lang/en` does this locale have?"* — which is the right question, and is
+structurally incapable of finding a screen whose strings were never added to
+`lang/en` at all.
+
+That is not hypothetical. On 2026-09-22 the maintainer opened the **Spanish
+Checklists screen**, found it in English, and this script reported Spanish at
+**100%**. Both were true. `lang/en/checklists.php` held 70 help-page keys and 3
+nav items; the module's own screens — 2,011 lines across four files — contained
+no `t()` call at all, so there was nothing for a translator to translate.
+
+🔑 **Coverage of `lang/en` and coverage of the PRODUCT are different claims.**
+Run both:
+
+```bash
+php scripts/i18n_audit.php --all     # is each locale in step with the source?
+php scripts/i18n_unwired.php         # does the source cover the product?
+```
+
+### The whole toolkit
+
+| Script | Asks | Fails when |
+|---|---|---|
+| `i18n_audit.php` | How far behind is this locale? | never — it reports |
+| `i18n_unwired.php` | Does a screen render text without calling `t()`? | visible text, zero `t()` |
+| `i18n_gate.php` | Did **this change** make things worse? | a new English key missed a current locale |
+| `i18n_drift.php` | Is this locale quietly writing a related language? | a wrong-language form appears |
+| `i18n_verify_chunk.php` | Is this translated chunk safe to merge? | structure differs from English |
+| `i18n_gated_merge.php` | verify + merge, welded together | anything above fails |
+| `i18n_chunk.php` · `i18n_merge.php` · `i18n_repair_chunk.php` | the pipeline — see [Adding a Language](Adding-a-Language-Developer-Guide) | |
+
+⚠️ **Each of these was written because a real defect slipped past everything that
+existed at the time.** None is redundant, and the newest ones exist because a
+green result from the older ones meant less than it appeared to.
+
+---
+
 ## 1. 🔑 Why this exists
 
 **A locale does not announce that it has fallen behind.** A missing key falls back to English and renders perfectly, so a half-translated module looks finished until somebody who actually reads that language opens it. English keeps moving; twenty-three other locales do not move with it.
@@ -95,9 +134,13 @@ preg_match_all('/%(?:\d+\$)?[-+0#]*[\d.]*[bcdeEfFgGosuxX]|%%/', $s, $printf);
 
 > 🔑 **The lesson is not about regex.** A checker that cries wolf gets ignored, and then the real mismatch it eventually finds gets ignored too. Prefer missing an exotic case to reporting a common one wrongly. After the change, false positives went from several per locale to zero, and the findings that survived were all genuine.
 
-### A finding class that needs a human, not a fix
+### A finding class that needs a human — and one that turned out to be real
 
-`{{doubled braces}}` are documentation examples of the workflow-variable syntax, not substitution tokens. The audit flags them when a translator translates the word inside. That is usually fine. Eyeball, do not auto-fix.
+`{{doubled braces}}` are documentation examples of the workflow-variable syntax, not substitution tokens. The audit flags them when a translator translates the word inside. Eyeball, do not auto-fix.
+
+> ⚠️ **This page used to say "that is usually fine". On 2026-09-22 it was not.** Brazilian Portuguese rendered `{{variables}}` as `{{variáveis}}` in three workflow help strings. Those strings teach the reader the syntax they type into a template, and **the engine resolves those tokens only in English** — so a user copying the example got a token that resolves to nothing. They were the last three placeholder faults in the product.
+>
+> 🔑 The distinction: a doubled brace in ordinary prose *about* variables can be translated; a doubled brace presented as **something to copy** cannot. Read the surrounding sentence. Every translator prompt now carries this rule.
 
 ---
 
