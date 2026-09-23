@@ -312,6 +312,7 @@ Three of the review's own findings were wrong before they were right — a parse
 
 ## 10. Related
 
+- **[Checklists — closure gating: what changed and why](Checklists-Closure-Gating-Review)** — round two, the per-template Standard/Critical gate
 - [Checklists & SOPs — developer guide](Checklists-and-SOPs-Developer-Guide)
 - [Service layer](Service-Layer-Architecture) · [Architecture](Architecture) · [Database Integrity](Database-Integrity)
 - [Database Verification](Database-Verification-Developer-Guide) · [Internationalisation](Internationalisation)
