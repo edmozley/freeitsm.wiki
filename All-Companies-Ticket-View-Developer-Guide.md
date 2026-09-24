@@ -41,7 +41,7 @@ function isActiveTenantAll(PDO $conn): bool {
 }
 ```
 
-`getActiveTenantId()` is completely unchanged. It still answers "which one company am I working in" — which is what a **write** resolves against, and it has to keep naming a real company while the view is widened. Only readers that opt in widen, and currently that is exactly one function.
+`getActiveTenantId()` is completely unchanged. It still answers "which one company am I working in" — which is what a **write** resolves against, and it has to keep naming a real company while the view is widened. Only readers that opt in widen. At first that was exactly one function; see §10 for the readers that have opted in since.
 
 `setActiveTenantId()` clears the flag, so picking a company always leaves the combined view. Without that, choosing a school from the switcher would appear to do nothing.
 
@@ -195,7 +195,8 @@ The lookup-list fix was proved by giving **one** company a ticket type of its ow
 
 ## 10. 📋 Deliberately out of scope
 
-- Only `ticketTenantFilter()` widens. Assets, changes, tasks and the CMDB still scope to one company via `activeTenantFilter()` — untouched, and correct.
+- `ticketTenantFilter()` widens, and since 2.6.0 so does **`activeTenantReadFilter()`** — the opt-in for other LIST READS. It shares one copy of the "All" predicate with the ticket filter (`allAccessibleTenantsFilter()`: an explicit id list, fail closed, NULL only when Default is in scope). Opted in: `api/tickets/get_users.php` (Tickets → Users) and `api/tasks/list.php` (the Tasks board), the two a customer reported. 🔴 **Reads only**: `activeTenantFilter()` is also used by updates, deletes and the task board reorder, which must keep acting on one company, so it is **not** widened. Board reorder under All companies therefore saves positions only for the last-selected company's tasks. The other ~70 calls have not been reviewed for opt-in; do them one at a time.
+- The **asset list** does not widen: its lookups are single-company. See [Moving an asset between companies - Developer Guide](Moving-an-Asset-Between-Companies-Developer-Guide).
 - Bulk actions across companies are not specifically hardened beyond the per-ticket service rules that already apply.
 - The mailbox cron (§8).
 

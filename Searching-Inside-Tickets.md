@@ -16,6 +16,8 @@ Type into that box and press Enter. The three fields above it are unchanged and 
 
 If you fill in both, the content search wins — it is the more specific thing you asked for.
 
+Below the fields, **Include closed tickets** is on by default, so a search finds old, closed tickets too. Switch it off to search only open work. It applies to every field in the window, and your choice is remembered. See [Just my tickets, or no closed ones](Inbox-Filter-and-My-Tickets).
+
 ---
 
 ## What a result looks like

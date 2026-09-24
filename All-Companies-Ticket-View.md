@@ -82,7 +82,7 @@ Reading wider is the whole point of a combined board. Deleting wider is not — 
 
 ## 7. 📋 What does *not* widen
 
-Only the **ticket list** widens. Assets, changes, tasks, the CMDB, contracts and knowledge browsing still show one company at a time — switch to that company to work in them.
+The **ticket list**, **Tickets → Users** and the **Tasks board** widen. Assets, changes, the CMDB, contracts and knowledge browsing still show one company at a time — switch to that company to work in them. (When you add an asset in this view, it asks which company it is for — see [Moving an asset between companies](Moving-an-Asset-Between-Companies).)
 
 That is deliberate rather than unfinished. The ticket queue is the thing people watch all day across entities; the rest are things you go into a particular entity to do.
 

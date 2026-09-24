@@ -4,16 +4,19 @@ The left-hand panel in **Tickets → Inbox**. It is how you narrow a few hundred
 
 ---
 
-## Group by department, or by analyst
+## Group by department, team or analyst
 
-At the top sit two buttons: **Department** and **Analyst**. They change what the middle of the list is made of.
+At the top sit the grouping buttons: **Department**, **Team** and **Analyst**. They change what the middle of the list is made of. **Team** only appears once your install has teams.
 
 | | |
 |---|---|
 | **Department** | One folder per active department — IT Support, Infrastructure, Development. The usual view when work is owned by a team. |
-| **Analyst** | One folder per analyst, showing what each person is carrying. The usual view when you are running the desk rather than working it. |
+| **Team** | One folder per team, for work routed to a team rather than to a person. |
+| **Analyst** | One folder per analyst, showing what each person is carrying. The usual view when you are running the desk rather than working it. Your own folder is pinned to the top as **My tickets**. |
 
 **The choice is yours alone.** It is remembered against your account, so switching does not change what anybody else sees, and it survives signing out.
+
+> To see only your own tickets, or to hide closed ones, in any grouping, use the **filter** button above the list - see [Just my tickets, or no closed ones](Inbox-Filter-and-My-Tickets).
 
 ---
 
@@ -54,6 +57,7 @@ Work nobody has picked up. It expands too, and this one is worth understanding p
 | Grouped by | Unassigned means | Typical use |
 |---|---|---|
 | **Department** | No department has been set | Triage: mail that arrived and has not been filed |
+| **Team** | No team has been set | Work not yet routed to a team |
 | **Analyst** | Nobody is working on it | The pile to hand out at a stand-up |
 
 These are genuinely different sets — a ticket can be filed to IT Support and still have nobody working on it — so the counts underneath change when you flip the toggle. That is deliberate, not a glitch.
@@ -78,16 +82,18 @@ You can drag tickets from the list onto folders in the pane, and where you drop 
 | An **analyst** | Assigns it to that person |
 | A **status under a department** | Files it **and** sets the status, in one move |
 | A **status under an analyst** | Assigns it **and** sets the status |
+| A **team** | Gives it to that team. The analyst is left as it was |
+| A **status under a team** | Gives it to the team **and** sets the status |
 | A **status under All Tickets** | Sets the status only — nothing else is touched |
 | A **status under Unassigned** | Unassigns it *and* sets the status |
-| **Unassigned** | Clears the department, or the analyst, depending on the grouping |
+| **Unassigned** | Clears the department, the team or the analyst, depending on the grouping |
 | **Trash** | Deletes it (restorable) |
 
 Two things worth knowing:
 
 **Dragging a selected ticket drags the whole selection.** If you have ticked five tickets and drag one of them, all five move. Dragging a ticket that is *not* part of the selection collapses the selection to that one first, so you can never move a set you thought you had deselected.
 
-**Hovering over a closed folder opens it.** Hold a dragged ticket over a department, an analyst or Unassigned for a moment and it expands, so you can drop onto a status without letting go first.
+**Hovering over a closed folder opens it.** Hold a dragged ticket over a department, a team, an analyst or Unassigned for a moment and it expands, so you can drop onto a status without letting go first.
 
 Every change made by dragging is written to the ticket's history exactly as if you had used the dropdowns.
 
@@ -98,6 +104,7 @@ Every change made by dragging is written to the ticket's history exactly as if y
 - **Trashed and snoozed tickets are excluded** from every ordinary folder — they are counted only in their own.
 - **Counts respect your access.** If your teams limit you to certain departments, every number in the pane is already narrowed to what you can see.
 - **On a multi-company install**, everything is scoped to the company you are currently in.
+- **The counts follow the filter.** With *Mine* or *Hide closed* on, every number in the pane is narrowed the same way as the list.
 - **The numbers under a folder add up to the number on it.** They are counted the same way as the total above them rather than by a separate rule that could drift.
 - **Merged tickets are not counted.** When one ticket is merged into another the loser is kept so its number goes on working, but it is no longer a job in a queue and does not appear in any folder.
 - **A ticket with no email still counts, and still shows.** Most tickets arrive as an email, but not all do, and the ones that do not are listed exactly like the rest.
@@ -109,6 +116,7 @@ Every change made by dragging is written to the ticket's history exactly as if y
 ## See also
 
 - [The folder pane — Developer Guide](Ticket-Folder-Pane-Developer-Guide) — how it is built
+- [Just my tickets, or no closed ones](Inbox-Filter-and-My-Tickets)
 - [Merging tickets](Merging-Tickets) and [splitting tickets](Splitting-Tickets) — the other two things you do from this list
 - [Selecting several tickets](Bulk-Actions)
 - [Snoozing tickets](Snoozing-Tickets-Developer-Guide)
