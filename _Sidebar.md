@@ -329,6 +329,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎨 The portal settings screen forgot what you saved](Portal-Settings-Were-Not-Kept)
   - [↳ 🛡️ The approvals inbox said "Error" and nothing else](Approvals-Inbox-Said-Error)
   - [↳ 📄 A table's answers were missing from the PDF](Table-Answers-Were-Missing-From-The-PDF)
   - [↳ ◉ A single-select column let you tick every option](Single-Select-Column-Allowed-Every-Option)
