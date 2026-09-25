@@ -49,8 +49,10 @@ maximum height and leave the width alone.
 Maximum height starts at **no limit**, which is how the screens behaved before
 the setting existed, so nothing moves until you ask it to.
 
-**Words** — a heading and a subheading of your own, and an accent colour used for
-the sign-in button and links.
+**Words** — a heading, up to two tagline lines under it, and an accent colour used
+for the sign-in button and links. On the portal sign-in, **Tagline 2** takes the
+place of *"Sign in to view your tickets"*; leave it empty to keep that line. The
+landing page has room for one tagline only, so Tagline 2 is not offered there.
 
 **Banner strip** — a line of text across the top or the bottom, with its own
 background and text colours. Useful for *"Authorised users only"*, a support
