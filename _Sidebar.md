@@ -6,6 +6,7 @@
 
 - [Installation](Installation)
   - [↳ 🟩 Running on nginx](Running-on-nginx)
+  - [↳ 🔀 Running behind a reverse proxy](Running-Behind-A-Reverse-Proxy)
   - [↳ 🔌 Offline & air-gapped installs](Offline-and-Air-Gapped-Installs)
 - [⏰ Scheduled tasks (cron jobs)](Scheduled-Tasks)
 - [Architecture](Architecture)
@@ -329,6 +330,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔀 Behind a proxy, the SSO redirect said http](SSO-Redirect-URI-Was-Http-Behind-A-Proxy)
   - [↳ ✏️ The portal tagline moved when you saved it](Portal-Tagline-Moved-When-Saved)
   - [↳ 🎨 The portal settings screen forgot what you saved](Portal-Settings-Were-Not-Kept)
   - [↳ 🛡️ The approvals inbox said "Error" and nothing else](Approvals-Inbox-Said-Error)
