@@ -2,7 +2,7 @@
 
 **Discussion [#62](https://github.com/edmozley/freeitsm/discussions/62), step 2 of 3 · Ships in 2.8.0 · User page: [Who has seen a ticket](Who-Has-Seen-A-Ticket)**
 
-Records who opens a ticket, so that when managers can read their people's tickets (step 3), those people can see when they did.
+Records who opens a ticket, so that when [portal managers](Portal-Managers-Developer-Guide) read their people's tickets (step 3), those people can see when they did.
 
 ---
 
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS `ticket_views` (
 `includes/ticket_views.php`:
 
 - **Analyst views:** `api/tickets/get_email_detail.php`, the endpoint that opens a ticket in the inbox (also used by direct ticket links and the phone layout). The call sits **after every access check**, so a refused request never counts as a view. `ticketViewRecord()` never throws, so a failed write can't stop a ticket from opening.
-- **Portal views:** `ticketViewRecord($conn, $ticketId, 'user', $userId)`. Nothing calls it yet. Today only the requester can open their ticket in the portal, and their own views aren't worth recording. Step 3 (managers) adds the call where a manager opens someone else's ticket.
+- **Portal views:** `ticketViewRecord($conn, $ticketId, 'user', $userId)`, called by `api/self-service/get_ticket_detail.php` when `portalTicketAccess()` answers `role = manager`. The requester's own views aren't recorded - they aren't worth showing anybody.
 
 The day is the **UTC** day (`UTC_DATE()`), like every other stored time.
 
@@ -58,9 +58,9 @@ Portal viewers get `(self-service portal)` after their name, and `author_kind: '
 
 ---
 
-## 🔴 For step 3
+## 🔴 `seen_by` goes to the requester only
 
-When managers open tickets through `get_ticket_detail.php`, **`seen_by` must go to the requester only**, never to the manager viewing. A manager must not see who else has looked, and must not find their own name listed as if they were the requester.
+Done in step 3: `get_ticket_detail.php` returns `seen_by` only when the viewer is the requester, never to a manager. A manager must not see who else has looked, and must not find their own name listed as if they were the requester.
 
 ---
 
@@ -78,7 +78,7 @@ On `docker/proxy-test` (throwaway data):
   - the panel with a viewer, and with nobody;
   - the Audit window with "Viewed" rows among the changes, including a view recorded live by the harness opening the ticket.
 
-**Not tested:** real manager views. Those don't exist until step 3.
+**Real manager views** were tested in step 3 - see [Portal managers — Developer Guide](Portal-Managers-Developer-Guide).
 
 ---
 

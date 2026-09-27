@@ -1,0 +1,118 @@
+# Portal managers
+
+**Added in 2.8.0 · Asked for in [discussion #62](https://github.com/edmozley/freeitsm/discussions/62) · [Developer guide](Portal-Managers-Developer-Guide)**
+
+A **manager** is someone in the self-service portal who can see the tickets raised by the people they manage. The head of Logistics sees Logistics' tickets: the new starter still waiting on a laptop, the fault that has stopped the whole team, the ticket still open when somebody leaves.
+
+A manager gets a **Team tickets** tab in the portal, next to **My Tickets**. The service desk is not affected: who on the desk sees what is still decided by teams, departments and companies.
+
+> **Off until you switch it on**, under **System → Managers**. It also stays off, whatever is set, until **System → Database Verification** has run. Nothing about it changes what anybody sees until then.
+
+---
+
+## Where managers come from
+
+Two sources, used together:
+
+| Source | Set where | Good for |
+|---|---|---|
+| **The Manager field** | On each person's record, by hand or from your directory (Active Directory's *manager*). System → Managers turns it on or off, and chooses direct reports only or everyone below them. | Line managers, with no extra work if your directory already knows the reporting line |
+| **Management lines** | The **Manager access** page for that person | A head of department, a site lead, a deputy covering someone's team - anyone the reporting line doesn't capture |
+
+A management line gives a manager one of:
+
+- **everyone** in their company;
+- **a person**;
+- **a people group** - the same [groups](Tickets) Knowledge and Training use, with the same rules, so an expired membership stops counting;
+- **a department**, by name;
+- **their reporting line** - direct reports or everyone below them - for this one manager, even when the Manager field isn't used for everybody.
+
+An **exclusion** leaves out a person, a group or a department. **An exclusion always wins**, over every line and over the Manager field. "Everyone in Sales except the person who has raised a grievance about me" is exactly what it's for.
+
+Somebody can have two managers. A manager can have any number of lines.
+
+---
+
+## The Manager access page
+
+Open a person on **Tickets → Users** or **Assets → Users** and press **Manager access** beside Edit. Or click a manager's name on **System → Managers**.
+
+It's a full page rather than a pop-up on purpose. On a large organisation there are thousands of people and hundreds of departments, and everything on it is searched a page at a time.
+
+- **At the top:** how many people's tickets they can see.
+- **What gives them access:** the Manager field, each management line and each exclusion, with how many people it covers and who added it when. A department nobody is in any more is flagged - *has it been renamed?*
+- **Add to their team:** tabs for **People**, **Groups**, **Departments** and **Everyone** (which also holds their reporting line). Search, then **Add** or **Exclude**. Only people in the manager's own company are ever offered, and every department shows how many people it would bring in.
+- **Who they can see:** the list itself, which you can filter.
+
+Everything on it is worked out **as if managers were already switched on**, so you can set people up and check the result before the portal changes.
+
+**Who may change lines** is a System → Managers setting: administrators only (the default), or anyone who can edit people. Everyone else sees the page read-only, with a note saying so.
+
+---
+
+## The rules that always apply
+
+- **Same company only.** A manager only ever sees people, and tickets, in their own company. If you've never set up companies, everybody is in the Default company and there's nothing to do.
+- **A manager who has left sees nothing.** Their lines are kept in case they come back.
+- **Their own tickets stay under My Tickets**, never in the team.
+- **People who have left:** managers keep seeing their tickets by default, because an open ticket still needs oversight after its requester goes. System → Managers can turn that off.
+- **Departments are matched on the name typed on each person**, ignoring capitals and spaces at either end. Rename a department and a line for the old name stops matching - which is why both screens warn about it.
+
+---
+
+## What a manager can do
+
+A manager can always **read** a team ticket. System → Managers decides whether they can also **reply** to it or **close** it (both off by default). Each team ticket carries a banner saying whose it is and what the manager may do.
+
+A reply goes out under the manager's own name, and a close is recorded as *Closed by manager*.
+
+---
+
+## Confidential tickets
+
+What a manager sees of a [confidential ticket](Confidential-Tickets):
+
+| Setting | The manager sees |
+|---|---|
+| **Nothing at all** *(default)* | Nothing. They can't tell it exists. |
+| **That it exists** | "Confidential ticket", with its number and status and nothing it says. Even this can tell a manager that someone raised something private. |
+| **Everything** | The ticket, like any other. Only for a portal where nothing confidential is ever raised. |
+
+---
+
+## Being seen
+
+Opening a team ticket is recorded. The person who raised it sees **Who has seen this ticket**, with the manager's name and when they last looked. See [Who has seen a ticket](Who-Has-Seen-A-Ticket).
+
+---
+
+## System → Managers
+
+The settings above, and a list of every manager: anyone with a management line, plus - while the Manager field is used - anyone who is somebody's manager. It's searched and shown a page at a time. For each manager it shows where their access comes from, how many people they can see, and two warnings:
+
+- **Has left - sees nothing**
+- **Nobody is in "…" - renamed?**
+
+### Before you switch on
+
+1. Run **Database Verification** if the page asks.
+2. **Set up confidentiality first.** Mark an HR mailbox or department confidential (Tickets → Settings), so those tickets are protected from the moment managers can look.
+3. **Read the list of managers.** A count that looks too high, or a department warning, is worth opening before the switch rather than after.
+4. **Tell your people.** The portal tells requesters that confidential tickets are kept from managers, and shows who has looked - but it's kinder to hear it from you first.
+5. **Switch on**, and look at the portal as a manager.
+
+---
+
+## Upgrading
+
+Run **System → Database Verification** once. Until then managers stay off whatever System → Managers says, because a confidential ticket couldn't be told apart.
+
+---
+
+## See also
+
+- [Confidential tickets](Confidential-Tickets)
+- [Who has seen a ticket](Who-Has-Seen-A-Ticket)
+- [Contact details](Contact-Details) - the Manager field and the person editor
+- [Self-Service Portal](Self-Service-Portal)
+- [Portal managers — Developer Guide](Portal-Managers-Developer-Guide)

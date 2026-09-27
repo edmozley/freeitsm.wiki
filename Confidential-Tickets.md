@@ -4,13 +4,13 @@
 
 Some tickets are nobody else's business. Someone emails HR about a diagnosis and asks what benefits they can claim. Someone asks how to raise a grievance, and the grievance is about their own manager. A ticket marked **Confidential** is kept from the requester's managers.
 
-> **Why this exists now.** Managers are coming to the self-service portal: people who can see the tickets raised by the people they manage. Confidential had to exist first, so that on the day managers arrive, the tickets that must never reach them are already marked.
+> **Why this exists now.** [Portal managers](Portal-Managers) can see the tickets raised by the people they manage. Confidential had to exist first, so that on the day managers are switched on, the tickets that must never reach them are already marked.
 
 ---
 
 ## What it does, and what it doesn't
 
-- **It keeps a ticket from the requester's managers.** Exactly what a manager sees of one is set on System → Managers when that arrives. The default is **nothing at all**, not even that a confidential ticket exists.
+- **It keeps a ticket from the requester's managers.** Exactly what a manager sees of one is set on **System → Managers**: nothing at all (the default, not even that a confidential ticket exists), only that it exists, or everything. See [Portal managers](Portal-Managers).
 - **It does not hide the ticket from the service desk.** Analysts see confidential tickets exactly as before. Who on the desk can see a ticket is still decided by teams, departments and companies.
 
 ---

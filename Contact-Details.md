@@ -37,13 +37,13 @@ The bottom row follows from the reason itself. Fields are locked because the nex
 
 ## An analyst editing somebody
 
-Either people screen will do — **Tickets → Users** if you came in from a ticket, **Assets → Users** if you came in from a piece of equipment. They show the same record and the same seven fields, deliberately, so it never matters which door you used.
+Either people screen will do — **Tickets → Users** if you came in from a ticket, **Assets → Users** if you came in from a piece of equipment. Both open **the same editor** (`includes/person_editor.php`), so it never matters which door you used. **Manager access** beside Edit opens the full-screen page for what that person can see as a [portal manager](Portal-Managers).
 
 Select a person, choose **Edit**, and fill in what you know. Everything is optional. Three of them earn their place beyond tidiness:
 
 - **Office** tells you which site somebody is at before you set off looking for them, and is one of the fields a directory fills in for you (`physicalDeliveryOfficeName`). ⚠️ It does **not** feed the ticket asset picker — that searches an asset's own location, from `asset_locations`, and never reads `users.office`.
 - **Employee ID** is the join key the day somebody reconciles FreeITSM against a payroll system that has never heard of an email address.
-- **Manager** records the reporting line. It does not route approvals today — [catalogue request approvals](Catalogue-Request-Approvals) go to a designated analyst — but the chain is stored so it is already there when that changes.
+- **Manager** records the reporting line - type part of a name to find them. It doesn't route approvals today - [catalogue request approvals](Catalogue-Request-Approvals) go to a designated analyst - but when [portal managers](Portal-Managers) are switched on, a person's manager can see their tickets in the self-service portal.
 
 Blank fields are left out of the person's detail panel rather than shown as a column of dashes, so what you see is what somebody actually answered.
 

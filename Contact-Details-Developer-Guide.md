@@ -24,8 +24,11 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🌍 i1
 | 🖥️ | `system/portal-profile/index.php` | that screen |
 | 🔌 | `api/tickets/address_book_add.php` | **Add to address book** - see [CardDAV write-back internals](CardDAV-Write-Back-Internals) §17 |
 | ⚙️ | `includes/directory_sync.php` | the sync writer; owns the values when `is_managed = 1` |
-| 🖥️ | `tickets/users.php` | analyst modal + detail pane |
-| 🖥️ | `asset-management/users.php` | the other analyst editor |
+| 🖥️ | `includes/person_editor.php` | **the one analyst editor** - `personEditorRender()` / `PersonEditor.open(id, {onSaved})`, opened from both people screens (#62) |
+| 🔌 | `api/tickets/get_person.php` | the editor's reader: one person, complete, with `managed_fields` and `manager_name` |
+| 🖥️ | `tickets/users.php` | list + detail pane; opens the shared editor; `?user_id=N` deep link |
+| 🖥️ | `asset-management/users.php` | list + what they hold; opens the shared editor; Mark as left / Reactivate stay here |
+| 🖥️ | `includes/manager_access_page.php` | **Manager access**, the full-screen page for a person's [portal manager](Portal-Managers-Developer-Guide) lines, opened from both screens |
 | 🖥️ | `self-service/includes/user-menu.php` | the portal **My Account** modal |
 | 🌍 | `lang/en/tickets.php` · `lang/en/self-service.php` | labels, hints, the managed notes |
 
@@ -42,7 +45,7 @@ USER_SELF_EDITABLE_FIELDS job_title           office phone mobile
 ```
 
 - **`USER_PERSON_FIELDS`** — everything a human may edit through *any* UI or API. Deliberately excludes `is_managed`, `directory_username`, `last_seen_in_source` and `auth_provider_id`: a new endpoint that loops this constant cannot accidentally expose the sync's own bookkeeping.
-- **`USER_DIRECTORY_OWNED`** — of those, the ones a directory is the source of truth for. Currently all seven. On an `is_managed` record these are **refused**, not saved.
+- **`USER_DIRECTORY_OWNED`** — of those, the ones a directory is the source of truth for: all seven for LDAP. On an `is_managed` record these are **refused**, not saved. ⚠️ **Which ones is decided per record** by `userDirectoryOwnedFields($protocol, $writeBack)`: a CardDAV address book owns five (`USER_CARDDAV_OWNED`), and one with write-back on owns none. Readers send the answer as `managed_fields`; never test the constant directly.
 - **`USER_SELF_EDITABLE_FIELDS`** — of those, what a person may change about *themselves* in the portal. The narrowest list, and the three absences are the interesting part; the constant's own doc block explains each.
 
 🔑 **The right mental model is a funnel, not three flags.** A portal write must pass all three: in `USER_SELF_EDITABLE_FIELDS`, and not blocked by `USER_DIRECTORY_OWNED` on this record.
@@ -79,15 +82,17 @@ Both analyst screens post here. Three rules:
 
 ## 4. 🖥️ The UI rule that is easy to get wrong
 
-Both editors must **omit the directory-owned fields wholesale** on a managed record, not send them and let the server refuse.
+The analyst editor (and the portal form) must **omit the directory-owned fields wholesale** on a managed record, not send them and let the server refuse.
 
 Send them and the refusal is correct but the *message* is absurd: "I changed their company" comes back as an error about a job title. So `is_managed` has to travel from the reader, and it is load-bearing rather than decoration.
 
 ⚠️ **An unloaded list looks exactly like "everything".** In the portal, `ssEditableFields` starts **empty**, is filled from `fields` minus `locked`, and is the only list Save posts; a failed `get_profile.php` **locks** the form and says why. Fields that are not offered are hidden (their `.ss-form-group`), and locked ones are `disabled` and styled as such (`.ss-form-input:disabled`) - without that style a locked field looked editable in the dark theme. The alternative is an empty editable form whose Save writes blanks over values the user was never shown. There is a harness case for exactly this.
 
-🔴 **And in `tickets/users.php`, a manager with no matching `<option>` must omit the key.** `manager_id` is not tenant-scoped, so the manager's *name* is resolved client-side from the already-scoped list rather than by `LEFT JOIN users mgr` — that join would hand an analyst scoped to one company a name from another. A manager outside reach therefore has no option; assigning the value would select nothing and post back as "no manager", **clearing a reporting line the analyst was never shown**. The id is parked on `dataset.unresolved` and the key is left out.
+🔴 **A manager the analyst cannot see must be kept, never cleared.** `manager_id` is not tenant-scoped, so a person in one company can report to somebody in another. The Manager field is a **type-ahead** on `get_users.php?search=&limit=20` (already scoped), and the current manager's name comes from `get_person.php`, which returns `manager_name` **only when `analystCanAccessUser()` allows it** - never a bare `LEFT JOIN users mgr`, which would hand an analyst scoped to one company a name from another. No name means "somebody you cannot see": the id is parked on `dataset.unresolved` on the hidden `#pe_manager_id`, the box says so, the clear button is hidden, and **the key is left out of the save**. Posting it as `null` would clear a reporting line the analyst was never shown - and since [portal managers](Portal-Managers), would also take away that manager's view of the person's tickets. Choosing somebody else is the only way to change it.
 
-🔑 The field list is rendered into `tickets/users.php`'s JS from the PHP constant. ⚠️ `asset-management/users.php` still **hardcodes the same seven names twice** in its own JS — outstanding, and tied up with whether the two people editors should be one screen at all.
+⚠️ **Test the guard on a person whose Manager field is NOT directory-owned.** On an LDAP person `manager_id` is never sent at all, so the test passes whether the guard works or not. The negative control (remove `&& !mgr.dataset.unresolved`, save, watch the manager become NULL) was done on such a person.
+
+✅ **Resolved (#62): one editor.** Tickets → Users and Assets → Users each had their own editor and they had drifted - Assets had no preferred name, password or company, cleared a manager it could not see, hardcoded the seven field names twice, and posted to a Tickets-only endpoint (so an Assets-only analyst was offered Edit and refused on Save). Both now open `includes/person_editor.php`, whose field list is rendered from `USER_PERSON_FIELDS`, and `save_user.php` accepts either module. Delete (Tickets) and Mark as left / Reactivate (Assets) stay on their own screens.
 
 ---
 

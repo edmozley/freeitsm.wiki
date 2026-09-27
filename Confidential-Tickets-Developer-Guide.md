@@ -2,7 +2,7 @@
 
 **Discussion [#62](https://github.com/edmozley/freeitsm/discussions/62), step 1 of 3 · Ships in 2.8.0 · User page: [Confidential tickets](Confidential-Tickets)**
 
-Step 1 of portal managers. It adds a sensitivity (`normal` / `confidential`) to every ticket. Step 3 (managers) will decide what a manager sees of a confidential ticket. This page covers how a ticket gets its sensitivity, and the one rule anyone creating tickets must keep.
+Step 1 of [portal managers](Portal-Managers-Developer-Guide). It adds a sensitivity (`normal` / `confidential`) to every ticket; `portalTicketAccess()` (step 3) turns it into nothing, a stub or the whole ticket for a manager, per `managers_confidential`. This page covers how a ticket gets its sensitivity, and the one rule anyone creating tickets must keep.
 
 ---
 

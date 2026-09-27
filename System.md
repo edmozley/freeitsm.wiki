@@ -105,6 +105,10 @@ Designed for **fresh installations** — each module can be imported once. Exist
 
 The connections that write analysts' scheduled tickets and tasks into their own calendars - **any number, Microsoft 365 and CalDAV servers side by side** - each added, tested and deleted on its own. Each analyst picks one under Preferences → My work calendar. Changing a connection's type or server, or deleting it, asks first and resets only the analysts on that connection. Also on this page: whether a change made in a calendar may unschedule a ticket, the Microsoft notification address, who is on which connection, and the install-wide subscription-link policy. Full guide: [Scheduled work in your own calendar](Ticket-Calendar-Sync).
 
+## Managers (`system/managers/`)
+
+Whether people in the self-service portal can see the tickets of the people they manage, and on what terms: the master switch (off until changed), whether each person's Manager field counts (direct reports or the whole chain), whether managers may reply or close, what they see of a confidential ticket (nothing by default, a stub, or everything), whether leavers' tickets stay visible (on), and who may set up management lines (administrators, or anyone who can edit people). Below the settings, every manager - searched and paged on the server - with how many people they can see, worked out as if managers were on, and warnings for managers who have left and department lines that match nobody. See [Portal managers](Portal-Managers).
+
 ## Portal profile (`system/portal-profile/`)
 
 Which of their own contact details people may change under **My Account** in the self-service portal - job title, office, phone and mobile, all four until changed - and, off by default, whether people from a CardDAV address book (with write-back on) may change theirs too, their change going to the address book first. Department, employee ID, manager and email are shown as never offered, with the reason. See [Contact details](Contact-Details).

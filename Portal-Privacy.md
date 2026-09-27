@@ -33,6 +33,7 @@ Three things are decided elsewhere and are unaffected by whichever option you pi
 - **Internal notes are never shown in the portal.** They never were. That's what the *Internal* flag on a note is for, and it remains the right place for anything you don't want the customer reading.
 - **The requester's own messages are always shown.** Anything they sent you, and any reply addressed to them.
 - **WhatsApp and web chat conversations are always shown in full.** Those exchanges are between the requester and your desk by definition — there is no "forward" on those channels, so there is nothing to hide. (See [How the rule works](#how-the-rule-works) for why this needs stating explicitly.)
+- **A [portal manager](Portal-Managers) sees exactly what the requester would.** This setting applies to them too: privacy is measured against the ticket's requester, not whoever is reading.
 
 ## How the rule works
 

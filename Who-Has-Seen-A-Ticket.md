@@ -4,7 +4,7 @@
 
 FreeITSM records who opens each ticket, and when.
 
-> **Why.** Managers are coming to the self-service portal: people who can read the tickets raised by the people they manage. If someone else can read your ticket, you should be able to see that they did. Tickets marked [Confidential](Confidential-Tickets) are for the things a manager should never see at all.
+> **Why.** [Portal managers](Portal-Managers) can read the tickets raised by the people they manage. If someone else can read your ticket, you should be able to see that they did. Tickets marked [Confidential](Confidential-Tickets) are for the things a manager should never see at all.
 
 ---
 
