@@ -39,10 +39,10 @@ Open a person on **Tickets → Users** or **Assets → Users** and press **Manag
 
 It's a full page rather than a pop-up on purpose. On a large organisation there are thousands of people and hundreds of departments, and everything on it is searched a page at a time.
 
-At the top is how many people's tickets they can see. Below it, three full-height panels, left to right, each scrolling on its own so nothing jumps about as you work:
+At the top: how many people the Manager field alone gives them, and how many people's tickets they can see in all. Below, three full-height panels, left to right, each with tabs and a search box at the same height, and each scrolling on its own so nothing jumps about as you work:
 
 1. **Add to their team:** tabs for **People**, **Groups**, **Departments** and **Everyone** (which also holds their reporting line). Search, then **Add** or **Exclude**. Only people in the manager's own company are ever offered, and every department shows how many people it would bring in. The list stays where you scrolled it; what you added is simply marked **Added**.
-2. **What gives them access:** the Manager field, each management line and each exclusion, with how many people it covers and who added it when. A department nobody is in any more is flagged - *has it been renamed?*
+2. **What gives them access:** their management lines, in tabs - **People (n)**, **Groups (n)**, **Departments (n)**, and **Everyone** when they have one - alphabetical, with that tab's exclusions beneath. Each shows how many people it covers and who added it when, and a department nobody is in any more is flagged - *has it been renamed?* It follows the tab you pick on the left, and shows whatever you just added.
 3. **Who they can see:** the list itself, which you can filter.
 
 Somebody who can only look, not change, gets panels 2 and 3. On a narrow screen the panels stack.
