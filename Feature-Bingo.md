@@ -44,6 +44,12 @@ Most cards light when a setting has been **changed from its default**, a list ha
 
 ---
 
+## Your own cards
+
+You can add cards of your own - for your own processes, or for something you have added to your copy of FreeITSM - in a folder no update touches, and they show with an **Added here** tag. How: [Feature Bingo — Developer Guide → Adding your own cards](Feature-Bingo-Developer-Guide#-adding-your-own-cards-your-install).
+
+---
+
 ## See also
 
 - [Feature Bingo — Developer Guide](Feature-Bingo-Developer-Guide) - the card format, and adding a card for a new feature

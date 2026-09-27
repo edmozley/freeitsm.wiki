@@ -11,7 +11,8 @@ One card per feature, with a star that lights when the feature is set up. **A ca
 | File | |
 |---|---|
 | `includes/feature_bingo.php` | the format (documented at the top), modules, categories, tiers, the loader and validator (`featureBingoCards()`), the check runner (`featureBingoRunCheck()`), `featureBingoEvaluate()` |
-| `includes/feature_bingo/cards/*.php` | the cards - one file per module or area, each `return [ ...cards ]` |
+| `includes/feature_bingo/cards/*.php` | the cards that ship - one file per module or area, each `return [ ...cards ]` |
+| `local/feature_bingo/*.php` | **an install's own cards** - same format, never shipped or overwritten (below). `FEATURE_BINGO_LOCAL_DIR` moves it |
 | `api/system/feature_bingo.php` | GET the cards with their state; POST `dismiss` / `restore` / `dismiss_module` / `restore_module` (admins only; only real card ids) |
 | `system/feature-bingo/index.php` | the page |
 | `scripts/feature_bingo_check.php` | runs every check against a database and reports errors and bad links |
@@ -51,6 +52,61 @@ One card per feature, with a star that lights when the feature is set up. **A ca
 
 ---
 
+## ➕ Adding your own cards (your install)
+
+Feature Bingo is meant to be extended. Two different cases:
+
+| You are... | Put the card in | Why |
+|---|---|---|
+| **contributing to FreeITSM** - a new feature for everyone | `includes/feature_bingo/cards/<module>.php`, in the same pull request as the feature | it ships with the release |
+| **running your own copy** - your own processes, or something you added to your install | **`local/feature_bingo/<anything>.php`** | no release ships, overwrites or deletes that folder |
+
+**Why not just drop a file into `includes/feature_bingo/cards/` on your own install?** It works until the next update. With git, an extra file survives a pull, but a release that changes that folder can collide with it. **In Docker the code is part of the image, so the file is simply gone after the next `docker compose pull`.** `local/` is in `.gitignore` and nothing in FreeITSM writes to it.
+
+### Step by step
+
+1. Create `local/feature_bingo/` in the FreeITSM folder (next to `includes/`), and a file in it - say `our-cards.php`:
+
+```php
+<?php
+return [
+    [
+        'id'       => 'local.ops_team',            // unique across ALL cards - prefix yours with local.
+        'module'   => 'system',                     // any key of featureBingoModules()
+        'tier'     => 'recommended',                // essential | recommended | extra
+        'category' => 'organisation',               // any key of featureBingoCategories()
+        'title'    => 'An Operations team',
+        'what'     => 'A team called Operations that our out-of-hours rota is built on.',
+        'why'      => 'Our escalation policy assumes it exists.',
+        'done'     => 'A team named Operations exists.',
+        'link'     => 'system/teams/',             // app-relative; must exist
+        'check'    => ['rows', 'teams', "name = 'Operations'"],
+    ],
+];
+```
+
+2. Check it: `php scripts/feature_bingo_check.php` - it loads your folder too, and reports a malformed card, a duplicate id, a check that errors (a wrong table or column) or a link to a page that does not exist. **Run it every time you add a card:** on the page, a broken check just reads as "not set up", forever.
+3. Open System → Feature Bingo. Your cards appear in their module with a small **Added here** tag, count in the score, and can be marked Not for us like any other.
+
+### Somewhere else, or Docker
+
+To keep the folder somewhere else, add to `config.php`:
+
+```php
+define('FEATURE_BINGO_LOCAL_DIR', '/srv/freeitsm-local/feature_bingo');
+```
+
+**Docker:** put the folder on a volume, or it goes with the container. In `docker-compose.yml`, under the app's `volumes:`:
+
+```yaml
+      - ./my-bingo-cards:/var/www/html/local/feature_bingo
+```
+
+### Writing a good check
+
+Everything under **Writing a check that tells the truth** below applies - especially seeded rows and pages that save every setting at once. Checks can only read: `rows`, `setting`, `sql` (a single `SELECT` returning one number), `any`, `all`. To check a feature of your own, count the rows or the setting it writes.
+
+---
 ## 🔴 Writing a check that tells the truth
 
 - **Seeded rows.** `database/freeitsm.sql` and `api/system/db_verify.php` insert defaults (statuses, priorities, ticket types, origins, resolution codes, checklist roles, dashboard widgets...). Count only rows **outside the seed**, or a fresh install lights the card.
