@@ -79,7 +79,7 @@ The honest cost: **a ticket you worked on all week goes quiet the moment it is r
 
 ## The portal has one too
 
-Since [portal managers](Portal-Managers), the self-service portal can show the same bell - to a manager, telling them someone on their team has raised a ticket, when **System → Managers** is set to notify in the bell. It looks and works exactly like this one, because it *is* this one.
+Since [portal managers](Portal-Managers), the self-service portal has the same bell for every manager - telling them, when **System → Managers** says to, that someone on their team has raised a ticket. It looks and works exactly like this one, because it *is* this one.
 
 ---
 

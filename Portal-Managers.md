@@ -71,13 +71,15 @@ The list shows the newest 50 first, with **Load more** at the bottom for the nex
 
 ## Telling managers about new tickets
 
+Every manager has a **notification bell** in the portal header - the same bell analysts have. It belongs to being a manager: the settings decide what is sent to it (new team tickets today, other things later), not whether it is there.
+
 **System → Managers → Telling managers about new tickets** - one of:
 
 | Setting | What happens |
 |---|---|
 | **Don't notify** *(default)* | Nothing. Managers see new tickets when they look at Team tickets. |
 | **Email them** | An email with the ticket's number and subject and a link to it, to the manager's address, from the ticket mailbox. Managers with no address get nothing. |
-| **In the portal's notification bell** | A bell appears in the portal header - the same bell analysts have - with the new ticket in it. Quieter than email: it is there when they next sign in. |
+| **In the portal's notification bell** | Into the bell every manager has in the portal header - the same bell analysts have. Quieter than email: it is there when they next sign in. |
 
 **Never for a ticket the manager may not open** - so never for a confidential ticket, whatever the confidential setting, and never for a ticket that arrived through a confidential mailbox: it is confidential before anybody is told.
 
