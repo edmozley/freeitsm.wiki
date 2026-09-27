@@ -9,6 +9,10 @@ System administration and configuration — analyst accounts, teams, encryption 
 
 Unlike other modules, System has too many areas to fit the header navbar, so navigation lives entirely in a **searchable grid of cards** — one per area, the single way in to everything below; the header "System" title links back here from any sub-page. A search box filters the cards live by title, description and hidden keyword synonyms (typing *oidc*, *saml* or *idp* surfaces the Single Sign-On card). The areas come from one registry (`system/includes/areas.php`) that drives both the cards and the search, and stays fully i18n — titles, descriptions and keywords are all translation keys.
 
+## Feature Bingo (`system/feature-bingo/`)
+
+The first card on the page. One card for each of **572 features** across every module, with a star that lights once it is set up here, an explainer of what it is and why it is worth doing, a **Take me there** link, and **Not for us** for anything that will never apply. Search and filter by module, category and tier. See [Feature Bingo](Feature-Bingo).
+
 ## Analysts (`system/analysts/`)
 
 Manage the analyst accounts that staff sign in with. Promoted out of Tickets → Settings because analysts are the app's users and work across every module, not just tickets. Each row supports:

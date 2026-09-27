@@ -302,6 +302,8 @@
   - [↳ 🛠️ Jira connector — Developer Guide](Jira-Connector-Developer-Guide)
   - [↳ 🛠️ Azure DevOps connector — Developer Guide](Azure-DevOps-Connector-Developer-Guide)
 - [System](System)
+  - [↳ ⭐ Feature Bingo](Feature-Bingo)
+    - [↳ 🛠️ Feature Bingo — Developer Guide](Feature-Bingo-Developer-Guide)
   - [↳ Demo Data](Demo-Data)
   - [↳ 🛠️ Demo Data — Developer Guide](Demo-Data-Developer-Guide)
 
