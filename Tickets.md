@@ -479,8 +479,8 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 
 The `tickets/users.php` page lists every **end user** known to the system (people who raise tickets, not analysts) alongside their ticket history. Users land in the `users` table four reactive ways: portal self-registration, inbound email from a new sender, the mailbox poller, and the workflow engine creating one from a triggered ticket. That covers most cases, but analysts also need to be able to **pre-create** a user (a new starter who's about to need access, or a contractor) and **edit** or **delete** existing rows — which is what this surface adds.
 
-**Add user** — *Add* button in the users-list header opens a modal with:
-- Email (required, validated, must not collide with another user *or* an analyst account)
+**Add user** — *Add* button in the users-list header opens **the person editor** (`includes/person_editor.php`). It is the *same* editor Assets → Users opens, so a person is added and changed the same way whichever screen you are on. It has:
+- Email (optional - people who sign in through a directory may have no mailbox; give an email or a display name. If given: validated, unique, and not an analyst's)
 - Display name
 - Preferred name
 - Job title, Department, Office, Phone, Mobile, Employee ID, Manager (all optional)
@@ -494,11 +494,13 @@ same columns [Directory sync](Directory-Sync) writes — `job_title`, `departmen
 `office`, `phone`, `mobile`, `employee_id`, `manager_id` on `users`, added by slice 1 in
 August 2026.
 
-⚠️ **They were on `asset-management/users.php` from the start and not here**, which meant
-FreeITSM had two editors for the same person at two different depths, and which details
-an analyst could see depended on whether they arrived from Assets or from Tickets.
-`api/tickets/get_users.php` did not even return the columns. Both screens now show all
-seven.
+⚠️ **There used to be two editors** - one here, one on `asset-management/users.php` - at two
+different depths, and they drifted: Assets had no preferred name, password or company,
+cleared a manager it could not see, and posted to a Tickets-only endpoint. Since
+[discussion #62](https://github.com/edmozley/freeitsm/discussions/62) both screens open
+**one** shared editor, reading the person from `api/tickets/get_person.php`, and
+`save_user.php` accepts either module. Delete stays here; Mark as left / Reactivate stay on
+Assets.
 
 Three of them earn their place beyond tidiness:
 - **Office** says which site somebody is at, and a directory fills it in for you from
@@ -506,11 +508,12 @@ Three of them earn their place beyond tidiness:
   `api/tickets/search_linkable_assets.php` searches `asset_locations.name` through the
   asset's own `location_id` and never reads `users.office`. The schema comment beside
   the column is easy to read as saying otherwise.
-- **Manager** records the reporting line. ⚠️ It does **not** route approvals today:
+- **Manager** records the reporting line, and - once [portal managers](Portal-Managers)
+  are switched on - **decides who can see this person's tickets** in the self-service
+  portal. It is a type-ahead: type part of a name. ⚠️ It does **not** route approvals:
   [catalogue request approvals](Catalogue-Request-Approvals) go to a *designated
   analyst*, and `includes/catalogue_approvals.php` says in as many words that
-  manager-based routing is "a later slice". The chain is stored so it is already
-  populated when that lands. A loop is refused server-side by `userManagerIsSafe()` —
+  manager-based routing is "a later slice". A loop is refused server-side by `userManagerIsSafe()` —
   A managing B managing A is not hypothetical, it happens whenever two people cover for
   each other, and anything walking the chain for an approver would walk it forever.
 - **Employee ID** is the join key when reconciling against a payroll system that has
@@ -538,20 +541,26 @@ first, creates their card, and links this record rather than making a copy. It r
 the book already has their email address, and checks the next import will pick the card
 up. See [CardDAV contact sync](CardDAV-Contact-Sync).
 
-**The manager picker is scoped, twice over.** Its options come from the list the page has
-already loaded, which `activeTenantFilter()` has scoped — so you can only pick somebody
-you are allowed to see. And `manager_id` itself is *not* tenant-scoped, so the manager's
-name is resolved client-side from that same list rather than by a `LEFT JOIN users mgr`,
-which would have handed an analyst scoped to one company a name from another. A manager
-outside reach therefore has no option to select; the id is parked on the element and the
-key is **omitted** from the payload, because selecting nothing would otherwise post back
-as "no manager" and clear a reporting line the analyst was never shown.
+**The manager type-ahead is scoped, twice over.** It searches `api/tickets/get_users.php`
+(`?search=&limit=20`), which is scoped to the companies you can reach - so you can only pick
+somebody you are allowed to see, and `save_user.php` checks again. And `manager_id` itself is
+*not* tenant-scoped, so the current manager's name comes from `get_person.php` **only when
+`analystCanAccessUser()` allows it** - never a `LEFT JOIN users mgr`, which would hand an
+analyst scoped to one company a name from another. A manager outside reach shows as
+*"Someone you cannot see - left as it is unless you choose another"*; the id is parked and
+the key is **omitted** from the payload, because posting nothing would clear a reporting line
+the analyst was never shown - and take away that manager's view of the person's tickets.
 
-🔑 The list of field names is emitted into the page's JS from `USER_PERSON_FIELDS` in
+**Manager access.** Beside Edit, **Manager access** opens a full-screen page for what this
+person can see as a [portal manager](Portal-Managers): what gives them access, who they can
+see (click anyone for *why*), and - for those allowed - adding people, groups or departments
+to their team, or excluding them.
+
+🔑 The list of field names is emitted into the editor's JS from `USER_PERSON_FIELDS` in
 `includes/users.php` rather than retyped. That file says plainly that a list duplicated
-across writers "is a list that will disagree with itself within a month", and it is
-already hardcoded twice more in `asset-management/users.php` — **still outstanding**, and
-tied up with whether the two people editors should be one screen at all.
+across writers "is a list that will disagree with itself within a month"; with one shared
+editor it is now written in exactly one place (the Assets copy that hardcoded it twice is
+gone).
 
 📌 **Full treatment, including what a portal user may change about themselves and why
 three of the seven are withheld from them: [Contact details](Contact-Details)**, with

@@ -22,7 +22,7 @@ An attachment, a document or a recording is a way into a ticket too. If one of t
 
 | Endpoint | Uses |
 |---|---|
-| `api/self-service/get_ticket_detail.php` | role, stub; records a manager's view; `seen_by` only for the requester |
+| `api/self-service/get_ticket_detail.php` | role, stub; records a manager's view - **except for a stub**, since they saw nothing of it; `seen_by` only for the requester |
 | `api/self-service/get_attachment.php` · `api/self-service/get_document.php` · `api/self-service/get_recording.php` | refused for a stub. A document linked to several tickets is served if **any** of them is visible |
 | `api/self-service/reply_ticket.php` | `can_reply` (a stub is never repliable) |
 | `api/self-service/close_ticket.php` | `can_close`; audit says *Closed by manager* |
@@ -106,10 +106,33 @@ Ed: *"some people will work with large organisations … this should be full scr
 - `tickets/manager-access.php` and `asset-management/manager-access.php` - thin wrappers, each with its own module header. `?user_id=N`; `&from=system` sends Back to System → Managers.
 - `api/tickets/manager_access.php`:
   - `get` - lines with head counts, the Manager-field count, the team (first 200 names) and its total.
+  - `why&person=N` - every reason this manager can see that person: `directory` (with `via`, the names between them on the reporting line, walked up from the person, bounded and loop-safe), and each grant that includes them (`line_id`, `name`; a `reports` line carries `via` too). Worked out **as if managers were on**, inside the same reach. `on_team: false` for someone an exclusion removed.
   - `search` - `kind=user|group|department`, paged 25, **always inside `managerReachSql()`**, so the picker can only offer somebody the line could reach, and a department's count is what the manager would really get. Departments are grouped by `LOWER(TRIM())`, the way the engine matches.
   - `add` / `remove` - need `managerLinesEditable()`. A picked person is **re-checked against the same reach**; a scoped list is not a check. Adding a line twice is a no-op. Only one `reports` line at a time.
 - Guard: Tickets **or** Assets, then `analystCanAccessUser()` on the manager. A refusal reads like a missing id.
 - Strings are resolved server-side into the page (`tickets.manager_access.*`), because Assets pages don't export the tickets namespace.
+
+### The page, piece by piece
+
+Ed shaped this by using it, so the reasons are worth keeping:
+
+- **Three full-height panels, left to right: find → what gives access → who they can see.** Each scrolls on its own (`.ma-fill`); the page itself doesn't scroll on a desktop. Adding a line used to push everything below it down. Stacks into one column below 1100px.
+- **After Add, Exclude or Remove the search results are re-marked in place, never fetched again** (`renderResults(lastSearch)`). A refetch replaced the list under the pointer and lost its scroll position - the "jumping" Ed reported. A new search, page or tab does reset the scroll to the top.
+- **The header carries two cards:** what the Manager field alone gives (`reports`), and the total. The Manager field is not a line and can't be changed here, so it sits with the totals rather than in the list of lines.
+- **The middle panel has tabs** - People / Groups / Departments, and Everyone only when a line of that kind exists - each with its count, a search box, and its lines **alphabetical**, with that kind's exclusions beneath. Inside a tab the kind is already said, so a department shows as just its name. It **follows the left panel's tab**, and after an Add it shows the tab the new line landed in.
+- **All three search boxes sit at the same height.** The right panel has a single, inert "People (N)" tab to make that true; `.ma-tab { line-height }` is pinned because a `<span>` tab and a `<button>` tab otherwise differ by 2px.
+- **Read-only** (`can_edit` false): no left panel, two panels numbered 1 and 2.
+- ⚠️ `display:grid` / `display:flex` **beat the `[hidden]` attribute** - `.ma-grid[hidden]`, `.ma-card[hidden]` and friends are there on purpose.
+
+### "Why can they see this person?"
+
+Click anyone under *Who they can see* (or Enter on a focused row). Deliberately the **same visual language as the Sign-in conflict explanation** on System → Analysts (GH #41), which Ed singled out: a head with a round icon, a picture, an info box, then numbered ways out.
+
+- **The picture runs left to right** - manager, the reasons stacked in the middle, the person - built as a grid (`.mw-grid`, one row per reason) so each connector cell sits on its card's row and the lines meet whatever the cards' heights. Laid out horizontally so the whole thing fits without scrolling (Ed); one column on a phone.
+- **Each reason** is a card with a coloured tag (Manager field, Department, Group, Named, Everyone, Reporting line) and, underneath, what it is: "Via Emma Staff", "Night shift", "Everyone in Default".
+- **What the manager can see and do** (reply, close, confidential) and, beside it, a warning when managers are switched off or the person has left.
+- **One numbered way out per reason** - Remove for a line, **Open** for the Manager field (it is changed on the person, so it links to `users.php?user_id=N`) - then **Exclude**, always last, because it beats them all. Remove and Exclude work in the modal and the explanation is fetched again straight after: one reason fewer, or "no longer on the team".
+- Every button in it (`.mw-fix .btn`, `#mwClose`) is one fixed size, and Close is inset 13px to line up with the step buttons above it.
 
 ### The person editor's Manager field
 
@@ -133,6 +156,9 @@ On `docker/proxy-test` (throwaway data), through the real endpoints:
 - **Portal:** a manager opened a team ticket, attachments, documents and recordings; a confidential ticket appeared as a stub and its files were refused; reply and close followed the settings; somebody outside the team got *not found* on every endpoint.
 - **System → Managers:** save/load, bad values refused, search, paging, `can_see` with managers off, the department warning with a person in the other company (still warns) and in the same company (clears), `needs_verify` with the table hidden, non-admin refused.
 - **Manager access:** search scoped (other company and the manager themselves never offered); adding a person from another company and the manager themselves refused; dedupe; one `reports` line; `edit_by` read-only vs editable for a non-admin; a company-restricted analyst refused a manager in another company. Remove and Add driven by clicking in headless Chrome.
+- **Manager access layout:** with 30 extra people so the results scroll: scrolled to 400px, clicked Add lower down - scroll still 400, the only request was the add itself, the row became *Added*, the page did not scroll. The three search boxes measured at the same height; all four modal buttons 96×34 on one right edge.
+- **Why:** a two-step chain (Pre → Emma → Megan), three reasons at once (everyone, group, named), and Exclude from the modal (the modal said "no longer on the team", the list dropped to 34).
+- **On Ed's own install, with demo data:** a directory manager signed in to the portal and saw 15 team tickets, two as confidential stubs; the requester of one saw him under *Who has seen this ticket*. ⚠️ **A directory account signs in with its DIRECTORY password** - a local `password_hash` on an LDAP-linked user is never checked (`api/self-service/login.php`), and the portal also needs the provider's portal group (`ldap_user_group`).
 - **Person editor:** type-ahead pick and save from both screens. The unresolved-manager guard on a **non-directory** person (Emma): kept with the guard; **wiped with the guard deliberately removed** - the negative control. ⚠️ A directory-owned person proves nothing here: their Manager field is never sent at all.
 
 ---

@@ -26,6 +26,10 @@ Click a person and you get everything assigned to them: type, name, make and mod
 
 Equipment is assigned on the asset itself, so if somebody is missing here, or an item looks wrong, open the asset and check its assigned user.
 
+**Keeping their details right.** **Edit** opens the person editor - the same one Tickets → Users opens, so name, contact details, company, manager (a type-ahead) and password are changed the same way from either screen; details a directory owns are greyed out. **Mark as left** takes somebody out of the current list while keeping them, and what they held, on record; **Reactivate** brings them back. Where somebody manages people, their panel lists who reports to them.
+
+**Manager access** opens a full-screen page setting out whose tickets that person can see in the self-service portal, with the means to add people, groups or departments to their team - see [Portal managers](Portal-Managers).
+
 ---
 
 ## 2. The handover document
