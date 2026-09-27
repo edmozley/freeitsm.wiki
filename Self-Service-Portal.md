@@ -163,7 +163,7 @@ Editor HTML is passed through **`sanitiseUserHtml()`** (`includes/html_sanitise.
 
 The ticket is filed against the requester's company; if they have none it goes to triage.
 
-**This is confidential** — a tick in the settings panel for personal tickets (health, a complaint). A confidential ticket is kept from managers; the service desk still sees it. See [Confidential tickets](Confidential-Tickets).
+**This is confidential** — a switch in the settings panel for personal tickets (health, a complaint). A confidential ticket is kept from managers; the service desk still sees it. See [Confidential tickets](Confidential-Tickets).
 
 ## My Tickets (`tickets.php`)
 

@@ -215,7 +215,7 @@ Snooze is a fact about the **ticket**, not a private reminder — unlike the sno
 
 ## Confidential tickets
 
-A ticket can be **Normal** or **Confidential** (the **Sensitivity** field in its properties). Confidential tickets are kept from the requester's managers; the service desk sees them as usual. A red **Confidential** marker sits in the properties bar even when it is collapsed, and a padlock marks them in the list. Tickets also become confidential on their own: through a confidential mailbox (an HR mailbox), in a confidential department, when the requester ticks it in the portal, or when split from or merged with a confidential ticket. Nothing automatic ever makes one Normal again. See [Confidential tickets](Confidential-Tickets).
+A ticket can be **Normal** or **Confidential** (the **Sensitivity** field in its properties). Confidential tickets are kept from the requester's managers; the service desk sees them as usual. A red **Confidential** marker sits in the properties bar even when it is collapsed, and a padlock marks them in the list. Tickets also become confidential on their own: through a confidential mailbox (an HR mailbox), in a confidential department, when the requester turns it on in the portal, or when split from or merged with a confidential ticket. Nothing automatic ever makes one Normal again. See [Confidential tickets](Confidential-Tickets).
 
 ## When someone else has the ticket open
 

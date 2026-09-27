@@ -130,7 +130,7 @@ On the `docker/proxy-test` stack (throwaway data), through the real endpoints:
   - *Mark confidential* on your own ticket → confidential;
   - on someone else's → *Ticket not found*.
 - **Split and merge:** split off a confidential ticket → confidential; normal target after merging in a confidential ticket → confidential.
-- **Both interfaces driven in headless Chrome:** list padlocks, the select, the summary marker, the new-ticket field, both settings checkboxes, the portal tick, badge and button. A real department move through the dropdown turned the open ticket red without reopening it. Negative control: a deliberately broken `inbox.js` made the harness fail.
+- **Both interfaces driven in headless Chrome:** list padlocks, the select, the summary marker, the new-ticket field, both settings checkboxes, the portal switch, badge and button. A real department move through the dropdown turned the open ticket red without reopening it. Negative control: a deliberately broken `inbox.js` made the harness fail.
 
 **Not tested:** the email-ingest hook with a real delivered email. It was checked by reading the code (`$mailboxId` is in scope where the hook sits), and the same helper was proven through the service's mailbox path. The workflow and catalogue hooks were also checked by reading only.
 

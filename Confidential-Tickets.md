@@ -24,7 +24,7 @@ Some tickets are nobody else's business. Someone emails HR about a diagnosis and
 
 **Requesters, in the self-service portal:**
 
-- tick **This is confidential** when raising a ticket;
+- turn on **This is confidential** when raising a ticket;
 - or open one of their tickets and press **Mark confidential**.
 
 They can make a ticket confidential, but **never undo it**. Only the service desk can make a ticket Normal again. Otherwise a requester could be talked into un-marking a grievance by the very manager it is about.
@@ -39,7 +39,7 @@ The dangerous moment is **before anyone has read the ticket**. A grievance email
 |---|---|
 | It arrives through a **confidential mailbox**, such as an HR mailbox | Tickets → Settings → Mailboxes → *Tickets from this mailbox are confidential* |
 | It is in, or is moved into, a **confidential department** | Tickets → Settings → Departments → *Tickets here are confidential* |
-| The requester ticked **This is confidential** | the portal |
+| The requester turned on **This is confidential** | the portal |
 | It is **split from**, or **merged with**, a confidential ticket | automatic |
 
 **For an HR mailbox, use the mailbox setting.** An emailed ticket arrives without a department, so the department setting can't protect it until somebody files it. The mailbox setting protects it the moment it lands.
