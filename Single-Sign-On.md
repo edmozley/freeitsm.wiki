@@ -68,7 +68,27 @@ An analyst may **only** sign in via the provider they're assigned to (`analysts.
 
 ## Assigning existing users to a provider
 
-JIT only assigns *brand-new* users. To move **existing** analysts onto SSO, open **System → Analysts**, edit the analyst, and set **Sign-in method** to the provider. On their next SSO sign-in their identity is linked automatically (matched by email).
+JIT only assigns *brand-new* users. To move **existing** analysts onto SSO, open **System → Analysts**, edit the analyst, and set **Sign-in method** to the provider — or to **Follow team** once their team has one (see [below](#setting-the-method-on-a-team)). On their next SSO sign-in their identity is linked automatically (matched by email).
+
+## Setting the method on a team
+
+*Added for [#41](https://github.com/edmozley/freeitsm/issues/41).* Rather than setting every analyst by hand, set **Sign-in method** once on the team in **System → Teams**. Analysts whose own **Sign-in method** is **Follow team** take it — and **Follow team** is the default for every analyst added from now on, so a new starter picks up the right method just by being put in their team. Analysts who already existed keep exactly what they had until you change them.
+
+| The analyst's teams | What happens |
+|---|---|
+| One team sets a method, or several set the **same** one | They use it, and move automatically when the team's method changes |
+| Their teams set **different** methods | **Nothing changes** — they keep their current method. Their row on System → Analysts shows *Teams disagree*, each team shows *N disagree*, and you settle it by choosing a method on the analyst |
+| None of their teams sets one | They keep what they had |
+
+Only **active** teams count. After any save that moves people — a team's method, its members, switching it off, deleting it — a message says how many analysts changed and how many are waiting for a choice.
+
+**Two teams never mean two ways in.** Strict isolation is unchanged: an analyst still has exactly one sign-in method. A priority order between teams was considered and rejected — it would be invisible, and moving someone between teams would one day change how they sign in without anyone meaning it to.
+
+### How it works underneath
+
+The team's method is **copied into `analysts.auth_provider_id`** whenever something that could change it is saved (`includes/analyst_signin.php`). Everything that *enforces* sign-in — the email-first router, the password form, the OIDC callback and the LDAP bind — reads that one column, exactly as before, and was not changed. Working the team default out at sign-in time instead would have meant teaching all four about teams, and a mistake in any one of them would be a way round strict isolation.
+
+The price is that every place that can change the answer has to recalculate it: saving an analyst, an analyst's teams, a team's members (before *and* after, so people removed are included), a team's method or active flag, deleting a team, and deleting a provider.
 
 ## Break-glass & SSO-only mode
 
@@ -164,6 +184,8 @@ Provider-specific concepts (Entra tenant + app registration, Keycloak realm, Okt
 - **`auth_providers`** — one row per configured IdP (display name, issuer, client ID, encrypted secret, scopes, enabled, JIT toggle, default modules).
 - **`analyst_sso_identities`** — links an analyst to their identity at a provider (the `sub` claim), unique per `(provider, subject)`.
 - **`analysts.auth_provider_id`** — which provider an analyst is assigned to (`NULL` = local password user).
+- **`analysts.auth_follow_team`** — `1` = take the method from their teams; `auth_provider_id` then holds the result. See [Setting the method on a team](#setting-the-method-on-a-team).
+- **`teams.auth_method`** / **`teams.auth_provider_id`** — a team's default method: `NULL` = not set, `local`, or `provider` with the provider's id.
 - **`auth_providers.tenant_id`** — on a multi-company install, the client company that owns a provider (`NULL` = global / MSP-internal). See [Multi-company (MSP) SSO routing](#multi-company-msp-sso-routing).
 - **`user_sso_identities`** / **`users.auth_provider_id`** — the self-service requester equivalents of the two analyst tables above. See [Self-service portal SSO](#self-service-portal-sso).
 
