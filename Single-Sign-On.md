@@ -77,7 +77,7 @@ JIT only assigns *brand-new* users. To move **existing** analysts onto SSO, open
 | The analyst's teams | What happens |
 |---|---|
 | One team sets a method, or several set the **same** one | They use it, and move automatically when the team's method changes |
-| Their teams set **different** methods | **Nothing changes** — they keep their current method. Their row on System → Analysts shows *Teams disagree*, each team shows *N disagree*, and you settle it by choosing a method on the analyst |
+| Their teams set **different** methods | **Nothing changes** — they keep their current method. Their row on System → Analysts shows a *Sign-in conflict* badge (click it for a picture of which team says what and the ways to fix it), each team shows *N sign-in conflicts*, and you settle it by choosing a method on the analyst |
 | None of their teams sets one | They keep what they had |
 
 Only **active** teams count. After any save that moves people — a team's method, its members, switching it off, deleting it — a message says how many analysts changed and how many are waiting for a choice.
