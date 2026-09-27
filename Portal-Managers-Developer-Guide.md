@@ -188,8 +188,7 @@ Asked for: "can we avoid massive code duplication with the analyst bell?" (Ed). 
 
 ## Ideas noted, not built
 
-- Confidential tickets and AI features; webhooks and Slack posts carrying the subject; a warning before linking a confidential ticket to an external tracker; telling a requester when a mailbox made their ticket confidential.
-- An audit log of management-line changes beyond *who added it* (a removed line leaves no trace).
+Now on their own page: **[Portal managers: ideas not yet built](Portal-Managers-Ideas)** (Blue sky thinking). Keeping confidential tickets away from AI, chat posts and trackers was built - see [Confidential tickets — Developer Guide](Confidential-Tickets-Developer-Guide).
 
 ---
 

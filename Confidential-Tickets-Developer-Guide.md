@@ -104,6 +104,28 @@ New code reaches an install before its administrator runs Verification, and the 
 
 ---
 
+## Keeping it inside FreeITSM (the exits)
+
+Everything is in `includes/ticket_sensitivity.php`, so there is one answer per kind of exit:
+
+| Helper | Used by |
+|---|---|
+| `ticketIsConfidential($conn, $id)` | everything below |
+| `ticketAiAllowed($conn, $id)` + `TICKET_AI_CONFIDENTIAL_ERROR` | each single-ticket AI endpoint, **straight after its access check**: `api/tickets/ai_summary.php`, `ai_read.php`, `ai_cleanup_reply.php`, `ai_merge_summary.php`, `api/knowledge/writeup_stream.php`, `api/messaging/ai_summary.php`, `ai_suggest_reply.php`, and `api/knowledge/ai_chat.php` when a `ticket_id` comes with the question (the inbox's Ask AI now sends it) |
+| `ticketAiConfidentialPolicy()` | the setting `ticket_ai_confidential` - `block` (never saved = block) or `allow` |
+| `ticketAiExclusionSql($conn, $alias)` | many-ticket AI: problem root cause and suggestions, the knowledge write-up's cluster subjects, `gapWindowSql()` (gap analysis) |
+| `ticketAiSubjectSql($conn, $alias)` | Warbot's tools: the ticket still counts, its subject reads "Confidential ticket" |
+| `ticketRedactForOutbound($conn, $payload)` | `WorkflowEngine::action_send_webhook()` - an **allow-list** (ids, number, status, priority, department, team, dates), because a deny-list of content fields misses the next one somebody adds. `{{ticket.full}}` / the full-record preset is skipped for a confidential ticket: the full record *is* the content |
+
+⚠️ **The guard has to be on the server.** Two AI paths never went near a ticket id: Ask AI built its question in the browser from the ticket's text, and the endpoint could not tell which ticket it came from. It now receives the id and refuses there.
+
+⚠️ **The Anthropic streaming path skips `aiProviderChat()`** (`rfpAiCallAnthropicStreaming()`), so a guard inside the shared AI client would have missed half the calls - which is why each endpoint checks for itself.
+
+**Trackers:** `api/integrations/escalate_ticket.php` returns `confidential` with the preview and refuses the escalation without `confirm_confidential`; the modal shows a warning and the box (`renderEscalateConfidential()` in `assets/js/inbox.js`). `action_escalate_to_tracker` and `action_send_note_to_tracker` return `skipped: confidential` - skipped rather than failed, so the rest of the workflow runs.
+
+**Tested** on `docker/proxy-test`: every AI endpoint refuses a confidential ticket and lets a normal one through to its own configuration check (the write-up checks its provider first, so on an unconfigured stack it never reaches the guard); the setting flips it both ways; exclusion and masking counted in SQL (77 tickets, 9 confidential → 68); a real Slack-preset webhook for a confidential ticket was queued as `{"text":"New: Confidential ticket ()"}` - no subject, email or reply - with a normal ticket's keeping its subject; both workflow tracker actions skipped; the escalation refused without the box and passed with it. **Negative control:** with the redaction line commented out, three of the webhook checks failed.
+---
+
 ## How it was tested
 
 On the `docker/proxy-test` stack (throwaway data), through the real endpoints:

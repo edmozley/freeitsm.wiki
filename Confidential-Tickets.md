@@ -58,6 +58,21 @@ The reasoning: marking something confidential by mistake costs nothing. Unmarkin
 
 ---
 
+## Keeping it inside FreeITSM
+
+Confidential keeps a ticket from managers. It also keeps it from **leaving FreeITSM** - an AI provider, a Slack channel or a Jira project is somebody else's system.
+
+| Where it could go | What happens to a confidential ticket |
+|---|---|
+| **AI features** - the summary, Read it for me, reply clean-up, Ask AI, merge summaries, knowledge write-ups, WhatsApp/Slack channel summaries | **Not sent.** The feature says why instead. Tickets → Settings → General → **Confidential tickets and AI** can allow it (it is "never send" until changed). |
+| **AI that reads many tickets** - problem root cause, suggested problems, knowledge gap analysis | **Left out.** |
+| **The war room bot** | Still counted, but shown to the AI **by number only** - "Confidential ticket". |
+| **Webhooks, Slack, Teams** (workflow *Send webhook*) | **Always** cut down to its number, status, priority, department and team; the subject reads "Confidential ticket", and the text and requester are not sent. Not a setting - a chat post cannot be taken back. The editor's *Send test* never uses a confidential ticket as its sample. |
+| **External trackers** (Jira, Azure DevOps) | **By hand:** the escalation preview warns, and you must tick a box to say you mean it - the service desk may genuinely need a supplier's help. **By a workflow:** never - the action is skipped, and the run history says *confidential*. |
+
+What is **not** covered: a workflow's **Send email** action (it goes to an address somebody chose), and scheduled tickets in a calendar (subjects go into the analyst's own calendar).
+---
+
 ## Upgrading
 
 Run **System → Database Verification** once. Until then, everything works as before, but choosing Confidential is refused with a message asking you to run Verification. FreeITSM will never quietly save a ticket as Normal that someone asked to be confidential.

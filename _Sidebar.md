@@ -329,6 +329,7 @@
   - [↳ 📇 CalDAV and CardDAV](CalDAV-and-CardDAV)
   - [↳ 🔍 Full-text search (tickets + attachments)](Full-Text-Search)
   - [↳ 🤝 CRM + service catalogue](CRM-and-Service-Catalogue)
+  - [↳ 👥 Portal managers: ideas not yet built](Portal-Managers-Ideas)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
   - [↳ 🔒 CSP hardening](Content-Security-Policy-Hardening)
   - [↳ 🐘 Raising the PHP floor to 8.1](Raising-the-PHP-Floor)
