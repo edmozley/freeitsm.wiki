@@ -85,7 +85,7 @@ What a manager sees of a [confidential ticket](Confidential-Tickets):
 
 ## Being seen
 
-Opening a team ticket is recorded. The person who raised it sees **Who has seen this ticket**, with the manager's name and when they last looked. See [Who has seen a ticket](Who-Has-Seen-A-Ticket).
+Opening a team ticket is recorded. The person who raised it sees **Who has seen this ticket**, with the manager's name and when they last looked. **Not** when all the manager could see was a confidential stub - they saw nothing of what it says, so nothing is recorded. See [Who has seen a ticket](Who-Has-Seen-A-Ticket).
 
 ---
 

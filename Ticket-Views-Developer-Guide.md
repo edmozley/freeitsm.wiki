@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS `ticket_views` (
 `includes/ticket_views.php`:
 
 - **Analyst views:** `api/tickets/get_email_detail.php`, the endpoint that opens a ticket in the inbox (also used by direct ticket links and the phone layout). The call sits **after every access check**, so a refused request never counts as a view. `ticketViewRecord()` never throws, so a failed write can't stop a ticket from opening.
-- **Portal views:** `ticketViewRecord($conn, $ticketId, 'user', $userId)`, called by `api/self-service/get_ticket_detail.php` when `portalTicketAccess()` answers `role = manager`. The requester's own views aren't recorded - they aren't worth showing anybody.
+- **Portal views:** `ticketViewRecord($conn, $ticketId, 'user', $userId)`, called by `api/self-service/get_ticket_detail.php` when `portalTicketAccess()` answers `role = manager` - and **not for a confidential stub** (`stub = true`): the manager saw nothing of it, and telling the requester their manager "has seen" it would alarm the person the stub protects. The requester's own views aren't recorded - they aren't worth showing anybody.
 
 The day is the **UTC** day (`UTC_DATE()`), like every other stored time.
 
