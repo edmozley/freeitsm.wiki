@@ -1,0 +1,143 @@
+# Confidential tickets — developer guide
+
+**Discussion [#62](https://github.com/edmozley/freeitsm/discussions/62), step 1 of 3 · Ships in 2.8.0 · User page: [Confidential tickets](Confidential-Tickets)**
+
+Step 1 of portal managers. It adds a sensitivity (`normal` / `confidential`) to every ticket. Step 3 (managers) will decide what a manager sees of a confidential ticket. This page covers how a ticket gets its sensitivity, and the one rule anyone creating tickets must keep.
+
+---
+
+## 🔴 The one rule
+
+**Every code path that creates a ticket must call `ticketSensitivityApplyDefaults()` after its insert.** So must every path that changes a ticket's department. If one doesn't, a ticket arriving through an HR mailbox, or filed into HR, stays Normal. Nothing errors and nothing looks wrong, and a manager can later read it.
+
+This rule exists because the obvious design doesn't work here. `TicketsService::createTicket()` looks like the place for one hook, but when this was built, **only 2 of the 11 creation paths went through it**:
+
+| # | Path | Where the hook is | What can make it confidential |
+|---|---|---|---|
+| 1 | Analyst UI, REST API v1 | `TicketsService::createTicket()` | chosen `sensitivity`, department, mailbox |
+| 2 | **Email ingest** (Graph, Gmail, IMAP) | `api/tickets/check_mailbox_email.php`, before `ticketDispatchCreated()` | **mailbox** |
+| 3 | Self-service portal | `api/self-service/create_ticket.php` | requester's tick, mailbox |
+| 4 | Catalogue approval | `includes/catalogue_approvals.php` | department |
+| 5 | Workflow "Create a ticket" | `workflow/includes/engine.php` | department |
+| 6 | WhatsApp / SMS / Slack | `includes/messaging/ingest.php` | nothing yet (no department, no mailbox) |
+| 7 | Web chat | `includes/webchat/webchat.php` | nothing yet |
+| 8 | Merge (into a new ticket, or an existing one) | `includes/ticket_merge.php` | any merged ticket confidential |
+| 9 | Split | `includes/ticket_split.php` | source confidential |
+
+Paths 6 and 7 call it even though it does nothing there today. Every path follows the rule, so a default added to those channels later can't be missed. The demo importer relies on the column default (`normal`).
+
+Department changes go through `TicketsService::updateTicket()`, which covers the ticket screen, bulk actions and REST API PATCH. One screen bypasses it, **System → Orphaned tickets** (`api/system/assign_ticket_department.php`), so that screen calls the helper itself.
+
+---
+
+## Raise only
+
+`includes/ticket_sensitivity.php`:
+
+```php
+function ticketSensitivityApplyDefaults(PDO $conn, int $ticketId, ?int $mailboxId = null): bool
+{
+    if (!ticketSensitivityReady($conn)) {
+        return false;
+    }
+    $stmt = $conn->prepare(
+        "SELECT d.name, d.default_sensitivity
+           FROM tickets t JOIN departments d ON d.id = t.department_id
+          WHERE t.id = ?"
+    );
+    $stmt->execute([$ticketId]);
+    $dept = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($dept && $dept['default_sensitivity'] === 'confidential') {
+        return ticketSensitivityRaise($conn, $ticketId, 'the ' . $dept['name'] . ' department is confidential');
+    }
+
+    if ($mailboxId) {
+        $stmt = $conn->prepare("SELECT name, default_sensitivity FROM target_mailboxes WHERE id = ?");
+        $stmt->execute([$mailboxId]);
+        $mb = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($mb && $mb['default_sensitivity'] === 'confidential') {
+            return ticketSensitivityRaise($conn, $ticketId, 'arrived through the ' . $mb['name'] . ' mailbox');
+        }
+    }
+    return false;
+}
+```
+
+`ticketSensitivityRaise()` only ever moves a ticket **to** confidential. It is an `UPDATE … WHERE sensitivity <> 'confidential'`, and it writes an audit row with **no analyst** (`NULL`: a rule did this, not a person) and the reason in the value, e.g. *Confidential - the HR department is confidential*.
+
+**Nothing automatic lowers a ticket.** Moving it out of HR, or switching HR's setting off, leaves it confidential. The only way back to Normal is `updateTicket()` with `sensitivity: 'normal'`, meaning an analyst on the ticket screen or a REST API PATCH, and the audit records who did it. The portal endpoint `api/self-service/mark_confidential.php` can only raise.
+
+Why so strict: marking something confidential by mistake costs nothing, but unmarking it by mistake can't be undone once a manager has read it.
+
+---
+
+## Turning a department confidential
+
+`api/tickets/save_department.php` marks the tickets **already** in the department when the setting goes from normal to confidential ("every ticket in, or moved into"). It returns `raised`, which the settings page shows as a message. Turning it off changes nothing.
+
+⚠️ **A trap found while testing:** `PDO::lastInsertId()` reports on the *last query run*. The first version read it after `ticketSensitivityReady()` had run its own `SELECT`s, got `0`, and so saved a **new** department's setting against no row at all: HR, created as confidential, came out normal. The ID is now read immediately after the `INSERT`.
+
+---
+
+## Before Database Verification
+
+New code reaches an install before its administrator runs Verification, and the inbox list is the busiest query in the product. So:
+
+- Every read (`get_emails`, `get_email_detail`, `get_departments`, `get_mailboxes`, the portal list and detail) selects `'normal' AS sensitivity` until `ticketSensitivityReady()` says the column exists.
+- **Asking for Confidential is refused, not dropped.** `createTicket()`, `updateTicket()` and the portal's create all return *"Run System → Database Verification…"* before writing anything. The first version quietly returned success, which would have left someone believing a ticket was confidential when it wasn't.
+
+---
+
+## The screens
+
+| Where | What |
+|---|---|
+| Ticket properties | **Sensitivity** select (red when confidential) and a **Confidential** marker in the collapsed summary bar |
+| Ticket list | padlock before the subject |
+| New ticket | Sensitivity field |
+| Department move | `assign_ticket.php` returns the sensitivity *after* the save, so the open ticket turns red at once when a move raises it |
+| Settings → Departments / Mailboxes | the confidential checkbox; a *Confidential* chip in the department list |
+| Portal | *This is confidential* tick, *Mark confidential* (one way, confirmed), padlock and badge |
+| REST API v1 | `sensitivity` in ticket output; accepted on create and PATCH |
+
+`inbox.css` went to `v=73` on all 178 pages that load it, and `inbox.js` to `v=137`.
+
+---
+
+## How it was tested
+
+On the `docker/proxy-test` stack (throwaway data), through the real endpoints:
+
+- **Before Verification:** lists load; Confidential is refused on create and update; Normal still saves.
+- **Creating:**
+  - nothing chosen → normal;
+  - chosen → confidential;
+  - HR mailbox → confidential;
+  - Helpdesk mailbox → normal;
+  - HR department → confidential.
+- **Moving and switching:**
+  - moved into HR → confidential;
+  - moved back out → still confidential;
+  - analyst chooses Normal → normal;
+  - invalid value → refused;
+  - bulk move into a confidential department → confidential;
+  - department switched on → existing tickets raised (`raised: 2`);
+  - switched off → nothing lowered.
+- **Portal:**
+  - tick → confidential;
+  - no tick → normal;
+  - HR mailbox → confidential;
+  - *Mark confidential* on your own ticket → confidential;
+  - on someone else's → *Ticket not found*.
+- **Split and merge:** split off a confidential ticket → confidential; normal target after merging in a confidential ticket → confidential.
+- **Both interfaces driven in headless Chrome:** list padlocks, the select, the summary marker, the new-ticket field, both settings checkboxes, the portal tick, badge and button. A real department move through the dropdown turned the open ticket red without reopening it. Negative control: a deliberately broken `inbox.js` made the harness fail.
+
+**Not tested:** the email-ingest hook with a real delivered email. It was checked by reading the code (`$mailboxId` is in scope where the hook sits), and the same helper was proven through the service's mailbox path. The workflow and catalogue hooks were also checked by reading only.
+
+---
+
+## See also
+
+- [Confidential tickets](Confidential-Tickets) — the user-facing page
+- [Merging tickets — Developer Guide](Merging-Tickets-Developer-Guide)
+- [Database Verification — Developer Guide](Database-Verification-Developer-Guide)

@@ -163,6 +163,8 @@ Editor HTML is passed through **`sanitiseUserHtml()`** (`includes/html_sanitise.
 
 The ticket is filed against the requester's company; if they have none it goes to triage.
 
+**This is confidential** — a tick in the settings panel for personal tickets (health, a complaint). A confidential ticket is kept from managers; the service desk still sees it. See [Confidential tickets](Confidential-Tickets).
+
 ## My Tickets (`tickets.php`)
 
 Two panes, close to an email client: the list stays on screen on the left, the conversation loads on the right, and the reply box is **docked at the bottom** of the conversation.
@@ -173,6 +175,7 @@ Two panes, close to an email client: the list stays on screen on the left, the c
 - **Attach**'s explanatory line is the button's **tooltip**, not standing text — same treatment as the dashboard action buttons
 - **Attachments both ways** — files an analyst sent are downloadable; images and PDFs preview inline. Reply uploads use the same base64 payload shape and `tickets/attachments/{floor(id/1000)}/{email_id}/` convention as inbound mail, so the analyst's existing `get_attachment.php` serves them unchanged. Downloads come from the portal's own `get_attachment.php` — the analyst endpoint's twin, differing only in the authorisation question (*did this requester raise this ticket*, resolved through the attachment's email rather than trusting the URL). It serves `nosniff` — images, audio, video and PDFs inline, everything else as a download — with a `realpath()` containment check before reading, and inline attachments (embedded signature logos, pasted screenshots) are left out of the list so a *spacer.gif* doesn't appear under every message
 - **Replying can reopen a finished ticket** (Tickets → Settings → General)
+- 🔒 **Mark confidential** at the top of a ticket makes it confidential; a padlock marks confidential tickets in the list. **One way only** — `api/self-service/mark_confidential.php` can raise but never lower, because a requester could otherwise be talked into un-marking a grievance by the manager it is about. See [Confidential tickets](Confidential-Tickets)
 - Confirmations use the **app-wide toast** (`assets/js/toast.js`), the same one the analyst side uses
 - 🔒 A ticket can also hold correspondence that *isn't* the requester's — forwards to suppliers, copied-in colleagues, their replies. [Portal privacy](Portal-Privacy) decides how much of that they see, and defaults to hiding it
 

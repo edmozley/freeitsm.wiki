@@ -119,10 +119,11 @@ Creates a ticket exactly like the UI: the requester is **found or created by ema
 | `assigned_analyst_id` | | Assign on creation |
 | `company_id` | | File under a specific company (must be in the key's scope) |
 | `mailbox_id` | | Send-from mailbox for later replies (validated against the company) |
+| `sensitivity` | | `normal` or `confidential`. A confidential department or mailbox makes it confidential whatever is sent. See [Confidential tickets](Confidential-Tickets) |
 
 ### 🟢 `GET /tickets/{id}` — get one &nbsp; `🔑 tickets.read`
 
-Everything in the list shape **plus** `description_html` — the original request body.
+Everything in the list shape **plus** `description_html` — the original request body. Every ticket also carries `sensitivity`: `normal` or `confidential`.
 
 ### 🟠 `PATCH /tickets/{id}` — update &nbsp; `🔑 tickets.update`
 
@@ -138,6 +139,7 @@ Updates any combination of fields, with full UI parity: closing sets `closed_at`
 | `first_time_fix` · `it_training_provided` | Booleans |
 | `work_start_at` | Scheduled work start, ISO 8601 (`null` clears) |
 | `company_id` | **Move to another company** — the key must be scoped to *both* sides |
+| `sensitivity` | `normal` or `confidential`. The only way to make a confidential ticket normal again; moving a ticket into a confidential department makes it confidential |
 
 ```json
 { "status": "In Progress", "priority": "High", "assigned_analyst_id": 1 }

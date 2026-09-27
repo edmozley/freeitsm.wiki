@@ -167,6 +167,8 @@
     - [↳ 🛠️ Raising tickets for others — Developer Guide](Raising-Tickets-for-Others-Developer-Guide)
   - [↳ 🔀 Merging tickets](Merging-Tickets)
     - [↳ 🛠️ Merging tickets — Developer Guide](Merging-Tickets-Developer-Guide)
+  - [↳ 🔒 Confidential tickets](Confidential-Tickets)
+    - [↳ 🛠️ Confidential tickets — Developer Guide](Confidential-Tickets-Developer-Guide)
   - [↳ 📜 Reading long tickets](Reading-Long-Tickets)
     - [↳ 🛠️ Reading long tickets — Developer Guide](Reading-Long-Tickets-Developer-Guide)
     - [↳ 🛠️ Ticket AI reading — Developer Guide](Ticket-AI-Reading-Developer-Guide)
