@@ -169,6 +169,8 @@
     - [↳ 🛠️ Merging tickets — Developer Guide](Merging-Tickets-Developer-Guide)
   - [↳ 🔒 Confidential tickets](Confidential-Tickets)
     - [↳ 🛠️ Confidential tickets — Developer Guide](Confidential-Tickets-Developer-Guide)
+  - [↳ 👁 Who has seen a ticket](Who-Has-Seen-A-Ticket)
+    - [↳ 🛠️ Ticket views — Developer Guide](Ticket-Views-Developer-Guide)
   - [↳ 📜 Reading long tickets](Reading-Long-Tickets)
     - [↳ 🛠️ Reading long tickets — Developer Guide](Reading-Long-Tickets-Developer-Guide)
     - [↳ 🛠️ Ticket AI reading — Developer Guide](Ticket-AI-Reading-Developer-Guide)

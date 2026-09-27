@@ -217,6 +217,10 @@ Snooze is a fact about the **ticket**, not a private reminder — unlike the sno
 
 A ticket can be **Normal** or **Confidential** (the **Sensitivity** field in its properties). Confidential tickets are kept from the requester's managers; the service desk sees them as usual. A red **Confidential** marker sits in the properties bar even when it is collapsed, and a padlock marks them in the list. Tickets also become confidential on their own: through a confidential mailbox (an HR mailbox), in a confidential department, when the requester turns it on in the portal, or when split from or merged with a confidential ticket. Nothing automatic ever makes one Normal again. See [Confidential tickets](Confidential-Tickets).
 
+## Who has seen a ticket
+
+Opening a ticket is recorded. The ticket's **Audit** window lists who viewed it and how many times each day, service desk and self-service portal alike. The person who raised it sees portal viewers only, such as a manager, on the ticket itself. See [Who has seen a ticket](Who-Has-Seen-A-Ticket).
+
 ## When someone else has the ticket open
 
 Two analysts answering the same customer is the oldest service-desk annoyance there is — and until now nothing warned you. Open a ticket a colleague already has open and a line appears under the header: **"James Smith is also viewing this ticket."** If they are actually **writing** — a reply, a forward or a note — it turns amber and says so, and clicking **Reply** repeats the warning inside the composer.
