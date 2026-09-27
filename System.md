@@ -15,7 +15,7 @@ Manage the analyst accounts that staff sign in with. Promoted out of Tickets →
 
 - **Create / edit / deactivate** an analyst (username, full name, email, active flag)
 - **Password reset**
-- **Sign-in method** — assign a single sign-on provider (or leave as local password); this is how existing analysts are migrated to SSO (see [Single Sign-On](Single-Sign-On))
+- **Sign-in method** — **Follow team** (the default for new analysts), local password, or a specific single sign-on provider; this is how existing analysts are migrated to SSO (see [Single Sign-On](Single-Sign-On#setting-the-method-on-a-team)). An analyst who follows their team but whose teams set different methods shows a **Sign-in conflict** badge; clicking it explains which team says what and the three ways to resolve it
 - **Team membership** — pick which teams the analyst belongs to
 - **Per-company access** (multi-company installs only) — an *"Access all companies"* toggle, or tick specific companies; the control is hidden at N=1 (see [Staff access](Multi-Tenancy-Staff-Access))
 - **Effective access display** — the company chip and the edit dialog show the companies an analyst can *actually* reach, whether granted directly or inherited from a team; team-granted companies appear read-only here, with a note pointing to System → Teams
@@ -31,6 +31,7 @@ Manage the teams analysts belong to. Teams are a shared entity consumed by Ticke
 - **Manage members** — pick which analysts belong to the team
 - **Manage companies** (multi-company installs only) — grant the team access to specific companies, or toggle *Access all companies*
 - Each team row also carries a **company-access chip** summarising its grants at a glance
+- **Sign-in method** — a default for members set to *Follow team* (not set, local password, or a provider); the row shows it as a chip, plus *N sign-in conflicts* when members' teams disagree. See [Setting the method on a team](Single-Sign-On#setting-the-method-on-a-team) and the [developer guide](Team-Sign-In-Method-Developer-Guide)
 
 The department↔team and analyst↔team links are many-to-many and editable **from either side**: here on the team side, from the analyst side on Analysts (above), and from the department side on Tickets → Settings → Departments (departments are a ticket concept and stay there). Every side writes the same join tables (`department_teams` / `analyst_teams`).
 

@@ -88,7 +88,7 @@ Only **active** teams count. After any save that moves people — a team's metho
 
 The team's method is **copied into `analysts.auth_provider_id`** whenever something that could change it is saved (`includes/analyst_signin.php`). Everything that *enforces* sign-in — the email-first router, the password form, the OIDC callback and the LDAP bind — reads that one column, exactly as before, and was not changed. Working the team default out at sign-in time instead would have meant teaching all four about teams, and a mistake in any one of them would be a way round strict isolation.
 
-The price is that every place that can change the answer has to recalculate it: saving an analyst, an analyst's teams, a team's members (before *and* after, so people removed are included), a team's method or active flag, deleting a team, and deleting a provider.
+The price is that every place that can change the answer has to recalculate it: saving an analyst, an analyst's teams, a team's members (before *and* after, so people removed are included), a team's method or active flag, deleting a team, and deleting a provider. The full account, with the code, is in the [developer guide](Team-Sign-In-Method-Developer-Guide).
 
 ## Break-glass & SSO-only mode
 

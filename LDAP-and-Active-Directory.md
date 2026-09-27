@@ -185,6 +185,8 @@ The **group gate** is what makes that safe. Without it, auto-create means every 
 | Pinned via | `analysts.auth_provider_id` | `users.auth_provider_id` |
 | Directory identity stored in | `analyst_sso_identities` | `user_sso_identities` |
 
+An analyst's pin can also come from their **team**: a team set to a directory provider copies it into `analysts.auth_provider_id` for members set to *Follow team*, and the bind path above cannot tell the difference — see [Setting the method on a team](Single-Sign-On#setting-the-method-on-a-team).
+
 The portal accepts a username as well as an address because a requester may have **no mailbox at all** — see [Staff with no email address](LDAP-and-Active-Directory#staff-with-no-email-address).
 
 ### Which directories get tried
