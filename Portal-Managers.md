@@ -43,7 +43,7 @@ At the top: how many people the Manager field alone gives them, and how many peo
 
 1. **Add to their team:** tabs for **People**, **Groups**, **Departments** and **Everyone** (which also holds their reporting line). Search, then **Add** or **Exclude**. Only people in the manager's own company are ever offered, and every department shows how many people it would bring in. The list stays where you scrolled it; what you added is simply marked **Added**.
 2. **What gives them access:** their management lines, in tabs - **People (n)**, **Groups (n)**, **Departments (n)**, and **Everyone** when they have one - alphabetical, with that tab's exclusions beneath. Each shows how many people it covers and who added it when, and a department nobody is in any more is flagged - *has it been renamed?* It follows the tab you pick on the left, and shows whatever you just added.
-3. **Who they can see:** the list itself, which you can filter.
+3. **Who they can see:** the list itself, which you can filter. **Click anyone** to see *why*: a picture of the manager branching through each reason - the Manager field (with anyone in between), a department, a group, named, everyone, the reporting line - to that person, what the manager can do with their tickets, and a numbered way to stop each reason. **Exclude** is always the last, since it beats them all; you can remove a line or exclude them right there, and the explanation updates.
 
 Somebody who can only look, not change, gets panels 2 and 3. On a narrow screen the panels stack.
 
