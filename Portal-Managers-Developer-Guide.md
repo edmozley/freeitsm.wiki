@@ -26,7 +26,7 @@ An attachment, a document or a recording is a way into a ticket too. If one of t
 | `api/self-service/get_attachment.php` · `api/self-service/get_document.php` · `api/self-service/get_recording.php` | refused for a stub. A document linked to several tickets is served if **any** of them is visible |
 | `api/self-service/reply_ticket.php` | `can_reply` (a stub is never repliable) |
 | `api/self-service/close_ticket.php` | `can_close`; audit says *Closed by manager* |
-| `api/self-service/get_team_tickets.php` | the Team tickets list - **each row** goes through `portalTicketAccess()`, not a hand-written join |
+| `api/self-service/get_team_tickets.php` | the Team tickets list - paged (50), `?person=` and `?status=` filters, and `people` / `statuses` with counts for the dropdowns. The list rules (company, confidential hidden) are ALSO in its SQL so a page is full and the counts are true; **each row** still goes through `portalTicketAccess()` - if the two disagreed, a page would be a row short, never a row too long |
 | `api/self-service/mark_confidential.php` | **requester only**, deliberately. A manager must not be able to hide a ticket from other managers - or not - on the requester's behalf |
 
 `api/self-service/upload_recording.php` stores a recording with no ticket; it's claimed by `api/self-service/reply_ticket.php`, which does the check.
@@ -162,6 +162,29 @@ On `docker/proxy-test` (throwaway data), through the real endpoints:
 - **Person editor:** type-ahead pick and save from both screens. The unresolved-manager guard on a **non-directory** person (Emma): kept with the guard; **wiped with the guard deliberately removed** - the negative control. ⚠️ A directory-owned person proves nothing here: their Manager field is never sent at all.
 
 ---
+
+## Telling managers (`managers_notify`)
+
+`managersNotifyNewTicket()` (`includes/managers.php`), called at the end of `ticketDispatchCreated()` (`includes/ticket_events.php`) in its own try, so a manager's email can never cost the workflow or the ticket.
+
+- 🔴 **Order matters:** every caller of `ticketDispatchCreated()` applies the confidential defaults (mailbox, department) *first*, so an HR-mailbox ticket is confidential before anybody is told. A new creation path must keep that order.
+- **Who:** candidates worked out *backwards* from the requester - everyone above them on the reporting line, plus every owner of a management line - then **`portalTicketAccess()` decides for each**: role `manager`, not a stub. A too-generous candidate list costs a query, never a leak.
+- **`email`:** `managersEmailNewTicket()` sends through the portal's own sender (`ssSendSystemEmail()`, the ticket mailbox) with the link from `publicAbsoluteUrl()` - the one link builder that is right from cron. English, like the portal's other system emails.
+- **`bell`:** `NotificationsService::notify()` with `portal_user_id` - event `ticket.created`, so the bell's existing "Raised by {actor}" wording is reused.
+- **Not announced:** web chat, WhatsApp, the request catalogue, split and merge don't call `ticketDispatchCreated()` - the same gap the analyst bell and `ticket.created` workflows have.
+
+### The portal's bell - the SAME bell
+
+Asked for: "can we avoid massive code duplication with the analyst bell?" (Ed). So there is one bell:
+
+- **`assets/js/notification-bell.js`** - `NotificationBell.init({ list, markRead, clear, linkPrefix, seenKey })`. Moved out of `includes/waffle-menu.php` unchanged apart from the URLs.
+- **`assets/css/notification-bell.css`** and **`includes/notification_bell.php`** (`notificationBellRender()`) - the look and the markup.
+- **`NotificationsService`** serves both: pass an analyst id as always, or `NotificationsService::portalUser($id)`. `who()` is the one place the table is chosen. Coalescing, the unread-survives-Clear-all catch and the scoping are shared; only the per-analyst type preferences are analyst-only.
+- **`portal_notifications`** - a sibling of `notifications`, keyed on `users.id`. Not a column on `notifications`: its `analyst_id` is `NOT NULL` with a foreign key to `analysts`, and one table keyed two ways would let an analyst and a portal user with the same id read each other's bell.
+- **`api/self-service/notifications.php`** - `?action=list|mark_read|clear`, the analyst endpoints' shapes exactly.
+- **In the portal header** only when it has a job: a manager while the setting is `bell`, or anyone who already has a notification.
+
+**Tested:** the analyst bell after the move (badge, panel, link unchanged); Emma raised a normal and a confidential ticket through the real portal endpoint - Megan's bell got the first and not the second; the email path run from the CLI (as the mailbox cron would) with the sender swapped for a recorder - one email to Megan, none for the confidential ticket, and with no public web address configured the link came out as a bare path, which is why the setting's text says so. Team tickets: 73 tickets paged 50 + 23, person and status filters and their counts, a person not on the team falls back to everyone, `confidential = none` removes them from list and counts, Load more keeps the scroll.
 
 ## Ideas noted, not built
 

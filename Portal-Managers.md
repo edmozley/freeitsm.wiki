@@ -63,6 +63,30 @@ Everything on it is worked out **as if managers were already switched on**, so y
 
 ---
 
+## Team tickets
+
+The list shows the newest 50 first, with **Load more** at the bottom for the next 50. Above it, pick a **person**, a **status**, or both - each with a count, and worked out across all of the team's tickets, not just the ones loaded.
+
+---
+
+## Telling managers about new tickets
+
+**System → Managers → Telling managers about new tickets** - one of:
+
+| Setting | What happens |
+|---|---|
+| **Don't notify** *(default)* | Nothing. Managers see new tickets when they look at Team tickets. |
+| **Email them** | An email with the ticket's number and subject and a link to it, to the manager's address, from the ticket mailbox. Managers with no address get nothing. |
+| **In the portal's notification bell** | A bell appears in the portal header - the same bell analysts have - with the new ticket in it. Quieter than email: it is there when they next sign in. |
+
+**Never for a ticket the manager may not open** - so never for a confidential ticket, whatever the confidential setting, and never for a ticket that arrived through a confidential mailbox: it is confidential before anybody is told.
+
+⚠️ **Emailed links need the public web address** (Tickets → Settings → Email Templates, see [The public web address](Public-Web-Address)). A ticket that arrives by email is created in the background, where FreeITSM cannot tell its own address; without the setting, those emails carry a link that does not work.
+
+Tickets raised through web chat, WhatsApp or the request catalogue are not announced - the same gap the analysts' bell has.
+
+---
+
 ## What a manager can do
 
 A manager can always **read** a team ticket. System → Managers decides whether they can also **reply** to it or **close** it (both off by default). Each team ticket carries a banner saying whose it is and what the manager may do.

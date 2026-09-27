@@ -77,6 +77,12 @@ The honest cost: **a ticket you worked on all week goes quiet the moment it is r
 
 ---
 
+## The portal has one too
+
+Since [portal managers](Portal-Managers), the self-service portal can show the same bell - to a manager, telling them someone on their team has raised a ticket, when **System → Managers** is set to notify in the bell. It looks and works exactly like this one, because it *is* this one.
+
+---
+
 ## What it does not cover
 
 **War Room mentions are separate.** Being @mentioned in a channel lights up the speech-bubble icon next to the bell, not the bell itself. Both work; they are simply two widgets. See [War Room](War-Room).

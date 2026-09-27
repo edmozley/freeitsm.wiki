@@ -36,7 +36,10 @@ Asked for in [discussion #55](https://github.com/edmozley/freeitsm/discussions/5
 
 | File | Role |
 |---|---|
-| `includes/waffle-menu.php` | `renderNotificationBell()` — on every module header |
+| `includes/waffle-menu.php` | `renderNotificationBell()` — on every module header; now just the analyst URLs |
+| `includes/notification_bell.php` | `notificationBellRender()` — the bell's markup, **shared with the self-service portal** |
+| `assets/js/notification-bell.js` · `assets/css/notification-bell.css` | the bell's behaviour and look, moved out of `waffle-menu.php` (#62) so the portal uses the same code |
+| `api/self-service/notifications.php` | the portal's endpoint — the same three shapes |
 | `api/notifications/get_notifications.php` | List, plus `?count_only=1` for the badge poll |
 | `api/notifications/mark_read.php` | `{ids:[…]}` or `{all:true}` |
 | `system/preferences/index.php` | Per-type switches |
@@ -47,6 +50,9 @@ Asked for in [discussion #55](https://github.com/edmozley/freeitsm/discussions/5
 | Table | Role |
 |---|---|
 | `notifications` | One row per thing an analyst is told, with `event_count` for coalescing and `read_datetime` (NULL = unread) |
+| `portal_notifications` | The same, for self-service portal users (`user_id`). A sibling table, not a column: `notifications.analyst_id` is NOT NULL with a foreign key to `analysts` |
+
+**Two bells, one service.** Every `NotificationsService` method takes an analyst id as before, or `NotificationsService::portalUser($userId)`; `who()` picks the table. The portal bell is used by [portal managers](Portal-Managers-Developer-Guide) (new team tickets). Per-type preferences (rule 4) are analyst-only.
 
 ---
 
