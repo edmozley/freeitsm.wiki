@@ -76,6 +76,7 @@
 - [Single Sign-On (SSO)](Single-Sign-On)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
   - [↳ 🛠️ Sign-in method per team — Developer Guide](Team-Sign-In-Method-Developer-Guide)
+  - [↳ 🛠️ JIT roles + profile sync - review (#155)](SSO-JIT-and-Profile-Sync-Review)
 - [🗂️ LDAP & Active Directory](LDAP-and-Active-Directory)
   - [↳ 📥 Importing people from a directory](Importing-People-from-a-Directory)
   - [↳ 🐳 OpenLDAP & Samba AD (Docker) setup](Setting-up-LDAP-with-Docker)
