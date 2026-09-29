@@ -99,7 +99,7 @@ If the extension is missing, the mailbox reports a clear error on the first chec
 
 - **Passwords, not tokens.** A stored mailbox password is a long-lived credential. FreeITSM encrypts it at rest (as it does OAuth client secrets) and never sends it back to the browser, but unlike OAuth there's no scoped, revocable token — use an **app-specific password** where you can.
 - **No alias/identity safeguards.** The Microsoft delegated-mode protections against "reading the wrong inbox" don't apply here: the login you give *is* the mailbox.
-- **Sending is HTML, no outbound attachments.** Replies, SLA-breach notifications and template emails send as HTML (the same as the Gmail path). Attaching files to outbound replies isn't supported on the basic-IMAP path.
+- **Sending carries attachments and pictures.** Since 2.9.1, a reply or forward sends the files the analyst attached, any screenshot pasted into the body, and the pictures in the quoted thread (up to 2 MB of those per email) — the same as a Microsoft mailbox. Before 2.9.1 the basic-IMAP and Gmail paths sent the HTML alone; see [Reply attachments never reached the customer](Reply-Attachments-Never-Reached-The-Customer).
 - **Provider quirks.** IMAP folder naming and SMTP submission ports vary between hosts; expect a little per-provider tuning (e.g. the folder name for "move imported mail here").
 
 ## Troubleshooting
