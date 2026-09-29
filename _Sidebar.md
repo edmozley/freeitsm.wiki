@@ -345,6 +345,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔑 A global SSO provider was missing from the portal](Global-SSO-Provider-Missing-From-Portal)
   - [↳ 🔀 Behind a proxy, the SSO redirect said http](SSO-Redirect-URI-Was-Http-Behind-A-Proxy)
   - [↳ ✏️ The portal tagline moved when you saved it](Portal-Tagline-Moved-When-Saved)
   - [↳ 🎨 The portal settings screen forgot what you saved](Portal-Settings-Were-Not-Kept)

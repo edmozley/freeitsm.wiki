@@ -140,7 +140,7 @@ On a **multi-company (MSP) install**, a provider can be **owned by a client comp
 
 ### Email-first only on the portal
 
-When more than one company exists, the **portal login is email-first only** — no provider buttons up front, because showing every client's "Sign in with …" button would **leak every client's IdP** to everyone. You type your email and the resolver routes by **email domain → company → that company's enabled IdP(s)**, reusing the existing `tenant_domains` / `tenant_sender_addresses` routing (via a `resolveTenantIdForAddress()` helper). The company may have:
+When more than one company exists, the portal login shows **no company-owned provider buttons** up front, because showing every client's "Sign in with …" button would **leak every client's IdP** to everyone. **Global** providers (`tenant_id IS NULL`) are still shown as buttons, exactly as on a single-company install — they serve every company and are already public on the analyst login, so they leak nothing (until 2.9.1 they were hidden too, which left a global provider unreachable from the portal — see [A global SSO provider was missing from the portal](Global-SSO-Provider-Missing-From-Portal)). For a company's own IdP you type your email and the resolver routes by **email domain → company → that company's enabled IdP(s)**, reusing the existing `tenant_domains` / `tenant_sender_addresses` routing (via a `resolveTenantIdForAddress()` helper). The company may have:
 
 | IdPs for the company | What happens |
 |----------------------|--------------|
