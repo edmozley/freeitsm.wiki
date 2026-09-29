@@ -1,0 +1,103 @@
+# 🌐 Domains
+
+A register of every domain name your organisation holds - or, on an MSP install, every domain each client holds. It keeps itself up to date from the registries, checks how well each domain is protected, and tells you before anything lapses or changes.
+
+Asked for in [GitHub #154](https://github.com/edmozley/freeitsm/issues/154). For how it is built, see the [Domains developer guide](Domains-Developer-Guide); for other systems, [REST API: Domains](REST-API-Domains).
+
+---
+
+## What it does, in one screen
+
+| | |
+|---|---|
+| 📋 **Register** | Every domain with its expiry countdown, status, registrar, owner, security grade, locks and certificate expiry. Views for the questions people actually ask - *needs attention*, *expiring in 30 days*, *transfer unlocked*, *grade C or below*. |
+| 🔎 **Lookups** | Add a name and the registrar, registration and expiry dates, name servers and lock status are filled in from the registry. |
+| 🛡️ **Security grade** | A+ to F, from daily checks of DNS, email security and certificates - each finding with advice in plain English and, where it helps, the exact record to publish. |
+| 🚨 **Change detection** | Name servers, registrar, mail servers or a lock changing is recorded, and can be emailed at once - it is what a hijacked domain looks like. |
+| ⏰ **Alerts** | Renewal and certificate warnings as one digest per person, plus the notification bell and workflows. Can also raise a task or a ticket at the renewal window. |
+| 👀 **Watches** | Optional: new certificates issued for your names (Certificate Transparency), and look-alike domains registered one keystroke from yours. |
+
+---
+
+## Adding domains
+
+- **Add** - one name. Paste a web address or an email address if that is easier; it is tidied into the domain name.
+- **Paste list** - as many as you like, one per line. Duplicates are skipped and listed.
+- **Import CSV** - a spreadsheet saved as CSV. You match its columns on screen; only the domain name is required, and status, owner and registrar are matched by name.
+
+New domains are looked up and checked straight away, in batches with a progress bar. Anything not finished is picked up by the scheduled run.
+
+> [!NOTE]
+> About a sixth of domain endings - mostly country codes such as **.de, .io and .co** - have no modern lookup service (RDAP). FreeITSM uses the older WHOIS service for those. A few registries, **.de** among them, never publish an expiry date; enter it from the registrar's invoice so the reminders still work.
+
+### Purpose matters
+
+Every domain has a **Purpose**: primary, secondary, redirect only, email only, defensive, parked or campaign. It changes what the checks look for. A domain that should never send email (parked, defensive, redirect) is checked for being **locked down** - the SPF record `v=spf1 -all`, a DMARC reject policy, no mail servers - because an unused, unwatched domain is exactly what a phisher wants to send from.
+
+---
+
+## The security grade
+
+Each check is a pass, a note, a warning or a failure. Warnings and failures cost points from 100:
+
+| Grade | Score |
+|---|---|
+| A+ | 100 |
+| A | 90+ |
+| B | 80+ |
+| C | 65+ |
+| D | 50+ |
+| F | below 50, or the registration has expired / is being deleted |
+
+The checks cover **registration** (expiry, transfer lock, registry lock, how it renews), **DNS** (name servers, DNSSEC, CAA), **email** (SPF including its 10-lookup limit, DKIM, DMARC, MTA-STS, TLS reporting) and **certificates** (the domain, www, and any sub-domains you list).
+
+The domain page's **Overview** shows the three things most worth fixing; **Security and email** lists every check.
+
+> [!TIP]
+> **.uk domains** move between registrars by a change of registrar tag rather than an auth code, so most have no transfer lock at all. FreeITSM does not mark them down for it, but says so, and shows the lock as on for the registrars that do offer one.
+
+---
+
+## Alerts
+
+Email alerts are **off until you switch them on** in **Domains → Settings → Alerts** - press **Preview** first to see who would be emailed today.
+
+- Warnings go at **60, 30, 14, 7 and 1 days** before expiry by default, **once per expiry date** - renewing re-arms next year's.
+- After a domain lapses, a reminder every 7 days for 45 days, while it can still be rescued.
+- **One digest per person**, not one email per domain.
+- Domains whose status has alerts off (*Letting lapse*, *Cancelled*) and domains set to *Do not renew* are left out.
+- Optionally raise a **task or ticket** at the renewal window, assigned to the domain's owner.
+- The owner's **notification bell** hears about expiring domains, expiring certificates and detected changes whether or not email is on - each switchable in **System → Preferences**.
+- **Workflows** can trigger on any domain event.
+
+---
+
+## Accounts and auth codes
+
+**Domains → Accounts** records the accounts at registrars that hold your domains: which login, who owns it, and who holds the second factor. Never a password - keep that in your password manager.
+
+A domain's **auth code** (EPP code) lets whoever holds it transfer the domain away. FreeITSM stores it encrypted, never shows it in a list or over the API, and only analysts with the **auth codes** permission (**System → Roles**) can see or change one. Every view is written to the domain's history.
+
+---
+
+## The schedule
+
+One script keeps everything fresh: **`cron/domains.php`**, hourly. It refreshes registry details (weekly, and daily for anything expiring within 45 days), runs the checks daily, runs the optional watches weekly, then sends alerts. **Domains → Settings → Monitoring** shows the command, a web address to call instead, and a **Run now** button.
+
+Without a cron, opening Domains runs a short batch at most once an hour - enough for a small register, but nothing runs if nobody opens it.
+
+---
+
+## Where Domains appears elsewhere
+
+| Where | What |
+|---|---|
+| [Watchtower](Watchtower) | A **Domains** card: expiring, certificates, unlocked, weak grades |
+| [Calendar](Calendar) | Expiry dates as all-day entries (Settings → Alerts → *Where renewals are shown*) |
+| ⌘K search | Domains by name, registrar or tag |
+| Contracts → Suppliers | A registrar's page lists **the domains it holds** |
+| Documents | Attach invoices and transfer authorisations to a domain |
+| [Workflows](Workflows) | Triggers for added / changed / deleted, expiring, certificate expiring, change detected, new certificate, look-alike found |
+| [Feature Bingo](Feature-Bingo) | 13 cards for the Domains features worth setting up |
+
+On a multi-company install each domain belongs to one company; see the help page's *Companies* section. Calendar entries have no company, so they are visible to everyone who can open the Calendar.

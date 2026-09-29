@@ -1,0 +1,152 @@
+# 🛠️ Domains - Developer Guide
+
+How the [Domains](Domains) module is put together: the files, the one service every write goes through, how lookups and checks work, how alerts fire exactly once, and the traps found while building it. For the plain-language version see [Domains](Domains); for the API, [REST API: Domains](REST-API-Domains).
+
+---
+
+## 1. 📁 The files
+
+Colour key: 🗄️ schema · ⚙️ engine · ✏️ write · 📖 read · 🔗 cross-module · 🔌 REST · 🖥️ UI · ⏱️ schedule
+
+| 🎨 | File | What it does |
+|---|---|---|
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php` | 7 tables: `domains`, `domain_statuses`, `domain_registrar_accounts`, `domain_audit`, `domain_alerts_sent`, `domain_lookalikes`, `domain_certificates` |
+| 🗄️ | `api/system/db_verify.php` | the 14 foreign keys, the status seed, the cron token seed |
+| ⚙️ | `includes/domains/settings.php` | every setting: key, default, validator, owning tab - one table |
+| ⚙️ | `includes/domains/names.php` | `domainNormalise()` - every path in goes through it; purposes; sub-domain rule for certificate hosts |
+| ⚙️ | `includes/domains/lookup.php` | RDAP (IANA bootstrap cached 7 days), WHOIS fallback, lock/flag derivation, the shared HTTP client |
+| ⚙️ | `includes/domains/dns.php` | one DNS question, two resolvers (system / DNS-over-HTTPS), normalised answers |
+| ⚙️ | `includes/domains/tls.php` | read a certificate, then verify its chain - two handshakes |
+| ⚙️ | `includes/domains/checks.php` | the findings and the grade |
+| ⚙️ | `includes/domains/monitor.php` | change detection: baseline, diff, what counts as serious |
+| ⚙️ | `includes/domains/watch.php` | crt.sh Certificate Transparency and the look-alike generator/scanner |
+| ⚙️ | `includes/domains/alerts.php` | due alerts, digests, fire-once ledger, renewal task/ticket |
+| ⚙️ | `includes/domains/calendar.php` | expiry dates into the Calendar (reuses the warranty helpers) |
+| ⏱️ | `includes/domains/scheduler.php`, `cron/domains.php` | the time-budgeted scheduled run, and the page-load fallback |
+| ✏️ | `includes/services/domains.php` | **`DomainsService`** - every write, for the screens, the API and the scheduler |
+| 📖 | `includes/domains/read.php` | the register list and one domain for the screens; attention rules; lookups for forms |
+| 🖥️ | `api/domains/*.php` + `includes/domains/api_bootstrap.php` | thin UI endpoints |
+| 🖥️ | `domains/` (register, `domains/view.php`, `table/`, `dashboard/`, `accounts/`, `settings/`, `domains/help.php`), `assets/js/domains*.js`, `assets/css/domains.css`, `lang/en/domains.php` | the screens |
+| 🔌 | `api/v1/resources/domains.php`, `api/v1/lib/routes.php`, `api/v1/lib/permissions.php`, `api/v1/spec.json`, `api/v1/lib/openapi_schemas.php` | the REST resource |
+| 🔗 | `includes/tenancy.php` | `analystCanAccessDomain()` |
+| 🔗 | `includes/watchtower_*.php`, `watchtower/index.php`, `watchtower/settings/index.php` | the Watchtower card |
+| 🔗 | `workflow/includes/engine.php` | triggers + payload fields |
+| 🔗 | `includes/services/notifications.php`, `includes/notifications_router.php`, `includes/entity_links.php` | bell types, recipient (the owner), deep link |
+| 🔗 | `includes/record_preview.php`, `includes/documents.php`, `includes/recent_trail.php`, `api/system/global_search.php`, `assets/js/command-palette.js`, `includes/table_views.php` | previews, documents, recent trail, search, saved views |
+| 🔗 | `contracts/suppliers/view/index.php` | "Domains registered here" on a registrar's page |
+| 🔗 | `includes/feature_bingo/cards/domains.php`, `database/demo-data/domains.json` | Feature Bingo, demo data |
+
+**What you do not touch to add a check:** the screens. A finding is a key plus params; its words live in `lang/en/domains.php` under `check.<key>`, and every screen, the digest and the API render it from there.
+
+---
+
+## 2. One service, three callers
+
+```
+screens (api/domains/*) ─┐
+REST API (api/v1)        ├─► DomainsService ─► domains + domain_audit + WorkflowEngine::dispatch()
+scheduler (cron, tick)   ─┘
+```
+
+- **`loadForActor()`** starts every by-id method: a domain in a company the caller cannot reach reads as **not found**, never forbidden, so ids cannot be probed.
+- **Every changed field gets a `domain_audit` row**, whoever changed it; `source` says who: `app`, `api`, `lookup`, `check`, `monitor`, `import`. Ids are stored as names (`auditDisplay()`), so the history reads as English a year later.
+- **The auth code is the exception**: its change and every view are recorded, its value never is.
+- **Deletes remove children by hand** - an upgraded install whose foreign keys failed to add has no cascade to rely on.
+
+---
+
+## 3. Lookups
+
+`domainLookup()` returns one normalised shape whatever the source, and **never writes**. `DomainsService::applyLookup()` decides what to keep:
+
+- the **overwrite setting**: `always` (the registry wins) or `blanks` (fill only what nobody typed);
+- **silence is not an answer** - a null from the registry (a .de expiry) never blanks a typed value;
+- registry statuses always follow the registry (people never type them);
+- the registrar is matched to a **Contracts supplier by name** when none is set, so the supplier page lists its domains.
+
+### 🔴 Trap: .uk has no transfer lock
+
+Nominet moves .uk domains by **registrar tag**, not auth code, so most show only `active`. Treating that as "unlocked" flagged every .uk domain as unprotected. But some registrars *do* set `client transfer prohibited` on .uk (measured: heartinternet.uk has it; freeitsm.co.uk at the same registrar does not). So: a transfer status present → locked; none → **not applicable** (`transfer_lock = NULL`, finding `reg_transfer_uk`, no points). See `domainTransferLockNotApplicable()`.
+
+### Trap: DENIC
+
+`.de` WHOIS needs `-T dn,ace` to say anything, and still publishes no expiry. Its status `connect` is not EPP vocabulary, so locks stay **unknown** rather than off.
+
+---
+
+## 4. DNS and certificates
+
+### 🔴 Trap: Windows' resolver and big TXT answers
+
+`dns_get_record()` on Windows returned **false after 10 seconds** for a domain with 22 TXT records (it cannot fall back to TCP), and has no `DNS_CAA` at all. DNS-over-HTTPS answered the same question in 0.3s. The **`auto`** resolver (the default) is DoH on Windows and the system resolver elsewhere, with DoH as the second opinion when the system resolver fails.
+
+### Trap: one TLS handshake per DoH call
+
+A check asks about 25 DoH questions. With a fresh curl handle each time that was 7.5s a domain; **one static handle reused** (`curl_reset()` keeps the connection cache) brought it to 1-2s. `domainHttpGet()` owns that handle.
+
+### Certificates: two handshakes
+
+Verification **off** to read the certificate whatever its state (an expired one is the one worth seeing), then **on**, against the same CA bundle as the rest of FreeITSM, to answer "would a browser trust this?".
+
+### Extra hosts can never be pointed elsewhere
+
+`domainParseSslHosts()` keeps only the domain and its own sub-domains. Otherwise "extra hosts to check" would be a way to make the server connect to arbitrary or internal addresses.
+
+---
+
+## 5. The grade
+
+`domainRunChecks()` returns findings `['key','area','level','weight','params']`. Warnings and failures subtract their weight from 100; `domainGrade()` maps the score to A+…F, with **expired, redemption or NXDOMAIN forced to F**. The purpose changes the questions: `domainPurposeIsNonMail()` swaps the mail checks for the lock-down checks.
+
+To add a check: add `$add('key', 'area', 'level', weight, params)` in `includes/domains/checks.php`, then `check.key.title` / `.advice` in the lang file. The key-audit script used during the build (every `$add` key must have a title) is the quickest way to prove nothing is missing.
+
+---
+
+## 6. Change detection
+
+After each check, `domainBaseline()` records the registrar, locks, DNSSEC, **live** name servers, MX, SPF and DMARC. `domainBaselineDiff()` compares with the last run:
+
+- **known → different known** is a change; **known → unknown** is a gap in our knowledge, never an alert (a registry having a slow afternoon must not page anybody);
+- `domainBaselineMerge()` keeps the last known value through a gap, so its reappearance is not a change either;
+- **A/AAAA records are deliberately not watched** - CDNs change them constantly;
+- the record's own name-server list is not watched either: a person editing it is not a hijack, and a real hijack shows in live DNS.
+
+Serious changes (registrar, name servers, MX moving; a lock or DNSSEC going off) are emailed at once via `domainAlertOnChange()`.
+
+---
+
+## 7. Alerts fire once
+
+`domain_alerts_sent` holds `(domain, kind, fingerprint)`. The fingerprint carries the date the alert is about, so **renewing re-arms every window** with nothing to clear. Each audience has its own kind - `evt_*` (bell + workflows), `mail_*` (digest), `act_*` (task/ticket) - so switching email on later still sends the mail for a window whose event already fired.
+
+**Claim before sending** (`INSERT IGNORE`), **give it back on failure** - the LMS reminders rule. A digest item is claimed once and released only if *every* digest carrying it failed.
+
+### 🔴 Trap: time-based events and the bell
+
+`workflowEmitOnce()` (the contract/warranty expiry path) returns early when **no workflow is listening** - and the bell is fed from `dispatch()`, so a bell notification for a time-based event would never arrive on an install with no workflows. Domains keeps its own ledger and calls `WorkflowEngine::dispatch()` directly.
+
+---
+
+## 8. The scheduled run
+
+`domainScheduledRun()` works to a **time budget**, not a count: lookups (paced per registry host), then checks, then the weekly watches, then alerts and the calendar. Oldest first, never-looked-up first; each domain finished or not started. `cron/domains.php` holds a MySQL `GET_LOCK` so two runs never overlap. The page-load fallback (`api/domains/tick.php`) runs a 25-second batch at most once an hour and never waits the page.
+
+---
+
+## 9. Companies
+
+Domains and registrar accounts are **scoped data** (`tenant_id` NULL = the Default company). Lists use `activeTenantReadFilter()` (widens in the All-companies view); by-id reads use `analystCanAccessDomain()`; the service enforces `companyScope`; the REST API uses `apiKeyTenantFilter()` / `apiKeyCanAccessTenantRow()`. A registrar account from another company cannot be put on a domain - the link itself would leak. The same name may exist once per company.
+
+The Watchtower card is the **first card scoped by company and module access** - the others leave that to the page.
+
+---
+
+## 10. Traps worth remembering
+
+| Trap | What happened |
+|---|---|
+| `ssl` is reserved in MySQL | the Watchtower query aliased a column `AS ssl` and failed inside a `catch`, so the card silently showed nothing. Renamed `ssl_expiring` |
+| `ltrim($s, 'dns_')` | strips *characters*, not a prefix - `dns_ns` became empty. Replaced with a map |
+| `const` inside `if (!defined(...))` | a parse error; `define()` instead |
+| openapi_fix.php | rewrites the whole schemas file with `var_export`, **deleting its comments**. Schemas were added by text insertion instead; the file is CRLF, so anchors must be too |
+| chart month labels | built from midnight on the 1st, shifted into the previous month by the viewer's timezone handling. Mid-month UTC now |

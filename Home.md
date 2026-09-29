@@ -15,7 +15,7 @@
 - 🏗️ **[Architecture](Architecture)** — Technology stack, directory layout, shared components, **i18n layer**
 - 🔐 **[Security](Security)** — Encryption, MFA, password policies, brute-force protection
 - 🧩 **[Browser Extension](Browser-Extension)** — Chrome/Edge Watchtower extension
-- 🔌 **[REST API](REST-API)** — public key-authenticated API: [how it works](REST-API) + per-module guides ([Tickets](REST-API-Tickets), [Assets](REST-API-Assets), [Problems](REST-API-Problems), [Changes](REST-API-Changes), [Knowledge](REST-API-Knowledge), [Tasks](REST-API-Tasks), [CMDB](REST-API-CMDB), [Contracts](REST-API-Contracts), [Calendar](REST-API-Calendar), [Software](REST-API-Software), [Service Status](REST-API-Service-Status)); keys with granular permissions under System → API
+- 🔌 **[REST API](REST-API)** — public key-authenticated API: [how it works](REST-API) + per-module guides ([Tickets](REST-API-Tickets), [Assets](REST-API-Assets), [Problems](REST-API-Problems), [Changes](REST-API-Changes), [Knowledge](REST-API-Knowledge), [Tasks](REST-API-Tasks), [CMDB](REST-API-CMDB), [Contracts](REST-API-Contracts), [Calendar](REST-API-Calendar), [Software](REST-API-Software), [Domains](REST-API-Domains), [Service Status](REST-API-Service-Status)); keys with granular permissions under System → API
 - 🧩 **[API Reference](API-Reference)** — internal session-based AJAX endpoint summary
 - 🌐 **i18n** — 21 languages; locale per analyst via System → Preferences; see [Architecture → i18n](Architecture#i18n)
 
@@ -36,6 +36,7 @@
 | [Software](Software) | Software inventory, dashboards, and licence management |
 | [Forms](Forms) | Dynamic form builder with AI assist, plus [what happens when a form is used](Form-Submission-Actions-Developer-Guide) — raise a ticket, send an email, call a webhook |
 | [Contracts](Contracts) | Supplier and contract lifecycle + RFP Builder |
+| [Domains](Domains) | Domain register with registry lookups, a security grade, change detection, look-alike and certificate watches, and renewal alerts |
 | [Service Status](Service-Status) | Service health dashboard with incident tracking |
 | [Self-Service Portal](Self-Service-Portal) | End-user portal for ticket submission — can be set as the [landing page](Landing-Page) |
 | [LMS](LMS) | Author courses (with AI) or upload SCORM; assign, take and track them |
