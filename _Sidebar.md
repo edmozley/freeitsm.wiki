@@ -347,6 +347,7 @@
 
 - [🐞 Bugs resolved](Bugs-Resolved)
   - [↳ 📎 Reply attachments never reached the customer](Reply-Attachments-Never-Reached-The-Customer)
+  - [↳ 🛠️ Outbound email attachments — Developer Guide](Outbound-Email-Attachments-Developer-Guide)
   - [↳ 🔑 A global SSO provider was missing from the portal](Global-SSO-Provider-Missing-From-Portal)
   - [↳ 🔀 Behind a proxy, the SSO redirect said http](SSO-Redirect-URI-Was-Http-Behind-A-Proxy)
   - [↳ ✏️ The portal tagline moved when you saved it](Portal-Tagline-Moved-When-Saved)

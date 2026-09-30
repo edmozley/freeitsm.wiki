@@ -1,6 +1,8 @@
 # Reply attachments never reached the customer
 
-**Reported in [#158](https://github.com/edmozley/freeitsm/issues/158) · Fixed in #2045-#2049 · Ships in 2.9.1**
+**Reported in [#158](https://github.com/edmozley/freeitsm/issues/158) · Fixed in #2045-#2049, #2055 · Ships in 2.10.0**
+
+> 🛠️ How it works underneath, with the code: **[Outbound email: attachments and pictures — Developer Guide](Outbound-Email-Attachments-Developer-Guide)**
 
 ---
 
@@ -126,19 +128,23 @@ Every other place that sends through SMTP or Gmail — notifications, templates,
 
 > 📌 A wrong turn worth keeping: the first recording differed from a second one taken seconds later, with nothing changed. Opening an email marks it read — so the recording itself changed `is_read`, and had marked two real emails read on the install it ran against. The recording now saves and restores that flag and leaves it out of the comparison. **Check that a "before" snapshot is stable before trusting an "after" one.**
 
-**Not proven here:** a real send through Exchange, Gmail or Microsoft to a real inbox. That is the test to run on 2.9.1.
+**Live test, Gmail mailbox → Gmail inbox:** the attached PDF arrived, and the pasted screenshot displayed inline. On the first try the screenshot looked broken — an empty box, with the picture as an attachment — because Gmail had put the reply in **Spam**, where it strips pictures. See [the red herring](Outbound-Email-Attachments-Developer-Guide#4-the-red-herring-pictures-missing-in-gmail). Not yet tried live: Exchange over SMTP, the reporter's own setup.
+
+Since then, email sent through SMTP also carries `Date` and `Message-ID` headers (#2055), which spam filters look for.
 
 ---
 
 ## What this means for you
 
 - **SMTP or Gmail mailbox:** after upgrading, attachments, pasted screenshots and thread pictures reach the customer, and Gmail sends to your CC list. Nothing to configure.
+- **A picture shows as an empty box in Gmail?** Check the Spam folder first — Gmail strips pictures there. If your replies land in Spam, check your domain's SPF record includes the servers you send through.
 - **Microsoft mailbox:** attachments always worked. Thread pictures and pasted screenshots now arrive as pictures rather than broken links.
-- **Sent before 2.9.1 from SMTP or Gmail?** The ticket shows the attachment, but the customer did not get it. Those emails cannot be re-sent automatically; if a customer is waiting on a file, send it again.
+- **Sent before 2.10.0 from SMTP or Gmail?** The ticket shows the attachment, but the customer did not get it. Those emails cannot be re-sent automatically; if a customer is waiting on a file, send it again.
 
 ---
 
 ## Related pages
 
+- [Outbound email: attachments and pictures — Developer Guide](Outbound-Email-Attachments-Developer-Guide)
 - [Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
 - [Bugs resolved](Bugs-Resolved)
