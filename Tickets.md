@@ -620,9 +620,11 @@ Each survey request creates a row in `ticket_csat_responses` with a per-response
 - **KPI tiles**: average rating (out of 5), response count, response rate (responded ÷ sent)
 - **Score distribution**: bar chart of 1&ndash;5 with percentages
 - **Per-analyst leaderboard**: avg rating + response count, ordered by avg desc. Attribution survives ticket reassignment because `analyst_id` is denormalised onto the response row at survey-send time.
-- **Recent responses**: 25 most-recent ratings with their free-text comments, linked back to the source ticket
+- **Responses**: the ratings newest first, 25 a page, with their free-text comments and the customer who left them, linked back to the source ticket
 
-Window selectable: 7 / 30 / 90 / 365 days.
+Window selectable: 7 / 30 / 90 / 365 days, or a custom **From / To** range.
+
+**Filters** *(added for [#157](https://github.com/edmozley/freeitsm/issues/157))*: **Rating** (Positive 4&ndash;5, Neutral 3, Negative 1&ndash;2), **Analyst** and **Customer**, alongside the date range. Analyst and customer narrow every figure on the page; the rating band narrows only the responses list, because averaging only the 5s would always give 5. The Analyst and Customer lists offer only people with CSAT responses in the selected company. Every filter is a URL parameter, so a filtered view can be bookmarked or shared. On a phone the filters live behind a sticky **Filters** button at the bottom of the screen, with a badge counting the filters in force, and open full-screen.
 
 **On a multi-company install** every figure follows the company switcher in the header, like the ticket list: the company picked there, or every company you may see under **All companies**. An analyst restricted to some companies never sees another company's ratings or comments. *(Added for [#157](https://github.com/edmozley/freeitsm/issues/157); single-company installs are unchanged.)*
 
