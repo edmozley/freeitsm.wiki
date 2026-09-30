@@ -1,5 +1,7 @@
 # SSO - JIT roles and profile sync: review notes
 
+> ✅ **Done - merged in 2.10.0.** Sandy worked through these notes in commit `f8d57cf0`, and the branch was merged on 30 September 2026. How the finished feature works, and the few things adjusted at merge time, are in **[SSO auto-create and profile sync - Developer Guide](SSO-JIT-and-Profile-Sync-Developer-Guide)**. This page is kept as the record of the review.
+
 Review notes on the `feat/differentiated-jit-sso` branch from [discussion #155](https://github.com/edmozley/freeitsm/discussions/155). For each file it covers what I'd do differently, the exact change and the reason.
 
 Written for **Santhosh Srinivasan (Sandy)**, who built it, and for the AI coding assistant he works with. Every change below names the file, shows the code and explains why, so it can be worked through top to bottom.

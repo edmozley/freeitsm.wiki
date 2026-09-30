@@ -44,8 +44,13 @@ Click **Add** and fill in:
 | **Client secret** | The client's secret — **stored encrypted** (AES-256-GCM) and never returned to the browser |
 | **Scopes** | OIDC scopes; default `openid email profile` |
 | **Enabled** | Show this provider's button on the login page |
-| **Auto-create users (JIT)** | Create an analyst automatically on first login (see below) |
-| **Default module access** | Modules granted to JIT-created users — **blank means full access**, so set this for pilots |
+| **Profile attribute sync** | Whether name, job title, department, office and phones are filled in from the provider - **Never** (default), **on account creation**, or **Always**. See [Profile sync](#profile-sync) |
+| **Auto-create portal requesters (JIT)** | Create a self-service portal account the first time a customer signs in on the portal |
+| **Auto-create IT analysts (JIT)** | Create an analyst the first time someone signs in on the analyst login (see below) |
+| **Default module access for auto-created analysts** | Shown while analyst auto-create is on. Modules new analysts get - **blank means full access**, so set this for pilots |
+| **Non-analyst sign-in action** | Shown while analyst auto-create is off. What happens when someone with no analyst account signs in on the analyst login - see [below](#someone-with-no-analyst-account-signs-in-on-the-analyst-login) |
+
+*The two auto-create switches, the non-analyst action and profile sync were added in 2.10.0 ([discussion #155](https://github.com/edmozley/freeitsm/discussions/155)), contributed by **Santhosh Srinivasan**. Before that one "Auto-create users" switch meant "create an analyst" on the analyst login and "create a requester" on the portal. On upgrade, Database Verification copies the old switch into both, so nothing changes until you choose. How it works underneath: [SSO auto-create and profile sync - Developer Guide](SSO-JIT-and-Profile-Sync-Developer-Guide).*
 
 ## Account mapping & provisioning
 
@@ -53,9 +58,38 @@ On a successful sign-in, FreeITSM resolves the analyst in this order:
 
 1. **Existing identity link** — a stored link between the provider and the IdP's `sub` (subject) claim.
 2. **Email match** — an active analyst whose email matches the token's (the email must be **verified** at the IdP). The identity is then linked for next time.
-3. **Just-in-time (JIT) provisioning** — if the provider has *Auto-create users* enabled, a new analyst is created (with an unusable local password), assigned to that provider, and granted the provider's *default modules*.
+3. **Just-in-time (JIT) provisioning** — if the provider has *Auto-create IT analysts* enabled, a new analyst is created (with an unusable local password), assigned to that provider, and granted the provider's *default modules*.
 
-If none apply (no match and JIT is off), the sign-in is rejected with a readable message.
+If none apply, the provider's **non-analyst sign-in action** decides what happens next.
+
+### Someone with no analyst account signs in on the analyst login
+
+With one company sign-in for everybody, customers end up on the analyst login all the time. For an OIDC provider with *Auto-create IT analysts* off, choose:
+
+| Action | What the person sees |
+|---|---|
+| **Warn and confirm** *(default for a new provider)* | A page saying they have no analyst account, with **Continue** (to the self-service portal) and **Cancel**. Nothing is created unless they press Continue. The offer lasts 10 minutes. |
+| **Automatically switch** | They go straight to the portal, exactly as if they had signed in there. |
+| **Block** *(what upgraded providers are set to)* | An error on the analyst login - the behaviour before 2.10.0. |
+
+The portal then applies its own rules: if *Auto-create portal requesters* is off and they have no portal account, the portal refuses them with its usual message.
+
+LDAP providers don't have this setting - a directory sign-in is a password form, so there is no redirect to fall back from.
+
+### Profile sync
+
+An OIDC provider can keep people's **name, job title, department, office, phone and mobile** in step with the identity provider:
+
+| Setting | What happens |
+|---|---|
+| **Never** *(default)* | Only the sign-in details are used. People edit their own profile. |
+| **On account creation** | The fields are filled in when an account is auto-created. After that, local edits stick. |
+| **Always** | The fields are updated at every sign-in, so they are **read-only** in the portal's **My Account** and the analyst's **Preferences → My details**, with a note saying they come from the identity provider. |
+
+- A portal user's own **preferred name** is never overwritten.
+- Nothing is written until the person has passed **every** sign-in check - a provider that is about to be refused cannot change anyone's details.
+- Job title and department are *claims*, not scopes: keep **Scopes** at `openid email profile` and add the claims in the IdP. **Microsoft Entra ID** needs them as *optional claims on the ID token* (its userinfo endpoint only returns the basic profile). The in-app help (System → Authentication → help, *Profile sync*) has the steps for Entra, Okta and Keycloak.
+- LDAP and CardDAV are unaffected - they keep details up to date through directory sync and address-book write-back.
 
 ### Email verification
 
@@ -119,7 +153,7 @@ Requester mapping mirrors the analyst flow one layer down, with one deliberate d
 
 1. **Existing identity link** — a stored link between the provider and the IdP's `sub` (subject) claim.
 2. **Email match** — a requester whose email matches the token's (the email must be **verified** at the IdP).
-3. **Just-in-time (JIT) provisioning** — if the provider has *Auto-create users* enabled, a brand-new requester is created (passwordless) and assigned to the provider.
+3. **Just-in-time (JIT) provisioning** — if the provider has *Auto-create portal requesters* enabled, a brand-new requester is created (passwordless) and assigned to the provider.
 
 **The difference:** because requesters **self-onboard** (a ticket-created contact starts passwordless and unassigned), a requester matched by **verified email** who is still **unassigned** is **auto-claimed** onto the provider on first sign-in. Analysts, being privileged, still require **explicit enrolment** — they're never auto-claimed. An already-assigned requester is still strictly isolated to their own provider.
 
@@ -181,7 +215,7 @@ Provider-specific concepts (Entra tenant + app registration, Keycloak realm, Okt
 
 ## Database
 
-- **`auth_providers`** — one row per configured IdP (display name, issuer, client ID, encrypted secret, scopes, enabled, JIT toggle, default modules).
+- **`auth_providers`** — one row per configured IdP (display name, issuer, client ID, encrypted secret, scopes, enabled, default modules). Since 2.10.0: `auto_create_users` (portal JIT), `auto_create_analysts` (analyst JIT), `analyst_fallback_mode` (`confirm` / `redirect` / `block`) and `profile_sync_mode` (`never` / `initial` / `always`).
 - **`analyst_sso_identities`** — links an analyst to their identity at a provider (the `sub` claim), unique per `(provider, subject)`.
 - **`analysts.auth_provider_id`** — which provider an analyst is assigned to (`NULL` = local password user).
 - **`analysts.auth_follow_team`** — `1` = take the method from their teams; `auth_provider_id` then holds the result. See [Setting the method on a team](#setting-the-method-on-a-team).
