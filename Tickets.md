@@ -624,6 +624,8 @@ Each survey request creates a row in `ticket_csat_responses` with a per-response
 
 Window selectable: 7 / 30 / 90 / 365 days.
 
+**On a multi-company install** every figure follows the company switcher in the header, like the ticket list: the company picked there, or every company you may see under **All companies**. An analyst restricted to some companies never sees another company's ratings or comments. *(Added for [#157](https://github.com/edmozley/freeitsm/issues/157); single-company installs are unchanged.)*
+
 v1 ships as a standalone page rather than a dashboard widget because the existing widget library models *"group X by Y"* which doesn't fit CSAT's average-of-ratings semantics cleanly. Widget-library integration is a follow-up.
 
 ## Activity Log
