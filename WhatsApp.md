@@ -117,6 +117,7 @@ Both reuse the **Tickets → Settings → Reply Cleanup** AI key/provider, so us
 ## Media and live updates
 
 - **Inbound media** (images, documents, voice notes, etc.) is downloaded from the provider and stored as a normal ticket attachment — it shows in the reading-pane attachment bar and downloads like any email attachment. Any caption becomes the message body. (Twilio fetches the media URL with account auth; Meta does the media-id → URL → bytes two-step.) If a download fails, the message still arrives with a clear marker.
+- **Sending files** *(2.10.0)*: **Attach** in the reply box sends a picture or document to the customer, with anything typed as its caption. Meta takes the file as an upload; Twilio fetches it from a signed link that works for one hour. The file is checked like any attachment and appears in the thread; if the provider refuses it, nothing is left behind. How it works: [Telegram channel - Developer Guide § Sending attachments](Telegram-Channel-Developer-Guide#8-sending-attachments).
 - **Live refresh:** while you're viewing a channel ticket, the conversation polls for new inbound messages every **15 seconds**, so replies appear without reloading. It won't disturb a reply you're typing.
 
 ## Setting up a channel (Twilio sandbox, quickest)

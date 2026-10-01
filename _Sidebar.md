@@ -146,6 +146,8 @@
   - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)
   - [↳ WhatsApp channel](WhatsApp)
+  - [↳ ✈️ Telegram channel](Telegram)
+    - [↳ 🛠️ Telegram — Developer Guide](Telegram-Channel-Developer-Guide)
   - [↳ 💬 Web chat channel](Web-Chat)
     - [↳ 🛠️ Web chat — Developer Guide](Web-Chat-Developer-Guide)
   - [↳ 🟣 Slack channel](Slack)
