@@ -125,6 +125,8 @@ Tags are managed in **Settings → Tags** (each a name + colour). Five **Display
 
 Two-level hierarchy (a subtask is a `tasks` row with a `parent_task_id`). Parent cards show a progress indicator (e.g. *3/5*). Each subtask is a checkbox toggled from the detail panel.
 
+**Subtasks or a checklist?** A subtask is a piece of work with its own owner and due date. A [checklist](Checklists-and-SOPs#-using-one-on-a-task) is the steps of one job, ticked off by whoever is doing it - and it can stop the task being completed until its Critical steps are done. Checklists on tasks are off until switched on (see Settings below).
+
 ## Linking
 
 A task can be attached to:
@@ -162,7 +164,7 @@ Every view shares the sidebar filters:
 
 ## Settings
 
-`tasks/settings/` has six tabs:
+`tasks/settings/` has eight tabs:
 
 | Tab | Configures |
 |-----|-----------|
@@ -172,8 +174,10 @@ Every view shares the sidebar filters:
 | **Card** | Which extra fields appear on board cards, and how priority is shown — hidden, dot, dot and name, or a left-edge stripe |
 | **Tags** | The tag list, plus the five tag display options |
 | **Time** | Where scheduled work and time entries are offered: tasks, subtasks, both, or nowhere |
+| **Involved** | Whether each person on a task ticks off their own part (GH #89) |
+| **Checklists** | Whether tasks can carry checklists from the Checklists module (off by default, 2.10.0) - see [Checklists on tasks](Checklists-and-SOPs#-using-one-on-a-task) |
 
-Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`, `tasks_time_scope`) are stored as keys in the shared `system_settings` table.
+Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`, `tasks_time_scope`, `tasks_collaborator_completion`, `tasks_checklists_enabled`) are stored as keys in the shared `system_settings` table.
 
 ## Internationalisation
 

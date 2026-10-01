@@ -51,9 +51,9 @@ Removing a step asks first and names it. Deleting a template removes its steps w
 
 ## 🎫 Using one on a ticket
 
-Open a ticket and find the **SOP checklist** panel.
+Open a ticket and find the **Checklist** panel.
 
-1. **Attach a procedure** — search by name or keyword and press **Attach**. More than one can be attached to the same ticket.
+1. **Attach a checklist** — search by name or keyword and press **Attach**. More than one can be attached to the same ticket.
 2. **Best match** — if a template's keywords match the ticket, FreeITSM offers it at the top without being asked. *This is what keywords are for*, and it is the difference between a library people use and one they forget exists.
 3. **Tick steps off** as you do them. Each tick records who and when; a step set to ask for a value prompts for it.
 4. **The ticket history records it.** A note is added each time a step is completed or reopened, so the ticket tells the story on its own — useful months later, and to anybody auditing the work.
@@ -66,17 +66,34 @@ Open a ticket and find the **SOP checklist** panel.
 
 ## 🔒 Mandatory steps and closing a ticket
 
-A mandatory step is only worth marking if something happens when it is skipped. What happens is your choice, in **Tickets → Settings → Checklists**.
+A mandatory step is only worth marking if something happens when it is skipped. Since 2.5.0 that is decided **per checklist**, by whoever wrote it:
 
-| Setting | What happens |
+| Level | What happens when somebody closes with mandatory steps outstanding |
 |---|---|
-| **Warn** *(default)* | The ticket closes, and an internal note records that it was closed with steps outstanding — which ones, who closed it, and whether they did it from the web interface or the API. Right for most desks: the analyst usually has a reason, and the note means nobody has to remember it. |
-| **Block** | The close is refused until the mandatory steps are done, and the message names them. Choose this where the procedure *is* the point — a regulated process, or a leaver checklist where a missed step leaves access live. |
+| **Standard** *(default)* | They are warned, may go ahead, and the override is recorded - which steps, who closed it, and whether from the web interface or the API. |
+| **Critical** (padlock) | The close is refused until the steps are done, and the message names them. |
+
+**Tickets → Settings → Checklists** adds a company-wide floor (**block every ticket with outstanding steps**) and a rule for closing a ticket with **no checklist at all**. The full story is on [Stopping a ticket closing with a checklist outstanding](Checklist-Closure-Gating).
 
 > [!IMPORTANT]
-> **Whichever you choose is enforced everywhere a ticket can be closed**, not just on the button in front of you: bulk actions, the REST API and workflow automation all obey it. A rule that only lives in one screen is not a rule, and a gate that can be walked around reports control that is not there.
+> **Whichever applies is enforced everywhere a ticket can be closed**, not just on the button in front of you: bulk actions, the REST API and workflow automation all obey it. A rule that only lives in one screen is not a rule, and a gate that can be walked around reports control that is not there.
 
 **Be sparing with mandatory.** Mark everything and people learn to close through the warning without reading it. Mark the three that matter and the warning still means something.
+
+---
+
+## 📋 Using one on a task
+
+*New in 2.10.0, from [discussion #138](https://github.com/edmozley/freeitsm/discussions/138).* Off by default: an administrator switches it on in **Tasks → Settings → Checklists**. Santhosh, who built the module, thought checklists might sit awkwardly beside subtasks for some teams - so it is offered rather than imposed, the same way time recording is.
+
+Once it is on, every task and subtask has a **Checklist** section:
+
+1. **Attach** any checklist set to apply to *Tasks* or *Both* (its **Applies to** field). The task gets its own copy of the steps, so editing the template later never changes work already in progress.
+2. **Tick steps off** as you go. Each tick records who and when; a step that asks for a value cannot be ticked without one.
+3. **Completing the task** follows the same two levels as a ticket. A **Standard** checklist asks before you complete it with mandatory steps outstanding, and the task's history records who did it and what was skipped. A **Critical** one refuses until those steps are done - whether you use the status box, drag the card into a closed column, tick a subtask, or use the API. The company *block every ticket* floor applies to tasks too.
+4. **Repeating tasks** give each new occurrence a fresh, unticked copy of the checklists - from the current version of the template where it still exists.
+
+The *no checklist at all* rule is tickets-only: on tasks it would gate every to-do on the board. Switching the feature off hides the section and stops enforcing it; it never deletes a checklist. How it works underneath: [Checklists on tasks - Developer Guide](Checklists-on-Tasks-Developer-Guide).
 
 ---
 
@@ -92,7 +109,9 @@ Two screens, doing different jobs.
 
 Categories and Roles both tell you how many templates or steps use an entry before you delete it.
 
-**Tickets → Settings → Checklists** — warn or block on close, as above. It sits with the ticket settings rather than with the module because it is a rule about *closing tickets*, and that is where somebody will look for it.
+**Tickets → Settings → Checklists** — the company floor and the no-checklist rule, as above. It sits with the ticket settings rather than with the module because it is a rule about *closing tickets*, and that is where somebody will look for it.
+
+**Tasks → Settings → Checklists** — switches checklists on tasks on or off.
 
 ---
 

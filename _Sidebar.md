@@ -129,6 +129,7 @@
       - [↳ 🛠️ Closure gating — Developer Guide](Checklist-Closure-Gating-Developer-Guide)
     - [↳ 🛠️ Checklists & SOPs — Developer Guide](Checklists-and-SOPs-Developer-Guide)
     - [↳ 🛠️ Checklists module — house style](Checklists-Module-House-Style)
+    - [↳ 🛠️ Checklists on tasks — Developer Guide](Checklists-on-Tasks-Developer-Guide)
   - [↳ ☑️ Mandatory fields](Mandatory-Fields)
     - [↳ 🛠️ Mandatory fields — Developer Guide](Mandatory-Fields-Developer-Guide)
   - [↳ 🏷️ Ticket categories](Ticket-Categories)
