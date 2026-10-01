@@ -162,6 +162,10 @@ Requester mapping mirrors the analyst flow one layer down, with one deliberate d
 
 **The difference:** because requesters **self-onboard** (a ticket-created contact starts passwordless and unassigned), a requester matched by **verified email** who is still **unassigned** is **auto-claimed** onto the provider on first sign-in. Analysts, being privileged, still require **explicit enrolment** — they're never auto-claimed. An already-assigned requester is still strictly isolated to their own provider.
 
+### Seeing and undoing a requester's link
+
+**Tickets → Users** shows which provider a requester is linked to (*Signs in with*). Since 2.10.0 an **Unlink** beside it, after a confirm, clears both `users.auth_provider_id` and their `user_sso_identities` rows (`api/tickets/unlink_user_signin.php`). They are then back to a first-time requester: the email box stops routing them, and their next provider sign-in links them again (the auto-claim above). Tickets and details are untouched. Each unlink goes to `system_logs` as `signin_unlinked` with who did it. It is refused for people a directory import keeps up to date (`is_managed`), because the next sync would re-link them.
+
 ### Sending portal users straight to SSO by email domain
 
 *Added in 2.10.0 for [#147](https://github.com/edmozley/freeitsm/issues/147).*
