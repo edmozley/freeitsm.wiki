@@ -157,6 +157,34 @@ Requester mapping mirrors the analyst flow one layer down, with one deliberate d
 
 **The difference:** because requesters **self-onboard** (a ticket-created contact starts passwordless and unassigned), a requester matched by **verified email** who is still **unassigned** is **auto-claimed** onto the provider on first sign-in. Analysts, being privileged, still require **explicit enrolment** — they're never auto-claimed. An already-assigned requester is still strictly isolated to their own provider.
 
+### Sending portal users straight to SSO by email domain
+
+*Added in 2.10.0 for [#147](https://github.com/edmozley/freeitsm/issues/147).*
+
+On its own, the portal's email box only routes people it already knows: someone linked to a provider by an earlier sign-in, or (multi-company) someone whose company owns a provider. On a single-company install, a first-timer who types `jane@company.com` and presses **Continue** gets the password box, and has to know to click the provider button instead.
+
+Two settings on each **OpenID Connect** provider (System → Single Sign-On → edit) change that:
+
+| Setting | What it does | Default |
+|---|---|---|
+| **Email domains** | One per line, e.g. `company.com`. On the portal, an address on one of these domains goes straight to this provider, even the first time. Everyone else gets the password box as before. | Blank: nobody is routed |
+| **Show the button on the portal login** | Untick for a page with just the email box and **Continue** | Ticked |
+
+Set both and one box serves your staff (sent to the provider) and your outside customers (password), and nobody has to pick a button.
+
+**The rules:**
+
+- **An assigned account always wins.** Anyone already assigned to a provider goes to that provider. Anyone assigned to an **LDAP directory**, or to a provider that has been switched off, is never routed by domain: the callback would refuse them, because strict isolation allows one way in.
+- **It includes password users.** An unassigned portal user on a listed domain is sent to the provider. On their first SSO sign-in their account is linked by verified email (the portal's usual auto-claim), so their tickets stay with them. Someone with no portal account needs **Auto-create portal requesters** on, or the portal refuses them after sign-in.
+- **The whole domain only.** `company.com` does not cover `uk.company.com`; that needs its own line.
+- **One provider per domain**, and never a **public email domain** (the same list System → Companies protects, including any you have added). Saving refuses both and says why.
+- **The portal only.** The analyst login is unchanged and still shows every global provider's button. Analysts are assigned to a provider one by one or through their team.
+- **Hiding buttons never switches the email box off.** It stays while any global OIDC provider, or any provider with domains, is enabled. `?local=1` still brings back the password form.
+
+This answers the case the [#156 write-up](Global-SSO-Provider-Missing-From-Portal) declined: a silent "fall back to the global provider" would have moved every password user to SSO the moment one was added. Here nothing moves until an administrator types a domain in.
+
+**Underneath:** `resolve_login.php` (portal only) checks, in order: (1) an enabled OIDC pin; (2) not assigned to any provider, and the domain is listed on an enabled OIDC provider (`ssoPortalProviderForEmail()` in `includes/sso_identity.php`); (3) multi-company routing by company domain. `self-service/login.php` leaves out buttons whose `portal_show_button = 0`. Both columns are read only after `ssoPortalRoutingColumnsReady()`, so an upgraded install behaves exactly as before until Database Verification adds them.
+
 ### Separate identity spaces
 
 Analysts and requesters are **separate identity spaces**, so the **same email resolves independently per portal** — a person can be an analyst on one provider and a requester on another (or neither). **Single logout** works on the portal too: signing out of self-service also ends the session at the IdP.
@@ -220,6 +248,7 @@ Provider-specific concepts (Entra tenant + app registration, Keycloak realm, Okt
 - **`analysts.auth_provider_id`** — which provider an analyst is assigned to (`NULL` = local password user).
 - **`analysts.auth_follow_team`** — `1` = take the method from their teams; `auth_provider_id` then holds the result. See [Setting the method on a team](#setting-the-method-on-a-team).
 - **`teams.auth_method`** / **`teams.auth_provider_id`** — a team's default method: `NULL` = not set, `local`, or `provider` with the provider's id.
+- **`auth_providers.portal_email_domains`** / **`portal_show_button`** — portal routing by email domain (newline-separated, lowercase, `NULL` = none) and whether the provider's button shows on the portal login (default `1`). See [Sending portal users straight to SSO](#sending-portal-users-straight-to-sso-by-email-domain).
 - **`auth_providers.tenant_id`** — on a multi-company install, the client company that owns a provider (`NULL` = global / MSP-internal). See [Multi-company (MSP) SSO routing](#multi-company-msp-sso-routing).
 - **`user_sso_identities`** / **`users.auth_provider_id`** — the self-service requester equivalents of the two analyst tables above. See [Self-service portal SSO](#self-service-portal-sso).
 

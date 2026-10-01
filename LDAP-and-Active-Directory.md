@@ -139,7 +139,9 @@ flowchart TD
     B -- Yes --> C{"Is this account pinned<br/>to an OIDC provider?"}
 
     C -- Yes --> SSO["Redirect to that provider<br/>(Entra ID, Keycloak, Okta…)"]
-    C -- No --> D{"PORTAL only:<br/>multi-company, and does their<br/>email domain map to a company<br/>that owns identity providers?"}
+    C -- No --> D0{"PORTAL only:<br/>not assigned to any provider,<br/>and their email domain is listed<br/>on a provider's Email domains?"}
+    D0 -- Yes --> SSO
+    D0 -- No --> D{"PORTAL only:<br/>multi-company, and does their<br/>email domain map to a company<br/>that owns identity providers?"}
 
     D -- "exactly 1" --> SSO
     D -- "2 or more" --> CHOOSE["Ask which one"]
@@ -162,6 +164,8 @@ flowchart TD
     LOCAL --> INA
     SSO --> INA
 ```
+
+**The Email domains step (2.10.0, [#147](https://github.com/edmozley/freeitsm/issues/147)) never routes a directory user.** Anyone assigned to an LDAP provider skips it, so they keep typing their password into the ordinary box. See [Single Sign-On](Single-Sign-On#sending-portal-users-straight-to-sso-by-email-domain).
 
 **Company routing is portal-only.** Analysts belong to your organisation, not to a client company, so `resolve_login.php:70` runs that branch only for `portal=self-service`. An analyst is either pinned to a provider or sees the password box — they are never asked "which company are you with?".
 
