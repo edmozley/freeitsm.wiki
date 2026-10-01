@@ -595,6 +595,12 @@ The PR edited it by hand, putting the two new indexes in a different place from 
 ### 10. A new channel has a checklist
 It needs a ticket origin seeded in `db_verify.php`, an entry in `channelHasServiceWindow()` if it has no reply window, its own branch in `normaliseChannelIdentifier()` if its sender isn't a phone number, a help section, and a Feature Bingo card. The PR missed the origin; a later channel will be tempted to as well.
 
+### 11. A new table must not lose messages before Database Verification
+Found on Ed's own install the day it merged: his database hadn't run Database Verification, so `messaging_identity_links` didn't exist, every Telegram message threw *"Table … doesn't exist"* inside ingest, and the message was lost. Every upgraded install spends a while in that state. `messagingTelegramResolveIdentity()` now asks `messagingIdentityLinksReady()` first and, if the table is missing, falls back to a plain placeholder requester - a ticket without phone matching, never no ticket. Anything new that ingest reads needs the same probe (compare `ssoJitColumnsReady()`).
+
+### 12. A step that needs a saved record must appear the moment it is saved
+Connect only exists on a saved channel, and the dialog used to close on Save - so on a new bot Connect never appeared, Telegram was never told where to deliver (`getWebhookInfo` showed an empty `url`), and messages went nowhere without a single error. Saving a Telegram channel now reopens it with *"Saved. Now click Connect"*. When a setup has a "then do this" step, check it is reachable from the screen the admin is actually left on.
+
 ---
 
 ## What changed at merge time
