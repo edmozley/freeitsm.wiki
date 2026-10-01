@@ -81,7 +81,9 @@ The *client* represents FreeITSM inside Keycloak. **Clients → Create client.**
 - **Home URL:** `/`
 - **Valid redirect URIs:** `http://localhost/freeitsm-app/api/auth/oidc_callback.php`
   *(this is the redirect URI shown on FreeITSM's **System → Single Sign-On** page — copy the exact value from there)*
-- **Valid post logout redirect URIs:** `http://localhost/freeitsm-app/`
+- **Valid post logout redirect URIs:** both of these, one per line (Keycloak matches them exactly):
+  - `http://localhost/freeitsm-app/` - the analyst login
+  - `http://localhost/freeitsm-app/self-service/login.php` - the self-service portal. *Before 2.10.0 this guide listed only the first, so signing out of the portal ended on Keycloak's "Invalid redirect uri" page.* System → Single Sign-On shows both for your install, each with a Copy button.
 - **Web origins:** `http://localhost`
 - **Save**
 

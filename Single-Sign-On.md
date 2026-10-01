@@ -33,6 +33,11 @@ Go to **System → Single Sign-On**.
 ### Redirect URI
 The page shows the exact **redirect URI** to register in your IdP (e.g. `http://localhost/freeitsm-app/api/auth/oidc_callback.php`). Copy it into the provider's *valid redirect URIs* list — it's where the IdP sends users back after they authenticate.
 
+### Sign-out addresses
+Under it (since 2.10.0) are the two **sign-out addresses**: `…/freeitsm-app/` for the analyst login and `…/freeitsm-app/self-service/login.php` for the portal. Register **both** as allowed post-logout redirect URLs (Keycloak: *Valid post logout redirect URIs*; Okta: *Sign-out redirect URIs*). [Single logout](#single-logout) sends people to the provider's sign-out page with one of these as the way back, and Keycloak and Okta refuse an address that isn't listed exactly, ending on an *"Invalid redirect uri"* page. The portal address was missing from the setup guides until 2.10.0.
+
+All three addresses are built from the address you browse FreeITSM on. If you move it, say from `http://localhost/freeitsm-app/` to an https name, register the new ones as well.
+
 ### Adding a provider
 Click **Add** and fill in:
 
