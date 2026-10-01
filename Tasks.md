@@ -27,6 +27,12 @@ The same tasks are presented through four views. A change made in one is reflect
 
 The board generates **one column per active status** from Settings → Statuses, in display order, each headed with the status's colour. Adding a status adds a column — there is no separate "column" concept. The three hardcoded To Do / In Progress / Done columns were replaced by this dynamic model, so custom statuses (e.g. *Blocked*, an *Icebox*) get their own column and nothing silently falls off the board.
 
+### Or columns by analyst (2.10.0)
+
+**Columns → Analyst** in the left panel, under View, shows one column per person with tasks in view instead - yours first, *Unassigned* last - and each card carries a chip with its status. **Dragging a card to another person's column assigns the task to them**, through the same save as changing the assignee in the panel, so notifications and workflow events behave the same way. A task still assigned to an analyst who no longer exists sits under *Former analyst #id* rather than disappearing.
+
+The choice is per analyst and remembered (`user_preferences.tasks_board_group`); nothing in the schema changed. Dragging columns to reorder them and the quick-add **+** are status features, so they are off in this mode.
+
 Drag a **column header** left or right to reorder the columns — this rewrites the underlying `task_statuses.display_order` (via `reorder_task_statuses.php`), so the board and the Settings tab stay in sync.
 
 ### Cards
