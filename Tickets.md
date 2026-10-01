@@ -80,6 +80,8 @@ Click any ticket block in any view to open a read-only detail modal with ticket 
 
 Right-click any ticket in the list to open a popover at the cursor. It has grown into the main way to work a queue without opening tickets one at a time — most of what you can do to a ticket, you can do from here.
 
+**On a phone** *(2.10.0)* there is no right button, so **press and hold a ticket for half a second**. The same menu opens as a full-screen panel with big, thumb-sized rows. A row with more options behind it — *Set status*, *Set priority*, *Assign to*, *Snooze* and the rest — slides the menu off to the left and its options in from the right, with **Back** to return and **✕** to close. A finger that moves while held is scrolling the list, so the menu does not open; and the press never also opens the ticket underneath. How it is built: [Mobile: Tickets § The right-click menu on a phone](Mobile-Friendly-Tickets#the-right-click-menu-on-a-phone-2100).
+
 The popover acts on the right-clicked ticket *without* changing what's open in the reading pane — handy when you're reading ticket A but need to log time against ticket B without losing your place. Its header shows which ticket (or how many) it is about to act on.
 
 ### What's on it
@@ -262,7 +264,13 @@ The **New Ticket** modal now has a **"Send replies from"** dropdown so a manual 
 
 ### Reply modal
 
-The reply / forward modal's **To** and **Cc** fields have browser autocomplete turned off (no saved-value dropdowns over them) and sit **side by side** on a single two-column row.
+Laid out to give the message the room *(2.10.0)*:
+
+- **To** and **Cc** each have their label beside the box rather than above it, and browser autocomplete is off (no saved-value dropdowns over them).
+- There is no *Message* label over the editor and no *Attachments* label over the drop zone — both said what was already obvious — and the editor is taller (440px).
+- **Templates** and **Signature** sit at the **bottom left** of the footer, the same height as **Send**. Their menus open upwards, and opening one closes the other.
+
+For developers: the markup is in `tickets/index.php` (the reply modal), the menus and their mutual exclusion in `assets/js/inbox.js`, the look in `assets/css/inbox.css`.
 
 *(This used to say "matching the New Ticket modal's requester name / email row". That row no longer exists — those two boxes were replaced by a single searchable requester field. See [Raising a ticket for someone else](Raising-Tickets-for-Others).)*
 
@@ -331,9 +339,10 @@ The correspondence thread in the reading pane renders emails as a flat list:
 
 ## Other Inbound Channels
 
-Email isn't the only way into the inbox. Customers can also reach the desk over **WhatsApp** and through an embeddable **web chat** widget — each conversation becomes a normal ticket, tagged with its origin and answered from the same reading pane. Both are managed under **Tickets → Settings** (Messaging and Web chat respectively) and each has its own wiki page:
+Email isn't the only way into the inbox. Customers can also reach the desk over **WhatsApp**, **Telegram** and through an embeddable **web chat** widget — each conversation becomes a normal ticket, tagged with its origin and answered from the same reading pane. Both are managed under **Tickets → Settings** (Messaging and Web chat respectively) and each has its own wiki page:
 
 - **[WhatsApp channel](WhatsApp)** — Twilio or the Meta WhatsApp Cloud API behind one provider-agnostic interface (`includes/messaging/`), webhook ingress in direct or relay mode, the 24-hour service window with pre-approved templates, AI summarise / suggest helpers, inbound images and files attached to the ticket, and a 15-second live refresh on open channel tickets
+- **[Telegram channel](Telegram)** *(2.10.0, contributed by Andrew Turbay in PR #159)* — a bot as a channel: paste its token, press **Connect**, and messages to the bot become tickets. No 24-hour reply window, replies in each person's Telegram language, a once-only *Share phone number* step that links the chat to a known person, and pictures and documents both ways. The developer side: [Telegram channel - Developer Guide](Telegram-Channel-Developer-Guide)
 - **[Web chat channel](Web-Chat)** — public widget key + copy-paste embed snippet, Shadow-DOM widget, per-conversation tokens, origin allowlist, office hours, and AI answers grounded strictly in published **public** Knowledge articles, with assist / deflect modes and escalation
 
 ## Closing a ticket with a one-off message
@@ -622,11 +631,13 @@ Each survey request creates a row in `ticket_csat_responses` with a per-response
 - **Per-analyst leaderboard**: avg rating + response count, ordered by avg desc. Attribution survives ticket reassignment because `analyst_id` is denormalised onto the response row at survey-send time.
 - **Responses**: the ratings newest first, 25 a page, with their free-text comments and the customer who left them, linked back to the source ticket
 
-Window selectable: 7 / 30 / 90 / 365 days, or a custom **From / To** range.
+Window selectable: 7 / 30 / 90 / 365 days, or a custom **From / To** range. The three tiles count surveys **sent** in the period, so the response rate compares like with like; the bars, the leaderboard and the list count responses **received** in it. A survey sent on the 30th and answered on the 2nd can therefore be in one month's tiles and the next month's list.
 
-**Filters** *(added for [#157](https://github.com/edmozley/freeitsm/issues/157))*: **Rating** (Positive 4&ndash;5, Neutral 3, Negative 1&ndash;2), **Analyst** and **Customer**, alongside the date range. Analyst and customer narrow every figure on the page; the rating band narrows only the responses list, because averaging only the 5s would always give 5. The Analyst and Customer lists offer only people with CSAT responses in the selected company. Every filter is a URL parameter, so a filtered view can be bookmarked or shared. On a phone the filters live behind a sticky **Filters** button at the bottom of the screen, with a badge counting the filters in force, and open full-screen.
+**Who a rating belongs to:** the *analyst* is fixed when the survey is sent (the one who closed the ticket, or who pressed *Request feedback*), so reassigning the ticket afterwards does not move it. The *customer* is the ticket's requester as it stands now.
 
-**On a multi-company install** every figure follows the company switcher in the header, like the ticket list: the company picked there, or every company you may see under **All companies**. An analyst restricted to some companies never sees another company's ratings or comments. *(Added for [#157](https://github.com/edmozley/freeitsm/issues/157); single-company installs are unchanged.)*
+**Filters** *(added for [#157](https://github.com/edmozley/freeitsm/issues/157))*: **Rating** (Positive 4&ndash;5, Neutral 3, Negative 1&ndash;2), **Analyst** and **Customer**, alongside the date range. Analyst and customer narrow every figure on the page; the rating band narrows only the responses list, because averaging only the 5s would always give 5. The Analyst and Customer lists offer everyone who has been sent a survey in the selected company, whatever the dates - so a choice does not vanish when you change the period. Every filter is a URL parameter, so a filtered view can be bookmarked or shared. On a phone the filters live behind a sticky **Filters** button at the bottom of the screen, with a badge counting the filters in force, and open full-screen.
+
+**On a multi-company install** every figure follows the company switcher in the header, like the ticket list: the company picked there, or every company you may see under **All companies**. An analyst restricted to some companies never sees another company's ratings or comments. This is company scope only: an analyst whose view of the inbox is narrowed by team still sees every rating in their company here. How it is built: [CSAT company scope and filters - Developer Guide](CSAT-Company-Scope-and-Filters-Developer-Guide). *(Added for [#157](https://github.com/edmozley/freeitsm/issues/157); single-company installs are unchanged.)*
 
 v1 ships as a standalone page rather than a dashboard widget because the existing widget library models *"group X by Y"* which doesn't fit CSAT's average-of-ratings semantics cleanly. Widget-library integration is a follow-up.
 

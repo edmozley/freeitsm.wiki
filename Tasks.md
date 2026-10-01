@@ -31,7 +31,7 @@ The board generates **one column per active status** from Settings → Statuses,
 
 **Columns → Analyst** in the left panel, under View, shows one column per person with tasks in view instead - yours first, *Unassigned* last - and each card carries a chip with its status. **Dragging a card to another person's column assigns the task to them**, through the same save as changing the assignee in the panel, so notifications and workflow events behave the same way. A task still assigned to an analyst who no longer exists sits under *Former analyst #id* rather than disappearing.
 
-The choice is per analyst and remembered (`user_preferences.tasks_board_group`); nothing in the schema changed. Dragging columns to reorder them and the quick-add **+** are status features, so they are off in this mode.
+The choice is per analyst and remembered (`user_preferences.tasks_board_group`); nothing in the schema changed. Dragging columns to reorder them and the quick-add **+** are status features, so they are off in this mode. How it is built: [Task board and subtasks — Developer Guide](Task-Board-and-Subtasks-Developer-Guide#1-columns-by-analyst).
 
 Drag a **column header** left or right to reorder the columns — this rewrites the underlying `task_statuses.display_order` (via `reorder_task_statuses.php`), so the board and the Settings tab stay in sync.
 
@@ -41,6 +41,7 @@ Drag a **column header** left or right to reorder the columns — this rewrites 
 - **Quick create** — the `+` on a column header opens an inline box; type a title, press Enter, and the task is created in that column's status, assigned to you.
 - **Right-click** any card for a context menu — assign analyst, assign team, change status, change priority, or create a subtask — without opening the card.
 - **Configurable card fields** — Settings → Card chooses which extras each card shows: assignee initials, team, start date, due date, a description excerpt (first 250 chars), subtask progress, and a linked-item indicator. **Priority** is chosen separately, below.
+- **Subtasks under the card** *(2.10.0)* — a task's subtasks are listed beneath its card like branches of a tree, ticked or not, with a due date when one is set and not yet done. **Click a subtask to open it** (not its parent). They ride on the same *subtask progress* card setting as the 3/5 bar. Each analyst can tidy them away once every one is complete: **Preferences → Subtasks on the task board → Hide them once all are complete** — the card keeps its count.
 
 ### Priority on a card
 
@@ -129,7 +130,16 @@ Tags are managed in **Settings → Tags** (each a name + colour). Five **Display
 
 ## Subtasks
 
-Two-level hierarchy (a subtask is a `tasks` row with a `parent_task_id`). Parent cards show a progress indicator (e.g. *3/5*). Each subtask is a checkbox toggled from the detail panel.
+Two-level hierarchy (a subtask is a `tasks` row with a `parent_task_id`). Parent cards show a progress indicator (e.g. *3/5*) and, since 2.10.0, list the subtasks themselves (see *Cards* above).
+
+Inside the task, each subtask is a row: a **⋮⋮ handle**, the tick box, its priority and title, who has it, and its **Start** and **Due** dates in two columns that line up down the list.
+
+- **Tick** the box to complete it; **click** the row to open the subtask.
+- **Change a date in place.** Saving one does not rebuild the window, so you stay where you were (and on the *Subtasks* tab, if you use tabs).
+- **Drag a row by its handle** to change the order. The board lists them in the same order. Only the handle starts a drag, so clicking a row or selecting its text behaves as before.
+- **Adding one**: type a title, optionally give a start and a due date, press Enter or **Add**. A new subtask goes to the bottom of the list.
+
+How it is built: [Task board and subtasks — Developer Guide](Task-Board-and-Subtasks-Developer-Guide).
 
 **Subtasks or a checklist?** A subtask is a piece of work with its own owner and due date. A [checklist](Checklists-and-SOPs#-using-one-on-a-task) is the steps of one job, ticked off by whoever is doing it - and it can stop the task being completed until its Critical steps are done. Checklists on tasks are off until switched on (see Settings below).
 
@@ -217,6 +227,7 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 
 ## Related pages
 
+- [Task board and subtasks — developer guide](Task-Board-and-Subtasks-Developer-Guide) — columns by analyst, subtasks under cards, re-ordering, the date columns, the tabs and their counts
 - [Time on tasks — developer guide](Time-On-Tasks-Developer-Guide) — how the scheduled slot and the time entries are built, and the traps in the way
 - [Tasks on tickets — developer guide](Tasks-on-Tickets-Developer-Guide)
 - [Record previews](Record-Previews) — the **ⓘ** beside a task's linked ticket or change
@@ -246,7 +257,8 @@ A task carries a lot now — its fields, the people [involved](People-on-a-Task)
 
 Neither is imposed, and columns stay the default: one long page is genuinely better when you want to take the whole task in at once.
 
-- **Tabs holding a list carry a count**, so three subtasks behind a tab are never mistaken for none.
+- **Tabs holding a list carry a count** — *Subtasks (3)*, *Comments (2)*, *Documents (6)* — so three subtasks behind a tab are never mistaken for none. The Documents count arrives a moment after the window opens, once the documents have loaded.
+- **They look like tabs** *(2.10.0)*: each one a raised tab on a line, the open one joined to the page below it, and all the **same width**, so the strip is evenly spaced whatever the labels say.
 - **An empty tab is not drawn.** A subtask cannot have subtasks of its own, so it simply shows fewer tabs.
 - The button appears **only in the large window** — there is nothing in the side panel it could apply to.
 - On a phone the strip scrolls sideways rather than wrapping into three rows.

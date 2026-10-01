@@ -8,7 +8,7 @@ Asked for in [discussion #55](https://github.com/edmozley/freeitsm/discussions/5
 
 ## What it is
 
-A bell at the top of every screen, in every module, showing what has happened on the tickets assigned to you. A red count is how many you have not read. Click one and it opens the ticket.
+A bell at the top of every screen, in every module, showing what has happened on the tickets and tasks that are yours. A red count is how many you have not read. Click one and it opens the ticket.
 
 That is the whole of it. The interesting part is what it *doesn't* do.
 
@@ -65,6 +65,29 @@ Entries merge while they are unread and within half an hour of each other. The l
 
 If the bell is still busier than you want, the two worth turning off first are **status changed** and **priority changed**: they are the highest-volume and the least likely to need you immediately.
 
+The same tab has two more ways of being told, both **off until you turn them on** (2.10.0):
+
+### On your desktop
+
+**Show desktop notifications** makes each new item in the bell appear as a notification on your computer as well — in Edge on Windows, an ordinary Windows notification, the kind Outlook and Teams raise. You see it while working in another window, and clicking it opens the ticket or task.
+
+- **Your browser asks first.** Turning the switch on brings up the browser's own *Allow notifications?* question. Say no and the switch goes back off, with a line underneath saying how to allow them later (the padlock beside the address). A setting that is on but can never show anything would be a promise the page cannot keep.
+- **Test** shows a sample, so you can check it before relying on it.
+- **FreeITSM has to be open in a tab.** Minimised, or behind other windows, is fine. With the browser closed nothing arrives — see *What it does not cover* below.
+- **Several tabs do not mean several pop-ups.** The tabs share a note of what has already been shown.
+- **A burst is not a flood.** At most three appear at once; past that, one line says how many more are waiting in the bell.
+- **Only things that reach the bell.** The switches above still decide what counts — turning *status changed* off turns it off here too.
+
+### By email, when a task is yours
+
+**Email me when a task is assigned to me** sends an email whenever a task lands on you: created with you as the owner, or handed to you by somebody else — from the board, the API, a workflow or a repeating task.
+
+- **Nothing for your own actions.** Assigning yourself a task sends nothing, as with the bell.
+- **In your language.** The email is written in *your* interface language, not that of whoever assigned it.
+- **It needs a mailbox that can send.** It goes out through the same mailbox as password resets and training reminders, and every one — sent or failed — is listed in the send log as **Task assigned**.
+- **Bulk changes send nothing**, for the same reason they put nothing in the bell.
+- It is separate from the bell's own *task assigned* switch, so you can have the email without the bell entry, or the other way round.
+
 ---
 
 ## Who gets told
@@ -87,7 +110,9 @@ Since [portal managers](Portal-Managers), the self-service portal has the same b
 
 **War Room mentions are separate.** Being @mentioned in a channel lights up the speech-bubble icon next to the bell, not the bell itself. Both work; they are simply two widgets. See [War Room](War-Room).
 
-**No desktop pop-ups.** The browser Notification API only works over HTTPS, and many installations run on plain HTTP where it is unavailable regardless of what we build. The in-app bell needs no HTTPS at all.
+**Desktop notifications need https, and an open tab.** Browsers only allow them on a site opened over https, so an install on plain http cannot offer them; the bell itself needs neither. And they come from the open page, so a closed browser gets nothing. Arriving with the browser closed would need *Web Push* — a push service, signing keys and a background worker — which is a separate piece of work, not a setting.
+
+**No email for anything but task assignment.** The task email is the only one so far; everything else is the bell (and the desktop notification, if you have it on).
 
 **SLA notifications need the SLA cron.** `cron/sla_breach_check.php` is what produces SLA warnings and breaches. If that is not scheduled, those two types will never fire — the wiring is there, the trigger is not. See [Installation](Installation).
 

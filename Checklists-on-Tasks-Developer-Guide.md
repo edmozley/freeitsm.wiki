@@ -33,7 +33,7 @@ A task checklist is the ticket feature with the noun changed. Attaching copies t
 
 | 🎨 | File | What it does |
 |---|---|---|
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php` | `task_checklists`, `task_checklist_items` - the ticket tables' shape, keyed on a task |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php` | `task_checklists`, `task_checklist_items` - the ticket tables' shape, keyed on a task; `task_checklists.sort_order` for the order of a task's checklists |
 | 🗄️ | `includes/db_verify_indexes.php` | Regenerated (two new keys) - **generated, never hand-edited** |
 | ⚙️ | `includes/services/checklists.php` | The whole task section: setting, list, attach, tick, remove, gate, audit, recurrence copy, delete |
 | ⚙️ | `includes/services/tasks.php` | Gate + record in `updateTask()` and `moveTask()`; cleanup in `deleteTask()` |
@@ -315,6 +315,57 @@ case "toggle_item":
 plus `requireModuleAccessJson('tickets')`. The task endpoint was written the same way from the start (`checklistTaskGate()`).
 
 **Also fixed in `ticket_view.js`:** round one replaced the module's root-absolute URLs with the page's `API_BASE`, but two survived - saving a note from the checklist (`/api/tickets/save_note.php`) and the *suggest a checklist* call. Both broke on an install in a subfolder (`localhost/freeitsm-app/`). Now `API_BASE` / `CHK_API` like the rest of the file.
+
+---
+
+## Re-ordering checklists and steps
+
+Added late in 2.10.0, at Ed's request: a task can carry several checklists, and both the checklists and the steps inside each one can be dragged into a new order.
+
+**Schema.** Steps always had `task_checklist_items.sort_order` (copied from the template). The checklists themselves had no order beyond `id`, so `task_checklists` gained `sort_order INT NOT NULL DEFAULT 0`. Existing rows are all `0`, and every read sorts `ORDER BY sort_order ASC, id ASC`, so an upgraded install shows the old order until somebody drags. A new attachment goes to the bottom:
+
+```php
+private static function nextTaskChecklistOrder(PDO $conn, int $taskId): int
+{
+    $st = $conn->prepare("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM task_checklists WHERE task_id = ?");
+    $st->execute([$taskId]);
+    return (int)$st->fetchColumn();
+}
+```
+
+used by both `copyTemplateToTask()` and the non-template branch of `copyTaskChecklists()` (recurrence), which now also copies in `sort_order` order.
+
+**Service.** Two methods, each taking the whole list top first:
+
+```php
+public static function reorderTaskChecklists(PDO $conn, int $taskId, array $ids): void
+{
+    $st = $conn->prepare("UPDATE task_checklists SET sort_order = ? WHERE id = ? AND task_id = ?");
+    foreach (array_values($ids) as $i => $id) {
+        $st->execute([$i + 1, (int)$id, $taskId]);
+    }
+}
+// reorderTaskChecklistItems(): the same, pinned to task_checklist_id
+```
+
+🔒 **The `AND task_id = ?` is the security, not a nicety.** The ids come from the browser. The endpoint gates on the task (or, for steps, on the task that owns the checklist), and pinning every UPDATE to that parent means an id belonging to another task - another company's included - matches no row and changes nothing.
+
+**Endpoint.** Two more actions on `api/tasks/checklists.php`, returning the whole state like the others:
+
+| Action | Body | Gate |
+|---|---|---|
+| `reorder` | `{task_id, ids}` | `checklistTaskGate($conn, $taskId)` |
+| `reorder_items` | `{checklist_id, ids}` | the task from `taskIdForChecklist()`, then the same gate |
+
+**UI** (`assets/js/tasks.js`). Each `.chk-card` and `.chk-step` carries `data-sort-id`, `draggable="true"` and a `⋮⋮` handle; steps sit in a `.chk-steps` container per checklist, checklists in one `.chk-lists`. `chkDragStart` / `chkDragOver` / `chkDragEnd` use the HTML5 drag events with three rules:
+
+- **Only the handle starts a drag** - the handle's `mousedown` sets `data-grab`, and a `dragstart` without it is cancelled. Otherwise selecting a step's text, or a slightly wobbly click on a tick box, would start a drag.
+- **A step is inside a draggable card**, so `dragstart` bubbles from the step to the card. Each handler acts only when `e.target === e.currentTarget`.
+- **A container only re-orders its own children** (`chkDragRow.parentElement !== box` returns), so a step can never be dropped into another checklist, nor a checklist among steps.
+
+`chkDragEnd` posts the new order and re-renders from the server's answer, so a refusal puts the list back as stored.
+
+**Verified** on a throwaway database through the real endpoint: `reorder` with `[3,1,2]` returned the checklists in that order; `reorder_items` on checklist 1 with a step id from checklist 2 smuggled in re-ordered checklist 1 and left the other step untouched. In headless Chrome, dragging the first checklist below the last, and the third step above the first, both saved - the panel re-drew in the new order from the server's answer.
 
 ---
 

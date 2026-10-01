@@ -221,11 +221,87 @@ A new notification type fails by being chatty, so decide up front what must **no
 
 ---
 
-## 7. 🔴 Outstanding
+## 7. 🖥️ Desktop notifications and the task email (2.10.0)
+
+Two personal switches on **Preferences → Notifications**, both `user_preferences` rows, both off by default. Neither adds an event: they are two more ways of delivering what already flows through this page.
+
+| 🎨 | File | What it does |
+|---|---|---|
+| 🖥️ | `system/preferences/index.php` | The two switches; asks the browser for permission inside the click; **Test** button |
+| 🖥️ | `includes/waffle-menu.php` | `renderWaffleMenuJS()` reads `desktop_notifications` with the toast/chime prefs and prints `window.DESKTOP_NOTIFICATIONS` |
+| 🖥️ | `assets/js/notification-bell.js` (v2) | `desktopNotify()` — raises the browser notifications |
+| 🟠 | `includes/notifications_router.php` | `notificationsTaskAssignedEmail()` — called from `notificationsHandleEvent()` on `task.assigned` |
+| 📧 | `includes/self_service_email.php` | `ssSendSystemEmail()` — the system sender, unchanged |
+| 📧 | `includes/email_log.php` | New send-log route `'task' => 'Task assigned'` |
+| 🌐 | `lang/en/system.php`, `lang/en/tasks.php` (`email` block), `lang/en/common.php` (`notifications.desktop_more`) | Strings |
+| ❓ | `system/help/preferences.php`, `system/help/_registry.php` | *The notification bell* section |
+| 🧪 | `includes/feature_bingo/cards/system-core.php`, `…/tasks.php` | `system.desktop_notifications`, `tasks.assigned_email` |
+
+### Desktop notifications: piggy-backing on the chime
+
+The bell already knew when something new arrived — that is what sounds the chime (`chimeIfNew()`, which compares the unread count with the last one this tab saw). The desktop notification hangs off exactly the same moment:
+
+```js
+if (unread > parseInt(prev, 10)) {
+    if (typeof window.playNotificationSound === 'function') window.playNotificationSound();
+    desktopNotify();
+}
+```
+
+`desktopNotify()` returns at once unless `window.DESKTOP_NOTIFICATIONS` is true **and** `Notification.permission === 'granted'`, so for everybody who has not opted in it costs nothing — not even a fetch. When it does run it fetches the list (the count-only poll carries no rows) and shows the unread rows newer than a watermark.
+
+**The watermark is the interesting part.** It lives in **`localStorage`** (`nbDesktopShownUntil`), which every tab of the same site shares, and holds the newest `updated_datetime` already shown:
+
+```js
+const newest = items.reduce((m, n) => String(n.updated_datetime || '') > m ? String(n.updated_datetime) : m, shownUntil || '');
+try { localStorage.setItem(DESK_KEY, newest); } catch (e) { /* ignore */ }
+if (shownUntil === null) return;                    // first run: baseline only
+const fresh = items.filter(n => String(n.updated_datetime || '') > shownUntil);
+```
+
+- **`updated_datetime`, not `id`** — because of Rule 3. A coalesced row keeps its id and gets a newer `updated_datetime`; keyed on id, the second change to a ticket would never pop up.
+- **`localStorage`, not `sessionStorage`** — the chime's baseline is per tab on purpose (each tab chimes for itself), but a pop-up per tab would be three identical notifications. The `tag` (`freeitsm-nb-<id>-<updated>`) is a second guard: the browser replaces a notification carrying a tag it already shows.
+- **The first run only records.** Otherwise switching the setting on replays every unread notification at once. `desktopNotify()` is also called once on page load for exactly this reason, so the baseline exists before the first real arrival.
+- **Strings compare correctly** because the column is `YYYY-MM-DD HH:MM:SS` UTC — lexical order is time order.
+- **The portal bell runs the same script** and never sets `window.DESKTOP_NOTIFICATIONS`, so it is unaffected.
+
+**Permission is asked on the Preferences page, never by the bell.** Browsers only allow `Notification.requestPermission()` inside a user gesture, and an unprompted permission box on page load is the pattern every browser now penalises. So the switch's `change` handler asks, and puts itself back off if the answer is not `granted`.
+
+⚠️ **This is the Notifications API, not Web Push.** It works while a FreeITSM tab is open (minimised is fine). Delivering with the browser closed would need a service worker, a VAPID key pair, a stored push subscription per browser and a server that encrypts and posts to the push service — a separate feature. Nothing here would need to change if it is built: it would be one more subscriber at the same point.
+
+### The task email: one more subscriber in the router
+
+```php
+// notificationsHandleEvent(), before the per-recipient loop
+if ($event === 'task.assigned') {
+    notificationsTaskAssignedEmail($conn, $payload, $actorId, $actorName);
+}
+```
+
+It sits **inside** `notificationsHandleEvent()` rather than in `TasksService::assignedDispatch()` for the same reason the bell does (section 2): every path that assigns a task already fires `task.assigned` — board, table, API, workflow action, recurrence — so hooking the event catches all of them, and a new path that dispatches gets the email for free.
+
+The rules, in the order the function applies them:
+
+1. **Not your own action** — `$assignee === $actorId` returns. (Rule 1, applied by hand because this is not `notify()`.)
+2. **Bulk** — already handled: `notificationsHandleEvent()` returns before this point when `inBulk()`.
+3. **Opted in** — `user_preferences.task_assigned_email = 'on'`. Independent of the bell's `task.assigned` type switch, deliberately: "email me" and "ring the bell" are different questions.
+4. **Active analyst with a valid email.**
+5. **Language** — the recipient's `interface_language`, via `I18n::tFor()`. `I18n::t()` would use the *actor's* session locale.
+6. **Link** — `publicAbsoluteUrl($conn, NotificationsService::linkFor('task', $id))`, so it honours the configured [public web address](Public-Web-Address) and is right from cron.
+7. **Send** — `ssSendSystemEmail(..., 'task')`, which logs sent *and* failed attempts.
+
+🔴 **The send is synchronous.** A request that assigns a task to an opted-in analyst waits for the mailbox (Graph, Gmail API or SMTP). That is the price of not having a mail queue; it only applies when the recipient asked for the email. If a queue is ever added, this is the call to move onto it.
+
+### Verified
+
+On a throwaway database (never Ed's real data), through the real endpoints: an opted-in analyst assigned a task → a `task`-route row in `email_send_log` with the right subject and address; reassignment → another row; the analyst assigning themselves → nothing; switch off → nothing. In headless Chrome with `Notification` replaced by a recorder: a bell item arriving after the baseline → exactly one notification with the right title, body and tag, and a second poll with nothing new → no repeat. The rig had no mailbox, so a delivered email has not been seen end to end.
+
+---
+## 8. 🔴 Outstanding
 
 - **War Room mentions are a separate widget.** `warroom_mentions` has no read/unread column, so folding it into the bell means giving it one. Daniel's "mentions of the user" bullet is really this.
 - **No workflow action** to raise a notification from a rule — an admin cannot yet wire up an arbitrary one without code.
-- **No browser notifications.** Requires a secure context; many installs are plain HTTP.
+- **Browser notifications only while a tab is open** (section 7). Web Push, for a closed browser, is not built; plain-http installs cannot offer either.
 - **23 locales.** All new strings are English-only and fall back silently.
 - Nothing prunes old read notifications. Worth a retention sweep before this has been running a year.
 

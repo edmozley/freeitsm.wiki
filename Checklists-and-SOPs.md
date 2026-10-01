@@ -92,6 +92,7 @@ Once it is on, every task and subtask has a **Checklist** section:
 2. **Tick steps off** as you go. Each tick records who and when; a step that asks for a value cannot be ticked without one.
 3. **Completing the task** follows the same two levels as a ticket. A **Standard** checklist asks before you complete it with mandatory steps outstanding, and the task's history records who did it and what was skipped. A **Critical** one refuses until those steps are done - whether you use the status box, drag the card into a closed column, tick a subtask, or use the API. The company *block every ticket* floor applies to tasks too.
 4. **Repeating tasks** give each new occurrence a fresh, unticked copy of the checklists - from the current version of the template where it still exists.
+5. **More than one, in your order.** A task can carry several checklists. Drag a checklist by the **⋮⋮** handle in its heading to move it up or down, or drag a step by its own handle to change the order inside that checklist. A step stays in its own checklist - it cannot be dragged into another one. *(2.10.0)*
 
 The *no checklist at all* rule is tickets-only: on tasks it would gate every to-do on the board. Switching the feature off hides the section and stops enforcing it; it never deletes a checklist. How it works underneath: [Checklists on tasks - Developer Guide](Checklists-on-Tasks-Developer-Guide).
 

@@ -214,6 +214,68 @@ Tapping a user, or a group, appeared to do nothing and was working the whole tim
 Ed reports the **calendar day view** using only half the screen width. It measures correctly on every route in — the Day button from month, from week, and a month-cell tap — at 60px for the time column and 300px for the events column. Two latent faults of that shape are guarded (`.day-events-column` would not shrink below its content, and `.day-body` declares only `overflow-y`), but the report is open.
 
 ---
+## The right-click menu on a phone (2.10.0)
+
+Ed's request: a long press on a ticket should give the desktop's right-click menu, as a full-screen panel, and a row that leads somewhere (*Set priority*) should slide the first level off and its options in. User-facing description: [Tickets § Right-Click Context Menu](Tickets#right-click-context-menu).
+
+| 🎨 | File | What it does |
+|---|---|---|
+| 🖥️ | `assets/js/inbox.js` (v144) | `wireTicketLongPress()`, `ticketMenuIsSheet()`, `openTicketMenuSheet()`, `openTicketMenuLevel()`; a branch in `openTicketContextMenu()`; `closeTicketContextMenu()` resets the sheet; the scroll-closes-menu listener ignores scrolls inside it; row `dragstart` refused below 768px |
+| 📱 | `assets/css/mobile.css` (v154, all 181 pages bumped) | The `.ctx-sheet` block at the end of the file, inside `@media (max-width: 768px)`; reduced-motion variant |
+| 🌐 | `lang/en/common.php` | Reuses `common.close` and `common.back` — no new strings |
+| ❓ | `tickets/help.php`, `lang/en/tickets.php` | `tickets.help.working.rightclick_phone` |
+
+**What it does not touch:** `tickets/index.php`. There is no second menu — the sheet **is** `#ticketContextMenu`, with the same items and handlers, restyled.
+
+### One menu, two shapes
+
+`openTicketContextMenu()` builds the menu exactly as before (selection rule, conditional items, every submenu populated), then, instead of positioning it at the cursor:
+
+```js
+if (ticketMenuIsSheet()) {          // matchMedia('(max-width: 768px)')
+    openTicketMenuSheet(menu);
+    return;
+}
+```
+
+`openTicketMenuSheet()` adds `.ctx-sheet` and, the first time only, appends a close button and an empty `.ctx-sheet-level2` panel, plus one delegated click listener that is inert unless `.ctx-sheet` is present — so the desktop's hover flyouts are untouched.
+
+### The second level is a copy of the flyout
+
+Tapping a `.ticket-context-menu-parent` copies that parent's `.ticket-context-submenu` **innerHTML** into the level-two panel under a Back header:
+
+```js
+level2.innerHTML = '<div class="ctx-sheet-level2-head">…Back…<span class="ctx-sheet-level2-title">' + escapeHtml(label) + '</span></div>'
+                 + '<div class="ctx-sheet-level2-list">' + sub.innerHTML + '</div>';
+void level2.offsetWidth;            // lay it out off-screen first, or the slide is skipped
+menu.classList.add('ctx-drilled');
+```
+
+A copy is safe **because every submenu item uses an inline `onclick`** (`setPriorityFromContext(3)`, `snoozeFromContext('tomorrow')` …) built by the `populateContext*Submenu()` functions. ⚠️ If a future submenu item is wired with `addEventListener` instead, its copy will look right and do nothing on a phone. Keep submenu items inline, or change this to move the node rather than copy it.
+
+The slide is CSS: level one's children get `transform: translateX(-100%)`, level two (fixed, full-screen, its own scroll) goes from `translateX(100%)` to `0`. The `void offsetWidth` read replaced a first attempt with `requestAnimationFrame`, which can fire late enough to add `.ctx-drilled` *after* the menu has closed.
+
+### The long press
+
+Touch only — a mouse has a right button. Document-level listeners, so the rows can be re-rendered freely:
+
+- `touchstart` on a `#emailList .email-item` starts a **500ms** timer (passive).
+- `touchmove` beyond **10px** cancels it: the finger is scrolling the list.
+- When it fires: a short vibration where supported, then `openTicketContextMenu()` with a synthetic event whose `target` is the row (so the Outlook selection rule works unchanged).
+- `touchend` after it fired calls `preventDefault()` (non-passive listener), which stops the browser turning the lifted finger into a click that would also open the ticket.
+
+Three things had to change around it:
+
+1. **Android fires its own `contextmenu` on a long press** — so the inline `oncontextmenu` on the row opens the menu too. `openTicketContextMenu()` ignores a second open within 900ms of the sheet opening, so the second call cannot reset a level already tapped into.
+2. **iOS turns a long press on a `draggable` element into a drag.** Ticket rows are draggable (onto folders). On a phone the folder pane is a closed drawer, so the drag could never land anywhere — `dragstart` is refused below 768px. The rows also get `-webkit-touch-callout: none` and `user-select: none` so iOS shows no *Copy / Look Up* bubble.
+3. **The menu closed on any scroll** (`window` scroll listener, capture phase) — fine for a popover, fatal for a full-screen sheet you scroll. Scrolls whose target is inside the menu are now ignored.
+
+### Verified
+
+Headless Chrome at 390px against a throwaway database, with real `TouchEvent`s: a 700ms hold opened the sheet full-screen (390×844) with the right ticket in the header; the `touchend` was prevented; scrolling inside did not close it; *Set priority* drilled to its six options; Back returned; choosing *High* closed the sheet and the ticket's priority was **High** in the database; ✕ closed it; a finger moved 40px during the hold did not open it. At 1300px a real `contextmenu` still opened the 220px popover at the cursor, with no sheet parts. Screenshots confirmed both levels' end states. **Not verifiable headless:** the slide animation itself (headless with a virtual time budget does not advance CSS transitions) — check it on a device.
+
+---
+
 ## Known rough edges / future polish
 
 - **Bottom‑anchored inputs vs the keyboard** — the note/reply/Ask‑AI compose inputs can sit **behind the iOS keyboard**. A `visualViewport` fix was tried and made it worse, so it was reverted. **This is the top remaining rough edge** and needs a safer approach.
