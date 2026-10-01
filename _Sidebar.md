@@ -77,6 +77,7 @@
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
   - [↳ 🛠️ Sign-in method per team — Developer Guide](Team-Sign-In-Method-Developer-Guide)
   - [↳ 🛠️ Auto-create + profile sync - Developer Guide](SSO-JIT-and-Profile-Sync-Developer-Guide)
+  - [↳ 🛠️ Portal sign-in routing - Developer Guide](Portal-Sign-In-Routing-Developer-Guide)
   - [↳ 🛠️ JIT roles + profile sync - review (#155)](SSO-JIT-and-Profile-Sync-Review)
 - [🗂️ LDAP & Active Directory](LDAP-and-Active-Directory)
   - [↳ 📥 Importing people from a directory](Importing-People-from-a-Directory)

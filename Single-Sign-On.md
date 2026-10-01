@@ -192,7 +192,7 @@ Set both and one box serves your staff (sent to the provider) and your outside c
 
 This answers the case the [#156 write-up](Global-SSO-Provider-Missing-From-Portal) declined: a silent "fall back to the global provider" would have moved every password user to SSO the moment one was added. Here nothing moves until an administrator types a domain in.
 
-**Underneath:** `resolve_login.php` (portal only) checks, in order: (1) an enabled OIDC pin; (2) not assigned to any provider, and the domain is listed on an enabled OIDC provider (`ssoPortalProviderForEmail()` in `includes/sso_identity.php`); (3) multi-company routing by company domain. `self-service/login.php` leaves out buttons whose `portal_show_button = 0`. Both columns are read only after `ssoPortalRoutingColumnsReady()`, so an upgraded install behaves exactly as before until Database Verification adds them.
+**Underneath** (full account, with the traps: [Portal sign-in routing - Developer Guide](Portal-Sign-In-Routing-Developer-Guide)): `resolve_login.php` (portal only) checks, in order: (1) an enabled OIDC pin; (2) not assigned to any provider, and the domain is listed on an enabled OIDC provider (`ssoPortalProviderForEmail()` in `includes/sso_identity.php`); (3) multi-company routing by company domain. `self-service/login.php` leaves out buttons whose `portal_show_button = 0`. Both columns are read only after `ssoPortalRoutingColumnsReady()`, so an upgraded install behaves exactly as before until Database Verification adds them.
 
 ### Separate identity spaces
 
