@@ -354,6 +354,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 Restricted analysts could read other modules' data](Module-Access-Reads-Were-Open)
   - [↳ 🖼️ Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send)
   - [↳ 📎 Reply attachments never reached the customer](Reply-Attachments-Never-Reached-The-Customer)
   - [↳ 🛠️ Outbound email attachments — Developer Guide](Outbound-Email-Attachments-Developer-Guide)

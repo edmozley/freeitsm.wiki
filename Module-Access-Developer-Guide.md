@@ -4,7 +4,9 @@ How to wire a **new module, page, or endpoint** into the module-access enforceme
 
 This is the module-access twin of the "Adding a new System feature" checklist on [Admin Access Control](Admin-Access-Control); the two guards behave the same way and follow the same discipline.
 
-> **The one rule to remember:** a **page** or a **write/mutation endpoint** in a module gets a guard. A **shared read** that other modules or the login page depend on does not. When unsure, `grep` the codebase for who calls it before gating.
+> **The one rule to remember:** **every page and every endpoint** gets a guard - reads included. A read used by several modules gets `requireAnyModuleAccessJson([...])` naming all of them; only an endpoint that genuinely has no module (sign-in, your own account, a token feed, the bell on every page) stays open, and it goes on the allow-list in `tests/module-access-coverage.php` **with the reason**. That test fails on anything else.
+>
+> ⚠️ **Changed in 2.10.2.** Until then the rule was "guard writes, leave reads open", and it left 188 reads - ticket threads, contracts, asset lists, software API keys, decrypted settings - readable by any signed-in analyst whose team was never given the module. See [Restricted analysts could read other modules' data](Module-Access-Reads-Were-Open).
 
 ---
 
@@ -78,7 +80,7 @@ A module isn't "known" to access control until its key is in the registry. Wire 
    ```
 4. **Display name** — add `'<key>' => ['name' => '…', 'description' => '…']` under `modules` in every `lang/<locale>/common.php` (at least `en`).
 5. **Page gate** — put `requireModuleAccess('<key>')` on **every** user-facing page in the module's directory (index + any sub-pages / help pages).
-6. **API gate** — put `requireModuleAccessJson('<key>')` on **every write/mutation endpoint** in `api/<dir>/`; leave shared reads open (see below).
+6. **API gate** — put `requireModuleAccessJson('<key>')` on **every endpoint** in `api/<dir>/`, reads included; a read other modules also call gets `requireAnyModuleAccessJson([...])` (see below).
 
 Steps 1–4 make the module *visible and configurable*; steps 5–6 make it *enforced*. Do all six — visibility without enforcement is the exact hole Phase 3 closed.
 
@@ -90,12 +92,17 @@ One line: `requireModuleAccess('<moduleKey>')`, after `config.php` + `functions.
 
 ## Adding an endpoint to an existing module
 
-Decide read vs write:
+Every endpoint gets a guard, right after its existing `analyst_id` auth check (add the `functions.php` require if missing). The only question is **which modules**, and the callers answer it:
 
-- **Writes** (create/update/delete/save/assign/import/send/reorder/toggle/… — anything that mutates or performs an action): add `requireModuleAccessJson('<moduleKey>')` right after the endpoint's existing `analyst_id` auth check. Add the `functions.php` require if missing.
-- **Reads** (`get_`/`list_`/`search_`/`export_`/feeds/attachments): **leave open** if anything outside the module calls them — owner pickers, KB suggestions, CMDB object reads, calendar feeds, etc. are consumed cross-module and gating them breaks normal flows. If the read is *genuinely* private to this module and never called from elsewhere, you *may* gate it, but the safe default is open.
+| Who calls it | Guard |
+|---|---|
+| Only this module's pages | `requireModuleAccessJson('<moduleKey>')` |
+| This module **and** others (an owner picker, a lookup used in three modules, a read the System screens use too) | `requireAnyModuleAccessJson(['<key>', '<other>', 'system'])` - every module whose pages call it |
+| Only System (administrator) screens | `requireModuleAccessJson('system')` or `require_once admin_api_guard.php` - the same check (`'system'` resolves to `analystIsAdmin()`) |
+| Everybody, from every page - the notification bell, global search, your own preferences, the company switcher | No module guard. Add it to `$EXEMPT` in `tests/module-access-coverage.php` with the reason, and make sure it does its **own** filtering (global search checks each result's module) |
+| Something with no session at all - a token feed, a webhook, an API-key agent | No session guard is possible. It authenticates another way; exempt it with that reason |
 
-> **The test:** `grep -rn "your_endpoint.php" --include=*.js --include=*.php .` — if only your module's own front-end calls it and it mutates, gate it. If another module (or `login.php`) calls it, or it's a pure read, leave it open.
+> **Finding the callers:** most front-end code calls an endpoint by its bare name (`API_BASE + 'get_x.php'`), so grep the **file name**, then check which `API_BASE` each hit uses - `get.php`, `list.php` and `get_attachment.php` exist in a dozen folders. For a shared `assets/js/*.js` file, find which pages load it. In the 2.10.2 audit the module had to be worked out from the callers for every one of 188 reads; guessing from the folder name would have broken the Teams screen (it calls `api/tickets/`).
 
 Endpoints that are **analyst-triggered UI actions but run through an engine/webhook/cron** (e.g. the workflow "test fire") still get the guard as long as they carry their own `analyst_id` session check — they're reached from the UI, not by the headless worker (the worker calls the engine PHP directly, not the HTTP endpoint).
 
@@ -107,7 +114,7 @@ Endpoints that are **analyst-triggered UI actions but run through an engine/webh
 - **Order matters** — the page guard must run before any byte is sent (it uses `header()`), and the API guard before any write.
 - **Fail closed** — both guards deny on any DB/exception. Don't wrap them in a `try` that swallows the exit.
 - **Restricted analysts don't auto-inherit new modules.** A restricted analyst's access is a fixed list; when you ship a new module, all-access analysts get it immediately (their access is "all"), but restricted ones won't until an admin grants it on System → Modules. That's correct — new surface area shouldn't silently open to someone who was deliberately restricted.
-- **`system` is separate** — never pass `'system'` to these guards for a normal module; System is gated by `is_admin` via `includes/admin_api_guard.php`. See [Admin Access Control](Admin-Access-Control).
+- **`system` means administrator** — `'system'` is not a module an analyst is given; passing it resolves to `analystIsAdmin()`. Use it inside `requireAnyModuleAccessJson([...])` when the System screens share a read with a module, and for a System-only endpoint either it or `includes/admin_api_guard.php` - they are the same check. See [Admin Access Control](Admin-Access-Control).
 - **Key, not directory** — pass `'assets'`, not `'asset-management'` (see the table above).
 
 ---
@@ -115,7 +122,7 @@ Endpoints that are **analyst-triggered UI actions but run through an engine/webh
 ## Verifying your wiring
 
 1. **Lint** everything you touched: `php -l <file>` — must be clean.
-2. **Coverage grep** — confirm the module's pages and write endpoints carry a guard:
+2. **Coverage test** — `php tests/module-access-coverage.php` fails on any endpoint with neither a guard nor a listed reason. Then confirm the module's pages carry one too:
    ```
    grep -rl "requireModuleAccess" <dir>/ api/<dir>/
    ```
