@@ -25,7 +25,7 @@ ticket's "created" time in *their* local clock.
 **Resolution order** (server side, `includes/timezone.php`):
 
 1. The logged-in analyst's `timezone` preference (if a valid IANA id), else
-2. `date_default_timezone_get()` — the server default set in `config.php`.
+2. `date_default_timezone_get()` — the server default set in `config.php`. **On Docker** it comes from the `TZ` environment variable (`TZ=Europe/London` in `docker-compose.yml`), falling back to UTC — the image replaces `config.php`, so until 3.0.0 a Docker install had no way to set it at all ([#161](https://github.com/edmozley/freeitsm/issues/161)).
 
 `config.php` keeps a deliberately narrow role: it's the **fallback zone for any
 context with no logged-in analyst** — cron jobs, the SLA engine, email polling,
@@ -34,6 +34,8 @@ webhook workers — and the default for analysts who haven't picked one yet.
 The design is **side-effect free**: it never calls `date_default_timezone_set()`
 to override the process zone, so server-side date *math* always stays on UTC.
 Conversion to the analyst's zone happens **explicitly, at display time only**.
+
+> 🔴 **The one pattern never to use on a stored date:** `date('d M Y H:i', strtotime($utc))`. Both halves run in the same zone, so it prints the stored UTC digits as if they were local time — converted for nobody. It has turned up three times: email templates ([#126](https://github.com/edmozley/freeitsm/issues/126)), the "On … wrote:" lines in replies and handover documents ([#161](https://github.com/edmozley/freeitsm/issues/161)). Use `fmt_local($utc, 'd M Y H:i')`. Its twin when **writing**: `date('…\Z')` labels the server's local clock as UTC — the Gmail importer stored every email an hour ahead in a UK summer that way. A value labelled Z must come from `gmdate()`.
 
 ## The three kinds of stored date
 
