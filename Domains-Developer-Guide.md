@@ -10,8 +10,8 @@ Colour key: 🗄️ schema · ⚙️ engine · ✏️ write · 📖 read · 🔗
 
 | 🎨 | File | What it does |
 |---|---|---|
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php` | 7 tables: `domains`, `domain_statuses`, `domain_registrar_accounts`, `domain_audit`, `domain_alerts_sent`, `domain_lookalikes`, `domain_certificates` |
-| 🗄️ | `api/system/db_verify.php` | the 14 foreign keys, the status seed, the cron token seed |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | 12 tables: `domains`, `domain_statuses`, `domain_registrar_accounts`, `domain_audit`, `domain_alerts_sent`, `domain_lookalikes`, `domain_certificates`, and (3.0.0) the links `domain_cmdb_objects`, `domain_status_services`, `ticket_domains`, `domain_knowledge_articles` plus `domain_status_incidents` |
+| 🗄️ | `api/system/db_verify.php` | the 29 foreign keys, the status seed, the cron token seed |
 | ⚙️ | `includes/domains/settings.php` | every setting: key, default, validator, owning tab - one table |
 | ⚙️ | `includes/domains/names.php` | `domainNormalise()` - every path in goes through it; purposes; sub-domain rule for certificate hosts |
 | ⚙️ | `includes/domains/lookup.php` | RDAP (IANA bootstrap cached 7 days), WHOIS fallback, lock/flag derivation, the shared HTTP client |
@@ -21,11 +21,14 @@ Colour key: 🗄️ schema · ⚙️ engine · ✏️ write · 📖 read · 🔗
 | ⚙️ | `includes/domains/monitor.php` | change detection: baseline, diff, what counts as serious |
 | ⚙️ | `includes/domains/watch.php` | crt.sh Certificate Transparency and the look-alike generator/scanner |
 | ⚙️ | `includes/domains/alerts.php` | due alerts, digests, fire-once ledger, renewal task/ticket |
-| ⚙️ | `includes/domains/calendar.php` | expiry dates into the Calendar (reuses the warranty helpers) |
+| ⚙️ | `includes/domains/calendar.php` | two kinds into the Calendar - domain and certificate renewals - each with its own marker, setting and category (reuses the warranty helpers, §13) |
+| ⚙️ | `includes/domains/links.php` | **every connection rule** - CMDB, Service Status, tickets, knowledge, contract (§11) |
+| ⚙️ | `includes/domains/status_link.php` | Service Status: trouble, raise once, resolve on recovery (§12) |
 | ⏱️ | `includes/domains/scheduler.php`, `cron/domains.php` | the time-budgeted scheduled run, and the page-load fallback |
 | ✏️ | `includes/services/domains.php` | **`DomainsService`** - every write, for the screens, the API and the scheduler |
 | 📖 | `includes/domains/read.php` | the register list and one domain for the screens; attention rules; lookups for forms |
-| 🖥️ | `api/domains/*.php` + `includes/domains/api_bootstrap.php` | thin UI endpoints |
+| 🖥️ | `api/domains/*.php` + `includes/domains/api_bootstrap.php` | thin UI endpoints - `links.php` serves the connections for both sides |
+| 🖥️ | `assets/js/domain-links.js`, `assets/css/domain-links.css` | the Domains panel other modules mount (§11) |
 | 🖥️ | `domains/` (register, `domains/view.php`, `table/`, `dashboard/`, `accounts/`, `settings/`, `domains/help.php`), `assets/js/domains*.js`, `assets/css/domains.css`, `lang/en/domains.php` | the screens |
 | 🔌 | `api/v1/resources/domains.php`, `api/v1/lib/routes.php`, `api/v1/lib/permissions.php`, `api/v1/spec.json`, `api/v1/lib/openapi_schemas.php` | the REST resource |
 | 🔗 | `includes/tenancy.php` | `analystCanAccessDomain()` |
@@ -34,6 +37,9 @@ Colour key: 🗄️ schema · ⚙️ engine · ✏️ write · 📖 read · 🔗
 | 🔗 | `includes/services/notifications.php`, `includes/notifications_router.php`, `includes/entity_links.php` | bell types, recipient (the owner), deep link |
 | 🔗 | `includes/record_preview.php`, `includes/documents.php`, `includes/recent_trail.php`, `api/system/global_search.php`, `assets/js/command-palette.js`, `includes/table_views.php` | previews, documents, recent trail, search, saved views |
 | 🔗 | `contracts/suppliers/view/index.php` | "Domains registered here" on a registrar's page |
+| 🔗 | `cmdb/object.php` + `object.js`, `assets/js/inbox.js` + `tickets/index.php`, `knowledge/index.php` + `assets/js/knowledge.js`, `contracts/view.php` | the other side of each connection (§11) |
+| 🔗 | `includes/capabilities.php`, `domains/settings/manifest.php` | `Cap::DOMAINS_SERVICE_STATUS` and its settings tab (§12) |
+| 🧪 | `tests/domain-links.php`, `tests/domain-status-incidents.php`, `tests/domain-calendar-kinds.php` | the 3.0.0 rules, each with its controls |
 | 🔗 | `includes/feature_bingo/cards/domains.php`, `database/demo-data/domains.json` | Feature Bingo, demo data |
 
 **What you do not touch to add a check:** the screens. A finding is a key plus params; its words live in `lang/en/domains.php` under `check.<key>`, and every screen, the digest and the API render it from there.
@@ -51,7 +57,7 @@ scheduler (cron, tick)   ─┘
 - **`loadForActor()`** starts every by-id method: a domain in a company the caller cannot reach reads as **not found**, never forbidden, so ids cannot be probed.
 - **Every changed field gets a `domain_audit` row**, whoever changed it; `source` says who: `app`, `api`, `lookup`, `check`, `monitor`, `import`. Ids are stored as names (`auditDisplay()`), so the history reads as English a year later.
 - **The auth code is the exception**: its change and every view are recorded, its value never is.
-- **Deletes remove children by hand** - an upgraded install whose foreign keys failed to add has no cascade to rely on.
+- **Deletes remove children by hand** - an upgraded install whose foreign keys failed to add has no cascade to rely on. That includes the 3.0.0 link tables, each in its own `try` so a table not yet created never stops a delete. (Deleting the record on the *other* side - a CI, a ticket - relies on the cascade; a link left without its other end is never shown, because `domainLinks()` drops a row whose target fails the access check.)
 
 ---
 
@@ -129,7 +135,7 @@ Serious changes (registrar, name servers, MX moving; a lock or DNSSEC going off)
 
 ## 8. The scheduled run
 
-`domainScheduledRun()` works to a **time budget**, not a count: lookups (paced per registry host), then checks, then the weekly watches, then alerts and the calendar. Oldest first, never-looked-up first; each domain finished or not started. `cron/domains.php` holds a MySQL `GET_LOCK` so two runs never overlap. The page-load fallback (`api/domains/tick.php`) runs a 25-second batch at most once an hour and never waits the page.
+`domainScheduledRun()` works to a **time budget**, not a count: lookups (paced per registry host), then checks, then the weekly watches, then alerts, the calendar (both kinds) and `domainStatusRun()` - Service Status raising (mode auto) and resolving (§12). Oldest first, never-looked-up first; each domain finished or not started. `cron/domains.php` holds a MySQL `GET_LOCK` so two runs never overlap. The page-load fallback (`api/domains/tick.php`) runs a 25-second batch at most once an hour and never waits the page.
 
 ---
 
@@ -137,7 +143,9 @@ Serious changes (registrar, name servers, MX moving; a lock or DNSSEC going off)
 
 Domains and registrar accounts are **scoped data** (`tenant_id` NULL = the Default company). Lists use `activeTenantReadFilter()` (widens in the All-companies view); by-id reads use `analystCanAccessDomain()`; the service enforces `companyScope`; the REST API uses `apiKeyTenantFilter()` / `apiKeyCanAccessTenantRow()`. A registrar account from another company cannot be put on a domain - the link itself would leak. The same name may exist once per company.
 
-The Watchtower card is the **first card scoped by company and module access** - the others leave that to the page.
+The Watchtower card is the **first card scoped by company and module access** - the others leave that to the page. Its "services at risk" count follows the same company filter.
+
+**Connections keep to the company** (§11): a CI or ticket must be in the domain's company, checked in `domainLinkTargetOk()` and narrowed in SQL by every picker. Status services are install-wide and knowledge articles have their own audience model, so those two are judged by their own permissions only.
 
 ---
 

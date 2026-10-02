@@ -16,6 +16,9 @@ Asked for in [GitHub #154](https://github.com/edmozley/freeitsm/issues/154). For
 | 🚨 **Change detection** | Name servers, registrar, mail servers or a lock changing is recorded, and can be emailed at once - it is what a hijacked domain looks like. |
 | ⏰ **Alerts** | Renewal and certificate warnings as one digest per person, plus the notification bell and workflows. Can also raise a task or a ticket at the renewal window. |
 | 👀 **Watches** | Optional: new certificates issued for your names (Certificate Transparency), and look-alike domains registered one keystroke from yours. |
+| 🔗 **Connections** | Each domain linked to the CMDB items that depend on it, the tickets about it, its runbooks in Knowledge and its contract - shown on both sides. *(3.0.0)* |
+| 🚦 **Service Status** | Link the services that run on a domain, and an expired domain or certificate flags them as at risk - or raises the incident by itself, if you choose. *(3.0.0)* |
+| 🖱️ **Right-click** | Open, edit, refresh, check, set status or owner, and more, straight from the register. *(3.0.0)* |
 
 ---
 
@@ -82,7 +85,7 @@ A domain's **auth code** (EPP code) lets whoever holds it transfer the domain aw
 
 ## The schedule
 
-One script keeps everything fresh: **`cron/domains.php`**, hourly. It refreshes registry details (weekly, and daily for anything expiring within 45 days), runs the checks daily, runs the optional watches weekly, then sends alerts. **Domains → Settings → Monitoring** shows the command, a web address to call instead, and a **Run now** button.
+One script keeps everything fresh: **`cron/domains.php`**, hourly. It refreshes registry details (weekly, and daily for anything expiring within 45 days), runs the checks daily, runs the optional watches weekly, then sends alerts, brings the Calendar up to date (domain and certificate renewals) and - as **Settings → Service Status** decides - raises incidents for linked services whose domain is in trouble and resolves those that have recovered. Each is recorded once done, so running it more often never repeats anything. **Domains → Settings → Monitoring** shows the command, a web address to call instead, and a **Run now** button.
 
 Without a cron, opening Domains runs a short batch at most once an hour - enough for a small register, but nothing runs if nobody opens it.
 
@@ -142,4 +145,6 @@ A domain can also name its **customer** — a person from Users in the domain's 
 
 Works on a phone: the register's views and filters live behind a **Filters** button, and the list, accounts and a domain's page are laid out for a narrow screen - see [Mobile: Domains](Mobile-Friendly-Domains).
 
-On a multi-company install each domain belongs to one company; see the help page's *Companies* section. Calendar entries have no company, so they are visible to everyone who can open the Calendar.
+On a multi-company install each domain belongs to one company; see the help page's *Companies* section. Calendar entries have no company, so domain and certificate dates in the Calendar are visible to everyone who can open it. Connections keep to the company too: a CMDB item or ticket can only be linked to a domain in the same company (Service Status services and knowledge articles are not company records).
+
+Connections are not in the [REST API](REST-API-Domains) yet - they are made and read on the screens.

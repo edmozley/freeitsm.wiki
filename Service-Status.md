@@ -108,3 +108,7 @@ Interactive guide at `service-status/help.php` with left-pane navigation, scroll
 ## On a phone
 
 Service Status is one of the five modules built to work properly on a phone — the service board shows two services across so you can still take in the whole estate at a glance, and incidents become one card each rather than a four-column table. Nothing changes on the desktop. See **[Mobile: Service Status](Mobile-Friendly-Service-Status)**.
+
+## Incidents from Domains (3.0.0)
+
+A service can be linked to the **domains** it runs on (a domain's Connections tab). When such a domain - or its certificate - expires, **Domains → Settings → Service Status** decides whether Domains does nothing, suggests the incident (a **Raise incident** button on the domain), or raises it by itself on its scheduled run. An incident raised that way is an ordinary incident: it is titled after the domain, opens with an **internal** update unless that setting says to publish, records the impact chosen there, and is resolved by Domains when the domain recovers (unless switched off). It is raised once per problem, never repeatedly. See **[Domains → Service Status](Domains#service-status-300)**.

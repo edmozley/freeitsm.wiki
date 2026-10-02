@@ -147,3 +147,7 @@ Other notes:
 ## On a phone
 
 The knowledge base is one of the modules built to work properly on a phone. Search sits in a bar across the top of the article list rather than behind a menu, the tag filters move into a panel of their own, and an article's content — wide screenshots, tables, code blocks — is contained so it can be read without the page falling apart. An article's own actions — Share, Move, Permissions, Edit and Archive — sit in a row of icons pinned to the bottom of the screen, where a thumb is. Nothing changes on the desktop. See **[Mobile: Knowledge](Mobile-Friendly-Knowledge)**.
+
+## Domains (3.0.0)
+
+An article can be a **runbook** for one or more domains - how to move a domain's DNS, how it is renewed, who to call. Link them in the article's **editor** (with its documents); readers see the linked domains listed under the article, and nothing when there are none. The domain's own Connections tab lists its runbooks too. Shown only to analysts who can open Domains. See **[Domains → Connections](Domains#connections-300)**.

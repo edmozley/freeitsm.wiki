@@ -224,3 +224,7 @@ Plus `ticket_cmdb_objects`, which carries the ticket ↔ CI links described abov
 ## Help
 
 Interactive help guide at `cmdb/help.php` with sticky scroll-spy navigation and 14 sections covering when to use the module, the five core concepts, classes & properties, AI Suggest Properties, adding objects, parent & children, relationships, the synthesis layer (AI summary / Impact / Map), linking tickets, data quality, the settings tour, companies, and tips & conventions.
+
+## Domains (3.0.0)
+
+A CI's page has a **Domains** panel listing the domains it depends on, with each one's expiry and security grade - link and unlink them there, or from the domain's own Connections tab. It is shown only to analysts who can open Domains, and a CI can only be linked to a domain in the same company. See **[Domains → Connections](Domains#connections-300)**.
