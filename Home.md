@@ -32,7 +32,7 @@
 | [Problem Management](Problem-Management) | Root causes behind recurring incidents, known errors, AI-assisted RCA |
 | [Calendar](Calendar) | Event calendar with categories and scheduling |
 | [Morning Checks](Morning-Checks) | Daily RAG health checks with trend charts, optional [groups and routing](Morning-Check-Groups-and-Routing) |
-| [Reporting](Reporting) | System logs, audit trails, and Intune analytics |
+| [Reporting](Reporting) | Report packs (multi-page PDF reports), system logs, audit trails, and Intune analytics |
 | [Software](Software) | Software inventory, dashboards, and licence management |
 | [Forms](Forms) | Dynamic form builder with AI assist, plus [what happens when a form is used](Form-Submission-Actions-Developer-Guide) — raise a ticket, send an email, call a webhook |
 | [Contracts](Contracts) | Supplier and contract lifecycle + RFP Builder |

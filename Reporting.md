@@ -3,7 +3,13 @@
 **Folder**: `reporting/`
 **Colour**: Brown `#ca5010`
 
-System logs, audit trails, and curated dashboards for cross-module analytics.
+Report packs, system logs, audit trails, and curated dashboards for cross-module analytics.
+
+## Report Packs (`reporting/packs/`)
+
+Multi-page reports designed once — cover, headings, charts, tables and your own commentary from Tickets, Service Status, Software and Assets/Intune — and exported as a PDF for any period. A Word-like designer with a ribbon, drag and drop, and text edited on the page; private until shared with analysts, teams or departments.
+
+👉 **[Report Packs](Report-Packs)** · 🛠️ **[Developer Guide](Report-Packs-Developer-Guide)**
 
 ## System Logs
 
@@ -55,6 +61,8 @@ Interactive guide at `reporting/help.php` covering ticket reports, system logs, 
 | `mailbox_activity_log` | Email import / rejection audit |
 | `system_event_logs` | Administrative actions |
 | `intune_devices` | Intune-synced device records (data source for the Intune dashboard) |
+| `report_packs` | Report pack designs (one JSON document each) |
+| `report_pack_shares` | Who each report pack is shared with, to view or edit |
 
 ## On a phone
 
