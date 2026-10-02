@@ -70,7 +70,10 @@ Confidential keeps a ticket from managers. It also keeps it from **leaving FreeI
 | **Webhooks, Slack, Teams** (workflow *Send webhook*) | **Always** cut down to its number, status, priority, department and team; the subject reads "Confidential ticket", and the text and requester are not sent. Not a setting - a chat post cannot be taken back. The editor's *Send test* never uses a confidential ticket as its sample. |
 | **External trackers** (Jira, Azure DevOps) | **By hand:** the escalation preview warns, and you must tick a box to say you mean it - the service desk may genuinely need a supplier's help. **By a workflow:** never - the action is skipped, and the run history says *confidential*. |
 
-What is **not** covered: a workflow's **Send email** action (it goes to an address somebody chose), and scheduled tickets in a calendar (subjects go into the analyst's own calendar).
+| **A workflow's Send email** (3.0.0) | Sent only to the ticket's **requester** or to **analysts**. Any other address - a manager, a shared list, an outside contact - is skipped, and the run history says why. The requester already knows what they wrote, and confidential never restricts the service desk. |
+| **Calendars** (3.0.0) - tickets synced into Outlook or a CalDAV calendar, and the *subscribe* (.ics) link | The event shows the **ticket number and "Confidential ticket"**, with its time, status and priority, so the day still reads as booked. The subject and the requester's name stay in FreeITSM. A scheduled ticket already in a calendar is updated as soon as it becomes confidential. |
+
+Before 3.0.0 these last two were not covered: Send email went to whatever address the workflow named, and a synced calendar showed the ticket's subject.
 ---
 
 ## Upgrading
