@@ -119,7 +119,7 @@ Everything under **Writing a check that tells the truth** below applies - especi
 
 ## Built
 
-2.8.0 shipped **572 cards** across 24 modules (Tickets 143, System 86, Workflows 41, Self-service portal 40...), written by module from each settings page, its manifest's `setting_keys`, the schema and the help. Duplicates were removed mechanically - **two cards with an identical check are the same feature** - keeping the one in the module where it is used or set up.
+2.8.0 shipped **572 cards** across 24 modules (Tickets 143, System 86, Workflows 41, Self-service portal 40...), written by module from each settings page, its manifest's `setting_keys`, the schema and the help. Duplicates were removed mechanically - **two cards with an identical check are the same feature** - keeping the one in the module where it is used or set up. By 3.0.0 there are 610, across 25 modules (People joined with its own three).
 
 **Tested:** the validator on two databases (0 malformed, 0 errors, 0 bad links; a deliberately broken card was reported); the whole evaluation in ~0.33 s; Not for us on a card and a module, restored; a made-up card id and a non-admin refused; Tickets → Settings opening `#sla` / `#csat`, and an unknown tab falling back.
 

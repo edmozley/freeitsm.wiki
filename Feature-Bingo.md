@@ -2,7 +2,7 @@
 
 **Added in 2.8.0 · System → Feature Bingo · [Developer guide](Feature-Bingo-Developer-Guide)**
 
-Most people use a small part of any system they buy - not because the rest is not useful, but because nobody ever finds it. **Feature Bingo** is one card for everything FreeITSM can do - **572 of them, in every module**, from *at least one analyst* down to the smallest switch - with a **star that lights up** once it is set up on your install.
+Most people use a small part of any system they buy - not because the rest is not useful, but because nobody ever finds it. **Feature Bingo** is one card for everything FreeITSM can do - **over 600 of them, in every module**, from *at least one analyst* down to the smallest switch - with a **star that lights up** once it is set up on your install.
 
 It is the first card on the System page.
 
