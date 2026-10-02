@@ -352,6 +352,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🖼️ Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send)
   - [↳ 📎 Reply attachments never reached the customer](Reply-Attachments-Never-Reached-The-Customer)
   - [↳ 🛠️ Outbound email attachments — Developer Guide](Outbound-Email-Attachments-Developer-Guide)
   - [↳ 🔑 A global SSO provider was missing from the portal](Global-SSO-Provider-Missing-From-Portal)

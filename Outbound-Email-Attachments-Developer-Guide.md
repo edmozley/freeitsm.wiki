@@ -1,6 +1,8 @@
 # Outbound email: attachments and pictures — Developer Guide
 
-**Fixes [#158](https://github.com/edmozley/freeitsm/issues/158) · Changelog #2045–#2049, #2055 · Ships in 2.10.0**
+**Fixes [#158](https://github.com/edmozley/freeitsm/issues/158) · Changelog #2045–#2049, #2055, #2081 · Shipped in 2.10.0 · Corrected in 2.10.1**
+
+> ⚠️ **2.10.0 declared `INLINE_THREAD_BUDGET` below the code that sends**, so any reply quoting a picture from the ticket died with `Undefined constant`. Section 3 now shows where it lives and why. The write-up: **[Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send)**.
 
 How a reply or forward becomes an email, on each of the three providers, and what changed to make attachments and pictures actually arrive. For the bug report itself and what it meant for users, see **[Reply attachments never reached the customer](Reply-Attachments-Never-Reached-The-Customer)**.
 
@@ -38,7 +40,7 @@ The key idea: **all three providers are now fed the same list of files.** Micros
 | 📤 | `api/tickets/send_email.php` | Chooses the provider; gathers the files; `processInlineImages()`, `uploadedFileParts()` |
 | 📤 | `includes/mailbox_imap.php` | `imapSmtpSend()` — the dependency-free SMTP client; now takes `$parts` |
 | 📤 | `includes/gmail.php` | `gmailSendEmail()` — now takes `$cc` and `$parts` |
-| 🧪 | `tests/outbound-email-mime.php` | 26 checks, including a real SMTP round trip to a fake server |
+| 🧪 | `tests/outbound-email-mime.php` | 29 checks, including a real SMTP round trip to a fake server |
 
 **Also benefit, untouched:** `includes/template_email.php`, `includes/self_service_email.php`, `api/auth/request_password_reset.php` and `workflow/includes/engine.php` call the same two send functions without `$parts`, so they get the plain HTML email they always did — plus, on SMTP, the new `Date` and `Message-ID` headers.
 
@@ -181,13 +183,26 @@ $sql = "SELECT a.id, a.filename, a.content_type, a.file_path
 **At most 2 MB per email.** Every reply re-sends the whole thread's pictures, and Graph refuses a request over 4 MB. Uncapped, a picture-heavy thread would have gone from *"sends with broken pictures"* to *"doesn't send"* — on Microsoft, which was never reported broken. Past the cap a picture keeps its link, as before:
 
 ```php
+// At the TOP of send_email.php, under the require_once lines:
 const INLINE_THREAD_BUDGET = 2 * 1024 * 1024;
-// ...
+
+// ...and inside processInlineImages():
 $size = (int)filesize($filePath);
 if ($threadBytes + $size > INLINE_THREAD_BUDGET) {
     return $matches[0];          // leave this one as a link
 }
 $threadBytes += $size;
+```
+
+🔴 **The constant must stay at the top.** A function anywhere in a PHP file exists as soon as the file starts; a top-level `const` exists only once execution reaches its line. `send_email.php` does its work at the top and keeps its functions below, so a constant declared down beside `processInlineImages()` — where 2.10.0 put it — is never defined when a reply is sent. It was read only when a thread picture from the ticket was found, so 2.10.0 failed exactly those replies and sent the rest (#2081).
+
+The picture callback catches `Throwable`, not just `Exception`, so a fault embedding one picture leaves that link as it was rather than failing the whole email:
+
+```php
+} catch (Throwable $e) {
+    error_log('Inline image processing error: ' . $e->getMessage());
+    return $matches[0];
+}
 ```
 
 The same picture quoted twice goes in once (`$byAttachmentId`).
@@ -233,10 +248,11 @@ Why spam? The sending domain's SPF record didn't list Google's servers (`spf=fai
 
 ## 5. How it's tested
 
-`php tests/outbound-email-mime.php` — **26 checks**, against the real code and real data:
+`php tests/outbound-email-mime.php` — **29 checks**, against the real code and real data:
 
 | # | Section | What it proves |
 |---|---|---|
+| 0 | Declaration order | Every top-level `const` in `send_email.php` is declared above the code that sends (added in 2.10.1 — run against 2.10.0 it fails and names `INLINE_THREAD_BUDGET`) |
 | 1 | The builder | Right structure for each case; bytes identical; the injected `Bcc` refused; UTF-8 names and subjects encoded; `Date`/`Message-ID` only with `envelope`, well-formed and unique |
 | 2 | A real quoted thread | Every stored picture becomes a `cid:` part, byte-for-byte the file on disk |
 | 3 | Another ticket's file | Left as a link — with a **positive control**: the same link to this ticket's file is embedded |
@@ -249,6 +265,9 @@ Run against the broken code, the test fails where it should: **0** of the thread
 Beyond the test:
 - **The inbound side is untouched.** The reading pane's responses for six inbound emails (22 pictures and files, all three providers) were recorded before and after: byte-for-byte identical. The recording has to save and restore `is_read`, because opening an email marks it read — the first "before" snapshot differed from itself for that reason.
 - **Live, from a Gmail mailbox:** the attached PDF arrived, and the pasted screenshot displayed inline once the message was moved out of the Spam folder (see section 4).
+- **Live, 2.10.1, all three providers, through the real endpoint:** nine numbered emails — per provider, a reply quoting a thread picture, a plain reply, and a forward with a thread picture, a pasted screenshot and an attached file. All nine arrived. The same tickets on 2.10.0 failed every picture case with the reporter's exact error, and sent nothing.
+
+⚠️ **How the test loads the endpoint, and what that hides.** `send_email.php` sends the moment it is loaded, so the test `eval`s only the functions (from `getMailboxForTicket()` down) and then the file's top-level constants. That means **the test never runs the file in the server's order** — which is how 2.10.0 passed every check while failing in production. Section 0 reads the order from the source to make up for it. If you add a constant, put it at the top; if you add a send path, drive it through the real endpoint as well.
 
 ---
 
@@ -259,9 +278,11 @@ Beyond the test:
 - **The Graph 4 MB limit applies to the whole request.** Anything that adds bytes to every reply needs a budget.
 - **Only SMTP gets `envelope`.** Gmail stamps its own `Date` and `Message-ID`.
 - **An empty box in Gmail may be Spam, not you.** See section 4.
+- **A top-level `const` is not hoisted.** In an endpoint, declare it above the working code, never beside the function that uses it. A test that loads only the functions cannot tell the difference.
 
 ## Related
 
+- [Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send) — the 2.10.0 fault
 - [Reply attachments never reached the customer](Reply-Attachments-Never-Reached-The-Customer) — the bug write-up
 - [Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
 - [Bugs resolved](Bugs-Resolved)

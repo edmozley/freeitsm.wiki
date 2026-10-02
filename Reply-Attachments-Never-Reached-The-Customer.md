@@ -1,6 +1,8 @@
 # Reply attachments never reached the customer
 
-**Reported in [#158](https://github.com/edmozley/freeitsm/issues/158) · Fixed in #2045-#2049, #2055 · Ships in 2.10.0**
+**Reported in [#158](https://github.com/edmozley/freeitsm/issues/158) · Fixed in #2045-#2049, #2055 · Shipped in 2.10.0 · Corrected in 2.10.1 (#2081)**
+
+> ⚠️ **2.10.0 brought a new fault with this fix:** a reply or forward whose quoted thread held a picture from the ticket failed to send, on every provider, with `Undefined constant "INLINE_THREAD_BUDGET"`. Fixed in 2.10.1 — see **[Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send)**.
 
 > 🛠️ How it works underneath, with the code: **[Outbound email: attachments and pictures — Developer Guide](Outbound-Email-Attachments-Developer-Guide)**
 
@@ -105,7 +107,7 @@ A `data:` image in the body becomes a picture part with a `cid:` reference, on a
 | `includes/mailbox_imap.php` | `imapSmtpSend()` takes the file list; its HTML-only builder is gone |
 | `includes/gmail.php` | `gmailSendEmail()` takes CC and the file list; recipients must be valid addresses |
 | `api/tickets/send_email.php` | SMTP and Gmail get the same files as Microsoft; the thread-picture pattern fixed, limited to the ticket and capped; pasted screenshots converted |
-| `tests/outbound-email-mime.php` | **New.** 21 checks, below |
+| `tests/outbound-email-mime.php` | **New.** 21 checks, below (29 since 2.10.1) |
 
 Every other place that sends through SMTP or Gmail — notifications, templates, workflow emails, portal emails — calls the same two functions without the new arguments and gets the plain HTML email it always did.
 
@@ -124,11 +126,15 @@ Every other place that sends through SMTP or Gmail — notifications, templates,
 
 **Run against the old code**, the same test finds **0** of the 8 thread pictures converted, and the SMTP section cannot run at all — so it fails on the bug it is there to catch.
 
+> ⚠️ **What this test missed.** It loads only the functions from `send_email.php`, never the file as the server runs it, so it could not see that the 2 MB limit's constant was declared below the code that sends. Every check here passed on code that failed in production. Since 2.10.1 the test also checks that order — see [Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send).
+
 **The inbound side is untouched.** Getting pictures to display in *incoming* email was a large piece of earlier work, and this change could not be allowed near it. Before changing anything, the reading pane's responses were recorded for six inbound emails with pictures — Microsoft, Gmail and IMAP — and all 22 of their pictures and files. After the change they are **byte-for-byte identical**, and none of the inbound files appear in the diff.
 
 > 📌 A wrong turn worth keeping: the first recording differed from a second one taken seconds later, with nothing changed. Opening an email marks it read — so the recording itself changed `is_read`, and had marked two real emails read on the install it ran against. The recording now saves and restores that flag and leaves it out of the comparison. **Check that a "before" snapshot is stable before trusting an "after" one.**
 
-**Live test, Gmail mailbox → Gmail inbox:** the attached PDF arrived, and the pasted screenshot displayed inline. On the first try the screenshot looked broken — an empty box, with the picture as an attachment — because Gmail had put the reply in **Spam**, where it strips pictures. See [the red herring](Outbound-Email-Attachments-Developer-Guide#4-the-red-herring-pictures-missing-in-gmail). Not yet tried live: Exchange over SMTP, the reporter's own setup.
+**Live test, Gmail mailbox → Gmail inbox:** the attached PDF arrived, and the pasted screenshot displayed inline. On the first try the screenshot looked broken — an empty box, with the picture as an attachment — because Gmail had put the reply in **Spam**, where it strips pictures. See [the red herring](Outbound-Email-Attachments-Developer-Guide#4-the-red-herring-pictures-missing-in-gmail). Not yet tried live: Exchange over SMTP, the reporter's own setup. None of these live sends quoted a picture already stored on the ticket, which is why they did not hit the 2.10.0 fault.
+
+**2.10.1, live on all three providers:** nine numbered emails through the real endpoint — Microsoft, Gmail and SMTP, each with a reply quoting a thread picture, a plain reply, and a forward carrying a thread picture, a pasted screenshot and an attached file.
 
 Since then, email sent through SMTP also carries `Date` and `Message-ID` headers (#2055), which spam filters look for.
 
@@ -136,6 +142,7 @@ Since then, email sent through SMTP also carries `Date` and `Message-ID` headers
 
 ## What this means for you
 
+- **On 2.10.0?** Upgrade to 2.10.1 — on 2.10.0 a reply quoting a picture from the ticket fails to send.
 - **SMTP or Gmail mailbox:** after upgrading, attachments, pasted screenshots and thread pictures reach the customer, and Gmail sends to your CC list. Nothing to configure.
 - **A picture shows as an empty box in Gmail?** Check the Spam folder first — Gmail strips pictures there. If your replies land in Spam, check your domain's SPF record includes the servers you send through.
 - **Microsoft mailbox:** attachments always worked. Thread pictures and pasted screenshots now arrive as pictures rather than broken links.
@@ -145,6 +152,7 @@ Since then, email sent through SMTP also carries `Date` and `Message-ID` headers
 
 ## Related pages
 
+- [Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send) — the 2.10.0 fault in this fix
 - [Outbound email: attachments and pictures — Developer Guide](Outbound-Email-Attachments-Developer-Guide)
 - [Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
 - [Bugs resolved](Bugs-Resolved)
