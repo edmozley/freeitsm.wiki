@@ -577,6 +577,7 @@ They are scoped to the pack's company **through the machine each install is on**
 | A huge or hostile design | 400 blocks, 800 paragraphs, 2MB, strings capped, numbers clamped, unknown keys dropped |
 | Share targets inherited by a future id | unknown analyst and team ids are dropped, never stored |
 | Session lock during slow queries | `session_start(['read_and_close' => true])` everywhere |
+| Cross-site request forgery | the central check (`includes/csrf.php`, 3.0.0) covers every POST here; the designer's `fetch` carries the token automatically (`assets/js/csrf.js`). See [CSRF protection](CSRF-Protection-Developer-Guide) |
 
 ---
 
