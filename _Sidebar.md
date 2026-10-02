@@ -48,6 +48,7 @@
   - [↳ 📝 Mobile: Forms](Mobile-Friendly-Forms)
   - [↳ 📄 Mobile: Contracts](Mobile-Friendly-Contracts)
   - [↳ 📄 Mobile: Domains](Mobile-Friendly-Domains)
+  - [↳ 📄 Mobile: People](Mobile-Friendly-People)
   - [↳ 🎓 Mobile: LMS](Mobile-Friendly-LMS)
   - [↳ 🗺️ Mobile: CMDB](Mobile-Friendly-CMDB)
   - [↳ 🗺️ Mobile: Network Mapper](Mobile-Friendly-Network-Mapper)
