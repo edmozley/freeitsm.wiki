@@ -299,6 +299,7 @@
 - [LMS](LMS)
   - [↳ ✍️ Authoring courses](LMS-Authoring)
   - [↳ 🤖 AI authoring](LMS-AI-Authoring)
+  - [↳ 📝 Competency tests](LMS-Competency-Tests) ([dev](LMS-Competency-Tests-Developer-Guide))
   - [↳ 🙋 Training for portal users](Training-for-Portal-Users)
     - [↳ 🛠️ Training for portal users — Developer Guide](Training-for-Portal-Users-Developer-Guide)
   - [↳ 👥 People groups](People-Groups)

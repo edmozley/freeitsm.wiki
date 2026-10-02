@@ -103,6 +103,7 @@ That needed `is_demo` on `lms_learning_groups`, `lms_learning_group_members`, `l
 
 ## Related pages
 
+- **[Competency tests](LMS-Competency-Tests)** - recruitment and skills tests built from a question bank, sent to candidates by a private link ([developer guide](LMS-Competency-Tests-Developer-Guide))
 - **[Training for Portal Users](Training-for-Portal-Users)** — assigning to portal users, what they see, and reminder emails ([developer guide](Training-for-Portal-Users-Developer-Guide))
 - **[People Groups](People-Groups)** — groups holding analysts and portal users together ([developer guide](People-Groups-Developer-Guide))
 - **[LMS Authoring](LMS-Authoring)** — native courses, the editor, the native player, server-side grading, and the learner/manager split
