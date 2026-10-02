@@ -20,7 +20,10 @@ Shipped in two rounds: **#936** (the list and the asset itself) and **#937** (ev
 | `asset-management/settings/` | **Done** — scrolling tab strip, full‑width fields |
 | `asset-management/servers/` | **Done** — 2‑up cards, contained table, full‑screen detail sheet |
 | `asset-management/scan.php`, `scanner.php`, `assign-tags.php` | **Not part of this pattern, deliberately.** These are standalone mobile‑**first** surfaces with no desktop version to protect, so they carry their own small stylesheets rather than desktop CSS plus a `mobile.css` override — loading `mobile.css` into them would apply the inbox's pane‑stack rules and *clip* them. Why the module runs two mobile strategies at once, and where they meet, is traced in **[Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide) §7**. |
-| `asset-management/dashboard/library.php`, `labels.php`, `assign-tags.php`, `help.php` | Shell only — reachable, bodies not reflowed |
+| `asset-management/users.php` — who holds what | **Done** (round 3, LAYER 43) — the same list ↔ detail pane stack as Tickets → Users, equipment as a labelled card feed |
+| `asset-management/manager-access.php` (and `tickets/manager-access.php` — one shared page) | **Done** (round 3, LAYER 43d) |
+| `asset-management/dashboard/library.php`, `labels.php`, `help.php`, `help-custom-fields.php` | ⬜ **Not opted in at all.** This row used to say "shell only", which was wrong: none of them links `mobile.css`, so they have no shell either. Found in round 3. |
+| `asset-management/handover.php` | Not part of this pattern: a printable document, opened in a new tab |
 
 ---
 
@@ -44,6 +47,31 @@ Shipped in two rounds: **#936** (the list and the asset itself) and **#937** (ev
 - **Settings** — side‑scrolling tab strip, full‑width 16px fields, thumb‑sized buttons, contained tables.
 - **Servers** — 2‑up summary cards, side‑scrolling filter chips, contained inventory table, and the hand‑rolled server detail modal promoted to a **full‑screen sheet** (it isn't a `.modal-content`, so LAYER 3 doesn't reach it).
 - **The app shell now reaches all of them.** Previously only the inbox and the asset list injected the views hamburger and moved the company switcher; that is now a shared step every opted‑in page runs.
+
+### Round 3 (#2108) — Users, which slipped through the net
+
+**Assets → Users had never been opted in** — no `mobile.css`, no `mobile.js`, no marker — so nothing from the two rounds above reached it. Measured at 360×740 before a line was written:
+
+| Found | Answer |
+|---|---|
+| 🔴 The header nav ran to **1,379px** — [§3](Mobile-Friendly-Techniques#3-the-ios-reflow-to-desktop-trap)'s reflow trigger: on an iPhone the whole page goes back to desktop width | Opting in: the shared ☰ drawer takes the nav |
+| `<body>` clips, so the person's detail — stacked by the page's own 900px block under a 320px list — **could not be reached** | A pane stack (below) |
+| The equipment table **516px** in a 326px panel | A card feed with [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) labels |
+| Every field 13–14px; an Add button 24px tall | 16px; tap-sized |
+
+**The pane stack is Tickets → Users', made shared.** Users is that page with assets in it — its own header comment says so — and LAYER 39a had already solved it. Rather than copy the block, it became a list of pages (`STACKS` in `mobile.js`): each names its list, its detail and the globals that open a record. *Extract on the second use* — this page's own rule from round 1.
+
+⚠️ **A deep link opened onto the wrong pane.** Assets → Users calls `selectPerson()` inline for `?user_id=N`, *before* `mobile.js` has loaded, so the wrap never saw it: the stack would sit on the list with the person loaded out of sight. Each entry now names a `deepLink` parameter, and a page opened with it starts on the detail. Tickets → Users' link happened to work (it waits for the list first), and now does so by design.
+
+🔴 **The list panel measured 357px in a 336px slot** — and `min-width: 0` changed nothing. The page's own grid says `align-items: start`, which in a grid top-aligns the two panels; turned into a flex **column** it means *do not stretch the width*, and the panel sized itself to its content. [§16](Mobile-Friendly-Techniques#16--rules-that-only-misbehave-once-another-layer-restacks-them) exactly — and it was the computed `alignItems` that found it, after the obvious guess had moved nothing.
+
+**The equipment** becomes cards: the name leads with its type pill at the right, make and model on the next line, and **serial, asset tag and issue date carry their headings** — two codes that look alike and a date that could mean anything. The table is rebuilt with the whole detail pane, so its `FEEDS` entry *watches the pane* ([§30](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow)'s note on tables that do not exist at load). The labels name the app's own font, because they otherwise inherit the code font of the serial and tag cells.
+
+**Manager access** is one page shared by both modules (`includes/manager_access_page.php`), so its marker is the page's — `data-mobile-page="manager-access"` — and both copies were opted in together. Its search results were a table with a **12px** column and ten crushed cells; they are now a name at full width with Add / Exclude beneath. ⚠️ That include prints its `<style>` inside `<body>`, after `mobile.css`, so LAYER 43d wins on specificity, never on order ([§24](Mobile-Friendly-Techniques#24--a-shared-include-can-emit-css-after-your-stylesheet)).
+
+🐞 **And a bug at every width, found by looking at the cards:** the Assigned date read **—** for everybody. The page defined a top-level `fmtDate` that replaced tz.js's for the whole page and then called itself. Fixed with two more of the same family — see [Dates shown as a dash, or in server time](Dates-Shown-As-A-Dash-Or-Server-Time).
+
+**Verified** at 360×740 — tap a person → their detail and **Back**; Back → the list; a search changes the list; the Edit dialog a full-screen sheet with all 12 fields at 16px — and on Tickets → Users as a positive control after the refactor, deep link included. **Desktop control** at 1100px on Users (list and a person), both Manager access pages and Tickets → Users: **identical**, no Back button and no pane attribute at desktop width.
 
 ---
 

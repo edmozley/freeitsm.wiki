@@ -139,6 +139,8 @@ parseNaiveDate(row.work_start_datetime).toLocaleString(undefined, { hour: '2-dig
 When `USER_TIMEZONE` is unset, `tzOpts` omits the zone and dates fall back to the
 browser's own timezone — so the helpers are safe everywhere.
 
+> 🔴 **Never declare a top-level `function fmtDate` / `fmtTime` / `fmtDateTime` / `parseUTCDate` in a page's own script.** A top-level function declaration becomes a property of `window`, so it does not sit beside tz.js's — it **replaces** it for the whole page, and a wrapper that "hands over" to the shared one calls itself. Three pages did this from #1195 until 3.0.0: Assets → Users printed `—` for every Assigned date, and a CMDB object page and the knowledge assistant recursed until the stack overflowed and then showed raw UTC. Give a page helper its own name, or keep it inside an IIFE. See [Dates shown as a dash, or in server time](Dates-Shown-As-A-Dash-Or-Server-Time).
+
 ## Bootstrapping a page
 
 Mirror `tickets/index.php`. Near the top:

@@ -361,6 +361,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📅 Dates shown as a dash, or in server time](Dates-Shown-As-A-Dash-Or-Server-Time)
   - [↳ 🔒 Restricted analysts could read other modules' data](Module-Access-Reads-Were-Open)
   - [↳ 🖼️ Replies with a picture in the thread failed to send](Replies-With-Thread-Pictures-Failed-To-Send)
   - [↳ 📎 Reply attachments never reached the customer](Reply-Attachments-Never-Reached-The-Customer)
