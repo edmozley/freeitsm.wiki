@@ -102,4 +102,6 @@ Without a cron, opening Domains runs a short batch at most once an hour - enough
 
 A domain can also name its **customer** — a person from Users in the domain's own company, set in the edit dialog. The owner (an analyst) still gets the reminders. See [Contracts with customers](Customer-Contracts#domains-the-customer-a-domain-is-for).
 
+Works on a phone: the register's views and filters live behind a **Filters** button, and the list, accounts and a domain's page are laid out for a narrow screen - see [Mobile: Domains](Mobile-Friendly-Domains).
+
 On a multi-company install each domain belongs to one company; see the help page's *Companies* section. Calendar entries have no company, so they are visible to everyone who can open the Calendar.
