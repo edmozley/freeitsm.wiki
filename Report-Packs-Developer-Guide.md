@@ -6,6 +6,11 @@ Report Packs is a Word-like designer for multi-page reports that export to PDF. 
 
 Requested by **Enrique Cabrera**, whose own monthly *Reporte de disponibilidad de Servicios e Incidencias* was the model: a repeating header with logo and dates, a summary, two software charts, per-service uptime with daily bars, and a multi-page incident log.
 
+> 📚 **This page is the overview. The deep dive is a three-part series:**
+> 1. **[The designer](Report-Packs-Internals-1-The-Designer)** - the HTML, CSS and JavaScript: state and undo, why it feels fluid, the SVG-plus-overlay canvas, drag and drop, column-snapped resizing, the ribbon, editing text in place, live toolbox previews
+> 2. **[The layout engine](Report-Packs-Internals-2-The-Layout-Engine)** - measuring with the PDF's own fonts, rich text and line breaking, block measurement, splitters, pagination, the SVG and PDF renderers, charts at two resolutions, the runtime
+> 3. **[PHP and SQL](Report-Packs-Internals-3-PHP-and-SQL)** - the tables, the API, sharing and roles, the design check, optimistic concurrency, the block registry, timezone-correct periods, the data functions, security, adding a block end to end
+
 ---
 
 ## The one idea: a single layout engine
