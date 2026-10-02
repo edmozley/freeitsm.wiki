@@ -88,17 +88,55 @@ Without a cron, opening Domains runs a short batch at most once an hour - enough
 
 ---
 
+## Connections (3.0.0)
+
+A domain's **Connections** tab links it to the rest of FreeITSM. Every link shows on **both** sides, and can be made from either:
+
+| Linked to | On the domain | On the other side |
+|---|---|---|
+| **CMDB items** that depend on it | what breaks if it lapses | a **Domains** panel on the CI's page |
+| **Service Status services** that run on it | the services at risk (below) | — |
+| **Tickets** about it | a list with each ticket's status | 🌐 pills in the ticket's **Links** strip - **Link to… → Domain** |
+| **Knowledge articles** - its **runbooks** | how to move its DNS, renew it, who to call | listed under the article; linked in the article's **editor** |
+| Its **contract** | the contract it is renewed or billed under (set in Edit) | a **Domains** section on the contract, with each domain's yearly cost and the total |
+
+You only see, make or remove a link when you can open **both ends**: Domains and the other module, and the record itself. A CI or a ticket must be in the **same company** as the domain. Somebody without Domains sees no domain panel anywhere, rather than an empty one.
+
+## Service Status (3.0.0)
+
+An expired domain - or an expired certificate - is an outage for the services that run on it. Link those services on the domain's Connections tab, then choose in **Domains → Settings → Service Status** what happens when the domain is in trouble:
+
+| Setting | Choices |
+|---|---|
+| **When a linked domain is in trouble** | Do nothing · **Suggest** (the default) - the Connections tab lists the services at risk with a **Raise incident** button · **Raise by itself** - the scheduled run raises it |
+| **What counts** | The domain has expired · its certificate has expired, optionally a number of days *before* it does |
+| **Impact on each service** | Any of your impact levels; blank = the most severe level that counts as downtime |
+| **Publish straight away** | Off by default: the incident opens with an internal update and customers see nothing until somebody writes to them |
+| **Resolve when the domain recovers** | On by default: renew the domain or replace the certificate and the incident is closed with a resolved update |
+
+An incident is raised **once per problem**: the same expiry date never raises a second, and renewing re-arms it. The Watchtower **Domains** card counts the services at risk.
+
+The tab has its own permission (**System → Roles**), marked sensitive, because it can publish to a page customers read.
+
+## Right-click (3.0.0)
+
+Right-click any domain in the register for: **Open**, **Open in a new tab**, **Edit**, **Refresh lookup**, **Check now**, **Status ›**, **Owner ›**, **Assign to me**, **Connections**, **Visit website**, **Copy name** and **Delete**. Each does exactly what the same action on the domain's own page does, history included.
+
+---
+
 ## Where Domains appears elsewhere
 
 | Where | What |
 |---|---|
-| [Watchtower](Watchtower) | A **Domains** card: expiring, certificates, unlocked, weak grades |
-| [Calendar](Calendar) | Expiry dates as all-day entries (Settings → Alerts → *Where renewals are shown*) |
+| [Watchtower](Watchtower) | A **Domains** card: expiring, certificates, unlocked, weak grades, and **services at risk**. Renewals and certificates each appear only if their own setting says so |
+| [Calendar](Calendar) | **Two kinds**, each with its own setting in **Settings → Alerts**: domain renewals (*Where renewals are shown*) and certificate renewals (*Where certificate renewals are shown*). Each goes in its own category, **Domain renewals** and **Certificate renewals** - rename either to your own language or wording and FreeITSM keeps filing into it, never making a second one. Switching one kind off removes only its own entries |
+| CMDB, Tickets, Knowledge, Contracts | The Connections above |
+| [Service Status](Service-Status) | Incidents suggested or raised for linked services |
 | ⌘K search | Domains by name, registrar or tag |
 | Contracts → Suppliers | A registrar's page lists **the domains it holds** |
 | Documents | Attach invoices and transfer authorisations to a domain |
 | [Workflows](Workflows) | Triggers for added / changed / deleted, expiring, certificate expiring, change detected, new certificate, look-alike found |
-| [Feature Bingo](Feature-Bingo) | 13 cards for the Domains features worth setting up |
+| [Feature Bingo](Feature-Bingo) | 17 cards for the Domains features worth setting up |
 
 A domain can also name its **customer** — a person from Users in the domain's own company, set in the edit dialog. The owner (an analyst) still gets the reminders. See [Contracts with customers](Customer-Contracts#domains-the-customer-a-domain-is-for).
 

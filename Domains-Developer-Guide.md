@@ -150,3 +150,58 @@ The Watchtower card is the **first card scoped by company and module access** - 
 | `const` inside `if (!defined(...))` | a parse error; `define()` instead |
 | openapi_fix.php | rewrites the whole schemas file with `var_export`, **deleting its comments**. Schemas were added by text insertion instead; the file is CRLF, so anchors must be too |
 | chart month labels | built from midnight on the 1st, shifted into the previous month by the viewer's timezone handling. Mid-month UTC now |
+| a `mount()` called twice | the shared Domains panel was re-mounted on the same box (the CMDB page re-renders; Knowledge refreshes its reading view from the editor) and stacked a second set of listeners, so one click linked twice. Each box is wired once and calls the latest mount's functions (`host._dl`) - proved by counting POSTs per click |
+| `fmtDate` on a calendar date | shifts it a day west of UTC. Every domain date on another module's page goes through `fmtNaiveDate` |
+| "Operational" is the default impact | a blank impact would have raised an incident saying the service was fine. Blank now means the most severe level that counts as downtime |
+| `status_incident_updates` cascade | DB Verify never adds `fk_siu_incident`, so on an upgraded install deleting an incident leaves its updates behind. The status test deletes them by hand |
+
+---
+
+## 11. Connections (3.0.0)
+
+**One file decides everything: `includes/domains/links.php`.** Four join tables plus the domain's own `contract_id`:
+
+| Kind | Table | Other module | Same company? |
+|---|---|---|---|
+| `cmdb` | `domain_cmdb_objects` | cmdb - `analystCanAccessCmdbObject()` | yes |
+| `service` | `domain_status_services` | service-status - install-wide | no (services have no company) |
+| `ticket` | `ticket_domains` | tickets - `analystCanAccessTicket()`, not deleted | yes |
+| `article` | `domain_knowledge_articles` | knowledge - `knowledgeCanRead()` | no (articles have their own audience model) |
+
+🔑 **The rule, both directions:** a link is shown, made or removed only when the analyst can open **Domains and the other module and the record itself**. `domainLinks()` drops rows they cannot see rather than marking them hidden; `domainLinkSearch()` / `domainLinkPickDomains()` run the same per-record check as `domainLinkAdd()`, so a picker never offers something the add would refuse. Removing needs the same right as adding.
+
+**One endpoint, both sides:** `api/domains/links.php` - `?domain_id=` (the tab, plus the Service Status state), `&search=KIND` (link from the domain), `?for=KIND&id=` (the other side's list), `&pick=1` (link from the other side), `?contract_id=`, and POST `add` / `remove` / `set_contract` (through `DomainsService::updateDomain`, so audited and contract-visibility checked) / `raise_incident`.
+
+**The other side** is one shared panel, `assets/js/domain-links.js` + `assets/css/domain-links.css`: `DomainLinks.mount(box, {kind, id, base, cardClass…, editable, hideEmpty, bare, onChange})`. Mounted by the CMDB object page (in the page's own `o2-card`), a contract (`bare`, under the page's own heading) and Knowledge - **list-only and hidden when empty while reading, linkable in the editor**, the documents rule (reading is not editing). Tickets use pills in the Links strip instead (`loadTicketDomains()` in `inbox.js`), matching CMDB objects there. Every host page links the panel only when the analyst can open Domains and exports the `domains` translation namespace.
+
+⚠️ **The contract picker only offers domains with no contract.** A domain has one `contract_id`; offering one under another contract would silently move it. Moving is a deliberate change, in its Edit.
+
+## 12. Service Status (3.0.0)
+
+`includes/domains/status_link.php`. Settings on their own tab (`service-status`, `Cap::DOMAINS_SERVICE_STATUS`, sensitive):
+
+`domain_status_mode` (off · **suggest** · auto) · `domain_status_on_expired` · `domain_status_on_cert` · `domain_status_cert_days` · `domain_status_impact` · `domain_status_public` (**0**) · `domain_status_auto_resolve` (1)
+
+- **Trouble** = `domainStatusProblems()`: past `expiry_date`, or `ssl_expiry_date` past / within N days - only for a domain whose status wants alerts and which is not *Do not renew* (the Watchtower card's `$live` rule).
+- **Never twice**: `domain_status_incidents` (domain, trigger, fingerprint = the date) - the `domain_alerts_sent` rule. One open incident per domain; a person resolving it does not let the same dates raise again; a new date re-arms.
+- Created and resolved **through `ServiceStatusService::saveIncident`**, so the opening update, impact snapshot and workflow events are the same as one raised by hand. The scheduler's actor is `actorId 0` ("Domains").
+- `domainStatusRun()` runs at the end of the scheduled run: raise (mode auto), then resolve (auto-resolve) when none of the reasons an incident was raised for still holds.
+
+**Tested** by `tests/domain-status-incidents.php` (22): it makes its own domain and service, so it touches nothing real, and deletes them with every incident and update it raised.
+
+## 13. Calendar kinds (3.0.0)
+
+`domainSyncExpiryCalendar()` now draws **two kinds**, each with its own `source`, setting and category - the [Warranty and lease](Warranty-and-Lease-Alerts-Developer-Guide) rules:
+
+| `source` | Setting | Category |
+|---|---|---|
+| `domain_expiry` | `domain_expiry_surface` | Domain renewals |
+| `domain_cert` | `domain_cert_surface` (new; default *dashboard*, as the card always counted them) | Certificate renewals |
+
+Each kind adopts its category **before** clearing its entries and remembers it by id (`<source>_category_id`), so a renamed category is never duplicated. A manual **Check now** that changes the certificate date re-syncs the calendar; the scheduled run syncs once at its end. **Tested** by `tests/domain-calendar-kinds.php` (14), including rename-then-sync and adopting a rename from before ids were kept.
+
+The Watchtower card shows when **either** surface asks for the dashboard, each figure only under its own setting; certificates use `domain_ssl_warn_days` (was a fixed 21) and skip deliberately-lapsing domains.
+
+## 14. Right-click (3.0.0)
+
+In `domains-register.js`, the Tasks menu's shape: one `#domCtx` built once, submenus that flip at the edge, keyboard arrows. Every action goes through the endpoint the domain's page uses (`bulk_update.php`, `process.php`, `delete.php`); **Edit** opens `view.php?id=N&edit=1`, which opens the dialog after load. Copy uses `window.copyToClipboard` (works on plain HTTP).
