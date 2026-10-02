@@ -598,7 +598,7 @@ because they are separate work — not because they were judged minor.
   fact-checked. The suite now sweeps `includes/services/*.php` for the pattern, so the
   next one cannot be added quietly.
 
-- **CSRF tokens across the 369 endpoints that read `php://input` — open.** F7 shipped
+- **CSRF tokens across the 369 endpoints that read `php://input` — closed in 3.0.0** (an origin check and a session token, both central; see the [CSRF protection developer guide](CSRF-Protection-Developer-Guide)). *Was:* **open.** F7 shipped
   the minimum viable defence; this is the real one, and until it lands the layer
   should be read as partial rather than present.
 - **F10** — `db_verify` still has no dry-run, preview or backup prompt, and the header
