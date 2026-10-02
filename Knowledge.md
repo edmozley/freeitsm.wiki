@@ -61,6 +61,7 @@ Files and links can be attached to an article — the manuals, procedures and PD
 ## Editing
 
 - TinyMCE editor with the full toolbar (formatting, lists, tables, links)
+- **Full screen** (button beside Save, desktop only) - just the editor, filling the whole window with nothing else on screen. Press **Esc** to come back, or use the full-screen button at the end of the toolbar
 - Tag-based organisation — assign multiple tags per article
 - Article versioning — save as a new version to archive the previous content with full version history
 - Article archiving with a recycle bin (soft delete, restore, configurable auto-purge after N days)
