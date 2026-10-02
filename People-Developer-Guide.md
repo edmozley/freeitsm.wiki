@@ -49,10 +49,32 @@ A person with no company belongs to the **Default** company (`peopleCompanyMatch
 2. Call it from `personDetail()` / `companyDetail()` behind `$can('<module>')`.
 3. A renderer in `people/includes/render.php`, added to `pplSections()` and `pplStats()`.
 4. A hidden + positive-control pair in `tests/people-scope.php`.
+5. If the companies page should show its count, add a grouped query to `peopleCompanyCards()` (below).
+
+## The companies cards
+
+`peopleCompanyCards()` is `peopleCompanies()` plus figures for each card. It runs **one grouped query per figure** rather than `companyDetail()` per company, and each query follows the company page's own rules so a card and the page it opens cannot disagree:
+
+- a module's figure is `null` (not shown) unless the analyst can open that module - `0` would be a claim;
+- `peopleScope()` limits it to accessible companies;
+- `COALESCE(tenant_id, <default>)` counts a record with no company under Default, as `peopleCompanyMatch()` does;
+- **People counts everyone, leavers included**, because the company page's People figure counts its list, which shows leavers. `peopleCompanies()` itself (used by the list page's Company drop-down) still counts current people only.
+
+Proved by fetching every company's page and comparing its figures with its card.
+
+## The guide
+
+`people/help.php` is the house guide layout (`help.css`), the Domains guide's shape: a `$sections` array of `id => paragraph count`, words in `lang/en/people.php` under `help.<id>.*`, with `**bold**` allowed in paragraphs. `help.css` is passed to `pplHead()`'s third argument, which links page stylesheets **before** `mobile.css` so the mobile layer keeps winning its ties.
 
 ## Variable names on the pages
 
 ⚠️ `includes/waffle-menu.php` runs in the page's global scope and uses `$c`, `$key`, `$row`, `$stmt` and `$conn`. A page variable called `$c` was silently overwritten by the waffle's colour loop — the company page lost its name and showed PHP warnings. Use descriptive names (`$company`) on module pages.
+
+⚠️ **And `people/includes/header.php` loops its nav as `[$href, $label, $icon]`.** The guide's first draft had a closure called `$icon`; after the header it was a string of SVG paths, and calling it was a fatal error half-way down the page. It is `$pplHelpIcon` now. Any variable a page defines before `include 'includes/header.php'` and uses after it must not share a name with either include's locals.
+
+## Scrolling
+
+`inbox.css` makes `<body>` `overflow: hidden`, so a page that relies on the document scrolling cannot be scrolled at all. `.ppl-page` therefore scrolls itself (`height: calc(100vh - 62px); overflow-y: auto`), like `.ppl-main-list` on the list page; on a phone LAYER 42a hands it the remainder of the flex body instead.
 
 ## Tests
 

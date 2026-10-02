@@ -13,7 +13,7 @@ The people who raise tickets are the same people who hold laptops, take courses,
 | Page | What it shows |
 |---|---|
 | **People** | Everyone in Users. Search by name, email, job title or employee ID; show current people, leavers or everyone; narrow to one company. |
-| **Companies** | Each company you can see, with how many people are in it. |
+| **Companies** | Each company you can see, as a card: its ticket code and email domains, then its **people**, **open tickets** and **equipment** - the same figures its own page shows, and the ticket and equipment figures only if you can open Tickets and Assets. A search box above the cards finds a company by name or ticket code. |
 | **A person** | Their details, manager and the people who report to them — then their **tickets** (how many are open), the **equipment they hold**, **contracts** and **domains** where they are the customer, their **courses** and how far through each, and the **forms** they submitted from the portal. |
 | **A company** | Its people (with a filter), and the same sections for the whole company: its tickets, its equipment and who holds it, contracts with it as the customer, its domains, how many of its people have finished or started each course, and forms its people submitted. |
 
@@ -35,6 +35,10 @@ Everything is also limited to **the companies you can access**. A person in a co
 ## Changing someone
 
 People only reads. **Edit in → Tickets / Assets** opens the person in Tickets → Users or Assets → Users, where their details are kept and edited, as before.
+
+## Help in the app
+
+**People → Help** is the guide in the same layout as every other module's: a contents rail, then eight sections - what People is for, finding someone, a person's page (each section explained), companies, getting there, why a section is missing, changing someone, and who can open People.
 
 ## Who can open People
 
