@@ -105,6 +105,16 @@ The feed took four screenshots to get right, and every one of them passed every 
 
 The six tabs (`#domTabs`, the shared `.tabs`/`.tab` classes) become one swipeable row — the same idiom as the settings tabs and `.detail-tabs`. Card headings that carry a link ("All checks", "See all") now wrap instead of poking past the card. The **Edit** dialog is a `.modal-content`, so LAYER 3 already makes it a full‑screen sheet; measured anyway: 28 fields all inside, the three date fields already reset by LAYER 3 and still fitting when forced to the 210px an iPhone needs ([§20](Mobile-Friendly-Techniques#20--a-native-date-input-ignores-the-width-you-give-it)), the customer picker's results inside the sheet, Save on screen.
 
+### The actions in a sticky footer (41i, Ed)
+
+Refresh, Check now, Edit and Delete sat in a row under the hero and scrolled away as soon as you read down the page, and **"← All domains"** was a small grey text link. On a phone all five now live in a footer pinned to the bottom - **Back** first as a chevron square, then the four actions as icons, Edit in the module's green and Delete in red, set apart on the right.
+
+It is the [Checklists editor's](Mobile-Friendly-Checklists) footer, done the same way: the **real** link and buttons move (each is bound by id in `domains-view.js`, so a copy would do nothing), each one's own label becomes its `aria-label` (Refresh and Check keep the icon they already carry), the footer's height is measured into `--dom-vbar-h` and reserved, and above 768px every node goes back to its exact place. The row they left, and the link's wrapper, are hidden so no empty strip remains.
+
+⚠️ **`busy()` rewrites a button while it works** - it saves the button's contents, shows *Working…*, then restores what it saved. Because the save happens at click time, what comes back is the icon; the four action buttons share the width (62px) rather than being 52px squares, so *Working…* fits.
+
+⚠️ **The harness said the delete confirmation did not cover the bar.** It does: `confirm.js` adds its `active` class inside a `requestAnimationFrame`, and **animation frames do not run in a headless iframe**, so the overlay sat at `visibility: hidden` and the bar's Edit button was under the finger. Adding the class the frame would add showed the overlay (z-index 99998) on top. Disabling transitions was not enough, because the class is never added at all - a third kind of [§30 harness lie](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow), next to transitions and `behavior: 'smooth'`.
+
 ## Verification
 
 At 360×740, on every page: nothing off either edge (`left < 0` included); the page's scroller found, scrolled to the end, and **what is under the finger changed** ([§13](Mobile-Friendly-Techniques#13--a-sticky-header-taller-than-its-scrollport), [§28](Mobile-Friendly-Techniques#28--a-page-that-fits-the-width-can-still-be-unreachable)); every field 16px (the one exception is a colour picker, excluded by design); no script errors. On the register: the sheet opens, holds the real sidebar, closes on a view, **the list changes**, the bar's label follows, and a drop‑down keeps it open; 45 labelled cells.
