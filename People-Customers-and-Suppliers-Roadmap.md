@@ -1,6 +1,6 @@
 # People, customers and suppliers — roadmap
 
-**Raised in [#153](https://github.com/edmozley/freeitsm/issues/153) (Contracts) and [#154](https://github.com/edmozley/freeitsm/issues/154) (Domains) by [@mbsouth](https://github.com/mbsouth)** · Status: **steps 1 and 2 being built**
+**Raised in [#153](https://github.com/edmozley/freeitsm/issues/153) (Contracts) and [#154](https://github.com/edmozley/freeitsm/issues/154) (Domains) by [@mbsouth](https://github.com/mbsouth)** · Status: **step 1 built** (in the next release) · **step 2 being built**
 
 This page sets out how FreeITSM will let you be **the customer and the supplier** — and why it will get there by growing what already exists rather than adding a new *Contacts* module.
 
@@ -41,7 +41,7 @@ Neither needs a new place to keep people. Both need the existing places joined u
 
 ## The plan
 
-### Step 1 — Contracts: Customer or Supplier · *being built*
+### Step 1 — Contracts: Customer or Supplier · ✅ *built — see [Contracts with customers](Customer-Contracts)*
 
 A contract gets a choice above its party field:
 
@@ -51,6 +51,8 @@ A contract gets a choice above its party field:
 Everything else about a contract — dates, value, notice periods, terms, documents, the expiry trigger — works the same either way. The contract list can show both, or filter to one.
 
 **Domains** get the same idea as one new, optional field: **Customer** — *who is this domain for?* The owner (an analyst) stays as it is and keeps getting the renewal reminders. An IT manager who only manages their own domains leaves it empty and sees no difference.
+
+Who can see a customer contract turned out to be the real design question: a customer belongs to a company, so by default only analysts who can see that company see the contract — with a setting to show them to everyone in Contracts instead. How that is applied everywhere a contract is read is in the **[developer guide](Customer-Contracts-Developer-Guide)**.
 
 > 📌 **Add, never swap.** Nothing that exists changes meaning. A field that meant *the supplier* still means the supplier; a customer is a new, separate field. Swapping what an existing field points at — or offering a setting that does — would silently break saved records, reminders, reports and the API for whoever chose the other setting.
 

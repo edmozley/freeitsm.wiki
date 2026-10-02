@@ -3,9 +3,7 @@
 **Folder**: `contracts/`
 **Colour**: Amber `#f59e0b`
 
-Supplier and contract lifecycle management with configurable rich-text terms, supplier register, contact directory, and an AI-powered **RFP Builder** for procurement-led tendering.
-
-> 🗺️ **Coming:** contracts where *you* are the supplier and the other party is a customer — see the **[People, customers and suppliers roadmap](People-Customers-and-Suppliers-Roadmap)**.
+Supplier and contract lifecycle management with configurable rich-text terms, supplier register, contact directory, and an AI-powered **RFP Builder** for procurement-led tendering. A contract can be with a **supplier** you buy from or a **customer** you sell to — see **[Contracts with customers](Customer-Contracts)**.
 
 ## Dashboard (`index.php`)
 
@@ -14,12 +12,12 @@ Left sidebar with:
 - **Quick Links**: Suppliers, Contacts, RFP Builder, Settings
 - **Universal search** modal across contracts, suppliers, and contacts
 
-Main pane is a full-width contracts table with column sorting and a *+ New Contract* CTA.
+Main pane is a full-width contracts table with column sorting and a *+ New Contract* CTA. The **With** column shows the supplier or the customer (customer contracts carry a *Customer* badge), and a drop-down above the table narrows it to suppliers or customers.
 
 ## Add / Edit (`edit.php`)
 
 Sectioned form covering:
-- Contract details (number, title, status, description, supplier, owner)
+- Contract details (number, title, status, description, owner, and **Contract with** — a supplier, or a customer: a company, a person from Users, or both)
 - Dates (start, end, notice period, notice date)
 - Financial (value, currency, payment schedule, cost centre)
 - Documents (DMS link)
@@ -39,7 +37,7 @@ Below the contract details: an **Equipment** panel, plus **Related Tasks** and *
 
 **Equipment** lists the assets this contract covers — phones and SIMs on a mobile agreement, a router on an internet agreement, machines on a maintenance contract. Add them with a search picker; each link carries an optional reference such as a phone number, and an asset gains a **Contracts** tab showing the supplier, the end date and the notice date. See [Equipment covered by a contract](Linking-Equipment-to-Contracts).
 
-> ⚠️ Assets are company-scoped and contracts are **not**, so the equipment list is filtered to the companies the reader can reach — and deliberately reports no count of what was withheld.
+> ⚠️ Assets are company-scoped and supplier contracts are **not**, so the equipment list is filtered to the companies the reader can reach — and deliberately reports no count of what was withheld.
 
 ## Suppliers (`suppliers/`)
 
@@ -74,6 +72,7 @@ Tabbed management of:
 - **Contract statuses**
 - **Payment schedules** (e.g. *Monthly*, *Quarterly*, *Annual upfront*)
 - **Contract term tabs** — the tab set that appears in the contract editor's Terms Detail section
+- **Customer contracts** *(sensitive)* — who sees a contract with a customer: analysts who can see the customer's company (default), or everyone with access to Contracts. See [Contracts with customers](Customer-Contracts#who-can-see-a-customer-contract)
 
 ## RFP Builder (`rfp-builder/`)
 

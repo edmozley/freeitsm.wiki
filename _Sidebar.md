@@ -263,6 +263,8 @@
 - [Domains](Domains)
   - [↳ 🛠️ Domains — Developer Guide](Domains-Developer-Guide)
 - [Contracts](Contracts)
+  - [↳ 🤝 Contracts with customers](Customer-Contracts)
+    - [↳ 🛠️ Customer contracts — Developer Guide](Customer-Contracts-Developer-Guide)
   - [↳ 🗺️ People, customers and suppliers — roadmap](People-Customers-and-Suppliers-Roadmap)
   - [↳ 🔗 Equipment covered by a contract](Linking-Equipment-to-Contracts)
     - [↳ 🛠️ Equipment on contracts — Developer Guide](Linking-Equipment-to-Contracts-Developer-Guide)

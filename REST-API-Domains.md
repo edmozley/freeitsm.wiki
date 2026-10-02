@@ -58,7 +58,7 @@ curl -s -H "$K" "$B/domains/42/findings" | jq '.data[] | select(.level=="fail" o
 
 ### Writes
 
-Only `domain_name` is required on create. Lookups (`status_id`, `owner_analyst_id`, `registrar_supplier_id`, `registrar_account_id`, `tech_contact_id`, `contract_id`) are validated with a 422 naming the field. Dates are `YYYY-MM-DD`. `purpose` is one of `primary, secondary, redirect, email_only, defensive, parked, campaign`; `renewal_mode` one of `auto, manual, do_not_renew, unknown`. On PATCH, omit a field to leave it, send `""` or `null` to clear it.
+Only `domain_name` is required on create. Lookups (`status_id`, `owner_analyst_id`, `registrar_supplier_id`, `registrar_account_id`, `tech_contact_id`, `contract_id`, `customer_user_id`) are validated with a 422 naming the field. `customer_user_id` is the domain's customer — a user in the domain's own company — and comes back as `customer: {id, name, email}`. Dates are `YYYY-MM-DD`. `purpose` is one of `primary, secondary, redirect, email_only, defensive, parked, campaign`; `renewal_mode` one of `auto, manual, do_not_renew, unknown`. On PATCH, omit a field to leave it, send `""` or `null` to clear it.
 
 Every write goes through the same service as the screens: the same validation, a history row per changed field (source `api`), and the `domain.created` / `domain.updated` / `domain.deleted` workflow events.
 

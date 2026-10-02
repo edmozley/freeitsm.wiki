@@ -100,4 +100,6 @@ Without a cron, opening Domains runs a short batch at most once an hour - enough
 | [Workflows](Workflows) | Triggers for added / changed / deleted, expiring, certificate expiring, change detected, new certificate, look-alike found |
 | [Feature Bingo](Feature-Bingo) | 13 cards for the Domains features worth setting up |
 
+A domain can also name its **customer** — a person from Users in the domain's own company, set in the edit dialog. The owner (an analyst) still gets the reminders. See [Contracts with customers](Customer-Contracts#domains-the-customer-a-domain-is-for).
+
 On a multi-company install each domain belongs to one company; see the help page's *Companies* section. Calendar entries have no company, so they are visible to everyone who can open the Calendar.
