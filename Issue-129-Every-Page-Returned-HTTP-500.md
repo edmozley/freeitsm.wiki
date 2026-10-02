@@ -247,7 +247,38 @@ D006 now has a **Where sslApplyCurl() comes from** section that asks the structu
 **The general lesson, for any diagnostic:** a check whose answer cannot come back negative is not a check. Ask what would have to be true for this line to print NO, and if nothing would, the line is decoration.
 
 ---
-## 10. Related
+## 10. The last one: `BASE_URL` - and a tool that checks your config.php (3.0.0)
+
+After `dbConnectionOptions()` and `sslApplyCurl()` there was one thing left that the app could not run without and that only `config.php` provided: **`BASE_URL`**, the app's web path (`/freeitsm-app/`, `/`). It is used in 300+ places with no fallback, and on PHP 8 an undefined constant is a thrown `Error`, so a `config.php` without the block would take down every page at once - the same blast radius as #129.
+
+Nobody has hit it. Every released `config.php` has the block (it predates v1.0.0). This is insurance against a hand-assembled or very old copy, fixed before it happened rather than after.
+
+**The fallback.** The detection moved into `includes/base_url.php`, which ships with the app:
+
+```php
+if (!defined('BASE_URL')) {
+    define('BASE_URL', appBaseUrlDetect());   // where the app sits under DOCUMENT_ROOT
+}
+```
+
+`includes/functions.php` loads it **first**, and the four entry points that do not load `functions.php` (the two OAuth callbacks, `problem-management/new/index.php`, `lms/native-player.php`) load it themselves. Both templates now just `require_once` it. **Your own value always wins** - set `define('BASE_URL', '/helpdesk/');` above that line, or anywhere in `config.php`, and the fallback stands aside.
+
+**The guard.** `tests/config-not-load-bearing.php` section 7 uses the same include walker as section 5, with `config.php`'s edges cut: every directly-requestable file that *uses* `BASE_URL` must reach `includes/base_url.php` without going through `config.php` (228 entry points). Positive controls: a `config.php` with no `BASE_URL` still gets the right path, and an operator's own value is not overridden. Proved live too: with the line removed from a real `config.php`, 13 pages including the four special files loaded with correct links.
+
+### D017 - is anything missing from my config.php?
+
+The other half of the problem: an upgrade never adds a line to your `config.php`, and until now nothing told you whether your copy was missing something. **System → Debug Tools → D017** does, setting by setting - needed, has a default, or optional - with the line to add for each.
+
+Three decisions shaped it:
+
+1. **It never prints a value.** `docker/config.php` defines a real `DB_PASSWORD`. The file is read with the tokeniser for the **names** it `define()`s (so a commented-out line does not count) and the functions it declares - nothing it assigns is echoed.
+2. **It does not diff against `docker/config.php`.** That file defines database credentials and `TRUST_PROXY_HTTPS`, which a hand install must *not* copy.
+3. **No second copy to keep in sync.** The list lives in `includes/config_requirements.php` - per setting: needed / has a default / optional, the file that copes when it is absent, what happens without it, and the line to add. Section 8 of the test holds it to both templates: every constant either template defines must be on the list, `docker/config.php` must define every "needed" one, and every "has a default" entry must really have a `defined('NAME')` check in the shipped file it names. Add a constant to a template and forget the list, and the test fails.
+
+Positive controls in the test: a planted config with an unknown constant and a function is reported as both; a commented-out `define` is ignored; planted values never appear in the report. The live tool is fetched over HTTP as an administrator and **the real database password is asserted absent** from its output; without a session it returns 403.
+
+---
+## 11. Related
 
 - **[Timezones and Time Handling](Timezones-and-Time-Handling)** — what `dbConnectionOptions()` is for
 - **[Issue #126 — Notes were stamped with the server's clock](Issue-126-Notes-Stamped-With-The-Servers-Clock)** — the fix that introduced this
