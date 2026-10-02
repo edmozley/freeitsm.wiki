@@ -260,6 +260,8 @@
   - [↳ 🛠️ Lookup fields — Developer Guide](Forms-Lookup-Fields-Developer-Guide)
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
+- [People](People)
+  - [↳ 🛠️ People — Developer Guide](People-Developer-Guide)
 - [Domains](Domains)
   - [↳ 🛠️ Domains — Developer Guide](Domains-Developer-Guide)
 - [Contracts](Contracts)

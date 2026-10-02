@@ -54,9 +54,9 @@ A domain already belongs to a company. It can now also name **the person** it is
 
 The domain's **owner** (an analyst) is unchanged and still receives the renewal reminders. Leave Customer empty and nothing is different.
 
-## What is coming next
+## Everything about a customer, in one place
 
-Step 2 of the [People, customers and suppliers roadmap](People-Customers-and-Suppliers-Roadmap) is **one page per person and per company**, showing their tickets, assets, contracts, domains, courses and form submissions together.
+A contract's customer and a domain's customer link to their **[People](People)** page — one page per person and per company, showing their tickets, equipment, contracts, domains, courses and form submissions together.
 
 ---
 

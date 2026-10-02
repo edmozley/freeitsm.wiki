@@ -1,6 +1,6 @@
 # People, customers and suppliers — roadmap
 
-**Raised in [#153](https://github.com/edmozley/freeitsm/issues/153) (Contracts) and [#154](https://github.com/edmozley/freeitsm/issues/154) (Domains) by [@mbsouth](https://github.com/mbsouth)** · Status: **step 1 built** (in the next release) · **step 2 being built**
+**Raised in [#153](https://github.com/edmozley/freeitsm/issues/153) (Contracts) and [#154](https://github.com/edmozley/freeitsm/issues/154) (Domains) by [@mbsouth](https://github.com/mbsouth)** · Status: **steps 1 and 2 built** (in the next release)
 
 This page sets out how FreeITSM will let you be **the customer and the supplier** — and why it will get there by growing what already exists rather than adding a new *Contacts* module.
 
@@ -56,7 +56,7 @@ Who can see a customer contract turned out to be the real design question: a cus
 
 > 📌 **Add, never swap.** Nothing that exists changes meaning. A field that meant *the supplier* still means the supplier; a customer is a new, separate field. Swapping what an existing field points at — or offering a setting that does — would silently break saved records, reminders, reports and the API for whoever chose the other setting.
 
-### Step 2 — One page per person and per company · *being built*
+### Step 2 — One page per person and per company · ✅ *built — see [People](People)*
 
 A **People** area, reachable from the main menu as a place of its own, where one page shows everything about somebody:
 
@@ -107,4 +107,4 @@ Being parked is not a rejection. A Contacts module is worth reconsidering if som
 
 ---
 
-*Updates to this page: step 1 and step 2 move to "done" with links to their guides when they ship.*
+*Steps 1 and 2 are built: [Contracts with customers](Customer-Contracts) ([developer guide](Customer-Contracts-Developer-Guide)) and [People](People) ([developer guide](People-Developer-Guide)).*

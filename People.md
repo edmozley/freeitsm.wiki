@@ -1,0 +1,45 @@
+# People
+
+**Folder**: `people/` · **Colour**: Plum `#a21caf` · Raised in [#153](https://github.com/edmozley/freeitsm/issues/153)
+
+**One page per person and per company, with everything FreeITSM knows about them from every module.**
+
+The people who raise tickets are the same people who hold laptops, take courses, fill in forms and — since [contracts with customers](Customer-Contracts) — buy from you. Each module already knew its own part. People puts the parts together, without moving or copying anything: every section is read from the module that owns it, at the moment you open the page.
+
+---
+
+## The pages
+
+| Page | What it shows |
+|---|---|
+| **People** | Everyone in Users. Search by name, email, job title or employee ID; show current people, leavers or everyone; narrow to one company. |
+| **Companies** | Each company you can see, with how many people are in it. |
+| **A person** | Their details, manager and the people who report to them — then their **tickets** (how many are open), the **equipment they hold**, **contracts** and **domains** where they are the customer, their **courses** and how far through each, and the **forms** they submitted from the portal. |
+| **A company** | Its people (with a filter), and the same sections for the whole company: its tickets, its equipment and who holds it, contracts with it as the customer, its domains, how many of its people have finished or started each course, and forms its people submitted. |
+
+Each section shows ten rows, with **Show all** for the rest. The coloured counts across the top jump to their section.
+
+## Getting there
+
+- **The waffle menu** and the landing page — *People*.
+- **⌘K** — type a name, an email or a company.
+- **From a record** — a contract's customer and a domain's customer link to their pages.
+- **From Tickets → Users and Assets → Users** — the **People** button on someone opens their page.
+
+## Why a section is missing
+
+Each section comes from its own module and appears **only if you can open that module**. An analyst who cannot open Tickets sees no Tickets section — not an empty one, which would wrongly suggest the person has never raised a ticket.
+
+Everything is also limited to **the companies you can access**. A person in a company you cannot see reads as *not found*, and so does their company. Tickets, equipment and domains follow the same rule: you see the ones in companies you can access, whichever company the header is set to.
+
+## Changing someone
+
+People only reads. **Edit in → Tickets / Assets** opens the person in Tickets → Users or Assets → Users, where their details are kept and edited, as before.
+
+## Who can open People
+
+People is a module like any other in **System → Analysts → Module access**. Analysts with access to every module have it straight away; anyone restricted to chosen modules needs it ticked.
+
+---
+
+**See also:** [Contracts with customers](Customer-Contracts) · [People, customers and suppliers — roadmap](People-Customers-and-Suppliers-Roadmap) · [People — Developer Guide](People-Developer-Guide)
