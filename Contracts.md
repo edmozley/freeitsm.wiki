@@ -5,6 +5,8 @@
 
 Supplier and contract lifecycle management with configurable rich-text terms, supplier register, contact directory, and an AI-powered **RFP Builder** for procurement-led tendering.
 
+> 🗺️ **Coming:** contracts where *you* are the supplier and the other party is a customer — see the **[People, customers and suppliers roadmap](People-Customers-and-Suppliers-Roadmap)**.
+
 ## Dashboard (`index.php`)
 
 Left sidebar with:

@@ -1,5 +1,7 @@
 # CRM and a real service catalogue
 
+> 🗺️ **Partly superseded:** the customer side of *contracts* (§5.2 below) and one page per person and company are now on the **[People, customers and suppliers roadmap](People-Customers-and-Suppliers-Roadmap)**, which takes the direction-flag approach. The rest of this page is still parked.
+
 **Status: blue sky.** Explored, not committed. See [Blue sky thinking](Blue-Sky-Thinking) for what that means.
 
 The idea in one line: **FreeITSM already knows who you serve, what they run, what breaks, and how much of your week it eats — it just never joins those four things up, so nobody can answer "is this account actually worth it?"**
@@ -16,7 +18,7 @@ FreeITSM knows **far more about the companies it buys from than the companies it
 |---|---|---|
 | Entity | `suppliers` — **19 columns** | `tenants` — **6 columns** |
 | What's recorded | legal name, trading name, company reg number, VAT number, type, status, full address, due-diligence questionnaire issued/received dates, comments | id, name, slug, is_default, is_active, created |
-| Contacts | `contacts` — first/last name, email, **job title**, mobile, **direct dial**, **switchboard** | `users` — email, display name, password, theme preference |
+| Contacts | `contacts` — first/last name, email, **job title**, mobile, **direct dial**, **switchboard** | `users` — email, display name, password, theme preference *(since this page was written: job title, department, office, phone, mobile and manager, mostly filled by directory sync)* |
 | Commercial | `contracts` — value, currency, start, end, notice period, notice date, payment schedule, cost centre, owner, DPIA status | *nothing* |
 
 Read the bottom two rows again. **We store a supplier contact's switchboard number and a customer contact's theme preference.** There is no job title on a customer contact, no phone number, no manager, and no commercial record of any kind attached to a customer.
@@ -143,7 +145,7 @@ That is a genuinely novel sentence — the existing engine, asked a question it 
 Deliberately unambitious, in the order that keeps each step useful alone:
 
 1. **Fill in the customer.** Extend `tenants` with the fields `suppliers` already has and nobody regretted: account owner, status, address, notes. No new module, no new UI paradigm — just stop the customer being a stub.
-2. **Give customer contacts a job title and a phone number.** `users` currently has neither. It's embarrassing next to `contacts.switchboard`.
+2. ~~**Give customer contacts a job title and a phone number.**~~ Done since this page was written — `users` now has job title, department, office, phone, mobile and manager.
 3. **Cost-to-serve as one report.** Blended rate in settings, one page, sorted descending by "minutes per pound".
 4. **Only then**, decide the contract-direction question, and only then think about services.
 

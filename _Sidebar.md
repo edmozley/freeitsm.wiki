@@ -263,6 +263,7 @@
 - [Domains](Domains)
   - [↳ 🛠️ Domains — Developer Guide](Domains-Developer-Guide)
 - [Contracts](Contracts)
+  - [↳ 🗺️ People, customers and suppliers — roadmap](People-Customers-and-Suppliers-Roadmap)
   - [↳ 🔗 Equipment covered by a contract](Linking-Equipment-to-Contracts)
     - [↳ 🛠️ Equipment on contracts — Developer Guide](Linking-Equipment-to-Contracts-Developer-Guide)
 - [Service Status](Service-Status)
