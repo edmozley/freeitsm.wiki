@@ -66,15 +66,21 @@ They are declared in `tickets/settings/manifest.php` under `Cap::TICKETS_NUMBERI
 
 ## 4. Generating a number
 
-`next(PDO $conn, ?int $ticketTypeId, ?int $tenantId)` is the single entry point. Three callers, and **all three must pass what they know**:
+`next(PDO $conn, ?int $ticketTypeId, ?int $tenantId)` is the single entry point. **Every path that opens a ticket calls it, and must pass what it knows**:
 
 | Caller | type | company |
 |---|---|---|
 | `TicketsService::createTicket()` | ✅ | ✅ |
 | `api/tickets/check_mailbox_email.php` | ✗ — an emailed ticket has no type yet | ✅ |
 | `api/self-service/create_ticket.php` | ✗ | ✅ |
+| `messagingGenerateTicketNumber()` — WhatsApp, Telegram, Slack, Teams, Mattermost, web chat | ✗ | ✅ decided first |
+| `includes/catalogue_approvals.php` — forms | ✅ | ✅ |
+| `includes/ticket_merge.php`, `includes/ticket_split.php` | ✅ from the source | ✅ from the source |
+| `workflow/includes/engine.php` — *Create a ticket* | ✅ | default company (none stored) |
 
-> ⚠️ Both intake paths originally passed `null` for the company, and the email path worked its routing out *after* numbering. Under per-company numbering every emailed ticket would have carried the default company's number whatever it was routed to — on an MSP install, where email is the busiest intake path and per-company numbering is the whole point. If you add a fourth caller, pass the company.
+> ⚠️ Both intake paths originally passed `null` for the company, and the email path worked its routing out *after* numbering. Under per-company numbering every emailed ticket would have carried the default company's number whatever it was routed to — on an MSP install, where email is the busiest intake path and per-company numbering is the whole point. If you add a caller, pass the company.
+
+> 🔴 **Until 3.1.0 the last five rows weren't callers at all.** Each made its own random `XXX-NNN-NNNNN`, so a chat, form, merge, split or workflow ticket ignored the configured format. That stayed invisible on any install still on the random default. See [Chat tickets ignored your ticket numbering](Chat-Tickets-Ignored-Ticket-Numbering). The only generator left outside the engine is the demo-data importer, on purpose: demo tickets mustn't use up the real counter.
 
 ### The claim / prove / jump loop
 
