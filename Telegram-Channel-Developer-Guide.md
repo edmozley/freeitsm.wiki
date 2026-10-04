@@ -433,10 +433,12 @@ $this->httpRequest(self::API_BASE . $token . '/setWebhook', [
     'body'   => json_encode([
         'url'             => $url,
         'secret_token'    => $secret,
-        'allowed_updates' => ['message', 'edited_message'],   // all parseInbound() reads
+        'allowed_updates' => self::TELEGRAM_UPDATE_TYPES,   // ['message', 'edited_message', 'callback_query']
     ]),
 ]);
 ```
+
+> 🔴 **`allowed_updates` must list everything `parseInbound()` reads.** Until 3.1.0 it said `['message', 'edited_message']`, and that was right until ratings in the chat added a button. A button press is a `callback_query`; Telegram never sends a type the bot didn't ask for, and stores nothing to replay later. The customer's button just shimmered, and nothing failed anywhere. Telegram also **keeps the list a bot was registered with**, so changing the constant fixes new connections only. `testConnection()` therefore calls `getWebhookInfo` and tells the admin to press Connect when the registered list is missing a type. `tests/messaging-teams-mattermost.php` checks the constant includes `callback_query`.
 
 - The **token never leaves the server**.
 - `telegram_connect.php` has the same gate as saving a channel: the Tickets module, `Cap::TICKETS_MESSAGING`, and `analystCanAccessChannel()` for a company-pinned bot, answering "not found" rather than "not yours".

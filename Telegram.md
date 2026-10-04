@@ -41,7 +41,7 @@ That's it - message your bot from Telegram and a ticket appears.
 
 ## How conversations work
 
-- A person's first message opens a ticket with the **Telegram** origin. Later messages go into their open ticket (a resolved one is reopened if your reopen setting says so). Once it is closed, the next message opens a new ticket.
+- A person's first message opens a ticket with the **Telegram** origin. Later messages go into their ticket for as long as it isn't closed, whatever its status (a status such as *Resolved* that doesn't count as closed keeps the conversation going). Once it is closed, the next message opens a new ticket.
 - **Each bot is its own conversation.** If you run a bot per company, someone who messages two of them has two separate tickets, one in each company.
 - **No 24-hour window.** You can answer a Telegram chat whenever you like.
 - **The bot speaks their language.** The bot's own messages (asking for a phone number, saying thank you) are sent in the language their Telegram app is set to, when FreeITSM has it.
@@ -88,6 +88,8 @@ On a Telegram or WhatsApp ticket, **Attach** in the reply box sends a picture or
 **Connect says to save first.** You typed a new token or secret. Save the channel, then Connect - Connect always uses what is saved.
 
 **Messages don't arrive.** Run **Test** on the channel. If *reachability* fails, Telegram cannot reach your address either. If you changed the secret token, click Connect again so Telegram has the new one.
+
+**The rating buttons shimmer and nothing happens.** The bot was connected by a version before 3.1.0, which asked Telegram for messages only, so button presses are never sent to FreeITSM. Click **Connect** once more. **Test** on the channel tells you when this is needed. Presses made before that are lost; the customer just taps again.
 
 **Someone wasn't matched.** Check their record holds the same number in international form, and that they are in the bot's company. If two people share the number, neither is matched on purpose.
 
