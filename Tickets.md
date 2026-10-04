@@ -247,6 +247,10 @@ It **warns and never blocks**: two people may legitimately both need to write (a
 3. Creates a new ticket or matches an existing one based on subject / requester
 4. Downloads attachments and logs the results
 
+### The open inbox keeps itself up to date (3.1.0)
+
+Every 60 seconds an open inbox checks the mailboxes and then asks `api/tickets/get_inbox_activity.php` for one number: the id of the newest message on any ticket the analyst can see (their companies only). When it goes up, the inbox runs the same refresh as the ↻ button: the list and folder counts, never the reading pane or a reply being typed. Before 3.1.0 only mail found by the inbox's *own* check triggered a refresh, so chat messages (they arrive by webhook) and mail collected by the scheduled task sat unseen until someone pressed refresh. The first look after the page loads only sets the baseline. The endpoint returns nothing but the number.
+
 ### Raising a ticket for someone else
 
 The **New Ticket** modal's requester is a single searchable field: type a name or an email address and pick the person, with their company shown beside them. Anyone not on the system yet is added inline, keeping whatever you already typed. See **[Raising a ticket for someone else](Raising-Tickets-for-Others)** — and the [Developer Guide](Raising-Tickets-for-Others-Developer-Guide) for the request flow, the two authorisation points, and the company-scoping fix that came with it.
