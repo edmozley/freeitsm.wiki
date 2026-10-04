@@ -121,7 +121,7 @@ exception, so it stays deliberate rather than becoming a hole anyone can widen.
 php tests/web-exposure-guard.php
 ```
 
-12 assertions. It checks all three layers, and takes its list of files **from the
+19 assertions. It checks all three layers for `tests/`, and the same for `scripts/` (below), and takes its list of files **from the
 directory, not from a list kept inside the test** — so a script added tomorrow is
 checked tomorrow, with nobody having to remember to register it.
 
@@ -149,3 +149,31 @@ fell through to a loose `strpos`.
 
 Both were found by **running the checker against the broken state on purpose**.
 Do that before you trust a new one.
+
+---
+
+## 🧰 `scripts/` too (October 2026)
+
+**What happened:** an audit on 4 October 2026 found the same hole one folder over. **13 of the 26 command-line tools in `scripts/` had no guard**: the translation tools and `gen_portal_flow.php`. Each answered an anonymous request with HTTP 200. Most crashed straight away on the missing `$argv`, printing the server's file paths into the page. `gen_portal_flow.php` ran through and **wrote files**. In the same pass, five new tests in `tests/` had shipped without their guard. Those were still blocked by `tests/.htaccess` on Apache, but not on a server that ignores it.
+
+**Why `scripts/` can't just be left out:** unlike `tests/`, it ships in production. The Intune workers, `directory_sync.php`, `cron_token.php` and `db_verify_cli.php` are run with `php scripts/<name>.php` by an administrator or a scheduled task. So the folder stays, and every PHP file in it refuses the web:
+
+| Layer | |
+|---|---|
+| 1. Every script | `if (PHP_SAPI !== 'cli') { … exit; }` as its **first statement** |
+| 2. Apache | `scripts/.htaccess` refuses `.php`, `.sh`, `.md` and `.config` |
+| 3. IIS | `scripts/web.config` refuses the same extensions (`fileExtensions`, not the locked `handlers`) |
+| 4. nginx | `location ~* ^/scripts/.+\.(php|phtml|sh|md|config)$ { return 404; }` in `deploy/nginx/freeitsm.conf`, above the PHP handler (in nginx the first matching regex wins) |
+
+`Invoke-AssetInventory.ps1` stays downloadable on purpose: it's the inventory agent, it holds no secret, and an admin may fetch it from the server.
+
+**The check is stricter here.** For `tests/` the guard must sit in the first 1,200 characters. For `scripts/` it must be the **first statement**, found with PHP's tokenizer. A comment header can be any length, and a single line of code slipped above the guard still fails. With one guard removed on purpose:
+
+```
+FAIL  every .php in scripts/ starts with the PHP_SAPI cli guard
+      — 1 without it as the first statement: i18n_drift.php
+```
+
+**And it now runs on every push.** `.github/workflows/web-exposure.yml` runs this test in CI. It had existed since 2.3.1, but nothing was obliged to run it, which is how both folders drifted. *A guard a human has to remember is not a guard.*
+
+**Proved over HTTP**, not only by reading files: every file in both folders was requested with no sign-in (122 requests). Every script and test answered 403. Only the `.ps1` answered 200.
