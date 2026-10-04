@@ -229,6 +229,7 @@
   - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
     - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)
     - [↳ 📷 Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide)
+    - [↳ 🛠️ Reconciliation, tags + labels - review (#164)](Asset-Reconciliation-Tags-and-Labels-Review)
   - [↳ 📋 Who holds what, and handover documents](Asset-Handover)
     - [↳ 🛠️ Asset handover — Developer Guide](Asset-Handover-Developer-Guide)
   - [↳ 🖥️ The inventory agent (PowerShell)](Inventory-Agent)
