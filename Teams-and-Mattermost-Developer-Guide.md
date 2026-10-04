@@ -87,6 +87,15 @@ The webhook token was compared with `hash_equals()`; the rating button's signatu
 
 `findOpenChannelTicket()` matches a conversation by sender. A Mattermost user id is the **same in every configuration on one server** — two companies' support channels on one Mattermost would have threaded a person's message into the other company's ticket. That's [Telegram trap 4](Telegram-Channel-Developer-Guide#4-anything-keyed-on-the-chat-id-must-also-carry-the-bot) again, so the `(channel, sender)` rule now covers Telegram, Mattermost and Teams. **A new channel whose sender id is not unique per channel must be added there.**
 
+## 4½. Who raised it: matched by email (after the merge)
+
+*The PR, and the merge, made every Teams and Mattermost person a contact of their own (`…@teams.local`), even when FreeITSM already held them by email, so their chat tickets sat apart from their emailed ones, their history and their company. The contributor pointed out that the email is the better identity; Slack already worked that way.* Now `resolveDirectoryRequester()` asks the platform (`TeamsProvider::lookupUser()`, Bot Framework's *get conversation member*, no Graph permission; `MattermostProvider::lookupUser()`, `GET /users/{id}`) and `messagingKnownPersonByEmail()`, shared with Slack, files the ticket under that person. Otherwise it's the channel's own contact, with the real name, healed if it was first created with only the raw id.
+
+- **TRAP: Mattermost's email counts only when `email_verified` is true.** An unverified address is just text someone typed; trusting it would file a stranger's chats under whoever owns that address.
+- **Only the requester changed.** Which ticket a message joins is still decided by the platform id (`findOpenChannelTicket()`): an id never changes, an email can.
+- Teams uses `email`, then `userPrincipalName` when it's shaped like an address. The address comes from the tenant's own directory, and `verifyWebhook()` only admits that tenant.
+- Tested in `tests/messaging-teams-mattermost.php`: a verified email matches, an unverified one doesn't, Teams matches, and a failed lookup still raises the ticket.
+
 ## 5. Ratings asked in the chat
 
 A customer who wrote in on WhatsApp, Telegram, Slack, Teams or Mattermost can be asked for their 1–5 rating in that chat: buttons on Telegram, Teams and Mattermost, *"reply with a single digit"* elsewhere.

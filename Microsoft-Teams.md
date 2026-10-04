@@ -54,7 +54,7 @@ Find the bot under **Chat** in Teams and send a message. A ticket appears with t
 - **Only your own organisation.** Only people in the Microsoft 365 tenant you entered can open tickets through the bot. A message from anyone else is refused, even if they find the bot.
 - **One-to-one chats only.** Group chats and channels are ignored — one conversation there is shared by many people.
 - **No first contact.** The bot can only answer people who have written to it first.
-- **No phone matching.** Teams doesn't share phone numbers, so a new chat is a new contact.
+- **Matched to the person you already have.** FreeITSM asks Teams for the person's email (from your Microsoft 365 directory, no extra permission needed). If someone in FreeITSM has that email, the ticket is theirs, with their other tickets and their company. If not, they become a contact with their real name.
 - **Images only, outbound.** A picture you attach is sent to Teams; other files are refused with a clear message. Microsoft fetches the picture from `/api/messaging/media.php`, so that path must be reachable from the internet with no login in front of it.
 - **Ratings.** If **Tickets → Settings → CSAT → Ask chat customers in their chat** is on, the customer gets their rating question in Teams with five buttons.
 - **No read receipts.**

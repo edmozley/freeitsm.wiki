@@ -50,6 +50,7 @@ Post in the support channel as a customer. A ticket appears with the **Mattermos
 ## Good to know
 
 - **Replies are in the thread.** Mattermost's outgoing webhooks never see direct messages, so a reply by DM would leave the customer's answer unheard. Answering in the thread keeps the whole conversation where FreeITSM can follow it.
+- **Matched to the person you already have.** FreeITSM asks Mattermost for the person's email. If it's **verified** and someone in FreeITSM has it, the ticket is theirs, with their other tickets and their company. Otherwise they become a contact with their real name. An unverified email is never trusted: a server that lets people sign up without proving their address would otherwise let anyone file chats as anyone. If your server hides email addresses from the bot, everyone simply becomes a named contact.
 - **One ticket per person at a time.** All of a customer's posts go to their open ticket until it's closed — a second question while the first is open joins it.
 - **Files.** Files you attach are uploaded and posted in the thread — any type. Files a customer posts aren't downloaded, because the outgoing webhook doesn't include them.
 - **One support channel per configuration.** Add another channel entry for another team.
