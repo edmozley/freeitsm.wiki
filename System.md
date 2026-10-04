@@ -11,7 +11,7 @@ Unlike other modules, System has too many areas to fit the header navbar, so nav
 
 ## Feature Bingo (`system/feature-bingo/`)
 
-The first card on the page. One card for each of **572 features** across every module, with a star that lights once it is set up here, an explainer of what it is and why it is worth doing, a **Take me there** link, and **Not for us** for anything that will never apply. Search and filter by module, category and tier. See [Feature Bingo](Feature-Bingo).
+The first card on the page. One card for each of **over 600 features** across every module, with a star that lights once it is set up here, an explainer of what it is and why it is worth doing, a **Take me there** link, and **Not for us** for anything that will never apply. Search and filter by module, category and tier. See [Feature Bingo](Feature-Bingo).
 
 ## Analysts (`system/analysts/`)
 
@@ -169,6 +169,14 @@ Finds and rehomes tickets stuck in a deleted department.
 - **Reassign** them to a real department — or to "No department" — **one at a time or in bulk** (select-all + assign)
 - Writes a `ticket_audit` entry per change. Shows a clean "✅ none" state when everything resolves
 - Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Searchable System landing card (*orphaned / stuck / deleted department / reassign*)
+
+## Cost Centres (`system/cost-centres/`)
+
+Your finance department's cost centres, per company, with a hierarchy - kept in step with your accounting system by .xlsx/CSV import or the REST API sync. See [Cost centres](Cost-Centres). *(3.1.0)*
+
+## Photo Album (`system/photo-album/`)
+
+Just for fun: your webcam picture drawn in text characters, live, with no AI. Your album is yours alone. See [Photo Album](Photo-Album). *(3.1.0)*
 
 ## Contributors (`system/contributors/`)
 

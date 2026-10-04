@@ -114,6 +114,7 @@
   - [↳ ☀️ REST API: Morning Checks](REST-API-Morning-Checks)
   - [↳ 📝 REST API: Forms](REST-API-Forms)
   - [↳ ⚙️ REST API: Workflow](REST-API-Workflow)
+  - [↳ 🏷️ REST API: Cost centres](REST-API-Cost-Centres)
   - [↳ 🗺️ REST API: Network Mapper](REST-API-Network-Mapper)
   - [↳ 🧭 Using the API docs page](REST-API-Documentation-Page)
   - [↳ 📐 OpenAPI specification](REST-API-OpenAPI)
@@ -336,6 +337,9 @@
 - [System](System)
   - [↳ ⭐ Feature Bingo](Feature-Bingo)
     - [↳ 🛠️ Feature Bingo — Developer Guide](Feature-Bingo-Developer-Guide)
+  - [↳ 🏷️ Cost centres](Cost-Centres)
+    - [↳ 🛠️ Cost centres — Developer Guide](Cost-Centres-Developer-Guide)
+  - [↳ 📷 Photo Album](Photo-Album)
   - [↳ Demo Data](Demo-Data)
   - [↳ 🛠️ Demo Data — Developer Guide](Demo-Data-Developer-Guide)
 

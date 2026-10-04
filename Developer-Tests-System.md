@@ -18,6 +18,7 @@ purpose.
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
+| [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
 
 ---
 
@@ -212,3 +213,12 @@ blocking.
 
 If the run dies part-way, **check the portal settings by hand** before doing
 anything else; the restore may not have run.
+---
+
+## `tests/cost-centres.php`
+
+**3.1.0, [#160](https://github.com/edmozley/freeitsm/issues/160).** `CostCentresService`: codes kept as text and unique per company ignoring case, a parent in the same company and never a loop, delete refused with children, company scope (404 outside), and `sync()` - matched on code, all or nothing with every error listed, `dry_run` writing nothing, `deactivate_missing`. 38 checks inside one transaction that is always rolled back. See [Cost centres — Developer Guide](Cost-Centres-Developer-Guide).
+
+```
+php tests/cost-centres.php
+```
