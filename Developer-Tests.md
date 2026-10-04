@@ -62,7 +62,7 @@ needs nothing at all.
 | Page | Covers |
 |---|---|
 | [Forms](Developer-Tests-Forms) | Field identity, conditional visibility, layout and widths, drafts, lookups, audiences, CSS class collisions |
-| [Assets & CMDB](Developer-Tests-Assets) | Import, custom fields, physical disks, last-seen repair, typed CMDB fields, contract links |
+| [Assets & CMDB](Developer-Tests-Assets) | Import, custom fields, physical disks, last-seen repair, typed CMDB fields, contract links, reconciliation, tags, labels, Proxmox and Cloud Director sync |
 | [Knowledge, search & documents](Developer-Tests-Knowledge) | Article visibility and ACLs, gap analysis, the search corpus, text extraction, document permissions |
 | [Tickets & tasks](Developer-Tests-Tickets) | Ticket numbering, email threading, saved table views, task priority, recurrence, collaborators, calendar sync |
 | [Security & access](Developer-Tests-Security) | The security-findings suite, record previews, SSO/LDAP/OIDC, directory sync scopes |

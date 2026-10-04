@@ -1,11 +1,11 @@
 # 🧪 Developer Tests — Assets & CMDB
 
-Part of [Developer Tests](Developer-Tests). Ten suites covering the asset
+Part of [Developer Tests](Developer-Tests). Eleven suites covering the asset
 estate: importing it, extending it with custom fields, what the inventory agent
 reports, recognising a renamed machine, numbering and labelling it, and the
-CMDB's typed properties.
+CMDB's typed properties, and the Proxmox and Cloud Director syncs.
 
-**All ten touch the database.** The older suites create only rows with their own
+**All eleven touch the database.** The older suites create only rows with their own
 prefix and sweep them before *and* after, including on failure, because the
 services they drive open their own transactions. The three added in 3.1.0 can
 do better: the reconciliation and tag services **join** a transaction the caller
@@ -25,6 +25,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-reconciliation.php`](#testsasset-reconciliationphp) | `ZZREC-` | Database (rolled back) |
 | [`asset-tag-numbering.php`](#testsasset-tag-numberingphp) | `ZZTAG-` | Database (rolled back) |
 | [`asset-labels.php`](#testsasset-labelsphp) | — | Database (read-only) |
+| [`hypervisor-sync.php`](#testshypervisor-syncphp) | `ZZHV` | Database (rolled back) |
 
 ---
 
@@ -287,4 +288,12 @@ php tests/asset-tag-numbering.php
 
 ```
 php tests/asset-labels.php
+```
+
+## `tests/hypervisor-sync.php`
+
+**3.1.0, from Andrew's PR #167.** The Proxmox VE and VMware Cloud Director syncs, run for real against a **stand-in of each API** answering through `HypervisorHttp::$testTransport`, so no server is needed. 48 checks in **one transaction that is always rolled back**, most of them about what gets **deleted**: a Proxmox node whose `qemu` list failed keeps its VMs, an offline node keeps its VMs, the safety guard, Director read past its own page cap, a failed page removes nothing, edge gateways only after every page. Also https only, the secret stored encrypted and never returned, both Proxmox logins, IPs only from the VM's own NICs, Director's logout, and an unreachable server named as such. With the PR's original deletion rules put back, 7 checks fail. See [Proxmox and Cloud Director — Developer Guide](Proxmox-and-Cloud-Director-Developer-Guide#the-test).
+
+```
+php tests/hypervisor-sync.php
 ```

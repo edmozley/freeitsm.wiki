@@ -75,7 +75,7 @@ All filtering / sorting / searching happens in JS against the data loaded once f
 
 ## Servers Tab (`servers/`)
 
-Virtual machine inventory synced from the VMware vCenter REST API.
+Virtual machine inventory synced from the VMware vCenter REST API and, since 3.1.0, from any number of **[Proxmox VE](Proxmox-VE)** and **[VMware Cloud Director](VMware-Cloud-Director)** servers ([PR #167](https://github.com/edmozley/freeitsm/pull/167)). A **Source** column says which; **Sync hypervisors** syncs them all. How it works: [Proxmox and Cloud Director — Developer Guide](Proxmox-and-Cloud-Director-Developer-Guide).
 
 - Displays VM name, guest OS, IP, host, cluster, CPU, memory, disk
 - Clickable rows open a detail modal with the **raw vCenter JSON** for that VM
