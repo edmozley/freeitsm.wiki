@@ -45,6 +45,7 @@ That's it - message your bot from Telegram and a ticket appears.
 - **Each bot is its own conversation.** If you run a bot per company, someone who messages two of them has two separate tickets, one in each company.
 - **No 24-hour window.** You can answer a Telegram chat whenever you like.
 - **The bot speaks their language.** The bot's own messages (asking for a phone number, saying thank you) are sent in the language their Telegram app is set to, when FreeITSM has it.
+- **Ratings.** With *Ask chat customers in their chat* on (Tickets → Settings → CSAT), the satisfaction question arrives with buttons 1–5. Once one is tapped, the buttons are replaced by the answer: *"You rated this 4 out of 5 - thank you."*
 - Pictures, documents, voice notes and videos they send arrive as attachments on the ticket, checked like any other attachment.
 
 ---

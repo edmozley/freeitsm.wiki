@@ -102,6 +102,12 @@ A customer who wrote in on WhatsApp, Telegram, Slack, Teams or Mattermost can be
 
 The button press is still checked against the chat it was sent to (`csatResponseBelongsToChat()`), and `csatRecordRating()` still records once.
 
+**Telegram, after testing on a live bot (3.1.0):**
+
+- **The buttons never responded at first.** `setWebhook` asked for `message` and `edited_message` only, so Telegram never sent a press. It now asks for `TelegramProvider::TELEGRAM_UPDATE_TYPES`, which includes `callback_query`. A bot connected earlier needs **Connect** pressed again, and **Test** says so. See [Telegram — Developer Guide](Telegram-Channel-Developer-Guide).
+- **The answer replaces the buttons.** `answerCallbackQuery()` shows a notice that fades in seconds, and the five buttons stayed under the question, where a second tap silently did nothing. Now `closeRatingRequest()` calls `editMessageText`: the question is kept, *"You rated this 4 out of 5 - thank you."* goes under it, and with no `reply_markup` the keyboard goes. It shows the rating that **stands** (`csatStoredRating()`), so a second tap on an old copy of the question shows the first answer, not the one just tapped. An unanswered survey, or one from another chat, keeps its buttons.
+- **Tested without Telegram.** `MessagingProvider::$testTransport` stands in for the network (tests only). `tests/messaging-teams-mattermost.php` sends a press through `ingestInboundMessage()` and checks the `editMessageText` call.
+
 ## 6. Smaller things
 
 - **`channel_ref` on save.** *The PR wrote `channel_ref` on every save, `NULL` for anything but Mattermost.* Slack keeps its workspace id there; a later provider might too. Now only Mattermost's save writes it.
