@@ -83,6 +83,8 @@ The asset shape (list and detail are the same, detail adds `assigned_users`):
 
 Only `hostname` is required (max 50 chars, unique — duplicate → `409` with the existing asset's id). Every field from the PATCH table below can be set at creation. `first_seen`/`last_seen` are stamped automatically; a creation entry is written to the asset history; setting `warranty_expiry` re-syncs the calendar's warranty events. Returns **201** with the full asset.
 
+**`asset_tag` (3.1.0).** Send one and it is kept, if it is free in the asset's company (`409` naming the asset that has it otherwise). Leave it out and, if the company has **automatic asset tags** switched on, the asset gets the next one in sequence — the response carries it. See [Asset tag numbering — Developer Guide](Asset-Tag-Numbering-Developer-Guide).
+
 ### 🟢 `GET /assets/{id}` — get one &nbsp; `🔑 assets.read`
 
 The full asset plus its current holders inline:

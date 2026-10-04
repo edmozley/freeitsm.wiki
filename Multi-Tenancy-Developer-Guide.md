@@ -221,6 +221,8 @@ If a row has a natural key that was globally unique — a **hostname**, an asset
 
 A single shared connection that pulls rows for *several* companies (a shared vCenter/Intune) can't derive one company from its credential — that needs a routing rule (one‑company‑per‑connection, route‑by‑domain, or a triage queue), which is its own piece of work. Until then, such rows land in the Default company as "needs assigning."
 
+**Intune since 3.1.0** ([PR #164](Asset-Reconciliation-Developer-Guide)): **Settings → Intune** can name the company new devices are matched and created in (one-company-per-connection, optional). An **existing** device-to-asset link is trusted wherever the asset has since been moved, so "land in Default, then move to the client" still works — the next sync neither clears the link nor makes a duplicate. Unset, Intune matches across all companies, as it always did.
+
 ---
 
 ## 7. Verify — the two tests that matter

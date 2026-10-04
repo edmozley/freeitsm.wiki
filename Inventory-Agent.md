@@ -187,6 +187,10 @@ They're posted separately, and the second one only *warns* if it fails. You can 
 
 **Drives need a database verification first.** Physical drive detail is stored in a table that only exists once **System → Database Verification** has been run on this version. Until then every other part of the report still lands — the agent is not held up by it — and the Drives panel on the asset simply stays empty. Run the verification, let the agent report once more, and the drives appear.
 
+### How it recognises a machine (3.1.0)
+
+By its **serial number** first and its name second. A computer that has been renamed is still the same asset: it takes the new name (recorded in its history) and keeps its holder, tickets and software, rather than arriving as a second asset. Serial numbers that mean nothing — *To be filled by O.E.M.* and the like — are ignored; the list is under **Assets → Settings → Discovery & reconciliation**. A **new** laptop given an **old** one's name becomes its own asset, and its history says which asset still has the name. Details: [Asset reconciliation — Developer Guide](Asset-Reconciliation-Developer-Guide).
+
 Every report also stamps **First seen** and **Last seen** on the asset, which is how the asset list and the Watchtower dashboard tell a machine that has stopped reporting from one that never did.
 
 ---

@@ -1,13 +1,17 @@
 # 🧪 Developer Tests — Assets & CMDB
 
-Part of [Developer Tests](Developer-Tests). Seven suites covering the asset
+Part of [Developer Tests](Developer-Tests). Ten suites covering the asset
 estate: importing it, extending it with custom fields, what the inventory agent
-reports, and the CMDB's typed properties.
+reports, recognising a renamed machine, numbering and labelling it, and the
+CMDB's typed properties.
 
-**All seven touch the database.** Each creates only rows with its own prefix and
-sweeps them before *and* after, including on failure. Several of these services
-open their own transactions, so wrapping the test in one is impossible — the
-prefix-and-sweep pattern is what replaces it.
+**All ten touch the database.** The older suites create only rows with their own
+prefix and sweep them before *and* after, including on failure, because the
+services they drive open their own transactions. The three added in 3.1.0 can
+do better: the reconciliation and tag services **join** a transaction the caller
+already holds, so those suites run inside one that is always rolled back, and
+the labels suite only reads. A sweep is only ever by the suite's own prefix —
+never a broad pattern like `COMP%` that could match a real machine.
 
 | Test | Prefix it uses | Needs |
 |---|---|---|
@@ -18,6 +22,9 @@ prefix-and-sweep pattern is what replaces it.
 | [`asset-last-seen-repair.php`](#testsasset-last-seen-repairphp) | `ZZLS` | Database |
 | [`cmdb-typed-fields.php`](#testscmdb-typed-fieldsphp) | `zz_parity` | Database |
 | [`contract-assets.php`](#testscontract-assetsphp) | `ZZCA` | Database |
+| [`asset-reconciliation.php`](#testsasset-reconciliationphp) | `ZZREC-` | Database (rolled back) |
+| [`asset-tag-numbering.php`](#testsasset-tag-numberingphp) | `ZZTAG-` | Database (rolled back) |
+| [`asset-labels.php`](#testsasset-labelsphp) | — | Database (read-only) |
 
 ---
 
@@ -256,3 +263,28 @@ php tests/contract-assets.php
 A `refuses()` assertion going red means a guard has stopped refusing — someone
 can attach or read an asset across a boundary. A happy-path failure with the
 guards still green usually means a query changed shape; read the label for which.
+---
+
+## `tests/asset-reconciliation.php`
+
+**3.1.0, from Sandy's PR #164.** How an incoming device is matched to an existing asset — serial before hostname — and the Intune link rules. 24 checks inside **one transaction that is always rolled back**: possible here because `createDiscoveredAsset()` and the tag service join a transaction the caller already holds. Covers placeholder serials, a renamed machine found by serial, the ambiguity guard, the **laptop refresh** (a new serial under an old name is a new asset), rename collisions, company isolation, and Intune (a moved asset keeps its link; an unlinked device links by serial with no stub). See [Asset reconciliation — Developer Guide](Asset-Reconciliation-Developer-Guide).
+
+```
+php tests/asset-reconciliation.php
+```
+
+## `tests/asset-tag-numbering.php`
+
+**3.1.0.** `AssetTagsService`: formats, the counter, the one lock, forward-only, scope, and a failed create giving its number back. 29 checks. Settings come from `AssetTagsService::withSettings()`, never the live rows; the writes are in one rolled-back transaction. See [Asset tag numbering — Developer Guide](Asset-Tag-Numbering-Developer-Guide).
+
+```
+php tests/asset-tag-numbering.php
+```
+
+## `tests/asset-labels.php`
+
+**3.1.0.** Label fields and their translated names, the asset tag always printed first, QR error correction for a logo, the sheet sizes, and the label URL built on `publicBaseUrl()`. 20 checks, **read-only**: it changes no setting, because a test that rewrote the install's public address would leave every emailed link broken if it crashed half-way.
+
+```
+php tests/asset-labels.php
+```

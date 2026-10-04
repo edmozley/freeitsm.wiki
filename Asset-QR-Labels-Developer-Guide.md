@@ -89,9 +89,9 @@ RewriteRule ^a/([A-Za-z0-9]+)$ asset-management/scan.php?token=$1 [L,QSA]
 
 Every character in a QR is another module. These print at roughly 15mm square on the side of a laptop that then spends three years being knocked about, so a coarser, more forgiving code matters more than a tidy path. `/a/<token>` with a 20-character token keeps the code small enough to scan when scuffed.
 
-The absolute URL comes from `assetPublicBaseUrl()`, which **reuses `messagingPublicBaseUrl()`** and its `messaging_public_base_url` setting rather than adding a second answer to "how does the outside world reach this install?". A label is printed once and lives on a laptop for years, so deriving it from whichever hostname the printing analyst happened to be using would bake that in permanently.
+The absolute URL comes from **`publicBaseUrl()`** (since 3.1.0, [PR #164](Asset-Reconciliation-Tags-and-Labels-Review)) — the install's one answer to "how does the outside world reach this install?". It reads `public_base_url` and still falls back to `messaging_public_base_url`, which is what labels used before, so a label printed before the upgrade and one printed after encode the same address. A label is printed once and lives on a laptop for years, so deriving it from whichever hostname the printing analyst happened to be using would bake that in permanently. A configured address that already carries the app's folder is handled (`publicUrlWithAppPath()`), so `…/freeitsm-app/freeitsm-app/a/<token>` can never reach a sticker.
 
-> ⚠️ Flagged rather than hidden: that setting is *named* for messaging and is now doing install-wide work. It wants a generic key (reading both, falling back) next time settings are touched.
+> ✅ Once flagged here: labels used the messaging-only setting. Done in 3.1.0 — see above.
 
 ---
 
@@ -137,7 +137,13 @@ Those two writes go through the module's **existing** `update_asset_field.php`, 
 
 `@page` plus millimetre units, because millimetres are the unit label stock is sold in and the unit the printer thinks in. No PDF dependency: the browser's print dialog gives the same result with a live preview.
 
-Four pitches are offered (65/40/24/12 per A4). Each label is a flex row of QR + text, `break-inside: avoid` so one never splits across pages, with dashed cut guides that exist only on screen.
+Four pitches are offered (65/40/24/12 per A4, `assetLabelSheetSpecs()`). Each label is a flex row of QR + text, `break-inside: avoid` so one never splits across pages, with dashed cut guides that exist only on screen.
+
+### What goes on the label (3.1.0)
+
+Since [PR #164](Asset-Reconciliation-Tags-and-Labels-Review) (Sandy) the text is configurable under **Assets → Settings → Asset labels & QR** (`Cap::ASSETS_LABELS`, its own grant — whoever designs a sticker isn't necessarily allowed to change numbering): which fields and in what order (`ASSET_LABEL_STANDARD_FIELDS` plus custom fields as `cf_<key>`), a header, a footer, and whether each value is printed with its name. The asset tag is always printed, first. Field names come from `lang/en/asset-management.php` — `labels.field.*` for the picker, `labels.field_short.*` for the sticker, where space is tight.
+
+**The logo.** A logo in the middle of the QR switches the code to error-correction level **H** (`assetLabelQrEcLevel()`), which survives about 30% of the code being covered; the logo is held to about 22% on a white backing. Print one at 65-per-sheet and scan it with an ordinary phone before trusting it. The logo upload reuses the branding rules (`uploadStoreFile()`, `UPLOAD_TYPES_IMAGE`, 2 MB, `brandingPathIsSafe()`), and the old file is deleted only after the new settings are saved.
 
 > 🐛 **A bug worth remembering:** the sheet keys were numeric strings (`'65'`, `'40'`…), which **PHP silently casts to integer array keys**. A `===` comparison against the string from `$_GET` then never matched, so every `<option>` rendered unselected — the browser showed the first one while the grid below used the real choice. A dropdown disagreeing with the page. Compare `(string)$k`.
 
@@ -198,7 +204,7 @@ Picking several assets mirrors the ticket inbox (#910) rather than inventing an 
 
 ## 10. Extending it
 
-- **Auto-numbering** ("next free tag in this company") — the availability check is already there; it needs a prefix convention and a per-company counter, and a decision about gaps.
+- ~~**Auto-numbering**~~ — built in 3.1.0: [Asset tag numbering — Developer Guide](Asset-Tag-Numbering-Developer-Guide).
 - **Print from the table view** — `labels.php` takes `?ids=`, so it's a selection UI on `table.php`, nothing more.
 - **Custom label sizes** — deliberately left out of v1 rather than half-done; the pitch table is the place.
 - **Portal scanning** (a requester scanning a label to report a fault) — would need a decision about what a non-analyst may see, and is a genuinely different feature.

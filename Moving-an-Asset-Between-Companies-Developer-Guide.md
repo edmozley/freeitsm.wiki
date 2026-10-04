@@ -15,7 +15,7 @@ An asset carries more company-owned things than a task. They split into two kind
 | | What | Why |
 |---|---|---|
 | **Cleared**, audited, named in the toast | `location_id` unless visible to the target (its own or shared); `asset_type_id` / `asset_status_id` unless in `getTenantConfigRows()` for the target | They do not exist in the new company. Keeping them would leave the asset wearing a value its own company cannot see or pick. |
-| **Refused**, naming the problem | a `hostname` or `asset_tag` the target already uses; a **person** holder (`users_assets.user_id`) whose company differs | Both identifiers are unique per company and agent ingest matches on hostname. A holder is a decision for a person, not a guess. |
+| **Refused**, naming the problem | a `hostname` or `asset_tag` the target already uses; a **person** holder (`users_assets.user_id`) whose company differs | Both identifiers are unique per company, and the inventory agent falls back to the hostname when a machine has no usable serial ([reconciliation](Asset-Reconciliation-Developer-Guide)). An Intune link survives the move (3.1.0). A holder is a decision for a person, not a guess. |
 
 Analyst holders move with it: analysts are not company-scoped. The Default company is stored as NULL, and resolved to its real id before comparing, so a Default asset "moved" into Default is a no-op, not a nonsense audit line.
 

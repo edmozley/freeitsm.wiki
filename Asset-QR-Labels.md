@@ -22,6 +22,17 @@ An **asset tag** is the number you write on kit — *LT0001*, *DT0042*. Open any
 
 Tags are optional. An asset without one still gets a working QR label; the label just prints *no tag* where the number would be.
 
+### Automatic tags
+
+Switch on **Assets → Settings → Asset tags** and every new asset gets the next tag in sequence — whether it's added by hand, through the API, from an import, by the inventory agent or by Intune. You choose the shape in one line, with the same tokens as ticket numbering: `AST-{#####}`, `{COMPANY}-LT-{####}`, `IT{YY}-{######}`. The screen shows the next few tags as you type.
+
+- A tag typed in by hand is always kept.
+- Each company counts on its own unless you choose to count once across them all.
+- **A number is never given out twice** — not after the asset is deleted, and not if you move the counter. You can move it forward, never back.
+- A tag can still be changed on the asset; the change is in its history, and the label's QR keeps working, because it never contained the tag.
+
+It's off until you switch it on.
+
 ## Printing labels
 
 **One asset:** open it and click **Print label**.
@@ -31,7 +42,7 @@ Tags are optional. An asset without one still gets a working QR label; the label
 Either way you get a print sheet:
 
 - Pick your **label stock** — 65, 40, 24 or 12 labels per A4 sheet.
-- Each label carries the **QR, the asset tag and the hostname**. The tag is printed as text as well as encoded, because a scuffed or dirty code still has to be readable by a person — which is why asset tags survived the invention of the barcode.
+- Each label carries the **QR and the asset tag**, plus the fields you choose under **Assets → Settings → Asset labels & QR** — hostname, serial, model, location, a finance ID from your custom fields — in the order you choose, with an optional header, footer and your logo in the middle of the QR. The tag is printed as text as well as encoded, because a scuffed or dirty code still has to be readable by a person — which is why asset tags survived the invention of the barcode.
 - **Print** goes through your browser's normal print dialog. There's no PDF step and nothing to install.
 
 > **Check the alignment on plain paper first.** Printers vary by a millimetre or two, and label stock is expensive to waste. The dashed guides you see on screen don't print.

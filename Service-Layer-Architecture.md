@@ -85,8 +85,11 @@ final class ActorContext {
     public string $locale;
     static function fromSession(PDO $c): self { /* reads $_SESSION['analyst_id'] + tenancy */ }
     static function fromApiKey(array $key): self { /* reads $key['analyst_id'] + company_scope */ }
+    static function system(string $name): self   { /* nobody: an agent, Intune, cron (3.1.0) */ }
 }
 ```
+
+`ActorContext::system('Inventory agent')` is for a change **no person made**. Its `actorId` is 0, which history records as NULL (no analyst), and its `companyScope` is null because the caller has already decided the company — an agent's key carries one, Intune's setting names one. Added in [PR #164](Asset-Reconciliation-Developer-Guide); before it, one caller built the same thing by hand.
 
 The two auth systems already produce those same two facts — `apiAuthenticate()` returns
 `analyst_id` + `company_scope`; the session equivalent reads `$_SESSION['analyst_id']` + the

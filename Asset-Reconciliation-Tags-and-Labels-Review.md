@@ -1,6 +1,6 @@
 # Asset reconciliation, tags and labels: review notes (PR #164)
 
-> 🟡 **Draft PR - under review.** These are the review notes for [PR #164](https://github.com/edmozley/freeitsm/pull/164). When the branch is merged, this page stays as the record of the review, and the developer pages listed in [the last section](#wiki-pages-that-change-when-this-is-merged) get updated.
+> ✅ **Done - merged for 3.1.0** on 4 October 2026, with Sandy's four commits kept in the history. How the finished features work is in **[Asset reconciliation - Developer Guide](Asset-Reconciliation-Developer-Guide)** and **[Asset tag numbering - Developer Guide](Asset-Tag-Numbering-Developer-Guide)**; the labels are in **[QR asset labels - Developer Guide](Asset-QR-Labels-Developer-Guide)**. [What changed at merge time](#what-changed-at-merge-time) is below. This page is kept as the record of the review.
 
 Written for **Santhosh Srinivasan (Sandy)**, who built it, and for the AI coding assistant he works with. Each section follows the same shape - **your code does X, the problem is Y, our approach is Z** - and ends with a verdict: **keep**, **change** or **leave out**. The PR also asks 15 design questions; they are answered in [their own section](#answers-to-the-15-questions).
 
@@ -527,3 +527,23 @@ Push the changes to the same branch. I'll bring it up to date with 3.0.0 and han
 If you disagree with any of these - especially sections 3, 4 and 6, which are judgement calls - say so on the PR. I'd rather hear the argument than have it quietly changed.
 
 Thank you again, Sandy.
+---
+
+## What changed at merge time
+
+Every section above was worked through when the branch was merged. Where the merged code differs from what's written above, this table says so.
+
+| # | Done as described | Worth knowing |
+|---|---|---|
+| 1 | ✅ | |
+| 2 | ✅ | Automated history writes are also **best-effort** until Database Verification has run, so an agent report never fails over its own audit row. |
+| 3 | ✅ | Unset, Intune matches **across all companies**, as before. **Renaming assets from Intune is a setting** (`intune_sync_hostnames`), off after an upgrade: on the development install 65 of 582 linked devices would otherwise have been renamed at the first sync. |
+| 4 | ✅ | The ambiguity guard was narrowed too: two assets sharing a serial are only told apart by serial **and** name together, not by name alone. |
+| 5 | ✅ | The suites were rewritten: reconciliation and tags run in a rolled-back transaction (the services now join one), labels only reads. `tenantSettingForget()` and `publicBaseUrlForget()` replace the test switches. |
+| 6 | ✅ | `TicketNumbering::render()` is used directly rather than copied. The first retry after a taken number lands on the very next one, so a run of stickers has no needless gap. |
+| 7 | ✅ | `createDiscoveredAsset()` writes **`asset_discovered`**, not `asset_created`: Database Verification's `last_seen` repair treats `asset_created` as proof a person made the record, and would otherwise blank `last_seen` on every newly discovered machine. |
+| 8-13 | ✅ | |
+
+---
+
+Thank you, Sandy - recognising a renamed computer by its serial number is one of those things every asset register should do and few do well, and FreeITSM now does.
