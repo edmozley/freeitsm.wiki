@@ -1,6 +1,6 @@
 # People, customers and suppliers — roadmap
 
-**Raised in [#153](https://github.com/edmozley/freeitsm/issues/153) (Contracts) and [#154](https://github.com/edmozley/freeitsm/issues/154) (Domains) by [@mbsouth](https://github.com/mbsouth)** · Status: **steps 1 and 2 built** (in the next release)
+**Raised in [#153](https://github.com/edmozley/freeitsm/issues/153) (Contracts) and [#154](https://github.com/edmozley/freeitsm/issues/154) (Domains) by [@mbsouth](https://github.com/mbsouth)** · Status: **steps 1 and 2 built** (3.0.0) · **step 3 built** (3.1.0, with [#162](https://github.com/edmozley/freeitsm/issues/162))
 
 This page sets out how FreeITSM will let you be **the customer and the supplier** — and why it will get there by growing what already exists rather than adding a new *Contacts* module.
 
@@ -65,11 +65,20 @@ A **People** area, reachable from the main menu as a place of its own, where one
 
 This is the "see all related data for a customer in one place" part of the request — and it is built on the list every module already uses, so nothing moves and nothing is copied.
 
-### Step 3 — Folding supplier contacts into People · *later, if wanted*
+### Step 3 — Suppliers and their contacts in People · ✅ *built — see [People](People)*
 
-The one remaining island: *Contracts → Contacts*. It could become part of People, with a person optionally belonging to a supplier — so a Dell account manager can also raise a ticket by email, and appears on Dell's page.
+The one remaining island was *Contracts → Contacts*. This page first imagined **moving** contacts into People's list of users, with a person optionally belonging to a supplier. When it came to building it, the same result came without moving anything:
 
-It is the only step that **moves data**, so it is the one that needs care: a supplier's contact must not suddenly be able to sign in to the portal, appear in every requester picker, or be swept up by directory sync. Not scheduled; worth doing only once steps 1 and 2 have shown what is still missing.
+- **People → Suppliers** lists every supplier, searchable by its contacts' names too.
+- **A supplier's page** shows its contacts, the contracts with it, the equipment bought from it, and every domain where it is the registrar, the customer, or the technical contact through one of its people.
+- **A contact's page** shows how to reach them, their supplier, and the domains they are named on.
+- Both are in ⌘K and the recent trail, and a domain's page links to them.
+
+Contacts **stay in Contracts → Contacts** and are edited there. So a supplier's contact still cannot sign in to the portal, is not offered as a ticket's requester, and is never touched by directory sync — the three risks this page named are not managed, they simply do not arise. Moving the data would also have needed a migration on every install, for every install, including the many that never asked for it. Because Contracts owns these records, their pages need Contracts as well as People.
+
+**What it does not do** (and would still need the move): let a supplier's contact raise a ticket as themselves. If that turns out to matter, it is the one part of the original idea left.
+
+**Domains, at the same time ([#162](https://github.com/edmozley/freeitsm/issues/162)).** A domain's **customer** can now be a supplier, optionally with one of its contacts, as well as a person from Users; and its **technical contact** can be one of your analysts as well as a supplier contact. Both are new fields beside the old ones — the owner still means the analyst responsible, and still gets the reminders. See [Domains](Domains#owner-technical-contact-and-customer).
 
 ### And then
 
@@ -107,4 +116,4 @@ Being parked is not a rejection. A Contacts module is worth reconsidering if som
 
 ---
 
-*Steps 1 and 2 are built: [Contracts with customers](Customer-Contracts) ([developer guide](Customer-Contracts-Developer-Guide)) and [People](People) ([developer guide](People-Developer-Guide)).*
+*Steps 1 and 2 are built (3.0.0): [Contracts with customers](Customer-Contracts) ([developer guide](Customer-Contracts-Developer-Guide)) and [People](People) ([developer guide](People-Developer-Guide)). Step 3 is built (3.1.0): suppliers and their contacts in [People](People), and a domain's customer and technical contact widened in [Domains](Domains#owner-technical-contact-and-customer).*

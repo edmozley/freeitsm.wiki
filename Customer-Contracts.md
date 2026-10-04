@@ -54,6 +54,8 @@ A domain already belongs to a company. It can now also name **the person** it is
 
 The domain's **owner** (an analyst) is unchanged and still receives the renewal reminders. Leave Customer empty and nothing is different.
 
+Since 3.1.0 ([#162](https://github.com/edmozley/freeitsm/issues/162)) a domain's customer can instead be **a supplier**, optionally with one of its contacts, for customers you keep in Contracts → Suppliers rather than in Users; and its **technical contact** can be one of your analysts as well as a supplier contact. See [Domains](Domains#owner-technical-contact-and-customer).
+
 ## Everything about a customer, in one place
 
 A contract's customer and a domain's customer link to their **[People](People)** page — one page per person and per company, showing their tickets, equipment, contracts, domains, courses and form submissions together.

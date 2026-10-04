@@ -14,12 +14,13 @@ A read-only module that assembles one person (a `users` row) or one company (a `
 | `people/index.php` | People list (search + filters, fetches `api/people/list.php`) |
 | `people/companies.php` | Companies list (server-rendered) |
 | `people/person.php`, `people/company.php` | The record pages (server-rendered from one `personDetail()` / `companyDetail()` call) |
+| `people/suppliers.php`, `people/supplier.php`, `people/contact.php` | Suppliers list (server-rendered, filtered in the browser) and the supplier / supplier-contact pages, from `peopleSupplierRows()`, `supplierDetail()`, `supplierContactDetail()` (3.1.0) |
 | `people/includes/header.php`, `render.php` | Module header; shared section cards, `<head>`, helpers (`ppl*`) |
 | `api/people/list.php` | `GET ?q=&company=&status=active\|leavers\|all` — up to 300 rows |
 | `assets/css/people.css` | All styling, including the header-nav rule and the accent (`--ppl-accent`, local to the file so `theme.css` did not need re-versioning) |
 | `lang/en/people.php` | The `people` namespace |
 
-Registered in: `getModuleRegistry()` (module access), `includes/waffle-menu.php` (waffle + ⌘K module list), `includes/module-colors.php`, the landing page, `common.modules.people`, `entityLink('person'|'company')`, `RECENT_TRAIL_MODULES`, `api/system/global_search.php` and `assets/js/command-palette.js` (types `person`, `company`).
+Registered in: `getModuleRegistry()` (module access), `includes/waffle-menu.php` (waffle + ⌘K module list), `includes/module-colors.php`, the landing page, `common.modules.people`, `entityLink('person'|'company')`, `RECENT_TRAIL_MODULES`, `api/system/global_search.php` and `assets/js/command-palette.js` (types `person`, `company`, and since 3.1.0 `supplier`, `supplier_contact`).
 
 ## The two gates
 
@@ -42,6 +43,21 @@ The manager and each report are people too: shown only if the reader could open 
 > 🔑 **Accessible companies, not the active one.** A person page is reached by id from anywhere — a contract, a domain, ⌘K. Filtering to the header's active company would show a real person with "no tickets" whenever the picker pointed elsewhere. Every row shown is one the analyst may already open in its own module.
 
 A person with no company belongs to the **Default** company (`peopleCompanyMatch()` adds `OR col IS NULL` for Default), as everywhere else.
+
+## Suppliers and contacts (#153 step 3, #162)
+
+**Shown, not moved.** A supplier is a row in `suppliers`, a supplier contact a row in `contacts` — both owned and edited by Contracts. The roadmap's step 3 first imagined moving contacts into `users`; that would have made every supplier contact a potential portal sign-in, requester and directory-sync target, and needed a migration on every install. Giving them pages over the tables they already live in got the "one place to look" without any of that.
+
+| | Rule |
+|---|---|
+| **Module gate** | `peopleCanSeeSuppliers()` = People **and** Contracts. `supplierDetail()` / `supplierContactDetail()` return `null` without it (the page then reads as *not found*); `suppliers.php` calls `requireModuleAccess('contracts')`; the header hides the tab; ⌘K and the recent trail apply the same pair. |
+| **Company** | Suppliers and contacts have no company — install-wide, as in Contracts. Each **section** still applies its own module's rule: contracts via `contractVisibilitySql()`, assets and domains via `peopleScope()` (accessible companies). |
+| **Sections** | supplier: `contacts` (always), `contracts` (supplier contracts — the page already needs Contracts), `assets` (`assets.supplier_id`, gated by Assets), `domains` (gated by Domains). contact: `domains`. |
+| **Domain roles** | `peopleSupplierDomains($who)` with `['supplier' => id]` or `['contact' => id]` selects one `is_<role>` flag per condition — supplier: `registrar_supplier_id`, `customer_supplier_id`, and `tech_contact_id IN (its contacts)`; contact: `tech_contact_id`, `customer_contact_id` — and returns `roles` per row. `pplSectionDomains()` adds an **As** column only when rows carry `roles`, so person and company pages are unchanged. |
+| **Labels** | `pplStats()` takes a `$labels` map and `pplSectionContracts()` / `pplSectionAssets()` / `pplSectionDomains()` a title, because on a supplier "Contracts as customer" would be wrong. `pplSectionContracts(…, false)` drops the *With* column. |
+| **Entity types** | `entityLink('supplier' \| 'supplier_contact')`, `RECENT_TRAIL_MODULES` (both `people`, gated on Contracts in `recentTrailLabels()`). |
+
+⚠️ **Page variables again**: the first contact page used `$c` and was overwritten by the waffle (below) — a fatal on the first load. The pages use `$sup` and `$ct`.
 
 ## Adding a section
 
@@ -78,7 +94,7 @@ Proved by fetching every company's page and comparing its figures with its card.
 
 ## Tests
 
-`php tests/people-scope.php` — 18 checks inside an always-rolled-back transaction: a restricted analyst cannot list, open or follow a person or company outside their companies (with positive controls), sees only the reports and manager they may see, and an analyst with only People + Tickets gets exactly one section. It also covers the Assets → Users fix (#2095) found while building this.
+`php tests/people-scope.php` — 26 checks inside an always-rolled-back transaction: a restricted analyst cannot list, open or follow a person or company outside their companies (with positive controls), sees only the reports and manager they may see, and an analyst with only People + Tickets gets exactly one section. It also covers the Assets → Users fix (#2095) found while building this, and (3.1.0) that a supplier's and a contact's domains keep to the analyst's companies — with positive controls and the roles reported — and that People without Contracts opens neither page. The restricted analyst is now picked by SQL alone and given every module inside the transaction, because the module check caches per analyst for the life of the process.
 
 ---
 

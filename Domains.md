@@ -139,9 +139,21 @@ Right-click any domain in the register for: **Open**, **Open in a new tab**, **E
 | Contracts → Suppliers | A registrar's page lists **the domains it holds** |
 | Documents | Attach invoices and transfer authorisations to a domain |
 | [Workflows](Workflows) | Triggers for added / changed / deleted, expiring, certificate expiring, change detected, new certificate, look-alike found |
-| [Feature Bingo](Feature-Bingo) | 17 cards for the Domains features worth setting up |
+| [Feature Bingo](Feature-Bingo) | 20 cards for the Domains features worth setting up |
 
-A domain can also name its **customer** — a person from Users in the domain's own company, set in the edit dialog. The owner (an analyst) still gets the reminders. See [Contracts with customers](Customer-Contracts#domains-the-customer-a-domain-is-for).
+### Owner, technical contact and customer
+
+Three people-fields answer three different questions, and none of them replaces another:
+
+| Field | Who it can be | What it is for |
+|---|---|---|
+| **Owner** | One of your analysts | Who is responsible. Gets the renewal reminders, the bell notifications and any task or ticket raised at the renewal window. |
+| **Technical contact** | One of your analysts, **or** a contact at a supplier (the web agency, the host) | Who looks after the DNS and hosting. One or the other, never both. *(Analysts added in 3.1.0, [#162](https://github.com/edmozley/freeitsm/issues/162).)* |
+| **Customer** | A person from Users in the domain's own company, **or** a supplier, optionally with one of its contacts | Who you look after the domain for. A person or a supplier, never both. *(Suppliers added in 3.1.0, [#162](https://github.com/edmozley/freeitsm/issues/162).)* |
+
+Both are set in the **Edit** dialog. The technical contact is one list with **Analysts** and **Supplier contacts** groups. The customer is one search box: type two letters and it offers **People** (in the domain's company) and **Suppliers and contacts** together. Pick a contact and their supplier comes with them. On the domain's page each name links to its [People](People) page — a person's, a supplier's or a contact's — and that page lists every domain they are named on.
+
+If you only manage your own domains, leave Customer empty and nothing is different. If you manage domains for customers, the customer can be one of your users or an organisation you keep in Contracts → Suppliers, whichever fits how you record them. See also [Contracts with customers](Customer-Contracts#domains-the-customer-a-domain-is-for).
 
 Works on a phone: the register's views and filters live behind a **Filters** button, and the list, accounts and a domain's page are laid out for a narrow screen - see [Mobile: Domains](Mobile-Friendly-Domains).
 

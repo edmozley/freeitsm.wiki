@@ -213,3 +213,33 @@ The Watchtower card shows when **either** surface asks for the dashboard, each f
 ## 14. Right-click (3.0.0)
 
 In `domains-register.js`, the Tasks menu's shape: one `#domCtx` built once, submenus that flip at the edge, keyboard arrows. Every action goes through the endpoint the domain's page uses (`bulk_update.php`, `process.php`, `delete.php`); **Edit** opens `view.php?id=N&edit=1`, which opens the dialog after load. Copy uses `window.copyToClipboard` (works on plain HTTP).
+
+## 15. Customer and technical contact (#153, #162)
+
+| Column | Points at | Since |
+|---|---|---|
+| `owner_analyst_id` | `analysts` | 2.9.0 — who is responsible; alerts go here |
+| `tech_contact_id` | `contacts` (a supplier contact) | 2.9.0 |
+| `tech_analyst_id` | `analysts` | 3.1.0 (#162) |
+| `customer_user_id` | `users`, in the domain's company | 3.0.0 (#153) |
+| `customer_supplier_id` | `suppliers` | 3.1.0 (#162) |
+| `customer_contact_id` | `contacts` | 3.1.0 (#162) |
+
+**Add, never swap.** #162 asked for the owner to be the customer and the technical contact to be "us". Re-pointing `owner_analyst_id` or `tech_contact_id` would have changed what every existing record, alert, report and API client means by them, so the new kinds are new columns beside the old ones.
+
+**One of each kind — `DomainsService::normaliseParties()`**, run before the field loop in both `createDomain()` and `updateDomain()`:
+
+- technical contact: `tech_contact_id` XOR `tech_analyst_id`. Setting one nulls the other; both non-empty in one request is a `ServiceError`.
+- customer: `customer_user_id` XOR (`customer_supplier_id` [+ `customer_contact_id`]). A contact sets the supplier to its own `contacts.supplier_id`; a contact plus a different supplier is refused; a new supplier drops a stored contact from another supplier; clearing the supplier clears the contact. Clearing a field otherwise clears only that field.
+
+Because setting one kind clears the other, a caller never needs to know what was stored before — the REST API can PATCH one field.
+
+**Readiness.** `domainPartiesReady()` (in `includes/domains/customer.php`) probes all three columns at once. `fieldReady()` skips them in both write paths, `normaliseParties()` returns early, `domainListSelect()` and `apiDomainSelect()` select `NULL AS …` in their place, and `domainApiLookups()` returns `parties_ready` so the edit dialog leaves out the Analysts group. Proved by saving through `api/domains/save.php` on a database without the columns.
+
+**Who may see contacts.** Supplier contacts are Contracts' records. `L.contacts` has always been empty for an analyst without Contracts, and the customer search (`api/domains/people.php`) drops `kind: contact` rows for them too. Suppliers' names are not hidden — the registrar list already shows them to everyone in Domains.
+
+**The edit dialog** (`assets/js/domains-view.js`): the technical contact is one `<select>` with values `a:<id>` / `c:<id>`; the customer is the existing search box, its hidden value now `user:<id>`, `supplier:<id>` or `contact:<id>`. 🔴 **Both are sent only when they changed** from what the dialog opened with (`techAtOpen`, `custAtOpen`). Before 3.1.0 an analyst without Contracts opened the dialog with an empty contact list, so saving posted a blank `tech_contact_id` and silently cleared it (#2137). The current contact is now also always kept as an option, and an inactive analyst likewise, so the dialog shows the truth.
+
+**People pages.** The domain page links the technical contact and a supplier customer to `people/contact.php` / `people/supplier.php` (only for analysts with People **and** Contracts — `window.DOM_PEOPLE_SUPPLIERS`). Those pages list domains through `peopleSupplierDomains()`, which reports each domain's **role** (registrar / customer / tech) and keeps to the analyst's accessible companies. See [People — Developer Guide](People-Developer-Guide#suppliers-and-contacts-153-step-3-162).
+
+**Tests.** `php tests/domain-parties.php` — 15 checks of the rules above, in a rolled-back transaction.
