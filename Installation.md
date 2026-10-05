@@ -24,7 +24,7 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 
 ### Prerequisites
 
-- **Web server**: Apache (WAMP, XAMPP, LAMP) works out of the box. **nginx is supported but needs a config file** — the security rules Apache picks up from `.htaccess` do not exist on nginx until you install it. See **[Running on nginx](Running-on-nginx)** before going live
+- **Web server**: Apache (WAMP, XAMPP, LAMP) works out of the box. **nginx is supported but needs a config file** — the security rules Apache picks up from `.htaccess` do not exist on nginx until you install it. See **[Running on nginx](Running-on-nginx)** before going live. Apache with **PHP-FPM** works too. Up to 3.1.0 an uploaded logo and LMS courses did not load on it ([why](Logo-And-Courses-Broken-On-PHP-FPM)); after updating, run **System → Verify database**
 - **PHP**: 7.4 or higher (tested up to 8.4). **PHP 8.3 or 8.4 recommended** — 7.4 and 8.0 still run, but have reached end of life upstream and no longer receive security updates
 - **Database**: MySQL 8.0 or higher (included with WAMP/XAMPP)
 - **Extensions**: PHP `pdo`, `pdo_mysql`, `curl`, `openssl`, `mbstring`
