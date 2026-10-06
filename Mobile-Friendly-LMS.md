@@ -294,6 +294,54 @@ Every item was measured on the real page through the same-origin harness, with a
 
 ---
 
+## Tests - the competency tests pages (LAYER 29t, #2175)
+
+Competency tests arrived in 3.0.0, after this module's rollout, and shipped without `mobile.css`, `mobile.js` or a body marker - so on a phone they were desktop pages. Three analyst pages (the list with its Tests / Question bank / Candidates tabs, the test builder, a candidate's result) share one shell, `lms/tests/_page.php`, so opting in was one include plus a marker per page: `data-mobile-module="lms"` and `data-mobile-page="lms-tests"` / `-edit` / `-result`. The candidate's own page, `lms/test.php`, was built for a phone from the start (16px text, one 760px column, a pinned bottom bar) and was left alone.
+
+### ⚠️ The install had no tests, so the first thing fixed was the test
+
+No tests, questions or sittings on the dev install - [§30's third form](Mobile-Friendly-Techniques#-the-third-form-a-module-with-no-rows). The probe stubbed `fetch` in the frame with fixtures shaped like `api/lms/tests.php`'s replies (its own state and status vocabulary: `ready` / `in_progress` / `submitted` / `expired`, `draft` / `approved` / `hidden`, `choice` / `graded`), swallowed every POST, and re-ran `lms-tests.js` so the page's own renderers drew everything. Nothing written to the database. Fixtures deliberately carried the worst case: a 70-character test title, a 60-character candidate email, a candidate with no email, every sitting state.
+
+### What it measured, before
+
+```
+docW 360/360          <- green, and meaningless: .ct-scroll declares overflow-y
+                         alone, so it scrolled SIDEWAYS (§12) and swallowed:
+Candidates table      13 crushed cells, status / score / actions off the right
+Tests table           Candidates column and actions off the right
+question cards        actions a right-hand column, the question ~110px wide
+builder               `200px 200px 1fr` grid - title and role fields past the edge
+                      six-column skill row; 20 fields at 13-14px (§3 zoom)
+```
+
+### What it does now
+
+- **Shell** - `.ct-page` is a direct child of LAYER 2's flex body and sized itself `height: 100vh`, the iOS large-viewport fault from #1399; it takes the remainder instead, and `.ct-scroll` gets `overflow-x: hidden` so nothing can hide sideways again (LAYER 33's lesson).
+- **Both tables are card feeds**, the courses feed's exact shape so they read as the same module. The candidate's status pill rides beside the name, keyed on `td:has(> .ct-state)` rather than a position, because status is column 3 on the Candidates tab and column 2 in the builder. [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) labels the bare counts (questions, candidates), the test name, the score and the two dates - three new `FEEDS` entries, each with `watch` because `lms-tests.js` builds the whole table into its container.
+- **Question cards** - the actions drop to their own row under the question.
+- **Builder** - the role grid two-up with title and description full width; each skill row a small card (name / difficulty + format / count + Fill + remove).
+- **Bank filters** - search full width, the four selects two-up on a grid ([§10](Mobile-Friendly-Techniques#10-aligning-numbers-grid-not-flex-wrap)).
+- **Result** - the six facts two-up, each skill name over its bar, *"← their answer"* under the chosen answer.
+- **16px on every field** across the pages and both dialogs, written as an exclusion (`input:not([type=checkbox]):not([type=radio])`) so a new field type is covered by default.
+
+### ⭐ A bare count in a row of FIELDS, labelled without touching the markup
+
+§21 labels table cells. The skill row is inputs, and an `<input>` cannot carry a `::before`. But the **row** can, and a pseudo-element is a grid item: `mobile.js` harvests the hidden head's *Questions* text onto each `.ct-skill` as `data-mobile-count-label`, and the row's `::before` takes a named grid area beside the *"1 of 6"* figure. Translated in every locale, no markup change, and removed again above 768px. Difficulty and format were left unlabelled - a select shows its value, and *Intermediate* says what it is.
+
+### 🔴 `display: block` on a flex item's `::after` does nothing
+
+*"← their answer"* is an `::after` on an answer row that is `display: flex`. `display: block` on it was inert ([§27](Mobile-Friendly-Techniques#27--a-stacking-property-is-inert-on-the-wrong-display-type--and-a-class-is-often-both)) and it stayed a thin third column. `flex: 1 1 100%` on the pseudo-element plus `flex-wrap` on the row fixed that - and then wrapped the **mark** onto a line of its own, because the answer text, still at its content width, no longer fitted beside it. The text needed `flex: 1 1 0; min-width: 0` as well. Two screenshots, two different wrong layouts; the measurements passed both.
+
+### How it was verified
+
+- All six screens at 360x740 through the iframe harness: contained, nothing past either edge, no crushed cells, no field under 16px, and the scroller **reaches its end** on every one (§28).
+- Both dialogs (question editor, Send) open as full-screen sheets at 0,0 360x740.
+- **Desktop control** at 1100px on all three pages: every element's box identical with `mobile.css` on and off, zero `data-mobile-label` and zero `data-mobile-count-label` stamped.
+- The probe's one red - five header links past the edge - read the same on the already-shipped courses page: the LMS nav behind the hamburger, not this round (§30: a new probe's first red).
+- §25 audit: outside the `@media` block the diff is the two opt-in tags and three body markers. The `:hover` sweep (§26) on `lms-tests.css` found nothing.
+
+---
+
 ## Related
 
 - [Mobile‑Friendly](Mobile-Friendly) · [Techniques & Tricks](Mobile-Friendly-Techniques)
