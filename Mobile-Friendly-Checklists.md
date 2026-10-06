@@ -113,6 +113,12 @@ The **real** `.chk-sidebar` is relocated in and out, not cloned — the calendar
 
 **Verified by driving it** at 360×740: 20 step rows with zero badges past the edge, **one** sidebar copy, the sheet full‑screen when open and `display: none` when closed, still open after typing in search, and a tap on **Task** both closed it and took the list from 5 cards to 3. Desktop at 1400px: no sheet, no bar, sidebar still in the layout, step rows back to `nowrap`.
 
+### The editor, round two (LAYER 40f, #2176)
+
+Both from Ed. **The padding**: the editor was still on the desktop's 24px/32px page padding with 20px/22px inside each card, so a field started 54px in from each edge of a 360px screen (card measured x=32, w=296). Now the house 12px outside and 14px inside - x=12, w=336.
+
+**The step rows**: drag handle, number, title, role and delete were one flex row, and at 360px that measured a **77px title and a 54px role drop-down** - neither readable. The row wraps, the title takes the rest of the first line, and the role drops to its own full line (280px) via `order`, so the markup the drag-and-drop code builds and re-reads is untouched. The toggles lose their 28px desktop indent so they line up with the role above them. Desktop at 1100px: same 24px/32px padding, title and role still on one row.
+
 ### ⬜ Noted, not fixed: this module is English‑only in the browser
 
 Checklists calls `t()` in PHP but never loads `i18n.js` and never exports `window.translations`, so `window.t` does not exist on these pages and the client‑side strings are hard‑coded English. Pre‑existing — the labels added here fall back to English to match rather than inventing a second mechanism — but it is a real gap if the module is ever to be translated.
