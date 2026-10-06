@@ -1,7 +1,7 @@
 # Mobile-Friendly: Projects
 
 > **Scope:** all four pages - the portfolio, a project's page (Overview, Plan, People, Scope, RACI, RAID, Gates, Connections, History, and its six dialogs), Projects -> Settings, and the guide.
-> **Layers:** `mobile.css` LAYERS 44a-44p, and `mobile.js` LAYERS 44a (the portfolio's filter sheet), 44b (a project's sticky footer), 44c (the phase picker), 44d (the scope priority picker) and 44e (the RACI cards' member names).
+> **Layers:** `mobile.css` LAYERS 44a-44q, and `mobile.js` LAYERS 44a (the portfolio's filter sheet), 44b (a project's sticky footer), 44c (the phase picker), 44d (the scope priority picker) and 44e (the RACI cards' member names).
 > **Parent:** [Mobile-Friendly](Mobile-Friendly) · **Techniques:** [§1](Mobile-Friendly-Techniques#1-wrap-dont-edit), [§3](Mobile-Friendly-Techniques#3-the-ios-reflow-to-desktop-trap), [§4](Mobile-Friendly-Techniques#4-section-sheets), [§14](Mobile-Friendly-Techniques#14--min-width-auto--the-flex-item-that-will-not-shrink), [§20](Mobile-Friendly-Techniques#20--a-native-date-input-ignores-the-width-you-give-it), [§22](Mobile-Friendly-Techniques#22--which-drags-actually-work-on-a-phone), [§26](Mobile-Friendly-Techniques#26--a-hover-revealed-control-is-not-a-control-on-a-phone), [§28](Mobile-Friendly-Techniques#28--a-page-that-fits-the-width-can-still-be-unreachable), [§30](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow), [§31](Mobile-Friendly-Techniques#31--a-chooser-must-not-be-made-of-the-things-it-filters), [§32](Mobile-Friendly-Techniques#32--a-pane-with-no-width--and-the-fix-that-moves-nothing), [§10](Mobile-Friendly-Techniques#10-aligning-numbers-grid-not-flex-wrap), [§11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller), [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded)
 
 ---
@@ -170,6 +170,18 @@ Driven ([§31](Mobile-Friendly-Techniques#31--a-chooser-must-not-be-made-of-the-
 - **Phone -> desktop -> phone** (the stubbed `matchMedia` harness above): 8 scope pickers, 35 RACI names and 8 plan pickers before; **0, 0, 0** at desktop width; all back on the way down.
 
 **Desktop control** at 1100px, `mobile.css` toggled off in place and every element's box compared, on all nine tabs of the project, the portfolio, all four settings tabs and the guide: **identical, 21,201 boxes**. The [§30 blind spot](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow) at desktop width: 0 pickers, 0 `data-prj-member`, 0 `data-mobile-label`, no sheet, filter bar or footer visible, Back in its own place with no `aria-label`. The only page edits in the round were the `mobile.css` / `mobile.js` version strings.
+
+## Asset targets (44q)
+
+The Overview's **Asset targets** panel and its two dialogs, measured at 390 wide through an explicit-width iframe (a 390px headless window is cropped from a ~500px layout, not laid out at 390 - it looked as if everything spilled off the right):
+
+| Screen | Found | Answer |
+|---|---|---|
+| Target cards | An auto-fill grid with a 260px floor - already one card per row | Nothing to do; the pencil was a 22px target - 40px, and **N still to do** 40px tall |
+| Target dialog | Two three-across rows (Type / Where / Contains, Field / Is / Value) at about 90px each; the Matching / Linked picker sat in 44o's three-column grid with a hole | One column; the two pickers two across |
+| What's left | A five-column table in a 340px sheet | Each row a card: the asset name as its heading, then a labelled line per filled column (`td[data-label]`), empty ones hidden |
+
+Desktop untouched: every rule sits inside the LAYER's `max-width: 768px` block and is scoped to `body[data-mobile-page="projects-view"]` or `body[data-mobile-module="projects"]`.
 
 ## Still owed
 

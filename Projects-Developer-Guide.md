@@ -322,6 +322,21 @@ The business case is not a tool method: the Gates tab saves it through `api/proj
 
 Storing either value would let it go stale the moment somebody ticked a task on the Tasks board, which does not know projects exist.
 
+### Asset targets - `includes/projects/targets.php`
+
+Live progress measured from Assets. `project_asset_targets` holds the rule; `project_asset_target_snapshots` one point a day (`UNIQUE (target_id, snap_date)`).
+
+- **Scope**: `scope = 'linked'` (join `project_assets`) or `'filter'` (`scope_type_id` and/or `scope_field LIKE %scope_value%`, at least one required). Always `COALESCE(a.tenant_id, default) = project's company` on a multi-company install.
+- **Done**: `done_field` + `done_op` + `done_value`, from `projectTargetDoneFields()` - list fields (status, location: `is`/`is_not`, value an id) and text fields (`contains`, `not_contains`, `is`, `is_not`, `at_least` - a string compare, which orders `23H2 < 24H2` and `1.2 < 2.0`).
+- 🔑 **The SQL is built from whitelists only.** `projectTargetSql()` runs `projectTargetNormalise()` again on every row it is given, stored or not; column names come from the two field maps and every value is a bound parameter.
+- **Counts on read**: `projectTargetCount()` = `COUNT(*)` and `SUM(CASE WHEN done ...)`. `projectTargetsFor($conn, $ids)` returns every target with `done`, `total`, `pct`, `due` (own date or the project's) and `health`; `projectTaskStats()` calls it and adds `targets_health` = `projectTargetsWorst()`, so the portfolio, the project page, People and the other-side panels all agree.
+- **Health**: `projectTargetHealth()` - `red` past `due` and unfinished; `amber` when `done%` is more than 25 below a straight line from the target's `created_datetime` to `due`; null with nothing in scope or on a finished project. `projectAutoHealth()` returns red first on `targets_health = red`, and turns its final green amber on `targets_health = amber`.
+- **Snapshots**: `projectTargetsDetail()` (only from `api/projects/get.php`) upserts today's point and returns the last 120 days. Saving a changed rule deletes the target's points.
+- **Writes**: `ProjectToolsService::saveTarget()` / `deleteTarget()` - `changeable()` **and** `assertAssets()` (Assets module access), the type must be one `projectTargetOptions()` offers the project's company; audit `target_saved` / `target_removed`.
+- **Endpoint**: `api/projects/tools.php` - GET `target_options=1`, `target_preview=1&<rule>` (`{done,total}`), `target_assets=ID&show=left|done` (at most 200, via `projectTargetAssets()`), all needing Assets; POST `target_save`, `target_delete`. `get.php` adds `targets` and `can_assets`.
+- **Screen**: `assets/js/projects-targets.js` (`PrjTargets.render`) draws into `#pvTargets`, which `renderOverview()` leaves empty; the two dialogs are `#prjTargetModal` and `#prjTargetListModal` in `projects/view.php`. Phone: mobile.css LAYER 44q.
+- `projectTargetsReady()` probes both tables; before Verification every target read is empty.
+
 ⚠️ **The rules are written out three times**: in `projectAutoHealth()`, in the help page (`help.health.*` in `lang/en/projects.php`, rendered by `projects/help.php`, whose header says so), and on the [user page](Projects#how-health-is-worked-out). Change one, change the others.
 
 ---
@@ -366,7 +381,13 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 
 **One endpoint:** `api/projects/links.php` - GET `?project_id=` (links per kind, plus `ready`), GET `?project_id=&search=KIND&q=`, POST `{action: add|remove, project_id, kind, target_id}`.
 
-**One side only, for now.** Unlike Domains, the other module's page does not list the project; there is no shared panel.
+**The other side** (3.2.0 group 1). `projectsLinkedTo($conn, $ctx, $kind, $targetId)` returns the projects a record is linked to - empty, never an error, when the analyst cannot use the kind, cannot open the record, or a project is out of their company scope (`loadForActor()` per project). `projectsPickableFor()` is the picker: live projects (`status NOT IN closed, cancelled`) not already linked, in the record's company for scoped kinds, that pass `projectCanChange()`, at most 20. Both go through `projectLinkProjectRows()`, which decorates with `projectTaskStats()` so health and progress match the project page.
+
+- Endpoint: GET `api/projects/links.php?for=KIND&id=N` → `{projects}`; add `&pick=1&q=` for the picker. Linking and unlinking use the same POST as the Connections tab.
+- One shared widget, `assets/js/project-links.js` + `assets/css/project-links.css`: `ProjectLinks.mount(host, {kind, id, base, cardClass, headClass, titleClass, bare, editable, hideEmpty})`. Words go through `window.tf()` with English fallbacks (and an `EN` map for status and health), so a host page need not export the `projects` namespace. Links are `base + url`.
+- Mounted on: `cmdb/object.php` (`SHOW_PROJECTS`), `contracts/view.php` (`CT_SHOW_PROJECTS`), `asset-management/index.php` (a Projects detail tab, `ASSET_SHOW_PROJECTS`), `change-management` (`CHG_SHOW_PROJECTS`), `knowledge` (read view `hideEmpty`, editor editable; `KB_SHOW_PROJECTS`). Each flag is `analystCanAccessModule(..., 'projects')`.
+- Tickets do not use the widget: `assets/js/inbox.js` draws pills in `#stripProjectPills` and a **Project** item in the Link to... menu (`openLinkProjectPicker()`, `removeTicketProject()`), the same shape as the Domains pills. Flag `TICKETS_SHOW_PROJECTS`.
+- People: `peopleProjects()` in `includes/people.php` (a person: `project_members.user_id`, roles via `GROUP_CONCAT`; a company: `projects.tenant_id`), rendered by `pplSectionProjects()` in `people/includes/render.php`, gated by `$can('projects')` like every People section.
 
 ### Adding a link kind
 
@@ -394,7 +415,7 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 
 ## 14. Demo data
 
-The three demo projects live in **`database/demo-data/tasks.json`** - `projects` and `project_stages` ahead of `tasks` - not in a module of their own. A separate Projects module inserting tasks would clear the Tasks demo's tasks on re-import, because both write to `tasks`. The demo card is called **Tasks and Projects**. The demo has **no phase 2 rows yet** (members, items, RACI, RAID, tolerances, gates); adding them means adding those tables to that file after `project_stages`, with every `@ref` defined earlier.
+The three demo projects live in **`database/demo-data/tasks.json`** - `projects` and `project_stages` ahead of `tasks` - not in a module of their own. A separate Projects module inserting tasks would clear the Tasks demo's tasks on re-import, because both write to `tasks`. The demo card is called **Tasks and Projects**. Phase 2 content (members with roles, MoSCoW scope, RACI, RAID, tolerances, a business case and a recorded gate) sits on the office move. The demo has **no asset targets** yet; one would go after `projects`, with a `filter` rule, because demo assets differ per install.
 
 ---
 
@@ -411,6 +432,8 @@ The three demo projects live in **`database/demo-data/tasks.json`** - `projects`
 | Headless Chrome and modals | modal transitions never finish headless, so a dialog looked as if it had lost its icons and Cancel button. Inject `*{transition:none!important}` before screenshotting |
 | FKs that never got added | an upgraded install may have no cascade. Every delete in both services removes children by hand (§3) |
 | Settings keys in the manifest | would let the generic settings writer store them unvalidated. Keep them out (§4) |
+| `NOT (done)` for "still to do" | an asset with no status makes `status = 6` NULL, and `NOT NULL` is NULL - the asset vanished from the list while the count (a `CASE WHEN`) still counted it. `projectTargetAssets()` uses `NOT COALESCE((done), 0)` - a `TRAP:` comment marks it |
+| Test scripts against a real install | a test that seeds and then "cleans up" by field name can delete somebody's own history. Use a temporary project and delete it, or delete only rows the test can prove it wrote |
 
 ---
 
@@ -430,4 +453,4 @@ There is no test under `tests/` for Projects yet. During the build, end-to-end s
 
 ## 17. Not built yet
 
-Against `docs/design/projects.md` (pre-build intent): no project templates; no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board, timeline or calendar source; no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo rows for the phase 2 tools; Connections has no Service Status kind and shows on the project side only; and no MCP server or AI project manager yet.
+Against `docs/design/projects.md` (pre-build intent): no project templates; no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board, timeline or calendar source; no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.

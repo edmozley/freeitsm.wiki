@@ -337,6 +337,44 @@ The rule about changing a project covers everything on it: its details, stages, 
 
 ---
 
+## Asset targets
+
+An **asset target** sits on a project's Overview and counts something in Assets - **"12 of 44 Latitude 5430s retired"**, **"8 of 442 machines on Windows 11"**. The count is worked out every time the page opens, so the moment somebody changes an asset the project moves; nobody has to remember to tick anything.
+
+Each target card shows the count, the percentage, the rule in words, a progress bar, a **line** of its progress (one point a day from the day the target was set up - it says *The line fills in day by day* until there are two), what it covers, its date and **N still to do**.
+
+**Setting one up** - **+ Add** on the Asset targets panel (or **Measure progress straight from Assets** when there are none):
+
+1. **Name** it.
+2. **Which assets** - **Matching**: a **Type** and/or a field (**Model**, **Manufacturer**, **Operating system** or **Name**) that **contains** some text. Or **Linked to this project**: the assets on the [Connections](#connections) tab.
+3. **Counts as done when** - one field and one comparison:
+
+| Field | Comparisons |
+|---|---|
+| Status, Location | is, is not |
+| Operating system, Model, Manufacturer | contains, does not contain, is |
+| Feature release, TPM version | is at least, is |
+| BitLocker | is, is not |
+
+4. A **Target date** - or leave it empty to use the project's target end date.
+
+As you type, the dialog shows **N assets match - N done now**, so a rule that matches nothing is obvious before you save it.
+
+Examples: *Model contains 5430*, done when *Status is Retired*. *Operating system contains Windows*, done when *Operating system contains Windows 11*. *Operating system contains Windows 11*, done when *BitLocker is On*.
+
+**N still to do** opens the list of assets left (and **Done**), each a link to the asset. It shows the first 200.
+
+**Rules**
+
+- A target only ever counts assets in the **project's own company**.
+- Setting up or changing a target, and seeing which assets are behind it, needs **access to Assets** as well as being allowed to change the project. Anyone who can open the project sees the counts.
+- **Changing a target's rule starts its line again** - yesterday's points measured something else. Deleting a target never touches the assets.
+- An asset with no status, location or operating system recorded is **not done** for a rule that asks for one.
+
+**Health:** a live target past its date and not finished is **red** and turns the project Off track. One that is more than **25 points behind** a straight line from the day it was set up to its date is **amber**, and turns an otherwise On track project At risk.
+
+---
+
 ## How health is worked out
 
 Unless somebody sets it by hand, a live project's health is worked out from its tasks and its target date **every time it is shown**. Nothing is stored, so it can never go stale after somebody ticks off a task on the Tasks board.
@@ -345,8 +383,8 @@ The rules, checked in this order. The figures are the defaults; they can be chan
 
 | Health | When |
 |---|---|
-| 🔴 **Off track** | The target finish has passed and work is still open, **or** a quarter or more of the open tasks are overdue, **or** the project has gone past one of its [tolerances](#gates-tolerances-and-exceptions) |
-| 🟠 **At risk** | At least one open task is overdue, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done |
+| 🔴 **Off track** | The target finish has passed and work is still open, **or** a quarter or more of the open tasks are overdue, **or** the project has gone past one of its [tolerances](#gates-tolerances-and-exceptions), **or** an [asset target](#asset-targets) is past its date and not finished |
+| 🟠 **At risk** | At least one open task is overdue, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done, **or** an [asset target](#asset-targets) is well behind |
 | 🟢 **On track** | None of the above |
 
 - A task is **overdue** when it is not in a closed status and its due date is before today.
@@ -400,7 +438,22 @@ The rules:
 - On an install with more than one company, **equipment, changes, tickets and configuration items must belong to the project's own company**. Contracts and knowledge articles are not company records, so they are judged by their own permissions.
 - Deleted tickets are never offered or shown.
 
-For now a link shows on the project's page; the linked ticket, change or asset does not list the project yet.
+### From the other side
+
+A link shows at both ends. The linked record lists the projects it is part of - each in its colour, with its code, status, owner, health and progress - and can be added to a project from there:
+
+| Where | What you see |
+|---|---|
+| A **configuration item** in the CMDB | A **Projects** card, with **Add to a project...** |
+| A **contract** | A **Projects** block among the related sections |
+| An **asset** | A **Projects** tab in the asset's details |
+| A **change** | A **Projects** panel under the CAB review |
+| A **knowledge article** | Its projects under the article when reading it (only if there are any); linked in the editor |
+| A **ticket** | Project pills in the **Links** strip, and **Project** in the **Link to...** menu |
+| A **person** in People | **Projects they are part of** - every project they are a member of, with their role |
+| A **company** in People | **Projects** - that company's projects |
+
+The picker there offers only live projects you are allowed to change, in the record's own company. The same rules apply as on the Connections tab: without Projects access none of this is shown.
 
 If the tab says to run Database Verification, an administrator needs to run **System → Database Verification** once after upgrading.
 
@@ -450,7 +503,7 @@ Between them they have 14 tasks of their own. They are part of the Tasks demo ra
 
 ## Feature Bingo
 
-Seven cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances** and **Projects joined to everything else**.
+Eight cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances**, **Project progress counted from Assets** and **Projects joined to everything else**.
 
 ---
 
