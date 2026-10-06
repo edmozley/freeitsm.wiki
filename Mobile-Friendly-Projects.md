@@ -124,8 +124,56 @@ So a second harness fetches the real page, injects a controllable `matchMedia` s
 
 > 🔑 **When the harness cannot deliver an event, deliver it yourself - but only after proving on a known-good page that the harness is the reason.** The stub is only trustworthy because the control failed first.
 
+## Phase 2: the tools (44j-44p, JS 44d-44e)
+
+Phase 2 added five tool tabs to a project's page - **People, Scope, RACI, RAID, Gates** - four dialogs, and a Projects -> Settings page. Measured the same way (360x740, explicit-width iframe), then looked at, on the temporary test project that has demo data on every tab:
+
+| Screen | Found | Answer |
+|---|---|---|
+| Tab row | Up to nine tabs, 704px in 328 | Nothing to do - 44e's swipeable row already holds it; scrolled to the end, the last tab sits fully inside and opens its panel |
+| People | Already one card per row - on a `minmax(280px, 1fr)` floor a 300px phone would not meet; the "Project manager" badge broke across two lines once the name kept clear of the remove cross | `minmax(0, 1fr)`; badge `nowrap`; role picker 40px |
+| Scope | The five-column MoSCoW board two-up at 158px (projects.css's own 1100px block): titles a word or two a line, every add field cut to "A deliverable o" beside a 20px "+"; moving a card is a drag | **One column per row** - the scope read in priority order, Must first; add fields full width at 40px; a **priority picker** on each card (44d, below) |
+| RACI | 700px of matrix in a 328px scroller, and the sticky 220px deliverable column left room for **one** member at a time | **A card per deliverable**, cells two-up, each button followed by the member's name (44l + 44e, below) |
+| RAID | Heat map fine at 40px squares; the type filter wrapped 4 + 2 at **27px** tall; titles squeezed past an 84px type column; hover scale and fade on squares and rows | Filter as three even 40px columns ([§10](Mobile-Friendly-Techniques#10-aligning-numbers-grid-not-flex-wrap)); the type a kicker above a full-width title, score in the corner; hover effects off ([§7](Mobile-Friendly-Techniques#7-reflow--polish-patterns)) |
+| Gates | Already one column; Save and Decide **24px** tall | 40px |
+| Dialogs | All four already sheets (LAYER 3), every field 16px (44b), nothing off-edge, bodies scroll to the end; the RAID type picker wrapped 4 + 1 at 27px, the People one left-aligned at 27px | Both even rows of 40px buttons, three across (RAID's five as 3 + 2) |
+| Settings | Shared settings layer already answers it - set-rows one column, tabs swipe, fields 16px, scroller reaches the end; the role list's grip only appears on `:hover` under an intro that says "Drag to reorder" | Grip revealed with `touch-action: none` ([§26](Mobile-Friendly-Techniques#26--a-hover-revealed-control-is-not-a-control-on-a-phone)); the row is HTML5 `draggable`, the kind [§22](Mobile-Friendly-Techniques#22--which-drags-actually-work-on-a-phone) says iOS drives from a long press |
+
+### ⭐ Scope: changing a card's priority without a drag (44d)
+
+Tapping a card already opened its dialog, and the dialog has a Priority field - so the move was *possible*. It was not the drag's equivalent: that is one gesture, and this was tap, find the field, choose, Save. And with the board stacked, the drag itself is out for the same reasons as the plan's lanes (44c): the column you want is a screen away, so a drag would have to scroll the page mid-gesture.
+
+So each card gets **44c's picker**, in its corner, opening **44c's bottom sheet** with the five columns and the card's own one ticked. Same move as 44c, too: choosing a column dispatches the events `projects-tools.js` already listens for - `dragstart` on the card, then **`dragover`** on the column, `drop`, `dragend` - and its own `item_move` call and redraw do the rest. The `dragover` is not decoration: the page's drop handler sends the column's card order, and it is the `dragover` handler that moves the card into the column first. Leave it out and the order sent would not contain the card.
+
+Zero new strings: column names from the column headings' **text nodes** (so the count badge stays behind), the sheet's title the card's own title, the button's name the dialog's own **Priority** label, the toast the plan's existing **Moved**. Only cards the analyst may change carry `draggable="true"`, so only they get a picker, and `.prj-readonly` already hides `.prj-move-btn`. The capture-phase click on the picker stops the tap before the card's own handler opens the dialog; a tap anywhere else on the card still opens it.
+
+The intro still says "Drag a card between columns". It is one translated sentence with the useful first half ("What the project delivers, sorted by priority"), so it stays; the lane hint in 44g could be hidden because it was only the gesture.
+
+### RACI as a card feed (44l, 44e)
+
+[§11](Mobile-Friendly-Techniques#11-card-feed-or-horizontal-scroller)'s first table points at a scroller - the columns are user-chosen (the project's members). Its follow-up question settles it the other way: **can they compare, on this screen?** With the sticky deliverable column taking 220 of 328px, the screen showed one member at a time, so the comparison the matrix exists for was not available either way. And a RACI is read a deliverable at a time - who does it, who owns it - which is also where its warning lives ("Nobody accountable" is per row).
+
+Each deliverable is a card: its title, then its cells two-up, each the page's own 40px button followed by the member's name. A tap still cycles R, A, C, I through the page's own handler.
+
+⚠️ **The names cannot use the shared `data-mobile-label`.** The first screenshot showed every name twice - a grey one before the button and mine after it - because the [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded) CSS prints `td[data-mobile-label]::before` for every feed in the app. The shared harvester was no use either: it reads the header's text nodes (these headers are all spans), and it rightly refuses to label an empty cell - which here is exactly the cell you tap to assign somebody. So 44e stamps the matching header's `.prj-raci-name` into its own attribute, `data-prj-member`, on every cell, re-run by a `MutationObserver` because `renderRaci()` replaces the table on every tap.
+
+## Phase 2 verification
+
+At 360x740 on all five tool tabs and the settings page's four tabs: nothing off either edge, `docScrollW` 360, the scroller found and scrolled to the end with what is under the finger changing, every field 16px (the RAID "Show closed" checkbox is the one 13px input, and is a checkbox), no script errors.
+
+Driven ([§31](Mobile-Friendly-Techniques#31--a-chooser-must-not-be-made-of-the-things-it-filters)):
+
+- **Scope picker:** 8 cards, 8 pickers named "Priority". A tap on the picker opened the sheet (title the card's, five options, Should ticked) and **did not** open the dialog; choosing Could moved the card through the page's own API and redraw, the toast said "Moved", and it was moved back to Should the same way, ending in its original place. A tap on the dimmed area closes the sheet; a tap on the card still opens the dialog with Priority filled in.
+- **RACI:** 35 of 35 cells named (and 0 `data-mobile-label`); one empty cell in a row with no Accountable tapped five times - R, A, C, I, empty - with all 35 names surviving every redraw, so it ended where it began.
+- **RAID:** the filter took the list 8 -> 4 risks -> 8; six buttons 107x40, none overflowing; a heat-map square filtered to its 1 risk and the 40px "clear" put it back.
+- **Dialogs:** all four full-screen, 0 small fields, 0 off-edge; People picker 3 x 107x40, RAID 3 + 2 at 105x40, Gate choices 328x62.
+- **Phone -> desktop -> phone** (the stubbed `matchMedia` harness above): 8 scope pickers, 35 RACI names and 8 plan pickers before; **0, 0, 0** at desktop width; all back on the way down.
+
+**Desktop control** at 1100px, `mobile.css` toggled off in place and every element's box compared, on all nine tabs of the project, the portfolio, all four settings tabs and the guide: **identical, 21,201 boxes**. The [§30 blind spot](Mobile-Friendly-Techniques#30--a-clipping-body-cannot-report-an-overflow) at desktop width: 0 pickers, 0 `data-prj-member`, 0 `data-mobile-label`, no sheet, filter bar or footer visible, Back in its own place with no `aria-label`. The only page edits in the round were the `mobile.css` / `mobile.js` version strings.
+
 ## Still owed
 
+- **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.
 - **A device pass.** Everything here is headless; iOS gesture handling, the real address bar and the picker's feel on a thumb are not.
 - **projects.css's bare `1fr`** at 769-1100px (above) - latent on desktop, not changed this round.
 - **A proper name for the picker.** Its accessible name is the plan's word for a lane ("Stage"), which names what you are choosing but not the action. A `plan.move_to` string ("Move to a {timebox}") would be better, and needs the i18n pipeline rather than a mobile round.
