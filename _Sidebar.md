@@ -50,6 +50,7 @@
   - [↳ 📄 Mobile: Contracts](Mobile-Friendly-Contracts)
   - [↳ 📄 Mobile: Domains](Mobile-Friendly-Domains)
   - [↳ 📄 Mobile: People](Mobile-Friendly-People)
+  - [↳ 🚀 Mobile: Projects](Mobile-Friendly-Projects)
   - [↳ 🎓 Mobile: LMS](Mobile-Friendly-LMS)
   - [↳ 🗺️ Mobile: CMDB](Mobile-Friendly-CMDB)
   - [↳ 🗺️ Mobile: Network Mapper](Mobile-Friendly-Network-Mapper)

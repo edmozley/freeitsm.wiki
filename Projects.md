@@ -110,7 +110,7 @@ The **Plan** tab shows each phase (or stage, or sprint) as a lane. A lane shows 
 
 From then on the ring, the counts and the health keep themselves up to date.
 
-- **Drag** a task onto another lane to move it (on a computer).
+- **Drag** a task onto another lane to move it (on a computer). On a phone, press the arrows button on the task's row and pick the lane from the list.
 - **Click** a task to open it on the Tasks board, where it is edited like any other task.
 - The **×** at the end of a task row takes it out of the project. The task itself is kept.
 - The pencil on a lane edits it; its dialog also has **Delete**. Deleting a phase never deletes its tasks - they move to **Not in a phase yet**.
@@ -222,6 +222,12 @@ On an install with more than one company, a project belongs to one company - the
 - A task added on the Plan tab belongs to the project's company.
 - A task from another company cannot be put in a project.
 - Opening a project from another company by its address shows *This project does not exist, or it belongs to a company you cannot see.*
+
+---
+
+## On a phone
+
+The portfolio's search and views live behind a **Filter** button at the bottom of the screen, which also shows the view you are on. On a project's page, **Back**, **Edit** and **Delete** sit in a bar at the bottom, the tabs swipe sideways, and each task row has a button to move it to another lane. See [Mobile: Projects](Mobile-Friendly-Projects).
 
 ---
 
