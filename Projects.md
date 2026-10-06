@@ -444,7 +444,7 @@ The **Tasks and Projects** card on **System → Demo Data** adds three projects 
 - **Windows 11 laptop refresh** - Agile, active, with two sprints;
 - **Firewall replacement** - Simple, proposed.
 
-Between them they have 14 tasks of their own. They are part of the Tasks demo rather than a module of their own because both put rows in the same tasks table. The demo projects do not yet come with people, scope, a RACI matrix, RAID entries or gates - add your own to try those tabs.
+Between them they have 14 tasks of their own. They are part of the Tasks demo rather than a module of their own because both put rows in the same tasks table. The office move also comes with a team with roles, a MoSCoW scope, a RACI matrix, a RAID log, tolerances, a business case and a recorded stage gate, so every tab has something to look at.
 
 ---
 
