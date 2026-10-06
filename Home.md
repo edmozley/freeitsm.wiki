@@ -26,6 +26,7 @@
 | [Watchtower](Watchtower) | Unified attention dashboard across all modules |
 | [Tickets](Tickets) | Outlook-style ticket inbox with email integration |
 | [Tasks](Tasks) | Kanban-style internal task management |
+| [Projects](Projects) | Plan and run IT projects on top of ordinary tasks - phases, stages or sprints, health worked out from the plan, linked to equipment, changes, tickets, contracts, the CMDB and knowledge |
 | [Assets](Assets) | IT asset register with vCenter and Intune sync, plus [who holds what and handover documents](Asset-Handover) |
 | [Knowledge](Knowledge) | Rich-text articles with AI chat and vector search |
 | [Change Management](Change-Management) | ITIL changes with CAB workflow and risk matrix |

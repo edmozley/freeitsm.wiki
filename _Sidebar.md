@@ -216,6 +216,8 @@
     - [↳ 🛠️ Repeating tasks — Developer Guide](Recurring-Tasks-Developer-Guide)
   - [↳ 🏢 Moving a task between companies](Moving-a-Task-Between-Companies)
     - [↳ 🛠️ Moving a task between companies — Developer Guide](Moving-a-Task-Between-Companies-Developer-Guide)
+- [🚀 Projects](Projects)
+  - [↳ 🛠️ Projects - Developer Guide](Projects-Developer-Guide)
 - [Assets](Assets)
   - [↳ 🏢 Moving an asset between companies](Moving-an-Asset-Between-Companies)
     - [↳ 🛠️ Moving an asset between companies — Developer Guide](Moving-an-Asset-Between-Companies-Developer-Guide)

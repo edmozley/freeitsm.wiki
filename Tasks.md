@@ -177,6 +177,11 @@ Every view shares the sidebar filters:
 - **Team**
 - **Analyst**
 - **Tag** (when the sidebar-filter tag option is enabled)
+- **Project** (3.2.0) - All projects, Not in a project, or one project; shown only when a task on the board belongs to a project
+
+## Projects (3.2.0)
+
+A [project](Projects)'s work items are ordinary tasks, so they stay on this board for the people doing them. A card that belongs to a project shows a chip with the project's name in its colour, and the task window has a **Project** field for top-level tasks (a picker for analysts who can open Projects, plain text for everyone else). Deleting a project never deletes its tasks. See [Projects](Projects#project-tasks-are-ordinary-tasks).
 
 ## Settings
 
@@ -226,6 +231,8 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 ---
 
 ## Related pages
+
+- [Projects](Projects) - plans, phases and health built on top of tasks
 
 - [Task board and subtasks — developer guide](Task-Board-and-Subtasks-Developer-Guide) — columns by analyst, subtasks under cards, re-ordering, the date columns, the tabs and their counts
 - [Time on tasks — developer guide](Time-On-Tasks-Developer-Guide) — how the scheduled slot and the time entries are built, and the traps in the way
