@@ -276,6 +276,82 @@ Headless Chrome at 390px against a throwaway database, with real `TouchEvent`s: 
 
 ---
 
+## Phone polish for 3.1.2 (#2165-#2173)
+
+Nine items from Ed using the inbox, Users and CSAT on a phone. Every change is inside the `@media (max-width: 768px)` block, in `mobile.js` behind `mq.matches`, or in `inbox.js` behind `ticketMenuIsSheet()` - the desktop is unchanged. Versions after the round: `mobile.css?v=176`, `mobile.js?v=74`, `inbox.js?v=149`. Two new English strings, `tickets.tasks.modal_title` and `tickets.tasks.none_yet`; everything else reuses translated keys.
+
+| # | Where | What |
+| --- | --- | --- |
+| 2165 | LAYER 5, `mobile.css` | The channel reply composer's Attach / Suggest / Summarise / Send row |
+| 2166 | `mobile.js`, section sheets | *Links (N)* in the footer's "…" panel |
+| 2167 | LAYER 3, `mobile.css` | Link to problem / change / ticket / task lists full height |
+| 2168 | `inbox.js`, `tickets/index.php`, `api/tickets/search_linkable_tasks.php` | Long-press *Link to task* opens a phone-only modal |
+| 2169 | LAYER 39d, `mobile.css` | CSAT headline cards two across |
+| 2170 | `inbox.js`, LAYER 3 `mobile.css` | The attachments popup as cards |
+| 2171 | LAYER 39a, `mobile.css` | Users: the detail pane scrolls, the user's tickets as cards, long names cut short |
+| 2172 | LAYER 39a2, `mobile.js` | Users: the four actions in a sticky footer |
+| 2173 | `mobile.js`, the inbox pane stack | A ticket opened by id shows the reading pane |
+
+### The reply composer's four buttons (#2165)
+
+Under a Telegram, WhatsApp, Slack or web chat reply box, `.channel-composer-actions` is one unwrapped flex row on the desktop and ran off the right of a phone. It becomes a two-column grid, words kept, each button at least 40px tall with `min-width: 0`. When only three buttons are shown, the odd one out takes the whole last row (`:last-child:nth-child(odd) { grid-column: 1 / -1 }`), so the grid never ends in a hole.
+
+### *Links (N)* in the "…" panel (#2166)
+
+The section-sheet buttons now wrap their word in a `.msb-label` span so it can be rewritten, and `syncLinksCount()` counts every `a.pm-ticket-badge` inside the Links sheet's `.links-strip`. The word only shows in the "…" panel (the bar is icon-only), but the count is set either way.
+
+> ⚠️ **A one-off count at relocate time would be wrong.** Equipment, CMDB, domain and task pills arrive by their own fetches *after* the strip is drawn, and unlinking redraws a group in place. A `MutationObserver` on the Links sheet's body recounts whenever its pills change - the same observer reasoning as [§21](Mobile-Friendly-Techniques#21--give-a-card-feed-its-column-headings-back--harvested-not-hardcoded).
+
+### Full-height link lists (#2167)
+
+The link sheets were already full screen, but `inbox.css` caps `.lp-list` at `50vh`, which left the bottom half of the phone blank. On the four link modals the `.modal-body` becomes a flex column with `overflow: hidden`, and the list takes `flex: 1; min-height: 0; max-height: none` and scrolls itself - so the search box stays put above it.
+
+### 🔴 *Link to task* opened out of sight (#2168)
+
+From the long-press menu ([The right-click menu on a phone](#the-right-click-menu-on-a-phone-2100)), *Link to task* loaded the ticket and opened the strip picker. On a phone that strip lives in the Links sheet, which `mobile.js` has moved out of the reading pane and keeps hidden - so the picker opened where nobody could see it, and the menu item looked like it did nothing.
+
+`openContextLinkTask()` now branches on `ticketMenuIsSheet()` (with a `TRAP:` comment saying why) and opens `#linkTaskModal`, a new phone-only modal in `tickets/index.php` built in Link to change's shape: a search box, a *Create "…"* row once something is typed, then the list. It uses the same endpoint and the same link / create calls as the strip picker, including the *move it from the other ticket?* confirm, because a task belongs to one ticket. Rows are picked by index rather than with the title inlined into an `onclick`, so a title with a quote cannot break it. The desktop keeps the strip picker.
+
+Two changes behind it:
+
+- **`search_linkable_tasks.php` answers an empty search** with up to 20 tasks (a typed search still returns 10), in its existing order: open tasks first, then most recently updated, leaving out subtasks and tasks already on this ticket. It used to return nothing for an empty `q`; the desktop picker never sends one, so the desktop is unaffected.
+- **`postTaskLink()` only reloads the task strip if the ticket is the open one.** From the phone modal it may not be.
+
+### CSAT headline cards (#2169)
+
+`.kpi-row` is `repeat(3, 1fr)`, and `1fr` has a min-content floor, so three 20px-padded cards with 32px figures pushed *Response rate* off the right of the screen. On a phone it is `repeat(2, minmax(0, 1fr))`, the third card spans the row underneath, the padding drops to 14px and the figure to 26px.
+
+### The attachments popup as cards (#2170)
+
+A six-column table cannot fit a phone. `showAttachmentList()` now calls a new `attachmentCardsHtml()` when `ticketMenuIsSheet()` is true: one full-width card per attachment, with the preview on top when the browser can show one (image, audio or video), then the filename and From / Date/Time / Size as label-value lines using the table's own translated column labels. Tapping the details downloads, as a table row does, and the *send to tracker* button comes along when a tracker is linked. The heading puts *Attachments* and the ticket number on two lines, reusing the reply modal's already-translated `tickets.reply_modal.attachments`. On the desktop the `.att-card*` classes never exist; the table and the 240px preview tiles are untouched.
+
+### Users, round two (#2171, #2172)
+
+After [LAYER 39a](#users-the-pane-that-had-no-width-layer-39a) gave the detail pane a width, three things were still wrong in it:
+
+- **It could not be scrolled.** The desktop clips the pane (`overflow: hidden`) and scrolls only the tickets list at the bottom. On a phone the header and the single-column info grid fill the screen, so that list was squeezed to nothing and nothing was left that scrolled. The whole `.user-detail-container` scrolls now, and the tickets section takes its natural height.
+- **The user's tickets were a five-column grid** (`130px 1fr 150px 80px 130px`), leaving the subject a couple of letters wide and Priority and Created off the right. Each row is a small card on named grid areas - number and status, the subject in full, then priority and date - and the header row goes, since there are no columns left for it to label.
+- **The four buttons ran off the right.** #2171 wrapped them under the name (`!important`, because `selectUser()` writes those rows with inline styles); #2172 then moved them into a sticky footer at Ed's request.
+
+In the list, a very long name or username is cut to one line with an ellipsis; the full value is on the detail pane.
+
+**The footer (LAYER 39a2)** is the Domains 41i shape: fixed at the bottom, `z-index: 1200` so dialogs at 2000 cover it, `env(safe-area-inset-bottom)` for the iPhone home indicator, Delete set apart in the danger colour, and 72px of padding under the last ticket card so the bar does not hide it. As on Domains:
+
+- **The real buttons move, never copies**, so their handlers come with them. They are matched by what they do (`a[href*="person"]`, `openUserModal`, `manager-access.php`, `deleteUser`), not by their translated words, and each one's words go into `aria-label` and `title`, because an icon has no name.
+- **`selectUser()` redraws `#userDetail` wholesale**, so a `MutationObserver` refills the footer on every redraw, as the Back button is re-added. The previous user's buttons simply go with the old markup.
+- **A group has none of the four**, so the footer hides; it is also hidden while the list pane is showing. *Add to address book* stays in the header.
+- Above 768px the buttons go back where they were.
+
+### 🔴 A ticket opened by id loaded behind the list (#2173)
+
+The pane stack works by [wrapping the existing handlers](#wrapping-the-existing-handlers), and only `selectEmail()` was wrapped. The other way a ticket opens is `loadTicketById()` - the `?ticket_id=` deep link (a user's ticket on the Users page, a notification, Calendar's *Open in inbox*) and the linked-ticket pills - which renders through `displayEmail()` and never touches `selectEmail()`. So on a phone the ticket loaded into the hidden reading pane and you were left looking at the inbox list.
+
+`mobile.js` now wraps `loadTicketById()` the same way: push the reading pane if it is not already showing, then run `afterTicketRender()` once its promise resolves.
+
+> 🔑 A master-detail stack has to wrap **every** route into the detail, not just the obvious one. A route that bypasses the wrapper still works - it just works where nobody can see it.
+
+---
+
 ## Known rough edges / future polish
 
 - **Bottom‑anchored inputs vs the keyboard** — the note/reply/Ask‑AI compose inputs can sit **behind the iOS keyboard**. A `visualViewport` fix was tried and made it worse, so it was reverted. **This is the top remaining rough edge** and needs a safer approach.
@@ -291,5 +367,5 @@ Headless Chrome at 390px against a throwaway database, with real `TouchEvent`s: 
 - `assets/css/mobile.css` (LAYERS 1–10, 15e for the settings page, and 37–39 for the rest of the module), `assets/js/mobile.js`.
 - Waffle drawer: `includes/waffle-menu.php` (`@media` block in its own `<style>`).
 - Opt‑in wiring lives in `tickets/index.php` and `tickets/settings/index.php` (`<head>` link + script tag, versioned — currently `mobile.css?v=39`, `mobile.js?v=21`, `inbox.js?v=53`). ⚠️ `mobile.css` and `mobile.js` are now **shared across five modules** — bump the `?v=` on **every** one of the 19 pages that link them, not just this one, or a page will run the stale file.
-- Changelog: settings page **#1005**; mobile inbox shipped across entries **#756–#768** (plus **#855** audit‑history feed) (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI).
+- Changelog: settings page **#1005**; mobile inbox shipped across entries **#756–#768** (plus **#855** audit‑history feed) (master‑detail + shell → modal sheets → reading‑pane polish → views/bottom‑bar/section‑panels → reference/subject/badge/overflow refinements → Back fix → tenant switcher + chevron → full‑height action panels for note/reply/forward/schedule/Ask‑AI); phone polish for 3.1.2 **#2165-#2173** (LAYER 39a2 in `mobile.js` is the Users footer).
 - Parent: [Mobile‑Friendly](Mobile-Friendly) · Siblings: [Mobile: Assets](Mobile-Friendly-Assets), [Mobile: Calendar](Mobile-Friendly-Calendar), [Mobile: Knowledge](Mobile-Friendly-Knowledge), [Mobile: Service Status](Mobile-Friendly-Service-Status).

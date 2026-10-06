@@ -432,6 +432,32 @@ const idoc = document.querySelector('#framingEditModal iframe').contentDocument;
 → `@media (pointer: coarse) { body { font-size: 16px; } }` **present inside the editor iframe**, with `body` computing to **14px** in headless — which is the desktop value, and therefore also the proof that the desktop is unaffected.
 
 ---
+
+## The contracts list: Overview / Contracts and a sticky footer (#2174)
+
+Ed's request, for 3.1.2. The list page was still the [shell](#the-shell-is-one-shape-written-twice) as built: a strip of search, *New contract* and the five figures, stacked over the contract cards, so the cards started well down the page. It now works like [Suppliers and Contacts (28q)](#overview-and-directory-on-suppliers-and-contacts-28q) - two views driven by one `data-contracts-view` attribute on `<body>` - with a sticky footer in the tickets rota's switcher shape: fixed at the bottom, `z-index: 1200` so dialogs at 2000 cover it, `env(safe-area-inset-bottom)` for the iPhone home indicator.
+
+| Button | What it does |
+| --- | --- |
+| **Overview** | the figures on their own (the sidebar). The default |
+| **Contracts** | the card feed on its own |
+| **Search** | the page's own search sheet, `openSearchModal()` |
+| **Add** | follows the sidebar's *New contract* link (`edit.php`) |
+| **Filter** | a sheet built from the page's `#partyFilter` options - *Suppliers and customers*, *Suppliers only*, *Customers only* |
+
+The search button, *New contract* and the party drop-down are hidden at the top of the page, since all three now live in the footer. The layout gets 70px of bottom padding so the bar does not cover the last card.
+
+**The Filter sheet drives the real select.** It is rebuilt from `#partyFilter`'s options each time it opens, and picking one sets `selectedIndex` and dispatches `change`, so `loadContracts()` does the work exactly as on the desktop; the sheet then closes and switches to the Contracts view. A dot on the Filter button says a filter is on while the select is out of sight. Tapping the dimmed page closes the sheet. If the page has no `#partyFilter`, the Filter button hides.
+
+**Injected, as 28q was.** `mobile.js` builds the bar and the sheet with an inline `display: none` and shows them only below 768px; above it, the body attribute is removed and the sheet closed, so a desktop resize cannot strand the page in a view whose CSS no longer applies. Which view you were on is remembered per browser in `localStorage` (`freeitsm.contracts.mobileView`), wrapped in `try`, because it is a convenience. **Zero new strings**: `contracts.list.overview`, `contracts.nav.contracts`, `common.search`, `common.add`, `common.filter` and `common.close` already existed.
+
+The CSS is a new `@media (max-width: 768px)` block at the end of `mobile.css` (no LAYER number); the JS is the last IIFE in `mobile.js`, gated on `data-mobile-page="contracts-list"`. Versions after: `mobile.css?v=176`, `mobile.js?v=74`.
+
+> ⚠️ **Overview shows the figures only.** The `mobile.js` header comment describes it as *"the figures and quick links"*, but the quick links have been hidden on a phone since [polish pass 1](#-the-quick-links-i-kept-them-and-that-was-wrong) - they duplicate the hamburger. The comment is stale; the behaviour is figures only, as Ed asked earlier.
+
+⬜ **Noted, not fixed:** the empty state still reads *"Click "+ New contract" to create one"* (`contracts.list.empty`), and on a phone that button is now **Add** in the footer.
+
+---
 ## Still owed
 
 - **A real device pass.** Everything here was verified in a headless 360px iframe driving the real authenticated pages, plus a 1100px desktop positive control. That finds overflow and crushing; it cannot judge a tap target or an iOS date picker, and [§20](Mobile-Friendly-Techniques#20--a-native-date-input-ignores-the-width-you-give-it) is emphatic that a desktop browser cannot show you the native control at all. A contracts module is mostly dates.
