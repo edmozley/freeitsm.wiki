@@ -10,30 +10,35 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 
 | 🎨 | File | What it does |
 |---|---|---|
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, the six phase 2 tables (§3), and `tasks.project_id` / `tasks.project_stage_id` |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, the six phase 2 tables (§3), `project_asset_targets` + `project_asset_target_snapshots` (§10), and `tasks.project_id` / `tasks.project_stage_id` |
 | 🗄️ | `api/system/db_verify.php` | the foreign keys (`$projectFks`) - names and rules match `database/freeitsm.sql` - and the `project_roles` seed (only into an empty table) |
 | ⚙️ | `includes/projects/methodologies.php` | the presets (`projectMethodologies()`, including each method's `tools`), `projectToolDefinitions()`, `projectEnabledTools()`, statuses, health values, palette, icon keys, and `projectsSchemaReady()` |
 | ⚙️ | `includes/projects/settings.php` | every setting's key, default, validator and tab (`projectSettingDefinitions()`), the one reader (`projectSettings()`), and **the permission rules** `projectCanCreate()` / `projectCanChange()` / `projectCanDelete()` (§4) |
 | ⚙️ | `projects/settings/manifest.php`, `includes/capabilities.php` | the four Settings tabs and their capabilities (`Cap::PROJECTS_MANAGE` umbrella, `PROJECTS_GENERAL` / `HEALTH` / `ROLES` / `RAID`) |
-| ⚙️ | `includes/projects/links.php` | **every connection rule** (§12) |
+| ⚙️ | `includes/projects/links.php` | **every connection rule** (§12), and the other side: `projectsLinkedTo()` / `projectsPickableFor()` |
+| ⚙️ | `includes/projects/targets.php` | **asset targets** - the whitelisted rule fields, the SQL builder, counts, health, snapshots, the "still to do" list (§10) |
+| ⚙️ | `includes/projects/templates.php`, `includes/services/project_templates.php` | 🚧 **templates - in progress, not wired in** (§17). Nothing includes them yet |
 | ✏️ | `includes/services/projects.php` | **`ProjectsService`** - projects (including `business_case` and `tailoring`), stages, putting tasks in and out, creating a task in a project, `assertCanChange()`, `audit()`, `touchProject()` |
-| ✏️ | `includes/services/project_tools.php` | **`ProjectToolsService`** - members, scope items, RACI, RAID, tolerances, gate decisions (§8) |
+| ✏️ | `includes/services/project_tools.php` | **`ProjectToolsService`** - members, scope items, RACI, RAID, tolerances, gate decisions (§8), asset targets (`saveTarget()` / `deleteTarget()`, §10) |
 | 📖 | `includes/projects/read.php` | the portfolio and one project for the screens; progress, health (`projectAutoHealth()`, `projectHealthConfig()`), exceptions (`projectExceptions()`), `projectsPhase2Ready()` |
 | 🖥️ | `includes/projects/api_bootstrap.php` | the start of every endpoint: session, module access, JSON, `$conn`, `$ctx`, `$analystId`, helpers |
 | 🖥️ | `api/projects/list.php`, `api/projects/get.php`, `api/projects/save.php`, `api/projects/delete.php`, `api/projects/lookups.php` | the portfolio (+ `can_create`), one project (+ `permissions`, members, items, RACI, RAID, tolerances), create/update, delete, form lookups (+ roles, teams, tools, RAID labels) |
 | 🖥️ | `api/projects/stage_save.php`, `api/projects/stage_delete.php`, `api/projects/stage_reorder.php` | time boxes |
 | 🖥️ | `api/projects/task_create.php`, `api/projects/task_assign.php` | a new task straight into a project; put an existing task in, move it between stages, or take it out |
-| 🖥️ | `api/projects/tools.php` | the tools: one POST endpoint routing an `action` to `ProjectToolsService`, plus the People picker (GET `?people=`) |
+| 🖥️ | `api/projects/tools.php` | the tools: one POST endpoint routing an `action` to `ProjectToolsService`, plus the People picker (GET `?people=`) and the asset target reads (GET `target_options` / `target_preview` / `target_assets`) |
 | 🖥️ | `api/projects/settings.php` | Projects → Settings: read every setting, save a tab, and the Roles list - each behind the tab's capability |
-| 🖥️ | `api/projects/links.php` | Connections: load, search, add, remove |
+| 🖥️ | `api/projects/links.php` | Connections: load, search, add, remove; and the other side (GET `?for=KIND&id=N`, `&pick=1&q=`) |
 | 🖥️ | `projects/index.php`, `projects/view.php`, `projects/settings/index.php`, `projects/help.php`, `projects/includes/header.php`, `projects/includes/project_form.php` | the portfolio, the project page (tabs and the tool dialogs), Settings, the help page, the module header, the create/edit dialog (with the Tools section) |
 | 🖥️ | `assets/js/projects.js` | `window.Prj`: `api()`, lookups, the ring, pills, icons (the SVG lives here), the form (including tailoring), `celebrate()` |
-| 🖥️ | `assets/js/projects-portfolio.js`, `assets/js/projects-view.js`, `assets/js/projects-tools.js`, `assets/js/projects-settings.js`, `assets/css/projects.css` | the portfolio, the project page, the five tool tabs (`window.PrjTools`), the Settings page |
+| 🖥️ | `assets/js/projects-portfolio.js`, `assets/js/projects-view.js`, `assets/js/projects-tools.js`, `assets/js/projects-targets.js`, `assets/js/projects-settings.js`, `assets/css/projects.css` | the portfolio, the project page, the five tool tabs (`window.PrjTools`), the asset targets on the Overview (`window.PrjTargets`), the Settings page |
+| 🔗 | `assets/js/project-links.js`, `assets/css/project-links.css` | the shared **Projects panel** other modules mount (§12) |
+| 🔗 | `cmdb/object.php` + `cmdb/object.js`, `contracts/view.php`, `asset-management/index.php`, `change-management/index.php` + `assets/js/change-management.js`, `knowledge/index.php` + `assets/js/knowledge.js`, `assets/js/inbox.js` + `tickets/index.php` | where that panel (or, on tickets, the pills) appears - search `Projects (3.2.0)` |
+| 🔗 | `includes/people.php`, `people/includes/render.php`, `people/help.php`, `lang/en/people.php` | the Projects section on People person and company pages (`peopleProjects()`, `pplSectionProjects()`) |
 | 🖥️ | `lang/en/projects.php` | every string, including the help page under `help.*` |
 | 🔗 | `api/tasks/list.php`, `api/tasks/get.php`, `assets/js/tasks.js`, `tasks/index.php`, `assets/css/tasks.css`, `lang/en/tasks.php` | the Tasks board side (§6) - search `Projects (3.2.0)` |
 | 🔗 | `includes/entity_links.php`, `includes/recent_trail.php`, `api/system/global_search.php`, `assets/js/command-palette.js` | `entityLink('project')`, the recent trail, search and Cmd/Ctrl+K |
 | 🔗 | `includes/module-colors.php`, `includes/waffle-menu.php`, `assets/css/theme.css` | coral to violet (`#f43f5e` to `#7c3aed`), the tile, the `--prj-*` tokens |
-| 🔗 | `includes/feature_bingo/cards/projects.php` | seven cards |
+| 🔗 | `includes/feature_bingo/cards/projects.php` | eight cards |
 | 🔗 | `database/demo-data/tasks.json`, `system/demo-data/index.php` | demo data, inside the Tasks demo module (§14) |
 
 **What you do not touch:** the Tasks code that creates, edits or deletes a task. Projects never owns a task row; it only sets `project_id` / `project_stage_id`.
@@ -405,6 +410,7 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 - **One call draws a page.** `assets/js/projects-view.js` loads `api/projects/get.php`, `api/projects/lookups.php` and `api/projects/links.php` together, and redraws every tab after each change, so the ring, the counts, the plan and the tools can never disagree. It hands the data to `window.PrjTools.render({data, L, projectId, refresh, page})`, which draws only the tabs whose tool is on.
 - **The task window is the one place a task is edited.** Task rows link to `tasks/?task=N`; the project page never grows a second editor.
 - **The portfolio loads once and filters in the browser.** Views and search are client side; `api/projects/list.php` accepts `q`, `status` and `mine` but the page does not use them. The chosen view is kept in `localStorage` (`freeitsm.projects.view`) as a convenience only.
+- **Asset targets** draw after the tools: `renderOverview()` leaves an empty `#pvTargets`, and `window.PrjTargets.render({data, projectId, refresh})` (`assets/js/projects-targets.js`) fills it and owns `#prjTargetModal` / `#prjTargetListModal`.
 - **Tabs** are `#overview`, `#plan`, `#people`, `#scope`, `#raci`, `#raid`, `#gates`, `#connections`, `#history` (kept with `history.replaceState`); `?new=1` opens a new project on Plan with the add box open.
 - **Read-only:** `.prj-readonly` in `assets/css/projects.css` hides the Plan's write controls; the tool tabs check `canChange()` as they draw (§4).
 - **`celebrate()`** in `assets/js/projects.js` returns immediately under `prefers-reduced-motion: reduce`, leaving only the toast. It fires on finishing a stage, closing a project, and a go at a gate.
@@ -439,7 +445,7 @@ The three demo projects live in **`database/demo-data/tasks.json`** - `projects`
 
 ## 16. Testing
 
-There is no test under `tests/` for Projects yet. During the build, end-to-end scripts ran through the real endpoints with a forged session carrying a `csrf_token`, all passing: 43 checks for the foundation; links including cross-company refusal; Settings save / validate / roles and every permission rule as a non-admin, with the settings restored afterwards; 24 checks for People, Scope and RACI including a cross-company person refusal; RAID including scale and ticket refusals; and gates including restoring the stages afterwards. When writing a permanent one:
+There is no test under `tests/` for Projects yet. Asset targets and the other side were checked the same way (`prj_targets_e2e.php`: counts against direct SQL, every refusal, health in the portfolio and on the page, a temporary project deleted at the end; `prj_other_e2e.php`: `?for` / `?pick` / unlink for all six kinds, every host page, the People sections). During the build, end-to-end scripts ran through the real endpoints with a forged session carrying a `csrf_token`, all passing: 43 checks for the foundation; links including cross-company refusal; Settings save / validate / roles and every permission rule as a non-admin, with the settings restored afterwards; 24 checks for People, Scope and RACI including a cross-company person refusal; RAID including scale and ticket refusals; and gates including restoring the stages afterwards. When writing a permanent one:
 
 - go through `api/projects/*.php`, not the services, so module access, CSRF and the permission rules are exercised;
 - include a **positive control** - a write that should succeed - next to each refusal (cross-company asset or person, a ticket in a company the analyst cannot see, an article they cannot read, a non-team analyst changing a project);
@@ -452,5 +458,16 @@ There is no test under `tests/` for Projects yet. During the build, end-to-end s
 ---
 
 ## 17. Not built yet
+
+### 🚧 Templates - in progress (2026-10-07)
+
+Two files exist and are committed but **nothing includes them**, so they cannot run:
+
+- `includes/projects/templates.php` - the format (days from the start, no people, no company records; list values in a target rule kept as **names**), five **built-ins in code** (Office move, Laptop refresh, Mail migration to the cloud, Windows 11 rollout, Service desk improvement - never in the database, so deleting every template cannot bring them back), `projectTemplateNormalise()`, `projectTemplateList()` / `Load()`, and `projectTemplateCapture()` (a project as a template: risks and assumptions only, a target's status turned into its name).
+- `includes/services/project_templates.php` - `ProjectTemplatesService`: `createFromTemplate()` (through `createProject()` and `createTaskInProject()`, no transaction because TasksService opens its own, `cleanup()` on failure), `saveFromProject()`, `update()`, `delete()`, `setBuiltinHidden()`.
+
+Still to build: the `project_templates` table (id, name, description, content JSON, is_active, created_by_analyst_id, dates, is_demo) in all three schema places; `Cap::PROJECTS_TEMPLATES` and a **Templates** tab in the manifest; the `project_hidden_templates` setting (validator for built-in keys); `template` handling in `api/projects/save.php` and `templates` in `lookups.php`; the **Start from** picker in the new-project dialog; **Template** (save as) on a project; the Settings tab; `template_used` / `template_saved` history words; tests, help, Bingo card.
+
+### Otherwise
 
 Against `docs/design/projects.md` (pre-build intent): no project templates; no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board, timeline or calendar source; no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.

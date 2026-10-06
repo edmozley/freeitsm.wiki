@@ -509,7 +509,7 @@ Eight cards light up as the module is used: **Run a project**, **A plan in phase
 
 ## Coming next
 
-Projects is being built in stages. Next come project templates, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come **project templates** - start an office move, a laptop refresh or a mail migration already planned, or save your own project as one - then dates on the shared Calendar and alerts, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 
