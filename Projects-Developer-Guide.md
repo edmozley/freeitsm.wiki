@@ -1,6 +1,6 @@
 # 🛠️ Projects - Developer Guide
 
-How the [Projects](Projects) module (3.2.0) is put together: the files, the one service every write goes through, why the schema is shaped the way it is, how a methodology works as a lens over one data model, how project tasks stay ordinary tasks, the link rules, and the traps found while building it. For the plain-language version see [Projects](Projects).
+How the [Projects](Projects) module (3.2.0) is put together: the files, the two services every write goes through, why the schema is shaped the way it is, the permission model, how a methodology works as a lens over one data model and switches tools on, how project tasks stay ordinary tasks, the project-management tools (people, scope, RACI, RAID, gates), exceptions, the link rules, and the traps found while building it. For the plain-language version see [Projects](Projects).
 
 ---
 
@@ -10,26 +10,31 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 
 | 🎨 | File | What it does |
 |---|---|---|
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, and `tasks.project_id` / `tasks.project_stage_id` |
-| 🗄️ | `api/system/db_verify.php` | the foreign keys (`$projectFks`) - names and rules match `database/freeitsm.sql` |
-| ⚙️ | `includes/projects/methodologies.php` | the presets (`projectMethodologies()`), statuses, health values, palette, icon keys, and `projectsSchemaReady()` |
-| ⚙️ | `includes/projects/links.php` | **every connection rule** (§8) |
-| ✏️ | `includes/services/projects.php` | **`ProjectsService`** - every write: projects, stages, putting tasks in and out, creating a task in a project |
-| 📖 | `includes/projects/read.php` | the portfolio and one project for the screens; progress and health (`projectAutoHealth()`) |
-| 🖥️ | `includes/projects/api_bootstrap.php` | the start of every endpoint: session, module access, JSON, `$conn`, `$ctx`, helpers |
-| 🖥️ | `api/projects/list.php`, `api/projects/get.php`, `api/projects/save.php`, `api/projects/delete.php`, `api/projects/lookups.php` | the portfolio, one project, create/update, delete, form lookups |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, the six phase 2 tables (§3), and `tasks.project_id` / `tasks.project_stage_id` |
+| 🗄️ | `api/system/db_verify.php` | the foreign keys (`$projectFks`) - names and rules match `database/freeitsm.sql` - and the `project_roles` seed (only into an empty table) |
+| ⚙️ | `includes/projects/methodologies.php` | the presets (`projectMethodologies()`, including each method's `tools`), `projectToolDefinitions()`, `projectEnabledTools()`, statuses, health values, palette, icon keys, and `projectsSchemaReady()` |
+| ⚙️ | `includes/projects/settings.php` | every setting's key, default, validator and tab (`projectSettingDefinitions()`), the one reader (`projectSettings()`), and **the permission rules** `projectCanCreate()` / `projectCanChange()` / `projectCanDelete()` (§4) |
+| ⚙️ | `projects/settings/manifest.php`, `includes/capabilities.php` | the four Settings tabs and their capabilities (`Cap::PROJECTS_MANAGE` umbrella, `PROJECTS_GENERAL` / `HEALTH` / `ROLES` / `RAID`) |
+| ⚙️ | `includes/projects/links.php` | **every connection rule** (§12) |
+| ✏️ | `includes/services/projects.php` | **`ProjectsService`** - projects (including `business_case` and `tailoring`), stages, putting tasks in and out, creating a task in a project, `assertCanChange()`, `audit()`, `touchProject()` |
+| ✏️ | `includes/services/project_tools.php` | **`ProjectToolsService`** - members, scope items, RACI, RAID, tolerances, gate decisions (§8) |
+| 📖 | `includes/projects/read.php` | the portfolio and one project for the screens; progress, health (`projectAutoHealth()`, `projectHealthConfig()`), exceptions (`projectExceptions()`), `projectsPhase2Ready()` |
+| 🖥️ | `includes/projects/api_bootstrap.php` | the start of every endpoint: session, module access, JSON, `$conn`, `$ctx`, `$analystId`, helpers |
+| 🖥️ | `api/projects/list.php`, `api/projects/get.php`, `api/projects/save.php`, `api/projects/delete.php`, `api/projects/lookups.php` | the portfolio (+ `can_create`), one project (+ `permissions`, members, items, RACI, RAID, tolerances), create/update, delete, form lookups (+ roles, teams, tools, RAID labels) |
 | 🖥️ | `api/projects/stage_save.php`, `api/projects/stage_delete.php`, `api/projects/stage_reorder.php` | time boxes |
 | 🖥️ | `api/projects/task_create.php`, `api/projects/task_assign.php` | a new task straight into a project; put an existing task in, move it between stages, or take it out |
+| 🖥️ | `api/projects/tools.php` | the tools: one POST endpoint routing an `action` to `ProjectToolsService`, plus the People picker (GET `?people=`) |
+| 🖥️ | `api/projects/settings.php` | Projects → Settings: read every setting, save a tab, and the Roles list - each behind the tab's capability |
 | 🖥️ | `api/projects/links.php` | Connections: load, search, add, remove |
-| 🖥️ | `projects/index.php`, `projects/view.php`, `projects/help.php`, `projects/includes/header.php`, `projects/includes/project_form.php` | the portfolio, the project page, the help page, the module header, the create/edit dialog |
-| 🖥️ | `assets/js/projects.js` | `window.Prj`: `api()`, lookups, the ring, pills, icons (the SVG lives here), the form, `celebrate()` |
-| 🖥️ | `assets/js/projects-portfolio.js`, `assets/js/projects-view.js`, `assets/css/projects.css` | the two pages |
+| 🖥️ | `projects/index.php`, `projects/view.php`, `projects/settings/index.php`, `projects/help.php`, `projects/includes/header.php`, `projects/includes/project_form.php` | the portfolio, the project page (tabs and the tool dialogs), Settings, the help page, the module header, the create/edit dialog (with the Tools section) |
+| 🖥️ | `assets/js/projects.js` | `window.Prj`: `api()`, lookups, the ring, pills, icons (the SVG lives here), the form (including tailoring), `celebrate()` |
+| 🖥️ | `assets/js/projects-portfolio.js`, `assets/js/projects-view.js`, `assets/js/projects-tools.js`, `assets/js/projects-settings.js`, `assets/css/projects.css` | the portfolio, the project page, the five tool tabs (`window.PrjTools`), the Settings page |
 | 🖥️ | `lang/en/projects.php` | every string, including the help page under `help.*` |
-| 🔗 | `api/tasks/list.php`, `api/tasks/get.php`, `assets/js/tasks.js`, `tasks/index.php`, `assets/css/tasks.css`, `lang/en/tasks.php` | the Tasks board side (§5) - search `Projects (3.2.0)` |
+| 🔗 | `api/tasks/list.php`, `api/tasks/get.php`, `assets/js/tasks.js`, `tasks/index.php`, `assets/css/tasks.css`, `lang/en/tasks.php` | the Tasks board side (§6) - search `Projects (3.2.0)` |
 | 🔗 | `includes/entity_links.php`, `includes/recent_trail.php`, `api/system/global_search.php`, `assets/js/command-palette.js` | `entityLink('project')`, the recent trail, search and Cmd/Ctrl+K |
 | 🔗 | `includes/module-colors.php`, `includes/waffle-menu.php`, `assets/css/theme.css` | coral to violet (`#f43f5e` to `#7c3aed`), the tile, the `--prj-*` tokens |
-| 🔗 | `includes/feature_bingo/cards/projects.php` | three cards |
-| 🔗 | `database/demo-data/tasks.json`, `system/demo-data/index.php` | demo data, inside the Tasks demo module (§10) |
+| 🔗 | `includes/feature_bingo/cards/projects.php` | seven cards |
+| 🔗 | `database/demo-data/tasks.json`, `system/demo-data/index.php` | demo data, inside the Tasks demo module (§14) |
 
 **What you do not touch:** the Tasks code that creates, edits or deletes a task. Projects never owns a task row; it only sets `project_id` / `project_stage_id`.
 
@@ -43,31 +48,53 @@ projects/*.php + assets/js/projects*.js
         ▼
 api/projects/*.php  ── includes/projects/api_bootstrap.php (session, requireModuleAccessJson('projects'), $ctx)
         │
-        ├─ writes ─► ProjectsService ─► projects / project_stages / project_audit / tasks.project_id
+        ├─ writes ─► ProjectsService ─────► projects / project_stages / project_audit / tasks.project_id
         │                    └─ createTaskInProject() ─► TasksService::saveTask()
-        ├─ reads ──► includes/projects/read.php
+        ├─ tools ──► ProjectToolsService ─► project_members / _items / _raci / _raid / _tolerances, stage gate columns
+        │                    └─ every method: ProjectsService::loadForActor() + assertCanChange()
+        ├─ settings ► includes/projects/settings.php ─► system_settings, project_roles
+        ├─ reads ──► includes/projects/read.php (+ ProjectToolsService::members/items/raci/raid/tolerances)
         └─ links ──► includes/projects/links.php ─► project_* join tables
 ```
 
-- **Writes are unified, reads stay per surface** - the [Service Layer](Service-Layer-Architecture) rule. The service never emits HTTP; it returns ids or throws `ServiceError`, and `projectApiRun()` turns that into `{success:false, error}`.
+- **Writes are unified, reads stay per surface** - the [Service Layer](Service-Layer-Architecture) rule. The services never emit HTTP; they return ids or throw `ServiceError`, and `projectApiRun()` turns that into `{success:false, error}`.
 - **Writes are POST only** (`projectApiRequirePost()`), so a link or an image tag can never change a project. CSRF is enforced centrally by `includes/request_guard.php` - nothing in the module opts in. See [CSRF protection](CSRF-Protection-Developer-Guide).
-- The service is written so the REST API and an MCP server can call it later with an API-key `ActorContext`; `source()` already records `api` for those.
+- `ProjectToolsService` is a separate class so neither service grows into a thousand-line file, but it has no rules of its own about who may do what: its private `changeable()` is `loadForActor()` then `assertCanChange()`, the same pair `ProjectsService` uses.
+- The services are written so the REST API and an MCP server can call them later with an API-key `ActorContext`; `source()` / `src()` already record `api` for those.
 
 ---
 
 ## 3. The schema, and why
 
+### Phase 1
+
 | Table | Holds | Why this shape |
 |---|---|---|
-| `projects` | name, summary, goal, `methodology`, `status`, `health` + `health_note`, owner, dates, `colour`, `icon`, `tenant_id`, `is_demo` | scoped data like tickets: `tenant_id` NULL = the Default company |
-| `project_stages` | `kind` (phase / stage / sprint), name, goal, dates, `position`, `status` (planned / active / closed) | **one table for phases, stages and sprints**, because they are the same thing seen through different methods. That is what makes switching method safe: nothing has to be converted |
+| `projects` | name, summary, goal, `methodology`, `status`, `health` + `health_note`, owner, dates, `colour`, `icon`, `business_case`, `tailoring`, `created_by_id`, `tenant_id`, `is_demo` | scoped data like tickets: `tenant_id` NULL = the Default company |
+| `project_stages` | `kind` (phase / stage / sprint), name, goal, dates, `position`, `status` (planned / active / closed), and the gate: `gate_decision`, `gate_notes`, `gate_decided_by`, `gate_decided_datetime` | **one table for phases, stages and sprints**, because they are the same thing seen through different methods. That is what makes switching method safe: nothing has to be converted |
 | `project_audit` | `field_name`, old, new, `source`, who, when | the History tab. Ids are stored as names (`auditDisplay()`), so it reads as English later |
 | `tasks.project_id`, `tasks.project_stage_id` | which project and stage a task is part of | **a project's work items are tasks** - there is no second task system |
 | `project_assets`, `project_changes`, `project_tickets`, `project_contracts`, `project_cmdb_objects`, `project_knowledge_articles` | one link per row, unique pair, `created_by_analyst_id` | **one join table per kind** - the Domains pattern. Every link is a real FK that cascades with either side, and permission checks stay per module. No polymorphic link table |
 
-🔑 **`tasks.project_id` and `project_stage_id` are `ON DELETE SET NULL`, never CASCADE.** Deleting a project must not delete the work people did. `ProjectsService::deleteProject()` also detaches tasks by hand, and deletes stages, history and links by hand, because an upgraded install whose foreign keys failed to add has no cascade to rely on. Each link table is deleted in its own `try` (`projectLinksDeleteAll()`), so a table not created yet never stops a delete.
+### Phase 2 (new columns and six tables)
 
-🔑 **Progress and health are never stored** (§7). There is no `progress` column on purpose.
+| Column / table | Holds | Notes |
+|---|---|---|
+| `projects.business_case` | TEXT | saved through `ProjectsService` like any other field (`fieldMap()`, max 50,000). History shows *changed the business case* without the text |
+| `projects.tailoring` | VARCHAR(500), JSON `{"raci": true, "raid": false}` | NULL = the method's defaults (§5) |
+| `project_stages.gate_*` | the decision at the end of a stage | `gate_decided_by` is an analyst id with no FK |
+| `project_roles` | `name` (unique), `description`, `display_order`, `is_active`, `is_demo` | **install-wide**, a list of words like task statuses. Seeded with nine roles in `database/freeitsm.sql` and by DB Verify, only into an empty table, so an edited list is never put back |
+| `project_members` | `project_id` + **exactly one** of `analyst_id` / `team_id` / `user_id`, `role_id`, `notes`, `position` | a person from People (`user_id`) lets a sponsor with no analyst account hold a role. The "exactly one" rule is in `addMember()`, not a CHECK. Role FK is SET NULL - deleting a role never removes a person |
+| `project_items` | `title`, `description`, `acceptance_criteria`, `moscow` (must / should / could / wont / NULL), `stage_id`, `status` (proposed / agreed / in_progress / accepted / dropped), `position`, `parent_id` | deliverables and requirements in one table. MoSCoW sorts the rows, RACI says who does what. `parent_id` is in the schema for a tree; the UI does not use it yet |
+| `project_raci` | `project_id`, `item_id`, `member_id`, `letter` (R / A / C / I) | **unique `(item_id, member_id)`** - one letter per cell. Cascades with the item and with the member |
+| `project_raid` | `type` (risk / assumption / issue / decision / lesson), title, description, `probability` (1-5, risks), `impact` (1-5, risks and issues), `response`, `response_plan`, `owner_analyst_id`, `status` (open / closed), `due_date`, `ticket_id`, `raised_by_id`, `closed_datetime` | **the score is not stored**: `probability * impact` is computed in SQL by `raid()` and by `projectExceptionColumns()`. The heat map is drawn from the rows, never kept separately |
+| `project_tolerances` | `project_id`, `stage_id`, `dimension` (time / risk), `value` | unique `(project_id, stage_id, dimension)`. **Only project-level rows (`stage_id` NULL) are used today**; the column is there for stage tolerances later |
+
+The phase 2 tables add **18 foreign keys**, all in `$projectFks`.
+
+🔑 **`tasks.project_id` and `project_stage_id` are `ON DELETE SET NULL`, never CASCADE.** Deleting a project must not delete the work people did. `ProjectsService::deleteProject()` also detaches tasks by hand, and deletes stages, history, links and the phase 2 rows (`project_raci`, `project_members`, `project_items`, `project_raid`, `project_tolerances`) by hand, because an upgraded install whose foreign keys failed to add has no cascade to rely on. Each phase 2 table and each link table is deleted in its own `try`, so a table not created yet never stops a delete. `removeMember()` and `deleteItem()` likewise delete their RACI rows by hand before the row itself.
+
+🔑 **Progress, health and exceptions are never stored** (§10, §11). There is no `progress` or `exception` column on purpose.
 
 The **reference** `PRJ-0042` is not stored either: `projectCode()` pads the id. Global search parses `PRJ-0042`, `prj42` and `42` back to an id.
 
@@ -75,15 +102,54 @@ The **reference** `PRJ-0042` is not stored either: `projectCode()` pads the id. 
 
 ---
 
-## 4. Methodology is a lens
+## 4. Permissions
+
+Module access (`requireModuleAccessJson('projects')`) lets someone into the module; company scope (`loadForActor()`, §7) decides which projects exist for them. Inside that, three rules in `includes/projects/settings.php` decide what they may do. All three short-circuit for administrators, because `analystHasCapability()` does.
+
+| Function | True when | Setting |
+|---|---|---|
+| `projectIsManager($conn, $id)` | holds `Cap::PROJECTS_MANAGE` (or is an admin) | - |
+| `projectCanCreate($conn, $id)` | `project_create_policy` is `anyone`, **or** a manager | General → Who may create projects (`anyone` / `managers`, default `anyone`) |
+| `projectIsTeam($conn, $id, $project)` | owner, creator, an analyst member, or in a **team** that is a member (`analyst_teams`) | - |
+| `projectCanChange($conn, $id, $project)` | `project_change_policy` is `anyone`, **or** on the team, **or** a manager | General → Who may change a project (`team` / `anyone`, default `team`) |
+| `projectCanDelete($conn, $id, $project)` | owner, creator, or a manager - **never affected by a setting** | - |
+
+🔑 **The default for changing is `team`, not `anyone`.** Every other default is what phase 1 shipped with; this one was a deliberate change, because a project page is somebody's plan and the delete button sat on it.
+
+Where they are enforced - always in the service, never only in the page:
+
+- `createProject()` → `projectCanCreate()`; `deleteProject()` → `projectCanDelete()`.
+- `ProjectsService::assertCanChange()` → `projectCanChange()`, called by `updateProject()`, `saveStage()`, `deleteStage()`, `reorderStages()`, `createTaskInProject()`, `assignTask()` (for the project a task is leaving as well as the one it joins), `projectLinkAdd()` / `projectLinkRemove()`, and **every** `ProjectToolsService` write.
+- A system actor (`actorId` 0 - the demo importer, scheduled work) is not a person and is not asked.
+
+How the page knows: `api/projects/list.php` returns `can_create` (hides **New**), and `api/projects/get.php` returns `permissions: {can_change, can_delete}`. `assets/js/projects-view.js` sets `.prj-readonly` on the page, hides Edit / Delete, and stops drag; `assets/js/projects-tools.js` checks `canChange()` before drawing an add box, a Save button or an enabled RACI cell. That is courtesy only - the server refuses either way.
+
+### The Settings page
+
+`projects/settings/manifest.php` declares four tabs, each with its own capability; the tab bar, the tick-boxes on [System → Roles](Roles-Developer-Guide) and their descriptions all come from it. `Cap::PROJECTS_MANAGE` is the umbrella: holding it satisfies every tab's capability, and it is also what `projectIsManager()` asks.
+
+⚠️ **No tab declares `setting_keys`, on purpose.** Every setting is saved through `api/projects/settings.php`, which validates each value with `projectSettingValidate()`, refuses a key that does not belong to the tab being saved, and checks **that tab's** capability (the Domains pattern). Declaring the keys in the manifest would let the generic settings writer store them unvalidated.
+
+| Tab | Keys (default) | Validator |
+|---|---|---|
+| General | `project_default_method` (`simple`), `project_create_policy` (`anyone`), `project_change_policy` (`team`) | a known method; `anyone`/`managers`; `anyone`/`team` |
+| Health | `project_amber_days` (14), `project_amber_progress` (75), `project_red_overdue_pct` (25) | whole numbers 1-120, 1-100, 1-100 |
+| Roles | the `project_roles` table - `role_save`, `role_delete`, `role_reorder` | name required, up to 100 characters, unique |
+| RAID | `project_probability_labels`, `project_impact_labels` | exactly five comma-separated labels, each up to 40 characters |
+
+`projectSettings()` reads all keys in one query, applies the defaults, and caches per request (`$fresh` after a save). Before Database Verification it returns the defaults.
+
+---
+
+## 5. Methodology is a lens - and it switches tools on
 
 `projectMethodologies()` is defined **in code**, not in the database - the behaviour behind each key is code, so the key list must be (the same reason as the Warbot tool registry):
 
-| Key | `timebox` | `single_active` |
-|---|---|---|
-| `simple` | `phase` | false |
-| `staged` | `stage` | true |
-| `agile` | `sprint` | true |
+| Key | `timebox` | `single_active` | `tools` |
+|---|---|---|---|
+| `simple` | `phase` | false | `people` |
+| `staged` | `stage` | true | `people`, `scope`, `raci`, `raid`, `gates` |
+| `agile` | `sprint` | true | `people`, `scope`, `raid` |
 
 - A **new** time box takes the project's preset `timebox` as its `kind` (`saveStage()`).
 - **`single_active`** is enforced in `saveStage()`: setting a stage to `active` while another is active throws *"X" is still active. Close it before starting another.*
@@ -92,23 +158,40 @@ The **reference** `PRJ-0042` is not stored either: `projectCode()` pads the id. 
   2. if the new preset is `single_active` and more than one box is active, the **earliest by `position`, then id** stays active and the rest go back to `planned`, so the switch never leaves the project in a state its new method forbids.
 - The switch is audited as an ordinary `methodology` field change.
 
-Nothing else behaves differently between methods today: health, progress and the screens are the same for all three. The UI only changes words (`timeboxKind()` in `assets/js/projects-view.js`, `P.timeboxWord()`).
+### Tailoring
+
+`projectToolDefinitions()` lists the five tools. `projectEnabledTools($project)` starts from the preset's `tools`, then applies `projects.tailoring`:
+
+```php
+$on = array_fill_keys($preset['tools'], true);
+$tail = json_decode((string)($project['tailoring'] ?? ''), true);
+if (is_array($tail)) {
+    foreach ($tail as $k => $v) if (isset(projectToolDefinitions()[$k])) $on[$k] = (bool)$v;
+}
+return array_keys(array_filter($on));
+```
+
+- The `tailoring` field type in `ProjectsService::validateField()` keeps only known tool keys, casts each to bool, and stores NULL when nothing is left. NULL means "the method's defaults".
+- `projectDecorate()` adds `tools` to every project row, and the page shows a tab only when its tool is in that list (`[data-tool]` buttons in `projects/view.php`; a hidden tool's tab is never left open).
+- The edit dialog sends the ticked boxes as `tailoring`, **except when the method was changed in the same save**: then it sends `null`, so the project takes the new method's own set (`assets/js/projects.js`).
+- 🔑 **Switching a tool off hides it; it never deletes.** The rows stay and come back when the tool is switched on again.
+- ⚠️ **Tailoring is presentation, not permission.** `ProjectToolsService` does not refuse a write to a tool that is switched off; the API will still accept it from someone allowed to change the project. The one place tailoring changes behaviour is exceptions: `projectExceptions()` returns nothing unless `gates` is on (§11).
 
 > [!NOTE]
-> PRINCE2® is a registered trademark. "Staged" is described in FreeITSM's own words as a PRINCE2-style approach (see the header of `includes/projects/methodologies.php`). Never copy text from the manual into this module, and never describe it as certified or official.
+> PRINCE2® is a registered trademark. "Staged", the Gates tool, tolerances and the seeded roles are described in FreeITSM's own words as a PRINCE2-style approach (see the header of `includes/projects/methodologies.php`). Never copy text from the manual into this module, and never describe it as certified or official.
 
 ---
 
-## 5. Project tasks are ordinary tasks
+## 6. Project tasks are ordinary tasks
 
 ### Creating a task in a project
 
 `ProjectsService::createTaskInProject()`:
 
-1. loads the project through `loadForActor()` and checks the stage belongs to it;
-2. strips `id`, `tenant_id`, `ticket_id` and `parent_task_id` from the input - a project task's company and links are the project's to decide;
-3. **creates the task with `TasksService::saveTask()`** - the one create path - so the assigned email, the bell, `task.created` / `task.assigned` workflow events and everything else that happens for a new task happens here too;
-4. only then sets `tenant_id`, `project_id` and `project_stage_id` with an `UPDATE`.
+1. loads the project through `loadForActor()`, checks `assertCanChange()`, and checks the stage belongs to it;
+2. strips `id`, `ticket_id` and `parent_task_id` from the input and **overwrites `tenant_id` with the project's company** - a project task's company and links are the project's to decide;
+3. **creates the task with `TasksService::saveTask()`** - the one create path - so the assigned email, the bell, `task.created` / `task.assigned` workflow events and everything else that happens for a new task happens here too, naming the project's company (passing it explicitly fixed events that named the analyst's active company when the two differed);
+4. only then sets `tenant_id` (as stored, NULL for Default), `project_id` and `project_stage_id` with an `UPDATE`.
 
 🔑 Do not insert task rows directly from Projects. A hand-written `INSERT` would silently skip notifications and workflows, and the next change to task creation would have to be made twice.
 
@@ -117,6 +200,7 @@ Nothing else behaves differently between methods today: health, progress and the
 `ProjectsService::assignTask()` (endpoint `api/projects/task_assign.php`, used by drag between lanes, the × on a task row, and the Project field in the task window):
 
 - the task must be in the caller's company scope (not found otherwise);
+- the caller must be allowed to change the project the task is leaving, and the one it is joining;
 - `project_id` null takes it out of the project **and** its stage;
 - otherwise the project must be reachable and in **the same company as the task** (`sameTenant()`, NULL read as Default), and a stage must belong to that project.
 
@@ -134,49 +218,132 @@ The task window always sends `stage_id: null`, so choosing a project there files
 
 🔑 An install that has pulled 3.2.0 but not yet run Database Verification has no `tasks.project_id`. A Tasks query naming that column would take **the whole Tasks board down** - a module the person never chose to upgrade. So every caller outside the Projects module asks `projectsSchemaReady()` first (`information_schema` check for the column and the `projects` table, cached per request) and simply leaves projects out. That is also why the project data is a second query in `api/tasks/list.php` rather than a join: the main query never names the new column.
 
-The Projects pages themselves need the schema and do not guard; Connections has its own `projectLinksReady()` (§8).
+Inside the module, phase 2 has its own guard, `projectsPhase2Ready()` (§11), and Connections has `projectLinksReady()` (§12).
 
 ---
 
-## 6. Companies
+## 7. Companies
 
 A project is **scoped data**: exactly one company, `tenant_id` NULL = Default (`storeTenant()` writes the Default company as NULL, the way every scoped table does).
 
-- **`loadForActor()`** starts every by-id method. A project in a company the caller cannot reach throws **not found**, never forbidden, so ids cannot be probed. `api/projects/get.php` relies on it; the page shows "does not exist, or it belongs to a company you cannot see".
+- **`loadForActor()`** starts every by-id method in both services. A project in a company the caller cannot reach throws **not found**, never forbidden, so ids cannot be probed. `api/projects/get.php` relies on it; the page shows "does not exist, or it belongs to a company you cannot see".
 - **Create:** `projectApiTenantForCreate()` takes `company_id` from the body (checked with `analystCanAccessTenant()`), else the active company; `createProject()` checks it against `companyScope` too.
 - **No move.** `tenant_id` is not in `fieldMap()`, and the dialog only shows Company when creating.
 - **The portfolio** filters in SQL with `activeTenantReadFilter()` - one company, or every company the analyst can see in the All companies view. Nothing in the JS decides who sees what.
 - **Global search** uses `activeTenantFilter()` (the active company only), like the other modules in `api/system/global_search.php`. The recent trail gates a project's label by its company.
 - Tasks created in a project take the project's company; `assignTask()` refuses a task from another company.
+- **Phase 2:** a member from People (`user_id`) must be in the project's company (`addMember()`, and the People picker in `api/projects/tools.php` applies the same filter so it never offers somebody `addMember()` would refuse). A RAID entry's linked ticket goes through `projectLinkTargetOk($conn, $actor, 'ticket', ...)`, the same rule as a Connections ticket link. Analysts, teams and roles are install-wide.
 
 ---
 
-## 7. Progress and health - worked out, never stored
+## 8. `ProjectToolsService` - the tools
+
+Every public write starts with `changeable()` (`loadForActor()` + `assertCanChange()`), writes, then calls `ProjectsService::audit()` and/or `touchProject()`. One endpoint, `api/projects/tools.php`, routes the `action`:
+
+| Action | Method | Rule worth knowing |
+|---|---|---|
+| `member_add` | `addMember()` | exactly one of `analyst_id` / `team_id` / `user_id`; analyst must be active; no duplicates (conflict); audited `member_added` |
+| `member_update` | `updateMember()` | role and notes; a role change is audited `member_role` |
+| `member_remove` | `removeMember()` | deletes the member's `project_raci` rows first; audited `member_removed` |
+| `item_save` | `saveItem()` | create or update; validates `moscow`, `status`, and that `stage_id` belongs to the project; a MoSCoW change is audited `item_moscow` |
+| `item_delete` | `deleteItem()` | deletes its RACI rows, re-parents children to NULL, then the item; audited `item_removed` |
+| `item_move` | `moveItem()` | the board's drag: sets `moscow` and rewrites `position` for the given column order |
+| `raci_set` | `setRaci()` | see below; returns the row's letters |
+| `raid_save` / `raid_delete` | `saveRaid()` / `deleteRaid()` | see below |
+| `tolerances_save` | `saveTolerances()` | `time` 0-365, `risk` 1-25, blank deletes the row; audited `tolerances` |
+| `gate_decide` | `decideGate()` | see below; returns `{closed, next}` |
+
+The reads the page needs - `members()`, `items()`, `raci()`, `raid()`, `tolerances()` - are on the same class and each catches a missing table and returns empty, so `api/projects/get.php` works before Verification.
+
+### RACI: one A per row, by demotion
+
+```php
+if ($letter === 'A') {
+    // One accountable person per deliverable: the previous A keeps doing the work, as R.
+    $conn->prepare("UPDATE project_raci SET letter = 'R' WHERE item_id = ? AND letter = 'A' AND member_id <> ?")->execute([$itemId, $memberId]);
+}
+```
+
+🔑 Setting a second A **demotes** the first to R rather than refusing: the person clicking has just said who is accountable, and the previous one is still doing the work. `setRaci()` returns the whole row afterwards, so the screen redraws a demoted cell without a reload and shows a toast. An empty letter deletes the cell. A row with no A or no R is allowed (a draft); `renderRaci()` flags it. The screen cycles `'' → R → A → C → I → ''` and leaves out `dropped` items.
+
+### RAID: the score
+
+`saveRaid()` keeps `probability` for risks only, `impact` for risks and issues, and `response` for risks only - other types store NULL whatever is sent. Scales are 1-5. `raid()` computes `score = probability * impact` in SQL when both are set and sorts open first, then by score. The heat map (`heatMap()` in `assets/js/projects-tools.js`) counts **open** risks with both values; shading is `< 8` low, `8-14` mid, `>= 15` high. A status change is audited `raid_open` / `raid_closed` and stamps or clears `closed_datetime`. The scale words come from `api/projects/lookups.php` (`probability_labels`, `impact_labels`).
+
+### Gates: what a decision changes
+
+```php
+// Only a decision that CLOSES the stage hands over to the next one: a go
+// recorded afterwards on a stage that is already finished must not start
+// another stage while a later one is in progress.
+if ($decision !== 'stop' && $stage['status'] !== 'closed') { ...close it, start the next planned one by position... }
+```
+
+- `go` and `go_with_conditions` (notes required) close the stage and start the **next planned stage by `position`**, in one transaction - the decision **is** the hand-over.
+- A go on a stage that is already `closed` only records the decision.
+- `stop` only records. What happens next is the board's call, not the software's.
+- The screen offers **Decide** only on active or closed stages.
+- `decideGate()` writes the gate straight to `project_stages`. It does not go through `saveStage()`, so the `single_active` check there is not involved. That is safe from the screen, where the stage being closed is the active one. ⚠️ The service itself does not check the stage's status: a `go` sent through the API for a **planned** stage would close it and start the next planned one even while another stage is active.
+
+The business case is not a tool method: the Gates tab saves it through `api/projects/save.php` as an ordinary project field.
+
+---
+
+## 9. Adding a tool
+
+1. A key in `projectToolDefinitions()` and, if a method should switch it on, in that preset's `tools` (`includes/projects/methodologies.php`). `tools.<key>` and `tools.<key>_desc` in `lang/en/projects.php`. The Tools section in the edit dialog and the help page's per-method list pick it up by themselves; the help's `help.tools.p1` names the tools in words and needs the new one added.
+2. Its tables in `database/freeitsm.sql` and `includes/db_verify_schema.php`, FKs in `$projectFks`, and regenerate `includes/db_verify_indexes.php`. Add the table to the by-hand delete list in `ProjectsService::deleteProject()`.
+3. Writes in `ProjectToolsService`, each starting with `changeable()` and ending with `audit()` / `touchProject()`; a read that catches a missing table; an `action` in `api/projects/tools.php`; the read in `api/projects/get.php`.
+4. A tab button with `data-tool="<key>"` and a panel in `projects/view.php`, a `render<Tool>()` in `assets/js/projects-tools.js` called from `PrjTools.render()`, and a `canChange()` check before anything that writes.
+5. History strings under `history.*`, a help section, a Feature Bingo card, and both wiki pages.
+
+---
+
+## 10. Progress and health - worked out, never stored
 
 `projectTaskStats()` counts a project's **top-level** tasks in one grouped query: `total`, `done` (status `is_closed = 1`), `overdue` (not closed, `due_date < UTC_DATE()`). `projectDecorate()` adds:
 
 - `progress` = round(done × 100 / total), 0 with no tasks;
-- `auto_health` = `projectAutoHealth()`;
-- `shown_health` = null for closed/cancelled, else the manual `health` if it is not `auto`, else `auto_health`.
+- `auto_health` = `projectAutoHealth()`, then **forced to `red` when there are exceptions** (§11);
+- `exceptions` = `projectExceptions()`;
+- `shown_health` = null for closed/cancelled, else the manual `health` if it is not `auto`, else `auto_health`;
+- `tools` = `projectEnabledTools()`.
 
-`projectAutoHealth()`, in order (`open = total - done`):
+`projectAutoHealth($p, $stats, $cfg)`, in order (`open = total - done`; `$cfg` from `projectHealthConfig()`, i.e. Projects → Settings → Health, defaults 14 / 75 / 25):
 
 | Returns | When |
 |---|---|
 | `null` | status is `closed` or `cancelled` |
 | `red` | `target_end_date` < today and `open > 0` |
-| `red` | `overdue > 0` and `overdue × 4 >= open` |
+| `red` | `open > 0`, `overdue > 0` and `overdue × 100 >= open × red_overdue_pct` |
 | `amber` | `overdue > 0` |
-| `amber` | a target date, `open > 0`, the target 14 days away or less, and `done / total < 0.75` |
+| `amber` | a target date, `open > 0`, the target `amber_days` away or less, `total > 0`, and `done × 100 / total < amber_progress` |
 | `green` | otherwise |
 
 Storing either value would let it go stale the moment somebody ticked a task on the Tasks board, which does not know projects exist.
 
-⚠️ **The rules are written out twice**: in `projectAutoHealth()` and in the help page (`help.health.*` in `lang/en/projects.php`, rendered by `projects/help.php`, whose header says so). Change one, change the other - and the [user page](Projects#how-health-is-worked-out).
+⚠️ **The rules are written out three times**: in `projectAutoHealth()`, in the help page (`help.health.*` in `lang/en/projects.php`, rendered by `projects/help.php`, whose header says so), and on the [user page](Projects#how-health-is-worked-out). Change one, change the others.
 
 ---
 
-## 8. Connections - `includes/projects/links.php`
+## 11. Exceptions - worked out, never stored
+
+A tolerance breach is computed on every read, like health:
+
+- `projectExceptionColumns($conn)` adds four columns to the portfolio and project queries: `max_risk` (the highest `probability * impact` among the project's **open risks**), `tol_time`, `tol_risk` (project-level tolerances) and `active_stage_end` (the end date of the first active stage).
+- `projectExceptions($p, $stats)` returns a list of breaches - **only for a live project with the `gates` tool on**:
+  - `time` / `stage_time`: `target_end_date` or `active_stage_end` is more than `tol_time` days in the past **and** work is still open;
+  - `risk`: `max_risk > tol_risk`.
+- `projectDecorate()` turns `auto_health` red when the list is not empty. A manual health still wins in `shown_health`.
+- The page shows `exceptionsBanner()` (in `assets/js/projects-tools.js`, shared by the Overview and Gates tabs) and the portfolio card an **Exception** chip.
+
+### `projectsPhase2Ready()`
+
+🔑 The portfolio query names `project_raid` and `project_tolerances` in subqueries. Before Database Verification those tables do not exist, and the whole portfolio would fail - not just the new tabs. `projectsPhase2Ready()` probes both tables once per request (`SELECT 1 ... LIMIT 0`), and when they are missing `projectExceptionColumns()` returns `NULL AS max_risk, NULL AS tol_time, NULL AS tol_risk, NULL AS active_stage_end` instead. Every exception is then empty and the module works as phase 1 did. Any new subquery against a phase 2 table in a shared read needs the same guard.
+
+---
+
+## 12. Connections - `includes/projects/links.php`
 
 Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Domains-Developer-Guide#11-connections-300)). `projectLinkKinds()`:
 
@@ -189,7 +356,7 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 | `cmdb` | `project_cmdb_objects.cmdb_object_id` | cmdb - `analystCanAccessCmdbObject()` | yes |
 | `article` | `project_knowledge_articles.article_id` | knowledge - `knowledgeCanRead()` | no (own audience model) |
 
-🔑 **The rule, for every kind:** a link is shown, made or removed only between two records the analyst can already open - **Projects and the other module** (`projectLinkKindAllowed()`) **and the record itself** (`projectLinkTargetOk()`).
+🔑 **The rule, for every kind:** a link is shown, made or removed only between two records the analyst can already open - **Projects and the other module** (`projectLinkKindAllowed()`) **and the record itself** (`projectLinkTargetOk()`). Adding and removing also need the right to change the project (§4).
 
 - `projectLinks()` leaves out a kind the analyst cannot use entirely, and drops rows they cannot see, rather than marking them hidden.
 - `projectLinkSearch()` narrows by company in SQL, then runs the **same per-record check as `projectLinkAdd()`**, so a picker never offers something the add would refuse. At most 20 results, already-linked rows excluded.
@@ -212,48 +379,55 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 
 ---
 
-## 9. The screens
+## 13. The screens
 
-- **One call draws a page.** `assets/js/projects-view.js` loads `api/projects/get.php`, `api/projects/lookups.php` and `api/projects/links.php` together, and redraws every tab after each change, so the ring, the counts and the plan can never disagree.
+- **One call draws a page.** `assets/js/projects-view.js` loads `api/projects/get.php`, `api/projects/lookups.php` and `api/projects/links.php` together, and redraws every tab after each change, so the ring, the counts, the plan and the tools can never disagree. It hands the data to `window.PrjTools.render({data, L, projectId, refresh, page})`, which draws only the tabs whose tool is on.
 - **The task window is the one place a task is edited.** Task rows link to `tasks/?task=N`; the project page never grows a second editor.
 - **The portfolio loads once and filters in the browser.** Views and search are client side; `api/projects/list.php` accepts `q`, `status` and `mine` but the page does not use them. The chosen view is kept in `localStorage` (`freeitsm.projects.view`) as a convenience only.
-- **Tabs** are `#overview`, `#plan`, `#connections`, `#history` (kept with `history.replaceState`); `?new=1` opens a new project on Plan with the add box open.
-- **`celebrate()`** in `assets/js/projects.js` returns immediately under `prefers-reduced-motion: reduce`, leaving only the toast.
+- **Tabs** are `#overview`, `#plan`, `#people`, `#scope`, `#raci`, `#raid`, `#gates`, `#connections`, `#history` (kept with `history.replaceState`); `?new=1` opens a new project on Plan with the add box open.
+- **Read-only:** `.prj-readonly` in `assets/css/projects.css` hides the Plan's write controls; the tool tabs check `canChange()` as they draw (§4).
+- **`celebrate()`** in `assets/js/projects.js` returns immediately under `prefers-reduced-motion: reduce`, leaving only the toast. It fires on finishing a stage, closing a project, and a go at a gate.
+- **Settings** (`projects/settings/index.php` + `assets/js/projects-settings.js`) shows only the tabs the analyst's capabilities allow (`settingsVisibleTabs()`), fills each control from `api/projects/settings.php` with its default shown underneath, and keeps the tab in `?tab=`.
 - `api/projects/stage_reorder.php` / `ProjectsService::reorderStages()` exist, but nothing in the UI calls them yet.
 
 ---
 
-## 10. Demo data
+## 14. Demo data
 
-The three demo projects live in **`database/demo-data/tasks.json`** - `projects` and `project_stages` ahead of `tasks` - not in a module of their own. A separate Projects module inserting tasks would clear the Tasks demo's tasks on re-import, because both write to `tasks`. The demo card is called **Tasks and Projects**.
+The three demo projects live in **`database/demo-data/tasks.json`** - `projects` and `project_stages` ahead of `tasks` - not in a module of their own. A separate Projects module inserting tasks would clear the Tasks demo's tasks on re-import, because both write to `tasks`. The demo card is called **Tasks and Projects**. The demo has **no phase 2 rows yet** (members, items, RACI, RAID, tolerances, gates); adding them means adding those tables to that file after `project_stages`, with every `@ref` defined earlier.
 
 ---
 
-## 11. Traps worth remembering
+## 15. Traps worth remembering
 
 | Trap | What happened |
 |---|---|
 | A class that sets `display` beats `[hidden]` | `.prj-chip` (`display:inline-flex`) still showed when hidden. `assets/css/projects.css` carries a `TRAP:` rule re-asserting `[hidden]{display:none!important}` inside the module |
 | `$icon` in `projects/help.php` | `includes/header.php` loops its nav as `[$href, $label, $icon]` and overwrote it. The help page's helper is `$prjHelpIcon` |
-| Naming `tasks.project_id` in a Tasks query | breaks the whole board before Verification. Guard with `projectsSchemaReady()` and keep it a separate query (§5) |
+| Naming `tasks.project_id` in a Tasks query | breaks the whole board before Verification. Guard with `projectsSchemaReady()` and keep it a separate query (§6) |
+| Naming a phase 2 table in the portfolio query | breaks the whole portfolio before Verification. Guard with `projectsPhase2Ready()` (§11) |
+| A go recorded on a stage that was already closed | closing-and-advancing on every go would start another stage while a later one is in progress. `decideGate()` hands over only when the decision actually closes the stage (§8) |
 | Seeding project tasks through `TasksService` | correct, but each one raises a "task assigned" bell notification. Test clean-up must delete those notifications as well as the tasks |
 | Headless Chrome and modals | modal transitions never finish headless, so a dialog looked as if it had lost its icons and Cancel button. Inject `*{transition:none!important}` before screenshotting |
-| FKs that never got added | an upgraded install may have no cascade. Every delete in `ProjectsService` removes children by hand (§3) |
+| FKs that never got added | an upgraded install may have no cascade. Every delete in both services removes children by hand (§3) |
+| Settings keys in the manifest | would let the generic settings writer store them unvalidated. Keep them out (§4) |
 
 ---
 
-## 12. Testing
+## 16. Testing
 
-There is no test under `tests/` for Projects yet. During the build two end-to-end scripts ran through the real endpoints with a forged session carrying a `csrf_token` (43 checks for the foundation; links including cross-company refusal), both passing. When writing a permanent one:
+There is no test under `tests/` for Projects yet. During the build, end-to-end scripts ran through the real endpoints with a forged session carrying a `csrf_token`, all passing: 43 checks for the foundation; links including cross-company refusal; Settings save / validate / roles and every permission rule as a non-admin, with the settings restored afterwards; 24 checks for People, Scope and RACI including a cross-company person refusal; RAID including scale and ticket refusals; and gates including restoring the stages afterwards. When writing a permanent one:
 
-- go through `api/projects/*.php`, not the service, so module access and CSRF are exercised;
-- include a **positive control** - a link that should succeed - next to each refusal (cross-company asset, a ticket in a company the analyst cannot see, an article they cannot read);
+- go through `api/projects/*.php`, not the services, so module access, CSRF and the permission rules are exercised;
+- include a **positive control** - a write that should succeed - next to each refusal (cross-company asset or person, a ticket in a company the analyst cannot see, an article they cannot read, a non-team analyst changing a project);
+- run as a **non-admin**: admins short-circuit every capability, so a test run as one proves nothing about permissions;
 - check a task survives deleting its project and its stage, with `project_id` / `project_stage_id` NULL;
 - check a method switch relabels open stages, leaves closed ones, and leaves at most one active;
-- delete the bell notifications `TasksService` raises for any tasks the test creates.
+- check a second A demotes the first, and a go on a closed stage starts nothing;
+- restore any Settings you change, and delete the bell notifications `TasksService` raises for any tasks the test creates.
 
 ---
 
-## 13. Not built yet
+## 17. Not built yet
 
-Against `docs/design/projects.md` (pre-build intent): no tailoring, gates or tolerances; no RACI, MoSCoW or RAID; no budget, business case or reports; no project board, timeline or calendar source; no per-project visibility or separate manage capability (module access is the only gate); no project workflow events, Watchtower card or REST resource; and Connections has no Service Status kind and shows on the project side only.
+Against `docs/design/projects.md` (pre-build intent): no project templates; no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board, timeline or calendar source; no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo rows for the phase 2 tools; Connections has no Service Status kind and shows on the project side only; and no MCP server or AI project manager yet.

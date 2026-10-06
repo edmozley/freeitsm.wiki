@@ -15,6 +15,10 @@ New in **3.2.0**. For how it is built, see the [Projects developer guide](Projec
 | ✅ **Real tasks** | Project work is ordinary tasks. They show on the Tasks board for the people doing them, with a project chip on the card. |
 | 🚦 **Health worked out for you** | On track, At risk or Off track, from overdue work and the target date - or set by hand with a line saying why. |
 | 🔀 **Your way of working** | Simple, Staged (PRINCE2-style) or Agile - and you can change your mind halfway through without losing anything. |
+| 👥 **People, Scope and RACI** | Who is on the project and in what role, the deliverables prioritised Must / Should / Could / Won't on a board, and a RACI matrix of who does what. |
+| ⚠️ **RAID log** | Risks, assumptions, issues, decisions and lessons, with a 5 x 5 risk heat map. |
+| 🚧 **Gates** | A business case, tolerances that turn a project into an exception when it drifts too far, and a go / stop decision at the end of each stage. |
+| 🧰 **Tailoring** | Each method switches on its own set of tools; switch any of them on or off for one project. |
 | 🔗 **Connections** | Link a project to the equipment, changes, tickets, contracts, configuration items and knowledge articles it touches. |
 | 🕓 **History** | Every change to a project, who made it and when. |
 
@@ -22,7 +26,18 @@ New in **3.2.0**. For how it is built, see the [Projects developer guide](Projec
 
 ## Who can use it
 
-Projects is a module like any other. An analyst whose module access is unrestricted sees it in the waffle menu straight away; one with a restricted list needs **Projects** ticked in [Module Access](Module-Access-Control). Anyone who can open Projects can create, edit and delete projects in the companies they can see.
+Projects is a module like any other. An analyst whose module access is unrestricted sees it in the waffle menu straight away; one with a restricted list needs **Projects** ticked in [Module Access](Module-Access-Control).
+
+Inside the module, **Projects → Settings → General** decides who may do what (see [Settings and permissions](#settings-and-permissions)). Out of the box:
+
+| Action | Who |
+|---|---|
+| **See** a project | Anyone who can open Projects, in the companies they can see |
+| **Create** a project | Anyone who can open Projects |
+| **Change** a project - its details, plan, tasks, tools and connections | Its **team**: the project manager, the person who created it and its members. Plus anyone with **Manage Projects** |
+| **Delete** a project | The project manager, the person who created it, or anyone with **Manage Projects** - always, whatever the settings say |
+
+Administrators can always do everything. When you may not change a project you can still read all of it; the buttons that would change it are hidden, and the server refuses the change anyway.
 
 ---
 
@@ -58,13 +73,13 @@ Across the top: **Live projects**, **Need attention**, **Due in 30 days** (live 
 
 ### Starting a project
 
-Press **New**. The **New project** dialog asks for:
+Press **New** (it is hidden if only people who manage Projects may create them and you do not). The **New project** dialog asks for:
 
 | Field | Notes |
 |---|---|
 | **Name** | Required |
 | **What does done look like?** | The goal, in one sentence. It is the line everyone comes back to, so it sits under the name on the card and the banner |
-| **How you run it** | Simple, Staged or Agile (below) |
+| **How you run it** | Simple, Staged or Agile (below). It starts on the default from **Projects → Settings → General** |
 | **Project manager** | You, unless you pick someone else |
 | **Company** | Only on an install with more than one company, and only when creating. It starts on your active company |
 | **Start** / **Target finish** | Optional. The finish cannot be before the start |
@@ -81,12 +96,13 @@ Press **Create** and the new project opens on its Plan tab, with a box ready to 
 
 The banner carries the project's colour, icon, reference, status, how it is run ("Staged project"), its company (when there is more than one), name and goal. Below that: who leads it, its dates and how far it is from the target. On the right is the health ring, with **Worked out from the plan** or **Set by hand** under the health.
 
-**Edit** opens the same dialog as **New**, with four more fields: **Status**, **Actual finish**, **Health** and, when health is set by hand, **Why?**. Setting a project to **Closed** fills in today as the actual finish if nobody has set one. **Delete** is covered [below](#deleting-a-project).
+**Edit** opens the same dialog as **New**, with more fields: **Status**, **Actual finish**, **Health** and, when health is set by hand, **Why?**, and a **Tools** section ([below](#tools-and-tailoring)). Setting a project to **Closed** fills in today as the actual finish if nobody has set one. **Delete** is covered [below](#deleting-a-project). Edit and Delete only show for people allowed to use them.
 
-The page has four tabs: **Overview**, **Plan**, **Connections** and **History**. The tab you are on is kept in the address (`#plan`), so a link can open a project straight onto its plan.
+The page's tabs are **Overview**, **Plan**, then one tab for each tool the project uses (**People**, **Scope**, **RACI**, **RAID**, **Gates**), then **Connections** and **History**. The tab you are on is kept in the address (`#plan`, `#raid`), so a link can open a project straight onto it.
 
 ### Overview
 
+- A red **Tolerance exceeded** banner at the top when the project has gone past one of its tolerances ([Gates](#gates-tolerances-and-exceptions)).
 - Four tiles: **Progress**, **Open tasks**, **Overdue**, and **Days to target** (or **Days late** once the target has passed).
 - **About** - the goal, the summary and, when health is set by hand, the reason given.
 - **Happening now** - each phase in progress with its own progress bar.
@@ -96,7 +112,7 @@ The page has four tabs: **Overview**, **Plan**, **Connections** and **History**.
 
 ### History
 
-Everything that has changed and who changed it: the project being created, renamed or re-planned, status and health changes, a change of method, phases added, removed, started and finished, and records linked or unlinked.
+Everything that has changed and who changed it: the project being created, renamed or re-planned, status and health changes, a change of method or of its tools, phases added, removed, started and finished, records linked or unlinked, people added, taken off or given a new role, deliverables added, removed or reprioritised, RAID entries logged, closed, reopened or deleted, changes to the business case and tolerances, and gate decisions.
 
 ---
 
@@ -123,11 +139,11 @@ Finishing a phase, or closing a project, is marked with a short burst of colour 
 
 How you run a project decides what its time boxes are called and how they behave. Underneath, every project is built the same way, which is what makes it safe to change your mind.
 
-| | Time boxes are called | In progress at once |
-|---|---|---|
-| **Simple** | Phases | Any number. For most projects, most of the time |
-| **Staged** | Stages | One. Each stage is finished before the next starts, in a PRINCE2-style staged approach - for projects that report to a board |
-| **Agile** | Sprints | One. For work that changes as you learn |
+| | Time boxes are called | In progress at once | Tools switched on |
+|---|---|---|---|
+| **Simple** | Phases | Any number. For most projects, most of the time | People |
+| **Staged** | Stages | One. Each stage is finished before the next starts, in a PRINCE2-style staged approach - for projects that report to a board | People, Scope, RACI, RAID, Gates |
+| **Agile** | Sprints | One. For work that changes as you learn | People, Scope, RAID |
 
 With Staged or Agile, starting a second stage while one is still in progress is refused: *"Build the network" is still active. Close it before starting another.*
 
@@ -138,6 +154,7 @@ Change **How you run it** in **Edit**. Nothing is lost:
 - **Finished** time boxes keep the name they were run under - a finished stage stays a stage.
 - **Open** time boxes (planned or in progress) take the new method's name straight away.
 - If the new method allows only one time box in progress, the **earliest** stays in progress and the others go back to **Planned**.
+- The project's tools go back to the new method's own set (tailor them again afterwards if you like). Nothing in a tool that is now off is deleted.
 - The change is written to the project's history.
 
 > [!NOTE]
@@ -145,15 +162,190 @@ Change **How you run it** in **Edit**. Nothing is lost:
 
 ---
 
+## Tools and tailoring
+
+A project can use five tools, each on a tab of its own: **People**, **Scope**, **RACI**, **RAID** and **Gates**. How it is run decides which are on to begin with (the table [above](#simple-staged-and-agile)), but every project can be tailored: **Edit** it and tick or untick the tools under **Tools**. The section shows when editing, not when creating - a new project starts with its method's set.
+
+- Switching a tool off **hides its tab. Nothing in it is deleted**, and switching it back on brings everything back.
+- Changing **How you run it** in the same dialog puts the tools back to the new method's set.
+- Switching **Gates** off also stops the project's tolerances from raising exceptions.
+- The change is written to the history as *changed the tools*.
+
+---
+
+## People and roles
+
+The **People** tab lists who is on the project. **Add someone** puts one of these on it, with a role:
+
+| Kind | For |
+|---|---|
+| **Analyst** | Anyone with a FreeITSM analyst account |
+| **Team** | A whole team. Every analyst in it counts as part of the project's team for permissions |
+| **Person** | Somebody from [People](People) with no analyst account - a business sponsor or a key user. Search by name, email or job title. On an install with more than one company they must belong to the project's company |
+
+Nobody can be added twice. The project manager leads the project whether or not they are listed here.
+
+**Roles** come from **Projects → Settings → Roles**. A fresh install starts with the PRINCE2-style roles, described in FreeITSM's own words, plus two everyday ones:
+
+| Role | What it means |
+|---|---|
+| Executive | Owns the business case and makes the final call at each gate |
+| Senior User | Speaks for the people who will use what the project delivers |
+| Senior Supplier | Speaks for the people building or supplying it |
+| Project Manager | Runs the project day to day |
+| Team Manager | Leads a team delivering part of the work |
+| Project Assurance | Checks independently that the project is being run properly |
+| Project Support | Helps with plans, records and admin |
+| Team member | Does the work |
+| Stakeholder | Needs to be kept informed |
+
+The people on a project are the **columns of its RACI matrix**. Taking someone off removes their RACI letters too; tasks assigned to them are not changed.
+
+---
+
+## Scope and MoSCoW
+
+The **Scope** tab is a board of what the project delivers - its deliverables and requirements - in five columns:
+
+| Column | Means |
+|---|---|
+| **Must** | The project fails without it |
+| **Should** | Important, but there is a way round it |
+| **Could** | Nice to have if there is time |
+| **Won't (this time)** | Agreed to leave out - for now |
+| **Not prioritised** | Not sorted yet |
+
+The count above the board reads, for example, *3 must, 2 should, 1 could*.
+
+- Type into the box at the foot of a column and press **+** to add a deliverable straight into it.
+- **Drag** a card to another column to change its priority, or within a column to reorder it. A change of priority is written to the history.
+- **Click** a card to open it. As well as its title and priority, a deliverable has a **Status** (Proposed, Agreed, In progress, Accepted or Dropped), the phase it belongs to (or **Any**), a **Description**, and **Done when...** - how you will know it has been delivered.
+- **Delete** in that dialog removes the deliverable and its row in the RACI matrix.
+
+---
+
+## RACI
+
+The **RACI** tab is a grid: the project's people across the top, its deliverables down the side. Each cell holds one letter, or nothing.
+
+| Letter | | |
+|---|---|---|
+| **R** | Responsible | Does the work |
+| **A** | Accountable | Owns it - one per row |
+| **C** | Consulted | Asked before |
+| **I** | Informed | Told after |
+
+- **Click a cell** to cycle it: empty → R → A → C → I → empty.
+- **One A per deliverable.** Setting A for a second person makes the previous one **R**, because they are still doing the work - you are told when that happens.
+- A row with **nobody accountable** or **nobody responsible** is allowed while you draft, and says so under the deliverable's name.
+- Dropped deliverables are left out of the grid.
+- The tab needs both people and deliverables. Until it has them it says which tab to add them on.
+
+---
+
+## RAID log and the heat map
+
+The **RAID** tab is one log for five kinds of entry: **Risks**, **Assumptions**, **Issues**, **Decisions** and **Lessons**. **+ Add** opens an entry with:
+
+| Field | On |
+|---|---|
+| **Title**, **Detail** | Every entry |
+| **Owner** (an analyst), **Review by** (a date), **Status** (Open / Closed) | Every entry |
+| **Probability** and **Impact**, 1 to 5 | Risks |
+| **Response** - Avoid, Reduce, Transfer, Accept or Share - and **How it will be handled** | Risks |
+| **Impact** | Issues |
+| **Linked ticket** | Issues. Only a ticket you can open, in the project's company |
+
+A risk's **score** is **probability × impact**, from 1 to 25. The list puts open entries first and the highest-scoring risks at the top.
+
+- The buttons along the top filter by kind and show how many of each are open. **Show closed** adds closed entries back to the list.
+- Logging, closing, reopening and deleting an entry are written to the history. A deleted entry leaves a line there saying it existed.
+
+### What could go wrong? - the heat map
+
+Every **open** risk with both a probability and an impact is counted on a 5 × 5 grid, probability up the side and impact along the bottom. Squares are shaded by score: green below 8, amber from 8 to 14, red from 15. **Click a square** to list just those risks; click it again, or **Show all**, to clear it.
+
+The words on the two scales come from **Projects → Settings → RAID**. Out of the box:
+
+| Step | Probability | Impact |
+|---|---|---|
+| 1 | Rare | Negligible |
+| 2 | Unlikely | Minor |
+| 3 | Possible | Moderate |
+| 4 | Likely | Major |
+| 5 | Almost certain | Severe |
+
+---
+
+## Gates, tolerances and exceptions
+
+The **Gates** tab holds the controls a staged project answers to - in the PRINCE2 style, described in FreeITSM's own words. It is on for Staged projects and can be switched on for any other.
+
+### Business case
+
+Why the project is worth doing - the benefits, the costs and the risks. It is free text, saved with **Save**, and meant to be reviewed at every gate.
+
+### Tolerances
+
+How far the project may drift before it needs a decision. Leave one blank to switch it off.
+
+| Tolerance | Exceeded when |
+|---|---|
+| **Days late allowed** (0 to 365) | The target finish, **or** the end date of the stage in progress, is more than this many days in the past **while work is still open** |
+| **Highest risk score allowed** (1 to 25) | An **open** risk in the RAID log scores more than this |
+
+### Exceptions
+
+A project outside one of its tolerances is an **exception**. While that lasts:
+
+- its worked-out health is **Off track**;
+- a **Tolerance exceeded** banner on the Overview and Gates tabs names each breach - for example *12 days past the target finish - 7 allowed* - and says the project needs a decision: re-plan, change the tolerances, or stop;
+- its card on the portfolio carries an **Exception** chip.
+
+Exceptions are worked out every time the project is shown and never stored, so they clear themselves once the project is back inside its tolerances. They apply only to a live project (not Closed or Cancelled) with the Gates tool on. A health set by hand stays as it was set; the banner and chip still show.
+
+### Stage gates
+
+Each stage is listed with its status and its decision. Press **Decide** on a stage that is in progress or done (a planned stage has no button yet), review the business case, the plan and the RAID log, and choose:
+
+| Decision | What happens |
+|---|---|
+| **Go** | The stage is closed and the next planned stage starts. You get a burst of colour and a message naming the stage that has started |
+| **Go with conditions** | The same as Go. The conditions must be written in **Notes and conditions** |
+| **Stop** | Recorded, nothing else. No stage changes: what happens next is for the people running the project to decide |
+
+The decision, who made it and when stay on the stage, and the decision is written to the history. A Go recorded on a stage that is **already done** only records the decision - it does not start another stage. A decision can be changed by deciding again.
+
+---
+
+## Settings and permissions
+
+**Projects → Settings** (in the module's menu) has four tabs. Each needs its own permission, ticked on a role in [System → Roles](Roles-and-Permissions); **Manage Projects** covers all four, and also lets its holder change or delete any project. Somebody with none of them sees *Nothing to configure here*.
+
+| Tab | What it sets |
+|---|---|
+| **General** | **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects |
+| **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%) |
+| **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
+| **RAID** | The five labels for the probability scale and for the impact scale, lowest first, separated by commas |
+
+A project's **team** is its project manager, the person who created it, and its members - analysts listed on its People tab, and every analyst in a team listed there. People added from People are not analysts, so they never count.
+
+**Deleting** is never "anyone": it is always the project manager, the creator, or someone who manages Projects.
+
+The rule about changing a project covers everything on it: its details, stages, tasks added on the Plan, putting a task in or taking it out from the Tasks board, connections, people, scope, RACI, RAID, the business case, tolerances and gate decisions.
+
+---
+
 ## How health is worked out
 
 Unless somebody sets it by hand, a live project's health is worked out from its tasks and its target date **every time it is shown**. Nothing is stored, so it can never go stale after somebody ticks off a task on the Tasks board.
 
-The rules, checked in this order:
+The rules, checked in this order. The figures are the defaults; they can be changed in **Projects → Settings → Health**.
 
 | Health | When |
 |---|---|
-| 🔴 **Off track** | The target finish has passed and work is still open, **or** a quarter or more of the open tasks are overdue |
+| 🔴 **Off track** | The target finish has passed and work is still open, **or** a quarter or more of the open tasks are overdue, **or** the project has gone past one of its [tolerances](#gates-tolerances-and-exceptions) |
 | 🟠 **At risk** | At least one open task is overdue, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done |
 | 🟢 **On track** | None of the above |
 
@@ -240,7 +432,7 @@ The portfolio's search and views live behind a **Filter** button at the bottom o
 
 ## Deleting a project
 
-**Delete** on the banner asks first, and says how many tasks are affected. The project, its phases and its history are deleted, and its connections are removed. **Its tasks are kept** on the Tasks board and no longer belong to a project.
+Only the project manager, the person who created the project and people who manage Projects see **Delete**. It asks first, and says how many tasks are affected. The project, its phases, its history, its people, scope, RACI matrix, RAID log and tolerances are deleted, and its connections are removed. **Its tasks are kept** on the Tasks board and no longer belong to a project.
 
 ---
 
@@ -252,19 +444,19 @@ The **Tasks and Projects** card on **System → Demo Data** adds three projects 
 - **Windows 11 laptop refresh** - Agile, active, with two sprints;
 - **Firewall replacement** - Simple, proposed.
 
-Between them they have 14 tasks of their own. They are part of the Tasks demo rather than a module of their own because both put rows in the same tasks table.
+Between them they have 14 tasks of their own. They are part of the Tasks demo rather than a module of their own because both put rows in the same tasks table. The demo projects do not yet come with people, scope, a RACI matrix, RAID entries or gates - add your own to try those tabs.
 
 ---
 
 ## Feature Bingo
 
-Three cards light up as the module is used: **Run a project**, **A plan in phases** and **Projects joined to everything else**.
+Seven cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances** and **Projects joined to everything else**.
 
 ---
 
 ## Coming next
 
-Projects is being built in stages. Next come the tools project people know - a RACI matrix, MoSCoW priorities, and a log of risks, issues and decisions - then tolerances for staged projects and project templates. Later, an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come project templates, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 
@@ -272,5 +464,6 @@ Projects is being built in stages. Next come the tools project people know - a R
 
 - [Projects - Developer Guide](Projects-Developer-Guide)
 - [Tasks](Tasks)
-- [Module Access Control](Module-Access-Control)
+- [Module Access Control](Module-Access-Control) · [Roles and Permissions](Roles-and-Permissions)
+- [People](People)
 - [Command palette](Command-Palette) · [Recent trail](Recent-Trail)
