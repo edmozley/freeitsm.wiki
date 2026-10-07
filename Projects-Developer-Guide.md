@@ -140,9 +140,11 @@ How the page knows: `api/projects/list.php` returns `can_create` (hides **New**)
 | General | `project_default_method` (`simple`), `project_create_policy` (`anyone`), `project_change_policy` (`team`) | a known method; `anyone`/`managers`; `anyone`/`team` |
 | Health | `project_amber_days` (14), `project_amber_progress` (75), `project_red_overdue_pct` (25) | whole numbers 1-120, 1-100, 1-100 |
 | Roles | the `project_roles` table - `role_save`, `role_delete`, `role_reorder` | name required, up to 100 characters, unique |
-| RAID | `project_probability_labels`, `project_impact_labels` | exactly five comma-separated labels, each up to 40 characters |
+| RAID | `project_probability_labels`, `project_impact_labels` (empty = the translated defaults) | a JSON array of exactly five non-blank words, each up to 40 characters; saving the defaults unchanged stores empty |
 
 `projectSettings()` reads all keys in one query, applies the defaults, and caches per request (`$fresh` after a save). Before Database Verification it returns the defaults.
+
+**Risk scale words.** Always read them through `projectScaleLabels($conn, 'probability'|'impact')`, never from the raw setting. It returns the saved five words, or `projectScaleDefaults()`, which are the `projects.scale.*` strings in the viewer's language. A risk stores only the step number (1-5), so the words are display only and the scale can never gain or lose a step. `projectScaleParse()` also reads the comma format that the first 3.2.0 builds wrote, so no migration is needed.
 
 ---
 
