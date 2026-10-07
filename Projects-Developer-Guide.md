@@ -94,7 +94,7 @@ api/projects/*.php  ── includes/projects/api_bootstrap.php (session, require
 | `project_members` | `project_id` + **exactly one** of `analyst_id` / `team_id` / `user_id`, `role_id`, `notes`, `position` | a person from People (`user_id`) lets a sponsor with no analyst account hold a role. The "exactly one" rule is in `addMember()`, not a CHECK. Role FK is SET NULL - deleting a role never removes a person |
 | `project_items` | `title`, `description`, `acceptance_criteria`, `moscow` (must / should / could / wont / NULL), `stage_id`, `status` (proposed / agreed / in_progress / accepted / dropped), `position`, `parent_id` | deliverables and requirements in one table. MoSCoW sorts the rows, RACI says who does what. `parent_id` is in the schema for a tree; the UI does not use it yet |
 | `project_raci` | `project_id`, `item_id`, `member_id`, `letter` (R / A / C / I) | **unique `(item_id, member_id)`** - one letter per cell. Cascades with the item and with the member |
-| `project_raid` | `type` (risk / assumption / issue / decision / lesson), title, description, `probability` (1-5, risks), `impact` (1-5, risks and issues), `response`, `response_plan`, `owner_analyst_id`, `status` (open / closed), `due_date`, `ticket_id`, `raised_by_id`, `closed_datetime` | **the score is not stored**: `probability * impact` is computed in SQL by `raid()` and by `projectExceptionColumns()`. The heat map is drawn from the rows, never kept separately |
+| `project_raid` | `type` (risk / assumption / issue / decision / lesson), title, description, `probability` (1-5, risks), `impact` (1-5, risks and issues), `response`, `response_plan`, `owner_analyst_id`, `status` (open / closed), `due_date`, `ticket_id`, `knowledge_article_id` (a lesson's article, FK SET NULL), `raised_by_id`, `closed_datetime` | **the score is not stored**: `probability * impact` is computed in SQL by `raid()` and by `projectExceptionColumns()`. The heat map is drawn from the rows, never kept separately |
 | `project_tolerances` | `project_id`, `stage_id`, `dimension` (time / risk), `value` | unique `(project_id, stage_id, dimension)`. **Only project-level rows (`stage_id` NULL) are used today**; the column is there for stage tolerances later |
 
 The phase 2 tables add **18 foreign keys**, all in `$projectFks`.
@@ -259,6 +259,7 @@ Every public write starts with `changeable()` (`loadForActor()` + `assertCanChan
 | `item_move` | `moveItem()` | the board's drag: sets `moscow` and rewrites `position` for the given column order |
 | `raci_set` | `setRaci()` | see below; returns the row's letters |
 | `raid_save` / `raid_delete` | `saveRaid()` / `deleteRaid()` | see below |
+| `raid_to_knowledge` / `raid_to_ticket` | `lessonToKnowledge()` / `issueToTicket()` | see below |
 | `tolerances_save` | `saveTolerances()` | `time` 0-365, `risk` 1-25, blank deletes the row; audited `tolerances` |
 | `gate_decide` | `decideGate()` | see below; returns `{closed, next}` |
 
@@ -279,6 +280,18 @@ if ($letter === 'A') {
 
 `saveRaid()` keeps `probability` for risks only, `impact` for risks and issues, and `response` for risks only - other types store NULL whatever is sent. Scales are 1-5. `raid()` computes `score = probability * impact` in SQL when both are set and sorts open first, then by score. The heat map (`heatMap()` in `assets/js/projects-tools.js`) counts **open** risks with both values; shading is `< 8` low, `8-14` mid, `>= 15` high. A status change is audited `raid_open` / `raid_closed` and stamps or clears `closed_datetime`. The scale words come from `api/projects/lookups.php` (`probability_labels`, `impact_labels`).
 
+### RAID: a lesson into Knowledge, an issue into a ticket
+
+Both go through the other module's own service, so nothing is created behind its back:
+
+- `lessonToKnowledge()` calls `KnowledgeService::saveArticle()` with `is_published => false` - the same draft the Knowledge assistant makes - owned by the analyst, internal, and in the project's company on a multi-company install. The body is the lesson's detail as paragraphs plus a link back (`publicAbsoluteUrl()`). It sets `project_raid.knowledge_article_id` and links the article on Connections. Once only (409 after); lessons only; needs the Knowledge module.
+- `issueToTicket()` calls `TicketsService::createTicket()` in the project's company: requester = the acting analyst's email (refused with a reason if it is missing or invalid - `admin@localhost` is), assignee = the issue's owner else the actor, description = detail + impact word + "Raised from the RAID log of project PRJ-…". It sets `project_raid.ticket_id` and links the ticket on Connections. Once only; issues only; needs the Tickets module. It fires `ticket.created`, so workflows run as for any ticket.
+- The Connections link is `linkQuietly()`: the record exists and is remembered on the entry, so a link that cannot be written is logged, not thrown.
+- `projectLinkTargetOk()` reads articles with `lifecycle => 'unarchived'` (as the analyst article list does): a **draft** can be linked. With the default `'live'` the new draft was refused.
+- `raid()` returns `article_url` and `article_published` from a **separate** query, not a join, so the RAID log still loads on an install that has not verified the new column. `lookups.php` returns `can_knowledge` / `can_tickets` so the buttons are only offered with the module.
+- The dialog saves the entry first (`raidBody()`), then acts, so typing is never lost.
+
+**RACI duties on People.** `peopleProjects()` (`includes/people.php`) adds `duties` per project for a person - letter => deliverable titles, A then R, C, I, dropped deliverables left out - and `pplRaciDuties()` (`people/includes/render.php`) prints one line per letter under the role, two titles and "and N more", the full list as the tooltip.
 ### Gates: what a decision changes
 
 ```php

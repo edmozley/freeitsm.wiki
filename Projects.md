@@ -297,6 +297,14 @@ A risk's **score** is **probability × impact**, from 1 to 25. The list puts ope
 - The buttons along the top filter by kind and show how many of each are open. **Show closed** adds closed entries back to the list.
 - Logging, closing, reopening and deleting an entry are written to the history. A deleted entry leaves a line there saying it existed.
 
+### A lesson into Knowledge, an issue into a ticket
+
+Two buttons save retyping. Both appear on an entry that has been saved, once per entry, and only if you may change the project.
+
+- **Knowledge** (on a lesson) turns it into a **draft** Knowledge article: the title becomes the article's title, the detail its text, with a line linking back to the project. It belongs to the project's company and is internal. It is linked on the project's Connections tab, and the lesson's row shows **Knowledge article (draft)** until somebody publishes it in Knowledge. Needs access to Knowledge.
+- **Raise** (on an issue, under **Linked ticket**) raises a **new** ticket from it, instead of linking one that already exists. The title becomes the subject; the detail, the impact and the project it came from become the description. You are the requester (so your account needs an email address), it is assigned to the issue's owner - or to you if it has none - and it belongs to the project's company. The issue and the project both link to it, so the ticket shows the project too. Needs access to Tickets.
+
+Anything you typed into the dialog is saved first, so nothing is lost when you press either button.
 ### What could go wrong? - the heat map
 
 Every **open** risk with both a probability and an impact is counted on a 5 × 5 grid, probability up the side and impact along the bottom. Squares are shaded by score: green below 8, amber from 8 to 14, red from 15. **Click a square** to list just those risks; click it again, or **Show all**, to clear it.
@@ -487,7 +495,7 @@ A link shows at both ends. The linked record lists the projects it is part of - 
 | A **change** | A **Projects** panel under the CAB review |
 | A **knowledge article** | Its projects under the article when reading it (only if there are any); linked in the editor |
 | A **ticket** | Project pills in the **Links** strip, and **Project** in the **Link to...** menu |
-| A **person** in People | **Projects they are part of** - every project they are a member of, with their role |
+| A **person** in People | **Projects they are part of** - every project they are a member of, with their role and their RACI duties under it: "Accountable for Phones working on day one, Every desk patched and 1 more" (hover for the full list) |
 | A **company** in People | **Projects** - that company's projects |
 
 The picker there offers only live projects you are allowed to change, in the record's own company. The same rules apply as on the Connections tab: without Projects access none of this is shown.
@@ -546,7 +554,7 @@ Eight cards light up as the module is used: **Run a project**, **A plan in phase
 
 ## Coming next
 
-Projects is being built in stages. Next come turning a lesson into a Knowledge article in one click and raising a ticket straight from a RAID issue, then dates on the shared Calendar and alerts, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come milestones and stage ends on the shared Calendar, alerts and project events in Workflows, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 
