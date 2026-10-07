@@ -168,6 +168,8 @@ Open a project that went well and press **Template** at the foot of its banner. 
 
 **People, the company, links and progress are never kept**, so one template works for any company on the install. Saving a template needs the **Templates** permission (see below); anyone who may create projects can start from one.
 
+**Changing a template.** Start a project from it, change the project however you like, then press **Template** and choose **Replace one of your templates**. Pick the template, adjust its name or description if you want, and press **Save** - you are asked to confirm. Its plan is replaced with the project's; it keeps whether it is offered, and projects already started from it are not changed. A built-in template cannot be overwritten: start from it, change the project, save it as your own, and untick **Offered** on the built-in. Settings → Templates changes only a template's name, description and whether it is offered.
+
 ---
 ## Simple, Staged and Agile
 

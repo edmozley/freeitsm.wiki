@@ -419,6 +419,8 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 
 **Nothing in a template belongs to a company.** A target's status or location is kept as its **name** (`projectTargetValueNames()` on capture) and looked up again when used; a name that does not exist there drops that one target rather than guessing. Capture keeps risks and assumptions only - issues, decisions and lessons were about that project.
 
+**Editing is replacing.** There is no template editor - a project already is one. `saveFromProject()` with `id` overwrites that saved template's name, description and content (keeping its id and `is_active`) and writes `template_replaced` to the project's history; without `id` it inserts. Built-ins have no id, so they can be copied but never overwritten. A second editor for stages, tasks, scope and RAID would only drift from the real screens.
+
 **Permissions.** Picking a template needs only what creating a project needs. Saving one, and everything on Settings → Templates, needs `Cap::PROJECTS_TEMPLATES`: templates are shared by every company on the install. `lookups.php` returns `templates` (what the picker offers: built-ins not hidden, saved ones active) and `can_manage_templates` (whether to show the **Template** button).
 
 **Screens.** The **Start from** cards are drawn by `openProjectForm()` in `assets/js/projects.js` (new projects only); choosing one fills method, colour, icon and the goal - the goal only while it is empty or still the previous template's. The save dialog is `#prjTemplateModal` in `projects/view.php`, run by `assets/js/projects-templates.js` (its ids are `tps*`: `pt*` belongs to the asset target dialog and `pm*` to the member dialog). The Settings tab is in `assets/js/projects-settings.js`.
