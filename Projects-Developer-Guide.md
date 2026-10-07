@@ -10,14 +10,15 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 
 | 🎨 | File | What it does |
 |---|---|---|
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, the six phase 2 tables (§3), `project_asset_targets` + `project_asset_target_snapshots` (§10), and `tasks.project_id` / `tasks.project_stage_id` |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, the six phase 2 tables (§3), `project_asset_targets` + `project_asset_target_snapshots`, `project_templates` (§13) (§10), and `tasks.project_id` / `tasks.project_stage_id` |
 | 🗄️ | `api/system/db_verify.php` | the foreign keys (`$projectFks`) - names and rules match `database/freeitsm.sql` - and the `project_roles` seed (only into an empty table) |
 | ⚙️ | `includes/projects/methodologies.php` | the presets (`projectMethodologies()`, including each method's `tools`), `projectToolDefinitions()`, `projectEnabledTools()`, statuses, health values, palette, icon keys, and `projectsSchemaReady()` |
 | ⚙️ | `includes/projects/settings.php` | every setting's key, default, validator and tab (`projectSettingDefinitions()`), the one reader (`projectSettings()`), and **the permission rules** `projectCanCreate()` / `projectCanChange()` / `projectCanDelete()` (§4) |
-| ⚙️ | `projects/settings/manifest.php`, `includes/capabilities.php` | the four Settings tabs and their capabilities (`Cap::PROJECTS_MANAGE` umbrella, `PROJECTS_GENERAL` / `HEALTH` / `ROLES` / `RAID`) |
+| ⚙️ | `projects/settings/manifest.php`, `includes/capabilities.php` | the five Settings tabs and their capabilities (`Cap::PROJECTS_MANAGE` umbrella, `PROJECTS_GENERAL` / `HEALTH` / `ROLES` / `RAID`) |
 | ⚙️ | `includes/projects/links.php` | **every connection rule** (§12), and the other side: `projectsLinkedTo()` / `projectsPickableFor()` |
 | ⚙️ | `includes/projects/targets.php` | **asset targets** - the whitelisted rule fields, the SQL builder, counts, health, snapshots, the "still to do" list (§10) |
-| ⚙️ | `includes/projects/templates.php`, `includes/services/project_templates.php` | 🚧 **templates - in progress, not wired in** (§17). Nothing includes them yet |
+| ⚙️ | `includes/projects/templates.php` | **templates** - the format, the five built-ins (in code), normalise, list, load, and capturing a project as a template (§13) |
+| ✏️ | `includes/services/project_templates.php` | **`ProjectTemplatesService`** - start a project from a template, save one from a project, rename / switch off / delete, hide a built-in (§13) |
 | ✏️ | `includes/services/projects.php` | **`ProjectsService`** - projects (including `business_case` and `tailoring`), stages, putting tasks in and out, creating a task in a project, `assertCanChange()`, `audit()`, `touchProject()` |
 | ✏️ | `includes/services/project_tools.php` | **`ProjectToolsService`** - members, scope items, RACI, RAID, tolerances, gate decisions (§8), asset targets (`saveTarget()` / `deleteTarget()`, §10) |
 | 📖 | `includes/projects/read.php` | the portfolio and one project for the screens; progress, health (`projectAutoHealth()`, `projectHealthConfig()`), exceptions (`projectExceptions()`), `projectsPhase2Ready()` |
@@ -26,6 +27,7 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 | 🖥️ | `api/projects/stage_save.php`, `api/projects/stage_delete.php`, `api/projects/stage_reorder.php` | time boxes |
 | 🖥️ | `api/projects/task_create.php`, `api/projects/task_assign.php` | a new task straight into a project; put an existing task in, move it between stages, or take it out |
 | 🖥️ | `api/projects/tools.php` | the tools: one POST endpoint routing an `action` to `ProjectToolsService`, plus the People picker (GET `?people=`) and the asset target reads (GET `target_options` / `target_preview` / `target_assets`) |
+| 🖥️ | `api/projects/templates.php` | Settings → Templates (GET every template) and the writes: `save_from_project`, `update`, `delete`, `builtin_hidden` - all behind `Cap::PROJECTS_TEMPLATES`. Starting FROM a template is `save.php` with `template` |
 | 🖥️ | `api/projects/settings.php` | Projects → Settings: read every setting, save a tab, and the Roles list - each behind the tab's capability |
 | 🖥️ | `api/projects/links.php` | Connections: load, search, add, remove; and the other side (GET `?for=KIND&id=N`, `&pick=1&q=`) |
 | 🖥️ | `projects/index.php`, `projects/view.php`, `projects/settings/index.php`, `projects/help.php`, `projects/includes/header.php`, `projects/includes/project_form.php` | the portfolio, the project page (tabs and the tool dialogs), Settings, the help page, the module header, the create/edit dialog (with the Tools section) |
@@ -39,7 +41,7 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 | 🔗 | `includes/entity_links.php`, `includes/recent_trail.php`, `api/system/global_search.php`, `assets/js/command-palette.js` | `entityLink('project')`, the recent trail, search and Cmd/Ctrl+K |
 | 🔗 | `includes/module-colors.php`, `includes/waffle-menu.php`, `assets/css/theme.css` | coral to violet (`#f43f5e` to `#7c3aed`), the tile, the `--prj-*` tokens |
 | 🔗 | `includes/feature_bingo/cards/projects.php` | eight cards |
-| 🔗 | `database/demo-data/tasks.json`, `system/demo-data/index.php` | demo data, inside the Tasks demo module (§14) |
+| 🔗 | `database/demo-data/tasks.json`, `system/demo-data/index.php` | demo data, inside the Tasks demo module (§15) |
 
 **What you do not touch:** the Tasks code that creates, edits or deletes a task. Projects never owns a task row; it only sets `project_id` / `project_stage_id`.
 
@@ -407,7 +409,25 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 
 ---
 
-## 13. The screens
+## 13. Templates
+
+**What a template is.** A plan with no dates and no people, as JSON: `methodology`, `colour`, `icon`, `goal`, `summary`, `duration_days`, `stages` (each with `start_day`, `end_day` and its `tasks`), loose `tasks`, `items` (scope), `raid`, `tolerances`, `targets` and `tailoring`. Every date is a **day from the start** (day 0), so the same template plans a project starting next week or next spring. The format is documented at the top of `includes/projects/templates.php`, and `projectTemplateNormalise()` is its one gate: unknown keys dropped, lists capped, days clamped to 0-3650, enums checked.
+
+**Two kinds, one key space.** Built-ins are written in code (`projectBuiltinTemplates()`), keyed `builtin:<key>`, and are never in the database - so deleting every template can never bring them back unasked, and they ship in English like the seeded roles. Saved ones are `project_templates` rows keyed `saved:<id>`. Hiding a built-in writes its key to the `project_hidden_templates` setting; that setting is written **only** by `setBuiltinHidden()` - `projectSettingValidate()` refuses it, so the Settings save cannot store an unchecked list.
+
+**Starting a project from one** is `api/projects/save.php` with `template`, so it passes the same doors as a project made by hand: `ProjectsService::createProject()` (create policy, company scope) and `createTaskInProject()` for every task, so each is a real task with its events and company. Stages, scope, RAID, tolerances and targets have no side effects and are inserted directly, with **one** `template_used` history row instead of forty. There is **no outer transaction** - `TasksService` opens its own and PDO cannot nest - so if anything fails after the project exists, `cleanup()` deletes the half-built project and its tasks. Form values win over the template's (`methodology`, `colour`, `icon`, `goal`, `summary`); an empty start date means today; an empty target finish means start + `duration_days`.
+
+**Nothing in a template belongs to a company.** A target's status or location is kept as its **name** (`projectTargetValueNames()` on capture) and looked up again when used; a name that does not exist there drops that one target rather than guessing. Capture keeps risks and assumptions only - issues, decisions and lessons were about that project.
+
+**Permissions.** Picking a template needs only what creating a project needs. Saving one, and everything on Settings → Templates, needs `Cap::PROJECTS_TEMPLATES`: templates are shared by every company on the install. `lookups.php` returns `templates` (what the picker offers: built-ins not hidden, saved ones active) and `can_manage_templates` (whether to show the **Template** button).
+
+**Screens.** The **Start from** cards are drawn by `openProjectForm()` in `assets/js/projects.js` (new projects only); choosing one fills method, colour, icon and the goal - the goal only while it is empty or still the previous template's. The save dialog is `#prjTemplateModal` in `projects/view.php`, run by `assets/js/projects-templates.js` (its ids are `tps*`: `pt*` belongs to the asset target dialog and `pm*` to the member dialog). The Settings tab is in `assets/js/projects-settings.js`.
+
+> **TRAP: dates are UTC midnight.** `strtotime('2026-10-07')` is *local* midnight; turned back into a date with `gmdate()` it is the day before whenever the server is ahead of UTC. Every stage and task came out a day early during British Summer Time - and a test with November dates passed. Both `createFromTemplate()` and `projectTemplateCapture()` parse dates as `... 00:00:00 UTC`.
+
+---
+
+## 14. The screens
 
 - **One call draws a page.** `assets/js/projects-view.js` loads `api/projects/get.php`, `api/projects/lookups.php` and `api/projects/links.php` together, and redraws every tab after each change, so the ring, the counts, the plan and the tools can never disagree. It hands the data to `window.PrjTools.render({data, L, projectId, refresh, page})`, which draws only the tabs whose tool is on.
 - **The task window is the one place a task is edited.** Task rows link to `tasks/?task=N`; the project page never grows a second editor.
@@ -421,13 +441,13 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 
 ---
 
-## 14. Demo data
+## 15. Demo data
 
 The three demo projects live in **`database/demo-data/tasks.json`** - `projects` and `project_stages` ahead of `tasks` - not in a module of their own. A separate Projects module inserting tasks would clear the Tasks demo's tasks on re-import, because both write to `tasks`. The demo card is called **Tasks and Projects**. Phase 2 content (members with roles, MoSCoW scope, RACI, RAID, tolerances, a business case and a recorded gate) sits on the office move. The demo has **no asset targets** yet; one would go after `projects`, with a `filter` rule, because demo assets differ per install.
 
 ---
 
-## 15. Traps worth remembering
+## 16. Traps worth remembering
 
 | Trap | What happened |
 |---|---|
@@ -445,7 +465,7 @@ The three demo projects live in **`database/demo-data/tasks.json`** - `projects`
 
 ---
 
-## 16. Testing
+## 17. Testing
 
 There is no test under `tests/` for Projects yet. Asset targets and the other side were checked the same way (`prj_targets_e2e.php`: counts against direct SQL, every refusal, health in the portfolio and on the page, a temporary project deleted at the end; `prj_other_e2e.php`: `?for` / `?pick` / unlink for all six kinds, every host page, the People sections). During the build, end-to-end scripts ran through the real endpoints with a forged session carrying a `csrf_token`, all passing: 43 checks for the foundation; links including cross-company refusal; Settings save / validate / roles and every permission rule as a non-admin, with the settings restored afterwards; 24 checks for People, Scope and RACI including a cross-company person refusal; RAID including scale and ticket refusals; and gates including restoring the stages afterwards. When writing a permanent one:
 
@@ -459,17 +479,6 @@ There is no test under `tests/` for Projects yet. Asset targets and the other si
 
 ---
 
-## 17. Not built yet
+## 18. Not built yet
 
-### 🚧 Templates - in progress (2026-10-07)
-
-Two files exist and are committed but **nothing includes them**, so they cannot run:
-
-- `includes/projects/templates.php` - the format (days from the start, no people, no company records; list values in a target rule kept as **names**), five **built-ins in code** (Office move, Laptop refresh, Mail migration to the cloud, Windows 11 rollout, Service desk improvement - never in the database, so deleting every template cannot bring them back), `projectTemplateNormalise()`, `projectTemplateList()` / `Load()`, and `projectTemplateCapture()` (a project as a template: risks and assumptions only, a target's status turned into its name).
-- `includes/services/project_templates.php` - `ProjectTemplatesService`: `createFromTemplate()` (through `createProject()` and `createTaskInProject()`, no transaction because TasksService opens its own, `cleanup()` on failure), `saveFromProject()`, `update()`, `delete()`, `setBuiltinHidden()`.
-
-Still to build: the `project_templates` table (id, name, description, content JSON, is_active, created_by_analyst_id, dates, is_demo) in all three schema places; `Cap::PROJECTS_TEMPLATES` and a **Templates** tab in the manifest; the `project_hidden_templates` setting (validator for built-in keys); `template` handling in `api/projects/save.php` and `templates` in `lookups.php`; the **Start from** picker in the new-project dialog; **Template** (save as) on a project; the Settings tab; `template_used` / `template_saved` history words; tests, help, Bingo card.
-
-### Otherwise
-
-Against `docs/design/projects.md` (pre-build intent): no project templates; no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board, timeline or calendar source; no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
+Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board, timeline or calendar source; no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.

@@ -135,6 +135,40 @@ Finishing a phase, or closing a project, is marked with a short burst of colour 
 
 ---
 
+## Starting from a template
+
+A template is a project that arrives already planned. When you press **+ New project**, the dialog opens with **Start from**: **Blank**, then a card for each template showing how many stages and tasks it brings and how long it runs.
+
+Five come built in:
+
+| Template | Way of running | What it plans |
+|---|---|---|
+| **Office move** | Staged | Survey and plan, build the network, the move weekend, settling in - 16 tasks over 12 weeks, with scope, risks and tolerances |
+| **Laptop refresh** | Staged | Choose and order, pilot, roll out in waves, retire the old - 15 tasks over 16 weeks, plus an asset target counting old laptops retired |
+| **Mail migration to the cloud** | Staged | Prepare, pilot batch, migrate, cut over - 13 tasks over 10 weeks |
+| **Windows 11 rollout** | Simple | Check readiness, upgrade, finish - 8 tasks over 13 weeks, plus an asset target counting machines on Windows 11 |
+| **Service desk improvement** | Agile | Four two-week sprints of improvements - 7 tasks |
+
+Pick one and the form fills in its way of running, colour, icon and goal. Change anything you like - **what you type wins over the template**. Then press **Create**.
+
+- **Dates.** A template keeps its dates as days from the start, so every phase and task is planned from the **Start** date you give - today if you leave it empty. The **Target finish** follows from the template unless you set one.
+- **Tasks** are ordinary tasks with nobody assigned and nothing ticked off, so nobody gets a flood of notifications.
+- **Asset targets** that need a status or location by name - "Retired", say - are only added if that name exists on your install. One that cannot be matched is left out rather than guessed.
+- The project's **History** says which template it was started from.
+
+### Saving your own
+
+Open a project that went well and press **Template** at the foot of its banner. Give the template a name and, if you like, a line saying what kind of project it suits, then choose what to keep:
+
+- the stages and tasks (dates become days from the project's start);
+- the scope - deliverables and their MoSCoW priorities;
+- risks and assumptions (issues, decisions and lessons were about that project, so they stay behind);
+- the tolerances;
+- the asset targets.
+
+**People, the company, links and progress are never kept**, so one template works for any company on the install. Saving a template needs the **Templates** permission (see below); anyone who may create projects can start from one.
+
+---
 ## Simple, Staged and Agile
 
 How you run a project decides what its time boxes are called and how they behave. Underneath, every project is built the same way, which is what makes it safe to change your mind.
@@ -320,7 +354,7 @@ The decision, who made it and when stay on the stage, and the decision is writte
 
 ## Settings and permissions
 
-**Projects → Settings** (in the module's menu) has four tabs. Each needs its own permission, ticked on a role in [System → Roles](Roles-and-Permissions); **Manage Projects** covers all four, and also lets its holder change or delete any project. Somebody with none of them sees *Nothing to configure here*.
+**Projects → Settings** (in the module's menu) has five tabs. Each needs its own permission, ticked on a role in [System → Roles](Roles-and-Permissions); **Manage Projects** covers all five, and also lets its holder change or delete any project. Somebody with none of them sees *Nothing to configure here*.
 
 | Tab | What it sets |
 |---|---|
@@ -328,6 +362,7 @@ The decision, who made it and when stay on the stage, and the decision is writte
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
+| **Templates** | Every template. Untick **Offered** to stop offering a built-in one; the pencil on one of your own renames it, switches it off or deletes it. Deleting a template never changes the projects started from it. The same permission lets someone save a project as a template |
 
 A project's **team** is its project manager, the person who created it, and its members - analysts listed on its People tab, and every analyst in a team listed there. People added from People are not analysts, so they never count.
 
@@ -472,7 +507,7 @@ On an install with more than one company, a project belongs to one company - the
 
 ## On a phone
 
-The portfolio's search and views live behind a **Filter** button at the bottom of the screen, which also shows the view you are on. On a project's page, **Back**, **Edit** and **Delete** sit in a bar at the bottom, the tabs swipe sideways, and each task row has a button to move it to another lane. See [Mobile: Projects](Mobile-Friendly-Projects).
+The portfolio's search and views live behind a **Filter** button at the bottom of the screen, which also shows the view you are on. On a project's page, **Back**, **Edit**, **Template** (an icon, for those who may save templates) and **Delete** sit in a bar at the bottom, the tabs swipe sideways, and each task row has a button to move it to another lane. See [Mobile: Projects](Mobile-Friendly-Projects).
 
 ---
 
@@ -509,7 +544,7 @@ Eight cards light up as the module is used: **Run a project**, **A plan in phase
 
 ## Coming next
 
-Projects is being built in stages. Next come **project templates** - start an office move, a laptop refresh or a mail migration already planned, or save your own project as one - then dates on the shared Calendar and alerts, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come turning a lesson into a Knowledge article in one click and raising a ticket straight from a RAID issue, then dates on the shared Calendar and alerts, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 

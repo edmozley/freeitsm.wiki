@@ -56,6 +56,7 @@ Exactly the [Domains view's 41i](Mobile-Friendly-Domains): the **real** back lin
 Two differences, both deliberate:
 
 - **Edit and Delete keep their words.** Domains has four actions and went icons-only; two actions leave room, so each is icon + its own single word.
+- **Template** (3.2.0, save as a template) joined later as an icon square like Back, between Edit and Delete. Its word stays in `aria-label` and the span is hidden; it keeps its `[hidden]` for anyone without the Templates permission (`#pvTemplate.prj-vb-btn[hidden] { display: none }` - the footer is outside `#prjPage`, so the module's own `[hidden]` rule does not reach it). mobile.css v184, mobile.js v78.
 - **The banner's buttons are drawn for a dark gradient** (white text on translucent white), so in a white bar they would be invisible. In the footer Edit takes the module's gradient and Delete a red outline, set apart on the right.
 
 Until the project has loaded - or when it is not found - the banner is still `[hidden]`, so the footer hides Edit and Delete with `:has(#prjBanner[hidden])`: there is nothing to edit.
