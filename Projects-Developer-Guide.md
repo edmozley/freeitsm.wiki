@@ -10,7 +10,7 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 
 | 🎨 | File | What it does |
 |---|---|---|
-| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, the six phase 2 tables (§3), `project_asset_targets` + `project_asset_target_snapshots`, `project_templates` (§13) (§10), and `tasks.project_id` / `tasks.project_stage_id` |
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` | `projects`, `project_stages`, `project_audit`, the six link tables, the six phase 2 tables (§3), `project_asset_targets` + `project_asset_target_snapshots` (§10), `project_templates` (§13), and `tasks.project_id` / `tasks.project_stage_id` |
 | 🗄️ | `api/system/db_verify.php` | the foreign keys (`$projectFks`) - names and rules match `database/freeitsm.sql` - and the `project_roles` seed (only into an empty table) |
 | ⚙️ | `includes/projects/methodologies.php` | the presets (`projectMethodologies()`, including each method's `tools`), `projectToolDefinitions()`, `projectEnabledTools()`, statuses, health values, palette, icon keys, and `projectsSchemaReady()` |
 | ⚙️ | `includes/projects/settings.php` | every setting's key, default, validator and tab (`projectSettingDefinitions()`), the one reader (`projectSettings()`), and **the permission rules** `projectCanCreate()` / `projectCanChange()` / `projectCanDelete()` (§4) |
