@@ -368,7 +368,7 @@ The decision, who made it and when stay on the stage, and the decision is writte
 
 | Tab | What it sets |
 |---|---|
-| **General** | **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects |
+| **General** | **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
@@ -504,6 +504,29 @@ If the tab says to run Database Verification, an administrator needs to run **Sy
 
 ---
 
+## On the Calendar
+
+Project dates appear on the shared [Calendar](Calendar), where the rest of the team already plans their week:
+
+| Entry | When it appears |
+|---|---|
+| **Project due: Move to the Bradford office (PRJ-0002)** | on the project's target end date, while the project is proposed or active |
+| **Stage ends: Build the network - Move to the Bradford office** | on each stage's end date until the stage closes (it says **Phase** or **Sprint** when the project runs that way) |
+
+They are all-day entries in a category called **Projects** (coral to begin with). Rename or recolour the category on the Calendar and the entries keep using it.
+
+The Calendar follows the plan by itself. Change a date, rename the project or a stage, or switch method, and the entries move with it. When a gate closes a stage, its entry goes. When the project is put on hold, closed or cancelled, all of its entries go, and they come back if it restarts. A stage or project with no date has no entry.
+
+**Projects → Settings → General → On the Calendar** chooses what goes on: target end dates and stage ends (the default), only target end dates, or nothing. Saving the setting redraws the Calendar straight away.
+
+Things to know:
+- The entries are written by Projects. A change made to one on the Calendar is replaced the next time any project changes. Change the date on the project instead.
+- The wording is in English, as the warranty, renewal and domain entries are. The category name is the part you can change.
+- Calendar entries have no company, so on an install with more than one company everyone who can open the Calendar sees every project's dates.
+- After a demo data import, the entries are redrawn the next time any project is saved.
+
+---
+
 ## Companies
 
 On an install with more than one company, a project belongs to one company - the one it was created in, or the one picked in the **Company** field when creating it. It cannot be moved afterwards.
@@ -554,7 +577,7 @@ Eight cards light up as the module is used: **Run a project**, **A plan in phase
 
 ## Coming next
 
-Projects is being built in stages. Next come milestones and stage ends on the shared Calendar, alerts and project events in Workflows, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come alerts and project events in Workflows, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 

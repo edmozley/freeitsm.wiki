@@ -17,6 +17,7 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 | ⚙️ | `projects/settings/manifest.php`, `includes/capabilities.php` | the five Settings tabs and their capabilities (`Cap::PROJECTS_MANAGE` umbrella, `PROJECTS_GENERAL` / `HEALTH` / `ROLES` / `RAID`) |
 | ⚙️ | `includes/projects/links.php` | **every connection rule** (§12), and the other side: `projectsLinkedTo()` / `projectsPickableFor()` |
 | ⚙️ | `includes/projects/targets.php` | **asset targets** - the whitelisted rule fields, the SQL builder, counts, health, snapshots, the "still to do" list (§10) |
+| ⚙️ | `includes/projects/calendar.php` | **project dates on the shared Calendar** - `projectSyncCalendar()`, two `source` kinds (§12) |
 | ⚙️ | `includes/projects/templates.php` | **templates** - the format, the five built-ins (in code), normalise, list, load, and capturing a project as a template (§13) |
 | ✏️ | `includes/services/project_templates.php` | **`ProjectTemplatesService`** - start a project from a template, save one from a project, rename / switch off / delete, hide a built-in (§13) |
 | ✏️ | `includes/services/projects.php` | **`ProjectsService`** - projects (including `business_case` and `tailoring`), stages, putting tasks in and out, creating a task in a project, `assertCanChange()`, `audit()`, `touchProject()` |
@@ -422,6 +423,24 @@ Modelled on `includes/domains/links.php` (see [Domains developer guide §11](Dom
 
 ---
 
+### The other side, in time: `includes/projects/calendar.php`
+
+Target end dates and stage ends are all-day `calendar_events` rows, drawn by the **same machinery** as warranties, software renewals and Domains (see [Warranty and Lease Alerts - Developer Guide](Warranty-and-Lease-Alerts-Developer-Guide)) rather than a new one:
+
+| `source` | Rows | Title |
+|---|---|---|
+| `project_end` | `projects.target_end_date` of every **proposed or active** project | `Project due: NAME (PRJ-0042)` |
+| `project_stage` | `project_stages.end_date` of every stage **not closed**, on those projects | `Stage ends: STAGE - NAME` (`Phase` / `Sprint` from `kind`) |
+
+- **Clear and redraw, per `source`.** `projectSyncCalendarKind()` deletes its own marker and inserts again, so a hand-typed entry is never touched, and the `project_calendar` setting (`all` / `ends` / `off`, General tab, default `all`) can drop the stage kind alone. The clearing happens even when a kind is off - that is what makes switching it off remove the entries.
+- **One category, two remembered ids.** Both kinds call `awcEnsureCategory($conn, $source, 'Projects', '#f43f5e')`: the first finds or makes **Projects**, the second finds it by name, and each records the id as `<source>_category_id`. `awcAdoptExistingCategory()` runs **before** the delete, so a renamed category keeps being used.
+- **A full resync, not a per-project one.** `calendar_events` has no reference column to find one project's rows by, and projects are few. `ProjectsService::syncCalendar()` (never throws, call it outside a transaction) runs after `createProject`, `updateProject`, `deleteProject`, `saveStage`, `deleteStage`, `ProjectToolsService::decideGate()` when it closes a stage, at the end of `createFromTemplate()` (its stages are inserted after `createProject` drew the end date) and in its `cleanup()`. Saving `project_calendar` in `api/projects/settings.php` redraws at once.
+- On hold drops a project's entries on purpose: its dates are known to be wrong until it restarts.
+- ⚠️ Calendar entries have no company, as with every generated kind - every Calendar user sees every project's dates. The titles are stored rows, so they are English.
+- Not redrawn after a demo import (no generated kind is); the next project save does it.
+
+---
+
 ## 13. Templates
 
 **What a template is.** A plan with no dates and no people, as JSON: `methodology`, `colour`, `icon`, `goal`, `summary`, `duration_days`, `stages` (each with `start_day`, `end_day` and its `tasks`), loose `tasks`, `items` (scope), `raid`, `tolerances`, `targets` and `tailoring`. Every date is a **day from the start** (day 0), so the same template plans a project starting next week or next spring. The format is documented at the top of `includes/projects/templates.php`, and `projectTemplateNormalise()` is its one gate: unknown keys dropped, lists capped, days clamped to 0-3650, enums checked.
@@ -496,4 +515,4 @@ There is no test under `tests/` for Projects yet. Asset targets and the other si
 
 ## 18. Not built yet
 
-Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board, timeline or calendar source; no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
+Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board or timeline; no link from a Calendar entry back to its project (`calendar_events` has no reference column); no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
