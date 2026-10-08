@@ -196,6 +196,9 @@ One atomic upsert per request against a `UNIQUE(api_key_id, window_start)` index
 
 Same semantics as the UI: a ticket with `tenant_id NULL` belongs to the Default company; on a **single-company install nothing is filtered at all** (multi-tenancy stays invisible at N=1); a key scoped to specific companies simply cannot see, list, create in, or move tickets outside them.
 
+> [!IMPORTANT]
+> **A key never reaches further than its analyst (3.2.0).** `apiAuthenticate()` narrows every key with `apiEffectiveCompanyScope()`: a key left on *all companies* covers the companies its analyst can see, and a key listing companies is cut down to the ones its analyst can see. Before 3.2.0, *all companies* meant every company even when the analyst was limited to one - found in a security review of the MCP server. A key whose list and analyst's companies do not meet sees nothing and cannot create (`apiKeyDefaultTenantId()` refuses rather than falling back to the Default company). System → API refuses to save a key for companies its analyst cannot see (`apiKeyCheckCompanies()`).
+
 > [!NOTE]
 > Company scoping applies to **tickets and problems** (and any future module with a `tenant_id`). Assets have no company column — they are install-wide, exactly as in the UI — so a key's company scope doesn't restrict `/assets` routes. Cross-module rules are enforced too: linking an incident to a problem requires both to belong to the same company.
 
@@ -283,7 +286,7 @@ The write handlers deliberately **mirror the UI endpoints line-for-line**:
 
 Two tables (in `database/freeitsm.sql`, auto-created by **System → Database Verification** via `db_verify.php`'s `$schema` + unique-index + FK sections):
 
-**`api_keys`** — `name`, `key_prefix`, `key_hash` (unique), `analyst_id` (FK, the acts-as identity), `permissions` (JSON), `company_ids` (JSON list or NULL = all), `rate_limit_per_minute` (NULL = system default), `active`, `expires_at`, `last_used_at`, `last_used_ip`, `created_by` (FK), `created_datetime`.
+**`api_keys`** — `name`, `key_prefix`, `key_hash` (unique), `analyst_id` (FK, the acts-as identity), `permissions` (JSON), `company_ids` (JSON list or NULL = all the analyst's companies), `rate_limit_per_minute` (NULL = system default), `active`, `expires_at`, `last_used_at`, `last_used_ip`, `created_by` (FK), `created_datetime`.
 
 **`api_key_rate_limits`** — `api_key_id` (FK, `ON DELETE CASCADE` — delete a key and its counters vanish), `request_count`, `window_start`, unique per key+window.
 
