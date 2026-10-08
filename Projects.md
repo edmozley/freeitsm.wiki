@@ -360,6 +360,16 @@ Each stage is listed with its status and its decision. Press **Decide** on a sta
 
 The decision, who made it and when stay on the stage, and the decision is written to the history. A Go recorded on a stage that is **already done** only records the decision - it does not start another stage. A decision can be changed by deciding again.
 
+### Linked changes at a gate
+
+Before a decision, the gate checks the **changes** linked on the Connections tab. Any that are still open and **not approved** - pending approval, or a draft nobody has submitted - are listed in the gate dialog with their status and planned start, each linked to the change:
+
+> **2 linked change(s) not approved yet**
+> - CHG-0037 Migrate Primary DNS to New Subnet - *Pending Approval* - starts 16.09.2026 22:00
+> - CHG-0043 Replace UPS Batteries - Server Room - *Pending Approval* - starts 20.09.2026 09:00
+
+The stage in progress also carries a chip, *2 change(s) not approved*, on the Gates tab. It is a **warning, not a block**: the board may know a change is a formality, and the decision stays theirs. A change counts as approved once it has been approved in Changes; completed, failed and cancelled changes are not listed. You see the list only if you can open Changes. The `project.stage_closed` workflow event carries `unapproved_changes`, so a workflow can tell somebody when a stage closed with changes still outstanding.
+
 ---
 
 ## Settings and permissions
@@ -369,7 +379,7 @@ The decision, who made it and when stay on the stage, and the decision is writte
 | Tab | What it sets |
 |---|---|
 | **General** | **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
-| **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%) |
+| **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
 | **Templates** | Every template. Untick **Offered** to stop offering a built-in one; the pencil on one of your own renames it, switches it off or deletes it. Deleting a template never changes the projects started from it. The same permission lets someone save a project as a template |
@@ -421,6 +431,8 @@ Examples: *Model contains 5430*, done when *Status is Retired*. *Operating syste
 ---
 
 ## How health is worked out
+
+> **A jump in linked tickets (3.2.0).** When the tickets linked to a project and raised in the last 7 days reach the Health setting (5 by default), its worked-out health is at least **amber** - never red on that alone. It is how a go-live that is quietly generating calls shows up: the Overview says *6 tickets linked to this project were raised in the last 7 days*, and the Connections tab lists them. Link the tickets as they come in (from the ticket's own Projects strip, or the Connections tab).
 
 Unless somebody sets it by hand, a live project's health is worked out from its tasks and its target date **every time it is shown**. Nothing is stored, so it can never go stale after somebody ticks off a task on the Tasks board.
 

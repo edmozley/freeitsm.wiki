@@ -440,6 +440,11 @@ Target end dates and stage ends are all-day `calendar_events` rows, drawn by the
 - ⚠️ Calendar entries have no company, as with every generated kind - every Calendar user sees every project's dates. The titles are stored rows, so they are English.
 - Not redrawn after a demo import (no generated kind is); the next project save does it.
 
+### Going live safely
+
+- **Unapproved changes at a gate** - `projectUnapprovedChanges()` in `includes/projects/links.php`: linked, `approval_datetime IS NULL`, status not closed. The same "approved is a recorded fact" test Watchtower uses, but it **keeps drafts** (`is_default` status) and marks them - at a gate an unsubmitted change is the bigger worry. Changes have no stage, so it is the project's whole list, with `work_start_datetime` for the board to judge. `get.php` returns it as `gate_changes`, **null** (not `[]`) without Changes access so the gate stays silent rather than saying "none". `ProjectsService::stageClosed()` adds the count as `unapproved_changes`. Never a block: `decideGate()` does not read it.
+- **Linked-ticket jump** - `projectTaskStats()` adds `tickets_7d` (its own query and try: a missing link table must not take the task counts with it); `projectTicketSpike()` compares it with `project_ticket_amber` (Health tab, default 5, 0 = off); `projectAutoHealth()` returns **amber** after the red checks, so it can never make a project red; `projectDecorate()` exposes `tickets_7d` and `ticket_spike` for the Overview note. Because everything reads `projectDecorate()`, the portfolio, the alert scan (so the bell rings), Report Packs and Watchtower follow with no change of their own.
+
 ### Reports and Watchtower
 
 - **Report Packs** - `includes/report_packs/blocks_projects.php`: five handlers (`projects.kpis`, `.health`, `.status`, `.milestones`, `.risks`), module `projects`, toolbox area `projects`. `rpProjectRows()` is the portfolio's own maths (`projectExceptionColumns()` + `projectTaskStats()` + `projectDecorate()`) under the pack's company (`rpTenantClause()`). Milestones are the only period-bound block: stage `end_date` and `target_end_date` inside the range, Done = closed, Missed = past and not closed. See [Report Packs - Developer Guide](Report-Packs-Developer-Guide).
