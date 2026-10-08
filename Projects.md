@@ -374,7 +374,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 ## Settings and permissions
 
-**Projects → Settings** (in the module's menu) has five tabs. Each needs its own permission, ticked on a role in [System → Roles](Roles-and-Permissions); **Manage Projects** covers all five, and also lets its holder change or delete any project. Somebody with none of them sees *Nothing to configure here*.
+**Projects → Settings** (in the module's menu) has seven tabs. Each needs its own permission, ticked on a role in [System → Roles](Roles-and-Permissions); **Manage Projects** covers all seven, and also lets its holder change or delete any project. Somebody with none of them sees *Nothing to configure here*.
 
 | Tab | What it sets |
 |---|---|
@@ -383,6 +383,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
 | **Budget** | The currency for new projects, whether a project may choose its own, how logged time is costed (hours / one rate / each analyst's rate), and the hourly rates - the default and each analyst's - each from a date. Its own permission: analysts' rates are close to pay |
+| **AI** | The AI provider, model and API key the [AI project manager](#the-ai-project-manager-briefings-and-reports) uses, with a **Test** button. Its own permission: the key spends your organisation's money. Nothing is sent to a provider until somebody presses Brief me or Draft |
 | **Templates** | Every template. Untick **Offered** to stop offering a built-in one; the pencil on one of your own renames it, switches it off or deletes it. Deleting a template never changes the projects started from it. The same permission lets someone save a project as a template |
 
 A project's **team** is its project manager, the person who created it, and its members - analysts listed on its People tab, and every analyst in a team listed there. People added from People are not analysts, so they never count.
@@ -694,6 +695,36 @@ Deleting a project leaves what it announced on Service Status: it is real work o
 
 ---
 
+## The AI project manager: briefings and reports
+
+Optional, and off until an AI provider is set up in **Projects → Settings → AI** (Anthropic, OpenAI, Azure OpenAI or OpenRouter - the same choice as the other AI features, with your own key).
+
+**The briefing.** A project's Overview has a **Briefing** panel under the tiles. Press **Brief me** and the AI reads the project - its goal, dates, health and any tolerance it has gone beyond, the stages and gate decisions, overdue tasks and those due in the next three weeks, open risks and issues, the budget and the last week's changes - and writes four to seven short points on what needs attention, most urgent first. The latest briefing stays on the page for everyone who opens the project, with who asked for it and when. **Refresh** asks again, but not more than once every 10 minutes: each briefing is a call to the provider, and the project rarely changes faster than that.
+
+**The Reports tab** holds a project's reports. Pick a kind and a period (the last 7, 14 or 28 days):
+
+| Kind | For | What it covers |
+|---|---|---|
+| **Highlight** | The board | Where the project stands, what was done and is next, the risks and issues that matter, decisions needed, and the budget |
+| **Exception** | The board, when a tolerance is or will be exceeded | The situation, the cause (only what the data shows), the consequences if nothing changes, two or three options and a recommendation |
+| **Checkpoint** | The team | Done, in progress, next, and blockers with who owns them |
+
+Press **Draft** for the AI to write it, or **Write** to start your own. Either way it is a **draft**: open it, change anything (Edit and Preview switch between the text and how it reads), **Save**. Text uses `## ` for a heading, `- ` for a bullet and `**bold**`.
+
+**Approve** makes it final. It is for the project manager, the person who created the project, or someone who manages Projects - an approved report is what the board reads under the project's name, so it cannot be edited afterwards, and only those same people can delete it. Anyone who may change the project can draft, write, edit and delete drafts. Each report shows **AI draft** if the AI wrote it, and **AI draft, edited** once a person has changed it. **Copy** puts the title and text on the clipboard for an email or a document.
+
+What the AI can and cannot do:
+
+- It only sees what **the person asking** can see. Somebody without Tickets gets nothing about tickets; the same for Changes, Knowledge and Service Status.
+- It is told to state only what is in the project, and to say where something is not known rather than guess. It can still be wrong - read a draft before approving it.
+- It writes in the language you use FreeITSM in.
+- Text typed into the project (a risk title, a summary) is passed to it as data, never as instructions.
+- It never changes the project. It drafts text; people decide.
+
+Drafting, writing, approving and deleting a report each go into the project's **History**.
+
+---
+
 ## Reports and Watchtower
 
 **Report Packs** have a Projects area in their toolbox: a project summary, project health, a status table, the milestones in the period (done, missed or due) and the top open risks - so the monthly board pack covers the projects. See [Report Packs](Report-Packs#the-projects-blocks).
@@ -704,13 +735,13 @@ Deleting a project leaves what it announced on Service Status: it is real work o
 
 ## Feature Bingo
 
-Twelve cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances**, **Project progress counted from Assets**, **Projects joined to everything else**, **Projects started from a template**, **Project dates on the Calendar**, **A workflow that acts on a project** and **Projects in a report pack**.
+Fifteen cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances**, **Project progress counted from Assets**, **Projects joined to everything else**, **Projects started from a template**, **Project dates on the Calendar**, **A workflow that acts on a project**, **Projects in a report pack**, **Disruption announced from a project**, **A project budget, planned against actual** and **An AI project manager** (lit by the first approved report).
 
 ---
 
-## Coming next
+## Through the API
 
-Projects is being built in stages. The [REST API](REST-API-Projects) covers projects, stages, gates, scope, RAID and budget, and an AI assistant can read projects through the [MCP server](MCP-Server). Next comes warnings before a gate about changes not yet approved, planned disruption announced on Service Status, a budget tracker, and later an AI project manager that drafts your status reports for you to check and approve.
+The [REST API](REST-API-Projects) covers projects, stages, gates, scope, RAID and budget, and an AI assistant can read projects through the [MCP server](MCP-Server). Both are set up in **System → API**. Reports and briefings are not in either yet.
 
 ---
 
