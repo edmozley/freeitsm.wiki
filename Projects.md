@@ -527,6 +527,53 @@ Things to know:
 
 ---
 
+## Alerts and workflows
+
+### The bell
+
+A project's **manager** (the person in *Project manager*) is told in the [notification bell](Notifications) when:
+
+| What happens | Bell entry | On by default |
+|---|---|---|
+| Its health changes - green, amber or red, worked out or set by hand | *Move to the Bradford office: amber to red* | ✅ |
+| It goes beyond a time or risk [tolerance](#gates-tolerances-and-exceptions) | *Move to the Bradford office: a risk scores 16 (allowed 12)* | ✅ |
+| A stage, phase or sprint ends in 7 days, and again the day before | *Move to the Bradford office: Move day ends tomorrow* | ✅ |
+| A stage closes, by its gate or by hand | *Move to the Bradford office: Survey and design closed* | ❌ |
+
+Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
+
+Clicking an entry opens the project. Each person can switch these off, or switch on the bell for a stage closing, in **Preferences → Notifications**. A project with no project manager has nobody to tell; a workflow can still act on it.
+
+A task in a project is an ordinary task, so being given one already rings the normal *A task is assigned to me* bell.
+
+### In Workflows
+
+The same moments are triggers in [Workflows](Workflows), so they can reach people outside FreeITSM:
+
+| Trigger | Extra fields beside the project's |
+|---|---|
+| A project's health changes | `from`, `to` (green / amber / red), `manual` (1 when set by hand) |
+| A project goes beyond a time or risk tolerance | `kind` (`time`, `stage_time` or `risk`), `late_days`, `score`, `allowed` |
+| A project stage, phase or sprint closes | `stage.*`, `gate_decision` (empty when closed by hand), `next_stage` |
+| A project stage ends soon (time-based) | `stage.*`, `days_remaining`, `window_days` (7 or 1) |
+| A project is created / updated / deleted | `changed` on update - the fields that changed |
+
+Every one carries the project: `project.id`, `project.code` (PRJ-0042), `project.name`, `project.status`, `project.health`, `project.methodology`, `project.owner_analyst_id`, `project.owner_name`, `project.company_id`, `project.target_end_date`.
+
+Ideas: post to a Teams or Slack channel when `to` equals `red`; raise a ticket for the PMO when a tolerance is breached; email the sponsor when a stage closes with *go with conditions*.
+
+### When it looks
+
+Health and tolerances are worked out from the plan, never stored, so a task going overdue overnight changes a project without anybody saving anything. Something has to look:
+
+- **Saving anything on the project** - its details, a stage, a gate, a risk, a tolerance or an asset target - looks at that project straight away.
+- **The scheduled workflow job**, `cron/workflow_scheduled.php`, looks at every live project. Hourly is plenty; see [Time-Based Triggers](Time-Based-Triggers).
+- **Opening the portfolio** looks at most every 15 minutes, for an install with no scheduled jobs.
+
+The first look at a project only records how it is, so upgrading does not ring every project manager's bell at once.
+
+---
+
 ## Companies
 
 On an install with more than one company, a project belongs to one company - the one it was created in, or the one picked in the **Company** field when creating it. It cannot be moved afterwards.
@@ -577,7 +624,7 @@ Eight cards light up as the module is used: **Run a project**, **A plan in phase
 
 ## Coming next
 
-Projects is being built in stages. Next come alerts and project events in Workflows, a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 

@@ -132,7 +132,7 @@ WHERE analyst_id = ? AND entity_type = ? AND entity_id = ?
 
 That is the point: "this ticket moved three times" is one piece of news. Keying on event type would give three rows that happen to be about one ticket, which is the thing being avoided.
 
-The row keeps the **most recent** event type and body, so an assignment followed by a reply shows the reply.
+The row keeps the **most recent** event type, body and **title** (`COALESCE(new, old)`), so an assignment followed by a reply shows the reply. The title matters for domains and projects, whose title says what happened (*Bradford move: amber to red*); before #2199 a folded row kept its first title and showed yesterday's news under today's count. A ticket's or task's title is its subject, so for them it only stays current.
 
 ### Rule 4 — per-type defaults
 

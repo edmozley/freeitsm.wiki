@@ -26,6 +26,9 @@ There is no save, no request, no actor — so there is nothing to hang a `dispat
 | `sla.breached` | `cron/sla_breach_check.php` | every 5 min |
 | `contract.expiring` | `cron/workflow_scheduled.php` | hourly |
 | `asset.warranty_expiring` | `cron/workflow_scheduled.php` | hourly |
+| `project.stage_due` | `cron/workflow_scheduled.php` (and opening the Projects portfolio) | hourly |
+
+**Projects keep their own fire-once state** and do not use `workflowEmitOnce()`: the bell always listens, so a stage-due warning is claimed in the ledger even with no workflow. `project.health_changed` and `project.tolerance_breached` are found by the same run but are not windows - they fire on a change, compared with what the project last showed. See [Projects - Developer Guide](Projects-Developer-Guide) §12.
 
 **The SLA events piggyback the cron that already exists.** `sla_breach_check.php` already walks every open ticket and computes its SLA state, because it sends the SLA notification emails. Emitting workflow events from that same pass costs nothing extra — and, more importantly, **cannot drift** from what the SLA emails believe. Two independent implementations of "is this ticket breaching?" would eventually disagree, and you'd have no idea which one was right.
 

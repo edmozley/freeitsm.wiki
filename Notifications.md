@@ -38,7 +38,7 @@ Everything else about a bulk change is unaffected: workflows fire, the audit tra
 
 If somebody changes the status, then the priority, then adds a note — that is one line in your bell showing **×3**, not three lines.
 
-Entries merge while they are unread and within half an hour of each other. The line shows the most recent thing that happened, so if a ticket was assigned to you and then the requester replied, you see the reply.
+Entries merge while they are unread and within half an hour of each other. The line shows the most recent thing that happened, so if a ticket was assigned to you and then the requester replied, you see the reply. For a domain or a project, whose line says what happened (*Bradford move: amber to red*), the line is the newest one too.
 
 ### 4. Only things worth interrupting you for are on
 
@@ -54,6 +54,11 @@ Entries merge while they are unread and within half an hour of each other. The l
 | A ticket is raised | ❌ |
 | A task is created for me | ❌ |
 | A task of mine is completed | ❌ |
+| A domain I own is expiring, its certificate is expiring, or it changed | ✅ |
+| The health of a project I manage changes | ✅ |
+| A project I manage goes beyond a time or risk tolerance | ✅ |
+| A stage of a project I manage ends in 7 days, and the day before | ✅ |
+| A stage of a project I manage closes | ❌ |
 
 "A ticket is raised" is off because that is what the inbox is for. A bell for every new ticket on a busy desk is the definition of noise.
 
@@ -95,6 +100,8 @@ The same tab has two more ways of being told, both **off until you turn them on*
 **The analyst the ticket is assigned to, and only them.**
 
 That is a deliberate limit. The alternative — telling everyone who ever touched a ticket — cannot be switched off and turns the bell into exactly the firehose the four rules exist to prevent.
+
+Domains tell their owner and projects tell their [project manager](Projects#alerts-and-workflows).
 
 The honest cost: **a ticket you worked on all week goes quiet the moment it is reassigned.** If that becomes a real problem, a Watch button is the answer and nothing built so far would need to change.
 

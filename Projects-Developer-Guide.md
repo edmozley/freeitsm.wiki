@@ -17,6 +17,7 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 | ⚙️ | `projects/settings/manifest.php`, `includes/capabilities.php` | the five Settings tabs and their capabilities (`Cap::PROJECTS_MANAGE` umbrella, `PROJECTS_GENERAL` / `HEALTH` / `ROLES` / `RAID`) |
 | ⚙️ | `includes/projects/links.php` | **every connection rule** (§12), and the other side: `projectsLinkedTo()` / `projectsPickableFor()` |
 | ⚙️ | `includes/projects/targets.php` | **asset targets** - the whitelisted rule fields, the SQL builder, counts, health, snapshots, the "still to do" list (§10) |
+| ⚙️ | `includes/projects/alerts.php` | **events and alerts** - the event payload, the health/tolerance scan, stages due, the as-nobody wrapper (§12) |
 | ⚙️ | `includes/projects/calendar.php` | **project dates on the shared Calendar** - `projectSyncCalendar()`, two `source` kinds (§12) |
 | ⚙️ | `includes/projects/templates.php` | **templates** - the format, the five built-ins (in code), normalise, list, load, and capturing a project as a template (§13) |
 | ✏️ | `includes/services/project_templates.php` | **`ProjectTemplatesService`** - start a project from a template, save one from a project, rename / switch off / delete, hide a built-in (§13) |
@@ -439,6 +440,33 @@ Target end dates and stage ends are all-day `calendar_events` rows, drawn by the
 - ⚠️ Calendar entries have no company, as with every generated kind - every Calendar user sees every project's dates. The titles are stored rows, so they are English.
 - Not redrawn after a demo import (no generated kind is); the next project save does it.
 
+### Events and alerts: `includes/projects/alerts.php`
+
+Everything goes through `WorkflowEngine::dispatch()`, so one dispatch reaches workflows, webhooks and the bell (`includes/notifications_router.php` sends the types in `NotificationsService::types()` to `payload.project.owner_analyst_id`).
+
+| Event | Fired from | Bell (default) |
+|---|---|---|
+| `project.created` / `.updated` / `.deleted` | `ProjectsService` write paths (`dispatch()`; delete reads the payload **before** deleting) | - |
+| `project.stage_closed` | `ProjectsService::stageClosed()`: `saveStage()` when status becomes closed, `decideGate()` when it closes | off |
+| `project.health_changed` | the scan | on |
+| `project.tolerance_breached` | the scan | on |
+| `project.stage_due` | the scan (time-based) | on |
+
+`projectEventPayload()` is the one shape (`project.*`, with `health` = the health shown). Triggers, their labels and condition fields are in `workflow/includes/engine.php` (`$projectFields`, `$stageFields`; `project` is in `crudEntities()`). The bell title says what happened (`notificationsEntityFor()`), in English because it is stored, like the domain titles.
+
+**The scan - `projectAlertsScan($conn, ?$projectId)`.** Health and exceptions are worked out on read, so a task going overdue overnight changes a project with no write to dispatch from. The scan decorates live projects through the same `projectDecorate()` the screens use and compares with what it saw last:
+
+- `projects.alert_health` / `alert_exceptions` hold the last health shown and the breach kinds (`risk,time`). An event fires on a **change**; a kind that clears drops out of the list, so breaching again fires again.
+- The write is **compare-and-set** (`WHERE alert_health <=> ? AND alert_exceptions <=> ?`): only the scan whose update lands dispatches, so overlapping scans cannot double-fire.
+- **NULL `alert_health` = never looked at**: the first scan records and fires nothing, so an upgrade does not ring every bell. A project that is not live records `''`, and a change from `''` is a silent re-baseline - putting a project on hold and back is not "health changed".
+- Health and breach are dispatched in that order, so when one change does both, the bell row they fold into (rule 3) shows the breach.
+
+**Stages due - `projectAlertsStagesDue()`.** Windows 7 and 1; only the **nearest** window that applies fires, so a stage first seen a day out gets the day-before warning and not a week's as well. Fire-once through `workflow_scheduled_emissions` with key `project_stage:<id>:<window>` and the end date as the fingerprint, so moving the end re-arms it. Unlike `workflowEmitOnce()` it claims even when no workflow listens: the bell always listens, and claiming nothing would repeat the bell every run.
+
+**Who runs it.** `ProjectsService::afterChange()` after every project, stage and gate write, and from `ProjectToolsService` after RAID, tolerance and target writes (one project, as the person who made the change). `workflowScheduledRun()` in `includes/workflow_scheduled.php` (all live projects; the cron prints the total). `api/projects/list.php` through `projectAlertsOpportunistic()`, at most every 15 minutes (`project_alerts_last_run`).
+
+> **TRAP: a scan must run as nobody.** The bell's rule 1 - never tell you about your own action - takes the actor from the **session**. A scan started by somebody opening the portfolio is not their action; run as them, a project manager who opens Projects would never hear their project went red. `projectAlertsRun()` wraps the scan in `projectAlertsAsSystem()`, which hides `analyst_id` / `analyst_name` from `$_SESSION` while it dispatches. `afterChange()` deliberately does **not**: a change somebody made by hand is theirs.
+
 ---
 
 ## 13. Templates
@@ -515,4 +543,4 @@ There is no test under `tests/` for Projects yet. Asset targets and the other si
 
 ## 18. Not built yet
 
-Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board or timeline; no link from a Calendar entry back to its project (`calendar_events` has no reference column); no members-only visibility (anyone with module access and the company can **see** a project); no project workflow events, Watchtower card or REST resource; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
+Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board or timeline; no link from a Calendar entry back to its project (`calendar_events` has no reference column); no members-only visibility (anyone with module access and the company can **see** a project); no Watchtower card or REST resource; task changes (a task completed or going overdue) do not trigger the per-project alert scan - the cron or the portfolio picks them up; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
