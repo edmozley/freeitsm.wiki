@@ -710,7 +710,7 @@ Twelve cards light up as the module is used: **Run a project**, **A plan in phas
 
 ## Coming next
 
-Projects is being built in stages. Next come REST API endpoints, a platform-wide MCP server and warnings before a gate about changes not yet approved, planned disruption announced on Service Status, a budget tracker, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. The [REST API](REST-API-Projects) covers projects, stages, gates, scope, RAID and budget. Next come a platform-wide MCP server and warnings before a gate about changes not yet approved, planned disruption announced on Service Status, a budget tracker, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 
