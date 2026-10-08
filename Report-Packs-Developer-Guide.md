@@ -53,7 +53,7 @@ Chart.js draws each chart on a canvas whose **CSS size is fixed in millimetres**
 | 🗄️ | `includes/db_verify_schema.php`, `database/freeitsm.sql`, `api/system/db_verify.php` | `report_packs` (the design as one JSON document) and `report_pack_shares`; FKs |
 | 🔒 | `includes/report_packs/access.php` | Roles (owner / edit / view), share matching, the list query, saving shares |
 | 🧱 | `includes/report_packs/blocks.php` | **The registry**: handlers (module, kind, option schema, data function) and toolbox items |
-| 🧱 | `includes/report_packs/blocks_tickets.php` · `blocks_status.php` · `blocks_software.php` · `blocks_assets.php` | The data functions, one file per area |
+| 🧱 | `includes/report_packs/blocks_tickets.php` · `blocks_status.php` · `blocks_software.php` · `blocks_assets.php` · `blocks_projects.php` | The data functions, one file per area. `blocks_projects.php` (3.2.0) reuses `projectTaskStats()` / `projectDecorate()` from `includes/projects/read.php`, so its health is the portfolio's; its `projects` multi option is sourced by `rpProjectChoices()` (the viewer's companies), which is why `rpOptionSource()` now takes the analyst id |
 | 🧱 | `includes/report_packs/criteria.php` | Date presets resolved in the **viewer's** timezone; the company clause |
 | 🧱 | `includes/services/service_uptime.php` | `incidentsBetween` / `summaryBetween` / `dailyStripBetween` — fixed ranges beside the board's own window methods |
 | 📐 | `includes/report_packs/design.php` | The design's shape, the starter design, and `rpCleanDesign()` — the check every save goes through |

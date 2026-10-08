@@ -6,7 +6,7 @@ This part covers the server side: the two tables, the nine endpoints, who may op
 
 The server does three jobs and nothing else. It **stores** a design it has checked, it **decides who may see the pack**, and it **answers one block's data at a time**. It never lays out a page or builds a PDF; that all happens in the browser (parts 1 and 2). So the server holds no rendering code, and a 40-page export costs it nothing but the block queries.
 
-Files: `includes/report_packs/` (`access.php`, `design.php`, `blocks.php`, `criteria.php`, `blocks_tickets.php`, `blocks_status.php`, `blocks_software.php`, `blocks_assets.php`, `api_common.php`), `api/reporting/packs/*.php`, and `includes/services/service_uptime.php`.
+Files: `includes/report_packs/` (`access.php`, `design.php`, `blocks.php`, `criteria.php`, `blocks_tickets.php`, `blocks_status.php`, `blocks_software.php`, `blocks_assets.php`, `blocks_projects.php`, `api_common.php`), `api/reporting/packs/*.php`, and `includes/services/service_uptime.php`.
 
 ---
 

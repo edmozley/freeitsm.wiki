@@ -616,15 +616,23 @@ Between them they have 14 tasks of their own. They are part of the Tasks demo ra
 
 ---
 
+## Reports and Watchtower
+
+**Report Packs** have a Projects area in their toolbox: a project summary, project health, a status table, the milestones in the period (done, missed or due) and the top open risks - so the monthly board pack covers the projects. See [Report Packs](Report-Packs#the-projects-blocks).
+
+**Watchtower** has a Projects card: the live projects off track, named and linked; how many are at risk or beyond a tolerance; and the stages ending in the next 7 days. On *Mine* it shows the projects you manage, on *My team* those your teams' analysts manage. It can be hidden in Watchtower → Settings like any card. See [Watchtower](Watchtower).
+
+---
+
 ## Feature Bingo
 
-Eight cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances**, **Project progress counted from Assets** and **Projects joined to everything else**.
+Twelve cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances**, **Project progress counted from Assets**, **Projects joined to everything else**, **Projects started from a template**, **Project dates on the Calendar**, **A workflow that acts on a project** and **Projects in a report pack**.
 
 ---
 
 ## Coming next
 
-Projects is being built in stages. Next come a Report Packs block and Watchtower card, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come warnings before a gate about changes not yet approved, planned disruption announced on Service Status, a budget tracker, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 

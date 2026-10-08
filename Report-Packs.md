@@ -48,11 +48,28 @@ Right-click any block for cut, copy, paste, duplicate, move, width and delete.
 | **Service Status** | Service uptime with a bar for every day and the incidents under each service · uptime table · incident log (every update, with its comment) · incident summary · headline figures |
 | **Software** | By publisher · most installed applications · licences and renewals · headline figures |
 | **Assets and Intune** | By type, operating system or status · warranties and leases ending · Intune compliance, operating systems and encryption · headline figures |
+| **Projects** | Project summary · project health (a doughnut in green, amber and red) · project status table · milestones in the period · top project risks |
 | **Layout** | Heading · text box · line · space · page break |
 
 A block can be turned into its neighbour without starting again: *Tickets by status* becomes *by priority* by changing **Group by**, and a doughnut becomes a bar chart by changing **Chart type**.
 
 Software, asset and Intune figures show the inventory **as it is now**, not as it was during the period — the block says so under its title.
+
+### The Projects blocks
+
+For the monthly board pack. Health is worked out exactly as the [Projects](Projects) portfolio works it out, so a pack never shows a project green that its own page shows red.
+
+| Block | What it shows | The period |
+|---|---|---|
+| **Project summary** | Live projects; how many are on track, at risk and off track; stages ending in the period | health tiles are **now**; stages ending are **in the period** |
+| **Project health** | Live projects by health, in green, amber and red | now |
+| **Project status** | One row per project: health pill, progress (`60% (12/20)`), current stage, target date, project manager, and a *Why:* line - the health note, or *Beyond a tolerance* | now |
+| **Project milestones** | Every stage end and target finish **inside the period**, marked **Done**, **Missed** (passed and not closed) or **Due** | in the period |
+| **Top project risks** | The highest-scoring open risks, with a coloured score (15+ red, 8+ amber), the probability and impact words, the owner and the response plan | now |
+
+Each has a **Projects** option: tick the ones to include, or leave them all unticked for every project in the pack's company. Project status can also show **all** projects, including on hold and closed, rather than only live ones, and its project manager column and *Why:* line can be switched off.
+
+A pack shared with somebody who cannot open Projects shows them a placeholder in place of these blocks, never the figures.
 
 ---
 

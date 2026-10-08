@@ -440,6 +440,11 @@ Target end dates and stage ends are all-day `calendar_events` rows, drawn by the
 - ⚠️ Calendar entries have no company, as with every generated kind - every Calendar user sees every project's dates. The titles are stored rows, so they are English.
 - Not redrawn after a demo import (no generated kind is); the next project save does it.
 
+### Reports and Watchtower
+
+- **Report Packs** - `includes/report_packs/blocks_projects.php`: five handlers (`projects.kpis`, `.health`, `.status`, `.milestones`, `.risks`), module `projects`, toolbox area `projects`. `rpProjectRows()` is the portfolio's own maths (`projectExceptionColumns()` + `projectTaskStats()` + `projectDecorate()`) under the pack's company (`rpTenantClause()`). Milestones are the only period-bound block: stage `end_date` and `target_end_date` inside the range, Done = closed, Missed = past and not closed. See [Report Packs - Developer Guide](Report-Packs-Developer-Guide).
+- **Watchtower** - the `projects` block in `getWatchtowerData()` (`includes/watchtower_queries.php`) and `renderProjects()` in `watchtower/index.php`. Scoped by `wtScopeClause(..., 'p.owner_analyst_id')` - a project has an owner whose workload it is, unlike contracts and domains - company-scoped with `activeTenantFilter()`, and `cards.projects = false` for anybody without the module, as Domains does. Off-track names are escaped in the page (`escapeHtml`), because the JS `t()` does not escape its parameters.
+
 ### Events and alerts: `includes/projects/alerts.php`
 
 Everything goes through `WorkflowEngine::dispatch()`, so one dispatch reaches workflows, webhooks and the bell (`includes/notifications_router.php` sends the types in `NotificationsService::types()` to `payload.project.owner_analyst_id`).
@@ -543,4 +548,4 @@ There is no test under `tests/` for Projects yet. Asset targets and the other si
 
 ## 18. Not built yet
 
-Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board or timeline; no link from a Calendar entry back to its project (`calendar_events` has no reference column); no members-only visibility (anyone with module access and the company can **see** a project); no Watchtower card or REST resource; task changes (a task completed or going overdue) do not trigger the per-project alert scan - the cron or the portfolio picks them up; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
+Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board or timeline; no link from a Calendar entry back to its project (`calendar_events` has no reference column); no members-only visibility (anyone with module access and the company can **see** a project); no REST resource; task changes (a task completed or going overdue) do not trigger the per-project alert scan - the cron or the portfolio picks them up; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
