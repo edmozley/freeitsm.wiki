@@ -27,6 +27,7 @@ There is no save, no request, no actor — so there is nothing to hang a `dispat
 | `contract.expiring` | `cron/workflow_scheduled.php` | hourly |
 | `asset.warranty_expiring` | `cron/workflow_scheduled.php` | hourly |
 | `project.stage_due` | `cron/workflow_scheduled.php` (and opening the Projects portfolio) | hourly |
+| *Planned maintenance start / end* | `cron/workflow_scheduled.php` (and opening Service Status, the portal or Watchtower) | hourly - not a trigger itself: at its start it becomes an incident, which fires `service_status.incident_created` |
 
 **Projects keep their own fire-once state** and do not use `workflowEmitOnce()`: the bell always listens, so a stage-due warning is claimed in the ledger even with no workflow. `project.health_changed` and `project.tolerance_breached` are found by the same run but are not windows - they fire on a change, compared with what the project last showed. See [Projects - Developer Guide](Projects-Developer-Guide) §12.
 

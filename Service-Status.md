@@ -62,6 +62,28 @@ Saving an incident adds to the timeline **only when there is something new to sa
 - A status change with no new wording is recorded **on its own**, rather than repeating the previous sentence. Otherwise a reader gets "Investigating — we are aware of delays" followed by "Resolved — we are aware of delays".
 
 Requested by **dschipfel** in [discussion #99](https://github.com/edmozley/freeitsm/discussions/99).
+## Planned maintenance (3.2.0)
+
+For work you know about in advance - "Phone system move, Saturday 08:00 to 14:00".
+
+Press **Plan** under **Planned maintenance** on the board. Give it a title, when it starts and (optionally) ends, what people should know, and the services it affects with an impact (**Maintenance** unless you pick another). Then:
+
+| When | What happens |
+|---|---|
+| **As soon as you save** | It shows as **Upcoming** on the board - and on the portal, if incidents are shown there. Nothing changes on the services: they stay green. |
+| **At the start** | It becomes an ordinary **incident** on those services, dated from the planned start (even if nobody was looking at 08:00), with your words as its first **external** update and the status *Identified*. Its workflows run like any incident's. The row shows **In progress** and **Open** takes you to the incident. |
+| **At the end** | The incident is **resolved**, dated at the planned end. Leave the end empty to resolve it yourself. If you resolve it early, your time stands. |
+
+Until it starts you can change it, or **Withdraw** it, with **Edit**. Once it has started it is an incident: change it there.
+
+Maintenance does not count against uptime (the Maintenance level's own setting), so a planned outage never makes a well-run service look worse.
+
+**When is the start noticed?** Whenever somebody opens the board, the portal or Watchtower, and on every run of the scheduled workflow job (`cron/workflow_scheduled.php` - see [Time-Based Triggers](Time-Based-Triggers)). The incident is dated from the planned start either way; schedule the job if the services must change on time while nobody is looking.
+
+A [project](Projects#announcing-disruption-on-service-status) can announce its disruption here from its Connections tab; the row then says which project it came from.
+
+> **Why it is not simply an incident created early.** An incident is "open" from the moment it exists - about fifteen places (the board, the portal, Watchtower, uptime, Report Packs, the REST API) decide so from its status, and none of them knows a start time. Created on Tuesday for Saturday, it would show the phones under maintenance for four days and count from Tuesday. So a plan waits in its own table and only becomes an incident when the work starts.
+
 ## Status Derivation
 
 A service's current status = the worst-impact open incident affecting it. When all incidents affecting a service are resolved, the service returns to Operational automatically. No manual *"flip this service back to green"* step.
@@ -104,6 +126,7 @@ Interactive guide at `service-status/help.php` with left-pane navigation, scroll
 | `incidents` | Incident records |
 | `incident_services` | Many-to-many — which services each incident affects, with per-service impact level |
 | `incident_updates` | Update timeline per incident |
+| `status_planned` / `status_planned_services` | Planned maintenance not yet started (3.2.0) - becomes an incident at its start |
 
 ## On a phone
 

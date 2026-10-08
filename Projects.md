@@ -378,7 +378,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 | Tab | What it sets |
 |---|---|
-| **General** | **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
+| **General** | **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
@@ -625,6 +625,26 @@ The **Tasks and Projects** card on **System → Demo Data** adds three projects 
 - **Firewall replacement** - Simple, proposed.
 
 Between them they have 14 tasks of their own. They are part of the Tasks demo rather than a module of their own because both put rows in the same tasks table. The office move also comes with a team with roles, a MoSCoW scope, a RACI matrix, a RAID log, tolerances, a business case and a recorded stage gate, so every tab has something to look at.
+
+---
+
+## Announcing disruption on Service Status
+
+"Move day: phones down Saturday" - told to everyone before it happens.
+
+For people who can open [Service Status](Service-Status), the Connections tab has a **Service Status** panel. Press **Announce** and give it a title, when it starts and ends, what people should know and the services affected (Maintenance unless you pick another impact). If a stage is in progress, its end date is offered as the start.
+
+By default it becomes **[planned maintenance](Service-Status#planned-maintenance-320)**: it shows as *Upcoming* on Service Status at once, becomes an incident on those services at its start, and is resolved at its end. The panel lists everything the project has announced with its state (Upcoming, In progress, Finished, Withdrawn); the cross withdraws one that has not started. Announcing and withdrawing both go into the project's history.
+
+**Projects → Settings → General → Announce disruption on Service Status** decides what Announce does:
+
+| Setting | What Announce does |
+|---|---|
+| **As planned maintenance** (default) | Upcoming until the start, then an incident until the end |
+| **Straight away, as an incident** | An incident on the services now - no start date is asked for |
+| **Not at all** | No Announce button; what was announced before is still listed |
+
+Deleting a project leaves what it announced on Service Status: it is real work on real services.
 
 ---
 
