@@ -382,6 +382,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
+| **Budget** | The currency for new projects, whether a project may choose its own, how logged time is costed (hours / one rate / each analyst's rate), and the hourly rates - the default and each analyst's - each from a date. Its own permission: analysts' rates are close to pay |
 | **Templates** | Every template. Untick **Offered** to stop offering a built-in one; the pencil on one of your own renames it, switches it off or deletes it. Deleting a template never changes the projects started from it. The same permission lets someone save a project as a template |
 
 A project's **team** is its project manager, the person who created it, and its members - analysts listed on its People tab, and every analyst in a team listed there. People added from People are not analysts, so they never count.
@@ -628,6 +629,51 @@ Between them they have 14 tasks of their own. They are part of the Tasks demo ra
 
 ---
 
+## Budget
+
+The **Budget** tab - on for Staged projects, and switched on for any other under Tools - shows what the project was meant to cost against what it has cost:
+
+| Figure | What it is |
+|---|---|
+| **Planned** | The planned amounts of all its budget lines |
+| **Actual** | Each line's actual, plus labour |
+| **Remaining** | Planned minus actual - red when it is below zero |
+| **Used** | Actual as a share of planned, with a bar that turns amber at 90% and red past 100% |
+
+### Budget lines
+
+**Add** a line for each thing you expect to spend on - *40 replacement laptops*, *Removals and cabling* - with a category (hardware, software, services, labour, travel, other), what was **planned** and what has been **spent**. A line can also:
+
+- name a **contract** linked on the Connections tab. Leave its actual empty and the contract's value is used - shown as *contract value*.
+- carry a **cost centre** of the project's company (System → Cost Centres). A line keeps one that is later switched off.
+
+Click a line to change or delete it. Every change goes into the project's history.
+
+### Labour
+
+The time logged on the project's tasks. **Projects → Settings → Budget** decides how it is costed:
+
+| Setting | Labour shows |
+|---|---|
+| **Not at all - show hours** (default) | The hours, never money |
+| **At one hourly rate** | Priced at the project's own rate if it has one, otherwise the default rate |
+| **At each analyst's hourly rate** | Priced at each analyst's rate, or the default where they have none |
+
+**Every rate applies from a date.** Time logged on a day is priced at the rate in force that day, so raising a rate today does not re-price last month. A project's own rate is set on its Budget tab, with its history listed; the default and analysts' rates are set on the Budget settings tab, which needs its own permission - analysts' rates are close to pay, and a project shows only totals, never one person's rate. Switching the setting rewrites nothing: time is stored as time and costed when it is shown.
+
+### Currency - flexible, without corners to paint yourself into
+
+- **Each project keeps the currency it was created with.** Changing *Currency for new projects* later affects new projects only; nothing existing is relabelled.
+- **Amounts in different currencies are never added together.** A contract in another currency is shown on its line, marked, and not counted.
+- If **Each project may choose its own currency** is on, the **Currency** button changes a project's currency. It is a **relabel** - every amount stays the same number - and the page says so before you confirm. Use it to correct a mistake, not to convert.
+- The default and analyst rates are in the install's currency. On a project in another currency, time they would price is shown as **unpriced hours** until the project has its own rate in its currency - it is never silently converted.
+
+### Overspend tolerance
+
+On the Gates tab, **Overspend allowed (%)** - next to the time and risk tolerances, and shown when the Budget tool is on - sets how far actual spend may go over the planned budget. Going further makes the project an [exception](#gates-tolerances-and-exceptions): it turns Off track, the banner says *Spend is 22% over budget - more than the 10% allowed*, and its project manager's bell rings.
+
+---
+
 ## Announcing disruption on Service Status
 
 "Move day: phones down Saturday" - told to everyone before it happens.
@@ -664,7 +710,7 @@ Twelve cards light up as the module is used: **Run a project**, **A plan in phas
 
 ## Coming next
 
-Projects is being built in stages. Next come warnings before a gate about changes not yet approved, planned disruption announced on Service Status, a budget tracker, and later an AI project manager that drafts your status reports for you to check and approve.
+Projects is being built in stages. Next come REST API endpoints, a platform-wide MCP server and warnings before a gate about changes not yet approved, planned disruption announced on Service Status, a budget tracker, and later an AI project manager that drafts your status reports for you to check and approve.
 
 ---
 

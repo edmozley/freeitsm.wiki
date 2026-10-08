@@ -17,6 +17,7 @@ Colour key: 🗄️ schema · ⚙️ rules · ✏️ write · 📖 read · 🔗 
 | ⚙️ | `projects/settings/manifest.php`, `includes/capabilities.php` | the five Settings tabs and their capabilities (`Cap::PROJECTS_MANAGE` umbrella, `PROJECTS_GENERAL` / `HEALTH` / `ROLES` / `RAID`) |
 | ⚙️ | `includes/projects/links.php` | **every connection rule** (§12), and the other side: `projectsLinkedTo()` / `projectsPickableFor()` |
 | ⚙️ | `includes/projects/targets.php` | **asset targets** - the whitelisted rule fields, the SQL builder, counts, health, snapshots, the "still to do" list (§10) |
+| ⚙️ | `includes/projects/budget.php` | **the budget** - currency rules, dated labour rates, `projectLabour()`, `projectBudgetTotals()` (health), `projectBudgetDetail()` (the tab) |
 | ⚙️ | `includes/projects/alerts.php` | **events and alerts** - the event payload, the health/tolerance scan, stages due, the as-nobody wrapper (§12) |
 | ⚙️ | `includes/projects/calendar.php` | **project dates on the shared Calendar** - `projectSyncCalendar()`, two `source` kinds (§12) |
 | ⚙️ | `includes/projects/templates.php` | **templates** - the format, the five built-ins (in code), normalise, list, load, and capturing a project as a template (§13) |
@@ -440,6 +441,23 @@ Target end dates and stage ends are all-day `calendar_events` rows, drawn by the
 - ⚠️ Calendar entries have no company, as with every generated kind - every Calendar user sees every project's dates. The titles are stored rows, so they are English.
 - Not redrawn after a demo import (no generated kind is); the next project save does it.
 
+### Budget: `includes/projects/budget.php`
+
+Tables: `project_budget_lines` (planned/actual per line, optional `contract_id` and `cost_centre_id`), `project_labour_rates` (`scope` default | project | analyst, `ref_id`, `hourly_rate`, **`effective_from`**), and `projects.currency`. Settings (Budget tab, `Cap::PROJECTS_BUDGET`): `project_currency`, `project_currency_per_project`, `project_labour_mode` (hours | rate | analyst).
+
+The rules are built so a change of mind later rewrites nothing:
+
+- **Currency is stored, never derived.** `projectStampCurrency()` runs in `createProject()` and before any budget write; `projectCurrencyOf()` only falls back to the install default for a project that has never been stamped. `setCurrency()` is a relabel (audited), allowed only with per-project currency on.
+- **Never add currencies.** `projectLineActual()` uses a contract's value only when its currency matches (or is blank); otherwise the line is `currency_mismatch` and contributes nothing. Anything totalling across projects must group by `currency`.
+- **Rates are dated.** `projectLabour()` prices each `task_time_entries` row with `projectRateOn()` - the newest rate whose `effective_from` is on or before the entry's date. Default and analyst rates are install currency, a project rate is the project's; an entry no rate in the right currency can price is `unpriced_minutes`, never converted.
+- **Labour is never stored as money.** `project_labour_mode` is read on every view, so switching it re-reads, it does not migrate.
+
+Health: `projectTaskStats()` adds `budget` (planned/actual per project), and `projectExceptions()` raises kind `cost` (`over_pct`, `allowed`) when actual exceeds planned by more than the `cost` tolerance (`project_tolerances`, 0-500%). So the portfolio, the alert scan (bell + `project.tolerance_breached` with `over_pct`), Report Packs and Watchtower follow with no change of their own. Rates are cached per request in `$GLOBALS['__prj_labour_rates']`; `projectLabourRatesReset()` after a write.
+
+Writes: `ProjectToolsService::saveBudgetLine()` (the contract must be linked on Connections and the actor must have Contracts; the cost centre must be active and in the project's company, or already on the line), `deleteBudgetLine()`, `addProjectRate()` / `deleteProjectRate()` (rate mode only), `setCurrency()`. Default and analyst rates: `api/projects/settings.php` actions `rate_save` / `rate_delete`, Budget capability only; the GET returns rates and analysts only to holders of it.
+
+Not built: budget lines in templates; per-stage budgets; budget figures in Report Packs blocks.
+
 ### Going live safely
 
 - **Unapproved changes at a gate** - `projectUnapprovedChanges()` in `includes/projects/links.php`: linked, `approval_datetime IS NULL`, status not closed. The same "approved is a recorded fact" test Watchtower uses, but it **keeps drafts** (`is_default` status) and marks them - at a gate an unsubmitted change is the bigger worry. Changes have no stage, so it is the project's whole list, with `work_start_datetime` for the board to judge. `get.php` returns it as `gate_changes`, **null** (not `[]`) without Changes access so the gate stays silent rather than saying "none". `ProjectsService::stageClosed()` adds the count as `unapproved_changes`. Never a block: `decideGate()` does not read it.
@@ -555,4 +573,4 @@ There is no test under `tests/` for Projects yet. Asset targets and the other si
 
 ## 18. Not built yet
 
-Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no project board or timeline; announced disruption cannot be edited from the project (Service Status can, before it starts); no link from a Calendar entry back to its project (`calendar_events` has no reference column); no members-only visibility (anyone with module access and the company can **see** a project); no REST resource; task changes (a task completed or going overdue) do not trigger the per-project alert scan - the cron or the portfolio picks them up; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
+Against `docs/design/projects.md` (pre-build intent): no budget, cost tracking or reports; no per-stage tolerances (the column exists); no deliverable tree in the UI (`project_items.parent_id` exists); no budget lines in templates or Report Packs; no project board or timeline; announced disruption cannot be edited from the project (Service Status can, before it starts); no link from a Calendar entry back to its project (`calendar_events` has no reference column); no members-only visibility (anyone with module access and the company can **see** a project); no REST resource; task changes (a task completed or going overdue) do not trigger the per-project alert scan - the cron or the portfolio picks them up; no demo asset targets; Connections has no Service Status kind; asset targets cannot be re-ordered (`position` exists); and no MCP server or AI project manager yet.
