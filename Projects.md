@@ -79,6 +79,19 @@ Across the top: **Live projects**, **Need attention**, **Due in 30 days** (live 
 - **Sort** orders the cards by **Target date** (the default), **Priority**, **Health** or **Name**. Projects → Settings → General sets the starting order for everybody; a person's own choice is remembered in their browser.
 - **Cards | Roadmap** - the roadmap is one bar per project across the calendar, from its start (or the day it was created) to its target finish, darker for the share of the work done, with its next milestone as a diamond, its priority and its health in words beside its name, and a line for today. Click a bar to open the project. The view and search on the left apply to it too.
 
+### Charts across projects *(3.3.0)*
+
+**Charts** (beside Cards and Roadmap) draws the projects in the current view and search together:
+
+| Chart | Shows |
+|---|---|
+| **Progress by project** | Tasks done against not done, with the percentage |
+| **Budget against actual** | Planned and spent per project, most overspent first, *12% over* or *forecast 8% over* noted. Projects in different currencies get a chart each - amounts are never added across currencies |
+| **Risks across projects** | Every open risk with a probability and impact, as one heat map. Choose a square to list its risks, each linked to its project |
+| **Milestones across projects** | Every milestone, one row per project, reached / missed / coming up - in words as well as shape |
+
+Every chart has a **Table** view.
+
 ### Priority *(3.3.0)*
 
 Every project has a **priority**: **Low**, **Medium** (the default), **High** or **Critical** - set in **Edit**, sortable on the portfolio, shown as a chip on the card and the banner when it is not Medium, and changed in the history. The four words are yours to choose: **Projects → Settings → General → Priority words** (left as they are, they follow each person's language).
@@ -117,6 +130,10 @@ The page's tabs are **Overview**, **Plan**, then one tab for each tool the proje
 - A red **Tolerance exceeded** banner at the top when the project has gone past one of its tolerances ([Gates](#gates-tolerances-and-exceptions)).
 - An amber **1 milestone(s) missed** line when a [milestone](#milestones) date has passed without it being reached.
 - **Progress over time** *(3.3.0)* - a burn-up: the blue line is the work done, the orange line the scope (every task in the plan so far - when it climbs, work has been added), with the target finish marked. Choose a phase, stage or sprint to see just that one (its end becomes the marker), or switch **Tasks** to **Hours** to count estimated hours instead. Hover for the figures on any day, or press **Table** for all of them. Each task counts from the day it was created and the day it was finished, by day for a short project and by week for a long one. Projects → Settings → General → **Progress over time counts** sets whether it opens on tasks or hours.
+  - *(3.3.0)* **Burn-up | Burndown** - burndown is what is **left to do**, with a dashed **ideal** line from where the work stood on the first day to nothing at the target (or the stage's end). Above the line is behind. It remembers your choice in this browser.
+- **Task status** *(3.3.0)* - a bar for the whole project and one per stage, split by your task statuses (To Do, In Progress, Blocked, Done... - whatever Tasks → Settings has), each status always in the same colour, with how many are **overdue** and how many are **waiting** on another task at the end.
+- **Progress by stage** *(3.3.0)* - done against not done, per stage, with the percentage.
+- **Flow over time** *(3.3.0)* - the **cumulative flow diagram**: how many tasks sat in each status, day by day. A band that keeps widening is work piling up in that status. Statuses are recorded **once a day from 3.3.0** (whenever the project is opened, and by the hourly scheduled job); before that only when tasks were created and finished is known, so those days are two grey bands - *Open* and *Finished (before statuses were recorded)* - with a marker where real history starts.
 - Four tiles: **Progress**, **Open tasks**, **Overdue**, and **Days to target** (or **Days late** once the target has passed).
 - **About** - the goal, the summary and, when health is set by hand, the reason given.
 - **Milestones** - missed ones first, then the next four still to come, then the last two reached, each with **Done** to mark it reached. **+ Milestone** adds one.
@@ -225,7 +242,18 @@ Things to know:
 - Only people who may change the project can drag; everyone else can click.
 - Tasks with no dates are not drawn; a line under the chart says how many there are.
 - Only top-level tasks are drawn, as on the Plan. Subtasks belong to their task.
-- There are no dependencies ("this cannot start until that finishes") or critical path yet.
+
+### Dependencies and the critical path *(3.3.0)*
+
+The **link button** at the end of a task's name opens what it **waits for**: a task cannot start until another **finishes** (finish-to-start), optionally with a **gap** of some days. Choose the task, the gap, **Add**; × removes one. The dialog also lists the tasks waiting for this one. A loop - *A waits for B, which waits for A* - is refused, naming it. Both tasks must be in the project.
+
+On the chart:
+
+- An **arrow** runs from the end of the task waited for to the start of the one that waits.
+- A **red, dashed** arrow - and a red link button - is a **clash**: the task is set to start before the one it waits for (plus the gap) is due to finish. The plan cannot be true as written.
+- **Critical path** (beside Today) outlines the tasks with **no slack** - the chain where any slip moves the finish - and fades the rest. It is worked out from the dated tasks and their dependencies on every view.
+
+On the Plan, a task shows **Waiting on 1** while something it waits for is unfinished (hover for which), and **Clash** when its dates cannot work. The [Task status](#overview) chart counts the waiting ones.
 
 ---
 
@@ -845,6 +873,18 @@ Projects → Settings → **Budget**:
 | **Estimates in the forecast** | Yes · No - only the time already logged |
 
 In hours mode labour has no money value, so it adds nothing to the forecast.
+
+### Earned value *(3.3.0)*
+
+On the Budget tab, once the project has a planned budget and tasks:
+
+| Line | What it is |
+|---|---|
+| **Planned value** (orange) | The budget as it was planned to be spent - the budget lines' **Planned for** dates, added up |
+| **Earned value** (aqua) | The budget times the share of the work **done** by that day - by estimated hours when tasks have estimates, otherwise by number of tasks. It stops today |
+| **Actual cost** (blue) | What has been spent, added up - the same as Spend over time |
+
+The tiles give today's **CPI** (earned value ÷ actual cost: below 1, the work done has cost more than it should have), **SPI** (earned value ÷ planned value: below 1, behind plan), the **earned value** against the budget, and the **estimate at completion** (budget ÷ CPI) with how far over or under that is. The AI project manager is told the same figures.
 
 ### Currency - flexible, without corners to paint yourself into
 
