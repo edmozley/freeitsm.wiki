@@ -509,6 +509,10 @@ Writes: `ProjectToolsService::saveBudgetLine()` (the contract must be linked on 
 
 Not built: budget lines in templates; per-stage budgets; budget figures in Report Packs blocks; a forecast per category on the bar chart.
 
+### Stakeholder map (3.3.0)
+
+On `project_members`: `power`, `interest` (TINYINT 1-5, NULL = not placed), `stance` (`ProjectToolsService::STANCES`), `keep_informed`. Written through `updateMember()` (tools `member_update`), audited as `stakeholder_saved`; read by `members()` (`stakeReady()` guards the columns before Database Verification; lookups `stake_ready` tells the page). The grid and the plan are drawn in projects-tools.js `stakeMap()`; quadrant = power >= 3 / interest >= 3.
+
 ### Scheduled reports and sending (3.3.0)
 
 `ProjectReportsService` (includes/services/project_reports.php): `projects.report_schedule` (off | weekly | fortnightly | monthly) + `report_schedule_kind`; `runSchedules()` from `projectAlertsScan()` claims ledger key `project_report_schedule:<pid>` with `periodKey()` (`W<ISO week>`, `F<year>-<even week>`, `M<Y-m>`), drafts with `created_by_id` NULL (AI via `projectAiAsk()` when `projectAiReady()`, else the `projectAiFacts()` text under a heading), audits `report_scheduled` as the system and dispatches `project.report_drafted` (`notify_ids` = the owner). `send()` - approvers only (`projectCanDelete`), approved only, max 50, one `ssSendSystemEmail(..., 'project_report')` each; records `sent_datetime`, `sent_by_id`, `sent_to` (all addresses ever) and audits `report_sent`. `recipients()` = owner + members with an email (teams expanded). `markdownHtml()` is the PHP twin of projects-reports.js `md()` - escape first, then only `## `, `- ` and `**`. **Tests never send**: this install's mailbox is real.

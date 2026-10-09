@@ -390,6 +390,28 @@ The people on a project are the **columns of its RACI matrix**. Taking someone o
 
 ---
 
+### Who needs to know? - the stakeholder map *(3.3.0)*
+
+Every member card has **Place** (or **Stakeholder** once placed). Set:
+
+| Field | Meaning |
+|---|---|
+| **Power** 1-5 | How much they can affect the project - very low to very high |
+| **Interest** 1-5 | How much the project affects them |
+| **Where they stand** | Champion, supporter, neutral, sceptic or blocker - always shown in words |
+| **How they are kept informed** | The communications plan for them: *Monthly highlight report*, *a chat before each gate* |
+
+Under the cards, **Who needs to know?** draws the classic power / interest grid - **3 and up counts as high**:
+
+| | Low interest | High interest |
+|---|---|---|
+| **High power** | **Keep satisfied** | **Manage closely** |
+| **Low power** | **Monitor** | **Keep informed** |
+
+with each person's name and stance in their quadrant, and the **Communications plan** under it: everyone placed, most important (power x interest) first, with their quadrant, stance and how they are kept informed - *Not planned yet* when nobody has said. Members not placed are left off the map.
+
+Stakeholders are members: add the board, the sponsor and the people affected (a person from People, a whole team) on this tab, and place them. Placing someone is in the History. Anyone who may change the project can place people; everyone who can see it sees the map.
+
 ## Scope and MoSCoW
 
 The **Scope** tab is a board of what the project delivers - its deliverables and requirements - in five columns:
