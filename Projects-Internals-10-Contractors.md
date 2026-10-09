@@ -168,6 +168,7 @@ if ($t['assigned_supplier_id'] !== null) {
 | `list_suppliers` | `#id name - contacts: #id name (job) [no email]`. Refused in the run closure when the user cannot open Contracts, so the model is told not to offer contractors |
 | `propose_task` | Takes `supplier_id` and `contact_id`; the card reads *... - done by Nexus IT (Mark Evans)* |
 | `propose_task_contractor` | `{task_id, supplier_id, contact_id}` - give an existing task to a firm; `supplier_id` 0 takes it back |
+| `propose_member` | Takes `supplier_id` / `contact_id` as well as `analyst_id`, so the firm can go on the team. The prompt tells the model that giving tasks does **not** add a member - the first real conversation gave ten tasks to a firm and left the People tab empty, which read as "nothing happened" |
 
 The run closure validates the pair and looks up the names (`_supplier`, `_label`) when the proposal is made; `projectChatApplyOne()` checks Contracts again when it is **applied**, because with shared memory the person applying may not be the one who asked. The apply rank puts `task_contractor` with `task_dates`, after new tasks.
 
