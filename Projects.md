@@ -92,6 +92,12 @@ Across the top: **Live projects**, **Need attention**, **Due in 30 days** (live 
 
 Every chart has a **Table** view.
 
+### Export *(3.3.0)*
+
+**Export** (right of the layout buttons) downloads the projects you are looking at - the current view, after the search, in the order you chose - as an **Excel workbook** or a **CSV** file. One row per project: code, name, company (when there is more than one), status, priority, health, progress, project manager, current stage, start, target and finish dates, tasks done / total / overdue, the next milestone, missed milestones, escalated RAID entries, and the budget, spent and forecast **in the project's own currency** (with a Currency column - nothing is converted or added up).
+
+Only projects you can see are written, whatever the link says. Every Excel cell is text, so codes and dates arrive exactly as shown; a CSV cell that would start a formula (`=`, `+`, `-`, `@`) gets a `'` in front.
+
 ### Priority *(3.3.0)*
 
 Every project has a **priority**: **Low**, **Medium** (the default), **High** or **Critical** - set in **Edit**, sortable on the portfolio, shown as a chip on the card and the banner when it is not Medium, and changed in the history. The four words are yours to choose: **Projects → Settings → General → Priority words** (left as they are, they follow each person's language).
@@ -464,6 +470,10 @@ The words on the two scales come from **Projects → Settings → RAID**. Out of
 | 3 | Possible | Moderate |
 | 4 | Likely | Major |
 | 5 | Almost certain | Severe |
+
+### Export *(3.3.0)*
+
+**Export**, at the end of the filters, downloads the **whole log** - every type, open and closed, whatever the filters show - as an Excel workbook or a CSV file: type, title, detail, status, owner, probability, impact, score, response and plan, review date, raised / closed / escalated dates, who decided and why, the linked ticket, and the follow-up actions (each marked done or not). It is there for anybody who can see the project.
 
 ---
 

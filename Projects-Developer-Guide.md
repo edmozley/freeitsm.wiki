@@ -509,6 +509,10 @@ Writes: `ProjectToolsService::saveBudgetLine()` (the contract must be linked on 
 
 Not built: budget lines in templates; per-stage budgets; budget figures in Report Packs blocks; a forecast per category on the bar chart.
 
+### Spreadsheet export (3.3.0)
+
+`api/projects/export.php` - `what=portfolio&ids=` (the page filters and sorts in the browser, so it sends the ids it shows, in order; the endpoint intersects them with `projectListRows()` so the URL cannot widen the list) and `what=raid&project_id=` (`ProjectsService::loadForActor()` then `ProjectToolsService::raid()`). Both `format=xlsx|csv`, written by `includes/spreadsheet.php` (text cells, formula-injection guard, UTF-8 BOM). Headings are `projects.export.*`. A refusal is the usual JSON error, so the browser shows it instead of downloading. Menus are `details.prj-export`; `projects.js` closes an open one on an outside click.
+
 ### The ten charts (3.3.0)
 
 Ed's checklist (Gantt, burndown, progress, milestone timeline, resource allocation, budget vs actual, risk matrix, cumulative flow, status breakdown, earned value) - what each one reads:
