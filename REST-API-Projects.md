@@ -10,6 +10,7 @@ The complete usage guide for the **Projects module** of the [REST API](REST-API)
 | | |
 |---|---|
 | 👤 **The key acts as its analyst** | The module's own rules apply unchanged: who may create a project, who may change one (its team, or everyone - **Projects → Settings → General**), and that only the project manager, the creator or someone who manages Projects may delete one. A key with `projects.update` whose analyst is not on the team gets **403** with the module's own words. |
+| 🏷️ **Priority** *(3.3.0)* | `priority` - `low`, `medium` (default), `high` or `critical` - on every project, and writable on create and PATCH. The words a screen shows for each are a setting; the API always uses these four keys. |
 | 🩺 **Health is worked out, never stored** | `health` is what the portfolio shows - set by hand, or worked out from tasks, dates, asset targets, linked tickets and tolerances. `health_mode` says which. `?health=red` filters on that worked-out value. |
 | 🔁 **Same code as the screens** | Every write goes through the services the Projects screens use, so a change made through the API gets the same validation, history (with `source: api`), workflow events, Calendar entries and bell alerts. |
 | 🏢 **Company-scoped** | The list is limited to the key's companies; a project outside them is a **404**, never a 403. Stages, scope, RAID and budget lines are reached only through their project, so they share its scope. |

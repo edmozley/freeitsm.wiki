@@ -207,6 +207,15 @@ Verified at 390 wide through an explicit-width iframe: the chart scrolls inside 
 | The weeks picker and the four tiles | Picker full width, three equal buttons at 40px; tiles two across |
 | The Plan row's new estimate box landed before the title (no `order`, so 0 against 44g's ordering) | `order: 5` - it joins the date and avatar on the line under the title; always outlined on a phone (no hover to reveal it) |
 
+## Portfolio order, roadmap and charts (44r, 3.3.0)
+
+| Found | Answer |
+|---|---|
+| The portfolio toolbar gained **Sort** and **Cards / Roadmap** beside New and the count - squeezed at 390 | They take their own full-width row (`.prj-toolbar-right` 100%), controls at 40px |
+| The roadmap is the Timeline's sideways scroller (§2/§3) | Its name column narrows to 140px under 768px (`matchMedia` at draw time, desktop untouched); `min-height: 0` so it sizes to its rows |
+| The burn-up's five date labels collided at 320px | `PrjCharts.burnup()` fits about one label per 110px (two on a phone); the stage picker takes the row's width at 40px |
+| Charts on a phone | SVG with `width: 100%` and a `viewBox`, so they scale; the tooltip is clamped inside the chart; **Table** gives every figure without hovering |
+
 ## Still owed
 
 - **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.

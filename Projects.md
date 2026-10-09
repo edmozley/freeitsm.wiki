@@ -73,6 +73,16 @@ The view you last picked is remembered in your browser. **Search** narrows which
 
 Across the top: **Live projects**, **Need attention**, **Due in 30 days** (live projects whose target date falls in the next 30 days) and **Overdue tasks** (the overdue tasks across all live projects).
 
+### Order, the health strip and the roadmap *(3.3.0)*
+
+- **Live projects by health** - one bar, split into on track, at risk and off track, with the count of each beside its colour. Hover a part for its count.
+- **Sort** orders the cards by **Target date** (the default), **Priority**, **Health** or **Name**. Projects → Settings → General sets the starting order for everybody; a person's own choice is remembered in their browser.
+- **Cards | Roadmap** - the roadmap is one bar per project across the calendar, from its start (or the day it was created) to its target finish, darker for the share of the work done, with its next milestone as a diamond, its priority and its health in words beside its name, and a line for today. Click a bar to open the project. The view and search on the left apply to it too.
+
+### Priority *(3.3.0)*
+
+Every project has a **priority**: **Low**, **Medium** (the default), **High** or **Critical** - set in **Edit**, sortable on the portfolio, shown as a chip on the card and the banner when it is not Medium, and changed in the history. The four words are yours to choose: **Projects → Settings → General → Priority words** (left as they are, they follow each person's language).
+
 ### Starting a project
 
 Press **New** (it is hidden if only people who manage Projects may create them and you do not). The **New project** dialog asks for:
@@ -106,6 +116,7 @@ The page's tabs are **Overview**, **Plan**, then one tab for each tool the proje
 
 - A red **Tolerance exceeded** banner at the top when the project has gone past one of its tolerances ([Gates](#gates-tolerances-and-exceptions)).
 - An amber **1 milestone(s) missed** line when a [milestone](#milestones) date has passed without it being reached.
+- **Progress over time** *(3.3.0)* - a burn-up: the blue line is the work done, the orange line the scope (every task in the plan so far - when it climbs, work has been added), with the target finish marked. Choose a phase, stage or sprint to see just that one (its end becomes the marker), or switch **Tasks** to **Hours** to count estimated hours instead. Hover for the figures on any day, or press **Table** for all of them. Each task counts from the day it was created and the day it was finished, by day for a short project and by week for a long one. Projects → Settings → General → **Progress over time counts** sets whether it opens on tasks or hours.
 - Four tiles: **Progress**, **Open tasks**, **Overdue**, and **Days to target** (or **Days late** once the target has passed).
 - **About** - the goal, the summary and, when health is set by hand, the reason given.
 - **Milestones** - missed ones first, then the next four still to come, then the last two reached, each with **Done** to mark it reached. **+ Milestone** adds one.
@@ -485,8 +496,8 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 | Tab | What it sets |
 |---|---|
-| **General** | **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
-| **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off) |
+| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
+| **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off). *(3.3.0)* What a **missed milestone** does, and what a **late dependency or decision** does: nothing, amber (default) or red. **Capacity**: hours a person works in a week (37.5), stretched from (85%), several projects from (3), **working days** (Monday to Friday), and whether **service-desk shifts** count (yes) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
 | **Budget** | The currency for new projects, whether a project may choose its own, how logged time is costed (hours / one rate / each analyst's rate), and the hourly rates - the default and each analyst's - each from a date. Its own permission: analysts' rates are close to pay |
@@ -550,7 +561,7 @@ The rules, checked in this order. The figures are the defaults; they can be chan
 | Health | When |
 |---|---|
 | 🔴 **Off track** | The target finish has passed and work is still open, **or** a quarter or more of the open tasks are overdue, **or** the project has gone past one of its [tolerances](#gates-tolerances-and-exceptions), **or** an [asset target](#asset-targets) is past its date and not finished |
-| 🟠 **At risk** | At least one open task is overdue, **or** a [milestone](#milestones) was missed, **or** a [dependency or decision](#dependencies-and-the-decision-log-330) is past its date, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done, **or** an [asset target](#asset-targets) is well behind |
+| 🟠 **At risk** | At least one open task is overdue, **or** a [milestone](#milestones) was missed, **or** a [dependency or decision](#dependencies-and-the-decision-log-330) is past its date (each of those two can be set to red, or to nothing, in Projects → Settings → Health), **or** the target finish is 14 days away or less and less than three quarters of the tasks are done, **or** an [asset target](#asset-targets) is well behind |
 | 🟢 **On track** | None of the above |
 
 - A task is **overdue** when it is not in a closed status and its due date is before today.
@@ -756,6 +767,8 @@ The **Budget** tab - on for Staged projects, and switched on for any other under
 | **Actual** | Each line's actual, plus labour |
 | **Remaining** | Planned minus actual - red when it is below zero |
 | **Used** | Actual as a share of planned, with a bar that turns amber at 90% and red past 100% |
+
+**Where the money goes** *(3.3.0)* charts planned against actual for each category - labour included once it is priced - as pairs of bars with the amounts at their ends. Hover a bar, or press **Table** for the figures.
 
 ### Budget lines
 
