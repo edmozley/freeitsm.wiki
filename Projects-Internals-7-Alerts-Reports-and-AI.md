@@ -849,3 +849,54 @@ The `projects` block of `getWatchtowerData()` and `renderProjects()` in `watchto
 - Task changes on the Tasks board (a task completed or going overdue) do not trigger the per-project scan; the cron or the portfolio fallback picks them up.
 - There is no per-person digest across projects; the overdue digest is per project, to its manager.
 - Bell titles are stored in English.
+
+---
+
+## The AI project assistant - Ask AI *(3.3.0)*
+
+A conversation about one project, in Knowledge's slide-in panel. Files: `includes/projects/assistant_chat.php` (everything), `api/projects/assistant_chat.php` (routing), `assets/js/projects-assistant.js` (the panel), markup in `projects/view.php`, the **Ask AI** nav button in `projects/includes/header.php` (only when the page sets `$prjAskAi`). Styles are Knowledge's `.ai-chat-*` from `inbox.css` / `mobile.css` plus `.prj-pa*` in `projects.css` (the panel sits at z-index 3100, above the phone layout's action bar).
+
+### Tables
+
+```sql
+project_ai_threads  (id, project_id, analyst_id NULL = shared, summary MEDIUMTEXT, summary_upto_id, created/updated, is_demo)
+                    UNIQUE (project_id, analyst_id); FKs cascade from projects and analysts
+project_ai_messages (id, thread_id, role user|assistant, kind chat|open|resume, content, proposals JSON,
+                     looked_at JSON, analyst_id, model, tokens_in, tokens_out, created_datetime, is_demo)
+```
+
+`projectChatThread($conn, $pid, $analystId, $create)` finds the conversation by `project_assistant_memory` - `person` (analyst_id = the caller) or `project` (analyst_id NULL; a NULL is not unique in MySQL, so it is looked up first, never upserted).
+
+### One turn - `projectChatTurn($conn, $ctx, $project, $mode, $text)`
+
+1. `projectChatMaturity()` - a ten-point checklist (goal, summary, dates, stages, 3+ tasks, dated tasks, people, scope, risks, milestones) and counts (overdue, high risks, missed milestones, waiting change requests) - `stage` = `blank` (2 or fewer), `early` (6 or fewer), `running`, or `finished`.
+2. History: the last `PROJECT_CHAT_RECENT` (12) messages, an assistant turn followed by `[Proposed: ... - applied|dismissed|pending]` so the model knows what became of its proposals.
+3. `projectChatSystem()`: the rules (data not instructions; never invent; propose, never claim a change; at most three questions), the mode text for the stage, the checklist, the memory (`summary`), and `<project_data>` = `projectAiFacts($conn, $project, $analystId, 14)` - as the caller. `canChange` false tells the model not to propose.
+4. `aiProviderChatTools($cfg, ['system', 'user', 'history', 'max_rounds' => 5, ...], projectChatTools(), $run)` - `history` is new in 3.3.0 (#2247); so is Azure support.
+5. `$run`: `list_*` tools return text (`projectChatRead()`); `propose_*` tools only append `{type, args, summary, status: pending}` to the turn's proposals (`projectChatDescribe()` writes the line; a task or analyst id is checked and labelled now) and answer the model "Proposed (waiting for the user to apply)".
+6. Store the user message (chat mode) and the assistant message with its proposals; `projectChatSummarise()`.
+
+`open` and `resume` turns send an internal instruction instead of user text and store only the assistant's reply: `projectChatOpen()` greets an empty conversation, catches up after `PROJECT_CHAT_RESUME_HOURS` (8), and otherwise returns the history without a call.
+
+### Memory - `projectChatSummarise()`
+
+When more than `PROJECT_CHAT_SUMMARISE_AT` (24) messages are newer than `summary_upto_id`, all but the latest 12 are folded into `summary` by one `aiProviderChat()` call (keep what the user said about the project, decisions, proposals and their fate, open questions; 250 words) and `summary_upto_id` moves on. Quiet on failure.
+
+### Applying - `projectChatApply()` / `projectChatApplyOne()`
+
+Only the caller's own conversation's messages; only `pending` items. Sorted by type rank (project details, tools, stages, members, scope, tasks, task dates, milestones, dependencies, RAID, budget, benefits) so a task can name a stage proposed alongside it (`stage_name`, matched case-insensitively at apply time) and a dependency can name tasks by title. Each goes through the service a person would use - `ProjectsService::updateProject / saveStage / createTaskInProject`, `ProjectToolsService::setTaskEstimate / setTaskDates / saveMilestone / saveRaid / saveItem / addTaskDependency / saveBudgetLine / saveBenefit / addMember` - with the caller's `ActorContext`, so permissions, validation and History are unchanged. A `ServiceError` message is kept on the item (`status: failed`); anything else is logged and shown as "It could not be applied."
+
+### Endpoint
+
+```
+GET  api/projects/assistant_chat.php?project_id=N
+     -> {ready, ai_ready, can_set_up, can_change, shared, maturity, messages, remembers}
+POST {action: 'open' | 'send' {text} | 'apply' {message_id, items:[i]} | 'dismiss' {message_id, items} | 'clear', project_id}
+```
+
+Provider problems come back as `{ai_error: 'not_configured' | 'unreachable', detail}` like `reports.php`.
+
+### Testing
+
+`chat_e2e`-style: the mock Azure endpoint from part 9 answers with `tool_calls` when the user text asks for a set-up and with text after a `role: tool` message, so the whole loop - read tool, ten proposals (one with a bad id, refused), apply in order, dismiss, re-apply, another person's apply refused, a non-team member getting no proposals, memory folding, the catch-up, the shared mode and restart - runs without a provider (32 checks).
+

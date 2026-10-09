@@ -1214,6 +1214,41 @@ Deleting a project leaves what it announced on Service Status: it is real work o
 
 ---
 
+## Ask AI - the project assistant *(3.3.0)*
+
+On a project, **Ask AI** at the top right slides in the project assistant - the same panel as Knowledge's Ask AI. It needs an AI provider set up in **Projects → Settings → AI** (the same one the briefings and reports use).
+
+**What it sees.** The project, fresh every time you ask - its goal, dates, stages, tasks, milestones, RAID, budget, benefits, gates, dependencies and the people - exactly as **you** could see it: nothing from a module or a record you cannot open. It can look up more detail (the task list with dates, the RAID log, the milestones) as it needs it, and says under its answer what it checked.
+
+**It meets you where the project is.** It works out how far the project is set up (goal, dates, stages, tasks, people, scope, risks, milestones):
+
+| The project | The assistant |
+|---|---|
+| Little more than a name | **Coaches**: asks what it is about, what *done* looks like, roughly when it should finish, how big it is and who is involved - a few questions at a time - then proposes a set-up in one go: the goal, a summary, dates, the way of running it (Simple, Staged or Agile, and why), stages with dates, starter tasks, milestones and two or three likely risks |
+| Partly set up | Says what is in place and helps fill the most useful gap first |
+| Running | Keeps you on top of it: overdue and soon-due tasks, high risks, missed or close milestones, change requests and approvals waiting, open gate checklist items, the budget - with concrete fixes it can propose (new dates, an owner, a risk for an issue) |
+| Finished | Helps with the closure report, lessons and the benefits still to be measured |
+
+Buttons under the conversation suggest a first question to suit the project (*Help me set this project up*, *What needs my attention?*, *Sort out overdue tasks*...).
+
+**It suggests; you decide.** The assistant never changes anything by itself. Suggested changes come as a card under its answer - one box per change, all ticked:
+
+> Suggested changes (8)
+> ☑ Set the project's goal: All 40 staff working from Bradford by 31 March; way of running: staged; ...
+> ☑ Add the stage "Survey and plan" (2026-10-09 to 2026-11-08)
+> ☑ Add the task "Survey the new floor with the landlord" (stage: Survey and plan, due 2026-10-19)
+> ☑ Log a risk: "The landlord finishes the fit-out late" (12)
+
+Untick what you do not want and press **Apply**, or **Dismiss** the lot. Apply makes each change exactly as if you had made it on the screens - with **your** permissions and the same checks, and it shows in the project's **History** as yours. Each line then says *Applied*, *Dismissed* or *Not applied* with the reason. It can propose: the project's goal, summary, business case, dates, way of running and priority; stages; tasks (with a stage, dates, an estimate and an assignee); new dates for a task; milestones; RAID entries; scope items; dependencies; budget lines; benefits; team members with a role; and switching tools on. Somebody who may not change the project gets advice, never a card.
+
+**It remembers.** Your conversation on a project is kept in the database. The last dozen messages go back to the AI word for word each time, and older ones are folded into a short memory (what you told it about the project, what was decided, what is still open) - so a long conversation does not start from cold. Open the panel after more than 8 hours away and it starts with what has changed since. **Restart** at the top of the panel forgets the conversation and its memory (the project is not changed).
+
+| Projects → Settings → General | Default | What it does |
+|---|---|---|
+| **AI assistant's memory** | Each person their own | Each person has a private conversation per project. *One per project, shared*: the whole team shares one conversation (each message names who wrote it), and only the project's team can restart it |
+
+What it can and cannot do is the same as for the briefing below: project text reaches the AI as data, never as instructions; it is told never to invent facts and to ask instead; it writes in the language you use FreeITSM in.
+
 ## The AI project manager: briefings and reports
 
 Optional, and off until an AI provider is set up in **Projects → Settings → AI** (Anthropic, OpenAI, Azure OpenAI or OpenRouter - the same choice as the other AI features, with your own key).
