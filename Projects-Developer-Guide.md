@@ -509,6 +509,10 @@ Writes: `ProjectToolsService::saveBudgetLine()` (the contract must be linked on 
 
 Not built: budget lines in templates; per-stage budgets; budget figures in Report Packs blocks; a forecast per category on the bar chart.
 
+### Templates carry 3.3.0's parts (#2239)
+
+`projectTemplateNormalise()` gains `stages[].gate_kind` / `gate_items [{kind, title}]`, `dependencies [{task, on, lag}]` and `benefits [...]`. A dependency names tasks by **place in the plan** - every stage's tasks in order, then the loose ones, from 0 - which is the order `createFromTemplate()` makes them, so `$taskIds[$n]` is task n. `projectTemplateCapture()` builds the same order (a task whose stage is gone sorts with the loose ones) and keeps gate items as kind + title only; benefits are a separate part (`parts: benefits`). Normalising drops a self-dependency, an index out of range and a repeat, never fails. Summary counts add `dependencies`, `benefits`, `gate_items`.
+
 ### Stakeholder map (3.3.0)
 
 On `project_members`: `power`, `interest` (TINYINT 1-5, NULL = not placed), `stance` (`ProjectToolsService::STANCES`), `keep_informed`. Written through `updateMember()` (tools `member_update`), audited as `stakeholder_saved`; read by `members()` (`stakeReady()` guards the columns before Database Verification; lookups `stake_ready` tells the page). The grid and the plan are drawn in projects-tools.js `stakeMap()`; quadrant = power >= 3 / interest >= 3.

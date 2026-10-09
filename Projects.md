@@ -294,11 +294,11 @@ Five come built in:
 
 | Template | Way of running | What it plans |
 |---|---|---|
-| **Office move** | Staged | Survey and plan, build the network, the move weekend, settling in - 16 tasks over 12 weeks, with scope, risks and tolerances |
-| **Laptop refresh** | Staged | Choose and order, pilot, roll out in waves, retire the old - 15 tasks over 16 weeks, plus an asset target counting old laptops retired |
-| **Mail migration to the cloud** | Staged | Prepare, pilot batch, migrate, cut over - 13 tasks over 10 weeks |
-| **Windows 11 rollout** | Simple | Check readiness, upgrade, finish - 8 tasks over 13 weeks, plus an asset target counting machines on Windows 11 |
-| **Service desk improvement** | Agile | Four two-week sprints of improvements - 7 tasks |
+| **Office move** | Staged | Survey and plan, build the network, the move weekend, settling in - 16 tasks over 12 weeks, with scope, risks and tolerances. *3.3.0:* 7 dependencies (the move waits for the Wi-Fi), a **go-live** gate on the move weekend (facilities sign-off, the move plan, a fallback), and two benefits (every desk working on day one; fewer network problems) |
+| **Laptop refresh** | Staged | Choose and order, pilot, roll out in waves, retire the old - 15 tasks over 16 weeks, plus an asset target counting old laptops retired. *3.3.0:* 11 dependencies (each wave waits for the one before), a pilot gate (pilot users happy, image fixed) and two benefits (fewer laptop faults; faster start-up) |
+| **Mail migration to the cloud** | Staged | Prepare, pilot batch, migrate, cut over - 13 tasks over 10 weeks. *3.3.0:* 10 dependencies, a **go-live** gate on the cut-over (mail flow signed off, rollback plan, the MX change approved, the old server backed up) and a benefit (fewer mail outages) |
+| **Windows 11 rollout** | Simple | Check readiness, upgrade, finish - 8 tasks over 13 weeks, plus an asset target counting machines on Windows 11. *3.3.0:* 5 dependencies |
+| **Service desk improvement** | Agile | Four two-week sprints of improvements - 7 tasks. *3.3.0:* two benefits (faster first response; fewer repeat tickets), reviewed monthly |
 
 Pick one and the form fills in its way of running, colour, icon and goal. Change anything you like - **what you type wins over the template**. Then press **Create**.
 
@@ -311,9 +311,10 @@ Pick one and the form fills in its way of running, colour, icon and goal. Change
 
 Open a project that went well and press **Template** at the foot of its banner. Give the template a name and, if you like, a line saying what kind of project it suits, then choose what to keep:
 
-- the stages and tasks (dates become days from the project's start);
+- the stages and tasks (dates become days from the project's start), with *(3.3.0)* the tasks' **dependencies**, the **milestones**, and each stage's **gate checklist** and whether it is a go-live gate - a sign-off keeps its title but nobody is named, a change or document item waits for one to be chosen;
 - the scope - deliverables and their MoSCoW priorities;
 - risks and assumptions (issues, decisions and lessons were about that project, so they stay behind);
+- *(3.3.0)* the **benefits** - what should improve, how it is measured, which way is better, the target and the review interval. Never the baseline (that is measured on the new project) or the owner; a benefit's first review is its target date;
 - the tolerances;
 - the asset targets.
 
