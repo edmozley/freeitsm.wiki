@@ -61,7 +61,7 @@ curl -s "$B/projects?status=proposed,active&health=red" -H "$K"
 | POST | `/projects/{id}/stages/{stage_id}/gate` | `projects.update` | Record `go`, `go_with_conditions` (notes required) or `stop` |
 | GET / POST | `/projects/{id}/items` | read / update | Scope: deliverables with MoSCoW (`must`, `should`, `could`, `wont`) |
 | PATCH / DELETE | `/projects/{id}/items/{item_id}` | `projects.update` | Change or delete a deliverable |
-| GET / POST | `/projects/{id}/raid` | read / update | The RAID log (`?type=`, `?status=`); log an entry |
+| GET / POST | `/projects/{id}/raid` | read / update | The RAID log (`?type=`, `?status=`); log an entry. 3.3.0: `type` may be `dependency`; a decision takes `decided_by`, `decided_date`, `rationale`; each entry returns `escalation` (or null) and `actions` (its follow-up tasks) |
 | PATCH / DELETE | `/projects/{id}/raid/{raid_id}` | `projects.update` | Change or delete an entry |
 | GET | `/projects/{id}/budget` | `projects.read` | Planned, actual, remaining, labour and every line |
 | POST | `/projects/{id}/budget-lines` | `projects.update` | Add a budget line |

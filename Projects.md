@@ -325,7 +325,7 @@ The **RACI** tab is a grid: the project's people across the top, its deliverable
 
 ## RAID log and the heat map
 
-The **RAID** tab is one log for five kinds of entry: **Risks**, **Assumptions**, **Issues**, **Decisions** and **Lessons**. **+ Add** opens an entry with:
+The **RAID** tab is one log for six kinds of entry: **Risks**, **Assumptions**, **Issues**, **Dependencies** *(3.3.0)*, **Decisions** and **Lessons**. **+ Add** opens an entry with:
 
 | Field | On |
 |---|---|
@@ -335,11 +335,35 @@ The **RAID** tab is one log for five kinds of entry: **Risks**, **Assumptions**,
 | **Response** - Avoid, Reduce, Transfer, Accept or Share - and **How it will be handled** | Risks |
 | **Impact** | Issues |
 | **Linked ticket** | Issues. Only a ticket you can open, in the project's company |
+| **Needed by** (the date field) | Dependencies *(3.3.0)* |
+| **Decide by** (the date field), then **Decided by**, **Decided on** and **Why** | Decisions *(3.3.0)* |
 
 A risk's **score** is **probability × impact**, from 1 to 25. The list puts open entries first and the highest-scoring risks at the top.
 
 - The buttons along the top filter by kind and show how many of each are open. **Show closed** adds closed entries back to the list.
 - Logging, closing, reopening and deleting an entry are written to the history. A deleted entry leaves a line there saying it existed.
+
+### Dependencies and the decision log *(3.3.0)*
+
+A **dependency** is something the project needs from outside it - the landlord finishing the fit-out, a supplier delivering, another team's work. Its date is **Needed by**; close it when it arrives.
+
+A **decision** is logged before it is made, with a **Decide by** date, and closed when it is made. Closing it asks for **Decided by** (any name - the sponsor, the board, a person with no FreeITSM account; the project's people are suggested), **Decided on** (today if left empty; never a future date) and **Why**. Choose **Decisions** along the top for the **decision log**: each decision with who made it, when, why, and how many of its follow-up actions are done.
+
+A dependency or a decision **still open after its date** turns the project **At risk** ([How health is worked out](#how-health-is-worked-out)), and the Overview says *1 dependency or decision past its date*. The row's date shows in red.
+
+### Escalating *(3.3.0)*
+
+When an entry needs somebody above the project manager - the sponsor to ring the landlord, the board to approve more money - open it and **Escalate** it with a line saying what is needed. It is stamped with who and when, and:
+
+- the Overview lists it under **N escalated**, with the note, until it is dealt with;
+- the RAID tab marks the row **Escalated**, and the portfolio card says **1 escalated**;
+- the project manager's bell rings (unless they escalated it themselves), and the **A project RAID entry is escalated** workflow trigger fires - so a workflow can email the sponsor.
+
+**De-escalate** clears it; so does closing the entry. Escalating again replaces the note and tells people again.
+
+### Follow-up actions *(3.3.0)*
+
+Any saved entry can have **follow-up actions**: what was agreed after a decision, the mitigation for a risk, the fix for an issue. Type what needs doing, pick who and when if you like, and press **Add**. Each action is an ordinary **task on the project** - on the Tasks board, with the usual emails - so the entry shows *1 of 2 actions done* as the work is done. The cross unlinks an action; the task itself is kept. Deleting the entry unlinks its actions too.
 
 ### A lesson into Knowledge, an issue into a ticket
 
@@ -487,7 +511,7 @@ The rules, checked in this order. The figures are the defaults; they can be chan
 | Health | When |
 |---|---|
 | 🔴 **Off track** | The target finish has passed and work is still open, **or** a quarter or more of the open tasks are overdue, **or** the project has gone past one of its [tolerances](#gates-tolerances-and-exceptions), **or** an [asset target](#asset-targets) is past its date and not finished |
-| 🟠 **At risk** | At least one open task is overdue, **or** a [milestone](#milestones) was missed, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done, **or** an [asset target](#asset-targets) is well behind |
+| 🟠 **At risk** | At least one open task is overdue, **or** a [milestone](#milestones) was missed, **or** a [dependency or decision](#dependencies-and-the-decision-log-330) is past its date, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done, **or** an [asset target](#asset-targets) is well behind |
 | 🟢 **On track** | None of the above |
 
 - A task is **overdue** when it is not in a closed status and its due date is before today.
@@ -601,6 +625,7 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | A milestone is 7 days away, and again the day before | *Move to the Bradford office: Move day is tomorrow* | ✅ |
 | A milestone's date passes without it being reached (said once, within 14 days of the date) | *Move to the Bradford office: Move day was missed* | ✅ |
 | A milestone is marked reached | *Move to the Bradford office: Move day reached* | ❌ |
+| Somebody else escalates a RAID entry *(3.3.0)* | *Move to the Bradford office: issue escalated - No access to the comms room* | ✅ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
 
@@ -621,6 +646,7 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | A project milestone is coming up (time-based) | `milestone.*` (`id`, `name`, `due_date`, `done_date`, `stage_id`, `state`), `days_remaining`, `window_days` (7 or 1) |
 | A project milestone is missed (time-based) | `milestone.*`, `days_late` |
 | A project milestone is reached | `milestone.*`, `late_days` (0 = on time) |
+| A project RAID entry is escalated | `raid.id`, `raid.type`, `raid.title`, `raid.due_date`, `raid.owner_analyst_id`, `note` (what is needed) |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |
 
 Every one carries the project: `project.id`, `project.code` (PRJ-0042), `project.name`, `project.status`, `project.health`, `project.methodology`, `project.owner_analyst_id`, `project.owner_name`, `project.company_id`, `project.target_end_date`.
