@@ -767,6 +767,7 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | You are named to sign something off at a stage gate *(3.3.0)* | *Laptop refresh: your sign-off is needed - Service desk lead happy (Pilot)* | ✅ |
 | A benefit you own, or of a project you manage, is due for review *(3.3.0)* - after closure too | *Replace the printers: review the benefit - Fewer printer tickets* | ✅ |
 | Your active project has overdue tasks - the [digest](#reminders-330) *(3.3.0)* | *Move to the Bradford office: 4 tasks are overdue* | ✅ |
+| A [scheduled report](#a-report-every-week-fortnight-or-month-330) is drafted for you to check *(3.3.0)* | *Laptop refresh: a report is drafted for you to check - Highlight report - 12 Oct 2026* | ✅ |
 | Something you decide has waited days - a [nudge](#reminders-330) *(3.3.0)* | *Move to the Bradford office: still waiting on change request - CR-3: Move day a week later (3 days)* | ✅ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
@@ -812,6 +813,7 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | A project benefit is due for review *(3.3.0, time-based, closed projects too)* | `benefit.id`, `.title`, `.measure`, `.unit`, `.review_date`, `.baseline_value`, `.target_value`, `.owner_analyst_id` |
 | A project proposal is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.notes`, `.decided_by_id` |
 | A project has overdue tasks - the digest *(3.3.0, time-based)* | `count`, `period` (`weekly` / `daily`), `tasks` (the oldest ten: `id`, `title`, `due_date`, `assignee_name`, `days_late`) |
+| A scheduled project report is drafted *(3.3.0, time-based)* | `report.id`, `.kind`, `.title`, `.ai_drafted` (1 = the AI wrote it), `.schedule` |
 | Something on a project has waited days for a decision *(3.3.0, time-based)* | `kind` (`proposal`, `change_request`, `signoff`, `report`), `item.id`, `item.title`, `waiting_days`, `since` |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |
 
@@ -1138,7 +1140,24 @@ What the AI can and cannot do:
 - Text typed into the project (a risk title, a summary) is passed to it as data, never as instructions.
 - It never changes the project. It drafts text; people decide.
 
-Drafting, writing, approving and deleting a report each go into the project's **History**.
+### A report every week, fortnight or month *(3.3.0)*
+
+Under the kinds, **Draft a report by itself** - **Never** (the default), **Every week**, **Every two weeks** or **Every month** - and which **Kind** (highlight, checkpoint or exception). Anyone who may change the project can set it.
+
+While the project is **active**, a draft is made at the start of each period (the first check of the week or month - Monday morning when the scheduled job runs), covering the last 7, 14 or 31 days:
+
+- with an AI provider set up, the **AI drafts it**, exactly as **Draft** would;
+- without one, the draft holds **the facts to write it from** - the same facts the AI would have been given - for you to replace with the report.
+
+It is **never approved by itself**. The project manager gets a bell - *Laptop refresh: a report is drafted for you to check* - and the draft waits like any other; an untouched draft is [nudged](#reminders-330) after a few days. The list shows *the schedule* as its author.
+
+### Sending an approved report *(3.3.0)*
+
+An **approved** report has **Send** (for the same people who may approve it). Tick who it goes to - the project manager and the project's [members](#people-and-roles) with an email address, including everyone in a member team - and/or type **other addresses** (commas between them), add an optional **note** to go above it, and **Send**. At most 50 at once.
+
+It goes from the system mailbox, the same one the portal uses, as an email with the project, the report's title and its text (headings, bullets and bold kept), and *Approved ..., sent by ...* at the foot. Every send is in **System → Email send log** as *Project report*; an address that failed is named on the screen. The report's line shows *sent to 4* with when, and the History records it.
+
+Drafting, writing, approving, scheduling, sending and deleting a report each go into the project's **History**.
 
 ---
 
