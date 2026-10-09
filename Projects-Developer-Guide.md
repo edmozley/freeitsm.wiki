@@ -40,7 +40,8 @@ The user guide is [Projects](Projects); the phone layout is [Mobile: Projects](M
 | A project (all tabs) | `projects/view.php` | `projects-view.js` plus one file per area: `projects-tools.js`, `-timeline.js`, `-milestones.js`, `-insights.js`, `-budget.js`, `-control.js`, `-intake.js`, `-benefits.js`, `-gatecheck.js`, `-reports.js`, `-targets.js`, `-toolbox.js` |
 | Capacity | `projects/capacity.php` | `projects-capacity.js` |
 | Settings | `projects/settings/index.php` | `projects-settings.js`, `projects-templates.js` |
-| Help (with the interactive map) | `projects/help.php` | `projects-tour.js` |
+| Help | `projects/help.php` | - |
+| How it fits together (the interactive map and walk-through) | `projects/tutorial.php` | `projects-tour.js` |
 | Contractors on a task (the task window, card and filter) | `tasks/index.php` | `assets/js/tasks.js`; rules in `includes/task_contractors.php`, choices from `api/tasks/contractors.php` ([part 10](Projects-Internals-10-Contractors)) |
 | Ask AI - the project assistant panel | `projects/view.php` (markup), `projects/includes/header.php` (the button, when `$prjAskAi`) | `projects-assistant.js`; rules in `includes/projects/assistant_chat.php`, endpoint `api/projects/assistant_chat.php` |
 | The Projects panel on other modules' records | (asset, change, problem, CMDB, contract, knowledge, ticket pages) | `assets/js/project-links.js` |

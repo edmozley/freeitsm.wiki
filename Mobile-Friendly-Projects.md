@@ -246,7 +246,7 @@ No `mobile.css` layer - both reflow from `projects.css` alone. Both were checked
 | Found | Answer |
 |---|---|
 | The Toolbox's cards on the Overview | `.prj-toolbox-grid` is `repeat(auto-fill, minmax(230px, 1fr))`, so a phone gets one card per row with **Add** under its text; **Hide** stays on the heading line |
-| The help page's **How it fits together** map: six columns of parts joined by lines, with the detail panel beside it | Under 1100px the panel moves under the map and the map goes to three columns; under 560px two columns, and the connecting lines are hidden (they would cross unreadably) - the panel's **Feeds** / **Fed by** lists say the same thing in words |
+| **How it fits together** (`projects/tutorial.php`, its own page since 3.3.0): six columns of parts joined by lines, with the detail panel beside it | The page is the Capacity scrolling shell (`body[data-mobile-page="projects-tutorial"]`). Under 1100px the panel moves under the map and the map goes to three columns; under 560px two columns, and the connecting lines are hidden (they would cross unreadably) - the panel's **Feeds** / **Fed by** lists say the same thing in words. During the walk the panel moves **above** the map (`.prj-tour.is-walk .prj-tour-panel { order: -1 }`), so each step's text is on screen without scrolling past 24 boxes. TRAP: the full-width page's bigger sizes (`.prj-tour-full ...`) sit inside `@media (min-width: 1101px)` - outside it they out-ranked the narrow layouts and the map and panel overlapped on a phone |
 
 ## Ask AI on a phone (3.3.0)
 
