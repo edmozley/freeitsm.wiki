@@ -63,13 +63,13 @@ Every table the Projects module owns, column by column: the `CREATE TABLE` as it
   project_reports                       project_templates (no project_id)    project_roles (install-wide)
 ```
 
-Thirty-one tables plus three columns on `tasks`. Everything except `project_roles`, `project_templates` and `project_labour_rates` hangs off a project, and everything except `task_dependencies` and `project_raid_tasks` names its project directly in a `project_id` column (those two hang off tasks and RAID entries).
+Thirty-three tables plus three columns on `tasks` (the Ask AI assistant's two, `project_ai_threads` and `project_ai_messages`, arrived last - §10). Everything except `project_roles`, `project_templates` and `project_labour_rates` hangs off a project, and everything except `task_dependencies` and `project_raid_tasks` names its project directly in a `project_id` column (those two hang off tasks and RAID entries).
 
 ---
 
 ## 2. Rules that apply to every table
 
-- **Every module table carries `is_demo`**, `TINYINT(1) NOT NULL DEFAULT 0`, used by **System -> Demo data**: the importer sets it to 1 on what it inserts, so removing the demo removes exactly those rows and nothing anybody typed. The column is in both `database/freeitsm.sql` and `includes/db_verify_schema.php`, so an upgraded install gains it on Verification - all 31 tables on this page carry it (#2240), including the install-wide ones (`project_roles`, `project_templates`, `project_labour_rates`) and the ones without a `project_id` (`task_dependencies`, `project_raid_tasks`, `project_benefit_measures`, `project_asset_target_snapshots`). The demo rows themselves are generated: `php scripts/gen_projects_demo.php` writes `database/demo-data/tasks.json`. See [part 9](Projects-Internals-9-Demo-Testing-and-Traps) and the [Demo data developer guide](Demo-Data-Developer-Guide).
+- **Every module table carries `is_demo`**, `TINYINT(1) NOT NULL DEFAULT 0`, used by **System -> Demo data**: the importer sets it to 1 on what it inserts, so removing the demo removes exactly those rows and nothing anybody typed. The column is in both `database/freeitsm.sql` and `includes/db_verify_schema.php`, so an upgraded install gains it on Verification - all 33 tables on this page carry it (#2240, #2246), including the install-wide ones (`project_roles`, `project_templates`, `project_labour_rates`) and the ones without a `project_id` (`task_dependencies`, `project_raid_tasks`, `project_benefit_measures`, `project_asset_target_snapshots`). The demo rows themselves are generated: `php scripts/gen_projects_demo.php` writes `database/demo-data/tasks.json`. See [part 9](Projects-Internals-9-Demo-Testing-and-Traps) and the [Demo data developer guide](Demo-Data-Developer-Guide).
 - **Dates are `DATE`, moments are `DATETIME` in UTC.** Every write uses `UTC_TIMESTAMP()` / `UTC_DATE()` or `gmdate()`.
 - **Nothing derived is stored.** No progress, health (except the person's override and what the alert scan last saw), exception, RAID score, milestone state, benefit state, critical path or "done" for a document or change gate item. Each is worked out on read - see the column notes below for where.
 - **`created_by_*` and other "who" columns are `ON DELETE SET NULL`.** Deleting an analyst never deletes project data.
@@ -988,6 +988,59 @@ The AI project manager's drafts and people's own reports. `kind` is `briefing` (
 
 Like the budget lines, `fk_prep_project` is in both `freeitsm.sql` and `$projectFks` (#2243); `deleteProject()` deletes reports by hand as well.
 
+### `project_ai_threads` and `project_ai_messages` *(3.3.0)*
+
+The Ask AI project assistant's conversations - [part 7](Projects-Internals-7-Alerts-Reports-and-AI#the-ai-project-assistant---ask-ai-330) has how they are used.
+
+```sql
+CREATE TABLE IF NOT EXISTS `project_ai_threads` (
+    `id`                INT NOT NULL AUTO_INCREMENT,
+    `project_id`        INT NOT NULL,
+    `analyst_id`        INT NULL,                                   -- NULL = the project's shared conversation
+    `summary`           MEDIUMTEXT NULL,                            -- what earlier turns established
+    `summary_upto_id`   INT NULL,                                   -- the last message folded into it
+    `created_datetime`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_datetime`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `is_demo`           TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_pait_owner` (`project_id`, `analyst_id`),
+    KEY `ix_pait_analyst` (`analyst_id`),
+    CONSTRAINT `fk_pait_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_pait_analyst` FOREIGN KEY (`analyst_id`) REFERENCES `analysts` (`id`) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS `project_ai_messages` (
+    `id`                INT NOT NULL AUTO_INCREMENT,
+    `thread_id`         INT NOT NULL,
+    `role`              VARCHAR(10) NOT NULL,                       -- user | assistant
+    `kind`              VARCHAR(10) NOT NULL DEFAULT 'chat',        -- chat | open | resume
+    `content`           MEDIUMTEXT NULL,
+    `proposals`         MEDIUMTEXT NULL,                            -- JSON: proposed changes, each with its status
+    `looked_at`         TEXT NULL,                                  -- JSON: the read tools it used
+    `analyst_id`        INT NULL,
+    `model`             VARCHAR(120) NULL,
+    `tokens_in`         INT NULL,
+    `tokens_out`        INT NULL,
+    `created_datetime`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `is_demo`           TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`),
+    KEY `idx_paim_thread` (`thread_id`, `id`),
+    CONSTRAINT `fk_paim_thread` FOREIGN KEY (`thread_id`) REFERENCES `project_ai_threads` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_paim_analyst` FOREIGN KEY (`analyst_id`) REFERENCES `analysts` (`id`) ON DELETE SET NULL
+);
+```
+
+| Column | Notes |
+|---|---|
+| `project_ai_threads.analyst_id` | The person whose conversation it is, or NULL for the project's shared one (setting `project_assistant_memory` = `project`). MySQL lets several NULLs through a UNIQUE key, so `projectChatThread()` always looks the shared thread up before inserting one - never an upsert |
+| `summary`, `summary_upto_id` | The memory: `projectChatSummarise()` folds messages older than the latest 12 into `summary` once more than 24 are newer than `summary_upto_id`, then moves the pointer |
+| `project_ai_messages.kind` | `chat` (a person wrote, the assistant answered), `open` (the greeting of an empty conversation), `resume` (the catch-up after 8 hours away); `open` and `resume` store only the assistant's message |
+| `proposals` | `[{type, args, summary, status: pending|applied|dismissed|failed, error?}]` - the card. `projectChatApply()` rewrites it as items are applied or dismissed |
+| `looked_at` | The `list_*` tools it called that turn, for the "Checked: tasks, the RAID log" line |
+| `analyst_id` | Who wrote a user turn, or who an assistant turn answered - named under messages in a shared conversation |
+
+Deleting a project or an analyst takes their conversations with it (cascades); Restart deletes the thread. Guard: `projectChatReady()` (both tables).
+
 ### `project_templates`
 
 ```sql
@@ -1030,7 +1083,7 @@ Templates **saved from a project**, keyed `saved:<id>`. No `project_id` and no `
 There are two places a foreign key is declared:
 
 1. **`database/freeitsm.sql`** - every `CONSTRAINT` above, created on a **fresh** install.
-2. **`$projectFks` in `api/system/db_verify.php`** - the list Database Verification adds to an **existing** install, each only if the table exists and the named constraint does not (`$fkExists`). Names and rules must match `freeitsm.sql`. `$schema` (from `includes/db_verify_schema.php`) carries columns and the primary key only, so a table Verification creates has **no** FK unless it is listed here.
+2. **`$projectFks` in `api/system/db_verify.php`** (3.3.0 added `fk_pait_project`, `fk_pait_analyst`, `fk_paim_thread`, `fk_paim_analyst` for the Ask AI tables, and the four budget-line / report keys and `fk_sp_project` that were only in `freeitsm.sql`) - the list Database Verification adds to an **existing** install, each only if the table exists and the named constraint does not (`$fkExists`). Names and rules must match `freeitsm.sql`. `$schema` (from `includes/db_verify_schema.php`) carries columns and the primary key only, so a table Verification creates has **no** FK unless it is listed here.
 
 ```php
 // api/system/db_verify.php
@@ -1090,6 +1143,7 @@ Each probes once per request (a `static`), almost always with `SELECT <columns> 
 
 | Guard | File | Probes | Protects |
 |---|---|---|---|
+| `projectChatReady()` *(3.3.0)* | `includes/projects/assistant_chat.php` | `project_ai_messages`, `project_ai_threads` | the Ask AI panel and its endpoint - before Verification the panel says to run it |
 | `projectsSchemaReady()` | `includes/projects/methodologies.php` | `information_schema`: `tasks.project_id` and the `projects` table | the **Tasks** board (`api/tasks/list.php`, `api/tasks/get.php`) and People (`includes/people.php`) |
 | `projectsPhase2Ready()` | `includes/projects/read.php` | `project_tolerances`, `project_raid` | `projectExceptionColumns()` - the portfolio and project queries; returns `NULL AS max_risk, NULL AS tol_time, NULL AS tol_risk, NULL AS tol_cost, NULL AS active_stage_end` instead |
 | `projectPriorityColumn()` | `includes/projects/read.php` | `projects.priority` | returns `'medium' AS priority` before |

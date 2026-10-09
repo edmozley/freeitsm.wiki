@@ -503,6 +503,26 @@ Both are thin over their rules files; the detail is on pages 7 and 8.
 
 ---
 
+### 4.3 The Ask AI project assistant *(3.3.0)*
+
+Not a service class: `includes/projects/assistant_chat.php` holds it, and every change it makes goes through the services on this page. A proposal the person applies calls `ProjectsService::updateProject()`, `saveStage()` or `createTaskInProject()`, or `ProjectToolsService::setTaskEstimate()`, `setTaskDates()`, `saveMilestone()`, `saveRaid()`, `saveItem()`, `addTaskDependency()`, `saveBudgetLine()`, `saveBenefit()` or `addMember()` - with the person's own `ActorContext`, so `assertCanChange()`, validation, events and History are exactly as for the screens. The endpoint is `api/projects/assistant_chat.php`:
+
+```
+GET  ?project_id=N  -> {ready, ai_ready, can_set_up, can_change, shared, maturity, messages, remembers}
+POST {action:'open'}                               greeting / catch-up / nothing
+POST {action:'send', text}                         -> {messages, maturity}   (or {ai_error})
+POST {action:'apply'|'dismiss', message_id, items:[0,2,...]}  -> {proposals, maturity}
+POST {action:'clear'}
+```
+
+```js
+// assets/js/projects-assistant.js
+const r = await P.api('assistant_chat.php', { project_id: ctx.projectId, action: 'send', text: 'What needs my attention?' });
+// r.messages[r.messages.length - 1].proposals -> [{type:'task_dates', summary:'Move "Batch 3" to ...', status:'pending'}, ...]
+```
+
+The detail - the prompt, the tools, the memory, the apply order - is in [part 7](Projects-Internals-7-Alerts-Reports-and-AI#the-ai-project-assistant---ask-ai-330). The provider loop it uses, `aiProviderChatTools()` in `includes/ai_provider.php`, gained `$opts['history']` and Azure support for it (#2247).
+
 ## 5. The endpoint bootstrap
 
 Every file in `api/projects/` starts with `require_once __DIR__ . '/../../includes/projects/api_bootstrap.php';`. It lives in `includes/` so it cannot be requested on its own, and is kept in one place so a guard cannot be forgotten on the next endpoint (it mirrors `includes/domains/api_bootstrap.php`).

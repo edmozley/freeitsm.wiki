@@ -1,6 +1,6 @@
 # Projects - Developer Guide
 
-The Projects module is the largest in FreeITSM: a portfolio of projects run three ways (Simple, Staged, Agile), with plans, a Gantt Timeline with dependencies and the critical path, people and RACI, a stakeholder map, scope, RAID, stage gates with checklists, budgets with forecasts and earned value, change control with baselines, intake and approval, benefits, reports drafted by an AI project manager, alerts and reminders, links to the rest of FreeITSM, templates and members-only projects. This page is the front door for developers; the detail is in a nine-part series.
+The Projects module is the largest in FreeITSM: a portfolio of projects run three ways (Simple, Staged, Agile), with plans, a Gantt Timeline with dependencies and the critical path, people and RACI, a stakeholder map, scope, RAID, stage gates with checklists, budgets with forecasts and earned value, change control with baselines, intake and approval, benefits, reports drafted by an AI project manager, an **Ask AI** project assistant with memory that proposes changes you apply, alerts and reminders, links to the rest of FreeITSM, templates and members-only projects. This page is the front door for developers; the detail is in a nine-part series.
 
 The user guide is [Projects](Projects); the phone layout is [Mobile: Projects](Mobile-Friendly-Projects); the REST endpoints are [REST API: Projects](REST-API-Projects).
 
@@ -14,7 +14,7 @@ The user guide is [Projects](Projects); the phone layout is [Mobile: Projects](M
 | [4 Plan, Timeline and dependencies](Projects-Internals-4-Plan-and-Timeline) | Stages, phases and sprints; project tasks as ordinary tasks; milestones; the Timeline; dependencies and the critical path (forward and backward pass, worked example); estimates and Capacity; the calendar |
 | [5 Health and charts](Projects-Internals-5-Health-and-Charts) | Progress and health worked out on read, tolerances and exceptions, asset targets, the flow history, the `PrjCharts` library and its palette, earned value, the ten charts and where each lives |
 | [6 Governance](Projects-Internals-6-Governance) | RAID, RACI, stage gates and checklists, change control and baselines, intake and approval, benefits, the budget and labour costing |
-| [7 Alerts, reports and AI](Projects-Internals-7-Alerts-Reports-and-AI) | Every `project.*` event and bell, the alert scan and its ledger, reminders and nudges, reports (scheduled, approved, emailed), the AI project manager - exactly what it is told - and the assistants |
+| [7 Alerts, reports and AI](Projects-Internals-7-Alerts-Reports-and-AI) | Every `project.*` event and bell, the alert scan and its ledger, reminders and nudges, reports (scheduled, approved, emailed), the AI project manager - exactly what it is told - the **Ask AI** project assistant (memory, coaching, proposals and applying them) and the Warbot / MCP assistants |
 | [8 Connections, templates, people](Projects-Internals-8-Connections-and-Templates) | The seven link kinds both ways, Documents, templates (format, built-ins, capture), the spreadsheet export, members, roles, the stakeholder map |
 | [9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps) | The demo data and its generator, testing without touching real data (including the AI without a provider), the traps already fallen into, what is not built |
 
@@ -40,6 +40,7 @@ The user guide is [Projects](Projects); the phone layout is [Mobile: Projects](M
 | Capacity | `projects/capacity.php` | `projects-capacity.js` |
 | Settings | `projects/settings/index.php` | `projects-settings.js`, `projects-templates.js` |
 | Help (with the interactive map) | `projects/help.php` | `projects-tour.js` |
+| Ask AI - the project assistant panel | `projects/view.php` (markup), `projects/includes/header.php` (the button, when `$prjAskAi`) | `projects-assistant.js`; rules in `includes/projects/assistant_chat.php`, endpoint `api/projects/assistant_chat.php` |
 | The Projects panel on other modules' records | (asset, change, problem, CMDB, contract, knowledge, ticket pages) | `assets/js/project-links.js` |
 
 Shared helpers are `assets/js/projects.js` (`window.Prj`); styles are `assets/css/projects.css`; words are `lang/en/projects.php`.

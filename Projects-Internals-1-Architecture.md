@@ -78,6 +78,7 @@ Every one starts with `require_once __DIR__ . '/../../includes/projects/api_boot
 
 | | File | Method and shape |
 |---|---|---|
+| 🖥️ | `assistant_chat.php` *(3.3.0)* | GET `?project_id=` the Ask AI conversation and state; POST `open` / `send` / `apply` / `dismiss` / `clear` - see [part 7](Projects-Internals-7-Alerts-Reports-and-AI#the-ai-project-assistant---ask-ai-330) |
 | 📖 | `list.php` | GET `?q=&status=&mine=1` - the portfolio (`projectListRows()`) plus `multi_company` and `can_create`. Also the no-cron fallback for alerts (`projectAlertsOpportunistic()`, at most every 15 minutes) |
 | 📖 | `get.php` | GET `?id=` - one project for its page: `projectDetail()` plus `dependencies`, `flow`, `permissions`, `members`, `items`, `raci`, `raid`, `tolerances`, `targets`, `milestones`, `can_assets`, `budget`, `gate`, `benefits`, `proposal`, `control`, `announcements`, `gate_changes` |
 | ✏️ | `save.php` | POST - create (no `id`) or update; a new project with `template` goes to `ProjectTemplatesService::createFromTemplate()` |
@@ -99,6 +100,7 @@ Every one starts with `require_once __DIR__ . '/../../includes/projects/api_boot
 
 | | File | What it holds |
 |---|---|---|
+| 🤖 | `assistant_chat.php` *(3.3.0)* | The Ask AI project assistant: conversations and their memory (`project_ai_threads` / `project_ai_messages`), the set-up checklist, the prompt, read and propose tools, applying proposals through the services as the person - [part 7](Projects-Internals-7-Alerts-Reports-and-AI#the-ai-project-assistant---ask-ai-330) |
 | 🖥️ | `api_bootstrap.php` | The start of every endpoint: session, module access, JSON, `$conn`, `$ctx`, `$analystId`, `projectApiBody/Ok/Fail/RequirePost/TenantForCreate/Run()` |
 | ⚙️ | `methodologies.php` | `projectsSchemaReady()`, `projectColourHex()`, `projectMethodologies()`, `projectToolDefinitions()`, `projectEnabledTools()`, the status / priority / health / stage-kind lists, `projectColours()`, `projectIcons()` |
 | ⚙️ | `settings.php` | `projectSettingDefinitions()` (every key, default, validator, tab), `projectSettings()` / `projectSetting()` / `projectSettingWrite()` / `projectSettingValidate()`, the scale words, and **the permission rules** `projectIsManager()` / `projectCanCreate()` / `projectIsTeam()` / `projectCanChange()` / `projectCanDelete()` |
@@ -149,6 +151,7 @@ Every one starts with `require_once __DIR__ . '/../../includes/projects/api_boot
 | 🖥️ | `assets/js/projects-gatecheck.js` | `window.PrjGateCheck` | Gate checklists inside the Gates tab (`fill()`, `openBox()`) |
 | 🖥️ | `assets/js/projects-insights.js` | `window.PrjInsights` | The Overview's status, progress-by-stage and flow charts |
 | 🖥️ | `assets/js/projects-toolbox.js` | `window.PrjToolbox` | The Toolbox on the Overview (`#pvToolbox`, 3.3.0): tools not in use yet, with Add (§10) |
+| 🖥️ | `assets/js/projects-assistant.js` | `window.PrjAssistant` | Ask AI (3.3.0): the slide-in panel (`#paPanel`, Knowledge's `.ai-chat-*` styles), opened by the header button `projects/includes/header.php` draws when `projects/view.php` sets `$prjAskAi`; `bind({projectId, refresh})` from `renderAll()` |
 | 🖥️ | `assets/js/projects-tour.js` | - | The help page's "How it fits together" (3.3.0, #2244): an interactive map of the parts of a project and what feeds what, a 12-step walk through an office move, and a filter by method from `window.PRJ_TOUR` (`{methods: {simple: [...], ...}, labels: {...}}`), so the map can never disagree with the presets. Words `projects.tour.*`; every box is a button, the lines are decoration |
 | 🖥️ | `assets/js/projects-charts.js` | `window.PrjCharts` | Plain SVG charts: `burnup`, `burndown`, `bars`, `spend`, `stack`, `flow`, `milestones`, `lines`, `slot` |
 | 🖥️ | `assets/js/projects-reports.js` | `window.PrjReports` | The briefing (`#pvBriefing`) and the Reports tab |
@@ -578,6 +581,7 @@ document.getElementById('pvDelete').hidden = !perms.can_delete;
 | `project_benefit_review_months` *(3.3.0)* | `3` | `int:0:24` | general | `saveBenefit()` |
 | `project_gate_checklist` *(3.3.0)* | `block` | `gatecheck` (`block` / `warn`) | general | `decideGate()` |
 | `project_toolbox` *(3.3.0)* | `1` | `bool` | general | lookups `toolbox` -> `projects-toolbox.js` (§10) |
+| `project_assistant_memory` *(3.3.0)* | `person` | `memory` (`person` / `project`) | general | `projectChatThread()` - one Ask AI conversation per person per project, or one shared (analyst_id NULL) |
 | `project_benefit_notify` *(3.3.0)* | `both` | `bnotify` (`both` / `owner`) | general | `projectBenefitNotifyIds()` |
 | `project_default_visibility` *(3.3.0)* | `everyone` | `visibility` | general | `createProject()`, lookups |
 | `project_overdue_digest` *(3.3.0)* | `weekly` | `digest` (`weekly` / `daily` / `off`) | general | `projectAlertsOverdueDigest()` |
@@ -1009,7 +1013,7 @@ if (/[?&]new=1/.test(location.search)) tab = 'plan';
 
 **The task window is the one place a task is edited.** Task rows link to `tasks/?task=N`; the project page never grows a second editor. Drag between Plan lanes is desktop HTML5 drag and drop (`dragstart` / `dragover` / `drop` on `.prj-lane`), saved through `task_assign.php`.
 
-**Script order** in `projects/view.php`: `projects.js`, `projects-tools.js`, `projects-targets.js`, `projects-budget.js`, `projects-control.js`, `projects-intake.js`, `projects-benefits.js`, `projects-gatecheck.js`, `projects-insights.js`, the documents panel assets, `projects-toolbox.js`, `projects-reports.js`, `projects-charts.js`, `projects-milestones.js`, `projects-timeline.js`, `projects-view.js`, `projects-templates.js`, `mobile.js`. `projects-view.js` runs on `DOMContentLoaded`, after every module has registered its global. Each `<script>` carries a `?v=N` cache-buster - bump it when you change the file.
+**Script order** in `projects/view.php`: `projects.js`, `projects-tools.js`, `projects-targets.js`, `projects-budget.js`, `projects-control.js`, `projects-intake.js`, `projects-benefits.js`, `projects-gatecheck.js`, `projects-insights.js`, the documents panel assets, `projects-toolbox.js`, `projects-assistant.js`, `projects-reports.js`, `projects-charts.js`, `projects-milestones.js`, `projects-timeline.js`, `projects-view.js`, `projects-templates.js`, `mobile.js`. `projects-view.js` runs on `DOMContentLoaded`, after every module has registered its global. Each `<script>` carries a `?v=N` cache-buster - bump it when you change the file.
 
 ### The portfolio - `assets/js/projects-portfolio.js`
 

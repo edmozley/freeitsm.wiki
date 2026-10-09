@@ -248,6 +248,10 @@ No `mobile.css` layer - both reflow from `projects.css` alone. Both were checked
 | The Toolbox's cards on the Overview | `.prj-toolbox-grid` is `repeat(auto-fill, minmax(230px, 1fr))`, so a phone gets one card per row with **Add** under its text; **Hide** stays on the heading line |
 | The help page's **How it fits together** map: six columns of parts joined by lines, with the detail panel beside it | Under 1100px the panel moves under the map and the map goes to three columns; under 560px two columns, and the connecting lines are hidden (they would cross unreadably) - the panel's **Feeds** / **Fed by** lists say the same thing in words |
 
+## Ask AI on a phone (3.3.0)
+
+The project assistant is Knowledge's slide-in panel (`.ai-chat-panel` in `inbox.css`, full width under `mobile.css`'s 768px rule). On a project page it has to sit **above** the phone layout's bottom action bar (Edit, copy, Delete - z-index 3000), which otherwise covered its input box: `projects.css` lifts `.ai-chat-panel.prj-pa` to 3100 and its overlay to 3050. Checked headless at 390 wide: the conversation, a proposals card with its checkboxes, the suggestion buttons and the input all fit; the Ask AI button is in the header menu. No device pass yet.
+
 ## Still owed
 
 - **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.
