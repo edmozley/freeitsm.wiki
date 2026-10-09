@@ -176,6 +176,8 @@ A form's history is a chain of rows in the `forms` table — each pointing back 
 
 ## What happens next — the form's own actions (#95)
 
+*(3.3.0)* **Create a project proposal** turns a submission into a proposed project waiting for approval - see [Projects → Intake and approval](Projects#intake-and-approval-330). Arguments with fixed choices (How it is run, Priority) show as drop-downs.
+
 A third tab beside **Fields** and **Preview**. Three sections — *when submitted*, *when approved*, *when rejected* — each an ordered list of actions. Stored on the form in `forms.submission_actions`; run by the workflow engine. See the [Catalogue Request Approvals developer guide](Catalogue-Request-Approvals-Developer-Guide) for the storage and execution contract, and [Workflows](Workflows) for what each action does.
 
 **The catalogue is not described twice.** `forms/edit/index.php` exports `WorkflowEngine::availableActions()` as `FA_ACTION_DEFS` and resolves every `lookup` argument into `FA_ACTION_LOOKUPS`, exactly as `workflow/editor.php` does. What actions exist, what arguments each takes and which widget each argument gets all come from the engine — a second description here would drift the first time an action gained an option, and the two editors would then disagree about what the same feature can do.

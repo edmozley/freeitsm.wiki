@@ -496,7 +496,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 | Tab | What it sets |
 |---|---|
-| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
+| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Intake](#intake-and-approval-330): which new projects need approval, who approves, and what approving does. [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off). *(3.3.0)* What a **missed milestone** does, and what a **late dependency or decision** does: nothing, amber (default) or red. **Capacity**: hours a person works in a week (37.5), stretched from (85%), several projects from (3), **working days** (Monday to Friday), and whether **service-desk shifts** count (yes) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
@@ -678,6 +678,8 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | Somebody else escalates a RAID entry *(3.3.0)* | *Move to the Bradford office: issue escalated - No access to the comms room* | ✅ |
 | Somebody else raises a [change request](#change-control-330) *(3.3.0)* | *Move to the Bradford office: CR-3 raised - Move day a week later* | ✅ |
 | Somebody else approves or rejects one *(3.3.0)* | *Move to the Bradford office: CR-3 approved - Move day a week later* | ✅ |
+| A project is proposed and you approve proposals *(3.3.0)* | *Replace the meeting room screens: proposed, waiting for approval* | ✅ |
+| A project you proposed is approved or rejected *(3.3.0)* | *Replace the meeting room screens: proposal approved* | ✅ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
 
@@ -701,6 +703,8 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | A project RAID entry is escalated | `raid.id`, `raid.type`, `raid.title`, `raid.due_date`, `raid.owner_analyst_id`, `note` (what is needed) |
 | A change request is raised on a project *(3.3.0)* | `change_request.id`, `.reference` (CR-3), `.title`, `.status` (`proposed`), `.impact_days` (+ later), `.impact_cost` (+ more), `.impact_scope`, `.raised_by_id` |
 | A change request on a project is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.decided_by_id`, `.decision_notes` |
+| A project is proposed and waits for approval *(3.3.0)* | `proposal.status`, `.estimated_cost`, `.estimated_benefit`, `.business_case`, `.proposed_by_name`, `.proposed_by_email`, `.proposed_by_analyst_id`, `.submission_id` |
+| A project proposal is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.notes`, `.decided_by_id` |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |
 
 Every one carries the project: `project.id`, `project.code` (PRJ-0042), `project.name`, `project.status`, `project.health`, `project.methodology`, `project.owner_analyst_id`, `project.owner_name`, `project.company_id`, `project.target_end_date`.
@@ -829,6 +833,47 @@ In hours mode labour has no money value, so it adds nothing to the forecast.
 On the Gates tab, **Overspend allowed (%)** - next to the time and risk tolerances, and shown when the Budget tool is on - sets how far actual spend may go over the planned budget. Going further makes the project an [exception](#gates-tolerances-and-exceptions): it turns Off track, the banner says *Spend is 22% over budget - more than the 10% allowed*, and its project manager's bell rings. *(3.3.0)* With **The overspend tolerance measures** set to **the forecast**, it is the [forecast](#the-forecast-330) that is compared, and the bell says *forecast 22% over budget*.
 
 ---
+
+## Intake and approval *(3.3.0)*
+
+*From "can we have..." to an approved project, with the case for it written down.*
+
+### Proposing a project on a form
+
+Any form can propose a project. In [Forms](Forms), open the form → **What happens next** → **Add** under *When submitted* (or *When approved*, for a form that needs signing off first) → **Create a project proposal**. Every box is optional:
+
+| Box | Left empty |
+|---|---|
+| **Project name** | The form's name and who sent it - *Mobile Phone Request - Sam Jones* |
+| **Summary** | Their answers, one per line |
+| **Why it is needed**, **Estimated cost**, **Expected benefit**, **Wanted by** | Not set |
+| **How it is run**, **Priority** | Projects → Settings's default, Medium |
+| **Project manager** | Nobody yet - decided when it is approved |
+
+Each box can use the answers - `{{submission.fields.Estimated budget}}`. A cost typed as *£12,500* is read as 12500. The project belongs to the **requester's company**, and records who asked and on which form. The same action is in [Workflows](Workflows), so any rule can propose a project.
+
+### Waiting for approval
+
+A proposal has a **Proposal** panel at the top of its Overview: who proposed it (and on which form), the **estimated cost**, the **expected benefit** and **why it is needed** (its business case) - **Edit** changes them. The portfolio has a **Waiting for approval** view, and the card a chip.
+
+Until it is approved a proposal can **stay Proposed or be cancelled** - nothing else; *This proposal is waiting for approval. It can start once it is approved.*
+
+- **Approve** - with notes if you like. It stays **Proposed** for its project manager to start (or starts straight away - a setting), and the project manager can then start it as usual.
+- **Reject** - a reason is required. It is **cancelled**; nothing in it is deleted.
+
+The approvers hear about a new proposal on the bell; whoever proposed it (an analyst) hears the decision. Somebody who asked on a form has no bell - a workflow on *A project proposal is approved or rejected* can email them (`{{proposal.proposed_by_email}}`).
+
+### Settings
+
+Projects → Settings → **General**:
+
+| Setting | Choices (default first) |
+|---|---|
+| **New projects that need approval** | Those proposed on a form · every new project (New included) · none |
+| **Who approves proposals** | People who manage Projects · a named person (**The named person**) - people who manage Projects can always decide as well, so a named approver who leaves never strands a proposal |
+| **Approving a proposal** | It stays Proposed for its project manager to start · it starts straight away (with [change control](#change-control-330) on, that takes its first baseline) |
+
+Turning approval on never affects projects that already exist.
 
 ## Change control *(3.3.0)*
 
