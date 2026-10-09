@@ -64,8 +64,8 @@ curl -s "$B/projects?status=proposed,active&health=red" -H "$K"
 | PATCH / DELETE | `/projects/{id}/items/{item_id}` | `projects.update` | Change or delete a deliverable |
 | GET / POST | `/projects/{id}/raid` | read / update | The RAID log (`?type=`, `?status=`); log an entry. 3.3.0: `type` may be `dependency`; a decision takes `decided_by`, `decided_date`, `rationale`; each entry returns `escalation` (or null) and `actions` (its follow-up tasks) |
 | PATCH / DELETE | `/projects/{id}/raid/{raid_id}` | `projects.update` | Change or delete an entry |
-| GET | `/projects/{id}/budget` | `projects.read` | Planned, actual, remaining, labour and every line |
-| POST | `/projects/{id}/budget-lines` | `projects.update` | Add a budget line |
+| GET | `/projects/{id}/budget` | `projects.read` | Planned, actual, remaining, *(3.3.0)* `forecast` and `cost_basis`, labour (with `to_come_hours` / `to_come_cost`) and every line (with `planned_date`, `spent_date`, `forecast`, `forecast_entered`) |
+| POST | `/projects/{id}/budget-lines` | `projects.update` | Add a budget line - *(3.3.0)* also `planned_date`, `spent_date` (not in the future) and `forecast` |
 | PATCH / DELETE | `/projects/{id}/budget-lines/{line_id}` | `projects.update` | Change (send `actual: null` to go back to the contract's value) or delete |
 | GET | `/projects/{id}/tasks` | `projects.read` | Its top-level tasks - change them through [/tasks](REST-API-Tasks) |
 | GET | `/projects/{id}/links` | `projects.read` | What it is connected to, by kind |

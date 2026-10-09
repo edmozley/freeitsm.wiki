@@ -498,7 +498,16 @@ Health: `projectTaskStats()` adds `budget` (planned/actual per project), and `pr
 
 Writes: `ProjectToolsService::saveBudgetLine()` (the contract must be linked on Connections and the actor must have Contracts; the cost centre must be active and in the project's company, or already on the line), `deleteBudgetLine()`, `addProjectRate()` / `deleteProjectRate()` (rate mode only), `setCurrency()`. Default and analyst rates: `api/projects/settings.php` actions `rate_save` / `rate_delete`, Budget capability only; the GET returns rates and analysts only to holders of it.
 
-Not built: budget lines in templates; per-stage budgets; budget figures in Report Packs blocks.
+**Over time and the forecast (3.3.0).** `project_budget_lines` gains `planned_date`, `spent_date`, `forecast_amount` (written by `ProjectToolsService::budgetLineWhen()` on its own, so a line still saves before Verification adds them; a spent date in the future is refused). Settings `project_cost_basis` (actual | forecast, rule `basis`) and `project_forecast_labour` (bool).
+- `projectLineForecast()` - typed, else `max(planned, actual)`; `projectLineCoversLabour()` - a `labour` line with no typed actual is the PLAN for labour, so totals take `max(Σ those lines, labour logged + still to come)`, never both.
+- `projectLabourToCome()` - open tasks (any level) with an estimate: `estimate - own logged minutes`, priced at the rate in force **today** with `projectLabour()`'s rules (`analyst` mode uses the task's `assigned_analyst_id`); `open_unestimated` counts the rest.
+- `projectLabour(..., true)` adds `days` (priced cost per day) for the chart.
+- `projectBudgetTotals()` now returns `forecast`, `basis` and `measured` (what the cost tolerance compares); `projectExceptions()` uses `measured` and adds `basis` to the `cost` exception, which flows to the alert payload, the router title (*forecast 22% over budget*), Warbot / MCP and the AI facts.
+- `projectBudgetDetail()` adds `forecast`, `labour_to_come` (+ `counted`), `cost_basis` and `timeline` (`projectBudgetTimeline()`: cumulative `points` [{d, planned, actual|null after today}], `forecast` {from: today, to: target, start, end} or null, `undated`). The chart is `PrjCharts.spend()` (`projects-charts.js`): step lines (money moves on the day), forecast dashed in actual's colour, reference lines (budget, latest baseline from `data.control`, tolerance from `data.tolerances.cost`) as ink, not series colours, their labels stacked above the topmost when closer than a label's height.
+- REST: `GET /projects/{id}/budget` adds `forecast`, `cost_basis`, `labour.to_come_hours`, `labour.to_come_cost`; lines carry `planned_date`, `spent_date`, `forecast`, `forecast_entered` and accept the three on POST / PATCH; projects' `budget.forecast`. Schemas edited by hand in `openapi_schemas.php` - **TRAP: `api/v1/dev/openapi_fix.php` rewrites that whole file with `var_export` and strips every comment in it**; run it on a copy and diff, or add fields by hand, then `openapi_verify.php` + `openapi_check.php`.
+- TRAP fixed with it: `projectAiFacts()` read the budget from `$p['_budget']`, which `projectAlertRows()` never sets, so the AI project manager had never been told the budget (#2222). It calls `projectBudgetTotals()` itself now.
+
+Not built: budget lines in templates; per-stage budgets; budget figures in Report Packs blocks; a forecast per category on the bar chart.
 
 ### Change control: `includes/projects/control.php` (3.3.0)
 

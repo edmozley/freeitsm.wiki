@@ -769,8 +769,11 @@ The **Budget** tab - on for Staged projects, and switched on for any other under
 |---|---|
 | **Planned** | The planned amounts of all its budget lines |
 | **Actual** | Each line's actual, plus labour |
+| **Forecast** *(3.3.0)* | What the project is now expected to cost in the end - red, with *£2,350 over the plan*, when it is more than planned. See [the forecast](#the-forecast-330) |
 | **Remaining** | Planned minus actual - red when it is below zero |
 | **Used** | Actual as a share of planned, with a bar that turns amber at 90% and red past 100% |
+
+**Spend over time** *(3.3.0)* adds the money up day by day: the orange step line is what was **planned** to be spent by each date, the blue one what **has** been spent, and a dashed blue line runs from today to the target finish at the **forecast**. Dotted lines mark the **budget**, the latest [baseline](#change-control-330)'s budget when it differs, and the [overspend tolerance](#overspend-tolerance). Hover for the figures on any date, or press **Table**. A line with no planned date counts from the project's start (the chart says how many); one with no date spent counts from the day it was last saved; labour counts on the day it was logged.
 
 **Where the money goes** *(3.3.0)* charts planned against actual for each category - labour included once it is priced - as pairs of bars with the amounts at their ends. Hover a bar, or press **Table** for the figures.
 
@@ -780,6 +783,10 @@ The **Budget** tab - on for Staged projects, and switched on for any other under
 
 - name a **contract** linked on the Connections tab. Leave its actual empty and the contract's value is used - shown as *contract value*.
 - carry a **cost centre** of the project's company (System → Cost Centres). A line keeps one that is later switched off.
+- *(3.3.0)* say **when**: **Planned for** (when the money is expected to go out) and **Spent on** (when it went - never in the future). Both show under the line's name.
+- *(3.3.0)* carry a **Forecast** - what it is now expected to cost in the end. Leave it empty and it is the larger of planned and actual (marked \*): money already spent is not a saving until the line is finished.
+
+The table shows **Planned**, **Actual**, **Forecast** and **Variance** - planned less forecast, so below zero means the line is expected to cost more than planned. On a phone the category and the variance are left out.
 
 Click a line to change or delete it. Every change goes into the project's history.
 
@@ -795,6 +802,21 @@ The time logged on the project's tasks. **Projects → Settings → Budget** dec
 
 **Every rate applies from a date.** Time logged on a day is priced at the rate in force that day, so raising a rate today does not re-price last month. A project's own rate is set on its Budget tab, with its history listed; the default and analysts' rates are set on the Budget settings tab, which needs its own permission - analysts' rates are close to pay, and a project shows only totals, never one person's rate. Switching the setting rewrites nothing: time is stored as time and costed when it is shown.
 
+### The forecast *(3.3.0)*
+
+**Forecast = every line's forecast + labour**, where labour is the time logged **plus the hours still to come** - each open task's estimate less the time logged on it, priced at the rate in force today (the Labour panel shows *45 h still to come on open tasks' estimates - £2,250*, and how many open tasks have no estimate).
+
+A **labour** line with no actual is treated as the **plan for labour**: the forecast takes the larger of those lines and the labour (logged + still to come), never both. Budget £8,000 of engineers' time as a labour line, and the forecast only goes above £8,000 once the time says so.
+
+Projects → Settings → **Budget**:
+
+| Setting | Choices (default first) |
+|---|---|
+| **The overspend tolerance measures** | What has been spent · the forecast - which warns as soon as the project is *expected* to overspend |
+| **Estimates in the forecast** | Yes · No - only the time already logged |
+
+In hours mode labour has no money value, so it adds nothing to the forecast.
+
 ### Currency - flexible, without corners to paint yourself into
 
 - **Each project keeps the currency it was created with.** Changing *Currency for new projects* later affects new projects only; nothing existing is relabelled.
@@ -804,7 +826,7 @@ The time logged on the project's tasks. **Projects → Settings → Budget** dec
 
 ### Overspend tolerance
 
-On the Gates tab, **Overspend allowed (%)** - next to the time and risk tolerances, and shown when the Budget tool is on - sets how far actual spend may go over the planned budget. Going further makes the project an [exception](#gates-tolerances-and-exceptions): it turns Off track, the banner says *Spend is 22% over budget - more than the 10% allowed*, and its project manager's bell rings.
+On the Gates tab, **Overspend allowed (%)** - next to the time and risk tolerances, and shown when the Budget tool is on - sets how far actual spend may go over the planned budget. Going further makes the project an [exception](#gates-tolerances-and-exceptions): it turns Off track, the banner says *Spend is 22% over budget - more than the 10% allowed*, and its project manager's bell rings. *(3.3.0)* With **The overspend tolerance measures** set to **the forecast**, it is the [forecast](#the-forecast-330) that is compared, and the bell says *forecast 22% over budget*.
 
 ---
 
