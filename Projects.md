@@ -18,11 +18,13 @@ New in **3.2.0**. For how it is built, see the [Projects developer guide](Projec
 | 🚦 **Health worked out for you** | On track, At risk or Off track, from overdue work and the target date - or set by hand with a line saying why. |
 | 🔀 **Your way of working** | Simple, Staged (PRINCE2-style) or Agile - and you can change your mind halfway through without losing anything. |
 | 👥 **People, Scope and RACI** | Who is on the project and in what role, the deliverables prioritised Must / Should / Could / Won't on a board, and a RACI matrix of who does what. |
-| ⚠️ **RAID log** | Risks, assumptions, issues, decisions and lessons, with a 5 x 5 risk heat map. |
+| ⚠️ **RAID log** | Risks, assumptions, issues, *(3.3.0)* dependencies, decisions and lessons, with a 5 x 5 risk heat map. |
 | 🚧 **Gates** | A business case, tolerances that turn a project into an exception when it drifts too far, and a go / stop decision at the end of each stage. |
-| 🧰 **Tailoring** | Each method switches on its own set of tools; switch any of them on or off for one project. |
-| 🔗 **Connections** | Link a project to the equipment, changes, tickets, contracts, configuration items and knowledge articles it touches. |
+| 🧰 **Tailoring** | Each method switches on its own set of tools; switch any of them on or off for one project. *(3.3.0)* The **Toolbox** on the Overview offers the tools a project is not using yet, with the ones it looks like it needs first. |
+| 🔗 **Connections** | Link a project to the equipment, changes, tickets, contracts, configuration items, knowledge articles and *(3.3.0)* problems it touches. |
 | 🕓 **History** | Every change to a project, who made it and when. |
+
+New to running projects? *(3.3.0)* **Projects → Help** starts with **How it fits together**: an interactive map of the 24 parts of a project - goal, business case, scope, stages, tasks, RAID, gates, budget, benefits and the rest - in six groups (why, what, when, who, keeping control, telling people). Choose any part to see what it is, where you find it, which tool switches it on, and what it feeds and is fed by. **Walk through a project** follows an office move from its goal to its benefits in twelve steps, and **Show what a project starts with** fades the parts that Simple, Staged or Agile leave off at first - the ones the [Toolbox](#the-toolbox-330) adds later. On a phone the map drops its lines; the **Feeds** and **Fed by** lists beside the chosen part still say how it connects.
 
 ---
 
@@ -119,7 +121,7 @@ Every chart has a **Table** view.
 
 **Export** (right of the layout buttons) downloads the projects you are looking at - the current view, after the search, in the order you chose - as an **Excel workbook** or a **CSV** file. One row per project: code, name, company (when there is more than one), status, priority, health, progress, project manager, current stage, start, target and finish dates, tasks done / total / overdue, the next milestone, missed milestones, escalated RAID entries, and the budget, spent and forecast **in the project's own currency** (with a Currency column - nothing is converted or added up).
 
-Only projects you can see are written, whatever the link says. Every Excel cell is text, so codes and dates arrive exactly as shown; a CSV cell that would start a formula (`=`, `+`, `-`, `@`) gets a `'` in front.
+Only projects you can see are written, whatever the link says, and a view with no projects in it exports no projects - never everything. Every Excel cell is text, so codes and dates arrive exactly as shown; a CSV cell that would start a formula (`=`, `+`, `-`, `@`) gets a `'` in front.
 
 ### Priority *(3.3.0)*
 
@@ -137,6 +139,8 @@ Press **New** (it is hidden if only people who manage Projects may create them a
 | **Project manager** | You, unless you pick someone else |
 | **Company** | Only on an install with more than one company, and only when creating. It starts on your active company |
 | **Start** / **Target finish** | Optional. The finish cannot be before the start |
+| **Priority** *(3.3.0)* | Medium unless you pick another - see [Priority](#priority-330) |
+| **Who can see it** *(3.3.0)* | Everyone with Projects, or members only - see [Members-only projects](#members-only-projects-330). It starts on **Projects → Settings → General → Who can see a new project** |
 | **Summary** | What this is and why it matters |
 | **Make it yours** | A colour and an icon for the card. The banner at the top of the dialog shows the result as you choose |
 
@@ -152,20 +156,26 @@ The banner carries the project's colour, icon, reference, status, how it is run 
 
 **Edit** opens the same dialog as **New**, with more fields: **Status**, **Actual finish**, **Health** and, when health is set by hand, **Why?**, and a **Tools** section ([below](#tools-and-tailoring)). Setting a project to **Closed** fills in today as the actual finish if nobody has set one. **Delete** is covered [below](#deleting-a-project). Edit and Delete only show for people allowed to use them.
 
-The page's tabs are **Overview**, **Plan**, then one tab for each tool the project uses (**People**, **Scope**, **RACI**, **RAID**, **Gates**), then **Connections** and **History**. The tab you are on is kept in the address (`#plan`, `#raid`), so a link can open a project straight onto it.
+The page's tabs are **Overview**, **Plan**, *(3.3.0)* **Timeline**, then one tab for each tool the project uses (**People**, **Scope**, **RACI**, **RAID**, **Gates**, **Budget**, **Change control**, **Benefits**), then **Documents** *(3.3.0)*, **Reports**, **Connections** and **History**. With every tool on there are more tabs than fit, so *(3.3.0)* the tab bar scrolls sideways rather than wrapping onto a second line. The tab you are on is kept in the address (`#plan`, `#raid`), so a link can open a project straight onto it.
 
 ### Overview
 
-- A red **Tolerance exceeded** banner at the top when the project has gone past one of its tolerances ([Gates](#gates-tolerances-and-exceptions)).
-- An amber **1 milestone(s) missed** line when a [milestone](#milestones) date has passed without it being reached.
+From the top:
+
+- A red **Tolerance exceeded** banner when the project has gone past one of its tolerances ([Gates](#gates-tolerances-and-exceptions)).
+- Four tiles: **Progress**, **Open tasks**, **Overdue**, and **Days to target** (or **Days late** once the target has passed).
+- Amber lines for what needs somebody, each only when it applies: a jump in linked tickets; **1 milestone(s) missed** when a [milestone](#milestones) date has passed without it being reached; *(3.3.0)* a [dependency or decision past its date](#dependencies-and-the-decision-log-330); [benefit reviews due](#benefits-330); [change requests waiting for a decision](#change-requests); and every [escalated](#escalating-330) RAID entry, named, with what is needed and who escalated it. **See all** opens the tab behind each.
+- The **Proposal** panel *(3.3.0)* on a project that was [proposed](#intake-and-approval-330) or has an estimated cost or benefit - who proposed it, the figures, and **Approve** / **Reject** while it waits, or the decision once it is made.
+- The **Toolbox** *(3.3.0)* - the tools the project is not using yet. See [The Toolbox](#the-toolbox-330).
+- The **Briefing** from the [AI project manager](#the-ai-project-manager-briefings-and-reports), when one is set up.
 - **Progress over time** *(3.3.0)* - a burn-up: the blue line is the work done, the orange line the scope (every task in the plan so far - when it climbs, work has been added), with the target finish marked. Choose a phase, stage or sprint to see just that one (its end becomes the marker), or switch **Tasks** to **Hours** to count estimated hours instead. Hover for the figures on any day, or press **Table** for all of them. Each task counts from the day it was created and the day it was finished, by day for a short project and by week for a long one. Projects → Settings → General → **Progress over time counts** sets whether it opens on tasks or hours.
   - *(3.3.0)* **Burn-up | Burndown** - burndown is what is **left to do**, with a dashed **ideal** line from where the work stood on the first day to nothing at the target (or the stage's end). Above the line is behind. It remembers your choice in this browser.
 - **Task status** *(3.3.0)* - a bar for the whole project and one per stage, split by your task statuses (To Do, In Progress, Blocked, Done... - whatever Tasks → Settings has), each status always in the same colour, with how many are **overdue** and how many are **waiting** on another task at the end.
 - **Progress by stage** *(3.3.0)* - done against not done, per stage, with the percentage.
 - **Flow over time** *(3.3.0)* - the **cumulative flow diagram**: how many tasks sat in each status, day by day. A band that keeps widening is work piling up in that status. Statuses are recorded **once a day from 3.3.0** (whenever the project is opened, and by the hourly scheduled job); before that only when tasks were created and finished is known, so those days are two grey bands - *Open* and *Finished (before statuses were recorded)* - with a marker where real history starts.
-- Four tiles: **Progress**, **Open tasks**, **Overdue**, and **Days to target** (or **Days late** once the target has passed).
-- **About** - the goal, the summary and, when health is set by hand, the reason given.
 - **Milestones** - missed ones first, then the next four still to come, then the last two reached, each with **Done** to mark it reached. **+ Milestone** adds one.
+- **Asset targets**, when the project has any - see [Asset targets](#asset-targets).
+- **About** - the goal, the summary and, when health is set by hand, the reason given.
 - **Happening now** - each phase in progress with its own progress bar.
 - **Coming up** - the next six open tasks by due date. Each opens on the Tasks board.
 - **Recent activity** - the last six changes, with **See all** for the History tab.
@@ -315,7 +325,7 @@ Open a project that went well and press **Template** at the foot of its banner. 
 - the scope - deliverables and their MoSCoW priorities;
 - risks and assumptions (issues, decisions and lessons were about that project, so they stay behind);
 - *(3.3.0)* the **benefits** - what should improve, how it is measured, which way is better, the target and the review interval. Never the baseline (that is measured on the new project) or the owner; a benefit's first review is its target date;
-- the tolerances;
+- the tolerances - days late allowed, the highest risk score allowed and *(3.3.0)* overspend allowed (before 3.3.0 a template quietly dropped the overspend tolerance);
 - the asset targets.
 
 **People, the company, links and progress are never kept**, so one template works for any company on the install. Saving a template needs the **Templates** permission (see below); anyone who may create projects can start from one.
@@ -358,6 +368,28 @@ A project can use eight tools, each on a tab of its own: **People**, **Scope**, 
 - Changing **How you run it** in the same dialog puts the tools back to the new method's set.
 - Switching **Gates** off also stops the project's tolerances from raising exceptions.
 - The change is written to the history as *changed the tools*.
+
+### The Toolbox *(3.3.0)*
+
+A Simple project starts with just People, so somebody new to running projects never meets a RACI matrix or earned value on day one. The rest are waiting in the **Toolbox** on the project's Overview: one card for each tool the project is not using yet, saying what it is for and when you would want it.
+
+When the project itself suggests a tool, its card is marked **Suggested**, moves to the front and gives the reason instead:
+
+| Tool | Suggested when |
+|---|---|
+| **People** | Two or more people have tasks on it, but nobody is listed on the People tab |
+| **Scope** | It has 12 or more tasks |
+| **RACI** | Four or more people are on it |
+| **RAID** | A task is overdue - a RAID log tracks the issues and risks behind it |
+| **Gates** | It has three or more stages |
+| **Budget** | It runs for 90 days or more |
+| **Change control** | Its target date has already moved |
+| **Benefits** | It has a business case |
+
+- **Add** switches the tool on, exactly as ticking it under **Tools** in **Edit** does - so it can be switched off again there. Adding **RACI** also adds **People** and **Scope**, because the matrix is built from them.
+- **Hide** hides the Toolbox for that project, in your browser. **Edit** still has every tool.
+- It shows only to people who may change the project, and not on a closed or cancelled project, or one already using all eight tools.
+- **Projects → Settings → General → Toolbox on the Overview** switches it off for everybody (it is on by default). Tools are then set in each project's **Edit** only.
 
 ---
 
@@ -597,13 +629,43 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 | Tab | What it sets |
 |---|---|
-| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Gate checklists](#the-gates-checklist-330): whether an open item blocks a go or is noted. [Benefits](#benefits-330): how often they are reviewed and who is reminded. [Intake](#intake-and-approval-330): which new projects need approval, who approves, and what approving does. [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
+| **General** | How projects are started, who may create and change them, what goes on the Calendar, how disruption is announced and, *(3.3.0)*, priorities, the portfolio's order, change control, the Toolbox, reminders, who can see a new project, gate checklists, benefits and approval of proposals. Every option and its default is [below](#the-general-tab-option-by-option) |
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off). *(3.3.0)* What a **missed milestone** does, and what a **late dependency or decision** does: nothing, amber (default) or red. **Capacity**: hours a person works in a week (37.5), stretched from (85%), several projects from (3), **working days** (Monday to Friday), and whether **service-desk shifts** count (yes) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
-| **Budget** | The currency for new projects, whether a project may choose its own, how logged time is costed (hours / one rate / each analyst's rate), and the hourly rates - the default and each analyst's - each from a date. Its own permission: analysts' rates are close to pay |
+| **Budget** | The currency for new projects, whether a project may choose its own, how logged time is costed (hours / one rate / each analyst's rate), and the hourly rates - the default and each analyst's - each from a date. *(3.3.0)* **The overspend tolerance measures** what has been spent (default) or [the forecast](#the-forecast-330), and **Estimates in the forecast** - whether hours still estimated on open tasks count, priced at today's rate (yes). Its own permission: analysts' rates are close to pay |
 | **AI** | The AI provider, model and API key the [AI project manager](#the-ai-project-manager-briefings-and-reports) uses, with a **Test** button. Its own permission: the key spends your organisation's money. Nothing is sent to a provider until somebody presses Brief me or Draft |
 | **Templates** | Every template. Untick **Offered** to stop offering a built-in one; the pencil on one of your own renames it, switches it off or deletes it. Deleting a template never changes the projects started from it. The same permission lets someone save a project as a template |
+
+### The General tab, option by option
+
+In the order the page shows them. *(3.3.0)* marks the ones new in 3.3.0.
+
+| Option | Choices | Default |
+|---|---|---|
+| **Default way of running a project** | Simple, Staged or Agile | Simple |
+| **Who may create projects** | Anyone who can open Projects, or only people who manage Projects | Anyone who can open Projects |
+| **Who may change a project** | Its team and people who manage Projects, or anyone who can open Projects | Its team |
+| **On the Calendar** | Target end dates, stage ends and milestones; target end dates only; or nothing - see [On the Calendar](#on-the-calendar) | All three |
+| **Announce disruption on Service Status** | As planned maintenance, straight away as an incident, or not at all - see [Announcing disruption](#announcing-disruption-on-service-status) | As planned maintenance |
+| **Priority words** *(3.3.0)* | The four [priorities](#priority-330), lowest first | Low, Medium, High, Critical, in each person's language |
+| **Portfolio order** *(3.3.0)* | Target date, priority, health or name | Target date |
+| **Progress over time counts** *(3.3.0)* | Tasks or estimated hours - what the burn-up opens on | Tasks |
+| **Take a baseline by itself** *(3.3.0)* | When a project goes active and when each stage starts; when it goes active; or never - see [Change control](#change-control-330) | Active and each stage |
+| **Who decides change requests** *(3.3.0)* | The project manager (or Manage Projects); anyone on the project's team; or only people with Manage Projects | The project manager |
+| **Decide your own requests** *(3.3.0)* | Whether whoever raised a change request may also decide it | Yes |
+| **Toolbox on the Overview** *(3.3.0)* | Whether projects show [the Toolbox](#the-toolbox-330) | Yes |
+| **Overdue task digest** *(3.3.0)* | Weekly on Monday, daily, or never - see [Reminders](#reminders-330) | Weekly |
+| **Nudge after (days)** *(3.3.0)* | Days a proposal, change request, gate sign-off or report draft may wait before the people who decide it are reminded, and again every as many days. 0 = no reminders | 3 |
+| **Who can see a new project** *(3.3.0)* | Everyone with Projects, or members only - see [Members-only projects](#members-only-projects-330) | Everyone with Projects |
+| **An open gate checklist item** *(3.3.0)* | Stops the go until it is done, or allows the go and notes what was still open - see [The gate's checklist](#the-gates-checklist-330) | Stops the go |
+| **Review benefits every** *(3.3.0)* | Months between reviews of a new [benefit](#benefits-330); 0 = reviewed once | 3 months |
+| **Benefit review reminders go to** *(3.3.0)* | Its owner and the project manager, or its owner only | Both |
+| **New projects that need approval** *(3.3.0)* | Those proposed on a form, every new project, or none - see [Intake and approval](#intake-and-approval-330) | Those proposed on a form |
+| **Who approves proposals** *(3.3.0)* | People who manage Projects, or a named person (**The named person** below) | People who manage Projects |
+| **The named person** *(3.3.0)* | Who proposals go to when **Who approves proposals** is a named person | Nobody chosen |
+| **Approving a proposal** *(3.3.0)* | It stays Proposed for its project manager to start, or it starts straight away | Stays Proposed |
+| **Approving a change** *(3.3.0)* | Also moves the target finish and adds the cost to the budget, or takes a new baseline only | Also moves the plan |
 
 A project's **team** is its project manager, the person who created it, and its members - analysts listed on its People tab, and every analyst in a team listed there. People added from People are not analysts, so they never count.
 
@@ -687,6 +749,8 @@ On the [Tasks](Tasks) board:
 - the sidebar gains a **Project** filter - **All projects**, **Not in a project**, or one project. It lists the projects the tasks on the board belong to, and is hidden when none do;
 - the task window has a **Project** field for top-level tasks. Pick a live project to add the task to it, or **Not in a project** to take it out; **Open** goes to the project's plan, and **Part of** names its phase. Choosing a project here puts the task in **Not in a phase yet** - file it into a phase on the Plan tab.
 
+Only top-level tasks belong to a project; a subtask goes with its task. *(3.3.0)* The [REST API](REST-API-Projects) now keeps to the same rule and refuses to put a subtask in a project on its own.
+
 Analysts who cannot open Projects still see the project's name on the card and in the task window, as plain text.
 
 > [!IMPORTANT]
@@ -720,6 +784,7 @@ The rules:
 - You see a link only if you can open the record at the other end. A link you cannot see both ends of is left out, not shown as hidden - and you cannot remove it.
 - On an install with more than one company, **equipment, changes, tickets, problems and configuration items must belong to the project's own company**. Contracts and knowledge articles are not company records, so they are judged by their own permissions.
 - Deleted tickets are never offered or shown.
+- After upgrading, run **System → Database Verification**. Until then a kind that is new in the upgrade (Problems, in 3.3.0) is left out; *(3.3.0)* the other kinds keep working - before 3.3.0 one missing kind hid every link.
 
 ### From the other side
 
@@ -882,19 +947,32 @@ The portfolio's search and views live behind a **Filter** button at the bottom o
 
 ## Deleting a project
 
-Only the project manager, the person who created the project and people who manage Projects see **Delete**. It asks first, and says how many tasks are affected. The project, its phases, its history, its people, scope, RACI matrix, RAID log and tolerances are deleted, and its connections are removed. **Its tasks are kept** on the Tasks board and no longer belong to a project.
+Only the project manager, the person who created the project and people who manage Projects see **Delete**. It asks first, and says how many tasks are affected. The project, its phases, its history, its people, scope, RACI matrix, RAID log and tolerances are deleted, and its connections are removed - and so are its budget lines and its own hourly rate, its reports and, *(3.3.0)*, its milestones, gate checklists, baselines, change requests, benefits and their measurements, and its status history. **Its tasks are kept** on the Tasks board and no longer belong to a project; so are tasks made as RAID follow-up actions. Disruption it announced stays on Service Status.
 
 ---
 
 ## Demo data
 
-The **Tasks and Projects** card on **System → Demo Data** adds three projects alongside the Tasks demo:
+The **Tasks and Projects** card on **System → Demo Data** adds projects alongside the Tasks demo. They are part of the Tasks demo rather than a module of their own because both put rows in the same tasks table.
 
-- **Move to the Bradford office** - Staged, active, with three stages (one finished, one in progress, one planned);
-- **Windows 11 laptop refresh** - Agile, active, with two sprints;
-- **Firewall replacement** - Simple, proposed.
+*(3.3.0)* The demo is much larger: **nine projects**, covering every way of running one and every status, so every tab and chart has something to look at:
 
-Between them they have 14 tasks of their own. They are part of the Tasks demo rather than a module of their own because both put rows in the same tasks table. The office move also comes with a team with roles, a MoSCoW scope, a RACI matrix, a RAID log, tolerances, a business case and a recorded stage gate, so every tab has something to look at.
+| Project | How it is run | Status | What it shows |
+|---|---|---|---|
+| **Move to the Bradford office** | Staged | Active | The full set: a team with roles and a stakeholder map, scope, RACI, a RAID log with decisions and dependencies, gates with checklists, a budget, change control with baselines and change requests, benefits and reports |
+| **Windows 11 laptop refresh** | Agile | Active | Sprints, and an asset target counting laptops on Windows 11 |
+| **Mail migration to the cloud** | Staged | Active | A project in trouble - the plan has moved by two weeks |
+| **Backup platform replacement** | Staged | Closed | A closure report, and benefits still measured after it closed |
+| **Service desk improvement** | Agile | Active | Sprints of improvements |
+| **Firewall replacement** | Simple | Proposed | A proposal waiting for approval, with its estimated cost and benefit |
+| **Restructure - HR system access changes** | Simple | Active | A [members-only](#members-only-projects-330) project |
+| **Phone system replacement** | Staged | On hold | A paused project |
+| **Intranet refresh** | Simple | Cancelled | A stopped project |
+
+Between them they have 72 tasks of their own, with estimates, [dependencies](#dependencies-and-the-critical-path-330) and 40 days of status history, so the burn-up, burndown and flow charts have a shape from the start.
+
+- **Import Assets, Changes, Tickets, Contracts, Knowledge and CMDB first** and the projects are linked to their demo records too, on the Connections tab. Without them the projects still arrive, just without those links.
+- Importing again replaces the demo projects. Every project table marks its demo rows, so your own projects are never touched.
 
 ---
 
@@ -1140,7 +1218,7 @@ Deleting a project leaves what it announced on Service Status: it is real work o
 
 Optional, and off until an AI provider is set up in **Projects → Settings → AI** (Anthropic, OpenAI, Azure OpenAI or OpenRouter - the same choice as the other AI features, with your own key).
 
-**The briefing.** A project's Overview has a **Briefing** panel under the tiles. Press **Brief me** and the AI reads the project - its goal, dates, health and any tolerance it has gone beyond, the stages and gate decisions, overdue tasks and those due in the next three weeks, open risks and issues, the budget and the last week's changes - and writes four to seven short points on what needs attention, most urgent first. The latest briefing stays on the page for everyone who opens the project, with who asked for it and when. **Refresh** asks again, but not more than once every 10 minutes: each briefing is a call to the provider, and the project rarely changes faster than that.
+**The briefing.** A project's Overview has a **Briefing** panel under the tiles. Press **Brief me** and the AI reads the project - its goal, dates, health and any tolerance it has gone beyond, the stages and gate decisions, overdue tasks and those due in the next three weeks, open risks and issues, the budget and the last week's changes - and, *(3.3.0)*, the priority, the reason given for a health set by hand, the milestones, estimates against time logged, a proposal's approval, decisions made, change requests and drift from the baseline, earned value, the benefits, which tasks are waiting on others, where the dates clash and the critical path, gate checklist items still open, and the stakeholder map. Money is given in the project's own currency. It then writes four to seven short points on what needs attention, most urgent first. The latest briefing stays on the page for everyone who opens the project, with who asked for it and when. **Refresh** asks again, but not more than once every 10 minutes: each briefing is a call to the provider, and the project rarely changes faster than that.
 
 **The Reports tab** holds a project's reports. Pick a kind and a period (the last 7, 14 or 28 days):
 
@@ -1172,6 +1250,8 @@ While the project is **active**, a draft is made at the start of each period (th
 - with an AI provider set up, the **AI drafts it**, exactly as **Draft** would;
 - without one, the draft holds **the facts to write it from** - the same facts the AI would have been given - for you to replace with the report.
 
+Either way it is written as if **the project manager** had pressed Draft, so it only includes what they could see (no tickets for a project manager without Tickets, for example).
+
 It is **never approved by itself**. The project manager gets a bell - *Laptop refresh: a report is drafted for you to check* - and the draft waits like any other; an untouched draft is [nudged](#reminders-330) after a few days. The list shows *the schedule* as its author.
 
 ### Sending an approved report *(3.3.0)*
@@ -1194,7 +1274,7 @@ Drafting, writing, approving, scheduling, sending and deleting a report each go 
 
 ## Feature Bingo
 
-Fifteen cards light up as the module is used: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances**, **Project progress counted from Assets**, **Projects joined to everything else**, **Projects started from a template**, **Project dates on the Calendar**, **A workflow that acts on a project**, **Projects in a report pack**, **Disruption announced from a project**, **A project budget, planned against actual** and **An AI project manager** (lit by the first approved report).
+Twenty-six cards light up as the module is used. *(3.3.0)* Eleven are new: **Milestones on the Timeline**, **A decision log**, **Who has room? (Capacity)**, **Change control with baselines**, **Spend over time and a forecast**, **Propose a project on a form**, **Did the project pay off? (Benefits)**, **A checklist before go-live**, **Dependencies and the critical path**, **Earned value** and **Grow a project with the Toolbox**; and a project linked to a problem now counts for **Projects joined to everything else**. The fifteen from 3.2.0: **Run a project**, **A plan in phases**, **Who does what (RACI)**, **Scope prioritised Must, Should, Could, Won't**, **A RAID log with a risk heat map**, **Stage gates and tolerances**, **Project progress counted from Assets**, **Projects joined to everything else**, **Projects started from a template**, **Project dates on the Calendar**, **A workflow that acts on a project**, **Projects in a report pack**, **Disruption announced from a project**, **A project budget, planned against actual** and **An AI project manager** (lit by the first approved report).
 
 ---
 

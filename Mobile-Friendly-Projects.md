@@ -239,6 +239,15 @@ Verified at 390 wide through an explicit-width iframe: the chart scrolls inside 
 | Item controls (document / change pickers, Sign) beside long titles | Each item wraps its controls onto their own line under the text (`projects.css` 600px block); selects and buttons 40px (44s) |
 | Sixteen tabs | Already a sideways scroller on a phone; desktop now scrolls too instead of wrapping (`projects.css`) |
 
+## The Toolbox and the help map (3.3.0)
+
+No `mobile.css` layer - both reflow from `projects.css` alone. Both were checked headless at 390 wide (an explicit-width iframe): the Toolbox cards stack one per row; the map drops to two columns, its lines are hidden below 560px (the Feeds / Fed by lists say the same in words) and the panel moves under it. Neither has had a device pass.
+
+| Found | Answer |
+|---|---|
+| The Toolbox's cards on the Overview | `.prj-toolbox-grid` is `repeat(auto-fill, minmax(230px, 1fr))`, so a phone gets one card per row with **Add** under its text; **Hide** stays on the heading line |
+| The help page's **How it fits together** map: six columns of parts joined by lines, with the detail panel beside it | Under 1100px the panel moves under the map and the map goes to three columns; under 560px two columns, and the connecting lines are hidden (they would cross unreadably) - the panel's **Feeds** / **Fed by** lists say the same thing in words |
+
 ## Still owed
 
 - **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.
