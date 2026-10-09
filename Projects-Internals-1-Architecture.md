@@ -13,6 +13,7 @@ This is the front door for anybody changing the [Projects](Projects) module. It 
 - [7 Alerts, reports and AI](Projects-Internals-7-Alerts-Reports-and-AI)
 - [8 Connections, templates, people](Projects-Internals-8-Connections-and-Templates)
 - [9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps)
+- [10 Contractors](Projects-Internals-10-Contractors)
 
 ---
 

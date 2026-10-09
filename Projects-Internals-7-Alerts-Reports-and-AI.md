@@ -13,6 +13,7 @@ How a project tells people things, and how it is written up. Health and exceptio
 - **7 Alerts, reports and AI**
 - [8 Connections, templates, people](Projects-Internals-8-Connections-and-Templates)
 - [9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps)
+- [10 Contractors](Projects-Internals-10-Contractors)
 
 ---
 
@@ -900,3 +901,5 @@ Provider problems come back as `{ai_error: 'not_configured' | 'unreachable', det
 
 `chat_e2e`-style: the mock Azure endpoint from part 9 answers with `tool_calls` when the user text asks for a set-up and with text after a `role: tool` message, so the whole loop - read tool, ten proposals (one with a bad id, refused), apply in order, dismiss, re-apply, another person's apply refused, a non-team member getting no proposals, memory folding, the catch-up, the shared mode and restart - runs without a provider (32 checks).
 
+> [!NOTE]
+> *(3.3.0)* Ask AI, the AI facts and the overdue digest also know about **contractors** - `list_suppliers`, `propose_task` with a supplier, `propose_task_contractor`, and "contractor X" on task lines. See [part 10](Projects-Internals-10-Contractors#6-projects).

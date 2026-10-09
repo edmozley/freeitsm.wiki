@@ -13,6 +13,7 @@ How a project is joined to the rest of FreeITSM and to the people around it. Con
 - [7 Alerts, reports and AI](Projects-Internals-7-Alerts-Reports-and-AI)
 - **8 Connections, templates, people**
 - [9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps)
+- [10 Contractors](Projects-Internals-10-Contractors)
 
 ---
 

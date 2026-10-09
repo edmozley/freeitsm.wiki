@@ -68,6 +68,7 @@ The task shape:
   "status":   { "id": 2, "name": "In Progress", "is_closed": false, "colour": "#f59e0b" },
   "priority": { "id": 3, "name": "High", "colour": "#f59e0b" },
   "assigned_analyst": { "id": 1, "name": "Administrator" }, "assigned_team": null,
+  "contractor": null, "contractor_contact": null,
   "start_date": null, "due_date": "2026-07-20", "estimate_hours": 4.5,
   "parent_task_id": null, "ticket_id": null, "change_id": null, "contract_id": null,
   "board_position": 0,
@@ -89,6 +90,7 @@ Only `title` is required. Defaults **To Do / Medium**; the card is appended to t
 | `description` | Details |
 | `status` / `status_id` · `priority` / `priority_id` | By name or id |
 | `assigned_analyst_id` / `assigned_team_id` | Assignment (both validated) |
+| `assigned_supplier_id` / `assigned_contact_id` | *(3.3.0)* A [contractor](Projects#contractors-330): a supplier from Contracts doing the work, and optionally a person there. The contact must work for that supplier; a contact alone brings its supplier; `null` clears. Setting or changing either needs the key's analyst to have **Contracts** (403 otherwise). Read back as `contractor` / `contractor_contact` (`{id, name}` or `null`) |
 | `start_date` / `due_date` | `YYYY-MM-DD` |
 | `parent_task_id` | Create as a **subtask** of this task |
 | `ticket_id` / `change_id` / `contract_id` | Link to a record — validated; ticket links must be within the key's company scope |

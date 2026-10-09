@@ -13,6 +13,7 @@ Every table the Projects module owns, column by column: the `CREATE TABLE` as it
 - [7 Alerts, reports and AI](Projects-Internals-7-Alerts-Reports-and-AI)
 - [8 Connections, templates, people](Projects-Internals-8-Connections-and-Templates)
 - [9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps)
+- [10 Contractors](Projects-Internals-10-Contractors)
 
 ---
 
@@ -412,6 +413,8 @@ CREATE TABLE IF NOT EXISTS `project_members` (
     `team_id`               INT NULL,
     `user_id`               INT NULL,
     `role_id`               INT NULL,
+    `supplier_id`           INT NULL,                           -- 3.3.0: a contractor on the team (Contracts -> Suppliers)
+    `contact_id`            INT NULL,                           -- 3.3.0: a person at that supplier
     `notes`                 VARCHAR(255) NULL,
     `power`                 TINYINT NULL,                       -- 3.3.0 stakeholder map: 1-5, how much they can affect it
     `interest`              TINYINT NULL,                       -- 1-5, how much it affects them
@@ -434,6 +437,7 @@ CREATE TABLE IF NOT EXISTS `project_members` (
 ```
 
 - **Exactly one of `analyst_id` / `team_id` / `user_id`.** A person from People (`user_id`) lets a sponsor with no analyst account hold a role. The rule is in `ProjectToolsService::addMember()` (`(($analyst > 0) + ($team > 0) + ($user > 0)) !== 1` refuses), **not** a CHECK constraint. `addMember()` also refuses an inactive analyst, a person from another company, and a duplicate (`conflict`).
+- *(3.3.0)* **Or a contractor:** `supplier_id`, optionally with `contact_id` (a person at that supplier), added through `addContractorMember()`; `members()` reports `kind = 'contractor'`. Both FKs (`fk_pmem_supplier`, `fk_pmem_contact`) cascade. The same release added `tasks.assigned_supplier_id` / `assigned_contact_id` (FKs `SET NULL`). See [part 10](Projects-Internals-10-Contractors#3-schema).
 - **Role FK is `SET NULL`** - deleting a role never removes a person.
 - The member, team and person FKs **cascade**: an analyst, team or person deleted leaves the project.
 - `power`, `interest`, `stance`, `keep_informed` *(3.3.0, the stakeholder map)* - written through `updateMember()` (tools `member_update`), audited as `stakeholder_saved`; `stance` is one of `ProjectToolsService::STANCES`; NULL power / interest = not placed yet. Guard: `ProjectToolsService::stakeReady()` (lookups `stake_ready`); `members()` selects `NULL AS power...` before Verification.

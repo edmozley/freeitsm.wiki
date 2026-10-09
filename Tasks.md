@@ -184,6 +184,12 @@ Every view shares the sidebar filters:
 
 A [project](Projects)'s work items are ordinary tasks, so they stay on this board for the people doing them. A card that belongs to a project shows a chip with the project's name in its colour, and the task window has a **Project** field for top-level tasks (a picker for analysts who can open Projects, plain text for everyone else). Deleting a project never deletes its tasks. See [Projects](Projects#project-tasks-are-ordinary-tasks).
 
+## Contractors (3.3.0)
+
+When an outside firm does the work, give the task to a **contractor**: in the task window, **Contractor** is a supplier from [Contracts](Contracts) and **Contact there** is a person at that supplier (optional). The **Assignee** stays the person here who owns the task and chases them. Choosing a contractor needs access to Contracts; anyone who can see the task sees the firm's name.
+
+The card shows the firm (and person), and a **Contractor** filter appears in the left panel once any task has one: one firm, **With a contractor** or **Not with a contractor**. Projects can email the person at the firm when they are given a task and when it is due - off unless someone turns it on. See [Projects - Contractors](Projects#contractors-330).
+
 ## Settings
 
 `tasks/settings/` has eight tabs:
@@ -228,6 +234,7 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 | `task_tags` | Tag lookup (name, colour) |
 | `task_tag_map` | Task ↔ tag many-to-many junction |
 | `task_time_entries` | Time recorded against a task — one row per sitting. Mirrors `ticket_time_entries` |
+| `tasks.assigned_supplier_id` / `assigned_contact_id` | *(3.3.0)* The contractor doing the task - a supplier and a person there (`suppliers`, `contacts`); `includes/task_contractors.php` |
 
 ---
 

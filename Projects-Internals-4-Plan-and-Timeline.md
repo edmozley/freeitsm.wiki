@@ -13,6 +13,7 @@ How a project's plan works in the [Projects](Projects) module: the time boxes (p
 - [7 Alerts, reports and AI](Projects-Internals-7-Alerts-Reports-and-AI)
 - [8 Connections, templates, people](Projects-Internals-8-Connections-and-Templates)
 - [9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps)
+- [10 Contractors](Projects-Internals-10-Contractors)
 
 ---
 

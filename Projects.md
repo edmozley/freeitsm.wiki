@@ -23,6 +23,7 @@ New in **3.2.0**. For how it is built, see the [Projects developer guide](Projec
 | 🧰 **Tailoring** | Each method switches on its own set of tools; switch any of them on or off for one project. *(3.3.0)* The **Toolbox** on the Overview offers the tools a project is not using yet, with the ones it looks like it needs first. |
 | 🔗 **Connections** | Link a project to the equipment, changes, tickets, contracts, configuration items, knowledge articles and *(3.3.0)* problems it touches. |
 | 🕓 **History** | Every change to a project, who made it and when. |
+| 🏗️ **Contractors** *(3.3.0)* | Give a task to an outside firm - a supplier from Contracts, and a person there - while somebody here owns it and chases them. See [Contractors](#contractors-330). |
 | 💬 **Ask AI** *(3.3.0)* | A project assistant in a slide-in panel: it coaches a blank project into a proposed set-up, keeps a running one on track, proposes changes you apply with one click, and remembers your conversation. See [Ask AI](#ask-ai---the-project-assistant-330). |
 
 New to running projects? *(3.3.0)* **Projects → Help** starts with **How it fits together**: an interactive map of the 24 parts of a project - goal, business case, scope, stages, tasks, RAID, gates, budget, benefits and the rest - in six groups (why, what, when, who, keeping control, telling people). Choose any part to see what it is, where you find it, which tool switches it on, and what it feeds and is fed by. **Walk through a project** follows an office move from its goal to its benefits in twelve steps, and **Show what a project starts with** fades the parts that Simple, Staged or Agile leave off at first - the ones the [Toolbox](#the-toolbox-330) adds later. On a phone the map drops its lines; the **Feeds** and **Fed by** lists beside the chosen part still say how it connects.
@@ -257,6 +258,7 @@ Open a row to see the tasks behind it: what is left of each estimate, the due da
 Things to know:
 - Tasks with **no estimate are not added in** - unknown work is a risk, not zero - so the page counts them instead. Estimate the work for the numbers to mean anything.
 - Work assigned to a **team** but nobody in it yet is not in anybody's load; a line under the table says how much there is.
+- *(3.3.0)* Work given to a [contractor](#contractors-330) is not in anybody's load either - the hours are the firm's. A **Contractors** table under the people lists each firm's open tasks, hours left and how many are late.
 - Desk shifts and open tickets show only to people who can open Tickets.
 - **Projects → Settings → Health → Capacity** sets the hours in a week (37.5), when a week turns amber (85%) and how many projects is *several* (3).
 
@@ -403,6 +405,7 @@ The **People** tab lists who is on the project. **Add someone** puts one of thes
 | **Analyst** | Anyone with a FreeITSM analyst account |
 | **Team** | A whole team. Every analyst in it counts as part of the project's team for permissions |
 | **Person** | Somebody from [People](People) with no analyst account - a business sponsor or a key user. Search by name, email or job title. On an install with more than one company they must belong to the project's company |
+| **Contractor** *(3.3.0)* | A supplier from Contracts, or one person there - see [Contractors](#contractors-330). Only offered to people with Contracts |
 
 Nobody can be added twice. The project manager leads the project whether or not they are listed here.
 
@@ -657,6 +660,7 @@ In the order the page shows them. *(3.3.0)* marks the ones new in 3.3.0.
 | **Decide your own requests** *(3.3.0)* | Whether whoever raised a change request may also decide it | Yes |
 | **Toolbox on the Overview** *(3.3.0)* | Whether projects show [the Toolbox](#the-toolbox-330) | Yes |
 | **AI assistant's memory** *(3.3.0)* | Whose [Ask AI](#ask-ai---the-project-assistant-330) conversation a project keeps: each person their own, or one the whole project team shares | Each person their own |
+| **Email contractors** *(3.3.0)* | Whether the person at a [contractor](#contractors-330) is emailed when given a task, two days before it is due and once it is missed | Off - track only |
 | **Overdue task digest** *(3.3.0)* | Weekly on Monday, daily, or never - see [Reminders](#reminders-330) | Weekly |
 | **Nudge after (days)** *(3.3.0)* | Days a proposal, change request, gate sign-off or report draft may wait before the people who decide it are reminded, and again every as many days. 0 = no reminders | 3 |
 | **Who can see a new project** *(3.3.0)* | Everyone with Projects, or members only - see [Members-only projects](#members-only-projects-330) | Everyone with Projects |
@@ -757,6 +761,43 @@ Analysts who cannot open Projects still see the project's name on the card and i
 
 > [!IMPORTANT]
 > **Deleting a project never deletes its tasks.** They stay on the Tasks board and simply stop belonging to a project. Removing a phase works the same way: its tasks stay in the project, just not in a phase.
+
+---
+
+## Contractors *(3.3.0)*
+
+Most projects lean on an outside firm for something - the cabling, the removals, the install. A task can be given to a **contractor**: a supplier from [Contracts](Contracts), and if you like one person there.
+
+**Giving a task to a contractor.** Open the task on the [Tasks](Tasks) board. Under the assignee are **Contractor** (the suppliers) and **Contact there** (that supplier's people - *no email* beside anyone who has none). Change the contractor and the contact is cleared, because a contact belongs to one supplier; pick **No contractor** to take the task back.
+
+The **Assignee** does not change: it is the person here who owns the task and chases the firm. A contractor task normally has both - Laura owns *Cabling installed and tested*, Nexus IT does it.
+
+| Who | Can |
+|---|---|
+| Anyone who can see the task | See which firm (and person) it is with |
+| Somebody with **Contracts** as well | Choose or change the contractor - suppliers live in Contracts |
+
+**Where contractor work shows:**
+- on the **Plan**, a grey chip with the firm's name beside the due date; on the **Timeline**, in the bar's tooltip;
+- on the **Tasks board**, a line on the card, and a **Contractor** filter in the left panel - one firm, **With a contractor**, or **Not with a contractor** (shown once any task has one);
+- on **Capacity**, *not* in anybody's load - the hours are the firm's, not yours. A **Contractors** table under the people lists each firm's open tasks, hours left and how many are late;
+- in the weekly **overdue digest**, the **AI briefing and reports**, and **Ask AI**, which say which late work is with a contractor - and Ask AI can suggest giving a task to one;
+- on the supplier's page in [People](People) (and the contact's), under **Tasks with them**, open first, with the project and who here chases each one.
+
+**A firm on the team.** On the **People** tab, **Add someone → Contractor** puts a supplier - or one person there - on the project with a role, so they can have [RACI](#raci) letters and a place on the [stakeholder map](#who-needs-to-know---the-stakeholder-map-330). The tab only appears for people with Contracts.
+
+**Emailing the contractor** is off to begin with: contractor work is tracked here and you chase it yourself. **Projects → Settings → General → Email contractors** turns it on. The contact is then emailed:
+
+| When | What |
+|---|---|
+| A task is given to them | *New task:* the task, the project, the firm, the dates, the description, and who to reply to here (the assignee) |
+| Two days before it is due | *Due soon:* the same, once per due date |
+| The day after it is missed | *Overdue:* once - move the due date and both reminders come round again |
+
+Emails go from your outgoing mailbox, only to a contact with an email address, and only for tasks not yet done. Each is in **System → Email → Send log** as *Task for a contractor*. The contact is a supplier contact, not a FreeITSM user: they cannot sign in, so they reply to the person named.
+
+> [!NOTE]
+> Deleting a supplier or a contact in Contracts takes it off its tasks (the tasks stay) and off any project team.
 
 ---
 
@@ -1241,7 +1282,7 @@ Buttons under the conversation suggest a first question to suit the project (*He
 > ☑ Add the task "Survey the new floor with the landlord" (stage: Survey and plan, due 2026-10-19)
 > ☑ Log a risk: "The landlord finishes the fit-out late" (12)
 
-Untick what you do not want and press **Apply**, or **Dismiss** the lot. Apply makes each change exactly as if you had made it on the screens - with **your** permissions and the same checks, and it shows in the project's **History** as yours. Each line then says *Applied*, *Dismissed* or *Not applied* with the reason. It can propose: the project's goal, summary, business case, dates, way of running and priority; stages; tasks (with a stage, dates, an estimate and an assignee); new dates for a task; milestones; RAID entries; scope items; dependencies; budget lines; benefits; team members with a role; and switching tools on. Somebody who may not change the project gets advice, never a card.
+Untick what you do not want and press **Apply**, or **Dismiss** the lot. Apply makes each change exactly as if you had made it on the screens - with **your** permissions and the same checks, and it shows in the project's **History** as yours. Each line then says *Applied*, *Dismissed* or *Not applied* with the reason. It can propose: the project's goal, summary, business case, dates, way of running and priority; stages; tasks (with a stage, dates, an estimate, an assignee and *(3.3.0)* a [contractor](#contractors-330)); new dates for a task; giving a task to a contractor, or taking it back; milestones; RAID entries; scope items; dependencies; budget lines; benefits; team members with a role; and switching tools on. Somebody who may not change the project gets advice, never a card.
 
 **It remembers.** Your conversation on a project is kept in the database. The last dozen messages go back to the AI word for word each time, and older ones are folded into a short memory (what you told it about the project, what was decided, what is still open) - so a long conversation does not start from cold. Open the panel after more than 8 hours away and it starts with what has changed since. **Restart** at the top of the panel forgets the conversation and its memory (the project is not changed).
 
