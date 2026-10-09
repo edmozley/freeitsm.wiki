@@ -96,7 +96,7 @@ You can edit your own messages, and delete your own; an administrator can delete
 
 An assistant that sits in the room. Mention it — `@Warbot how many P1s are open?` — or use a command.
 
-It can tell you: open tickets at any priority · which services are degraded and what customers are being told · **what changed recently** · who is on call · a machine by hostname or asset tag · what depends on a configuration item · whether there is a runbook.
+It can tell you: open tickets at any priority · which services are degraded and what customers are being told · **what changed recently** · who is on call · a machine by hostname or asset tag · what depends on a configuration item · whether there is a runbook · *(3.3.0)* which [projects](Projects) are off track, how one is going, and which project dates - a go-live, a move - are coming up, which is often what is behind an incident.
 
 > 🔑 **The commands work when the internet does not.** Warbot's lookups are ordinary database queries running on your own server. Only understanding a plain‑English question needs an AI provider — so if one is not configured, or cannot be reached, Warbot says so and these still work:
 >
@@ -105,12 +105,16 @@ It can tell you: open tickets at any priority · which services are degraded and
 > /status    service status             /changes  what changed recently
 > /oncall    who is on call             /asset <name>   look up a machine
 > /impact <name>  what depends on it    /kb <words>     find a runbook
+> /projects  live projects, health     /project <name> how a project is going
+> /dates [days]   project dates coming up
 > /help      this list
 > ```
 
 `/changes` is the one that earns its place: *what changed this morning?* is usually the first useful question in an incident, and it matches on when the work or outage was scheduled rather than when the change was written up — so a change raised three weeks ago and carried out at 06:00 is the one it finds.
 
 **Warbot can only read.** It cannot raise, change or close anything, and it will not read a ticket out to a room — it points you at the ticket. Every reply is labelled as coming from a bot, and everyone in the channel sees it.
+
+**Projects** questions and the three project commands are offered only to people who can open Projects, and answer about the projects they can see in the company they are working in (or every company they can see, under *All companies*) - the same list as their portfolio. Warbot never mentions a project's money in a channel.
 
 ---
 
@@ -150,7 +154,7 @@ Two belong to you, in the panel on the left of the war room: whether to show a d
 
 - ⚠️ **English only at present.** The other 23 locales have no `war-room.php`, which falls back to English rather than erroring — outstanding work, not a decision.
 - Messages are not linked to an incident record.
-- Warbot cannot yet be reached from outside FreeITSM; the tool registry is built so an MCP server can expose the same tools.
+- The [MCP server](MCP-Server) (3.2.0) exposes most of the same tools to an outside AI assistant; it adds its own company gate, because the older Warbot tools are not company-scoped.
 
 ---
 

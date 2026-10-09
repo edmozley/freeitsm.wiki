@@ -29,10 +29,11 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | Tool | Answers | Needs |
 |---|---|---|
 | `list_projects` | Projects with health, status, progress, target, project manager and why they are the colour they are | Projects |
-| `project_overview` | One project in full: goal, health and why, stages and gates, open risks and issues, budget against actual, linked changes not yet approved, recent history | Projects |
+| `project_overview` | One project in full: goal, health and why, stages and gates, milestones (reached, missed or due), open risks and issues, budget against actual, linked changes not yet approved, recent history | Projects |
 | `project_raid` | A project's RAID log, with risk scores and plans | Projects |
 | `project_budget` | Planned against actual, every line, labour - never one person's rate | Projects |
 | `project_tasks` | A project's tasks, overdue first | Projects |
+| `project_dates` | Project dates coming up across every project - stage ends, milestones, target finishes - and missed milestones *(3.3.0)* | Projects |
 | `open_incidents` | Open tickets at a priority | Tickets |
 | `ticket_spike` | Whether tickets are arriving faster than usual | Tickets |
 | `related_tickets` | Tickets linked to one ticket | Tickets |

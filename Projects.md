@@ -792,7 +792,7 @@ Fifteen cards light up as the module is used: **Run a project**, **A plan in pha
 
 ## Through the API
 
-The [REST API](REST-API-Projects) covers projects, stages, gates, scope, RAID and budget, and an AI assistant can read projects through the [MCP server](MCP-Server). Both are set up in **System → API**. Reports and briefings are not in either yet.
+The [REST API](REST-API-Projects) covers projects, stages, gates, scope, RAID and budget, and an AI assistant can read projects through the [MCP server](MCP-Server). In the [War Room](War-Room), **Warbot** answers project questions too (*3.3.0*) - *which projects are off track?*, *is any project doing something big this week?* - and `/projects`, `/project <name>` and `/dates [days]` work even when no AI provider can be reached. Warbot offers them only to people who can open Projects, answers about the projects they can see, and leaves money out, because everyone in the channel reads the reply. Both are set up in **System → API**. Reports and briefings are not in either yet.
 
 ---
 
