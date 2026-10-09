@@ -4,7 +4,7 @@
 
 These are the two automations people most want from an ITSM tool, and until #801 FreeITSM could not express either of them. This page explains why they were hard, how they work, and what you must schedule to make them run at all.
 
-> ⚠️ **The one thing to know first.** These four triggers depend on **cron jobs**. If those aren't scheduled, the workflows sit there, **active, and never fire** — and nothing anywhere tells you why. See [Setting up the crons](#setting-up-the-crons).
+> ⚠️ **The one thing to know first.** These five triggers depend on **cron jobs**. If those aren't scheduled, the workflows sit there, **active, and never fire** — and nothing anywhere tells you why. See [Setting up the crons](#setting-up-the-crons).
 
 ---
 

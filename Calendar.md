@@ -47,6 +47,10 @@ Full-screen Excel-style grid of every event with **inline cell editing** (title,
 
 From any contract's [view page](Contracts), a *Calendar* button opens an inline modal pre-filled with sensible defaults (title from contract number + title, start date from end date or notice date) and the new event is linked back to the contract via `contract_id`. The contract view shows **Related Calendar Events** in a section below the contract details.
 
+## Projects Integration *(3.2.0)*
+
+The [Projects](Projects#on-the-calendar) module puts its dates on the shared calendar, in a category called **Projects**: each live project's target end date ("Project due: Bradford office move (PRJ-0042)") and the end of each stage, phase or sprint that has not closed. They are all-day entries, written by Projects and kept in step with the plan - change a date in the project and the entry moves; close the stage or the project and it goes. **Projects → Settings → General** chooses both kinds, only target end dates, or nothing. You can rename or recolour the category; a change made to one of these entries on the Calendar is replaced the next time the project changes.
+
 ## Help
 
 Interactive guide at `calendar/help.php` covering calendar views, event creation, categories, settings configuration, and scheduling tips for IT teams.

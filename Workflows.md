@@ -54,11 +54,11 @@ Four triggers work this way: `sla.warning`, `sla.breached`, `contract.expiring`,
 
 ## Time-based triggers — and the problem of not firing twice
 
-Four triggers — `sla.warning`, `sla.breached`, `contract.expiring`, `asset.warranty_expiring` — don't hang off a write path. **Nothing happened; time passed.** A scheduled job has to go looking for them, and once it does, the hard part isn't *finding* a breached SLA — it's **not telling you about it 300 times**, because a time-based condition stays true.
+Five triggers — `sla.warning`, `sla.breached`, `contract.expiring`, `asset.warranty_expiring` and `project.stage_due` — don't hang off a write path. **Nothing happened; time passed.** A scheduled job has to go looking for them, and once it does, the hard part isn't *finding* a breached SLA — it's **not telling you about it 300 times**, because a time-based condition stays true.
 
 A fire-once ledger (`workflow_scheduled_emissions`, unique key + `INSERT IGNORE`) makes the database the arbiter, and a **fingerprint** of the state it fired against lets a situation re-arm when the thing underneath it changes — so raising a ticket's priority, which shrinks its SLA target, is allowed to escalate again against the new deadline.
 
-> ⚠️ **These four need crons scheduled, or they never fire at all** — the workflow sits there, active, doing nothing, and nothing tells you why.
+> ⚠️ **These five need crons scheduled, or they never fire at all** — the workflow sits there, active, doing nothing, and nothing tells you why.
 
 📖 **Full write-up: [Time-Based Triggers](Time-Based-Triggers)** — the triggers and their crons, the ledger, the fingerprint, the four starter recipes, cron setup, and how to test the whole thing by hand without waiting for a scheduler.
 
@@ -383,7 +383,7 @@ It doesn't just count — it **names the failing workflows and shows what the er
 
 ## Host module trigger wiring
 
-Triggers are dispatched from host modules' save flows. The catalogue now spans **every module** (138+ triggers — see the trigger catalogue notes above and the [Webhooks](Webhooks) event list): rich domain events like `ticket.created`, `form.submitted`, `task.completed`, `change.approved`, `problem.created`, `knowledge.published`, `service_status.incident_created`, `morning_check.recorded` and `software.application_discovered`, plus generated `.created`/`.updated`/`.deleted` triggers for every reusable entity and settings lookup. The original four ticket triggers illustrate the wiring pattern:
+Triggers are dispatched from host modules' save flows. The catalogue now spans **every module** (138+ triggers — see the trigger catalogue notes above and the [Webhooks](Webhooks) event list): rich domain events like `ticket.created`, `form.submitted`, `task.completed`, `change.approved`, `problem.created`, `knowledge.published`, `service_status.incident_created`, `morning_check.recorded`, `software.application_discovered` and the [project events](Projects#alerts-and-workflows) (`project.health_changed`, `project.tolerance_breached`, `project.stage_closed`, `project.stage_due`, 3.2.0), plus generated `.created`/`.updated`/`.deleted` triggers for every reusable entity and settings lookup. The original four ticket triggers illustrate the wiring pattern:
 
 | Trigger | Wired from | Notes |
 |---------|------------|-------|
