@@ -184,6 +184,20 @@ The Overview's **Asset targets** panel and its two dialogs, measured at 390 wide
 
 Desktop untouched: every rule sits inside the LAYER's `max-width: 768px` block and is scoped to `body[data-mobile-page="projects-view"]` or `body[data-mobile-module="projects"]`.
 
+## Timeline and milestones (44r, 3.3.0)
+
+Read first: Techniques §2/§3 (a wide thing scrolls in its own box), §11 (can they use it at 360?), §22 (which drags work on a phone), and [Mobile: Tasks](Mobile-Friendly-Tasks) - its Gantt "keeps its columns and scrolls, as it should". The Timeline copies that, with three differences:
+
+| Found | Answer |
+|---|---|
+| A 230px name column left about 100px of chart at 328px - the RACI lesson (44l) | `projects-timeline.js` narrows it to **124px** under 768px (`matchMedia`, read at draw time, so desktop never sees it); 44r drops the STAGE pill from the column and the task indent |
+| The chart box was `100vh - 300px` tall - four rows on a phone | **65vh**, at least 280px; the page scrolls past it |
+| The Timeline's drag is hand-rolled (pointer events). §22: it would fight the sideways scroll | **Mouse only** (`pointerType === 'mouse'`). A finger scrolls; a tap opens the task, the stage dialog or the milestone dialog, where the dates change - so the drag is a shortcut, never the only way. The drag hint is hidden |
+| 44g pins `.prj-task-status` absolutely for Plan rows; the Timeline's name column reuses the class and the dot fell out of its label | `.prj-tl-label .prj-task-status { position: static }` |
+| The Overview's milestone rows put name, state and **Done** on one line | They wrap: state under the name, **Done** at 36px on the right |
+
+Verified at 390 wide through an explicit-width iframe: the chart scrolls inside its box (`scrollWidth` > `clientWidth`, the page does not widen), month labels stay beside the name column, dots inside their labels, the milestone dialog a full-screen sheet with 16px fields (LAYER 3 / 44b). Every 44r rule is inside the `max-width: 768px` block and scoped to `body[data-mobile-page="projects-view"]`; the desktop box-for-box control was **not** re-run this round.
+
 ## Still owed
 
 - **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.

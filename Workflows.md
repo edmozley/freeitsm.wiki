@@ -54,11 +54,11 @@ Four triggers work this way: `sla.warning`, `sla.breached`, `contract.expiring`,
 
 ## Time-based triggers — and the problem of not firing twice
 
-Five triggers — `sla.warning`, `sla.breached`, `contract.expiring`, `asset.warranty_expiring` and `project.stage_due` — don't hang off a write path. **Nothing happened; time passed.** A scheduled job has to go looking for them, and once it does, the hard part isn't *finding* a breached SLA — it's **not telling you about it 300 times**, because a time-based condition stays true.
+Seven triggers — `sla.warning`, `sla.breached`, `contract.expiring`, `asset.warranty_expiring`, `project.stage_due`, `project.milestone_due` and `project.milestone_missed` — don't hang off a write path. **Nothing happened; time passed.** A scheduled job has to go looking for them, and once it does, the hard part isn't *finding* a breached SLA — it's **not telling you about it 300 times**, because a time-based condition stays true.
 
 A fire-once ledger (`workflow_scheduled_emissions`, unique key + `INSERT IGNORE`) makes the database the arbiter, and a **fingerprint** of the state it fired against lets a situation re-arm when the thing underneath it changes — so raising a ticket's priority, which shrinks its SLA target, is allowed to escalate again against the new deadline.
 
-> ⚠️ **These five need crons scheduled, or they never fire at all** — the workflow sits there, active, doing nothing, and nothing tells you why.
+> ⚠️ **These seven need crons scheduled, or they never fire at all** — the workflow sits there, active, doing nothing, and nothing tells you why.
 
 📖 **Full write-up: [Time-Based Triggers](Time-Based-Triggers)** — the triggers and their crons, the ledger, the fingerprint, the four starter recipes, cron setup, and how to test the whole thing by hand without waiting for a scheduler.
 

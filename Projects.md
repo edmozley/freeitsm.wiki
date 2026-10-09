@@ -12,6 +12,8 @@ New in **3.2.0**. For how it is built, see the [Projects developer guide](Projec
 |---|---|
 | 🗂️ **Portfolio** | Every project as a card in its own colour and icon, with a ring that shows how much is done and whether it is on track. Views for the questions people ask - *what is live, what do I lead, what needs attention*. |
 | 📋 **A plan** | Phases, stages or sprints, each a lane of tasks with its own dates, status and progress. Add tasks in place, drag them between lanes. |
+| 📅 **Timeline** | The plan as a Gantt chart - stages as bands, tasks as bars, milestones as diamonds, a line for today. Drag to reschedule. *(3.3.0)* |
+| 💎 **Milestones** | The dates a project promises - move day, go-live, sign-off. A missed one turns the project amber and tells its manager. *(3.3.0)* |
 | ✅ **Real tasks** | Project work is ordinary tasks. They show on the Tasks board for the people doing them, with a project chip on the card. |
 | 🚦 **Health worked out for you** | On track, At risk or Off track, from overdue work and the target date - or set by hand with a line saying why. |
 | 🔀 **Your way of working** | Simple, Staged (PRINCE2-style) or Agile - and you can change your mind halfway through without losing anything. |
@@ -103,8 +105,10 @@ The page's tabs are **Overview**, **Plan**, then one tab for each tool the proje
 ### Overview
 
 - A red **Tolerance exceeded** banner at the top when the project has gone past one of its tolerances ([Gates](#gates-tolerances-and-exceptions)).
+- An amber **1 milestone(s) missed** line when a [milestone](#milestones) date has passed without it being reached.
 - Four tiles: **Progress**, **Open tasks**, **Overdue**, and **Days to target** (or **Days late** once the target has passed).
 - **About** - the goal, the summary and, when health is set by hand, the reason given.
+- **Milestones** - missed ones first, then the next four still to come, then the last two reached, each with **Done** to mark it reached. **+ Milestone** adds one.
 - **Happening now** - each phase in progress with its own progress bar.
 - **Coming up** - the next six open tasks by due date. Each opens on the Tasks board.
 - **Recent activity** - the last six changes, with **See all** for the History tab.
@@ -112,7 +116,7 @@ The page's tabs are **Overview**, **Plan**, then one tab for each tool the proje
 
 ### History
 
-Everything that has changed and who changed it: the project being created, renamed or re-planned, status and health changes, a change of method or of its tools, phases added, removed, started and finished, records linked or unlinked, people added, taken off or given a new role, deliverables added, removed or reprioritised, RAID entries logged, closed, reopened or deleted, changes to the business case and tolerances, and gate decisions.
+Everything that has changed and who changed it: the project being created, renamed or re-planned, status and health changes, a change of method or of its tools, phases added, removed, started and finished, records linked or unlinked, people added, taken off or given a new role, deliverables added, removed or reprioritised, RAID entries logged, closed, reopened or deleted, changes to the business case and tolerances, gate decisions, and milestones added, moved, reached, reopened or removed.
 
 ---
 
@@ -131,7 +135,47 @@ From then on the ring, the counts and the health keep themselves up to date.
 - The **×** at the end of a task row takes it out of the project. The task itself is kept.
 - The pencil on a lane edits it; its dialog also has **Delete**. Deleting a phase never deletes its tasks - they move to **Not in a phase yet**.
 
-Finishing a phase, or closing a project, is marked with a short burst of colour and a message. If your computer asks for reduced motion, you get the message only.
+Finishing a phase, reaching a milestone or closing a project is marked with a short burst of colour and a message. If your computer asks for reduced motion, you get the message only.
+
+---
+
+## Milestones
+
+*New in 3.3.0.* A milestone is a **date the project promises** - *Move day*, *Go-live*, *Board signs off*. It is not work: the work is tasks, and a milestone is what they are racing towards.
+
+- **Add one** with **+ Milestone** on the Plan tab, the Timeline or the Overview. Give it a name and a date, and choose **Belongs to**: a phase, stage or sprint, or **The whole project**.
+- **Where it shows:** in its lane's head on the Plan (whole-project ones on a strip above the lanes), as a diamond on the [Timeline](#the-timeline), in the Overview's **Milestones** panel, on the project's portfolio card (*the next one still to come*), and on the shared [Calendar](#on-the-calendar) until it is reached.
+- **Reaching it:** press **Done** on the Overview, or open it and tick **Reached** - today, or the day it really happened (never a future date). The diamond turns green; reached after its date it says *Reached 2 day(s) late*. Untick it to reopen it.
+- **Missing it:** a milestone whose date passes without being reached is **missed**. Its diamond turns red, the project's worked-out health becomes at least **At risk** ([How health is worked out](#how-health-is-worked-out)), and the project manager's bell rings ([Alerts](#alerts-and-workflows)).
+- **Moving it** - change the date in its dialog, or drag the diamond on the Timeline - re-arms its reminders.
+- **Deleting a phase** keeps its milestones; they become the whole project's.
+- **Templates** keep milestones as days from the start, so a project built from one gets them in the right phases. Office move, Laptop refresh and Mail migration now come with theirs.
+
+Done, missed or due is worked out each time the project is shown, from the dates - never stored - so it is always right.
+
+---
+
+## The Timeline
+
+*New in 3.3.0.* The **Timeline** tab draws the whole plan against the calendar:
+
+| On the chart | What it is |
+|---|---|
+| A coloured **band** | a phase, stage or sprint, from its start to its end date - faded once it is done |
+| A grey (or coloured) **bar** | a task, from its start date to its due date, in its status colour; faded when done, outlined in red when overdue. A task with only a due date is one day long |
+| A **diamond** | a milestone - violet still to come, green reached, red missed. Whole-project milestones sit on their own row at the top, with their names |
+| A red line | today |
+| A dashed line | the project's target finish |
+
+**Days**, **Weeks** and **Months** zoom (it remembers your choice in this browser); **Today** scrolls back to now. The names on the left stay put while the chart scrolls sideways, and the dates along the top stay put while it scrolls down.
+
+**Rescheduling with a mouse:** drag a bar or a band to move it, drag either end to change only its start or its end, drag a diamond to move a milestone. The change is saved when you let go and goes through the same rules as editing it by hand, so the Tasks board, the Calendar, the bell and the health all follow. A task with only a due date stays that way when it is moved; stretching it gives it a start date. **Click** something (without dragging) to open it: a task opens on the Tasks board, a band opens its phase's dialog, a diamond opens the milestone.
+
+Things to know:
+- Only people who may change the project can drag; everyone else can click.
+- Tasks with no dates are not drawn; a line under the chart says how many there are.
+- Only top-level tasks are drawn, as on the Plan. Subtasks belong to their task.
+- There are no dependencies ("this cannot start until that finishes") or critical path yet.
 
 ---
 
@@ -443,7 +487,7 @@ The rules, checked in this order. The figures are the defaults; they can be chan
 | Health | When |
 |---|---|
 | 🔴 **Off track** | The target finish has passed and work is still open, **or** a quarter or more of the open tasks are overdue, **or** the project has gone past one of its [tolerances](#gates-tolerances-and-exceptions), **or** an [asset target](#asset-targets) is past its date and not finished |
-| 🟠 **At risk** | At least one open task is overdue, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done, **or** an [asset target](#asset-targets) is well behind |
+| 🟠 **At risk** | At least one open task is overdue, **or** a [milestone](#milestones) was missed, **or** the target finish is 14 days away or less and less than three quarters of the tasks are done, **or** an [asset target](#asset-targets) is well behind |
 | 🟢 **On track** | None of the above |
 
 - A task is **overdue** when it is not in a closed status and its due date is before today.
@@ -526,12 +570,13 @@ Project dates appear on the shared [Calendar](Calendar), where the rest of the t
 |---|---|
 | **Project due: Move to the Bradford office (PRJ-0002)** | on the project's target end date, while the project is proposed or active |
 | **Stage ends: Build the network - Move to the Bradford office** | on each stage's end date until the stage closes (it says **Phase** or **Sprint** when the project runs that way) |
+| **Milestone: Move day - Move to the Bradford office** | on each [milestone](#milestones)'s date until it is reached *(3.3.0)* |
 
 They are all-day entries in a category called **Projects** (coral to begin with). Rename or recolour the category on the Calendar and the entries keep using it.
 
 The Calendar follows the plan by itself. Change a date, rename the project or a stage, or switch method, and the entries move with it. When a gate closes a stage, its entry goes. When the project is put on hold, closed or cancelled, all of its entries go, and they come back if it restarts. A stage or project with no date has no entry.
 
-**Projects → Settings → General → On the Calendar** chooses what goes on: target end dates and stage ends (the default), only target end dates, or nothing. Saving the setting redraws the Calendar straight away.
+**Projects → Settings → General → On the Calendar** chooses what goes on: target end dates, stage ends and milestones (the default), only target end dates, or nothing. Saving the setting redraws the Calendar straight away.
 
 Things to know:
 - The entries are written by Projects. A change made to one on the Calendar is replaced the next time any project changes. Change the date on the project instead.
@@ -553,6 +598,9 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | It goes beyond a time or risk [tolerance](#gates-tolerances-and-exceptions) | *Move to the Bradford office: a risk scores 16 (allowed 12)* | ✅ |
 | A stage, phase or sprint ends in 7 days, and again the day before | *Move to the Bradford office: Move day ends tomorrow* | ✅ |
 | A stage closes, by its gate or by hand | *Move to the Bradford office: Survey and design closed* | ❌ |
+| A milestone is 7 days away, and again the day before | *Move to the Bradford office: Move day is tomorrow* | ✅ |
+| A milestone's date passes without it being reached (said once, within 14 days of the date) | *Move to the Bradford office: Move day was missed* | ✅ |
+| A milestone is marked reached | *Move to the Bradford office: Move day reached* | ❌ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
 
@@ -570,6 +618,9 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | A project goes beyond a time or risk tolerance | `kind` (`time`, `stage_time` or `risk`), `late_days`, `score`, `allowed` |
 | A project stage, phase or sprint closes | `stage.*`, `gate_decision` (empty when closed by hand), `next_stage` |
 | A project stage ends soon (time-based) | `stage.*`, `days_remaining`, `window_days` (7 or 1) |
+| A project milestone is coming up (time-based) | `milestone.*` (`id`, `name`, `due_date`, `done_date`, `stage_id`, `state`), `days_remaining`, `window_days` (7 or 1) |
+| A project milestone is missed (time-based) | `milestone.*`, `days_late` |
+| A project milestone is reached | `milestone.*`, `late_days` (0 = on time) |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |
 
 Every one carries the project: `project.id`, `project.code` (PRJ-0042), `project.name`, `project.status`, `project.health`, `project.methodology`, `project.owner_analyst_id`, `project.owner_name`, `project.company_id`, `project.target_end_date`.
@@ -601,7 +652,7 @@ On an install with more than one company, a project belongs to one company - the
 
 ## On a phone
 
-The portfolio's search and views live behind a **Filter** button at the bottom of the screen, which also shows the view you are on. On a project's page, **Back**, **Edit**, **Template** (an icon, for those who may save templates) and **Delete** sit in a bar at the bottom, the tabs swipe sideways, and each task row has a button to move it to another lane. See [Mobile: Projects](Mobile-Friendly-Projects).
+The portfolio's search and views live behind a **Filter** button at the bottom of the screen, which also shows the view you are on. On a project's page, **Back**, **Edit**, **Template** (an icon, for those who may save templates) and **Delete** sit in a bar at the bottom, the tabs swipe sideways, and each task row has a button to move it to another lane. The Timeline scrolls sideways inside its own box with a narrower name column; on a phone nothing is dragged - tap a bar, band or diamond to open it and change its dates there. See [Mobile: Projects](Mobile-Friendly-Projects).
 
 ---
 
