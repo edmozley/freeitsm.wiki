@@ -68,7 +68,7 @@ The task shape:
   "status":   { "id": 2, "name": "In Progress", "is_closed": false, "colour": "#f59e0b" },
   "priority": { "id": 3, "name": "High", "colour": "#f59e0b" },
   "assigned_analyst": { "id": 1, "name": "Administrator" }, "assigned_team": null,
-  "start_date": null, "due_date": "2026-07-20",
+  "start_date": null, "due_date": "2026-07-20", "estimate_hours": 4.5,
   "parent_task_id": null, "ticket_id": null, "change_id": null, "contract_id": null,
   "board_position": 0,
   "tags": ["Security"], "subtasks": { "total": 1, "done": 0 },
@@ -76,6 +76,8 @@ The task shape:
   "created_at": "2026-07-03T12:40:44Z", "updated_at": "2026-07-03T12:41:12Z",
   "completed_at": null }
 ```
+
+> **`estimate_hours`** *(3.3.0)* — how long the task should take, in hours (up to two decimals, above 0, at most 9999; `null` = not estimated). Accepted on create and update, returned on every task.
 
 ### 🔵 `POST /tasks` — create &nbsp; `🔑 tasks.create`
 

@@ -198,6 +198,15 @@ Read first: Techniques §2/§3 (a wide thing scrolls in its own box), §11 (can 
 
 Verified at 390 wide through an explicit-width iframe: the chart scrolls inside its box (`scrollWidth` > `clientWidth`, the page does not widen), month labels stay beside the name column, dots inside their labels, the milestone dialog a full-screen sheet with 16px fields (LAYER 3 / 44b). Every 44r rule is inside the `max-width: 768px` block and scoped to `body[data-mobile-page="projects-view"]`; the desktop box-for-box control was **not** re-run this round.
 
+## Capacity page and estimates (44r, 3.3.0)
+
+| Found | Answer |
+|---|---|
+| A new page, `projects/capacity.php`, on the same `calc(100vh - 62px)` `.prj-page` shell as a project's page | The 44a shell rule copied for `body[data-mobile-page="projects-capacity"]` (§28); no footer bar here, so plain bottom padding |
+| A person × weeks table (up to 12 weeks) | Keeps its columns and scrolls sideways in its own box (§2/§3), the person column `position: sticky` and narrowed to 132px; 4 weeks show *This week* and part of the next at 390 - the rest is a swipe |
+| The weeks picker and the four tiles | Picker full width, three equal buttons at 40px; tiles two across |
+| The Plan row's new estimate box landed before the title (no `order`, so 0 against 44g's ordering) | `order: 5` - it joins the date and avatar on the line under the title; always outlined on a phone (no hover to reveal it) |
+
 ## Still owed
 
 - **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.

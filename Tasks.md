@@ -87,6 +87,7 @@ A slide-in panel; every field auto-saves the moment it changes (no save button):
 - **Title**, **Status**, **Priority** — status/priority dropdowns are built from the configured lookups
 - **Assignee** and **Team**
 - **Start Date** and **Due Date** — together they define the span shown on the calendar and timeline
+- **Estimate (hours)** *(3.3.0)* — how long the work should take. Optional; [Projects](Projects#estimates-and-capacity) reads it for estimate-against-logged and the Capacity page
 - **Tags** — a type-to-filter picker (see below)
 - **Description** — TinyMCE rich text
 - **Links** — searchable attach of related tickets / changes

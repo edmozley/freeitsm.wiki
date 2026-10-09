@@ -155,6 +155,45 @@ Done, missed or due is worked out each time the project is shown, from the dates
 
 ---
 
+## Estimates and capacity
+
+*New in 3.3.0.* Two halves: how long the work should take, and whether the people doing it have room.
+
+### Estimates
+
+Give a task an **estimate** - hours, halves and quarters are fine - in the box at the end of its row on the **Plan** tab (type it and press Enter or Tab; Tab moves on to the next task's box), or in the **Estimate (hours)** field of the task window on the Tasks board. Then:
+
+- the row shows the time **logged** on the task and its subtasks beside the estimate, in red once it is over;
+- each lane's head says *54h est. - 10h logged*;
+- the Overview's **Progress** tile adds *36h estimated - 2h logged* for the whole project;
+- the AI briefing knows both.
+
+Templates keep each task's estimate, so a project started from one comes pre-estimated.
+
+### The Capacity page
+
+**Capacity**, at the top of Projects, answers *who has room, and who is over-committed, in the weeks ahead?* - the question a task board cannot.
+
+| Column | What it shows |
+|---|---|
+| **Person** | Everyone with open work on a live project you can see, and everyone on a project team (so somebody free shows as free). **?3** = three of their tasks have no estimate |
+| **This week**, **w/c ...** | Their **load**: the project work they have left that week plus their **service-desk shifts** (the striped part, from the rota in Tickets), against the hours a person works in a week. Green has room, amber is stretched (85% by default), red is over 100% |
+| **Projects** | How many live projects they have open work on - amber at three or more |
+| **Open tickets** | Tickets they own that are not closed, in the companies you can see - context, not hours, because a ticket has no size |
+| **No due date** | Estimated work with no due date, so it is in no week |
+
+**How a week's load is worked out:** each open task's estimate, less the time already logged on it, is spread evenly over the working days (Monday to Friday) from its start - or today, if that is later - to its due date. A task already overdue puts all its remaining hours in this week. Hovering a cell shows the split: *Project 7.3h + desk 8h of 37.5h - 41%*.
+
+Open a row to see the tasks behind it: what is left of each estimate, the due date, and the hours falling in each week. Choose **4**, **8** or **12 weeks** at the top (your browser remembers). The tiles count who is over-committed and stretched this week, who is on several projects, and the tasks with no estimate.
+
+Things to know:
+- Tasks with **no estimate are not added in** - unknown work is a risk, not zero - so the page counts them instead. Estimate the work for the numbers to mean anything.
+- Work assigned to a **team** but nobody in it yet is not in anybody's load; a line under the table says how much there is.
+- Desk shifts and open tickets show only to people who can open Tickets.
+- **Projects → Settings → Health → Capacity** sets the hours in a week (37.5), when a week turns amber (85%) and how many projects is *several* (3).
+
+---
+
 ## The Timeline
 
 *New in 3.3.0.* The **Timeline** tab draws the whole plan against the calendar:
@@ -678,7 +717,7 @@ On an install with more than one company, a project belongs to one company - the
 
 ## On a phone
 
-The portfolio's search and views live behind a **Filter** button at the bottom of the screen, which also shows the view you are on. On a project's page, **Back**, **Edit**, **Template** (an icon, for those who may save templates) and **Delete** sit in a bar at the bottom, the tabs swipe sideways, and each task row has a button to move it to another lane. The Timeline scrolls sideways inside its own box with a narrower name column; on a phone nothing is dragged - tap a bar, band or diamond to open it and change its dates there. See [Mobile: Projects](Mobile-Friendly-Projects).
+The portfolio's search and views live behind a **Filter** button at the bottom of the screen, which also shows the view you are on. On a project's page, **Back**, **Edit**, **Template** (an icon, for those who may save templates) and **Delete** sit in a bar at the bottom, the tabs swipe sideways, and each task row has a button to move it to another lane. The Timeline scrolls sideways inside its own box with a narrower name column, and so does the Capacity table, with the person column held in place; on a phone nothing is dragged - tap a bar, band or diamond to open it and change its dates there. See [Mobile: Projects](Mobile-Friendly-Projects).
 
 ---
 
