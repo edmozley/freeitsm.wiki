@@ -32,6 +32,7 @@ This is deliberate, and it is the point of the design. **You are not being asked
 | **Knowledge** | Below the article |
 | **Problems** | Its own section in the problem detail |
 | **Changes** | Its own section in the change detail |
+| **Projects** *(3.3.0)* | A **Documents** tab on every project - and a gate checklist's document items point at them ([Projects](Projects#documents-330)) |
 
 Tickets are the deliberate exception — they already have attachments, arriving by email, with their own viewer. Giving a ticket two differently-behaved attachment boxes would be worse than giving it one.
 

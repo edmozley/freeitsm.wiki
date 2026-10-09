@@ -478,6 +478,23 @@ Each stage is listed with its status and its decision. Press **Decide** on a sta
 
 The decision, who made it and when stay on the stage, and the decision is written to the history. A Go recorded on a stage that is **already done** only records the decision - it does not start another stage. A decision can be changed by deciding again.
 
+### The gate's checklist *(3.3.0)*
+
+Under each stage on the Gates tab is its **checklist** - what must be true before a go. **+ Item** adds one of four kinds:
+
+| Kind | Done when | Who |
+|---|---|---|
+| **Check** | It is ticked | Anybody who may change the project |
+| **Document** | One of the project's [documents](#documents-330) is chosen for it - *Backout plan: Rollback plan v2*. It opens again if that document is taken off the project | Anybody who may change the project |
+| **Sign-off** | The **named person** signs it (**Sign**; **Withdraw** takes it back). Naming somebody else clears it | **Only** that person - they are told on the bell (*your sign-off is needed*), and need not be on the project's team |
+| **Change** | The chosen linked change is **approved** in Changes - it cannot be ticked by hand | Changes |
+
+Several sign-offs on one gate is how a gate needs several approvers. *Checklist: 3 of 6 done* sits under the stage; click an item's name to change it, × to remove it.
+
+**Go-live gates.** The drop-down beside the count turns a gate into a **Go-live gate**, which adds a starter checklist - **user acceptance testing signed off** (by the project manager, to change), a **backout plan** document, the **change approved**, **support handover agreed** - except any the gate already has by name. Keep them, change them or add to them.
+
+**At the decision**, the gate dialog lists what is still open. By default a **go** (or go with conditions) is refused until everything is done - *2 checklist item(s) still open: ...*; a **stop** is always allowed. Projects → Settings → General → **An open gate checklist item** can make it a warning instead: the go goes through and *Still open at the gate: ...* is written into the gate's notes, so the record says so.
+
 ### Linked changes at a gate
 
 Before a decision, the gate checks the **changes** linked on the Connections tab. Any that are still open and **not approved** - pending approval, or a draft nobody has submitted - are listed in the gate dialog with their status and planned start, each linked to the change:
@@ -496,7 +513,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 | Tab | What it sets |
 |---|---|
-| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Benefits](#benefits-330): how often they are reviewed and who is reminded. [Intake](#intake-and-approval-330): which new projects need approval, who approves, and what approving does. [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
+| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Gate checklists](#the-gates-checklist-330): whether an open item blocks a go or is noted. [Benefits](#benefits-330): how often they are reviewed and who is reminded. [Intake](#intake-and-approval-330): which new projects need approval, who approves, and what approving does. [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off). *(3.3.0)* What a **missed milestone** does, and what a **late dependency or decision** does: nothing, amber (default) or red. **Capacity**: hours a person works in a week (37.5), stretched from (85%), several projects from (3), **working days** (Monday to Friday), and whether **service-desk shifts** count (yes) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
@@ -593,6 +610,10 @@ Analysts who cannot open Projects still see the project's name on the card and i
 
 ---
 
+## Documents *(3.3.0)*
+
+Every project has a **Documents** tab: plans, designs, sign-off letters, backout plans - an uploaded file or a link to where it already lives (SharePoint, a share), the same panel as on assets, changes and contracts (see [Attached Documents](Attached-Documents)). Anybody who can see the project can see its documents; attaching follows the Documents rules. A [gate checklist](#the-gates-checklist-330)'s document items point at these.
+
 ## Connections
 
 The **Connections** tab links a project to the records it touches, from the rest of FreeITSM:
@@ -680,6 +701,7 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | Somebody else approves or rejects one *(3.3.0)* | *Move to the Bradford office: CR-3 approved - Move day a week later* | ✅ |
 | A project is proposed and you approve proposals *(3.3.0)* | *Replace the meeting room screens: proposed, waiting for approval* | ✅ |
 | A project you proposed is approved or rejected *(3.3.0)* | *Replace the meeting room screens: proposal approved* | ✅ |
+| You are named to sign something off at a stage gate *(3.3.0)* | *Laptop refresh: your sign-off is needed - Service desk lead happy (Pilot)* | ✅ |
 | A benefit you own, or of a project you manage, is due for review *(3.3.0)* - after closure too | *Replace the printers: review the benefit - Fewer printer tickets* | ✅ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
@@ -705,6 +727,7 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | A change request is raised on a project *(3.3.0)* | `change_request.id`, `.reference` (CR-3), `.title`, `.status` (`proposed`), `.impact_days` (+ later), `.impact_cost` (+ more), `.impact_scope`, `.raised_by_id` |
 | A change request on a project is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.decided_by_id`, `.decision_notes` |
 | A project is proposed and waits for approval *(3.3.0)* | `proposal.status`, `.estimated_cost`, `.estimated_benefit`, `.business_case`, `.proposed_by_name`, `.proposed_by_email`, `.proposed_by_analyst_id`, `.submission_id` |
+| Somebody is named to sign off at a project stage gate *(3.3.0)* | `item.id`, `item.title`, `item.analyst_id`, `stage.id`, `stage.name` |
 | A project benefit is due for review *(3.3.0, time-based, closed projects too)* | `benefit.id`, `.title`, `.measure`, `.unit`, `.review_date`, `.baseline_value`, `.target_value`, `.owner_analyst_id` |
 | A project proposal is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.notes`, `.decided_by_id` |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |

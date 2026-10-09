@@ -231,6 +231,14 @@ Verified at 390 wide through an explicit-width iframe: the chart scrolls inside 
 | The lines table gained a Forecast column - six columns at 390 | The phone rule hides **Variance** (column 6) as well as the category; `:not(.prj-ctl-table)` keeps the change-control table, which borrows the class, whole |
 | Spend over time on a phone | SVG with a `viewBox`; date ticks about one per 110px; reference labels stack above their lines; **Table** for every figure |
 
+## Gate checklists (44s, 3.3.0)
+
+| Found | Answer |
+|---|---|
+| A gate row keeps **Decide** beside its text, and its text now holds the checklist - squeezed to ~220px at 390 | `.prj-gate` wraps; `.prj-gate-main` takes the width and Decide falls under it (after the checklist, the order it is used in) |
+| Item controls (document / change pickers, Sign) beside long titles | Each item wraps its controls onto their own line under the text (`projects.css` 600px block); selects and buttons 40px (44s) |
+| Sixteen tabs | Already a sideways scroller on a phone; desktop now scrolls too instead of wrapping (`projects.css`) |
+
 ## Still owed
 
 - **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.
