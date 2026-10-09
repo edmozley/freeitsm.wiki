@@ -766,12 +766,30 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | A project you proposed is approved or rejected *(3.3.0)* | *Replace the meeting room screens: proposal approved* | ✅ |
 | You are named to sign something off at a stage gate *(3.3.0)* | *Laptop refresh: your sign-off is needed - Service desk lead happy (Pilot)* | ✅ |
 | A benefit you own, or of a project you manage, is due for review *(3.3.0)* - after closure too | *Replace the printers: review the benefit - Fewer printer tickets* | ✅ |
+| Your active project has overdue tasks - the [digest](#reminders-330) *(3.3.0)* | *Move to the Bradford office: 4 tasks are overdue* | ✅ |
+| Something you decide has waited days - a [nudge](#reminders-330) *(3.3.0)* | *Move to the Bradford office: still waiting on change request - CR-3: Move day a week later (3 days)* | ✅ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
 
 Clicking an entry opens the project. Each person can switch these off, or switch on the bell for a stage closing, in **Preferences → Notifications**. A project with no project manager has nobody to tell; a workflow can still act on it.
 
 A task in a project is an ordinary task, so being given one already rings the normal *A task is assigned to me* bell.
+
+### Reminders *(3.3.0)*
+
+Two reminders, both set in **Projects → Settings → General**:
+
+- **Overdue task digest** - each **active** project's manager gets one bell for the project's overdue tasks: **Weekly, on Monday** (the default - the first check of the week, so Monday morning when the scheduled job runs), **Daily**, or **Never**. Nothing overdue, nothing sent. The ten oldest are in the Workflow fields; the full list is on the Plan.
+- **Nudge after (days)** - when something has waited this many days (default **3**) for a decision, the people who decide it are reminded, and again every as many days until it is decided. **0** = no nudges.
+
+| Waiting | Nudges | From |
+|---|---|---|
+| A **proposal** waiting for approval | Its approvers (Manage Projects, or the person named in the intake settings) | When it was proposed |
+| A **change request** not yet approved or rejected | Whoever may decide it (the *Who decides change requests* setting) | When it was raised |
+| A gate **sign-off** not yet given | The person named | When they were named |
+| A **report** still a draft | The project manager | When it was drafted |
+
+Only things that have waited **45 days or less** are nudged, so the day this arrives does not ring for months-old leftovers. Like every project bell, a reminder for the same project folds into the one bell entry, which shows the newest; each person can switch either off in Preferences → Notifications.
 
 ### In Workflows
 
@@ -793,6 +811,8 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | Somebody is named to sign off at a project stage gate *(3.3.0)* | `item.id`, `item.title`, `item.analyst_id`, `stage.id`, `stage.name` |
 | A project benefit is due for review *(3.3.0, time-based, closed projects too)* | `benefit.id`, `.title`, `.measure`, `.unit`, `.review_date`, `.baseline_value`, `.target_value`, `.owner_analyst_id` |
 | A project proposal is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.notes`, `.decided_by_id` |
+| A project has overdue tasks - the digest *(3.3.0, time-based)* | `count`, `period` (`weekly` / `daily`), `tasks` (the oldest ten: `id`, `title`, `due_date`, `assignee_name`, `days_late`) |
+| Something on a project has waited days for a decision *(3.3.0, time-based)* | `kind` (`proposal`, `change_request`, `signoff`, `report`), `item.id`, `item.title`, `waiting_days`, `since` |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |
 
 Every one carries the project: `project.id`, `project.code` (PRJ-0042), `project.name`, `project.status`, `project.health`, `project.methodology`, `project.owner_analyst_id`, `project.owner_name`, `project.company_id`, `project.target_end_date`.
