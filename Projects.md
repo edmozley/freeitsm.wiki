@@ -272,7 +272,7 @@ How you run a project decides what its time boxes are called and how they behave
 | | Time boxes are called | In progress at once | Tools switched on |
 |---|---|---|---|
 | **Simple** | Phases | Any number. For most projects, most of the time | People |
-| **Staged** | Stages | One. Each stage is finished before the next starts, in a PRINCE2-style staged approach - for projects that report to a board | People, Scope, RACI, RAID, Gates |
+| **Staged** | Stages | One. Each stage is finished before the next starts, in a PRINCE2-style staged approach - for projects that report to a board | People, Scope, RACI, RAID, Gates, Budget, Change control |
 | **Agile** | Sprints | One. For work that changes as you learn | People, Scope, RAID |
 
 With Staged or Agile, starting a second stage while one is still in progress is refused: *"Build the network" is still active. Close it before starting another.*
@@ -294,7 +294,7 @@ Change **How you run it** in **Edit**. Nothing is lost:
 
 ## Tools and tailoring
 
-A project can use five tools, each on a tab of its own: **People**, **Scope**, **RACI**, **RAID** and **Gates**. How it is run decides which are on to begin with (the table [above](#simple-staged-and-agile)), but every project can be tailored: **Edit** it and tick or untick the tools under **Tools**. The section shows when editing, not when creating - a new project starts with its method's set.
+A project can use seven tools, each on a tab of its own: **People**, **Scope**, **RACI**, **RAID**, **Gates**, **Budget** and *(3.3.0)* **Change control**. How it is run decides which are on to begin with (the table [above](#simple-staged-and-agile)), but every project can be tailored: **Edit** it and tick or untick the tools under **Tools**. The section shows when editing, not when creating - a new project starts with its method's set.
 
 - Switching a tool off **hides its tab. Nothing in it is deleted**, and switching it back on brings everything back.
 - Changing **How you run it** in the same dialog puts the tools back to the new method's set.
@@ -496,7 +496,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 | Tab | What it sets |
 |---|---|
-| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
+| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off). *(3.3.0)* What a **missed milestone** does, and what a **late dependency or decision** does: nothing, amber (default) or red. **Capacity**: hours a person works in a week (37.5), stretched from (85%), several projects from (3), **working days** (Monday to Friday), and whether **service-desk shifts** count (yes) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
@@ -676,6 +676,8 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | A milestone's date passes without it being reached (said once, within 14 days of the date) | *Move to the Bradford office: Move day was missed* | ✅ |
 | A milestone is marked reached | *Move to the Bradford office: Move day reached* | ❌ |
 | Somebody else escalates a RAID entry *(3.3.0)* | *Move to the Bradford office: issue escalated - No access to the comms room* | ✅ |
+| Somebody else raises a [change request](#change-control-330) *(3.3.0)* | *Move to the Bradford office: CR-3 raised - Move day a week later* | ✅ |
+| Somebody else approves or rejects one *(3.3.0)* | *Move to the Bradford office: CR-3 approved - Move day a week later* | ✅ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
 
@@ -697,6 +699,8 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | A project milestone is missed (time-based) | `milestone.*`, `days_late` |
 | A project milestone is reached | `milestone.*`, `late_days` (0 = on time) |
 | A project RAID entry is escalated | `raid.id`, `raid.type`, `raid.title`, `raid.due_date`, `raid.owner_analyst_id`, `note` (what is needed) |
+| A change request is raised on a project *(3.3.0)* | `change_request.id`, `.reference` (CR-3), `.title`, `.status` (`proposed`), `.impact_days` (+ later), `.impact_cost` (+ more), `.impact_scope`, `.raised_by_id` |
+| A change request on a project is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.decided_by_id`, `.decision_notes` |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |
 
 Every one carries the project: `project.id`, `project.code` (PRJ-0042), `project.name`, `project.status`, `project.health`, `project.methodology`, `project.owner_analyst_id`, `project.owner_name`, `project.company_id`, `project.target_end_date`.
@@ -803,6 +807,61 @@ The time logged on the project's tasks. **Projects → Settings → Budget** dec
 On the Gates tab, **Overspend allowed (%)** - next to the time and risk tolerances, and shown when the Budget tool is on - sets how far actual spend may go over the planned budget. Going further makes the project an [exception](#gates-tolerances-and-exceptions): it turns Off track, the banner says *Spend is 22% over budget - more than the 10% allowed*, and its project manager's bell rings.
 
 ---
+
+## Change control *(3.3.0)*
+
+*What was agreed, how far the plan has drifted since, and who agreed to move it.* On for Staged projects; switch it on for others under [Tools](#tools-and-tailoring).
+
+### Baselines
+
+A **baseline** is the plan as it was agreed: the start and target finish, the planned budget, the number of tasks and their estimated hours, the Must items, and in detail every stage, milestone and budget line. Baselines are numbered 1, 2, 3 and never edited - a new one is taken instead.
+
+The **Change control** tab compares the latest with the plan as it is now:
+
+| Measure | Baseline | Now | Change |
+|---|---|---|---|
+| Target finish | 18 Nov | 5 Dec | **+17 days** |
+| Planned budget | £24,500 | £29,450 | **+£4,950 (+20%)** |
+| Tasks, estimated hours, Must items | | | +/- the difference |
+
+Under it, **What moved** lists each change by name: *Milestone Network live: 6 Nov to 12 Nov (+6 days)*, *Budget line New desks: £18,000 to £19,750*, *Must item added: ...*, a stage that now ends later, a line or milestone added or removed. Later dates are in amber. **Compare with** picks an older baseline to measure against instead.
+
+A baseline is taken:
+
+- **by hand** - **Baseline**, with an optional label (*Signed off by the board*);
+- **by itself** when the project goes active, and again when each stage starts - by its gate or by hand (Projects → Settings → General can make that *only when it goes active*, or *never*);
+- **when a change request is approved** (below).
+
+### Change requests
+
+A **change request** asks to move the agreed plan *before* it moves. **Raise** one with what the change is, the details, why it is needed, and what it does to the plan:
+
+| Impact | Means |
+|---|---|
+| **Time** | Days, **+** later, **-** sooner |
+| **Cost** | In the project's currency, **+** more, **-** a saving |
+| **Scope** | Words - *12 more desks; the meeting rooms drop to Could* |
+
+It shows as **Waiting** - on the tab, as an amber line on the Overview, and as a chip on the portfolio card - until somebody allowed to decides it:
+
+- **Approve** says first what it will do (*Approving will: move the target finish from 5 Dec to 12 Dec; add £3,200 to the budget; take baseline 4*). By default it moves the target finish by the days, adds the cost as a budget line named after the request (*CR-1: Add the second-floor meeting rooms*, category Other), and takes a new baseline - the changed plan is now the agreed one. The request then says what was done.
+- **Reject** records the decision, with notes if you like, and changes nothing.
+- **Edit** and **Withdraw** - for whoever raised it, or the project's team, while it waits.
+
+Requests are never deleted: approved, rejected and withdrawn ones stay, so the tab is the record of why the plan moved. Raising, editing, approving, rejecting and withdrawing each go into the history.
+
+### Settings
+
+Projects → Settings → **General**:
+
+| Setting | Choices (default first) |
+|---|---|
+| **Take a baseline by itself** | When a project goes active **and** when each stage starts · when a project goes active · never - only by hand |
+| **Who decides change requests** | The project manager, or anyone who manages Projects · anyone on the project's team · only people who manage Projects |
+| **Decide your own requests** | Yes · No - a second pair of eyes every time |
+| **Approving a change** | Also moves the target finish and adds the cost to the budget · takes a new baseline only - the plan is changed by hand |
+
+A project already active when change control arrived has no baseline until it takes one: press **Baseline**, or it takes one by itself when its next stage starts.
 
 ## Announcing disruption on Service Status
 

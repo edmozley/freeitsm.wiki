@@ -216,6 +216,13 @@ Verified at 390 wide through an explicit-width iframe: the chart scrolls inside 
 | The burn-up's five date labels collided at 320px | `PrjCharts.burnup()` fits about one label per 110px (two on a phone); the stage picker takes the row's width at 40px |
 | Charts on a phone | SVG with `width: 100%` and a `viewBox`, so they scale; the tooltip is clamped inside the chart; **Table** gives every figure without hovering |
 
+## Change control (3.3.0)
+
+| Found | Answer |
+|---|---|
+| The comparison table borrows `.prj-budget-table`, whose phone rule hides column 2 (a budget line's category) - which here is the **Baseline** column, the whole point | `projects.css` (in the same `max-width: 600px` block) puts `.prj-ctl-table` column 2 back and tightens the cell padding, so Measure / Baseline / Now / Change fit at 390px |
+| A request's head (CR-n, title, status pill) at 390 | It wraps: the pill drops under the title, right-aligned; the action buttons wrap as a row |
+
 ## Still owed
 
 - **The Scope intro's "Drag a card between columns"** is wrong on a phone and cannot be hidden without losing the sentence before it. A separate `scope.intro_touch` string - or splitting the intro in two - is an i18n change, not a layer.
