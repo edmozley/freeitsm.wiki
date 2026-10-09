@@ -654,6 +654,7 @@ The **Connections** tab links a project to the records it touches, from the rest
 | **Contracts** | Supplier contracts the project relies on |
 | **Configuration items** | The services and systems in the CMDB it touches |
 | **Knowledge** | Runbooks, plans and write-ups |
+| **Problems** *(3.3.0)* | Problems the project exists to fix - or that it caused - with their status |
 
 Type in the box under a kind (**Search to link...**) and pick a result to link it; the list leaves out anything already linked. The **×** on a row unlinks it. Both are written to the project's history. Unlinking never changes the record itself.
 
@@ -661,7 +662,7 @@ The rules:
 
 - You see a kind only if you can open its module. Somebody without Contracts sees no Contracts box at all.
 - You see a link only if you can open the record at the other end. A link you cannot see both ends of is left out, not shown as hidden - and you cannot remove it.
-- On an install with more than one company, **equipment, changes, tickets and configuration items must belong to the project's own company**. Contracts and knowledge articles are not company records, so they are judged by their own permissions.
+- On an install with more than one company, **equipment, changes, tickets, problems and configuration items must belong to the project's own company**. Contracts and knowledge articles are not company records, so they are judged by their own permissions.
 - Deleted tickets are never offered or shown.
 
 ### From the other side
@@ -674,6 +675,7 @@ A link shows at both ends. The linked record lists the projects it is part of - 
 | A **contract** | A **Projects** block among the related sections |
 | An **asset** | A **Projects** tab in the asset's details |
 | A **change** | A **Projects** panel under the CAB review |
+| A **problem** *(3.3.0)* | A **Projects** section above the notes |
 | A **knowledge article** | Its projects under the article when reading it (only if there are any); linked in the editor |
 | A **ticket** | Project pills in the **Links** strip, and **Project** in the **Link to...** menu |
 | A **person** in People | **Projects they are part of** - every project they are a member of, with their role and their RACI duties under it: "Accountable for Phones working on day one, Every desk patched and 1 more" (hover for the full list) |

@@ -27,6 +27,10 @@ Use **Link change** on a problem to connect the [Change Management](Change-Manag
 
 > Deep links to a change are standardised on `?change_id=N` (matching tickets' `?ticket_id=`); the older `?open=` / `?change=` / `?id=` forms still work as aliases.
 
+## Projects *(3.3.0)*
+
+When a problem is big enough to need a project to fix it - replace the flaky switches, move off the old mail server - the **Projects** section on the problem lists the projects it is part of, each with its health and progress, and **Add to a project...** links it to one (live projects you may change, in the problem's company). It is the same link as the project's **Connections → Problems**; see [Projects](Projects#connections). Only shown to analysts who can open Projects.
+
 ## Notes
 
 Each problem has a **Notes** journal — a free-text running commentary separate from the structured History. Type a note and click **Add**; every note records **who** wrote it and **when**, listed newest-first. Notes are immutable (no edit/delete) so the journal stays a trustworthy record.
