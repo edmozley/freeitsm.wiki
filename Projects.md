@@ -34,12 +34,35 @@ Inside the module, **Projects → Settings → General** decides who may do what
 
 | Action | Who |
 |---|---|
-| **See** a project | Anyone who can open Projects, in the companies they can see |
+| **See** a project | Anyone who can open Projects, in the companies they can see - unless it is [members-only](#members-only-projects-330) |
 | **Create** a project | Anyone who can open Projects |
 | **Change** a project - its details, plan, tasks, tools and connections | Its **team**: the project manager, the person who created it and its members. Plus anyone with **Manage Projects** |
 | **Delete** a project | The project manager, the person who created it, or anyone with **Manage Projects** - always, whatever the settings say |
 
 Administrators can always do everything. When you may not change a project you can still read all of it; the buttons that would change it are hidden, and the server refuses the change anyway.
+
+### Members-only projects *(3.3.0)*
+
+For HR, security or anything confidential, a project's form has **Who can see it**:
+
+- **Everyone with Projects** - as above. The default.
+- **Members only** - just its **project manager**, **whoever created it**, its **members** (an analyst, or anybody in a team that is a member - see [People and roles](#people-and-roles)) and people with **Manage Projects** (administrators always).
+
+Only the project's team or somebody with Manage Projects can change it - even when *Who may change a project* is set to anyone, an outsider cannot shut the door. The change is in the project's history. **Projects → Settings → General → Who can see a new project** sets what new projects start as.
+
+To everybody else, a members-only project **does not exist** - it is *not found*, never shown as hidden:
+
+| Where | What happens |
+|---|---|
+| Portfolio, project page, Charts, Export | Left out; opening its link says not found |
+| Global search, recent items | Left out |
+| People (a person's or a company's projects), Documents on it, links from other records | Left out |
+| Watchtower, Warbot, the AI tools over MCP, the REST API | Left out (for an API key: as the key's analyst) |
+| Report Packs | Only when the person the pack is built for may see it |
+| The shared Calendar | Its target date, stage ends and milestones are **never** drawn - the Calendar is for everyone |
+| Capacity | Its tasks still **count** - people's load is real - but the project is named only to those who may see it; to others it is *A members-only project* |
+
+What it does **not** hide: the project's **tasks** are Tasks records - somebody assigned a task sees it in Tasks whether or not they are a member. And somebody you ask to approve a proposal or sign off a gate must be a member (or manage Projects) to open the project - add them first.
 
 ---
 
