@@ -272,7 +272,7 @@ How you run a project decides what its time boxes are called and how they behave
 | | Time boxes are called | In progress at once | Tools switched on |
 |---|---|---|---|
 | **Simple** | Phases | Any number. For most projects, most of the time | People |
-| **Staged** | Stages | One. Each stage is finished before the next starts, in a PRINCE2-style staged approach - for projects that report to a board | People, Scope, RACI, RAID, Gates, Budget, Change control |
+| **Staged** | Stages | One. Each stage is finished before the next starts, in a PRINCE2-style staged approach - for projects that report to a board | People, Scope, RACI, RAID, Gates, Budget, Change control, Benefits |
 | **Agile** | Sprints | One. For work that changes as you learn | People, Scope, RAID |
 
 With Staged or Agile, starting a second stage while one is still in progress is refused: *"Build the network" is still active. Close it before starting another.*
@@ -294,7 +294,7 @@ Change **How you run it** in **Edit**. Nothing is lost:
 
 ## Tools and tailoring
 
-A project can use seven tools, each on a tab of its own: **People**, **Scope**, **RACI**, **RAID**, **Gates**, **Budget** and *(3.3.0)* **Change control**. How it is run decides which are on to begin with (the table [above](#simple-staged-and-agile)), but every project can be tailored: **Edit** it and tick or untick the tools under **Tools**. The section shows when editing, not when creating - a new project starts with its method's set.
+A project can use eight tools, each on a tab of its own: **People**, **Scope**, **RACI**, **RAID**, **Gates**, **Budget** and *(3.3.0)* **Change control** and **Benefits**. How it is run decides which are on to begin with (the table [above](#simple-staged-and-agile)), but every project can be tailored: **Edit** it and tick or untick the tools under **Tools**. The section shows when editing, not when creating - a new project starts with its method's set.
 
 - Switching a tool off **hides its tab. Nothing in it is deleted**, and switching it back on brings everything back.
 - Changing **How you run it** in the same dialog puts the tools back to the new method's set.
@@ -496,7 +496,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 | Tab | What it sets |
 |---|---|
-| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Intake](#intake-and-approval-330): which new projects need approval, who approves, and what approving does. [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
+| **General** | *(3.3.0)* **Priority words**, **Portfolio order** and **Progress over time counts** (tasks or estimated hours). [Benefits](#benefits-330): how often they are reviewed and who is reminded. [Intake](#intake-and-approval-330): which new projects need approval, who approves, and what approving does. [Change control](#change-control-330): when a baseline is **taken by itself**, **who decides change requests**, whether you may **decide your own**, and what **approving** does. **Announce disruption on Service Status**: as planned maintenance (default), straight away as an incident, or not at all. **Default way of running a project** (Simple to begin with). **Who may create projects**: anyone who can open Projects (default), or only people who manage Projects. **Who may change a project**: its team, and people who manage Projects (default), or anyone who can open Projects. **On the Calendar**: target end dates and stage ends (default), only target end dates, or nothing - see [On the Calendar](#on-the-calendar) |
 | **Health** | When a live project turns amber or red: amber when the target is this close (default 14 days) **and** less than this much is done (default 75%); red when this much of the open work is overdue (default 25%); amber when this many linked tickets were raised in the last 7 days (default 5, 0 switches it off). *(3.3.0)* What a **missed milestone** does, and what a **late dependency or decision** does: nothing, amber (default) or red. **Capacity**: hours a person works in a week (37.5), stretched from (85%), several projects from (3), **working days** (Monday to Friday), and whether **service-desk shifts** count (yes) |
 | **Roles** | The roles offered on the People tab. Add, edit, drag to reorder. Untick **Offered on projects** to stop offering a role that is in use; deleting a role leaves its holders on their projects with no role |
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
@@ -680,6 +680,7 @@ A project's **manager** (the person in *Project manager*) is told in the [notifi
 | Somebody else approves or rejects one *(3.3.0)* | *Move to the Bradford office: CR-3 approved - Move day a week later* | ✅ |
 | A project is proposed and you approve proposals *(3.3.0)* | *Replace the meeting room screens: proposed, waiting for approval* | ✅ |
 | A project you proposed is approved or rejected *(3.3.0)* | *Replace the meeting room screens: proposal approved* | ✅ |
+| A benefit you own, or of a project you manage, is due for review *(3.3.0)* - after closure too | *Replace the printers: review the benefit - Fewer printer tickets* | ✅ |
 
 Each is said **once, when it happens**. A project that stays red does not ring every hour; a breach that clears and comes back is new news, so it rings again. Moving a stage's end date re-arms its warnings. Nobody is told about a change they made themselves, so a project manager who sets their own project to red hears nothing, while the sponsor who does it for them is heard.
 
@@ -704,6 +705,7 @@ The same moments are triggers in [Workflows](Workflows), so they can reach peopl
 | A change request is raised on a project *(3.3.0)* | `change_request.id`, `.reference` (CR-3), `.title`, `.status` (`proposed`), `.impact_days` (+ later), `.impact_cost` (+ more), `.impact_scope`, `.raised_by_id` |
 | A change request on a project is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.decided_by_id`, `.decision_notes` |
 | A project is proposed and waits for approval *(3.3.0)* | `proposal.status`, `.estimated_cost`, `.estimated_benefit`, `.business_case`, `.proposed_by_name`, `.proposed_by_email`, `.proposed_by_analyst_id`, `.submission_id` |
+| A project benefit is due for review *(3.3.0, time-based, closed projects too)* | `benefit.id`, `.title`, `.measure`, `.unit`, `.review_date`, `.baseline_value`, `.target_value`, `.owner_analyst_id` |
 | A project proposal is approved or rejected *(3.3.0)* | the same, with `.status` `approved` or `rejected`, `.notes`, `.decided_by_id` |
 | A project is created / updated / deleted | `changed` on update - the fields that changed |
 
@@ -834,6 +836,47 @@ On the Gates tab, **Overspend allowed (%)** - next to the time and risk toleranc
 
 ---
 
+## Benefits *(3.3.0)*
+
+*Did the project pay off?* What a project is meant to improve, measured from where it started - and reviewed **after it closes**, which is when most benefits arrive. On for Staged projects; switch it on for others under [Tools](#tools-and-tailoring).
+
+### A benefit
+
+**Benefits → Add**:
+
+| Box | For example |
+|---|---|
+| **What improves?** | *Fewer printer tickets* |
+| **How it is measured**, **Unit** | *Printer tickets raised each month (Tickets report)*, *tickets* |
+| **Which way is better** | Lower is better |
+| **Baseline**, **Target**, **Target by** | 42, 10, by 6 February |
+| **Owner** | The project manager or an analyst on the project's team |
+| **Next review**, **Review every (months)** | Left empty: the setting's interval from today (3 months) |
+
+Each benefit shows **baseline → now → target**, how far it has come (*72% of the way to the target*), its owner and next review, and a state worked out from the measurements:
+
+| State | When |
+|---|---|
+| **Not measured yet** | No measurement recorded |
+| **In progress** | Measured, not at the target yet |
+| **Achieved** | The latest measurement reaches the target, the right way |
+| **Target date missed** | The target date has passed without reaching it |
+| **No longer reviewed** | **Stop reviewing this benefit** is ticked |
+
+### Measuring and reviewing
+
+**Record** adds a measurement - a value and the date (never in the future) - with a note. The latest is *now*; **History** lists them all, and a wrong one can be deleted.
+
+Recording a measurement **on or near the review date** (up to 14 days early) counts as the review: the next review moves on by the benefit's interval, or - with an interval of 0 - there is no next one.
+
+When a review date arrives, the bell tells the benefit's **owner and the project manager** - *Replace the printers: review the benefit - Fewer printer tickets* - once per review date, **whether the project is still running or closed**. A cancelled project is not reviewed. The Overview shows *1 benefit review(s) due* and the portfolio card a chip, on finished projects too.
+
+The AI project manager is told every benefit, and the Reports tab's new **Closure** report covers what was delivered against the plan, the benefits achieved and still to come, lessons and handover.
+
+### Settings
+
+Projects → Settings → **General**: **Review benefits every** (months, default 3; 0 = once) and **Benefit review reminders go to** (its owner and the project manager · its owner only, or the project manager when it has none).
+
 ## Intake and approval *(3.3.0)*
 
 *From "can we have..." to an approved project, with the case for it written down.*
@@ -963,6 +1006,7 @@ Optional, and off until an AI provider is set up in **Projects → Settings → 
 | **Highlight** | The board | Where the project stands, what was done and is next, the risks and issues that matter, decisions needed, and the budget |
 | **Exception** | The board, when a tolerance is or will be exceeded | The situation, the cause (only what the data shows), the consequences if nothing changes, two or three options and a recommendation |
 | **Checkpoint** | The team | Done, in progress, next, and blockers with who owns them |
+| **Closure** *(3.3.0)* | The board, at the end | What was delivered against the scope, finish and budget against the baseline and forecast, every [benefit](#benefits-330) - achieved and still to come, and who owns it - lessons, and handover |
 
 Press **Draft** for the AI to write it, or **Write** to start your own. Either way it is a **draft**: open it, change anything (Edit and Preview switch between the text and how it reads), **Save**. Text uses `## ` for a heading, `- ` for a bullet and `**bold**`.
 
