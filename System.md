@@ -62,6 +62,18 @@ Organisation-wide logo and default header/footer text used by [Network Mapper](N
 - Stored as seven `system_settings` key/value rows (`branding_logo_path`, `branding_header_left`, …, `branding_footer_right`) so no new table is needed; uploads land in `system/uploads/branding/` (gitignored)
 - The logo path is **sanity-checked against disk on every read** — a stale DB row pointing at a deleted file surfaces as "no logo" rather than 404ing every diagram open
 
+### Files desktop
+
+A card on the same page decides the logo in the corner of the [Files](Files) desktop, for everyone (each person can only change their own desktop colour):
+
+- **Logo** - *the company logo of the person signed in, or the organisation logo if their company has none*, or **No logo**
+- **Position** - **Top right** or **Bottom right**
+- Saved with the rest of the page as two `system_settings` rows, `files_logo_mode` (`company` | `none`) and `files_logo_position` (`top-right` | `bottom-right`)
+
+### Company logos (System → Companies)
+
+Each existing company can have a logo of its own: open it on **System → Companies** and use **Choose** under **Logo** (**Remove** takes it away). It is saved straight away, not with the company's Save. PNG, JPG, GIF or WebP up to 2 MB - no SVG, because it is served from FreeITSM's own address and SVG can carry script. It is stored under a random name FreeITSM chooses, in `system/uploads/branding/companies/` and recorded in `tenants.logo_path`. Today it is used only by the Files desktop; a company without one falls back to the organisation logo above. See the [Files developer guide](Files-Developer-Guide#12-capabilities-settings-and-logos).
+
 ## Module Access (`system/modules/`)
 
 Per-analyst module access control.

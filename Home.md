@@ -38,6 +38,7 @@
 | [Forms](Forms) | Dynamic form builder with AI assist, plus [what happens when a form is used](Form-Submission-Actions-Developer-Guide) — raise a ticket, send an email, call a webhook |
 | [Contracts](Contracts) | Supplier and contract lifecycle + RFP Builder |
 | [Domains](Domains) | Domain register with registry lookups, a security grade, change detection, look-alike and certificate watches, and renewal alerts |
+| [Files](Files) | Secure file and folder sharing on a Windows-like desktop - private until shared, uploads of any size with versions, a viewer with view-only and watermarks, and every action audited |
 | [Service Status](Service-Status) | Service health dashboard with incident tracking |
 | [Self-Service Portal](Self-Service-Portal) | End-user portal for ticket submission — can be set as the [landing page](Landing-Page) |
 | [LMS](LMS) | Author courses (with AI) or upload SCORM; assign, take and track them |
