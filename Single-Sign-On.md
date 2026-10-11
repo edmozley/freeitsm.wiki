@@ -127,7 +127,7 @@ An OIDC sign-in carries **claims** - facts about the person - and most identity 
 | **Analyst group** | `oidc_analyst_group` | Only members may sign in as, and be auto-created as, analysts. An existing analyst who has left it is **refused** and their account isn't changed. This is LDAP's `ldap_analyst_group` rule. |
 | **Administrator group** | `oidc_admin_group` | Members are administrators; non-members are not. The last active administrator is never demoted. Empty means admins are managed by hand. |
 | **Teams** | `sso_group_teams` (provider, group, team) | At each sign-in, the analyst is added to every **mapped** team whose group they're in and removed from mapped teams whose group they've left. Unmapped teams are never touched. The team decides modules, companies and roles as usual. |
-| *(what was sent)* | `oidc_groups_last_seen`, `sso_groups_seen` | The last sign-in's groups, shown on the tab, and every group ever sent, used to fill the dropdowns. A group not yet seen can still be chosen, with a warning. |
+| **Groups seen** | `sso_groups_seen` (+ `label`), `oidc_groups_last_seen` | Every group the provider has sent, each with a **name** the admin can give it. Microsoft Entra sends object IDs, so naming `78d21822-…` "FreeITSM Staff" makes every dropdown read "FreeITSM Staff". The group boxes are dropdowns of these, plus *Type a group…* for one not seen yet (warned). |
 
 **New analysts:** when a provider has team rows and no default modules, the analysts it creates start with **no modules of their own** (`ssoJitStartForTeams()`), so the teams decide. Their companies follow *Company access for auto-created analysts* (below). Set it to *None* when teams give companies.
 
