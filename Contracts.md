@@ -79,6 +79,10 @@ Tabbed management of:
 
 AI-powered procurement requirements builder for end-to-end RFP generation.
 
+**Every RFP belongs to a company** (3.5.0) — *Company* on the New / Edit RFP form, the company you are working in by default. Only analysts who can see that company see the RFP, its documents, requirements, sections and scores; the list follows the company switcher, and an RFP's contract must be in its company. Suppliers and RFP departments stay shared by every company.
+
+> 🔧 **Developers:** `includes/rfp_scope.php`. Every endpoint in `api/rfp-builder/` calls `rfpGate(kind, key)` right after its module check — it reads the id from the query, form or JSON body, finds its RFP (`rfpIdOf`: documents, extracted and consolidated requirements, conflicts, sections, framing, invited suppliers) and answers *RFP not found* for one out of reach. The five streaming endpoints use `rfpCanView()` and answer as an event. `get_rfps.php` uses `rfpListSql()`. `tests/rfp-companies.php` fails if an endpoint is added without the gate.
+
 - **Phase 1**: Upload departmental feedback documents (one per department) — DOCX, PDF, plain text
 - **Phase 2**: AI extracts every requirement / pain point / challenge from each document
 - **Phase 3**: A single AI consolidation pass deduplicates across departments, proposes 8–20 RFP categories, assigns priorities, and flags genuine contradictions
