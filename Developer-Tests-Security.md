@@ -22,6 +22,8 @@ half failed before deciding how worried to be.
 | [`ldap/01_empty_password_guard.php`](#testsldap01_empty_password_guardphp) | Nothing |
 | [`oidc-discovery.php`](#testsoidc-discoveryphp) | Nothing |
 | [`directory-sync-scopes.php`](#testsdirectory-sync-scopesphp) | Nothing |
+| [`analysts-provisioning.php`](#testsanalysts-provisioningphp) | Database (rolled back) |
+| [`sso-claim-mapping.php`](#testssso-claim-mappingphp) | Database (rolled back) |
 
 ---
 
@@ -314,3 +316,44 @@ php tests/directory-sync-scopes.php
 
 The suffix rule is the one to check first, and the upgrade fallback is the one
 with the worst blast radius — it marks an entire company as leavers.
+
+---
+
+## `tests/analysts-provisioning.php`
+
+**3.5.0, PR #174.** `AnalystsService`, 37 checks, rolled back:
+
+- a new analyst starts with nothing, including no companies on a multi-company install;
+- emails are unique ignoring case;
+- usernames are made unique;
+- each access part replaces only what is sent;
+- module, company and capability keys are refused when unknown (`system` with a pointer to admin);
+- capabilities sit on one managed role that leaves a hand-assigned role alone;
+- you can't demote or deactivate yourself, or the last active administrator;
+- the managed role goes with its analyst.
+
+Every refusal has a control. The REST key rule (an administrator key for all companies) lives in the adapter and was checked over HTTP. See [Analyst provisioning — Developer Guide](Analyst-Provisioning-Developer-Guide).
+
+```
+php tests/analysts-provisioning.php
+```
+
+---
+
+## `tests/sso-claim-mapping.php`
+
+**3.5.0.** SSO groups (`includes/sso_claims.php`), 37 checks, rolled back:
+
+- reading a group claim the way providers really send it (arrays, single strings, nested stdClass from the ID token, dotted paths, URL-named claims);
+- matching ignoring case in **any alphabet**, for SSO and LDAP's `ldapInGroup()` alike;
+- group → team rows (an unknown team and a team without a group are refused; duplicates are dropped);
+- applying them at sign-in: mapped teams joined and left, hand-added teams untouched, the admin group, and the last administrator kept;
+- the groups-seen list and its names;
+- new analysts of a provider with team rows starting with no own modules;
+- `jit_company_access` (`all`, `provider`, `none`) through LDAP's real `ldapCreateAnalyst()`.
+
+The sign-in itself needs a real identity provider. It was proved against Microsoft Entra on 2026-10-12. See [Single Sign-On](Single-Sign-On#groups-from-the-identity-provider-350).
+
+```
+php tests/sso-claim-mapping.php
+```

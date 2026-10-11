@@ -140,6 +140,12 @@ Colour key: 🧱 page skeleton · 📝 body copy · 🗂️ grouped content · �
 | 💻 | `.help-code`, `<pre>` | a code block (same dark scheme in both themes — a terminal should look like a terminal) |
 | 💻 | `<code>`, `.help-kbd` | inline identifier; a keyboard key |
 | 💻 | `.help-table` | **a wrapper `<div>` around the `<table>`**, so a wide table scrolls inside its section instead of stretching the page |
+| 🗂️ | `.help-tabs` + `.help-tab-panel` | **3.5.0.** One guide per product inside a section: buttons with `data-tab`, panels with the same `data-tab` and `hidden` on all but one. The page's own script switches them. Without JavaScript all panels show stacked, so nothing is lost |
+| 🗂️ | `.help-checklist` + `.help-check` + `.help-check-title` | **3.5.0.** A tick-off step: `<label class="help-check"><input type="checkbox" data-check="id">` + `.help-check-body` holding `.help-check-title` and the description. `.done` strikes the title. Ticks are kept in `localStorage` by the page (never anything that matters) |
+| 🗂️ | `.help-progress` + `.help-progress-bar > span` | **3.5.0.** "3 of 5 done" and a bar, for a checklist |
+| 🏷️ | `.help-ext` | **3.5.0.** A link that opens in a new tab (`target="_blank" rel="noopener"`); adds ↗. Use it for *System → X* links in a step-by-step guide, so the guide stays open beside the screen being set up |
+
+The first page to use the tabs and checklist is `system/help/sso-groups.php`, a step-by-step guide. Its `sgCheck()` / `sgLink()` helpers are the pattern to copy. ⚠️ Only `.help-check-title` is a block: a `<strong>` in a step's description stays inline (an early version styled every `strong` as a block and broke the sentences).
 
 Note the pill and note modifiers are named for **what they mean**, not for a colour — `.help-note.bad`, not `.help-note.red`. That is what lets them follow the theme.
 

@@ -19,6 +19,8 @@ purpose.
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
+| [`cost-centre-assign.php`](#testscost-centre-assignphp) | Database (rolled back) |
+| [`system-settings-search/run.php`](#testssystem-settings-searchrunphp) | Nothing |
 
 ---
 
@@ -221,4 +223,33 @@ anything else; the restore may not have run.
 
 ```
 php tests/cost-centres.php
+```
+
+---
+
+## `tests/cost-centre-assign.php`
+
+**3.5.0, [#160](https://github.com/edmozley/freeitsm/issues/160) stage 2.** Charging assets, contracts and people to a cost centre (`includes/cost_centre_assign.php`), 30 checks, rolled back:
+
+- only active cost centres of the record's own company (none means the Default company);
+- an inactive one already held is kept;
+- moving company needs the new company's cost centre or none;
+- the asset import matches by code, never treating digits as an id;
+- the contracts API's code field and the old free text;
+- delete is refused while anything is charged.
+
+See [Cost centres — Developer Guide](Cost-Centres-Developer-Guide).
+
+```
+php tests/cost-centre-assign.php
+```
+
+---
+
+## `tests/system-settings-search/run.php`
+
+**3.5.0.** The System landing search finds settings inside cards (`systemAreaSettings()` in `system/includes/areas.php`). For every listed setting, the heading id must exist on the card's page and its label key must exist in `lang/en`; every card heading must be listed. It needs nothing, and fails when a heading is renamed or added without updating the list.
+
+```
+php tests/system-settings-search/run.php
 ```

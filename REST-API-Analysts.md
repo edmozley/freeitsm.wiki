@@ -86,4 +86,4 @@ An analyst reads back as:
 - **Signing in with OIDC claims.** Taking the analyst flag and their access from claims at each sign-in (the OIDC twin of LDAP's analyst group) was proposed in PR #174 and isn't built. For now, push changes through these endpoints.
 - **Open sessions** are covered: a deactivated analyst has no modules and isn't an administrator from their next click ([Leavers could still sign in](Leavers-Could-Still-Sign-In)).
 
-*For developers:* the rules are in `includes/services/analysts.php` (`AnalystsService`); the adapter, with the key rule, is `api/v1/resources/analysts.php`; tests are in `tests/analysts-provisioning.php`.
+*For developers:* see the [Analyst provisioning — Developer Guide](Analyst-Provisioning-Developer-Guide).

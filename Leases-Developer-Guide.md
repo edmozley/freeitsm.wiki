@@ -60,7 +60,7 @@ Same-company rules:
 
 - **Documents.** The `lease` entry in `documentEntityRegistry()`. `leaseDelete()` calls `documentsDetachParent()`.
 - **Settings → Leasing.** Gated by `Cap::ASSETS_LEASING`, plus `analystHasAllTenantAccess()` for writes because the list is global. It reuses the shared settings modal, with a "Counts as" row (`leaseKindSetup()`). Endpoints: `api/assets/{get,save,delete}_lease_outcome(s).php`. Deleting an outcome is refused while in use.
-- **Asset panel.** `loadAssetLease()` in `asset-management/index.php` reads `for_asset.php`.
+- **Asset panel.** `loadAssetLease()` in `asset-management/index.php` reads `for_asset.php`. Since #2300 the money fields (purchase date and cost, supplier, cost centre, order number, warranty, both lease dates and the lease line) sit on a **Financial** tab, `#financialPanel` / `data-dtab="financial"`, beside Key info. They were moved, not rebuilt: every input keeps its id and `updateAssetField()` call, so nothing that saves them changed. `switchDetailTab()` is generic.
 - **Due back CSV.** `due_back.php?format=csv`, via `spreadsheetWriteCsv()` (formula-guarded).
 - **D005.** Each lease endpoint calls `requireModuleAccessJson('assets')` visibly as well as inside `leaseEndpoint()`, so the endpoint-permissions audit can see the guard.
 

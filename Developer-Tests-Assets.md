@@ -1,11 +1,11 @@
 # 🧪 Developer Tests — Assets & CMDB
 
-Part of [Developer Tests](Developer-Tests). Eleven suites covering the asset
+Part of [Developer Tests](Developer-Tests). Fourteen suites covering the asset
 estate: importing it, extending it with custom fields, what the inventory agent
 reports, recognising a renamed machine, numbering and labelling it, and the
 CMDB's typed properties, and the Proxmox and Cloud Director syncs.
 
-**All eleven touch the database.** The older suites create only rows with their own
+**All fourteen touch the database.** The older suites create only rows with their own
 prefix and sweep them before *and* after, including on failure, because the
 services they drive open their own transactions. The three added in 3.1.0 can
 do better: the reconciliation and tag services **join** a transaction the caller
@@ -26,6 +26,9 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-tag-numbering.php`](#testsasset-tag-numberingphp) | `ZZTAG-` | Database (rolled back) |
 | [`asset-labels.php`](#testsasset-labelsphp) | — | Database (read-only) |
 | [`hypervisor-sync.php`](#testshypervisor-syncphp) | `ZZHV` | Database (rolled back) |
+| [`leases.php`](#testsleasesphp) | `ZZLEASE` | Database (rolled back) |
+| [`contract-customer-party.php`](#testscontract-customer-partyphp) | `ZZ` | Database (rolled back) |
+| [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
 
 ---
 
@@ -296,4 +299,48 @@ php tests/asset-labels.php
 
 ```
 php tests/hypervisor-sync.php
+```
+
+---
+
+## `tests/leases.php`
+
+**3.5.0.** Assets → Leases (`includes/leases.php`), 47 checks in one transaction that is always rolled back. It covers:
+
+- a lease starts with one schedule;
+- dates and costs are validated;
+- the asset's lease dates follow the schedule, and a schedule change moves every active asset except one with its own dates;
+- typing a date on the asset becomes its own date, and typing the schedule's date back clears it;
+- outcomes (a closed one stamps today and leaves the dates alone);
+- one active lease per asset;
+- Due back windows (overdue always included);
+- the calendar "Lease notice" entries, on and off;
+- history on the asset;
+- every company rule, as an analyst who can reach one company: another company's lease, schedule and asset rows are *not found*, and its contract and cost centre are refused;
+- delete, after which the assets keep their dates.
+
+See [Leases — Developer Guide](Leases-Developer-Guide).
+
+```
+php tests/leases.php
+```
+
+---
+
+## `tests/contract-customer-party.php`
+
+**3.5.0.** Contracts belong to a company (`includes/contract_party.php`, `ContractsService`): ownership decides visibility, the list follows the switcher, numbers are unique per company, and links (assets, projects, domains, Warbot) stay within one company. This applies to all-access actors too. 58 checks, rolled back. See [Customer contracts — Developer Guide](Customer-Contracts-Developer-Guide).
+
+```
+php tests/contract-customer-party.php
+```
+
+---
+
+## `tests/rfp-companies.php`
+
+**3.5.0.** RFPs belong to a company (`includes/rfp_scope.php`): `rfpGate()` on every RFP Builder endpoint, `rfpCanView()` on the five streaming ones, the list follows the switcher, and a contract stays in the same company. It **fails if an endpoint is added without the gate**. 25 checks, rolled back.
+
+```
+php tests/rfp-companies.php
 ```
