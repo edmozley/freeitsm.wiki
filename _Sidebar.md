@@ -400,6 +400,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 Leavers could still sign in](Leavers-Could-Still-Sign-In)
   - [↳ 🖼️ Logo and courses broke on Apache with PHP-FPM](Logo-And-Courses-Broken-On-PHP-FPM)
   - [↳ 🔢 Chat tickets ignored your ticket numbering](Chat-Tickets-Ignored-Ticket-Numbering)
   - [↳ 📅 Dates shown as a dash, or in server time](Dates-Shown-As-A-Dash-Or-Server-Time)

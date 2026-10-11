@@ -249,7 +249,7 @@ One requester, plus their ticket counts (within the key's company scope):
 
 ### 🟠 `PATCH /users/{id}` &nbsp; `🔑 users.update`
 
-Change `email` (uniqueness enforced), `display_name`, `preferred_name`, `cost_centre_id` (`null` clears; one they already hold may be kept after it's made inactive). Changing `tenant_id` while they hold a cost centre needs a `cost_centre_id` of the new company (or `null`) in the same request.
+Change `email` (uniqueness enforced), `display_name`, `preferred_name`, `is_active` (3.5.0 - `false` = *marked as left*: kept on record, can't sign in to the portal by any route, and an open portal session ends), `cost_centre_id` (`null` clears; one they already hold may be kept after it's made inactive). Changing `tenant_id` while they hold a cost centre needs a `cost_centre_id` of the new company (or `null`) in the same request.
 
 Every requester carries `cost_centre: {id, code, name}` or `null` (3.5.0).
 
