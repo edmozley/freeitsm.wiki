@@ -119,24 +119,23 @@ It's applied **only when the account is created** (`ssoApplyJitCompanies()` in `
 
 ## Groups from the identity provider (3.5.0)
 
-An OIDC sign-in carries **claims** - facts about the person - and most identity providers can include the person's **groups** or **roles**. Three settings on an OIDC provider use them, re-checked at **every** sign-in, so staff access is managed in the identity provider and FreeITSM follows it.
+An OIDC sign-in carries **claims** - facts about the person - and most identity providers can include their **groups** or **roles**. The provider dialog's **Groups and teams** tab uses them at **every** analyst sign-in, so staff access is managed in the identity provider and FreeITSM follows. Nothing is typed as a code: groups are chosen from the ones the provider has sent, and what a group gives comes from a **team**.
 
-| Setting | Column | What it does |
+| Setting | Stored in | What it does |
 |---|---|---|
-| **Group claim** | `oidc_group_claim` | Which claim holds the groups: `groups`, `roles`, or a dotted path such as Keycloak's `realm_access.roles`. A claim whose name contains dots (a URL) is matched whole first. Nothing below happens while this is blank. Setting it also makes FreeITSM read the userinfo endpoint, because many providers put groups there. |
-| **Analyst group** | `oidc_analyst_group` | Only members may sign in as analysts, and only members are auto-created. An existing analyst who has left the group is **refused** at sign-in; their account isn't changed. This is exactly LDAP's `ldap_analyst_group` rule. Someone outside the group follows the provider's *non-analyst sign-in action* (portal, ask, or block). |
-| **Access rules** | `oidc_access_rules` | One per line, `group = grants`, where a grant is a module key, a capability key, `all-modules` or `admin`. The line is split on the **last** `=`, so a group name may contain one. `#` starts a comment. Unknown grants are refused on save. |
+| **Where the groups come from** | `auth_providers.oidc_group_claim` | `groups`, `roles`, `realm_access.roles` (Keycloak) or another claim name. A dotted path walks nested claims; a claim whose own name has dots (a URL) is matched whole first. Setting it also makes FreeITSM read the userinfo endpoint. Nothing below happens while it's unset. |
+| **Analyst group** | `oidc_analyst_group` | Only members may sign in as, and be auto-created as, analysts. An existing analyst who has left it is **refused** and their account isn't changed. This is LDAP's `ldap_analyst_group` rule. |
+| **Administrator group** | `oidc_admin_group` | Members are administrators; non-members are not. The last active administrator is never demoted. Empty means admins are managed by hand. |
+| **Teams** | `sso_group_teams` (provider, group, team) | At each sign-in, the analyst is added to every **mapped** team whose group they're in and removed from mapped teams whose group they've left. Unmapped teams are never touched. The team decides modules, companies and roles as usual. |
+| *(what was sent)* | `oidc_groups_last_seen`, `sso_groups_seen` | The last sign-in's groups, shown on the tab, and every group ever sent, used to fill the dropdowns. A group not yet seen can still be chosen, with a warning. |
 
-At every analyst sign-in, the rules decide:
+**New analysts:** when a provider has team rows and no default modules, the analysts it creates start with **no modules of their own** (`ssoJitStartForTeams()`), so the teams decide. Their companies follow *Company access for auto-created analysts* (below). Set it to *None* when teams give companies.
 
-- **Modules:** exactly what the matching rules give, with `all-modules` taking priority. No match means no modules. Team grants still add on top.
-- **Capabilities:** managed **only if some rule grants one**. They're held on the analyst's API-managed role, the same role `PATCH /api/v1/analysts/{id}/access` writes ([REST API: Analysts](REST-API-Analysts)), so use one or the other.
-- **Admin:** managed **only if some rule says `admin`**, so a modules-only rule set never demotes anybody. The last active administrator is never demoted; they keep admin and it's logged.
-- **Companies:** not touched.
+Group names match **ignoring case in any alphabet** (`mb_strtolower`). LDAP's `ldapInGroup()` got the same fix: `strcasecmp()` only folds A-Z.
 
-Group names match **exactly, ignoring case**, like LDAP. The provider dialog shows **what the last sign-in sent** (`oidc_groups_last_seen`), which takes the guesswork out of setting this up. Microsoft Entra sends group **object IDs** unless configured otherwise. Use whatever it sends.
+*Code:* `includes/sso_claims.php` (`ssoClaimValues`, `ssoInGroup`, `ssoSaveTeamMappings`, `ssoApplyGroupAccess`, `ssoRememberGroups`, `ssoJitStartForTeams`), wired into `api/auth/oidc_callback.php`. The provider and its team rows save in one transaction (`api/system/save_sso_provider.php`). *Tests:* `tests/sso-claim-mapping.php`.
 
-*Code:* `includes/sso_claims.php` (`ssoClaimValues`, `ssoParseAccessRules`, `ssoAccessFromGroups`, `ssoApplyClaimAccess`), wired into `api/auth/oidc_callback.php`. *Tests:* `tests/sso-claim-mapping.php` (31 checks).
+The provider dialog is near full-screen with tabs (*Connection · Signing in · Groups and teams · Portal and company*) for OIDC. LDAP and CardDAV sources show everything on one page.
 
 ## Assigning existing users to a provider
 
