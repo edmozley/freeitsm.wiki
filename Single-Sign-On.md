@@ -105,6 +105,18 @@ An OIDC provider can keep people's **name, job title, department, office, phone 
 ### Strict isolation
 An analyst may **only** sign in via the provider they're assigned to (`analysts.auth_provider_id`). An SSO login can never silently take over a local account or an account assigned to a different provider. This keeps parallel pilots cleanly separated.
 
+## Companies for auto-created analysts (3.5.0)
+
+On a multi-company install, `analysts.can_access_all_tenants` defaults to 1, so every analyst an OIDC or LDAP provider auto-created could see **every** company. Each provider now has **Company access for auto-created analysts** (`auth_providers.jit_company_access`):
+
+| Value | A new analyst can see |
+|---|---|
+| `all` (default) | Every company, as before. Upgrading changes nothing. |
+| `provider` | Only the provider's own company (`auth_providers.tenant_id`), or the Default company for a global provider. |
+| `none` | Nothing until an administrator grants companies. |
+
+It's applied **only when the account is created** (`ssoApplyJitCompanies()` in `includes/sso_identity.php`, called from `oidcCreateAnalyst()` and `ldapCreateAnalyst()`). If the write fails halfway, it fails closed: the analyst sees no company rather than every company.
+
 ## Groups from the identity provider (3.5.0)
 
 An OIDC sign-in carries **claims** - facts about the person - and most identity providers can include the person's **groups** or **roles**. Three settings on an OIDC provider use them, re-checked at **every** sign-in, so staff access is managed in the identity provider and FreeITSM follows it.
