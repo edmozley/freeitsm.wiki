@@ -4,6 +4,9 @@ Knowing a warranty has run out is useful. Knowing a **lease** ends in six weeks 
 
 The original lifecycle brief said *"warranty/lease expiries"*. Only warranty was built. This is the other half.
 
+
+> **3.5.0:** lease agreements, schedules and a Due back list now live in **Assets → Leases** - see [Leases](Leases). An asset on a lease has these dates filled in and kept in step for you.
+
 ---
 
 ## The dates on an asset

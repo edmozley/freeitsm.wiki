@@ -240,6 +240,8 @@
     - [↳ 🛠️ Assigning assets to analysts — Developer Guide](Assigning-Assets-to-Analysts-Developer-Guide)
   - [↳ 📆 Warranty and lease alerts](Warranty-and-Lease-Alerts)
     - [↳ 🛠️ Warranty and lease alerts — Developer Guide](Warranty-and-Lease-Alerts-Developer-Guide)
+  - [↳ 📄 Leases](Leases)
+    - [↳ 🛠️ Leases — Developer Guide](Leases-Developer-Guide)
   - [↳ 🔭 Saved table views](Saved-Table-Views)
     - [↳ 🛠️ Saved table views — Developer Guide](Saved-Table-Views-Developer-Guide)
   - [↳ 🖨️ Recording anything, and importing it](Custom-Asset-Fields)
