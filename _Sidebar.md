@@ -148,6 +148,7 @@
     - [↳ 🛠️ App-only sending (issue #67)](Issue-67-App-Only-Email-Sending)
   - [↳ 📤 Email send log](Email-Send-Log)
     - [↳ 🛠️ Email send log — Developer Guide](Email-Send-Log-Developer-Guide)
+  - [↳ 📎 Attachment size limits and large emails - Developer Guide](Attachment-Size-Limits-and-Large-Emails-Developer-Guide)
   - [↳ Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
     - [↳ 🛠️ Verifying a mail folder — Developer Guide](Mailbox-Folder-Verification-Developer-Guide)
     - [↳ 🛠️ How Gmail mail collection works — Developer Guide](Gmail-Mail-Collection-Developer-Guide)
