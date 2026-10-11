@@ -261,7 +261,7 @@ Everything an integration needs to build valid writes — grab these once and ca
 
 | Endpoint | Permission | Returns |
 |----------|-----------|---------|
-| 🟢 `GET /analysts` | `🔑 analysts.read` | Active analysts (`id`, `name`, `email`) — assignment targets |
+| 🟢 `GET /analysts` | `🔑 analysts.read` | Active analysts (`id`, `name`, `email`, `is_active`) — assignment targets. `?email=` / `?include_inactive=1` and creating analysts and setting their access: see **[REST API: Analysts](REST-API-Analysts)** |
 | 🟢 `GET /companies` | `🔑 companies.read` | The companies this key can see (`id`, `name`, `is_default`) |
 | 🟢 `GET /statuses` | `🔑 reference.read` | Statuses with `is_closed`, `is_default`, `pauses_sla`, `colour` |
 | 🟢 `GET /priorities` | `🔑 reference.read` | Priorities with SLA response/resolution targets (minutes) |

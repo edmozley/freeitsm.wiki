@@ -3,7 +3,7 @@
 FreeITSM has a **versioned, public REST API** at `/api/v1/` for integrations — monitoring tools, RMM platforms, scripts, portals, anything that can make an HTTP request. This page explains the machinery: every file, the request lifecycle, security, error handling, parameters, JSON building, pagination — the lot.
 
 > [!NOTE]
-> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)**, **[Changes](REST-API-Changes)**, **[Knowledge](REST-API-Knowledge)**, **[Tasks](REST-API-Tasks)**, **[CMDB](REST-API-CMDB)**, **[Contracts](REST-API-Contracts)**, **[Calendar](REST-API-Calendar)**, **[Software](REST-API-Software)**, **[Service Status](REST-API-Service-Status)**, **[Morning Checks](REST-API-Morning-Checks)**, **[Forms](REST-API-Forms)**, **[Workflow](REST-API-Workflow)**, **[Network Mapper](REST-API-Network-Mapper)** and **[Projects](REST-API-Projects)** so far. The interactive version is built into the product at **System → API → Documentation** — a searchable three-pane workbench with live code in seven languages and live responses; **[how to use it](REST-API-Documentation-Page)**. A machine-readable **[OpenAPI 3.0 specification](REST-API-OpenAPI)** is served at `/api/v1/openapi.json` for Postman, client generators and contract tests.
+> Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)**, **[Changes](REST-API-Changes)**, **[Knowledge](REST-API-Knowledge)**, **[Tasks](REST-API-Tasks)**, **[CMDB](REST-API-CMDB)**, **[Contracts](REST-API-Contracts)**, **[Calendar](REST-API-Calendar)**, **[Software](REST-API-Software)**, **[Service Status](REST-API-Service-Status)**, **[Morning Checks](REST-API-Morning-Checks)**, **[Forms](REST-API-Forms)**, **[Workflow](REST-API-Workflow)**, **[Network Mapper](REST-API-Network-Mapper)**, **[Projects](REST-API-Projects)** and **[Analysts](REST-API-Analysts)** so far. The interactive version is built into the product at **System → API → Documentation** — a searchable three-pane workbench with live code in seven languages and live responses; **[how to use it](REST-API-Documentation-Page)**. A machine-readable **[OpenAPI 3.0 specification](REST-API-OpenAPI)** is served at `/api/v1/openapi.json` for Postman, client generators and contract tests.
 
 **Design goals:**
 
@@ -71,6 +71,7 @@ api/v1/
     ├── morning_checks.php ← daily checks: definitions, day board, result upsert
     ├── forms.php          ← forms + version chains + submissions (form.submitted event)
     ├── users.php          ← requesters (end users)
+    ├── analysts.php       ← analyst provisioning: create, update, access (3.5.0; rules in includes/services/analysts.php)
     └── reference.php      ← statuses, priorities, types, origins, departments, analysts, companies
 ```
 

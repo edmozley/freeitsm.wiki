@@ -117,6 +117,7 @@
   - [↳ 📝 REST API: Forms](REST-API-Forms)
   - [↳ ⚙️ REST API: Workflow](REST-API-Workflow)
   - [↳ 🏷️ REST API: Cost centres](REST-API-Cost-Centres)
+  - [↳ 🧑‍💼 REST API: Analysts](REST-API-Analysts)
   - [↳ 🗺️ REST API: Network Mapper](REST-API-Network-Mapper)
   - [↳ 🧭 Using the API docs page](REST-API-Documentation-Page)
   - [↳ 📐 OpenAPI specification](REST-API-OpenAPI)
