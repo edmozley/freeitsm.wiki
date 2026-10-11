@@ -105,6 +105,27 @@ An OIDC provider can keep people's **name, job title, department, office, phone 
 ### Strict isolation
 An analyst may **only** sign in via the provider they're assigned to (`analysts.auth_provider_id`). An SSO login can never silently take over a local account or an account assigned to a different provider. This keeps parallel pilots cleanly separated.
 
+## Groups from the identity provider (3.5.0)
+
+An OIDC sign-in carries **claims** - facts about the person - and most identity providers can include the person's **groups** or **roles**. Three settings on an OIDC provider use them, re-checked at **every** sign-in, so staff access is managed in the identity provider and FreeITSM follows it.
+
+| Setting | Column | What it does |
+|---|---|---|
+| **Group claim** | `oidc_group_claim` | Which claim holds the groups: `groups`, `roles`, or a dotted path such as Keycloak's `realm_access.roles`. A claim whose name contains dots (a URL) is matched whole first. Nothing below happens while this is blank. Setting it also makes FreeITSM read the userinfo endpoint, because many providers put groups there. |
+| **Analyst group** | `oidc_analyst_group` | Only members may sign in as analysts, and only members are auto-created. An existing analyst who has left the group is **refused** at sign-in; their account isn't changed. This is exactly LDAP's `ldap_analyst_group` rule. Someone outside the group follows the provider's *non-analyst sign-in action* (portal, ask, or block). |
+| **Access rules** | `oidc_access_rules` | One per line, `group = grants`, where a grant is a module key, a capability key, `all-modules` or `admin`. The line is split on the **last** `=`, so a group name may contain one. `#` starts a comment. Unknown grants are refused on save. |
+
+At every analyst sign-in, the rules decide:
+
+- **Modules:** exactly what the matching rules give, with `all-modules` taking priority. No match means no modules. Team grants still add on top.
+- **Capabilities:** managed **only if some rule grants one**. They're held on the analyst's API-managed role, the same role `PATCH /api/v1/analysts/{id}/access` writes ([REST API: Analysts](REST-API-Analysts)), so use one or the other.
+- **Admin:** managed **only if some rule says `admin`**, so a modules-only rule set never demotes anybody. The last active administrator is never demoted; they keep admin and it's logged.
+- **Companies:** not touched.
+
+Group names match **exactly, ignoring case**, like LDAP. The provider dialog shows **what the last sign-in sent** (`oidc_groups_last_seen`), which takes the guesswork out of setting this up. Microsoft Entra sends group **object IDs** unless configured otherwise. Use whatever it sends.
+
+*Code:* `includes/sso_claims.php` (`ssoClaimValues`, `ssoParseAccessRules`, `ssoAccessFromGroups`, `ssoApplyClaimAccess`), wired into `api/auth/oidc_callback.php`. *Tests:* `tests/sso-claim-mapping.php` (31 checks).
+
 ## Assigning existing users to a provider
 
 JIT only assigns *brand-new* users. To move **existing** analysts onto SSO, open **System → Analysts**, edit the analyst, and set **Sign-in method** to the provider — or to **Follow team** once their team has one (see [below](#setting-the-method-on-a-team)). On their next SSO sign-in their identity is linked automatically (matched by email).
