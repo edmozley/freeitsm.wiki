@@ -60,6 +60,10 @@ See [Security](Security) for what's encrypted and how.
 
 Organisation-wide logo and default header/footer text used by [Network Mapper](Network-Mapper) diagrams (and future PDF/PNG exporters).
 
+- **System name** (3.5.0, moved here from Tickets → Settings → General) - the first part of every page title, in the browser tab and bookmarks. Blank = *Service Desk*.
+- **Link back to your site** (3.5.0) - a small *Back to …* link at the top of the self-service portal, the analyst screens or both, for people who reach FreeITSM from an intranet or website. Text, an http(s) address, and where to show it; leave both blank for none. On the analyst screens it shrinks to an arrow on narrower windows.
+- For developers: [System → Branding — Developer Guide](System-Branding-Developer-Guide).
+
 - **Logo upload** supports PNG, JPG or SVG (2 MB cap, extension + mime whitelist); SVG is recommended for crisp print/export. Old logos are torn down before the new file is saved
 - **Six header/footer slots** (header left/centre/right, footer left/centre/right) accept free text mixed with template tokens — `{{logo}}`, `{{title}}`, `{{author}}`, `{{version}}`, `{{modified}}` — resolved client-side at render time
 - **Sensible defaults** are preloaded on a fresh install (logo top-left, title top-centre, author + version + modified along the bottom), with a per-page "Reset to defaults" button
