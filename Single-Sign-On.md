@@ -119,6 +119,8 @@ It's applied **only when the account is created** (`ssoApplyJitCompanies()` in `
 
 ## Groups from the identity provider (3.5.0)
 
+> **Setting it up?** In the app, **System → Help → Setting up groups and teams from single sign-on** (`system/help/sso-groups.php`) walks through it as a checklist, with tabs for Microsoft Entra, Okta and Keycloak. It's also linked from the provider dialog's *Groups and teams* tab.
+
 An OIDC sign-in carries **claims** - facts about the person - and most identity providers can include their **groups** or **roles**. The provider dialog's **Groups and teams** tab uses them at **every** analyst sign-in, so staff access is managed in the identity provider and FreeITSM follows. Nothing is typed as a code: groups are chosen from the ones the provider has sent, and what a group gives comes from a **team**.
 
 | Setting | Stored in | What it does |
