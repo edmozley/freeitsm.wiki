@@ -27,9 +27,20 @@ The split matters: `includes/ai_provider.php` is **storage-agnostic** (it takes 
 | `anthropic` | `https://api.anthropic.com/v1/messages` | Anthropic Messages API (`x-api-key`, `anthropic-version: 2023-06-01`) |
 | `openai` | `https://api.openai.com/v1/chat/completions` | OpenAI chat-completions (`Authorization: Bearer`) |
 | `openrouter` | `https://openrouter.ai/api/v1/chat/completions` | OpenAI-compatible — same code path as `openai` |
-| `azure` | `{endpoint}/openai/deployments/{deployment}/chat/completions?api-version=…` | OpenAI-compatible, but `api-key:` instead of `Authorization: Bearer`, and **no `model` field** |
+| `azure` | `{endpoint}/openai/deployments/{deployment}/chat/completions?api-version=…` - or, with API version `v1`, `{endpoint}/openai/v1/chat/completions` | OpenAI-compatible, but `api-key:` instead of `Authorization: Bearer`, and **no `model` field** (on `v1`, the deployment IS sent as `model`) |
 
 OpenAI, OpenRouter and Azure share one implementation (`aiProviderCallOpenAICompatible()`) because all three speak the OpenAI wire format. It takes a **full URL and an auth-header list** rather than a base URL and a key, which is what lets Azure reuse it: Azure differs in exactly those two places. All outbound POSTs go through `aiProviderHttpPost()`, which **retries on 429 / 5xx / network errors** with exponential backoff (3 attempts, 2s base).
+
+### Parameters newer models refuse by name
+
+Both OpenAI-format paths - the single-turn `aiProviderCallOpenAICompatible()` and tool calling in `aiProviderChatTools()` - send through **`aiOpenAICompatPost()`**, which puts right the two parameters newer models (the o-series, gpt-5 and after) refuse:
+
+| Refusal | What FreeITSM does |
+|---|---|
+| `'max_tokens' is not supported … Use 'max_completion_tokens'` | renames the field |
+| `Unsupported value: 'temperature' does not support 0.0 …` | leaves temperature out, which means "the model's default" - the only value these models allow |
+
+Each fix fires **at most once per call**, and only when the provider's own words name it, so it cannot loop and cannot swallow an unrelated 400 (a bad key, a content filter). A model that refuses both takes three requests. `$payload` is passed by reference so tool calling learns the fix once rather than every round. The temperature fix arrived with [GH #171](https://github.com/edmozley/freeitsm/issues/171) (gpt-5-nano on Azure); before it, such a model failed every call on any provider.
 
 ### Azure OpenAI specifics
 
@@ -37,10 +48,22 @@ Added for [discussion #86](https://github.com/edmozley/freeitsm/discussions/86),
 
 - **A deployment, not a model.** On a deployment-based endpoint the deployment already decides the model, so `aiAzureChatUrl()` puts it in the path and **no `model` is sent in the body** — some api-versions reject one that does not match. The panel hides the Model box entirely when Azure is selected.
 - **The URL cannot be a base URL.** `api-version` is a required *query string*, which is why Azure gets its own URL builder rather than another entry in the base-URL ternary.
-- **The endpoint is normalised.** Administrators paste it from the portal with or without a trailing slash, and sometimes with `/openai` already on the end. All four spellings resolve to the same URL.
-- **`max_tokens` → `max_completion_tokens`.** Newer deployments refuse `max_tokens` by name. FreeITSM retries **once**, and only when Azure's own error text names the replacement — so it cannot loop, and cannot fire on an unrelated 400 such as a bad key or a content filter.
+- **The endpoint is normalised.** Administrators paste it from the portal with or without a trailing slash, and sometimes with `/openai` already on the end. All four spellings resolve to the same URL. Since #171 the deployment's whole **Target URI** (`…/openai/deployments/x/chat/completions?api-version=…`) and a Foundry **project address** (`…/api/projects/<name>`) are cut back to the resource too - everything after it is FreeITSM's to build.
+- **⚠️ The API version is not the model version.** The portal shows a date beside every model (gpt-5-nano's is `2025-08-07`). It has exactly the shape of an API version, Azure answers it with a bare `404 Resource not found`, and nothing on the screen says which box was wrong - that was #171. `aiAzureApiVersionLooksValid()` recognises the published shapes (`YYYY-MM-DD-preview`, the GA dates, `v1`) and is used **only to explain a failure**, never to refuse a value, because Azure publishes new versions and the list will fall behind.
+- **`v1`.** Entering `v1` as the API version uses Azure's newer route, `{endpoint}/openai/v1/chat/completions`: no query string, and the deployment travels as `model` (`aiAzureIsV1()`).
+- **`max_tokens` → `max_completion_tokens`, and temperature** - see *Parameters newer models refuse by name* above.
 
-> 🔴 **Never tested against a real Azure tenant.** This was written without an Azure subscription. `tests/azure-openai/` covers everything FreeITSM *sends* — the URL, the `api-key` header, the absent model field, the retry, and controls proving the OpenAI path is unchanged — against a local stand-in (`tests/azure-openai/mock.php`). It cannot cover what Azure does at its end: content filtering, api-version drift, quota or regional behaviour. **Debug tool D014** exists for exactly that gap: it prints the URL and headers, makes one live call, and reads back Azure's answer with a diagnosis of the common failures.
+> 🔴 **Never tested against a real Azure tenant.** This was written without an Azure subscription. `tests/azure-openai/` covers everything FreeITSM *sends* — the URL, the `api-key` header, the absent model field, the retry, and controls proving the OpenAI path is unchanged — against a local stand-in (`tests/azure-openai/mock.php`). It cannot cover what Azure does at its end: content filtering, api-version drift, quota or regional behaviour. **Debug tool D014** exists for exactly that gap - see below.
+
+## Diagnosing a failing connection (D014)
+
+Asked in [GH #171](https://github.com/edmozley/freeitsm/issues/171): *"Is there a way to inspect the payload and response without the use of dev tools?"* Not in the browser - **the call is made by the server**, and the browser only ever talks to FreeITSM, which is why dev tools show no API key header. So the server records its own exchange:
+
+- **`aiProviderTraceStart()` / `aiProviderTraceTake()`** switch on a recording inside `aiProviderHttpPost()`: URL, headers, body, status, raw answer, cURL error and time, per attempt. Off unless started, so ordinary calls pay nothing.
+- **`aiExplainFailure($cfg, $message)`** turns a failure into one sentence an administrator can act on (key from another resource, missing deployment, an API version that is really a model version, content filter, rate limit, network). The Test button and D014 both use it, so they never disagree.
+- **The Test button** (`api/system/ai/test_connection.php`) returns that sentence as `hint` and, for an administrator (debug tools are admin-only), a `debug_url` to `system/debug-tools/d014/?ns=<feature>`. `ai-settings.js` shows both under the error.
+- **Debug tool D014 - AI connections** (`api/system/debug-tools/D014_ai_connections.php`) - every provider, not just Azure (the id is kept so links given out in #86 still work). It lists every feature and its provider, then makes the Test button's call once per **distinct setup** (features sharing a provider, model and key are called once) and prints every request and answer in full, the key replaced by its first four characters and length wherever it appears. For an Azure **404 or 400** it retries with the default API version, `2024-10-21`, `2025-04-01-preview` and `v1`, **stopping at the first that works**, and names it as the fix.
+- The tool page fills an input from the address (`?ns=…`), so the signpost lands on the right feature. That is generic in `tool-page.php` - any tool's input can be prefilled the same way.
 
 ### OpenRouter specifics
 

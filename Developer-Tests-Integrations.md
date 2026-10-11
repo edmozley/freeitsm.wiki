@@ -115,6 +115,17 @@ without a trailing slash, with or without `/openai`) all normalise to the same
 URL, and that a deployment name containing a space is escaped — an unencoded
 space breaks the request line.
 
+Since [GH #171](https://github.com/edmozley/freeitsm/issues/171) it also covers:
+a pasted Target URI or Foundry project address cut back to the resource; the
+`v1` route (no query string, deployment sent as `model`); a model that refuses
+`temperature: 0`, and one (`gpt5-like`) that refuses both that and `max_tokens`
+and must succeed in exactly three requests - including through tool calling;
+#171's exact failure (a model version date as the API version answered with a
+404, not retried, and explained as the API version); and a **behavioural**
+control that an unrelated 400 (a content filter) surfaces after one attempt.
+That control used to grep the source for the old retry line, which proved
+nothing about behaviour and broke the moment the retry moved.
+
 ### How it works
 
 It starts **its own `php -S` on a free port**, serving only the
@@ -135,7 +146,7 @@ only the built-in server — it refuses under Apache, nginx and php-fpm.
 php tests/azure-openai/run.php
 ```
 
-31 assertions. Needs nothing else running.
+48 assertions. Needs nothing else running.
 
 ### Reading the result
 
@@ -146,8 +157,9 @@ php tests/azure-openai/run.php
 
 Nobody on the project has an Azure subscription to point it at. Content
 filtering, api-version drift, quota and regional behaviour are all outside what
-this can prove. **Debug tool D014** exists for that gap: it makes one live call
-and reads back Azure's answer.
+this can prove. **Debug tool D014** exists for that gap: it makes one live call,
+prints the whole exchange and reads back Azure's answer (see
+[AI Providers](AI-Providers#diagnosing-a-failing-connection-d014)).
 
 ### If it fails
 
