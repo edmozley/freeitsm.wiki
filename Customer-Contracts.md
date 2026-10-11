@@ -27,27 +27,19 @@ A contract is with a supplier **or** a customer, never both — switching to Cus
 
 Everything else — the contract page, tasks and calendar events raised from it, equipment linked to it, the equipment report, Watchtower's expiry counts, the `contract.expiring` workflow trigger — works the same for both kinds.
 
-## Who can see a customer contract
+## Who can see a contract
 
-A supplier contract is shared across the whole install, as it always was. A **customer** contract belongs to its customer's company — so by default:
+Since **3.5.0** every contract — supplier or customer — **belongs to a company**, chosen in **Company** at the top of the contract form (the company you are working in, by default):
 
-> **An analyst who cannot see the customer's company cannot see the contract.**
+> **An analyst who cannot see a contract's company cannot see the contract.**
 
-Not in the list, the contract page, a preview, ⌘K search, the Recent trail, Watchtower counts, documents attached to it, or the REST API. To them it simply is not there.
+Not in the list, the contract page, a preview, ⌘K search, the Recent trail, Watchtower counts, documents attached to it, or the REST API. To them it simply is not there. The contracts list shows the company you have switched to, or every company you can see under *All companies*.
 
-If the contract names only a person, the person's company counts. A person with no company belongs to the **Default** company, as everywhere else in FreeITSM.
+Who a contract is **with** is a separate choice. A contract can belong to your own (Default) company and be with customer X: then analysts of your company see it, and X's analysts do not.
 
-### Changing it
+### Upgrading from 3.4.0 or earlier
 
-**Contracts → Settings → Customer contracts** has two choices:
-
-| Choice | What it means |
-|---|---|
-| **Analysts who can see the customer's company** *(default)* | As described above. Recommended for an MSP, where one customer's agreement is not another account manager's business. |
-| **Everyone with access to Contracts** | Customer contracts are shown to everybody who can open Contracts, the same as supplier contracts. |
-
-The tab is a **sensitive** setting: only an admin, or a role given *Contracts → Customer contracts*, can change it.
-
+Before 3.5.0 a customer contract was hidden by its **customer's** company, and **Contracts → Settings → Customer contracts** could open them to everyone. On upgrade, Database Verification files each existing customer contract under its customer's company (or, if the setting was *Everyone*, leaves it in Default), so everybody sees exactly what they saw before. The setting is gone — the contract's company decides now.
 ## Domains: the customer a domain is for
 
 A domain already belongs to a company. It can now also name **the person** it is looked after for — open the domain, **Edit**, and use the **Customer** field. The search only offers people **in the domain's own company**, because the domain's company *is* the customer's company.

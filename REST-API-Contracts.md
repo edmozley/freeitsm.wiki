@@ -50,6 +50,7 @@ curl -s -X POST "$B/contracts" -H "$K" -H "Content-Type: application/json" -d "{
 | `q` | Search contract number, title, supplier names **and** customer company / person |
 | `supplier_id` · `contract_status_id` · `contract_owner_id` · `payment_schedule_id` | Id filters |
 | `party_type` | `supplier` / `customer` |
+| `company_id` | Contracts belonging to one company (3.5.0) — `403` if the key cannot access it |
 | `customer_company_id` · `customer_user_id` | Customer contracts for one company or one person |
 | `is_active` | `true` / `false` |
 | `expiring_within_days` | ⏳ Active contracts whose `contract_end` falls within N days (Watchtower's 30/90-day windows as a parameter) |
@@ -79,14 +80,14 @@ The contract shape:
 
 ### 🔵 `POST /contracts` — create &nbsp; `🔑 contracts.create`
 
-`contract_number` + `title` required; everything else optional. **Who it is with:** `party_type` `supplier` (default) with `supplier_id`, or `customer` with `customer_tenant_id` (a company), `customer_user_id` (a person), or both — the key's analyst must be able to see that company, and the person must be in it. An unknown `party_type` is a `422`. Lookup ids validated (`422` naming the field), dates `YYYY-MM-DD`, currency a 3-letter code (lower-case is normalised). **Duplicate `contract_number` → `409`** with the existing contract's id — a deliberate API-only safeguard. Returns **201**.
+`contract_number` + `title` required; everything else optional. **Who it is with:** `party_type` `supplier` (default) with `supplier_id`, or `customer` with `customer_tenant_id` (a company), `customer_user_id` (a person), or both — the key's analyst must be able to see that company, and the person must be in it. An unknown `party_type` is a `422`. Lookup ids validated (`422` naming the field), dates `YYYY-MM-DD`, currency a 3-letter code (lower-case is normalised). **`company_id`** — the company the contract belongs to (3.5.0): checked against the key (`403`), default the key's default company. **A `contract_number` already used in the same company → `409`**; two companies may share one. Returns **201**.
 
 ### 🟢 `GET /contracts/{id}` &nbsp; `🔑 contracts.read` · 🟠 `PATCH /contracts/{id}` &nbsp; `🔑 contracts.update`
 
 Everything creatable is patchable; `null` clears; renaming to a `contract_number` in use → `409`. Set `is_active: false` to **retire** a contract without deleting it — usually the right move.
 
 > [!NOTE]
-> **Customer contracts follow the company.** A contract with a customer belongs to that customer's company: a key whose company scope does not include it gets `404`, as for a contract that does not exist (unless **Contracts → Settings → Customer contracts** is set to everyone). Each contract carries `party_type` and, for a customer, `customer: {company: {id, name}, person: {id, name, email}}`. See [Contracts with customers](Customer-Contracts).
+> **Every contract belongs to a company** (3.5.0) — `company: {id, name}`, never null (the Default company when unset). A key whose company scope does not include it gets `404`, as for a contract that does not exist. `PATCH` with `company_id` moves a contract, refused (`409`) while it has assets, projects or RFPs in its current company. Who the contract is **with** is separate: `party_type` and, for a customer, `customer: {company: {id, name}, person: {id, name, email}}`. See [Contracts with customers](Customer-Contracts).
 
 ### 🔴 `DELETE /contracts/{id}` &nbsp; `🔑 contracts.delete`
 

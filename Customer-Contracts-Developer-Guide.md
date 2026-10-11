@@ -23,26 +23,27 @@ A customer contract has `supplier_id = NULL`; a supplier contract has both custo
 
 | Function | Use |
 |---|---|
-| `contractVisibilitySql($conn, $analystId, $alias)` | `[" AND (…)", $params]` to append to any query over `contracts`. Returns `['', []]` when nothing needs hiding: not ready, single-company, or the setting is `all`. |
+| `contractVisibilitySql($conn, $analystId, $alias)` | `[" AND (…)", $params]` to append to any query over `contracts`: every company the analyst can reach (`allAccessibleTenantsFilter` on `tenant_id`). `['', []]` before Verification or on a single-company install. |
+| `contractListSql($conn, $analystId, $alias)` | The contracts **list** and its dashboard: the active company, or all under *All companies* (`activeTenantReadFilter`). |
+| `contractTenantOf($conn, $id)` / `contractStoreTenant($conn, $tid)` / `contractOwnerSql($conn, $alias)` | A contract's company (NULL read as Default); how one is stored (Default → NULL); `[cols, joins]` adding `tenant_id` (effective) and `company_name`. |
 | `contractVisibilitySqlForScope($conn, ?array $scope, $alias)` | The same from a company list in the API's **null-means-all** convention — for `ActorContext::$companyScope` (API keys, services). |
 | `contractCanView($conn, $analystId, $id)` | One contract. Also the existence check: hidden reads as *not found*. |
 | `contractPartySql($conn, $alias)` | `[cols, joins]`: `party_type, customer_tenant_id, customer_user_id, customer_company_name, customer_person_name, customer_person_email` via `LEFT JOIN tenants cpt` / `users cpu`. |
 | `contractPartyLabel($row)` | "Who it's with" as one string — supplier trading/legal name, or `Company · Person`. |
 | `contractNormaliseParty($conn, $analystId, $data)` | Validates a save. Throws `InvalidArgumentException` (translated) — the service turns it into a `validation` `ServiceError`. |
-| `contractCustomerVisibility($conn, $reload = false)` | `'company'` (default) or `'all'`, from `system_settings.contracts_customer_visibility`. |
 
 ### The visibility clause
 
+Since **3.5.0** it is about the **owner**, not the customer:
+
 ```sql
-AND (c.party_type <> 'customer'
-     OR COALESCE(c.customer_tenant_id,
-                 (SELECT tenant_id FROM users WHERE id = c.customer_user_id)) IN (…accessible ids…)
-     OR <that expression> IS NULL)          -- only when Default is accessible
+AND (c.tenant_id IN (…accessible ids…) OR c.tenant_id IS NULL)   -- NULL only when Default is accessible
 ```
 
-- A contract naming only a person takes **the person's company**; a person with no company is the **Default** company — the convention used everywhere else.
-- **Fails closed**: an analyst with no accessible companies gets `AND c.party_type <> 'customer'`.
-
+- `contracts.tenant_id` is **scoped data**, like assets: NULL is the **Default** company, never "shared".
+- **Fails closed**: a scope with no companies gets `AND 1 = 0`.
+- `assertVisible()` in the service uses the **actor's** `companyScope` (`contractVisibilitySqlForScope`), not the analyst's access — an API key can be narrower than the analyst it acts as.
+- The party (`party_type`, `customer_*`) no longer decides anything about visibility. `contractCustomerTenantExpr()` survives for the People company page, which lists contracts *with* a company.
 ### Validation (`contractNormaliseParty`)
 
 - `party_type` must be `supplier`, `customer` or empty (= supplier). Anything else is refused — a typo through the API must not quietly become a supplier contract.
@@ -55,9 +56,9 @@ Each of these was a contract read that assumed "install-wide". All now apply the
 
 | Surface | File |
 |---|---|
-| List, filter `?party=`, search by customer | `api/contracts/get_contracts.php` |
+| List, filter `?party=`, search by customer — **`contractListSql`** (active company / All) | `api/contracts/get_contracts.php` |
 | One contract (hidden = *Contract not found*) | `api/contracts/get_contract.php` |
-| Dashboard counts (+ `customer_contracts`) | `api/contracts/get_dashboard_stats.php` |
+| Dashboard counts (+ `customer_contracts`) — **`contractListSql`**, matching the list | `api/contracts/get_dashboard_stats.php` |
 | Save / delete / terms (`assertVisible`) | `includes/services/contracts.php` |
 | Preview | `includes/record_preview.php` |
 | ⌘K search | `api/system/global_search.php` |
@@ -70,14 +71,21 @@ Each of these was a contract read that assumed "install-wide". All now apply the
 | Calendar event / task link to a contract | `includes/services/calendar.php`, `includes/services/tasks.php` |
 | REST API (key's `company_scope`) | `api/v1/resources/contracts.php` (`apiContractVisibility`) |
 
-Not filtered, on purpose: the **War Room bot**'s supplier-contact tool lists contracts *by supplier* (`supplier_id = s.id`), and customer contracts have no supplier. The `contract.expiring` scheduled trigger runs with no viewer.
+Also filtered since 3.5.0: the **War Room bot**'s supplier-contact tool (`includes/warbot/tools.php`) and **project links** (`includes/projects/links.php`). Not filtered, on purpose: the `contract.expiring` scheduled trigger runs with no viewer.
 
 > 🔑 **Adding a new contract read?** Append `contractVisibilitySql()` (or use `contractCanView()`), and add a hidden + positive-control pair to `tests/contract-customer-party.php`.
 
-## The setting
+## The setting (retired in 3.5.0)
 
-**Contracts → Settings → Customer contracts** — `api/contracts/customer_visibility.php`, gated by module access **and** `Cap::CONTRACTS_CUSTOMER_VISIBILITY` (`contracts.customer_visibility`, marked `sensitive` in `contracts/settings/manifest.php`). Stored with `INSERT … ON DUPLICATE KEY UPDATE` in `system_settings`.
+**Contracts → Settings → Customer contracts**, its endpoint `api/contracts/customer_visibility.php` and `Cap::CONTRACTS_CUSTOMER_VISIBILITY` are gone. The first 3.5.0 Database Verification (`$contractsTenantColWasMissing` in `api/system/db_verify.php`) filed each customer contract under `COALESCE(customer_tenant_id, the person's company)` when the setting was at its default, and left them in Default when it was `all` — so nobody's view changed on upgrade. Only that once: afterwards a contract in Default with a customer elsewhere is a deliberate choice.
 
+## Owning company rules (3.5.0)
+
+- **Create** stamps the company named (`tenant_id` in the service, `company_id` in the API), else Default — or the actor's first company if they cannot reach Default. The screen always names the active company. A named company must exist and be in the actor's scope: refused, never silently replaced.
+- **Contract numbers are unique per company** (`assertNumberFree`): two clients can both have `C-001`.
+- **Moving** (a different `tenant_id` on update) is refused while the contract has assets, projects or RFPs in its old company (`assertMovable`), with what is in the way.
+- **Links stay in one company**, checked even for an all-company analyst: a contract covers only its own company's assets (`contractAssetLink`; both pickers offer only that company); a project links only its own company's contracts (`projectLinkKinds()['contract']['scoped'] = 'contracts'`); a domain links only its own company's contract (`assertContractVisible(…, $domainTenant)`). Tasks and calendar events keep the visibility rule only, as they do for tickets and changes — and **moving a task** already refuses a contract link in another company (it checks `contracts.tenant_id` at runtime).
+- The **War Room bot**'s supplier tool now scopes contracts too (`warbotContractScope`, ids written in because its queries bind named parameters).
 ## Choosing the customer — `api/contracts/customer_lookup.php`
 
 - `GET` → `{multi_company, companies}` — active companies the analyst can access.
