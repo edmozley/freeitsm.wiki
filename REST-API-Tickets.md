@@ -245,11 +245,13 @@ One requester, plus their ticket counts (within the key's company scope):
 
 ### 🔵 `POST /users` &nbsp; `🔑 users.create`
 
-`email` (required, unique — duplicate → `409`), `display_name`, `preferred_name`. Returns **201**.
+`email` (required, unique — duplicate → `409`), `display_name`, `preferred_name`, `cost_centre_id` (3.5.0 — an **active** cost centre of their company; no company = the Default company's; `422` otherwise). Returns **201**.
 
 ### 🟠 `PATCH /users/{id}` &nbsp; `🔑 users.update`
 
-Change `email` (uniqueness enforced), `display_name`, `preferred_name`.
+Change `email` (uniqueness enforced), `display_name`, `preferred_name`, `cost_centre_id` (`null` clears; one they already hold may be kept after it's made inactive). Changing `tenant_id` while they hold a cost centre needs a `cost_centre_id` of the new company (or `null`) in the same request.
+
+Every requester carries `cost_centre: {id, code, name}` or `null` (3.5.0).
 
 ---
 

@@ -23,7 +23,16 @@ A **code**, a **name**, an optional **description**, an optional **parent** (so 
 
 ## Inactive or delete?
 
-**Make it inactive.** An inactive cost centre stays on everything already charged to it but isn't offered for anything new. **Delete** is for a mistake, and is refused while it has cost centres below it.
+**Make it inactive.** An inactive cost centre stays on everything already charged to it but isn't offered for anything new. **Delete** is for a mistake, and is refused while it has cost centres below it or anything charged to it.
+
+## Charging assets, contracts and people (3.5.0)
+
+Each **asset**, **contract** and **person** can be charged to one cost centre - the *Cost centre* box beside Supplier on an asset, under Financial on a contract, and in the person editor (Tickets → Users, Assets → Users; shown on their People page). The list offers the **active** cost centres of the record's **own company** (a person with no company: the Default company's). Something already charged to one that has since been made inactive keeps it. Moving a contract or person to another company needs one of the new company's cost centres, or none.
+
+- **Assets → Table** has a *Cost centre* column to sort and filter by.
+- The **asset import** takes a *Cost centre* column of **codes** (`0010`, `N1414`) - always read as codes, never as ids.
+- **Contracts from before 3.5.0** had a free-text box. Text matching a cost centre's code was linked on upgrade; anything else shows as *Previously recorded: …* until a cost centre is chosen.
+- The **REST API** takes `cost_centre_id` on assets, contracts and requesters; contracts also take the code as `cost_centre`.
 
 ## Importing and exporting
 

@@ -46,7 +46,7 @@ Every change you make afterwards lands in the asset's **History** exactly as if 
 |-----------|-------------|
 | `q` | Search hostname, service tag, model **and** manufacturer |
 | `hostname` / `service_tag` | Exact lookups (handy for sync scripts) |
-| `asset_type_id` · `asset_status_id` · `location_id` · `supplier_id` | Classification filters |
+| `asset_type_id` · `asset_status_id` · `location_id` · `supplier_id` · `cost_centre_id` | Classification filters |
 | `assigned_user_id` | Assets assigned to a requester · `unassigned=true` finds unassigned assets |
 | `warranty_within_days` | ⏳ Warranty expiring within N days — the dashboard's "expiring soon" shape |
 | `warranty_expired` | `true` = warranty already lapsed |
@@ -102,7 +102,7 @@ Send only what changes; explicit `null` clears a field. **Every change is audite
 | Group | Fields |
 |-------|--------|
 | **Classification** | `asset_type_id` · `asset_status_id` · `location_id` |
-| **Lifecycle** | `purchase_date` · `purchase_cost` · `supplier_id` · `order_number` · `warranty_expiry` (dates `YYYY-MM-DD`) |
+| **Lifecycle** | `purchase_date` · `purchase_cost` · `supplier_id` · `order_number` · `warranty_expiry` (dates `YYYY-MM-DD`) · `cost_centre_id` (3.5.0 — an **active** cost centre of the asset's company, `422` otherwise; one already held may be kept after it's made inactive). Read back as `lifecycle.cost_centre: {id, code, name}` |
 | **Identity & hardware** | `hostname` · `manufacturer` · `model` · `service_tag` · `memory` · `cpu_name` · `speed` · `gpu_name` · `bios_version` · `tpm_version` · `bitlocker_status` |
 | **OS & network** | `operating_system` · `feature_release` · `build_number` · `domain` · `logged_in_user` |
 

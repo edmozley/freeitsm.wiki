@@ -45,9 +45,28 @@ The Docker image has **no `zip` extension**, so .xlsx (a zip of XML) is read and
 - **`api/v1/lib/openapi_schemas.php` has hand-written comments.** Never round-trip it through `var_export` (`api/v1/dev/openapi_fix.php` does exactly that on write) — add schemas by text insertion. The same for `api/v1/spec.json`: a JSON re-encode isn't byte-identical.
 - **Excel turns `0010` into `10` in a CSV** before FreeITSM sees it, and it can't be detected afterwards. The help steers people to the .xlsx export.
 
-## Stage 2 (not built)
+## Stage 2 — charging things to a cost centre (3.5.0)
 
-Charging assets and service bookings to a cost centre; order cost, order date and depreciation on assets. Then the picker offers active cost centres of the same company only, existing assignments keep an inactive one, and delete must also be refused while anything references a cost centre. Domains and contracts already have a free-text `cost_centre` column — whether to link those to this table is a decision still to make.
+`assets`, `contracts` and `users` each have `cost_centre_id` (FK `ON DELETE SET NULL` as a backstop, added by Database Verification). **All the rules are in `includes/cost_centre_assign.php`**, and every path goes through it:
+
+| Function | Use |
+|---|---|
+| `costCentreCheck($conn, $tenantId, $value, $currentId)` | The save rule: an **active** cost centre of the record's company, or the one it already holds (so an inactive one is kept, and a save that doesn't touch it still works). Throws `ServiceError`. Another company's id reads as *unknown*. |
+| `costCentreOptions($conn, $tenantId, $keepId)` | The picker list - active ones, plus `$keepId` when it's the record's current one. Served by `api/cost-centres/options.php?company_id=&keep=` (any of Assets / Contracts / Tickets, company must be reachable). |
+| `costCentreRecordTenant($conn, $tenantId)` | A record's company for this purpose: NULL → Default. `cost_centres.tenant_id` is never NULL, so always compare against the effective id. |
+| `costCentreByCode($conn, $tenantId, $code)` | By code (the column's collation ignores case). The asset import and the contracts API use it — **never `ctype_digit` → id**: codes like `0010` are digits too. |
+| `costCentreSelectSql($conn, $table, $alias)` | `, a.cost_centre_id, (…) AS cost_centre_label` for any SELECT — NULLs before Verification. |
+| `costCentreUsage($conn, $id)` | Counts per kind (assets, contracts, people, project budget lines). `CostCentresService::delete()` refuses while it's non-empty. |
+
+Where it is wired:
+
+- **Assets** — `AssetsService::fieldMap()` kind `cost_centre`, checked in `updateFields()` *and* `createAsset()` (where the company is known — `validateField()` has no context). `update_asset_field.php` allows it; `get_assets.php` adds `cost_centre_id` + `cost_centre_label` (and to the GROUP BY); Assets → Table column `cost_centre_label`; the import's `CORE_TARGETS` + `resolveLookups()`; REST `lifecycle.cost_centre` and `?cost_centre_id=`.
+- **Contracts** — `ContractsService::costCentreFor()` returns `[id, legacy text]`: `cost_centre_id` (checked), or `cost_centre` as a **code** (the API's old field), or neither (unchanged — but moving company with the old company's cost centre is refused). The free-text column stays for text that matched nothing; choosing a cost centre clears it. The first Verification links text that equals a code in the contract's company (`$contractsCcColWasMissing`). REST keeps `cost_centre` a **string** (the code, or the old text) and adds `cost_centre_id` / `cost_centre_name`, so existing integrations don't break.
+- **People** — `api/tickets/save_user.php` (the shared person editor, `includes/person_editor.php`, refills the box when the company changes), `get_person.php`, the People page (`includes/people.php`), REST `cost_centre` + `cost_centre_id` (`apiUserCostCentre()` in `api/v1/resources/users.php`).
+
+`tests/cost-centre-assign.php` covers the rules on every service path with positive controls, in a rolled-back transaction.
+
+**Still not built** (Daniel's original list): order cost, order date and depreciation on assets; service bookings. Domains keep their free-text `cost_centre`.
 
 ---
 

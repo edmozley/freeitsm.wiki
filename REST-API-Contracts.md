@@ -72,7 +72,7 @@ The contract shape:
   "dates": { "start": "2026-08-01", "end": "2028-07-31",
              "notice_date": "2028-05-02", "notice_period_days": 90 },
   "value": { "amount": 24000.0, "currency": "GBP" },
-  "cost_centre": null, "dms_link": null,
+  "cost_centre": null, "cost_centre_id": null, "cost_centre_name": null, "dms_link": null,
   "governance": { "terms_status": null, "personal_data_transferred": false,
                   "dpia_required": false, "dpia_completed_date": null, "dpia_dms_link": null },
   "is_active": true, "created_at": "2026-07-03T15:40:52Z" }
@@ -88,6 +88,8 @@ Everything creatable is patchable; `null` clears; renaming to a `contract_number
 
 > [!NOTE]
 > **Every contract belongs to a company** (3.5.0) — `company: {id, name}`, never null (the Default company when unset). A key whose company scope does not include it gets `404`, as for a contract that does not exist. `PATCH` with `company_id` moves a contract, refused (`409`) while it has assets, projects or RFPs in its current company. Who the contract is **with** is separate: `party_type` and, for a customer, `customer: {company: {id, name}, person: {id, name, email}}`. See [Contracts with customers](Customer-Contracts).
+
+> **Cost centre (3.5.0).** `cost_centre` stays a string - the linked cost centre's **code**, or the free text recorded before 3.5.0 when none is linked - with `cost_centre_id` and `cost_centre_name` beside it. Write `cost_centre_id` (an **active** cost centre of the contract's company, `422` otherwise), or `cost_centre` as a **code** (`422` if no such code; `""` clears). Moving a contract with `company_id` while it holds a cost centre needs one of the new company's (or `null`) in the same request. See [Cost centres](Cost-Centres#charging-assets-contracts-and-people-350).
 
 ### 🔴 `DELETE /contracts/{id}` &nbsp; `🔑 contracts.delete`
 
