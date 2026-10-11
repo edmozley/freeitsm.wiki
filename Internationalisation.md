@@ -79,6 +79,22 @@ The pattern is mechanical and mirrors any already-converted module (Tasks is the
 
 Reuse the shared `common.*` namespace for cross-cutting strings (buttons, calendar month/weekday names) rather than duplicating them per module.
 
+### Page titles: `pageTitle()`, never a string with the product in it
+
+Every analyst page's browser tab reads **`<system name> - <module> - <page>`** ([#173](https://github.com/edmozley/freeitsm/issues/173)), built by one helper in `includes/system_name.php`:
+
+```php
+<title><?php echo htmlspecialchars(pageTitle('contracts', t('contracts.edit.page_title_edit'))); ?></title>
+<title><?php echo htmlspecialchars(pageTitle('contracts')); ?></title>             // a module's front page
+<title><?php echo htmlspecialchars(pageTitle(null, tr('sign_in', 'Sign In'))); ?></title> // outside any module
+```
+
+- **The first argument is the module's key in `common.modules`** (the names the waffle menu shows), so the module part is translated once. Help and settings pages pass the module's own `nav.help` / `nav.settings` label, as the header buttons do.
+- **A title string holds only the page's own words** - "Edit contract", never "Service Desk - Edit contract". The system name is the administrator's setting (Tickets -> Settings -> General), and a string carrying it is frozen English in every language. Before #173, about 60 English strings (449 across the locales) had it baked in; they were stripped in every language at once, keeping each translation.
+- A part equal to one already in the title is dropped, so a front page whose heading is the module's own name does not say it twice.
+- **A record's name set from JavaScript is appended** to the server's title, captured once on the document so a repaint never stacks names: `document.title = (document.titleBase = document.titleBase || document.title) + ' - ' + name;` (domains, projects, diagrams, RFPs, form submissions, manager access).
+- **Deliberately not in this shape:** the self-service portal (its own, customer-facing site), the public CSAT survey, and documents whose title becomes a PDF's file name (contract equipment report, merged-ticket PDF).
+
 ## Files
 
 | Path | Purpose |
