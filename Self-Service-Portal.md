@@ -77,6 +77,7 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 | ⚙️ | `includes/knowledge/portal_reader.php` | 🔑 **The one definition of what a requester may read** — `portalKnowledgeScope()`, `portalUserTenantId()`, `portalArticlePreview()`. Every portal surface that lists or opens an article goes through it |
 | ⚙️ | `includes/knowledge/audience.php` | The internal / customer / public ladder that scope reads at |
 | ⚙️ | `includes/tenancy.php` | `resolveTenantForNewUser()`, `knowledgeTenantFilterForCompany()` |
+| ⚙️ | `includes/self_service_mailboxes.php` | 🔑 `selfServiceMailboxes()` — **the one definition of which mailboxes a requester may raise a ticket through**. The compose picker lists it and `create_ticket.php` re-checks the posted id against it ([#172](https://github.com/edmozley/freeitsm/issues/172)) |
 | ⚙️ | `includes/html_sanitise.php` | Server-side allow-list for what a customer *writes* (the compose editor's HTML) |
 | ⚙️ | `includes/ticket_recordings.php` | 🔑 `claimPendingRecordings()` — moving a pending screen recording onto a ticket, **and the ownership guard**. Shared by create + reply |
 | 🎨 | `assets/js/screen-recorder.js` | The screen recorder itself, shared by the compose screen and the reply composer |
@@ -162,6 +163,12 @@ Laid out like writing an email, not like filling in a form:
 Editor HTML is passed through **`sanitiseUserHtml()`** (`includes/html_sanitise.php`) server-side. `<img>` is deliberately **not** on the allow-list: a remote image in a customer-authored body would beacon the reading analyst's IP address and read time.
 
 The ticket is filed against the requester's company; if they have none it goes to triage.
+
+**Which mailboxes the picker offers** ([#172](https://github.com/edmozley/freeitsm/issues/172)). On a multi-company install: the mailboxes **pinned to the requester's company, then shared intake** (a mailbox with no company) — the same rule as the analyst side's *Send replies from* picker (`api/tickets/get_sendable_mailboxes.php`). A requester with **no company** sees **only shared intake**, matching where their ticket goes. On a single-company install every active mailbox is offered, as before.
+
+- **Re-checked on submit.** `create_ticket.php` drops a `mailbox_id` the picker would not have offered (the ticket is still raised, with no mailbox), so a hand-posted id cannot put one client's ticket on another client's support address — which is where the analyst's replies would then have come from.
+- **Nothing to offer → no field.** When the list is empty the field is hidden and stops being required; before, a required picker with no options would have blocked the form outright. Such a ticket has no mailbox, so analysts answer it in the portal rather than by email — the same as on an install with no mailboxes at all.
+- Before 3.5.0 the portal listed **every** active mailbox to every requester.
 
 **This is confidential** — a switch in the settings panel for personal tickets (health, a complaint). A confidential ticket is kept from managers; the service desk still sees it. See [Confidential tickets](Confidential-Tickets).
 
@@ -298,7 +305,7 @@ End-user tone throughout, no analyst concepts.
 
 ## User avatar menu and My Account
 
-An initials circle in the header opens a dropdown: **My Account**, **MFA setup**, **password change**, **sign out**. My Account holds:
+An initials circle in the header opens a dropdown: **My Account**, **MFA setup**, **password change**, **sign out** — plus **Analyst console** for a requester whose email also belongs to an active analyst. That opens `auth/login.php` in a new tab, which goes straight on to the console when they are already signed in as an analyst. It used to open `/`, which honours the install's front-door setting and so reopened the portal on an install whose front door is the portal ([#169](https://github.com/edmozley/freeitsm/issues/169)). My Account holds:
 
 - **Preferred name** — *"Ed"* rather than *"Ed Mozley"*, used when the system greets them
 - **Password change** — validates the current one, minimum 8 characters
