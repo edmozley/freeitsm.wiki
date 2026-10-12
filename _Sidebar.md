@@ -403,6 +403,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🚀 Projects: adding a phase did nothing on Save](Projects-Phase-Save-Did-Nothing)
   - [↳ 🔒 Leavers could still sign in](Leavers-Could-Still-Sign-In)
   - [↳ 🖼️ Logo and courses broke on Apache with PHP-FPM](Logo-And-Courses-Broken-On-PHP-FPM)
   - [↳ 🔢 Chat tickets ignored your ticket numbering](Chat-Tickets-Ignored-Ticket-Numbering)
