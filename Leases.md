@@ -20,7 +20,7 @@ Put an asset on a schedule and its **Lease starts** and **Lease ends** dates fil
 
 **Keeping one asset longer.** Change the lease dates on that asset, either on the asset itself or with the pencil on the lease. They become *its own* dates, marked **Own**, and the schedule no longer moves them. The rest of the schedule is untouched. Clear them, or type the schedule's date back in, to follow the schedule again.
 
-Because the asset's own dates are kept in step, the asset panel, the **Lease ends** column in Assets → Table, the Watchtower lease card and the Calendar's *Lease ends* entries all stay right without any extra setup.
+Because the asset's own dates are kept in step, the asset panel, the **Lease ends** column in Assets → Table, the Watchtower lease card and the Calendar's *Lease ends* entries all stay right without any extra setup. A machine that has gone back (every lease row it has is Returned, Bought out or another closed outcome) keeps its dates as a record, but drops out of the Watchtower lease card and loses its *Lease ends* entry - from 3.6.0; before that, returned machines kept counting.
 
 ## Outcomes
 
@@ -59,7 +59,7 @@ An asset can be out on **one** lease at a time.
 
 ## Where it shows on an asset
 
-The asset's **Key info** shows *On lease: …* under the lease dates, linking to the lease, and says when the asset has its own dates. After it is returned it shows *Was on lease: …* with the outcome.
+The asset's **Financial** tab shows *On lease: …* under the lease dates, linking to the lease, and says when the asset has its own dates. After it is returned it shows *Was on lease: …* with the outcome.
 
 ---
 
