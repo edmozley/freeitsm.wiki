@@ -15,6 +15,8 @@
   - [↳ 🛠️ Database Verification — Developer Guide](Database-Verification-Developer-Guide)
   - [↳ 🧩 Service Layer (UI + API share code)](Service-Layer-Architecture)
   - [↳ 🪤 Code traps (the TRAP: comments)](Code-Traps)
+  - [↳ 📝 Commenting for the Engineering wiki](Engineering-Wiki-Commenting-Guide)
+  - [↳ 🛠️ Engineering wiki scanner - Developer Guide](Engineering-Wiki-Scanner-Developer-Guide)
   - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
 - [🧪 Developer tests](Developer-Tests)
 - [AI Providers](AI-Providers)
