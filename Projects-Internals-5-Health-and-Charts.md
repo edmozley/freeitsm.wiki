@@ -774,11 +774,13 @@ The portfolio also has the **health strip** (`healthStrip()`) - one segmented ba
 
 Earned value is worked out from what the budget and the plan already hold - nothing extra is entered.
 
+🔴 **TRAP (fixed in 3.6.0, #2320): measure against today's scope, never the scope on that date.** Up to 3.5.2 the share for each past date was "done by then ÷ tasks that existed by then", so adding tasks made earned value FALL (6 of 10 done = 60%; add 10 tasks and the same work reads 30%). Earned value never falls - work done stays done. Measuring every date against today's whole scope makes the line only rise; today's figures (EV, CPI, SPI, EAC) are unchanged, because today's scope is what they always used.
+
 | Term | Meaning | From |
 |---|---|---|
 | **BAC** | budget at completion | the planned total (`projectBudgetDetail()` passes `$planned`) |
 | **PV** | planned value by date | the timeline's cumulative planned line |
-| **EV** | earned value by date | BAC × the share of the work done by that date |
+| **EV** | earned value by date | BAC × the share of **today's whole scope** done by that date - it only ever rises |
 | **AC** | actual cost by date | the timeline's cumulative actual line (lines and priced labour) |
 | **CPI** | cost performance index | EV / AC - above 1 = under budget for the work done |
 | **SPI** | schedule performance index | EV / PV - above 1 = ahead of plan |
@@ -796,13 +798,13 @@ function projectEarnedValue(PDO $conn, int $projectId, array $timeline, float $b
     $weight = fn($t) => $byHours ? (float)($t['h'] ?? 0) : 1.0;
     // A finished task with no completed date counts as finished from when it was created.
     $doneOn = fn($t) => $t['f'] ?: ((int)$t['closed'] === 1 ? $t['c'] : null);
-    $pct = function (string $d) use ($tasks, $weight, $doneOn) {
-        $scope = 0.0; $done = 0.0;
+    $scope = 0.0;
+    foreach ($tasks as $t) $scope += $weight($t);   // today's whole scope
+    $pct = function (string $d) use ($tasks, $weight, $doneOn, $scope) {
+        $done = 0.0;
         foreach ($tasks as $t) {
-            if (!$t['c'] || $t['c'] > $d) continue;
-            $w = $weight($t); $scope += $w;
             $fin = $doneOn($t);
-            if ($fin && $fin <= $d) $done += $w;
+            if ($fin && $fin <= $d) $done += $weight($t);
         }
         return $scope > 0 ? $done / $scope : 0.0;
     };
