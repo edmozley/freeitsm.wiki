@@ -1239,6 +1239,8 @@ Sixteen modules have been opted in and only the sixteenth was checked this way. 
 
 > 🔴 **This came due in #1473.** War Room shipped as LAYER 19 — ten layers before this check was invented — and its conversation could not be scrolled at all. Ed found it, not the sweep. The candidate list is wider than the note above says: **any flex item between the shell and the scroller that carries `min-width: 0` but not `min-height: 0`** will do the same thing, and an `overflow-y: auto` further down does not save you, because an overflow rule on a box already as tall as its content is inert.
 
+> 🔴 **And again in 3.7.0: Assets → Leases.** The lease page's `.ls-wrap` is a plain padded `div` that was never handed the scroller role, so a lease could not be read past the fold on a phone. Ed found it. Fixed in `leases.css` with the rule above, under `@media (max-width: 768px)` - **the layer's breakpoint, not the module's own 700px one**, because the cause starts at 768. Measured with the check above: before, no scroller and a 1,299px page in a 740px body; after, `.ls-wrap` scrolls 559 of 559.
+
 ---
 
 ## 29. ⚠️ A third-party widget has its own modes — exempt them from your sizing
