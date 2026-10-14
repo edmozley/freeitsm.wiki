@@ -102,7 +102,8 @@ Every change made by dragging is written to the ticket's history exactly as if y
 ## What the counts do and do not include
 
 - **Trashed and snoozed tickets are excluded** from every ordinary folder — they are counted only in their own.
-- **Counts respect your access.** If your teams limit you to certain departments, every number in the pane is already narrowed to what you can see.
+- **Counts follow your teams.** If you are in a team, the pane shows that team's departments and every number counts those departments, plus every ticket with no department, plus anything assigned to you. A team with no departments counts only the tickets with no department - System → Teams flags a team like that.
+- **Analyst folders follow your company.** On an install with more than one company, the Analyst grouping lists only analysts who can work in the company you are viewing (plus you, and anyone with tickets there).
 - **On a multi-company install**, everything is scoped to the company you are currently in.
 - **The counts follow the filter.** With *Mine* or *Hide closed* on, every number in the pane is narrowed the same way as the list.
 - **The numbers under a folder add up to the number on it.** They are counted the same way as the total above them rather than by a separate rule that could drift.

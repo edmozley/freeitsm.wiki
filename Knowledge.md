@@ -17,7 +17,7 @@ Two settings in the editor, next to Owner. They answer different questions, and 
 | Setting | Who reads it |
 |---|---|
 | **Analysts only** | Your team. **The default for every article**, including ones written before this setting existed. |
-| **Analysts and signed-in customers** | Shown in the [self-service portal's Knowledge section](Portal-Help-Centre) — signed-in requesters can search, browse and read these articles; they also appear as popular articles on the portal dashboard and power ticket-deflection suggestions. |
+| **Analysts and signed-in customers** | Shown in the [self-service portal's Knowledge section](Portal-Help-Centre) — signed-in requesters can search, browse and read these articles; they also appear as popular articles on the portal dashboard and power ticket-deflection suggestions. Their documents can be downloaded there too, unless a document is set to Hidden (3.7.0 - see [Documents on an article](Portal-Help-Centre#documents-on-an-article)). |
 | **Anyone, including website chat** | The [web chat](Web-Chat) widget's AI can answer visitors from it. Only choose this for things you would happily show a stranger. |
 
 **Company** *(only appears if you have more than one)* — leave it **shared with all companies** for anything generic ("how to reset your password"), or pick one company and only that company sees it.

@@ -1,6 +1,6 @@
 # A team with no departments showed 0 tickets
 
-**Fixed in 3.6.2 · Reported by email by a user · Present in every release from 1.0.0 to 3.6.1 · Module: Tickets**
+**Fixed in 3.7.0 · Reported by email by a user · Present in every release from 1.0.0 to 3.6.1 · Module: Tickets**
 
 ---
 
@@ -137,7 +137,7 @@ Two neighbouring behaviours were noticed while fixing this and **deliberately le
 
 ## What this means for you
 
-Update to 3.6.2. If anyone on your install saw 0 on their ticket folders while they were in a team, the numbers come back with no action needed.
+Update to 3.7.0. If anyone on your install saw 0 on their ticket folders while they were in a team, the numbers come back with no action needed.
 
 If you use teams, open **System → Teams**: a team with members but no departments is now flagged. Link it to its departments with the building icon, or take the members out of it if you did not mean the team to narrow anything.
 

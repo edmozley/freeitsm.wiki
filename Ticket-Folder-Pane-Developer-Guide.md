@@ -65,7 +65,7 @@ $ttSql .= snoozeHiddenSql($conn, 't');         // and so do sleeping ones
 $ttSql .= " AND t.merged_into_id IS NULL";     // and ones absorbed by a merge
 ```
 
-Team access is applied above that: with team assignments, every query is bounded by `(t.department_id IN (…accessible…) OR t.department_id IS NULL)`.
+Team access is applied above that: with team assignments, every query is bounded by `(t.department_id IN (…accessible…) OR t.department_id IS NULL)`. When the teams cover **no** departments the bound is just `t.department_id IS NULL` - never 0. `TRAP:` before 3.7.0 the empty case short-circuited every count to 0, hiding the no-department tickets too ([A team with no departments showed 0 tickets](Team-With-No-Departments-Showed-Zero-Tickets)); `tests/team-counts-no-departments.php` guards it.
 
 ### The maps are dense, not sparse
 
@@ -138,6 +138,12 @@ Three things happen, in this order:
 3. The choice is POSTed to `set_user_preference.php` as `tickets_folder_grouping`, and read back on load.
 
 Preferences live in the generic `user_preferences` table (`analyst_id`, `preference_key`, `preference_value`), which any module can reuse.
+
+### Which analysts get a folder (3.7.0, #176)
+
+`get_ticket_counts.php` builds `analysts` from every active analyst, then - **on a multi-company install only** - keeps those who can access the company being viewed (`isActiveTenantAll()` widens that to every company the viewer can access), plus the viewer, plus anyone with tickets in scope (their name is on those tickets already, and dropping their folder would stop the analyst folders adding up). `analystStatusCounts` is filtered to match.
+
+`TRAP:` access is decided by `getAccessibleTenantIds()`, never a copy of its rule in SQL - it unions the analyst's own grants with every team's. Tested by `tests/analyst-folders-by-company.php` ([Developer Tests - Tickets](Developer-Tests-Tickets#testsanalyst-folders-by-companyphp)).
 
 ### 🔑 Unassigned is contextual, and that is the interesting bit
 

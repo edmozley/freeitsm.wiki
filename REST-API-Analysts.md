@@ -85,5 +85,6 @@ An analyst reads back as:
 
 - **Signing in with OIDC claims.** Taking the analyst flag and their access from claims at each sign-in (the OIDC twin of LDAP's analyst group) was proposed in PR #174 and isn't built. For now, push changes through these endpoints.
 - **Open sessions** are covered: a deactivated analyst has no modules and isn't an administrator from their next click ([Leavers could still sign in](Leavers-Could-Still-Sign-In)).
+- **Moving a leaver's work, anonymising and deleting** happen on screen, not over the API: **System → Analysts**, the bin icon on their row. `PATCH {"is_active": false}` is the API's equivalent of Deactivate. See [When an analyst leaves](Analysts-Leaving).
 
 *For developers:* see the [Analyst provisioning — Developer Guide](Analyst-Provisioning-Developer-Guide).

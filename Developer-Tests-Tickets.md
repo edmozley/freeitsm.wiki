@@ -83,7 +83,7 @@ view — including its filters, which can describe data they cannot otherwise se
 
 ### What it tests
 
-The ticket folder numbers for an analyst who is in a team. Someone in a team gets folders and counts for that team's departments, **plus every ticket with no department**. Until 3.6.2 a team linked to **no** department set every count to 0 instead — the bug in [A team with no departments showed 0 tickets](Team-With-No-Departments-Showed-Zero-Tickets).
+The ticket folder numbers for an analyst who is in a team. Someone in a team gets folders and counts for that team's departments, **plus every ticket with no department**. Until 3.7.0 a team linked to **no** department set every count to 0 instead — the bug in [A team with no departments showed 0 tickets](Team-With-No-Departments-Showed-Zero-Tickets).
 
 1. **A team with no departments** — All Tickets equals the number of tickets with no department, the status folders are counted, there are no department folders, and the analyst's own folder is unchanged.
 2. **A team with one department** — All Tickets is that department plus the no-department tickets, and the departments the team is **deliberately not linked to stay out**. This half guards the other direction: a fix for (1) that simply stopped filtering would pass (1) and fail here.
@@ -112,7 +112,7 @@ A red **"no departments"** check means somebody has short-circuited an empty dep
 
 ### What it tests
 
-Which analysts get a folder in the inbox's Analyst grouping on a multi-company install ([#176](https://github.com/edmozley/freeitsm/issues/176)). Until 3.6.2 it was every active analyst, so one client's analysts saw another client's by name. The rule now: an analyst gets a folder if they can access the company being viewed (with **All companies**, any company the viewer can access), or they are the viewer, or they hold tickets in scope.
+Which analysts get a folder in the inbox's Analyst grouping on a multi-company install ([#176](https://github.com/edmozley/freeitsm/issues/176)). Until 3.7.0 it was every active analyst, so one client's analysts saw another client's by name. The rule now: an analyst gets a folder if they can access the company being viewed (with **All companies**, any company the viewer can access), or they are the viewer, or they hold tickets in scope.
 
 1. Viewing the company the analyst can access - they get a folder.
 2. Viewing a company they cannot access - **no folder**, while the viewer keeps their own.

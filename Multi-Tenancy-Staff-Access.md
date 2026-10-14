@@ -10,6 +10,8 @@ Analysts spend most of their time working **in one company's context** — picke
 
 They can also step up to an **"All companies"** view to search across every client at once — for those *"I know I wrote that knowledge article, but which client was it for?"* moments. Cross-company search results always carry a **company badge** so it's obvious which client each result belongs to.
 
+**The Analyst folders follow the company too** (3.7.0, [#176](https://github.com/edmozley/freeitsm/issues/176)). In the Tickets folder list, grouped by analyst, a folder appears only for analysts who can access the company being viewed — with **All companies**, any company *you* can access — plus yourself and anyone who currently has tickets there. So one client's analysts never see another client's by name. On a single-company install every analyst is listed, as before.
+
 > **The active company is shown loudly at all times.** The dangerous mistake isn't failing to *find* something — it's **replying to a ticket while in the wrong company's context.** The interface makes the current company unmistakable to prevent exactly that. See [Pitfalls](Multi-Tenancy-Pitfalls).
 
 ## Who can see which clients — your call, no "mode" required
