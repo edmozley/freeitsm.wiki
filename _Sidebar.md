@@ -362,6 +362,7 @@
   - [↳ 🛠️ Jira connector — Developer Guide](Jira-Connector-Developer-Guide)
   - [↳ 🛠️ Azure DevOps connector — Developer Guide](Azure-DevOps-Connector-Developer-Guide)
 - [System](System)
+  - [↳ 🚪 When an analyst leaves](Analysts-Leaving)
   - [↳ 🛠️ System → Branding — Developer Guide](System-Branding-Developer-Guide)
   - [↳ ⭐ Feature Bingo](Feature-Bingo)
     - [↳ 🛠️ Feature Bingo — Developer Guide](Feature-Bingo-Developer-Guide)
@@ -405,6 +406,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🚪 #178 Deleting an analyst failed](Analysts-Leaving#why-deleting-used-to-fail-178)
   - [↳ 🎫 A team with no departments showed 0 tickets](Team-With-No-Departments-Showed-Zero-Tickets)
   - [↳ 🚀 Projects: adding a phase did nothing on Save](Projects-Phase-Save-Did-Nothing)
   - [↳ 🔒 Leavers could still sign in](Leavers-Could-Still-Sign-In)

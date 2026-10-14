@@ -21,6 +21,7 @@ purpose.
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
 | [`cost-centre-assign.php`](#testscost-centre-assignphp) | Database (rolled back) |
 | [`system-settings-search/run.php`](#testssystem-settings-searchrunphp) | Nothing |
+| [`analyst-lifecycle.php`](#testsanalyst-lifecyclephp) | Database |
 
 ---
 
@@ -253,3 +254,33 @@ php tests/cost-centre-assign.php
 ```
 php tests/system-settings-search/run.php
 ```
+
+---
+
+## `tests/analyst-lifecycle.php`
+
+### What it tests
+
+**When an analyst leaves** - Deactivate, Anonymise, Delete ([#178](https://github.com/edmozley/freeitsm/issues/178), 3.7.0). See [When an analyst leaves](Analysts-Leaving).
+
+1. **The map is complete.** Every column that refers to an analyst - found three ways: a foreign key to `analysts` in `freeitsm.sql`, a person-shaped integer column name, and a `principal/member/owner/target` type + id pair - must be in `analystReferenceRegistry()`, and every map entry must be a real column. This is the guard: a new table that points at analysts fails here until somebody decides what leaving does to it.
+2. **The actions do what they say**, on throwaway analysts (`zz-test-lc-*`):
+   - an analyst with only personal settings deletes cleanly, dashboard widgets and preferences with them (the #178 case);
+   - an analyst with one ticket note cannot be deleted, and nothing changes;
+   - open work blocks Delete; a ticket is unassigned through the ticket service (its history records it) and an article moves to another analyst; moving work to an inactive analyst is refused;
+   - Deactivate keeps the name; Anonymise replaces the name, username and email, removes sign-in links, keeps their note credited to them, replaces the audit's copy of the name - and leaves a text that only *contains* it, and another analyst's name, alone;
+   - you cannot do any of it to yourself.
+
+### How it works
+
+The throwaway tickets are written straight into the table with no priority and no requester, so creating them fires no `ticket.created` workflow and no email; work is moved to **nobody** for the ticket (an assignment can email the new assignee) and to a person only for the article. Every row - analysts, tickets, notes, audit rows, articles and the `system_logs` lines - is removed by id in a `finally` and checked gone.
+
+### Run it
+
+```
+php tests/analyst-lifecycle.php
+```
+
+### If it fails
+
+**"every column that refers to an analyst is in the map"** names the column. Add it to `analystReferenceRegistry()` in `includes/analyst_lifecycle.php` with the kind that fits - `personal`, `secret`, `live`, `setup` or `history` - or, if it does not refer to an analyst at all, to the test's `$notAnalysts` list with the reason.
