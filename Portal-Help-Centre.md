@@ -94,7 +94,7 @@ She opens the first, follows it, and closes the tab without raising a ticket. No
 
 *New in 3.7.0, from [#177](https://github.com/edmozley/freeitsm/issues/177).*
 
-Documents attached to an article in Knowledge appear under the article in the Help Centre, with a **Download** button (or **Open**, for a link to your own document system). Only documents marked **Shown** are listed.
+Documents attached to an article in Knowledge appear under the article in the Help Centre as tiles, each with an icon for its type (PDF, picture, Word, Excel and so on), its name, and its size. Click a tile to download it; a link to your own document system opens instead. Only documents marked **Shown** are listed, and in the article list an article with documents says so: a paperclip and "3 documents" on its card.
 
 - **Who can download one:** anyone who can read the article in the Help Centre — the same rules as the article itself (published, not in the recycle bin, an audience that includes customers, their company or shared, folder permissions). Make the article internal again and its documents leave the Help Centre with it.
 - **Keeping one back:** in the article editor, each document has a **Hide** / **Show** button. A hidden document stays on the article for your team; the portal neither lists it nor serves it.
