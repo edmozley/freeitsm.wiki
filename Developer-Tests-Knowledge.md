@@ -18,6 +18,7 @@ still can"*. Without the second half the first proves nothing.
 | [`search-extract/run.php`](#testssearch-extractrunphp) | Nothing |
 | [`document-permissions.php`](#testsdocument-permissionsphp) | Database (rolled back) |
 | [`document-search-permissions.php`](#testsdocument-search-permissionsphp) | Database |
+| [`knowledge-help-centre-documents.php`](#testsknowledge-help-centre-documentsphp) | Database |
 
 ---
 
@@ -267,3 +268,33 @@ php tests/document-search-permissions.php
 A denial going red is a leak through search — someone can see the existence and
 title of a document they have no route to. Treat as blocking. A *control* going
 red means documents have stopped being indexed at all.
+
+---
+
+## `tests/knowledge-help-centre-documents.php`
+
+### What it tests
+
+Which documents a self-service requester can download from the Help Centre ([#177](https://github.com/edmozley/freeitsm/issues/177), 3.7.0). The rule: a document on a knowledge article is downloadable by anyone who may read that article in the Help Centre, unless that attachment is **Hidden**.
+
+- **Positive controls first:** a shown document on a customer article downloads, byte for byte; so does one on a public article, and (multi-company) one on the requester's own company's article.
+- **Every refusal:** the same document set to Hidden; an internal, unpublished or archived article; another company's article; a document only on a contract **even with the flag set by hand**; an id that does not exist.
+- **Two pins:** one file hidden on a readable article and shown on an unreadable one is refused; show it on the readable one and it downloads; the other pin is untouched.
+- **The article page** lists exactly its shown documents; setting the article back to analysts only takes its documents out with it.
+- **A requester marked as left** fails the endpoint's first check.
+
+### How it works
+
+Uses the functions the portal endpoints call - `helpCentreDocumentForPortalUser()` decides `get_article_document.php`, `helpCentreArticleDocuments()` fills `get_knowledge_article.php` - against throwaway rows named `zz-test-hc` (a portal requester, articles, documents, links and real files in document storage), deleted by id in a `finally` and checked gone.
+
+**Before Database Verification** has added `document_links.show_in_help_centre`, it runs a smaller set instead: a document still attaches to an article, and the Help Centre lists and serves nothing. Every upgraded install is in that state until verification runs, so it is tested rather than assumed.
+
+### Run it
+
+```
+php tests/knowledge-help-centre-documents.php
+```
+
+### If it fails
+
+A **refused** check going red is a leak: customers can download something they should not. Treat it as blocking a release. A **positive control** going red means the feature has stopped working, usually because "may this requester read this article" no longer comes from `portalCanReadArticle()`.

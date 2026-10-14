@@ -184,6 +184,31 @@ documentsCollectOrphans($conn, $limit);          // the net — correct on its o
 
 ---
 
+## 7. Documents in the portal's Help Centre (3.7.0, [#177](https://github.com/edmozley/freeitsm/issues/177))
+
+**The rule:** a document on a `knowledge_article` can be downloaded from the self-service Help Centre by anyone who may read that article there, unless the link has `show_in_help_centre = 0`. No other `parent_type` ever reaches the portal by this route (ticket-note files have their own, `api/self-service/get_document.php`).
+
+| | File | Role |
+|---|---|---|
+| 🟢 | `includes/documents.php` | `documentHelpCentreReady()`, `documentLinkHelpCentreDefault()`, `documentInsertLink()` - **the one writer of `document_links`** |
+| 🟢 | `includes/knowledge/help_centre_documents.php` | the article side: what an article lists, what a requester may download, Show/Hide |
+| 🟢 | `includes/knowledge/portal_reader.php` | `portalCanReadArticle()` - built on `portalKnowledgeScope()`, so it cannot disagree with the Help Centre's own pages |
+| 🔵 | `api/self-service/get_article_document.php` | the portal download; every refusal is the same 404 |
+| 🔵 | `api/documents/help_centre.php` | Show/Hide, with the attach/unlink checks; recorded in the article's history |
+| 🔵 | `api/documents/list.php` | adds `show_in_help_centre` per row and a `help_centre` summary on articles |
+| ⚪ | `assets/js/documents.js` | the explanation line, the tags and the Show/Hide buttons - drawn only when the server sent `help_centre` |
+
+**Things that will bite:**
+
+- **The flag is on the LINK.** A document is stored once and pinned to many records; showing it on one article must not show it anywhere else.
+- **The column defaults to 0, and that is deliberate.** Adding it gives every existing link 0, so nothing attached before anyone was told goes public on upgrade. New article links get 1 from `documentLinkHelpCentreDefault()`. Never backfill existing rows to 1. (`TRAP:` in `includes/db_verify_schema.php` and `includes/documents.php`.)
+- **Write links through `documentInsertLink()`.** It omits the column until Database Verification has added it - naming a missing column in an INSERT would break every upload on every module between pulling the code and running verification.
+- **Do not restate "may this requester read this article".** Use `portalCanReadArticle()`; company, audience, lifecycle and the access list all follow from the one scope.
+
+Tested by `tests/knowledge-help-centre-documents.php` - see [Developer Tests - Knowledge](Developer-Tests-Knowledge#testsknowledge-help-centre-documentsphp).
+
+---
+
 ## Related pages
 
 - **[Attached documents](Attached-Documents)** — the user-facing guide

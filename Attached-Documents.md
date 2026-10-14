@@ -87,6 +87,17 @@ So the interface tries to make that visible rather than surprising:
 - the ⓘ lists every record it is on;
 - if some of those are records you cannot see, it says **"And 2 other records you do not have access to"** — a count, never a name, because naming them would leak the very thing the rule protects.
 
+### Customers, and the Help Centre (3.7.0)
+
+Everything above is about your team. Customers in the self-service portal can download documents in exactly **one** place: a **knowledge article** they can read in the Help Centre. The same rule, carried one step further — and with one switch:
+
+- A document on a customer-facing article is downloadable from the Help Centre, **unless it is set to Hidden**. Each document on an article shows **Shown in Help Centre** or **Hidden from Help Centre**, with a **Show** / **Hide** button in the article editor.
+- The switch belongs to the **attachment**, not the file: the same PDF can be shown on one article and hidden on another.
+- New documents on an article start **Shown**. Documents attached before 3.7.0 start **Hidden**, so nothing went public on the day you updated.
+- Documents on anything else — assets, contracts, tasks, internal ticket notes — never reach the portal. (A **shared** ticket note's files reach the requester of that ticket, as before.)
+
+The full explanation, with examples, is in the app: **Knowledge → Help → Documents and the Help Centre**. See also [Portal Help Centre](Portal-Help-Centre#documents-on-an-article).
+
 ---
 
 ## 5. Finding things

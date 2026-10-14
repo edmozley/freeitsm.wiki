@@ -90,12 +90,26 @@ She does **not** see:
 
 She opens the first, follows it, and closes the tab without raising a ticket. Nothing is logged about her search.
 
+## Documents on an article
+
+*New in 3.7.0, from [#177](https://github.com/edmozley/freeitsm/issues/177).*
+
+Documents attached to an article in Knowledge appear under the article in the Help Centre, with a **Download** button (or **Open**, for a link to your own document system). Only documents marked **Shown** are listed.
+
+- **Who can download one:** anyone who can read the article in the Help Centre — the same rules as the article itself (published, not in the recycle bin, an audience that includes customers, their company or shared, folder permissions). Make the article internal again and its documents leave the Help Centre with it.
+- **Keeping one back:** in the article editor, each document has a **Hide** / **Show** button. A hidden document stays on the article for your team; the portal neither lists it nor serves it.
+- **New documents start Shown; documents attached before 3.7.0 start Hidden**, so updating published nothing by itself. To offer an older document, open the article, click **Edit**, and click **Show**.
+- **Changing an article's audience** to one customers can read warns you, in the editor, how many of its documents will become downloadable.
+
+Each Show and Hide is recorded in the article's **History**. The in-app guide is **Knowledge → Help → Documents and the Help Centre**.
+
 ## What customers can't do
 
 - **They can't reach an article by guessing its address.** Visibility is decided in the database query, not by hiding links, so an article they're not allowed to see returns the same "not available" as one that doesn't exist — it never confirms the article is real.
 - **They can't ask for a different visibility level.** The portal always reads as "signed-in customer" — that isn't something the browser can ask to change.
 - **They can't change the sort into something else.** The dashboard asks for `sort=popular`; anything else falls back to alphabetical. It's a fixed list of two, not a field passed to the database.
 - **They can't see which company an article belongs to**, only whether they can read it.
+- **They can't fetch a document by guessing its number.** Every download is checked again on the server: a hidden document, one on an article they cannot read, and one attached to something that never reaches the portal all answer the same "not found" as a number that does not exist.
 
 ## Notes
 
