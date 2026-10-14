@@ -64,7 +64,7 @@ needs nothing at all.
 | [Forms](Developer-Tests-Forms) | Field identity, conditional visibility, layout and widths, drafts, lookups, audiences, CSS class collisions |
 | [Assets & CMDB](Developer-Tests-Assets) | Import, custom fields, physical disks, last-seen repair, typed CMDB fields, contract links, reconciliation, tags, labels, Proxmox and Cloud Director sync |
 | [Knowledge, search & documents](Developer-Tests-Knowledge) | Article visibility and ACLs, gap analysis, the search corpus, text extraction, document permissions |
-| [Tickets & tasks](Developer-Tests-Tickets) | Ticket numbering, email threading, saved table views, task priority, recurrence, collaborators, calendar sync |
+| [Tickets & tasks](Developer-Tests-Tickets) | Ticket numbering, email threading, saved table views, folder counts for team members, task priority, recurrence, collaborators, calendar sync |
 | [Security & access](Developer-Tests-Security) | The security-findings suite, record previews, SSO/LDAP/OIDC, directory sync scopes |
 | [Integrations & external services](Developer-Tests-Integrations) | Jira and Azure DevOps, AI providers, CalDAV, mailbox folders, the inventory agent |
 | [System & infrastructure](Developer-Tests-System) | Database verification indexes, `config.php`, container detection, UTC handling, the status portal |

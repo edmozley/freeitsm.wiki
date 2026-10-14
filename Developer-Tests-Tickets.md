@@ -8,6 +8,7 @@ a calendar.
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`table-views.php`](#teststable-viewsphp) | Database |
+| [`team-counts-no-departments.php`](#teststeam-counts-no-departmentsphp) | Database |
 | [`tasks-priority.php`](#teststasks-priorityphp) | Nothing |
 | [`task-recurrence-dates.php`](#teststask-recurrence-datesphp) | Nothing |
 | [`task-recurrence-spawn.php`](#teststask-recurrence-spawnphp) | Database |
@@ -74,6 +75,35 @@ Creates `ZZTV`-named rows and removes them, including on failure.
 
 A `refuses()` assertion going red means one analyst can load another's private
 view — including its filters, which can describe data they cannot otherwise see.
+
+---
+
+## `tests/team-counts-no-departments.php`
+
+### What it tests
+
+The ticket folder numbers for an analyst who is in a team. Someone in a team gets folders and counts for that team's departments, **plus every ticket with no department**. Until 3.6.2 a team linked to **no** department set every count to 0 instead — the bug in [A team with no departments showed 0 tickets](Team-With-No-Departments-Showed-Zero-Tickets).
+
+1. **A team with no departments** — All Tickets equals the number of tickets with no department, the status folders are counted, there are no department folders, and the analyst's own folder is unchanged.
+2. **A team with one department** — All Tickets is that department plus the no-department tickets, and the departments the team is **deliberately not linked to stay out**. This half guards the other direction: a fix for (1) that simply stopped filtering would pass (1) and fail here.
+
+Two positive controls stop it passing vacuously: there must be tickets with no department, and tickets in a department the team is not linked to.
+
+### How it works
+
+It drives the **real endpoint**, `api/tickets/get_ticket_counts.php`, in-process, as an active analyst who is in no team. The endpoint opens its own database connection, so a rolled-back transaction would be invisible to it — instead the test writes **one throwaway team** (`ZZ test team counts`) and its links, deletes them by id in a `finally`, and then checks they are gone. It writes nothing else.
+
+`COUNTS_ENDPOINT=<path>` points it at another copy of the endpoint. That is how the control was run: against the 3.6.1 code it fails exactly the two "no departments" counting checks and passes the rest.
+
+### Run it
+
+```
+php tests/team-counts-no-departments.php
+```
+
+### If it fails
+
+A red **"no departments"** check means somebody has short-circuited an empty department list to 0 again — look for the `TRAP:` line in `get_ticket_counts.php`. A red **"one department"** check is the more serious one: team members are seeing tickets in departments their team is not linked to.
 
 ---
 

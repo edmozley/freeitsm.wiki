@@ -405,6 +405,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎫 A team with no departments showed 0 tickets](Team-With-No-Departments-Showed-Zero-Tickets)
   - [↳ 🚀 Projects: adding a phase did nothing on Save](Projects-Phase-Save-Did-Nothing)
   - [↳ 🔒 Leavers could still sign in](Leavers-Could-Still-Sign-In)
   - [↳ 🖼️ Logo and courses broke on Apache with PHP-FPM](Logo-And-Courses-Broken-On-PHP-FPM)
