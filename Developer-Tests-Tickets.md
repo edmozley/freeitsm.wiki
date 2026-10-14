@@ -9,6 +9,7 @@ a calendar.
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`table-views.php`](#teststable-viewsphp) | Database |
 | [`team-counts-no-departments.php`](#teststeam-counts-no-departmentsphp) | Database |
+| [`analyst-folders-by-company.php`](#testsanalyst-folders-by-companyphp) | Database, two or more companies |
 | [`tasks-priority.php`](#teststasks-priorityphp) | Nothing |
 | [`task-recurrence-dates.php`](#teststask-recurrence-datesphp) | Nothing |
 | [`task-recurrence-spawn.php`](#teststask-recurrence-spawnphp) | Database |
@@ -104,6 +105,35 @@ php tests/team-counts-no-departments.php
 ### If it fails
 
 A red **"no departments"** check means somebody has short-circuited an empty department list to 0 again — look for the `TRAP:` line in `get_ticket_counts.php`. A red **"one department"** check is the more serious one: team members are seeing tickets in departments their team is not linked to.
+
+---
+
+## `tests/analyst-folders-by-company.php`
+
+### What it tests
+
+Which analysts get a folder in the inbox's Analyst grouping on a multi-company install ([#176](https://github.com/edmozley/freeitsm/issues/176)). Until 3.6.2 it was every active analyst, so one client's analysts saw another client's by name. The rule now: an analyst gets a folder if they can access the company being viewed (with **All companies**, any company the viewer can access), or they are the viewer, or they hold tickets in scope.
+
+1. Viewing the company the analyst can access - they get a folder.
+2. Viewing a company they cannot access - **no folder**, while the viewer keeps their own.
+3. **All companies** - they get a folder, because they share a company with the viewer.
+4. Nobody who **can** access the company lost their folder - checked against every real analyst, so a fix that hid too much fails here.
+
+### How it works
+
+Drives the real `api/tickets/get_ticket_counts.php` in-process. The analyst under test is a throwaway (`zz-test-folders`) who can access exactly one company, with an unusable password hash so nobody can sign in as it; it is deleted by id in a `finally` and checked gone. Skips on a single-company install, where the list is deliberately unchanged. **Control:** against the code before #176 it fails check 2 and passes the rest.
+
+**Not covered:** the "holds tickets in scope" exception (it would mean assigning a real ticket to the throwaway analyst).
+
+### Run it
+
+```
+php tests/analyst-folders-by-company.php
+```
+
+### If it fails
+
+Check 2 red means analysts' names are shown to other companies again. Check 4 red means analysts who should be there have vanished - usually a copy of the company-access rule that has drifted from `getAccessibleTenantIds()` (there is a `TRAP:` line about exactly that).
 
 ---
 
