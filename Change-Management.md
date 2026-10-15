@@ -7,6 +7,8 @@ ITIL-aligned change request tracking with risk assessment, multi-member CAB work
 
 The **Table** view supports [saved views](Saved-Table-Views): save the columns, sort and filters under a name, share it with a team or everyone, and set one as the view the table opens with.
 
+> 📐 **Planned:** enforceable approvals, full history of the long-text fields, and read-only / approver-only access are designed in **[Approvals and evidence - design (#180)](Approvals-and-Evidence-Design)**. Not built yet.
+
 ## Change Lifecycle
 
 ```
