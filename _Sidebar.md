@@ -410,6 +410,8 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 Text in a change could run script](Change-Text-Could-Run-Script)
+  - [↳ 🔒 AI settings changed without the AI permission](AI-Settings-Saved-Without-The-AI-Permission)
   - [↳ 🚪 #178 Deleting an analyst failed](Analysts-Leaving#why-deleting-used-to-fail-178)
   - [↳ 🎫 A team with no departments showed 0 tickets](Team-With-No-Departments-Showed-Zero-Tickets)
   - [↳ 🚀 Projects: adding a phase did nothing on Save](Projects-Phase-Save-Did-Nothing)
