@@ -1,6 +1,6 @@
 # Approvals and evidence 2 - change text history
 
-> **Status: proposal, not built.** Part 2 of the [#180 design](Approvals-and-Evidence-Design). Anything marked **today** describes 3.7.0; everything else is the plan.
+> **Status: built in 3.8.0.** Part 2 of the [#180 design](Approvals-and-Evidence-Design), kept as the record of what was decided and why. Where the build differs from what is written here, the [overview](Approvals-and-Evidence-Design#where-the-build-differs) says so. Anything marked **today** describes 3.7.0.
 
 **What #180 asks for:**
 

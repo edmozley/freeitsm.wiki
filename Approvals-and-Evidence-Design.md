@@ -1,6 +1,6 @@
 # Approvals and evidence - design (#180)
 
-> **Status: proposal, not built.** This page and its three parts set out what I plan to change, why, and how, so the logic can be checked before any code is written. Nothing described here exists yet unless it says **today**. Comments are welcome on [issue #180](https://github.com/edmozley/freeitsm/issues/180).
+> **Status: built in 3.8.0.** This page and its three parts set out what was changed, why, and how - written before the code so the logic could be checked first, and kept as the record. Where the build differs, [the list below](#where-the-build-differs) says so. Anything marked **today** describes 3.7.0. User guide: [Change Management](Change-Management#approvals-and-evidence). Comments are welcome on [issue #180](https://github.com/edmozley/freeitsm/issues/180).
 >
 > **Updated 16 Oct 2026** after the requester's follow-up: votes are tied to the version on screen, a submitted change is cancelled rather than deleted, and standard changes come from approved templates (decisions 6, 8 and 10 in §5; three new settings in §2; slice G in §4).
 
@@ -115,7 +115,7 @@ Slice B comes before C on purpose: an approval has to be able to point at the ex
 
 ## 5. Open decisions, before anything is built
 
-All decided on 16 Oct 2026, so building can start.
+All decided on 16 Oct 2026, and built in 3.8.0.
 
 1. ✅ **Kept as one issue.** All three parts ship together in one release, so #180 stays as the single issue.
 2. **F6 now?** Security fixes, so under the release rule they are a same-day patch, separate from all of this.
@@ -129,6 +129,22 @@ All decided on 16 Oct 2026, so building can start.
 10. ✅ **Votes from an out-of-date page - decided 16 Oct** (raised by the requester). Refused in Enforce mode; a setting in Record mode, defaulting to *record it and mark it*. See [Part 1 §5](Approvals-and-Evidence-1-Change-Approvals#a-vote-is-cast-against-the-version-on-screen).
 
 ---
+
+## Where the build differs
+
+Built in 3.8.0 in seven slices, as §4 planned, plus the evidence export. Where the code differs from the design pages:
+
+- **Templates keep a working draft.** `change_templates` itself is the draft the Templates tab edits; **Submit** freezes it as a version in `change_template_versions` (state `draft` until approved). Who may use a template is the table `change_template_teams` (no rows = everyone).
+- **A template's fixed fields are compared by their words, not their markup.** The change editor rewrites HTML (plain text comes back wrapped in `<p>`), so a markup comparison would have taken every untouched recipe out of pre-authorisation. A template field left **blank** is not part of the recipe and is not compared.
+- **Template approvers see the Templates tab** without holding its capability, through a new manifest key, `also_visible_to`.
+- **`GET /change-templates` was not built.** The change editor's picker reads a UI endpoint; `POST /changes` accepts `template_version_id`.
+- **Cancel goes to a configurable Stopped status**, by default the **last** one (Cancelled), not the first: the stage cannot tell Rejected from Cancelled, and Rejected comes first on a seeded install.
+- **The Enforce guard runs after the save**, inside the same transaction, so a standard change is judged on its fields as they will stand. A refusal still rolls the save back.
+- **A submission with neither a CAB nor an approver** opens a `manual` round in Record mode (Enforce refuses it).
+- **The editor filters its status list; the right-click menu does not.** The server refuses a move from either, with the reason.
+- **Not built in 3.8.0:** the Approvals page's *Awaiting my decision* and *Emergency - decide afterwards* filters (its existing filters are unchanged), and a D005 check for the write guard - `tests/module-access-coverage.php` enforces it instead.
+- **Forms Read only:** the designer and the fill page send a read-only analyst back to the list, and clicking a form opens its submissions.
+- **Deleted comments** are revisions with `source = 'deleted'`; the evidence export says images inside the text are not reproduced.
 
 ## 6. What is deliberately out of scope
 

@@ -158,6 +158,28 @@ Reference; you rarely touch most of these.
 
 Mark `'sensitive' => true` for anything reaching **credentials, email, money, or the audit trail** — it badges the tick-box.
 
+### Everyday work: a manifest's `actions` (3.8.0)
+
+A permission that is **not a settings tab** - designing a form, choosing a change's approvers, approving a template - goes in the manifest's `actions` list beside `tabs`, still with its own `Cap::` constant. `capRegistry()` reads both, `capSelfCheck()` counts an action as a claim, the Roles screen shows actions under **Everyday work**, and the module umbrella covers them as it covers tabs.
+
+```php
+'actions' => [
+    [
+        'cap'      => Cap::FORMS_DESIGN,
+        'grant'    => 'Create, edit, publish and delete forms, including who approves them and what happens next',
+        'restrict' => ['setting' => 'forms_design_restricted', 'value' => '1'],   // null = always applies
+    ],
+],
+```
+
+Guard an action with **`analystMayAct($conn, $analystId, Cap::X)`** / **`requireActionJson(Cap::X)`**, never `analystHasCapability()`. `analystMayAct()` is true for everyone until the action's `restrict` setting holds its value - because a deny-by-default permission added to an existing install would take the ability from everybody who has it today. An action with `'restrict' => null` (approving a template) always applies.
+
+> 🔑 **TRAP: actions are for POWERS.** Separation of duties - not approving your own change - is not a power, must not go through `analystMayAct()`, and must not let `is_admin` past. It lives in `changeApprovalIsIndependent()`.
+
+### A tab others may see: `also_visible_to` (3.8.0)
+
+A tab can list capabilities that may **see** it without holding its own: `'also_visible_to' => [Cap::CHANGES_TEMPLATES_APPROVE]` lets a template approver read the versions they approve. Saving is still the tab's capability, checked by its endpoints.
+
 ## Renaming a capability
 
 The key exists in exactly one place (its constant), so change the value and add an alias:

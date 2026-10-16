@@ -20,7 +20,21 @@ FreeITSM answers three questions about a person and a module, not one:
 
 They stack. Module access gets someone *into* Asset Management to do their job; a role is what additionally lets them, say, maintain the locations list. `is_admin` is a superset of everything.
 
-> This is deliberately **not** an action-level permission system for everyday work. There is no tick-box for "reply to a ticket" or "take a course". Layer 2 governs a module's **settings surface** and nothing else. The day-to-day job stays governed by module access.
+> Layer 2 mostly governs a module's **settings surface**. There is no tick-box for "reply to a ticket" or "take a course" - the day-to-day job stays governed by module access. Since 3.8.0 there is one deliberate exception, **everyday work** (below), for the few everyday actions an organisation needs to separate from the rest of a module.
+
+### Everyday work (3.8.0)
+
+Some everyday actions decide who approves what, so an approver or a reviewer has to be able to be left out of them. These are permissions too, listed in **System → Roles** under each module's **Everyday work** heading:
+
+| Permission | Module | Applies when |
+|---|---|---|
+| **Choose approvers** - set a change's approver, whether CAB review is required, and its roster | Change Management | Change Management → Settings → Approvals → *Who can choose a change's approvers* = *Only people with "Choose approvers"* |
+| **Design forms** - create, edit, version, publish and delete forms, including who approves them and what happens next | Forms | Forms → Settings → **Access** → *Only people with "Design forms"* |
+| **Approve standard-change templates** - approve a template version, which then pre-authorises the changes raised from it | Change Management | Always - nobody may approve a template without it |
+
+**Nothing is taken away on upgrade.** The first two apply only once their module's setting is switched on: until then module access is enough, exactly as before. Build the role, give it to the people who should keep the ability, and *then* switch the setting - Forms → Settings → Access lists who would keep designing before you do. Administrators hold every everyday permission, as they hold every capability.
+
+> 🔑 Holding a permission is not the same as being independent. **Approving your own change** is a separate rule (Change Management → Settings → Approvals), and administrators are **not** exempt from it - otherwise "make me an administrator" would be the way round it.
 
 ## The unit of permission is a settings *tab*
 

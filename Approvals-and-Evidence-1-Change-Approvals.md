@@ -1,6 +1,6 @@
 # Approvals and evidence 1 - enforceable change approvals
 
-> **Status: proposal, not built.** Part 1 of the [#180 design](Approvals-and-Evidence-Design). Anything marked **today** describes 3.7.0; everything else is the plan.
+> **Status: built in 3.8.0.** Part 1 of the [#180 design](Approvals-and-Evidence-Design), kept as the record of what was decided and why. Where the build differs from what is written here, the [overview](Approvals-and-Evidence-Design#where-the-build-differs) says so. Anything marked **today** describes 3.7.0.
 
 > **Updated 16 Oct 2026** after the requester's follow-up on #180: a vote is now tied to the version on the voter's screen ([§5](#a-vote-is-cast-against-the-version-on-screen)); a submitted change cannot be deleted, only cancelled ([§4](#deleting-a-change)); and standard changes are pre-authorised by an **approved template**, not by their type ([§8](#standard-changes---from-an-approved-template)).
 

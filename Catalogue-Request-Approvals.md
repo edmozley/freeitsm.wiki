@@ -59,7 +59,9 @@ The section only appears when they actually have requests.
 
 The assigned approver, or an **administrator**. Everyone else is refused — the whole point of naming an approver is that they're the one who signs it off.
 
-> ⚠️ **An approver needs access to the Forms module** to open the Approvals inbox — the same rule as Change Management's approvals page. If you name someone who doesn't normally use Forms, give them Forms access, or the requests will wait unseen.
+**An approver does not need the Forms module** (since 3.8.0). Being named as the approver of a form that requires approval, or of a request, is enough to open the Approvals inbox: they get a **Form approvals** tile in the launcher and on the landing page, see *For me* and *Decided by me*, and decide their own requests. They do not see *All pending* (every request and every answer in it), the designer, or anybody else's submissions - those stay with Forms users. Somebody given Forms **Read only** access can approve too, when they are named.
+
+To keep approvers out of the designer altogether, turn on Forms → Settings → **Access** → *Only people with "Design forms"* - see [Roles & Permissions](Roles-and-Permissions#everyday-work-380).
 
 ## Worked example
 

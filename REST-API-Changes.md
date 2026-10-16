@@ -105,11 +105,15 @@ Only `title` is required. Omitted lookups get the module defaults (**Normal / Dr
 
 Everything above **plus** `description`, `reason_for_change`, `risk.evaluation`, `test_plan`, `rollback_plan`, the **PIR block** (`review`, `was_successful`, `actual_start_at`/`end_at`, `lessons_learned`, `follow_up`), the **attachments list** (name/size/type — files are managed in the UI), and **`linked_problems`** (problems this change fixes).
 
+Since 3.8.0 it also carries **`approval`** - the current approval round (`id`, `round_no`, `route`, `state`, `is_independent`, `content_changed`) and **`current_version`**, the fingerprint of the change's material content. Send `approval.id` and `approval.current_version` back as `approval_id` and `content_hash` when you vote or decide, so the record names what you read. `status` carries its **`stage`** (`draft`, `awaiting`, `approved`, `implementing`, `done`, `stopped`).
+
 ### 🟠 `PATCH /changes/{id}` — update &nbsp; `🔑 changes.update`
 
 Everything creatable is patchable, plus the PIR fields (`pir_was_successful`, `pir_actual_start_at`, `pir_actual_end_at`, `pir_lessons_learned`, `pir_follow_up`). Send only what changes; `null` clears; identical PATCHes are idempotent.
 
-Audit parity with the UI: human field labels ("Title", "Status", "Work Start", …), display names for lookups, `(empty)` placeholders, status changes marked `status_change` — and the long plan bodies update **silently** (the UI doesn't audit them either). Changing risk inputs recomputes score + level. A genuine transition **into Approved fires the `change.approved` workflow event**.
+Audit parity with the UI: human field labels ("Title", "Status", "Work Start", …), display names for lookups, `(empty)` placeholders, status changes marked `status_change`. The long plan bodies keep **every version in full** (3.8.0) - see `GET /changes/{id}/revisions` - with a one-line `text_edit` audit row pointing at each. Changing risk inputs recomputes score + level. A genuine transition **into Approved fires the `change.approved` workflow event**.
+
+**Enforce approvals** (Change Management → Settings → Approvals, 3.8.0) applies to the API exactly as to the screen: a `PATCH` or `POST` into an Approved, Implementing or Done stage without a current approval is `409 approval_required`; changing the approver or CAB settings after submission is `409 approval_locked`; a material edit returns `200` with the change back in an awaiting status and a new round. A key acting as an analyst with **Read only** access to Change Management cannot write (`403 read_only`), whatever the key's own permissions.
 
 > [!TIP]
 > The lifecycle is: **Draft → Pending Approval → Approved → Scheduled → In Progress → Completed / Failed** (Rejected and Cancelled are terminal). Only the *Pending Approval → Approved/Draft* leg is automated (by CAB votes); every other transition is an explicit status PATCH, exactly like the UI.
@@ -117,7 +121,13 @@ Audit parity with the UI: human field labels ("Title", "Status", "Work Start", �
 ### 🔴 `DELETE /changes/{id}` — delete &nbsp; `🔑 changes.delete`
 
 > [!WARNING]
-> **Permanent.** Deletes the change, removes its attachment files from disk, and cascades comments, CAB entries and the audit trail — same as the UI. No restore.
+> **Permanent.** Deletes the change, removes its attachment files from disk, and cascades comments, CAB entries, the audit trail, text history and approval records — same as the UI. No restore.
+
+Since 3.8.0 a change that has ever been submitted for approval answers **`409 change_has_approval_history`** where the approval rules keep such changes (always in Enforce mode). Cancel it instead.
+
+### 🔵 `POST /changes/{id}/cancel` &nbsp; `🔑 changes.update`
+
+Body: `{"reason": "…"}`. Moves the change to the Stopped status chosen in Settings → Approvals (by default the last one, *Cancelled*), withdraws any open approval round with the reason, and keeps every record. Returns the change.
 
 ---
 
@@ -141,15 +151,38 @@ Body: `{"members": [{"analyst_id": 1, "is_required": true}, …]}` — **replace
 
 ### 🔵 `POST /changes/{id}/cab/vote` — cast a vote &nbsp; `🔑 change_cab.vote`
 
-Body: `{"vote": "Approve" | "Reject" | "Abstain", "comment": "…"}`. The vote is cast **as the analyst the key acts as** — they must be a CAB member who hasn't voted (`403` if not a member, `409` if already voted).
+Body: `{"vote": "Approve" | "Reject" | "Abstain", "comment": "…", "approval_id": 12, "content_hash": "…"}`. The vote is cast **as the analyst the key acts as** — they must be a CAB member who hasn't voted in this round (`403` if not a member, `409` if already voted). Since 3.8.0 the change must have an open approval round (`409 not_awaiting_approval`), and `approval_id` / `content_hash` (from `GET /changes/{id}`) name the version you read: a vote against an edited change is recorded and marked, or refused with **`409 approval_stale`** where the approval rules say so (always in Enforce mode, where both fields are required - `400 missing_field` without them).
 
-The auto-transition is the UI's exact mechanics, and only runs while the change is in **Pending Approval**:
+The auto-transition is the UI's exact mechanics, and only runs while a round is open:
 
-- 🔴 Any **required** member votes *Reject* → the change goes back to **Draft**.
-- 🟢 The threshold of **required** members approve (`all` = everyone; `majority` = more than half) → the change becomes **Approved**, `approval_at` is stamped, and the `change.approved` workflow event fires.
-- ⚪ Optional members' votes are recorded but don't count toward the tally; *Abstain* never transitions anything.
+- 🔴 Any counted **required** member votes *Reject* → the change goes to the rejection status chosen in Settings → Approvals (a Draft-stage status by default).
+- 🟢 The threshold of counted **required** members approve (`all` = everyone; `majority` = more than half) → the change moves to the first Approved-stage status, `approval_at` is stamped, and the `change.approved` workflow event fires.
+- ⚪ Optional members' votes are recorded but don't count; *Abstain* never transitions anything. In Enforce mode the change's own people's votes are recorded with `counted: false`.
 
-The response tells you what happened: `{"vote": "Approve", "status_changed": true, "new_status": "Approved"}`.
+The response tells you what happened: `{"vote": "Approve", "status_changed": true, "new_status": "Approved", "counted": true, "was_current": true}`. `new_status` is the status's name, which an administrator can rename - read the change's `status.stage` to know what it means.
+
+---
+
+## ✅ Approvals and text history (3.8.0)
+
+### 🟢 `GET /changes/{id}/approvals` &nbsp; `🔑 change_approvals.read`
+
+Every approval round, oldest first: `route` (`cab`, `approver`, `manual`, `emergency`, `override`, `pre_authorised`, `legacy`), `state` (`open`, `approved`, `rejected`, `withdrawn`, `superseded`), who opened and decided it and when, `is_independent`, the `snapshot` (material values, and the revision id of each long field it was given) and every vote with `is_counted` and `was_current`.
+
+### 🔵 `POST /changes/{id}/approval/decide` &nbsp; `🔑 change_approvals.decide`
+
+Body: `{"decision": "approve" | "reject", "note": "…", "approval_id": 12, "content_hash": "…"}`. The named approver's decision, as the analyst the key acts as - who must be the change's approver (`403 forbidden`), independent where the rules require it (`403 not_independent`), on a change with an open round and no CAB (`409`). Same version check as a vote.
+
+### 🟢 `GET /changes/{id}/revisions` &nbsp; `🔑 change_revisions.read`
+
+Every saved version of the long-text fields, newest first, **without content**: `id`, `field`, `editor_name`, `source` (`ui`, `api`, `system`, `upgrade` for the "as found" baseline, `deleted` for a deleted comment), `is_baseline`, `created_at`, `content_hash`, `length`. `?field=test_plan` filters.
+
+### 🟢 `GET /changes/{id}/revisions/{revision_id}` &nbsp; `🔑 change_revisions.read`
+
+One version **with** its full `content`, and `previous_id` - the version before it. The content is author-written HTML for the rich fields: sanitise it before you render it.
+
+> [!NOTE]
+> The new permissions start **unticked** on every existing key. A change can be raised from an approved standard-change template with `POST /changes` and `template_version_id`; pre-authorisation is decided on submission, as in the UI. Templates themselves are written and approved in the UI only.
 
 ---
 
@@ -165,11 +198,11 @@ Body: `{"text": "…"}`. Always internal, attributed to the acts-as analyst, wit
 
 ### 🔴 `DELETE /changes/{id}/comments/{comment_id}` &nbsp; `🔑 change_comments.delete`
 
-Hard-deletes the comment.
+Removes the comment from the timeline. Since 3.8.0 its text, author and date are kept as a revision (`field=comment`) and the deletion is audited.
 
 ### 🟢 `GET /changes/{id}/audit` &nbsp; `🔑 change_audit.read`
 
-Every audited event — field changes, status changes, CAB roster edits, votes, comment previews — with `action` (`field_change` / `status_change` / `cab_vote` / `comment`), old/new values and the analyst, newest first.
+Every audited event — field changes, status changes, CAB roster edits, votes, comment previews — with `action` (`field_change` / `status_change` / `cab_vote` / `comment`, and since 3.8.0 `text_edit`, `attachment`, `comment_deleted`, `evidence_export`), old/new values and the analyst, newest first.
 
 ---
 

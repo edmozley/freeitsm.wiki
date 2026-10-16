@@ -32,6 +32,19 @@ The two **`can_access_all_modules` flags** replace the old fragile rule where *"
 
 > The **System** module is **not** part of this — it's governed by the administrator flag (`is_admin`), see [Admin Access Control](Admin-Access-Control). The resolver excludes it entirely.
 
+## Read only (3.8.0)
+
+**Change Management** and **Forms** offer a second level for a grant: **Full** or **Read only**, chosen beside each team and analyst in **System → Modules** when you open the module.
+
+- **Read only** lets someone open the module and read everything there - records, approval history, text history, exports, the evidence pack - and change nothing. Every write endpoint refuses them (`403`, code `read_only`), and so do the change and form services behind them, which also covers an API key acting as that person.
+- **Approving is not writing.** A read-only analyst named on a change's CAB can still vote, and one named as a change's or form's approver can still decide. So an *approver* is a Read only grant plus being named; a *reviewer* is a Read only grant and nothing else.
+- **Levels combine like grants.** In `most` mode the highest level any source gives wins (an analyst's own Full beats a team's Read only); in `least` mode the lowest. An *all modules* flag is Full everywhere.
+- **The effective-access tool** shows the level and why, e.g. *"Granted via team "Auditors" - Read only"*.
+- Saving an analyst's or a module's grants keeps each grant's level.
+- Other modules show no level and are Full wherever granted. A module is only given Read only once every one of its write endpoints carries the write guard - `tests/module-access-coverage.php` fails otherwise.
+
+Developers: `analystModuleLevel()`, `analystCanWriteModule()` and `requireModuleWriteJson()` in `includes/functions.php`; `MODULES_WITH_READ_ONLY` lists the modules that offer it. `analystCanAccessModule()` is unchanged - read **is** access.
+
 ## Combining the sources — the most/least policy
 
 A single site-wide setting, **`module_permission_mode`** (default **`most`**), decides how the sources combine.
@@ -67,7 +80,7 @@ Historically, module access only decided which cards appeared in the launcher an
 - A helper `analystCanAccessModule()` and page/JSON guards (`requireModuleAccess()` / `requireModuleAccessJson()`) mirror the admin gate from [Admin Access Control](Admin-Access-Control).
 - **Every module's pages and write/mutation APIs** carry the guard — a denied analyst gets redirected (pages) or a `403` (APIs), not the module. That's ~230 write endpoints across the 20 user-facing modules, plus every module entry page.
 - As with the admin sweep, **shared read endpoints that other modules or the login page depend on are deliberately not gated** — guarding those would break normal flows (analyst/team/department pickers, KB suggestions, CMDB object reads, calendar feeds, login-event logging). The rule is "guard the mutations, not the shared reads".
-- **Known follow-up:** read-only endpoints are *not yet* individually gated (only pages + writes are). A denied analyst can't load a module's UI or change its data, but a hand-crafted `GET` to a module's own read endpoint would still return JSON. Closing that means mapping each module's cross-module read dependencies first — a deliberate, separate hardening pass rather than a risky blanket gate.
+- Read endpoints are gated too, since 2.10.2 ([Module-Access-Reads-Were-Open](Module-Access-Reads-Were-Open)); `tests/module-access-coverage.php` keeps every endpoint either guarded or listed with its reason.
 
 This per-module sweep is the largest part of the work, rolled out and verified module by module.
 

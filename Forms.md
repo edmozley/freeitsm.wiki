@@ -323,10 +323,14 @@ By default any customer who can reach the request catalogue can request any form
 
 ## Settings (`settings/`)
 
-Two-tab settings page:
+Settings page tabs:
 
 - **Layout** — company-logo alignment for the filler view (left / centre / right). The same alignment is applied to the editor's Preview tab, so what you preview is what fills.
+- **Access** (3.8.0, `forms.access`) — *Who can design forms*: *Everyone with Forms* (default) or *Only people with "Design forms"*. Designing includes choosing a form's approver and what happens after a request, so an approver role can be kept out of it. The tab lists who would keep designing before you switch. When restricted, the design endpoints, `FormsService` and the REST API all refuse; the list hides New form and the per-form design buttons, and the designer sends people back.
+- **Collections** — see above.
 - **AI** — per-module AI billing. Provider (Anthropic / OpenAI) · model (text input + datalist of suggested IDs per provider) · API key (encrypted at rest, masked when displayed) · Verify SSL toggle. *Test connection* button fires a tiny "say ok" prompt and reports provider · model · latency · tokens in / out. Saved settings drive the form builder's AI Assist via `forms_ai_*` keys in `system_settings`, so the Forms feature's spend lands separately on the provider's console from other modules' AI usage.
+
+**Read only** (3.8.0): Forms can be granted Read only in System → Modules - read every form, version and submission and export them, but not design, fill in, delete, or decide unless named as the approver. See [Module Access Control](Module-Access-Control#read-only-380).
 
 ## Help
 
