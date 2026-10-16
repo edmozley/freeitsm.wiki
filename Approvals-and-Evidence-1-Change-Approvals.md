@@ -92,7 +92,7 @@ Settings → Approvals → **Approval rules**:
 | Setting a status by hand | Allowed, as today | Refused into `approved`, `implementing` or `done` without a current approval (409 `approval_required`) |
 | A hand-set *Approved* | **Recorded** as a round with route `manual`, attributed to whoever set it, and `approval_datetime` stamped (fixes F1) | Not possible - approval comes from a vote or a decision |
 | Approving your own change | Allowed, but the round is marked **not independent** and shows so | Refused (unless *Approving your own change* = Allowed) |
-| Editing a material field after approval | Approval kept, marked *"approved against an earlier version"* | Approval superseded; the change goes back to awaiting approval |
+| Editing a material field after approval | A setting - default: approval kept, marked *"approved against an earlier version"* ([§6](#6-material-edits-and-re-approval)) | Approval superseded; the change goes back to awaiting approval |
 | Editing the CAB roster or approver after submission | Allowed, audited | Refused outside the Draft stage |
 | A vote from a page opened before a material edit | A setting - default: recorded and marked *"cast against an earlier version"* | Refused, always ([§5](#a-vote-is-cast-against-the-version-on-screen)) |
 | Deleting a change that has been submitted | A setting - default: allowed, as today | Refused, always - cancel it instead ([below](#deleting-a-change)) |
@@ -280,9 +280,16 @@ The work window is a genuine judgement call. Some boards approve *"this change"*
 |---|---|---|
 | none | nothing | nothing |
 | **open** | round kept; history marks *"edited while awaiting approval"* | round → `superseded` (*"Test plan edited by Sam"*), member votes cleared, **round N+1 opens** with a fresh snapshot, `change.resubmitted` fires so the board knows to look again |
-| **approved** | round kept, approval kept; the change shows *"Approved against an earlier version - see what changed"* | round → `superseded`, `approval_datetime` cleared, status → first `awaiting` status, round N+1 opens |
+| **approved** | depends on the setting below | round → `superseded`, `approval_datetime` cleared, status → first `awaiting` status, round N+1 opens |
 
-**Why Record keeps the approval.** Clearing it would put the change back on Watchtower as *awaiting approval* and untick any Projects gate item that depends on it - a visible behaviour change on upgrade, which Record mode promises not to make. The marker is enough to be honest: the evidence shows what was approved and what changed afterwards. (This is open question 5 on the [overview](Approvals-and-Evidence-Design#5-open-decisions-before-anything-is-built).)
+**In Record mode, an edit after approval is a setting** (decided 16 Oct): *When a change is edited after approval*:
+
+| Choice | What happens |
+|---|---|
+| *Keep the approval and mark it* (default) | round kept, approval kept; the change shows *"Approved against an earlier version - see what changed"* |
+| *Withdraw the approval* | as in Enforce mode: round → `superseded`, `approval_datetime` cleared, status → first `awaiting` status, round N+1 opens. Nothing is ever refused, so it is still Record mode |
+
+**Why *Keep* is the default.** Clearing the approval puts the change back on Watchtower as *awaiting approval* and unticks any Projects gate item that depends on it. That is a visible behaviour change on upgrade, which Record mode promises not to make. The marker is enough to be honest: the evidence shows what was approved and what changed afterwards. A team that wants an edit to need a fresh approval, without the rest of Enforce, picks *Withdraw*. In Enforce mode the setting is greyed out, because there an edit always withdraws.
 
 **Why Enforce re-submits automatically rather than refusing the edit.** Refusing would force people to drag the change back to Draft, edit, and resubmit - three steps that produce the same result, and teach people that the system is in the way. The edit is the resubmission. The person editing is told before saving: *"Saving this will withdraw the approval and send the change back to the board."*
 

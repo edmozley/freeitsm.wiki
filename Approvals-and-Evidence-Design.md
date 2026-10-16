@@ -45,6 +45,7 @@ What does happen on upgrade, quietly: **records start being kept.** Approval rou
 | ↳ same tab | **Edits that need a fresh approval** | ticks, one per field | description, reason, risk evaluation, risk likelihood, risk impact, test plan, rollback plan, type, impact | [1](Approvals-and-Evidence-1-Change-Approvals#6-material-edits-and-re-approval) |
 | ↳ same tab | **When a required CAB member rejects** | a status (Draft-stage or Stopped-stage only) | Draft | [1](Approvals-and-Evidence-1-Change-Approvals#5-rounds-votes-and-decisions) |
 | ↳ same tab | **Who can choose a change's approvers** | *Anyone with Change Management* / *Only people with "Choose approvers"* | Anyone | [1](Approvals-and-Evidence-1-Change-Approvals#9-who-can-set-up-the-approval) |
+| ↳ same tab | **When a change is edited after approval** | *Keep the approval and mark it* / *Withdraw the approval* (Record mode only - Enforce always withdraws) | Keep the approval and mark it | [1](Approvals-and-Evidence-1-Change-Approvals#6-material-edits-and-re-approval) |
 | ↳ same tab | **A vote from an out-of-date page** | *Record it and mark it* / *Refuse it* (Record mode only - Enforce always refuses) | Record it and mark it | [1](Approvals-and-Evidence-1-Change-Approvals#a-vote-is-cast-against-the-version-on-screen) |
 | ↳ same tab | **Deleting a change that has been submitted** | *Allowed* / *Not allowed - cancel it instead* (Record mode only - Enforce never allows it) | Allowed | [1](Approvals-and-Evidence-1-Change-Approvals#deleting-a-change) |
 | ↳ same tab | **Standard changes from approved templates** | *Off* / *On* | Off | [1](Approvals-and-Evidence-1-Change-Approvals#standard-changes---from-an-approved-template) |
@@ -114,15 +115,17 @@ Slice B comes before C on purpose: an approval has to be able to point at the ex
 
 ## 5. Open decisions, before anything is built
 
-1. **Split #180 into three issues**, as the requester offered? I'd say yes. The parts are independent and each needs its own changelog trail and reply.
+All decided on 16 Oct 2026, so building can start.
+
+1. ✅ **Kept as one issue.** All three parts ship together in one release, so #180 stays as the single issue.
 2. **F6 now?** Security fixes, so under the release rule they are a same-day patch, separate from all of this.
-3. **"Own change"** - requester, assigned-to and created-by all ticked by default. Fewer?
-4. **Administrator override** - off by default. On a two-person team the administrator may be the only independent person; the setting exists for them.
-5. **Record mode and edits after approval** - I propose the approval is **kept** but shown as *"approved against an earlier version"*, so Record mode really changes nothing. The alternative is to clear it, which would put the change back on Watchtower as awaiting approval. See [Part 1 §6](Approvals-and-Evidence-1-Change-Approvals#6-material-edits-and-re-approval).
+3. ✅ **"Own change"** - requester, assigned-to and created-by, all ticked by default; a tick list, so a team can change it.
+4. ✅ **Administrator override** - off by default; a setting, for the two-person team where the administrator may be the only independent person.
+5. ✅ **Record mode and edits after approval** - a setting, *When a change is edited after approval*: *Keep the approval and mark it* (default, so Record mode changes nothing) or *Withdraw the approval*. See [Part 1 §6](Approvals-and-Evidence-1-Change-Approvals#6-material-edits-and-re-approval).
 6. ✅ **Standard changes - decided 16 Oct.** Pre-authorised **by approved template**, in this release. The *by type* route is dropped, after the requester pointed out that a type alone does not show a change is inside an approved scope. See [Part 1 §8](Approvals-and-Evidence-1-Change-Approvals#standard-changes---from-an-approved-template).
-7. **Emergency changes** - may they reach *Done* while the retrospective approval is still open? I propose yes, with the change flagged on Watchtower until it is decided.
+7. ✅ **Emergency changes** - may reach *Done* while the retrospective approval is still open, and are flagged on Watchtower until it is decided.
 8. ✅ **Deleting a change - decided 16 Oct.** A submitted change can never be deleted in Enforce mode, only cancelled. In Record mode it is a setting, defaulting to today's behaviour. A never-submitted draft can always be deleted. The requester supported this on #180. See [Part 1 §4](Approvals-and-Evidence-1-Change-Approvals#deleting-a-change).
-9. **Read only** - Changes and Forms first, because they are what #180 evaluated. Which modules next?
+9. ✅ **Read only** - Changes and Forms only in this release, because they are what #180 evaluated. Other modules later, as people ask.
 10. ✅ **Votes from an out-of-date page - decided 16 Oct** (raised by the requester). Refused in Enforce mode; a setting in Record mode, defaulting to *record it and mark it*. See [Part 1 §5](Approvals-and-Evidence-1-Change-Approvals#a-vote-is-cast-against-the-version-on-screen).
 
 ---
