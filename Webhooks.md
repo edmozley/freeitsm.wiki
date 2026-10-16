@@ -237,7 +237,11 @@ These are the events you can trigger a workflow (and therefore a webhook) on. Th
 | Event | Fires when | Key payload fields |
 |-------|-----------|--------------------|
 | `change.created` | a change request is raised | `change.title`, `change.status_id`, `change.priority_id`, `change.type_id`, `change.risk`, `change.assigned_to_id` |
-| `change.approved` | it's approved (manual or CAB vote) | `change.title`, `change.risk`, `approver.id` |
+| `change.approved` | it's approved - by CAB vote, by its named approver, by hand, by an administrator override or pre-authorised by an approved template | `change.title`, `change.risk`, `approver.id`, `round.route` (`cab` / `approver` / `manual` / `override` / `pre_authorised`) |
+| `change.submitted` | it's submitted for approval and a round opens (3.8.0) | `change.title`, `change.risk`, `round.id`, `round.no`, `round.route`, `notify_ids` (the required CAB members, or the named approver) |
+| `change.resubmitted` | it's submitted again after an earlier round closed (3.8.0) | as `change.submitted`, plus `reason` |
+| `change.rejected` | the CAB or the named approver rejects it (3.8.0) | as `change.submitted`, plus `reason` (the note) and `decided_by.id` |
+| `change.approval_withdrawn` | an open or approved round is withdrawn or superseded - an edit to an approved field, moving it back, cancelling (3.8.0) | as `change.submitted`, plus `reason` |
 | `change.deleted` | a change request is deleted | `change.title` |
 | `change_status.*` / `change_type.*` / `change_priority.*` / `change_impact.*` | a change settings lookup is added / edited / removed | `<entity>.name` |
 

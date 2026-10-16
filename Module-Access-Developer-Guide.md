@@ -50,6 +50,21 @@ requireModuleAccessJson('assets');           // <-- right after auth, before wri
 
 Note the include depth: pages are one level deep (`../includes/…`), API endpoints two (`../../includes/…`).
 
+### Write guard for Read only — `requireModuleWriteJson()` (3.8.0)
+
+A module in `MODULES_WITH_READ_ONLY` (`changes`, `forms`) can be granted **Read only** ([user guide](Module-Access-Control#read-only-380)). Every endpoint that **writes** in such a module adds a second guard, beside the access one, never instead of it:
+
+```php
+requireModuleAccessJson('changes');
+requireModuleWriteJson('changes');   // 403, code read_only
+```
+
+The service behind it checks again (`assertCanWrite()` in `ChangesService` and `FormsService`), which also covers an API key acting as a read-only analyst. Read the level with `analystModuleLevel()` (`'full'` / `'read'`) or `analystCanWriteModule()`.
+
+> 🔑 **TRAP: approving is not writing.** Voting on a change, deciding as its approver and deciding a form approval are decided by **identity** (a CAB row, `approver_id`), so a read-only approver can still approve. Those endpoints must **not** call `requireModuleWriteJson()`.
+
+Before a module joins `MODULES_WITH_READ_ONLY`, every one of its write endpoints needs the guard - `tests/module-access-coverage.php` (section 4) fails otherwise.
+
 ---
 
 ## Module keys (and the key ≠ directory gotcha)
