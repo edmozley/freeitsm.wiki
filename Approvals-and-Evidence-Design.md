@@ -1,6 +1,8 @@
 # Approvals and evidence - design (#180)
 
 > **Status: proposal, not built.** This page and its three parts set out what I plan to change, why, and how, so the logic can be checked before any code is written. Nothing described here exists yet unless it says **today**. Comments are welcome on [issue #180](https://github.com/edmozley/freeitsm/issues/180).
+>
+> **Updated 16 Oct 2026** after the requester's follow-up: votes are tied to the version on screen, a submitted change is cancelled rather than deleted, and standard changes come from approved templates (decisions 6, 8 and 10 in §5; three new settings in §2; slice G in §4).
 
 **The request**, from [issue #180](https://github.com/edmozley/freeitsm/issues/180) (raised by Dr4inder after evaluating 3.7.0 for a small IT team):
 
@@ -43,14 +45,18 @@ What does happen on upgrade, quietly: **records start being kept.** Approval rou
 | ↳ same tab | **Edits that need a fresh approval** | ticks, one per field | description, reason, risk evaluation, risk likelihood, risk impact, test plan, rollback plan, type, impact | [1](Approvals-and-Evidence-1-Change-Approvals#6-material-edits-and-re-approval) |
 | ↳ same tab | **When a required CAB member rejects** | a status (Draft-stage or Stopped-stage only) | Draft | [1](Approvals-and-Evidence-1-Change-Approvals#5-rounds-votes-and-decisions) |
 | ↳ same tab | **Who can choose a change's approvers** | *Anyone with Change Management* / *Only people with "Choose approvers"* | Anyone | [1](Approvals-and-Evidence-1-Change-Approvals#9-who-can-set-up-the-approval) |
+| ↳ same tab | **A vote from an out-of-date page** | *Record it and mark it* / *Refuse it* (Record mode only - Enforce always refuses) | Record it and mark it | [1](Approvals-and-Evidence-1-Change-Approvals#a-vote-is-cast-against-the-version-on-screen) |
+| ↳ same tab | **Deleting a change that has been submitted** | *Allowed* / *Not allowed - cancel it instead* (Record mode only - Enforce never allows it) | Allowed | [1](Approvals-and-Evidence-1-Change-Approvals#deleting-a-change) |
+| ↳ same tab | **Standard changes from approved templates** | *Off* / *On* | Off | [1](Approvals-and-Evidence-1-Change-Approvals#standard-changes---from-an-approved-template) |
+| Change Management → Settings → **Templates** *(new tab)* | per template: **Completed per change**, **Who may use it** | ticks per field; *Everyone* / *Only these teams* | description only; Everyone | [1](Approvals-and-Evidence-1-Change-Approvals#standard-changes---from-an-approved-template) |
 | Change Management → Settings → **Statuses** | **Stage** of each status | Draft · Awaiting approval · Approved · Implementing · Done · Stopped | filled in from today's names on upgrade | [1](Approvals-and-Evidence-1-Change-Approvals#3-statuses-get-a-stage-not-a-name) |
-| Change Management → Settings → **Types** | **How it is approved** | *Needs review* / *Pre-authorised* / *Emergency - approve afterwards* | Needs review, for every existing type | [1](Approvals-and-Evidence-1-Change-Approvals#8-exceptions-that-stay-visible) |
+| Change Management → Settings → **Types** | **How it is approved** | *Needs review* / *Emergency - approve afterwards* (pre-authorisation comes from templates, not types) | Needs review, for every existing type | [1](Approvals-and-Evidence-1-Change-Approvals#8-exceptions-that-stay-visible) |
 | Forms → Settings → **Access** *(new tab)* | **Who can design forms** | *Everyone with Forms* / *Only people with "Design forms"* | Everyone | [3](Approvals-and-Evidence-3-Approver-and-Reviewer-Access#3-forms-design-separated-from-approving) |
 | System → Modules | **Access level** of each module grant | *Full* / *Read only* (only on modules that support it - Changes and Forms first) | Full | [3](Approvals-and-Evidence-3-Approver-and-Reviewer-Access#4-a-read-only-level-on-module-access) |
 
 All of them are dropdowns and tick boxes. None of them is typed.
 
-The new tab is guarded by a new capability, `changes.approvals`, marked **sensitive**, because it governs the audit trail. Two new **everyday-work** permissions appear in System → Roles: *Choose approvers* (Change Management) and *Design forms* (Forms). How Roles learns to hold permissions that are not settings tabs is in [Part 3 §2](Approvals-and-Evidence-3-Approver-and-Reviewer-Access#2-roles-learn-everyday-work).
+The new tab is guarded by a new capability, `changes.approvals`, marked **sensitive**, because it governs the audit trail; the Templates tab by `changes.templates`. Three new **everyday-work** permissions appear in System → Roles: *Choose approvers* and *Approve standard change templates* (Change Management), and *Design forms* (Forms). How Roles learns to hold permissions that are not settings tabs is in [Part 3 §2](Approvals-and-Evidence-3-Approver-and-Reviewer-Access#2-roles-learn-everyday-work).
 
 ---
 
@@ -91,15 +97,18 @@ Each slice ships on its own and leaves the product working.
 
 | Slice | What | Setting needed? | Release |
 |---|---|---|---|
-| **0** | F6 (the two security fixes); F1 (stamp approval on a manual move); F2 (clear votes when a change is resubmitted); the documentation fixes in §3 | No - bug fixes | **3.7.1 patch, now** (F6 is security) |
-| **A** | Status stages - replaces every name literal (F3) | No - filled in on upgrade | 3.8.0 |
-| **B** | Part 2: text revisions, transactions (F5), attachment and comment audit (F9) | No - records only | 3.8.0 |
-| **C** | Part 1 in **Record** mode: approval rounds, snapshots, the approver's own Approve/Reject, new events (F8), the Approvals tab | No - Record is the default | 3.8.0 |
-| **D** | Part 1 **Enforce** mode, independence, routes per type, override | Yes - off by default | 3.8.0 |
-| **E** | Part 3: Roles everyday-work permissions, *Design forms*, the approver's own way into Forms | Yes - off by default | 3.9.0 |
-| **F** | Part 3: *Read only* module level for Changes and Forms | Yes - nobody has it until given it | 3.9.0 |
+| **0** | F6 (the two security fixes); F1 (stamp approval on a manual move); F2 (clear votes when a change is resubmitted); the documentation fixes in §3 | No - bug fixes | **3.7.1 patch, first** (F6 is security) |
+| **A** | Status stages - replaces every name literal (F3) | No - filled in on upgrade | next feature release |
+| **B** | Part 2: text revisions, transactions (F5), attachment and comment audit (F9) | No - records only | next feature release |
+| **C** | Part 1 in **Record** mode: approval rounds, snapshots, votes tied to the version on screen, the approver's own Approve/Reject, new events (F8), the Approvals tab, Cancel and the deletion setting | No - Record is the default | next feature release |
+| **D** | Part 1 **Enforce** mode, independence, the emergency route, override | Yes - off by default | next feature release |
+| **E** | Part 3: Roles everyday-work permissions, *Design forms*, the approver's own way into Forms | Yes - off by default | next feature release |
+| **F** | Part 3: *Read only* module level for Changes and Forms | Yes - nobody has it until given it | next feature release |
+| **G** | Part 1: approved standard-change **templates** - versions, template approval, *who may use it*, the `pre_authorised` route | Yes - off by default | next feature release |
 
-Slice B comes before C on purpose: an approval has to be able to point at the exact revision it approved, so the revisions have to exist first.
+All seven feature slices ship together in one feature release, as promised on #180. Each still lands as its own commit, leaving the product working.
+
+Slice B comes before C on purpose: an approval has to be able to point at the exact revision it approved, so the revisions have to exist first. Slice G comes after E, because approving a template needs the everyday-work permissions.
 
 ---
 
@@ -110,10 +119,11 @@ Slice B comes before C on purpose: an approval has to be able to point at the ex
 3. **"Own change"** - requester, assigned-to and created-by all ticked by default. Fewer?
 4. **Administrator override** - off by default. On a two-person team the administrator may be the only independent person; the setting exists for them.
 5. **Record mode and edits after approval** - I propose the approval is **kept** but shown as *"approved against an earlier version"*, so Record mode really changes nothing. The alternative is to clear it, which would put the change back on Watchtower as awaiting approval. See [Part 1 §6](Approvals-and-Evidence-1-Change-Approvals#6-material-edits-and-re-approval).
-6. **Standard changes** - pre-authorised **by type** now. The schema already has an unused `change_templates` table; a proper catalogue of pre-approved templates is the better long-term shape, as a later step. See [Part 1 §8](Approvals-and-Evidence-1-Change-Approvals#8-exceptions-that-stay-visible).
+6. ✅ **Standard changes - decided 16 Oct.** Pre-authorised **by approved template**, in this release. The *by type* route is dropped, after the requester pointed out that a type alone does not show a change is inside an approved scope. See [Part 1 §8](Approvals-and-Evidence-1-Change-Approvals#standard-changes---from-an-approved-template).
 7. **Emergency changes** - may they reach *Done* while the retrospective approval is still open? I propose yes, with the change flagged on Watchtower until it is decided.
-8. **Deleting a change** wipes its audit trail today. With approval records in play, should Enforce mode refuse to delete a change that has ever been approved? Not asked for in #180; it is the obvious next gap.
+8. ✅ **Deleting a change - decided 16 Oct.** A submitted change can never be deleted in Enforce mode, only cancelled. In Record mode it is a setting, defaulting to today's behaviour. A never-submitted draft can always be deleted. The requester supported this on #180. See [Part 1 §4](Approvals-and-Evidence-1-Change-Approvals#deleting-a-change).
 9. **Read only** - Changes and Forms first, because they are what #180 evaluated. Which modules next?
+10. ✅ **Votes from an out-of-date page - decided 16 Oct** (raised by the requester). Refused in Enforce mode; a setting in Record mode, defaulting to *record it and mark it*. See [Part 1 §5](Approvals-and-Evidence-1-Change-Approvals#a-vote-is-cast-against-the-version-on-screen).
 
 ---
 

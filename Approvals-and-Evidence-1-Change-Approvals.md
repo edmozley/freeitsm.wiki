@@ -2,6 +2,8 @@
 
 > **Status: proposal, not built.** Part 1 of the [#180 design](Approvals-and-Evidence-Design). Anything marked **today** describes 3.7.0; everything else is the plan.
 
+> **Updated 16 Oct 2026** after the requester's follow-up on #180: a vote is now tied to the version on the voter's screen ([§5](#a-vote-is-cast-against-the-version-on-screen)); a submitted change cannot be deleted, only cancelled ([§4](#deleting-a-change)); and standard changes are pre-authorised by an **approved template**, not by their type ([§8](#standard-changes---from-an-approved-template)).
+
 **What #180 asks for:**
 
 - When enforcement is on, a change cannot enter *Approved* or a later stage without its approval requirement being met, **through every write path, UI and API**.
@@ -92,8 +94,31 @@ Settings → Approvals → **Approval rules**:
 | Approving your own change | Allowed, but the round is marked **not independent** and shows so | Refused (unless *Approving your own change* = Allowed) |
 | Editing a material field after approval | Approval kept, marked *"approved against an earlier version"* | Approval superseded; the change goes back to awaiting approval |
 | Editing the CAB roster or approver after submission | Allowed, audited | Refused outside the Draft stage |
+| A vote from a page opened before a material edit | A setting - default: recorded and marked *"cast against an earlier version"* | Refused, always ([§5](#a-vote-is-cast-against-the-version-on-screen)) |
+| Deleting a change that has been submitted | A setting - default: allowed, as today | Refused, always - cancel it instead ([below](#deleting-a-change)) |
 
 **Why two modes and not a dozen toggles.** Every one of the Enforce rules on its own is a way round the others. Enforcement without the roster lock is beaten by adding yourself to the board; without re-approval on edit, by approving an empty plan and filling it in later. They are one control, so they are one switch. The settings that *do* stay separate (independence, the override, which fields are material) are the ones where a small team genuinely needs a different answer.
+
+### Deleting a change
+
+*Added after the requester's follow-up on #180.* An audit can come months after the work. By then, the changes that were rejected, withdrawn or abandoned explain as much as the ones that were done.
+
+**Today** there is one way to delete a change: `ChangesService::deleteChange()`, behind `api/change-management/delete.php` and `DELETE /changes/{id}`. It is a hard delete. The attachment files are unlinked, and `ON DELETE CASCADE` takes the audit trail, comments, CAB roster and links with it. With this design it would also take the rounds, votes and revisions, which is all the evidence there is.
+
+**"Submitted"** means the change has at least one approval round, of any route or state. That includes the `legacy` rounds written on upgrade ([§8](#legacy)), so changes approved before the upgrade are covered too. A draft that was never submitted has no rounds, so it can always be deleted, and a change raised by mistake can still be cleaned up.
+
+The setting *Deleting a change that has been submitted*:
+
+| | Record mode, *Allowed* (default, today) | Record mode, *Not allowed* | Enforce mode |
+|---|---|---|---|
+| Delete a never-submitted draft | yes | yes | yes |
+| Delete a submitted change | yes - and everything goes with it, as today | **refused** | **refused - always** |
+
+As with stale votes, Enforce has no choice. If an approval can be deleted along with its change, the record is only as good as the most careless person with Change Management.
+
+**Refused** is `409 change_has_approval_history`: *"This change has approval records, so it can be cancelled but not deleted."* In the UI, **Delete** gives way to **Cancel**. Cancel moves the change to the first status in the `stopped` stage, closes any open round as `withdrawn` with the reason typed, and leaves everything else exactly where it was. A cancelled change is closed, so it leaves the open lists, but it stays in search, in its history and in the evidence export ([Part 2 §6](Approvals-and-Evidence-2-Change-Text-History#6-the-evidence-export)), which works the same for a rejected, withdrawn or cancelled change as for a completed one.
+
+**Belt and braces in the schema.** `change_approvals.change_id` is `ON DELETE RESTRICT`, not `CASCADE`. A direct `DELETE FROM changes`, or any future code path that forgets the rule, then fails instead of silently wiping approval records. When deletion is allowed, `deleteChange()` removes the rounds and votes itself first, inside its transaction, so behaviour is still exactly as today.
 
 ---
 
@@ -104,7 +129,7 @@ Settings → Approvals → **Approval rules**:
 ```sql
 CREATE TABLE change_approvals (           -- one row per approval round
   id               INT AUTO_INCREMENT PRIMARY KEY,
-  change_id        INT NOT NULL,          -- FK changes ON DELETE CASCADE (as change_audit)
+  change_id        INT NOT NULL,          -- FK changes ON DELETE RESTRICT - deliberately NOT cascade (§4, Deleting a change)
   round_no         INT NOT NULL,          -- 1, 2, 3… per change
   route            VARCHAR(20) NOT NULL,  -- cab | approver | pre_authorised | emergency | manual | override | legacy
   state            VARCHAR(20) NOT NULL,  -- open | approved | rejected | withdrawn | superseded
@@ -125,7 +150,8 @@ CREATE TABLE change_approval_votes (      -- every vote ever cast, never updated
   is_counted       TINYINT(1) NOT NULL,   -- 0 when the voter is one of the change's own people
   vote             VARCHAR(20) NOT NULL,  -- Approve | Reject | Abstain
   comment          TEXT NULL,
-  content_hash     CHAR(64) NOT NULL,     -- what they were looking at
+  content_hash     CHAR(64) NULL,         -- the version the voter's page showed, SENT BY THE BROWSER (§5); NULL = an API call that did not say
+  was_current      TINYINT(1) NULL,       -- 1 = that version was still current when the vote landed; 0 = cast from an out-of-date page
   voted_datetime   DATETIME NOT NULL
 );
 ```
@@ -157,8 +183,9 @@ Worked out when the round opens, from the change and its type:
 
 ```php
 // includes/changes/approvals.php
-function changeApprovalRoute(array $change, array $type): string {
-    if ($type['approval_route'] === 'pre_authorised') return 'pre_authorised';
+function changeApprovalRoute(PDO $conn, array $change, array $type, array $cfg): string {
+    if (changeTemplatePreAuthorises($conn, $change, $cfg)) return 'pre_authorised';   // §8 - an approved template, untouched
+    if ($type['approval_route'] === 'emergency')     return 'emergency';
     if (!empty($change['cab_required']))             return 'cab';       // the board votes
     if (!empty($change['approver_id']))              return 'approver';  // one person decides
     return 'none';   // Record: fine, a manual approval will be recorded. Enforce: submission refused.
@@ -177,6 +204,41 @@ So the existing fields finally mean something: **Require CAB review** chooses a 
 **When the required members cannot reach the threshold** - for example every required member is the change's own person - Enforce mode refuses the submission with that reason rather than opening a round nobody can close.
 
 **Where a rejection goes** is the setting *When a required CAB member rejects*: any status in the `draft` or `stopped` stage. Default *Draft*, which is today's behaviour; a team that wants a rejection to be final picks *Rejected*.
+
+### A vote is cast against the version on screen
+
+*Added after the requester's follow-up on #180.* An approver opens a change, reads the plan and leaves the tab open. Meanwhile somebody edits the test plan. If the approver then clicks **Approve**, the record must not say they approved a test plan they never saw.
+
+**The version travels with the page.** `api/change-management/get.php` (and `GET /changes/{id}`) already return the current round; they also return `approval.current_version`, the sha256 that `changeApprovalContentHash()` works out from the change's **material** fields as they stand (the same function that writes a round's `content_hash`, [§6](#6-material-edits-and-re-approval)). The Approve / Reject / Abstain buttons send back the two values the page was drawn with: `approval_id` and `content_hash`.
+
+**The server compares, inside the locked transaction** ([below](#one-transaction-one-lock)). The vote is out of date when either:
+
+- `approval_id` is not the change's current open round - it was superseded, withdrawn or decided while the page was open; or
+- `content_hash` is not the current version - a material field was edited since the page loaded.
+
+A non-material edit (a typo in the title, a new assignee) does not change the version, so it never makes a vote out of date.
+
+**What happens to an out-of-date vote** is the setting *A vote from an out-of-date page*:
+
+| | Record mode, *Record it and mark it* (default) | Record mode, *Refuse it* | Enforce mode |
+|---|---|---|---|
+| The vote | recorded, `was_current = 0`; the round's history shows *"Cast against an earlier version - see what changed"* | **refused** | **refused - always** |
+
+**Why Enforce has no choice.** An approval in Enforce mode is the control. A switch that let it be cast against content the voter never saw would undo the point of Enforce, so the setting is greyed out there, with that reason.
+
+**Refused** means `409 approval_stale`: *"This change was edited after you opened it. Read the new version before you vote."* The page then:
+
+1. reloads the change and shows **what changed** since the version the voter had - the Part 2 comparison, between the revisions in the version they saw and the current ones ([Part 2 §5](Approvals-and-Evidence-2-Change-Text-History#5-what-people-see));
+2. keeps the comment they had typed;
+3. re-arms the buttons against the new round and version, so voting again is one click, made knowingly.
+
+**The stored `content_hash` is the browser's, not the server's.** That is the whole point: the record names the version the person was shown. With the comparison above, in Enforce mode it is always also the current version. In Record mode, `was_current` says whether it was.
+
+The same check applies to the named approver's **Approve / Reject** (`decideApproval()`) and to the **administrator override** - anything that decides a round.
+
+**API callers.** `POST /changes/{id}/cab/vote` and `POST /changes/{id}/approval/decide` accept `approval_id` and `content_hash`, copied from `GET /changes/{id}`. In Enforce mode, or with *Refuse it*, both are **required** (`400 missing_field` without them); a script cannot approve without first reading what it approves. In Record mode with the default they stay optional, so existing integrations keep working, and a vote without them is stored with `content_hash = NULL`, which the history shows as *"version not stated (API)"*.
+
+> 🔑 **TRAP for the build:** the page must send the version **it was drawn with**, held from the moment the detail loaded. It must never re-fetch the change just before posting the vote. That would quietly turn the check into "approve whatever is current", which is the exact bug this section exists to prevent.
 
 ### One transaction, one lock
 
@@ -248,16 +310,62 @@ The work window is a genuine judgement call. Some boards approve *"this change"*
 
 Each exception is a **route on the round**, so it shows up in the history, the evidence export and the API exactly like an ordinary approval - with a different word on it.
 
-### Pre-authorised (Standard changes)
+### Standard changes - from an approved template
 
-Settings → Types → **How it is approved** = *Pre-authorised*. When a change of that type leaves the Draft stage, a round is recorded immediately as `route = pre_authorised`, `state = approved`, decided by nobody, with the type's name in `decision_note` (*"Pre-authorised: Standard"*). The change may go straight to *Scheduled* or *In Progress*.
+*Rewritten after the requester's follow-up on #180.* The first draft pre-authorised a change because of its **type**: pick *Standard* and the change skipped review. The requester's point was that picking a type does not show that a particular change is inside the scope that was approved. So pre-authorisation now comes from a **template** that was itself approved. The *by type* route has been dropped. Nothing ships that would later have to be taken away.
 
-Two rules stop it being a back door:
+**In plain terms.** A template is a recipe: *"Restart the print spooler on a print server"*, with its reason, risk, test plan and rollback plan written once. Somebody responsible reads it and approves it **once**. After that, a change raised from the recipe, **and not altered**, is approved by that earlier decision, and its record says so: *"Pre-authorised by template 'Restart print spooler' v3, approved by Sam on 2 Oct."* If anybody changes the recipe's wording on their change, it is not that recipe any more, so it goes to normal review.
 
-- **The route is taken at submission.** Changing an already-submitted change's type *to* a pre-authorised type is a material edit (type is ticked by default), so it supersedes rather than approves.
-- **Only a holder of `changes.types` can mark a type pre-authorised** - it is configuration, guarded like the rest of the Types tab.
+**The master switch.** Settings → Approvals → *Standard changes from approved templates*: **Off** (default) / On. While it is off, templates can still be written and used to pre-fill a change, which saves typing. They never pre-authorise anything. A team that wants this route kept off, as the requester does for its controlled workflow, simply leaves it off.
 
-Honest limitation: anybody can still *choose* the Standard type for a new change. That is how standard changes work in most tools. The stronger form is a catalogue of pre-approved **templates**, where a change is standard because it was raised from an approved template, not because somebody picked a word. The schema already has an unused `change_templates` table for it. That is open question 6, and a later step.
+#### What a template holds
+
+Settings → **Templates** (a new tab, behind a new capability `changes.templates`). The unused `change_templates` table already has most of the columns (type, priority, impact, category, the two risk scores, and the description, reason, risk, test plan and rollback plan texts). It gains:
+
+| | |
+|---|---|
+| **Scope** | *"Use this template for…"* and *"Do not use it for…"*, in words. This is what the approver of the template is approving, and it is printed on every change raised from it |
+| **Completed per change** | ticks, one per field: which fields the person raising the change fills in. Default: description only (*which* server, *which* site). Every other field is **fixed**. The template's approver sees exactly which fields are left open |
+| **Who may use it** | *Everyone with Change Management* / *Only these teams* - the *restricted selection* the requester asked for |
+
+#### A template has versions, and each version is approved
+
+```sql
+CREATE TABLE change_template_versions (    -- one row per version; never edited once approved
+  id               INT AUTO_INCREMENT PRIMARY KEY,
+  template_id      INT NOT NULL,           -- FK change_templates ON DELETE RESTRICT
+  version_no       INT NOT NULL,           -- 1, 2, 3… per template
+  state            VARCHAR(20) NOT NULL,   -- draft | approved | superseded | retired
+  content          LONGTEXT NOT NULL,      -- JSON: every field, the scope, the per-change ticks, who may use it
+  content_hash     CHAR(64) NOT NULL,      -- sha256 of the FIXED fields, serialised canonically
+  created_by_id    INT NULL, created_datetime DATETIME NOT NULL,
+  approved_by_id   INT NULL, approved_datetime DATETIME NULL, approval_note TEXT NULL,
+  UNIQUE KEY (template_id, version_no)
+);
+```
+
+- **Approving a version** needs the new permission **Approve standard change templates** (`changes.templates_approve`). The rules are the same as for any approval: the version's author cannot approve it, an administrator gets no exemption, and *Approving your own change = Allowed* is the one-person-team escape here too, recorded as not independent. The note is free text, so *"Approved at CAB, 12 Oct, minute 4"* goes on the record.
+- **Editing an approved template** creates version N+1 as a draft. Version N stays usable until N+1 is approved, then becomes `superseded`. A template is never edited in place, so every change can point at the exact words that pre-authorised it.
+- **Retiring** a template stops new changes using it. Changes already approved by it keep their approval, because it was valid when given.
+
+#### Raising a change from a template
+
+**New change → From a template** lists the approved templates this analyst may use, each with its scope. Choosing one fills in the change. The change records `changes.template_version_id`.
+
+**At submission** (when the change leaves the Draft stage), `changeTemplatePreAuthorises()` returns true only if **all** of these hold:
+
+1. the master switch is On;
+2. the change has a `template_version_id`, and that version is still `approved` (not superseded or retired);
+3. the person submitting may use the template (*Who may use it*), checked at submission and not only when it was chosen;
+4. the change's **fixed** fields still hash to the version's `content_hash`, so nobody has altered the recipe.
+
+If all four hold, a round is recorded immediately as `route = pre_authorised`, `state = approved`, with the template version in the snapshot and in `decision_note`. The change may go straight to *Scheduled* or *In Progress*.
+
+If any one fails, the change takes the normal route (CAB or approver) and says why: *"Raised from 'Restart print spooler', but the rollback plan was changed, so it needs normal approval."* Nothing is refused, and nothing is approved that should not be.
+
+**After submission**, editing a fixed field is a material edit like any other ([§6](#6-material-edits-and-re-approval)). In Enforce mode the pre-authorised round is superseded and the change goes to normal review. Fields marked *completed per change* are not compared with the template, but if they are ticked as material they still need a fresh approval when edited, as on any change.
+
+**Evidence.** The evidence export ([Part 2 §6](Approvals-and-Evidence-2-Change-Text-History#6-the-evidence-export)) prints, for a pre-authorised change, the template version in full: its scope, who approved it, when, and the note. That answers the auditor's question *"what made this change pre-approved?"* with a document, not a word.
 
 ### Emergency
 
@@ -340,7 +448,10 @@ Added to `WorkflowEngine::availableTriggers()` **and** dispatched from `ChangesS
 - **The approver** gets **Approve** and **Reject** buttons with a note, like a CAB member.
 - **Approvals page** - unchanged filters, plus *Awaiting my decision* covering both voters and named approvers, and *Emergency - decide afterwards*.
 - **Editor** - in Enforce mode, approval fields read-only outside Draft, with the reason; a confirm before a material edit to a submitted change.
-- **Settings → Statuses** gains a *Stage* column; **Types** gains *How it is approved*; **Approvals** is a new tab.
+- **Settings → Statuses** gains a *Stage* column; **Types** gains *How it is approved* (*Needs review* / *Emergency - approve afterwards*); **Approvals** and **Templates** are new tabs.
+- **New change** gains *From a template*; a change raised from one shows the template's name, version and scope, and, if it lost pre-authorisation, which field was changed.
+- **Delete** becomes **Cancel** on a submitted change when deletion is not allowed.
+- **An out-of-date vote** opens a *"This change was edited after you opened it"* box with the comparison, the typed comment kept.
 - **Help page** - the *Lifecycle*, *CAB review* and *Change types* sections rewritten to say what is true in each mode, plus a new *Approval rules* section.
 
 ---
@@ -369,13 +480,21 @@ Both fixes ship with a line in the release notes. The parity harness ([Service L
 | `PATCH` of CAB / approver fields outside Draft, or `POST …/cab` | **409** `approval_locked` |
 | `PATCH` of a material field on a submitted or approved change | **200**; the response shows the new round and the `awaiting` status |
 | Decision by one of the change's own people | **403** `not_independent` |
+| Vote or decision whose `approval_id` / `content_hash` is not current | **409** `approval_stale`, with the current `approval` in the body |
+| Vote or decision without `approval_id` / `content_hash` | **400** `missing_field` |
+| `DELETE /changes/{id}` on a submitted change | **409** `change_has_approval_history` (also in Record mode with deletion *Not allowed*) |
 
 ### New
 
 | Endpoint | Permission | |
 |---|---|---|
 | `GET /changes/{id}/approvals` | `change_approvals.read` | every round, its snapshot and its votes |
-| `POST /changes/{id}/approval/decide` | `change_approvals.decide` | `{"decision": "approve"\|"reject", "note": "…"}` - the named approver only |
+| `POST /changes/{id}/approval/decide` | `change_approvals.decide` | `{"decision": "approve"\|"reject", "note": "…", "approval_id": 12, "content_hash": "…"}` - the named approver only |
+| `POST /changes/{id}/cancel` | `changes.write` | `{"reason": "…"}` - to the first `stopped` status; an open round → `withdrawn` |
+| `GET /change-templates` | `change_templates.read` | the approved templates the key's analyst may use, with scope and current version |
+| `POST /changes` with `template_version_id` | `changes.write` | raise from a template; pre-authorisation is still decided at submission, as in the UI |
+
+`POST /changes/{id}/cab/vote` gains the same optional `approval_id` / `content_hash` (required in Enforce mode). Templates are written and approved in the UI only for now: approving a recipe is a deliberate act by a person, and a key has no reason to do it.
 
 New permissions start unticked on every existing key, as always.
 
@@ -386,7 +505,7 @@ New permissions start unticked on every existing key, as always.
 What Database Verify does on the first run after the upgrade:
 
 1. Adds `change_statuses.stage` and classifies seeded names (§3). Unrecognised names stay NULL.
-2. Adds `change_types.approval_route`, default `review`, for every type - **nothing becomes pre-authorised by itself**, even a type called Standard.
+2. Adds `change_types.approval_route` (`review` | `emergency`), default `review`, for every type. Adds `changes.template_version_id`, the new `change_templates` columns and `change_template_versions`, with the template switch **Off**. **Nothing becomes pre-authorised by itself**, even a type called Standard: only an approved template can pre-authorise, and none exists until somebody writes one and somebody else approves it.
 3. Creates `change_approvals`, `change_approval_votes`, `changes.approval_id`.
 4. Writes the **legacy** rounds (§8) - one per change in an approved-or-later stage, one open round per change awaiting approval, with existing votes copied.
 5. Leaves the mode on **Record**.
@@ -403,7 +522,10 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🌍 i1
 
 | 🎨 | File | What changes |
 |---|---|---|
-| 🗄️ | `includes/db_verify_schema.php` · `database/freeitsm.sql` | `change_statuses.stage`, `change_types.approval_route`, `changes.approval_id`, the two new tables; the one-time classification + legacy rounds |
+| 🗄️ | `includes/db_verify_schema.php` · `database/freeitsm.sql` | `change_statuses.stage`, `change_types.approval_route`, `changes.approval_id`, `changes.template_version_id`, `change_approval_votes.was_current`, the new `change_templates` columns, the three new tables; `change_approvals` FK as RESTRICT; the one-time classification + legacy rounds |
+| ⚙️ | `includes/changes/templates.php` *(new)* | `changeTemplatePreAuthorises()`, `changeTemplateFixedHash()`, version create / approve / retire, *who may use it* |
+| 🔌 | `api/change-management/get_templates.php` · `api/change-management/save_template.php` · `api/change-management/approve_template_version.php` · `api/change-management/retire_template.php` *(new)* | the Templates tab, behind `Cap::CHANGES_TEMPLATES` / `Cap::CHANGES_TEMPLATES_APPROVE` |
+| 🔌 | `api/change-management/delete.php` · `api/change-management/cancel.php` *(new)* | the 409 when deletion is not allowed; Cancel |
 | ⚙️ | `includes/changes/approvals.php` *(new)* | `changeApprovalRoute()`, `changeApprovalGuardMove()`, `changeApprovalOpenRound()`, `changeApprovalSnapshot()`, `changeApprovalIsIndependent()`, `changeStatusForStage()`, `changeApprovalSettings()` |
 | ⚙️ | `includes/services/changes.php` | every write in a transaction with `lockChange()`; the guard on every status move; rounds opened, superseded, withdrawn; `voteCab()` counts per round; new `decideApproval()`; name literals gone |
 | ⚙️ | `workflow/includes/engine.php` | four new triggers and their condition fields |
@@ -438,7 +560,14 @@ Against the dev database, which is real data: every test creates a `ZZ-` change 
 | Same, Record | approval kept, marked *earlier version*, Watchtower unchanged |
 | Requester votes on their own change, Enforce | recorded with `is_counted = 0`; threshold not met |
 | Rename *Approved* to *Authorised* | CAB auto-approval still lands on it (F3) |
-| Pre-authorised type | round `pre_authorised`; switching type after submission supersedes instead |
+| Change from an approved template, untouched, switch On | round `pre_authorised`, snapshot names the template version |
+| Same, rollback plan altered before submission | normal route, with the reason shown; **negative control:** switch Off → normal route even untouched |
+| Template version superseded or retired between raising and submitting; submitter not in *Who may use it* | normal route in every case |
+| Author approves their own template version | refused; an administrator likewise |
+| Two tabs: vote in tab A after a material edit in tab B, Enforce | `409 approval_stale`, nothing recorded; vote again after reload → counted, with the browser's hash stored |
+| Same, Record + *Record it and mark it* | vote recorded, `was_current = 0`; **negative control:** a title-only edit in tab B → `was_current = 1` |
+| Delete a submitted change, Enforce | `409 change_has_approval_history`; Cancel → stopped status, round `withdrawn`, rounds/votes/revisions all still there |
+| Delete a never-submitted draft, Enforce; delete a submitted change, Record + *Allowed* | both deleted, no FK error (the RESTRICT is handled) |
 | Administrator without override | refused like anybody else |
 | Parity harness, Record mode | only the two documented differences |
 

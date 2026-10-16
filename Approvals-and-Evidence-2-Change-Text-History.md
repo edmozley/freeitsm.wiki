@@ -132,7 +132,7 @@ It is never labelled *"original"*, never attributed to anybody, and never dated 
 New: **Export evidence**, on the change's menu next to *Export as PDF*. A server-rendered, printable page at `change-management/evidence.php?id=` (print to PDF from the browser), containing:
 
 1. the change as it stands, every field;
-2. **every approval round** - route, state, who decided, each vote and whether it counted, the snapshot each was cast against ([Part 1](Approvals-and-Evidence-1-Change-Approvals));
+2. **every approval round** - route, state, who decided, each vote and whether it counted, the version each was cast against and whether that version was still current ([Part 1](Approvals-and-Evidence-1-Change-Approvals)), and for a pre-authorised change the **template version** in full, with its scope and who approved it ([Part 1 §8](Approvals-and-Evidence-1-Change-Approvals#standard-changes---from-an-approved-template));
 3. **every revision** of every long field, in full, oldest first, baselines labelled as in §4;
 4. the full audit trail and all comments, including deleted ones (§7);
 5. attachments by name, size, uploader, time and sha256 (§7) - the files themselves stay in the change.
@@ -171,7 +171,7 @@ Additive only.
 
 A revision is a full copy, not a diff. That is deliberate: a chain of diffs is only as good as its weakest link, and *"the complete previous and new versions"* is the requirement.
 
-Rough cost: a busy install raising 50 changes a month, each with six rich fields of around 4 KB edited three times, adds about **3.6 MB a month**. Revisions are deleted with their change (`ON DELETE CASCADE`, as `change_audit` is today); whether an approved change should be deletable at all is open question 8 on the [overview](Approvals-and-Evidence-Design#5-open-decisions-before-anything-is-built).
+Rough cost: a busy install raising 50 changes a month, each with six rich fields of around 4 KB edited three times, adds about **3.6 MB a month**. Revisions are deleted with their change (`ON DELETE CASCADE`, as `change_audit` is today), but a change that has been submitted can only be deleted when the settings allow it, and never in Enforce mode ([Part 1 §4](Approvals-and-Evidence-1-Change-Approvals#deleting-a-change)). Otherwise it is cancelled, and its revisions stay.
 
 ---
 
