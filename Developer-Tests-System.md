@@ -22,6 +22,7 @@ purpose.
 | [`cost-centre-assign.php`](#testscost-centre-assignphp) | Database (rolled back) |
 | [`system-settings-search/run.php`](#testssystem-settings-searchrunphp) | Nothing |
 | [`analyst-lifecycle.php`](#testsanalyst-lifecyclephp) | Database |
+| [`money.php`](#testsmoneyphp) | Nothing |
 
 ---
 
@@ -284,3 +285,33 @@ php tests/analyst-lifecycle.php
 ### If it fails
 
 **"every column that refers to an analyst is in the map"** names the column. Add it to `analystReferenceRegistry()` in `includes/analyst_lifecycle.php` with the kind that fits - `personal`, `secret`, `live`, `setup` or `history` - or, if it does not refer to an analyst at all, to the test's `$notAnalysts` list with the reason.
+
+---
+
+## `tests/money.php`
+
+### What it tests
+
+**Currencies** ([#189](https://github.com/edmozley/freeitsm/issues/189)) - see [Currencies - Developer Guide](Currencies-Developer-Guide).
+
+1. **The registry**: more than 150 currencies, every code three capital letters, every row named, decimals only 0, 2 or 3; IDR present with no decimals.
+2. **Recognising a code**: typos, fund codes and gold refused; a retired currency (BGN) recognised but not offered; `normalise()` upper-cases, trims, and names the code it refuses.
+3. **Cleaning settings as they are read**: unknown, duplicate and retired favourites dropped, at most five, the default moved to the front; a bad format key in any of its three parts refused; junk JSON survived.
+4. **Writing an amount**: 20-odd cases - Indian grouping to a crore, three-decimal and no-decimal currencies, rounding that carries (`999.999` → `$1,000.00`) and rounds a half the PHP way (`1.005` → `$1.01`), a tiny negative not shown as `-£0.00`, multi-byte separators, an unknown code, blank and non-numeric input.
+
+### How it works
+
+No database. Every format is passed in explicitly, so an install's own settings can never change a result.
+
+`assets/js/money.js` is the same algorithm. It cannot be run from the command line here, so when a case changes, check the JS too - the parity check for #189 ran these cases through both in headless Chrome.
+
+### Run it
+
+```
+php tests/money.php
+```
+
+### If it fails
+
+A formatting case names the input and both outputs. Fix `Money::format()` in `includes/money.php` **and** `format()` in `assets/js/money.js` together - a fix in one only makes the screen and the PDFs disagree.
+
