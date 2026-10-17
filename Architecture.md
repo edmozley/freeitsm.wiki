@@ -195,8 +195,8 @@ $path_prefix = '../';
 
 1. Create the module folder with `index.php` and `includes/header.php`
 2. Create an API folder under `api/`
-3. Register it in `includes/waffle-menu.php` (add to the `$modules` array + CSS colours)
-4. Add a card to the `index.php` landing page (icon, colour, link)
+3. Register it in `includes/waffle-menu.php` (add to the `$modules` array, in its default place, + CSS colours) - the home page, Ctrl+K and the Files start menu follow automatically, as does every analyst's saved module order ([Display Order](Display-Order-Developer-Guide))
+4. ~~Add a card to the `index.php` landing page~~ - not needed since #187; the home page draws from `$modules`
 5. Add any new tables to `database/freeitsm.sql` and the [Database Verification](Database-Verification-Developer-Guide) schema
 
 ### Toast Notifications (`assets/js/toast.js`)

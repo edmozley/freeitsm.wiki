@@ -23,6 +23,7 @@ purpose.
 | [`system-settings-search/run.php`](#testssystem-settings-searchrunphp) | Nothing |
 | [`analyst-lifecycle.php`](#testsanalyst-lifecyclephp) | Database |
 | [`money.php`](#testsmoneyphp) | Nothing |
+| [`display-order.php`](#testsdisplay-orderphp) | Nothing |
 
 ---
 
@@ -314,4 +315,27 @@ php tests/money.php
 ### If it fails
 
 A formatting case names the input and both outputs. Fix `Money::format()` in `includes/money.php` **and** `format()` in `assets/js/money.js` together - a fix in one only makes the screen and the PDFs disagree.
+
+---
+
+## `tests/display-order.php`
+
+### What it tests
+
+**Saved orders** ([#187](https://github.com/edmozley/freeitsm/issues/187)) - the personal module order and the shared Watchtower card order. See [Display Order - Developer Guide](Display-Order-Developer-Guide).
+
+1. **The merge rule**: a new key lands in its default place after the saved ones, a removed key drops out, duplicates and non-strings are ignored, every key comes back exactly once.
+2. **Reading a stored order**: blank, null, junk and a bare number all mean "no order".
+3. **One Watchtower card list**: every card in `wtCardRegistry()` has its element on the dashboard, a module colour and a settings label; every card on the dashboard is in the list (with a positive control that the dashboard's cards were found at all).
+4. **One module list**: the home page, the waffle (drawer and Ctrl+K) and the Files start menu all draw from `analystVisibleModules()`.
+
+### Run it
+
+```
+php tests/display-order.php
+```
+
+### If it fails
+
+**"every card on the dashboard is in the list"** - a card was added to `watchtower/index.php` but not to `wtCardRegistry()`. Add it there, in its default place.
 

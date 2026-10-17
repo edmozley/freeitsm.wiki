@@ -88,11 +88,8 @@ Several keys **don't match their directory** — pass the *key*, not the folder 
 A module isn't "known" to access control until its key is in the registry. Wire these, in this order:
 
 1. **Register the key** — add it to the `$keys` array in `getModuleRegistry()` (`includes/functions.php`). This is what makes it appear on **System → Modules**, in the effective-access tool, and gate correctly.
-2. **Launcher entry** — add a `'<key>' => ['name' => t('common.modules.<key>.name'), 'path' => '<dir>/', 'icon' => '…']` row to `$modules` in `includes/waffle-menu.php`.
-3. **Landing-page card** — in the root `index.php`, wrap your card in the standard visibility check so it auto-hides for denied analysts:
-   ```php
-   <?php if ($allowed_modules === null || in_array('<key>', $allowed_modules)): ?> … card … <?php endif; ?>
-   ```
+2. **Launcher entry** — add a `'<key>' => ['name' => t('common.modules.<key>.name'), 'path' => '<dir>/', 'icon' => '…']` row to `$modules` in `includes/waffle-menu.php`, **in the place it should appear by default**. That one row puts it in all four launchers - the waffle, the home page, Ctrl+K and the Files start menu - with the visibility check applied, and in every analyst's saved module order ([Display Order](Display-Order-Developer-Guide)).
+3. **Landing-page card** — nothing to do since [#187](https://github.com/edmozley/freeitsm/issues/187): the root `index.php` draws its cards from `$modules` through `analystVisibleModules()`.
 4. **Display name** — add `'<key>' => ['name' => '…', 'description' => '…']` under `modules` in every `lang/<locale>/common.php` (at least `en`).
 5. **Page gate** — put `requireModuleAccess('<key>')` on **every** user-facing page in the module's directory (index + any sub-pages / help pages).
 6. **API gate** — put `requireModuleAccessJson('<key>')` on **every endpoint** in `api/<dir>/`, reads included; a read other modules also call gets `requireAnyModuleAccessJson([...])` (see below).

@@ -9,7 +9,7 @@ Unified attention dashboard — a single pane of glass showing actionable items 
 
 ## Attention Cards
 
-Ten module-themed cards. Each opens with a figure per status — under **your own names, in your own colours** — followed by the things that actually need attention.
+Thirteen module-themed cards, in an order your administrator can set. Each opens with a figure per status — under **your own names, in your own colours** — followed by the things that actually need attention.
 
 | Card | What it surfaces |
 |------|------------------|
@@ -87,9 +87,9 @@ Both are reasonable, which is why it is a choice. Keeping them is the default be
 
 ## Settings
 
-**[Watchtower → Settings](Watchtower-Settings)** — which cards appear, which statuses and priorities each count includes, and the *paused too long* threshold.
+**[Watchtower → Settings](Watchtower-Settings)** — which cards appear and in what order, which statuses and priorities each count includes, and the *paused too long* threshold.
 
-> ⚠️ **Those settings are installation-wide, and are not restricted to administrators.** Anyone who can open Watchtower can change which cards appear **for everybody**. Per-analyst card choice is not built yet; the *Mine / My team / Everyone* toggle above and its keep-or-hide preference are the only parts that are personal to you.
+> ⚠️ **Those settings are installation-wide.** Whoever holds the Watchtower settings permissions (see [Permissions](Watchtower-Settings#permissions)) changes which cards appear, and their order, **for everybody**. Per-analyst card choice is not built yet; the *Mine / My team / Everyone* toggle above and its keep-or-hide preference are the only parts that are personal to you.
 
 **Preferences → General** — your own scope preference, and whether cards that cannot narrow stay visible on Mine.
 

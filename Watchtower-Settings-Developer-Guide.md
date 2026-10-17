@@ -134,7 +134,9 @@ $pickSql = $picked === null ? '' : ' AND ts.id IN ' . wtIdListSql($picked);
 
 ### Adding a card
 
-Add the key to `wtCardKeys()`, the element id to `WT_CARD_ELEMENTS` in `watchtower/index.php`, and `card_<key>` / `card_<key>_desc` labels.
+Since [#187](https://github.com/edmozley/freeitsm/issues/187) there is **one card list**: add the card to `wtCardRegistry()` in `includes/watchtower_settings.php` - `key => ['element' => '<id on watchtower/index.php>', 'module' => '<key in module-colors.php>']` - in the place it should appear by default. `wtCardKeys()`, the dashboard's `WT_CARD_ELEMENTS` and the settings screen's colours all come from it, and every install's saved card order picks the card up on its own ([Display Order](Display-Order-Developer-Guide)).
+
+Then the parts that are genuinely the card's own: its markup in the `.wt-grid` on `watchtower/index.php`, its `render*()` call in `loadDashboard()`, its block in `getWatchtowerData()`, and `card_<key>` / `card_<key>_desc` labels. `php tests/display-order.php` fails until the registry and the markup agree.
 
 ⚠️ **A card that manages its own visibility must honour the setting itself.** The Workflows card hides when the module is unused, and `applyCardVisibility()` runs *before* the renderers — so without this it would overrule the setting:
 

@@ -21,7 +21,7 @@ It's there on every analyst page — the header carries it — so the shortcut w
 
 ### Jump to a module
 
-Open it and, before you've typed anything, you'll see **Go to** — every module you have access to. Type a few letters of a name (`chan`, `cmdb`, `know`) to narrow the list, then **Enter** to go. It's the waffle launcher without the reach for the mouse.
+Open it and, before you've typed anything, you'll see **Go to** — every module you have access to, in your own module order (Preferences → Display → Module order), so Ctrl+K then Enter opens your first module. Type a few letters of a name (`chan`, `cmdb`, `know`) to narrow the list, then **Enter** to go. It's the waffle launcher without the reach for the mouse.
 
 ### Search for a record
 

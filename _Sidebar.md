@@ -27,6 +27,7 @@
   - [↳ 🛠️ Date & Time Formats — Developer Guide](Date-and-Time-Formats-Developer-Guide)
 - [💱 Currencies](Currencies)
   - [↳ 🛠️ Currencies — Developer Guide](Currencies-Developer-Guide)
+- [🔀 Display order (modules, Watchtower cards) — Developer Guide](Display-Order-Developer-Guide)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
   - [↳ 📘 Help page house style](Help-Page-House-Style)
 - [🗂️ Recent — getting back to what you were doing](Recent-Trail)

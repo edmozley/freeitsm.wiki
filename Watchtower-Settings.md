@@ -1,10 +1,10 @@
 # Watchtower Settings
 
-**Watchtower → Settings** decides which cards appear on the dashboard and what each figure is counting.
+**Watchtower → Settings** decides which cards appear on the dashboard, in what order, and what each figure is counting.
 
 Everything here **trims a dashboard that is already correct**. Leave the whole screen alone and Watchtower behaves exactly as it does out of the box: every card drawn, every status counted. Nothing needs configuring for the numbers to be right.
 
-> ⚠️ **These settings are installation-wide, and the screen is not restricted to administrators.** What you choose here is what *everybody* sees, and anyone who can open Watchtower can change it. Per-analyst card choice is not built yet.
+> ⚠️ **These settings are installation-wide.** What you choose here is what *everybody* sees. Changing them needs one of the two Watchtower permissions - see [Permissions](#permissions). Per-analyst card choice is not built yet.
 
 Two things *are* personal to each analyst, and neither is set here:
 
@@ -27,7 +27,7 @@ Each row on this screen is tagged with the module it affects, in that module's o
 
 ## Cards
 
-Ten cards, each on or off. Turn off the ones your team does not watch.
+Thirteen cards, each on or off, in the order you put them. Turn off the ones your team does not watch, and put the rest in the order your team reads them.
 
 | Card | What it shows |
 |---|---|
@@ -39,10 +39,27 @@ Ten cards, each on or off. Turn off the ones your team does not watch.
 | **Contracts** | Contracts expiring and notice periods running out |
 | **Knowledge** | Recent articles and reviews now overdue |
 | **Assets** | Warranties expiring and assets not seen recently |
+| **Software** | Licence renewals coming up and notice periods running out |
+| **Domains** | Registrations and certificates about to lapse, and domains without a transfer lock |
 | **Tasks** | Open tasks by status, overdue and due today |
+| **Projects** | Projects off track, and milestones coming up |
 | **Workflows** | Failed or aborted runs, and webhooks that have stopped delivering |
 
 Hiding a card changes nothing but your dashboard — each module still shows everything in its own screens.
+
+### The order of the cards
+
+The list on the Cards tab **is** the order on Watchtower ([#187](https://github.com/edmozley/freeitsm/issues/187)). Move a card by:
+
+- **dragging its handle** (⋮⋮) - on a phone, press and hold the handle;
+- the **↑ / ↓** buttons; or
+- selecting it and pressing **Alt** with the up or down arrow.
+
+Press **Save** - order and tick boxes are saved together. **Reset order** puts the built-in order back (then Save).
+
+- The order is **the same for everybody**. Each person still sees only the cards they have access to - someone without the Projects module never sees the Projects card - in this order.
+- A card that is switched off, or that someone cannot see, **keeps its place**, so it reappears where you left it.
+- A card added in a later update joins on its own, in its usual place.
 
 ---
 
@@ -85,12 +102,12 @@ Two separate permissions, because they carry different risk:
 
 | Permission | Covers |
 |---|---|
-| **Choose which cards appear on Watchtower** | The Cards tab. Hiding a card tidies a screen |
+| **Choose which cards appear on Watchtower** | The Cards tab - which cards appear and their order. Hiding or moving a card tidies a screen |
 | **Choose which statuses and priorities each Watchtower count includes** | The Counts tab. Narrowing a count changes **what a number means** — the figure everyone reads each morning quietly changes definition |
 
 Neither grants any access to the modules being counted. Each card already shows only what you are allowed to see.
 
-A tab you do not hold is never drawn, and the **Settings** link only appears for analysts who hold at least one of them. See [Roles and permissions](Roles-and-Permissions).
+A tab you do not hold is never drawn, and the **Settings** link only appears for analysts who hold at least one of them. A change to a tab you do not hold is refused with an error rather than quietly ignored. See [Roles and permissions](Roles-and-Permissions).
 
 ---
 
@@ -98,6 +115,7 @@ A tab you do not hold is never drawn, and the **Settings** link only appears for
 
 - **[Watchtower](Watchtower)** — the dashboard itself
 - **[Watchtower settings — Developer Guide](Watchtower-Settings-Developer-Guide)** — the storage model and how to add a new setting
+- **[Display Order — Developer Guide](Display-Order-Developer-Guide)** — how the card order is stored and merged
 - **[Browser extension](Browser-Extension)** — the same figures in your toolbar
 - **[Never identify a lookup row by its name](Configurable-Lookups-Developer-Guide)** — why the counts read flags rather than words
 - **[Roles and permissions](Roles-and-Permissions)** — granting the two capabilities
