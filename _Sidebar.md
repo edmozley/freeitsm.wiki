@@ -413,6 +413,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🧩 #186 Teams: the buttons did nothing](Teams-Buttons-Did-Nothing)
   - [↳ 🔒 Text in a change could run script](Change-Text-Could-Run-Script)
   - [↳ 🔒 AI settings changed without the AI permission](AI-Settings-Saved-Without-The-AI-Permission)
   - [↳ 🚪 #178 Deleting an analyst failed](Analysts-Leaving#why-deleting-used-to-fail-178)
