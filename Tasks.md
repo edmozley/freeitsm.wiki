@@ -103,7 +103,7 @@ The delete button removes the task and all its subtasks (with confirmation).
 
 The panel slides in from the right by default, which keeps the board visible behind it. The **expand** button in its corner swaps to a **large, nearly full-screen window** that lays the same content out in two columns — description, subtasks and comments on the left, the short fields down a narrow right-hand column, the title across the top. It collapses back the same way.
 
-The choice is **remembered per analyst** and can also be set at *System → Preferences → Opening a task*. Both write the same `tasks_detail_view` preference, so they always agree. Below 1100px the window falls back to a single column, and on a phone it fills the screen.
+The choice is **remembered per analyst** and can also be set at *System → Preferences → Opening a task*. Both write the same `tasks_detail_view` preference, so they always agree. Below 1100px the window falls back to a single column, and on a phone it fills the screen. In the **tabs** layout (the button beside expand), the Details tab fits as many fields to a row as the window allows - six on a wide screen - with the people involved, tags, checklist, repeats and the description each on a full row, so the description is on screen without scrolling *(3.9.0)*.
 
 ### Right-click a card
 
