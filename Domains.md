@@ -59,6 +59,8 @@ The domain page's **Overview** shows the three things most worth fixing; **Secur
 > [!TIP]
 > **.uk domains** move between registrars by a change of registrar tag rather than an auth code, so most have no transfer lock at all. FreeITSM does not mark them down for it, but says so, and shows the lock as on for the registrars that do offer one.
 
+> **On, off, or not known** *(3.9.0, [#188](https://github.com/edmozley/freeitsm/issues/188))*. The lock is **on** when the registry says a transfer is prohibited, and **off** only when the registry would have said so - a generic domain (.com, .org, .app...), whose registry must publish every status, or a reply that shows other prohibitions but not this one. Many country registries answer just *active*, which says nothing about the lock; those show **not known** rather than a false *off*. See [Transfer lock shown off when unknown](Domain-Transfer-Lock-Shown-Off-When-Unknown).
+
 ---
 
 ## Alerts

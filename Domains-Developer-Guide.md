@@ -74,6 +74,10 @@ scheduler (cron, tick)   ─┘
 
 Nominet moves .uk domains by **registrar tag**, not auth code, so most show only `active`. Treating that as "unlocked" flagged every .uk domain as unprotected. But some registrars *do* set `client transfer prohibited` on .uk (measured: heartinternet.uk has it; freeitsm.co.uk at the same registrar does not). So: a transfer status present → locked; none → **not applicable** (`transfer_lock = NULL`, finding `reg_transfer_uk`, no points). See `domainTransferLockNotApplicable()`.
 
+### 🔴 Trap: "active" is not "unlocked" (#188)
+
+`domainDeriveFlags()` once read any reply in EPP vocabulary as "lock off unless a transfer status is present". True for generic TLDs - ICANN's RDAP profile makes their registries publish every EPP status, and RFC 8056 maps `ok` to `active` - but many country registries answer `active` alone and never publish locks. So OFF now needs evidence: `domainTldPublishesAllStatuses()` (TLD longer than two letters, not `xn--`) or another `(client|server) * prohibited` in the reply; otherwise `transfer_lock = NULL`. Tested by `tests/domain-transfer-lock.php`. Write-up: [Domain-Transfer-Lock-Shown-Off-When-Unknown](Domain-Transfer-Lock-Shown-Off-When-Unknown).
+
 ### Trap: DENIC
 
 `.de` WHOIS needs `-T dn,ace` to say anything, and still publishes no expiry. Its status `connect` is not EPP vocabulary, so locks stay **unknown** rather than off.

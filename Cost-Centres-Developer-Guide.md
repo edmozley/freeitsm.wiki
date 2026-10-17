@@ -56,7 +56,7 @@ The Docker image has **no `zip` extension**, so .xlsx (a zip of XML) is read and
 | `costCentreRecordTenant($conn, $tenantId)` | A record's company for this purpose: NULL → Default. `cost_centres.tenant_id` is never NULL, so always compare against the effective id. |
 | `costCentreByCode($conn, $tenantId, $code)` | By code (the column's collation ignores case). The asset import and the contracts API use it — **never `ctype_digit` → id**: codes like `0010` are digits too. |
 | `costCentreSelectSql($conn, $table, $alias)` | `, a.cost_centre_id, (…) AS cost_centre_label` for any SELECT — NULLs before Verification. |
-| `costCentreUsage($conn, $id)` | Counts per kind (assets, contracts, people, project budget lines). `CostCentresService::delete()` refuses while it's non-empty. |
+| `costCentreUsage($conn, $id)` | Counts per kind (assets, contracts, people, project budget lines, leases, domains). `CostCentresService::delete()` refuses while it's non-empty. *Leases had the column and foreign key but were not counted until 3.9.0, so deleting a cost centre a lease used reached the database's own refusal; domains were added with `domains.cost_centre_id` ([#188](https://github.com/edmozley/freeitsm/issues/188)) - `DomainsService::normaliseCostCentre()` follows the contracts rules, and `db_verify.php` links old domain text to a code once, like contracts.* |
 
 Where it is wired:
 

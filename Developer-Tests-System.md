@@ -25,6 +25,8 @@ purpose.
 | [`money.php`](#testsmoneyphp) | Nothing |
 | [`display-order.php`](#testsdisplay-orderphp) | Nothing |
 | [`project-plan-order.php`](#testsproject-plan-orderphp) | Database (a ZZPO project, removed) |
+| [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
+| [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
 
 ---
 
@@ -363,5 +365,25 @@ It creates a throwaway project, two stages and three tasks named **ZZPO**. The t
 
 ```
 php tests/project-plan-order.php
+```
+
+---
+
+## `tests/domain-transfer-lock.php`
+
+What a registry's statuses say about a domain's transfer lock ([#188](https://github.com/edmozley/freeitsm/issues/188)): **on** only with a transfer-prohibited status, **off** only with evidence (a generic TLD, or another prohibition in the reply), otherwise **not known**; .uk and .de unchanged. 15 made-up replies, no network. Run against the code before the fix it fails 5 cases - the reported bug.
+
+```
+php tests/domain-transfer-lock.php
+```
+
+---
+
+## `tests/domain-cost-centre.php`
+
+A domain's cost centre from System → Cost centres ([#188](https://github.com/edmozley/freeitsm/issues/188)): choosing one drops old text; text sent the old way is a code (linked, refused if unknown, '' clears); choosing *none* keeps old text; an inactive one cannot be chosen but is kept if held; the delete-guard counts the domain; the page gets the label and the options. Creates throwaway `zzcc-*.example` domains and one inactive `ZZCC` cost centre, removed in a `finally`. Before Database Verification it checks instead that the old text still saves as before.
+
+```
+php tests/domain-cost-centre.php
 ```
 
