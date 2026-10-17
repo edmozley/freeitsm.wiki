@@ -89,7 +89,7 @@ This is the gap the project's notes call *rendered markup is not working JavaScr
 
 Yes - and that was checked rather than assumed, because the earlier write-ups in this list ([#70](Bugs-Resolved), [#78](Bugs-Resolved)) both turned out to be several places, not one.
 
-- **Every page, in a real browser.** All 84 analyst pages that a module or System opens on - every System area, and each module's main page and settings page - were loaded in headless Chrome after the fix, and the console was read for `SyntaxError` and `ReferenceError`. None had one.
+- **Every page, in a real browser.** All 84 analyst pages that a module or System opens on - every System area, and each module's main page and settings page - were loaded in headless Chrome after the fix, and the console was read for `SyntaxError` and `ReferenceError`. None had one. (Knowledge hung the test browser during the sweep and was stopped, so its clean result comes from the same check run earlier the same day.)
 - **The same pattern in the code.** A search for an apostrophe inside a `title="…"` that is built inside a script found two other candidates (Projects' budget table, the Forms list); both build the text from translations through an escaping function, so neither can break this way.
 
 Why only English was swept: the translation files reach a page's script as JSON (`window.translations`), which is encoded safely whatever the language. Words written straight into the script are the same in every language - so a page that parses in English parses in German.
