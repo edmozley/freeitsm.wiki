@@ -41,7 +41,7 @@ Drag a **column header** left or right to reorder the columns — this rewrites 
 - **Quick create** — the `+` on a column header opens an inline box; type a title, press Enter, and the task is created in that column's status, assigned to you.
 - **Right-click** any card for a context menu — assign analyst, assign team, change status, change priority, or create a subtask — without opening the card.
 - **Configurable card fields** — Settings → Card chooses which extras each card shows: assignee initials, team, start date, due date, a description excerpt (first 250 chars), subtask progress, and a linked-item indicator. **Priority** is chosen separately, below.
-- **Subtasks under the card** *(2.10.0)* — a task's subtasks are listed beneath its card like branches of a tree, ticked or not, with a due date when one is set and not yet done. **Click a subtask to open it** (not its parent). They ride on the same *subtask progress* card setting as the 3/5 bar. Each analyst can tidy them away once every one is complete: **Preferences → Subtasks on the task board → Hide them once all are complete** — the card keeps its count.
+- **Subtasks under the card** *(2.10.0)* — a task's subtasks are listed beneath its card like branches of a tree, ticked or not, with a due date when one is set and not yet done. **Click a subtask to open it** (not its parent). They ride on the same *subtask progress* card setting as the 3/5 bar. Which ones are listed is each analyst's choice ([#184](https://github.com/edmozley/freeitsm/issues/184)): **Subtasks on cards** in the sidebar (also in Preferences) is **All**, **Open** — only the ones still to do — or **None**, just the count. **Click a card's count** (e.g. *1/4*) to show or hide that one card's subtasks whatever the setting; both are remembered. *Open* replaced the older Preferences switch *Hide them once all are complete*, and anybody who had that on starts on *Open*.
 
 ### Priority on a card
 
@@ -63,6 +63,8 @@ The colour is the one set against each priority under **Settings → Priorities*
 ### Search
 
 A search box at the top of the sidebar filters the board and list **as you type**, matching task title and description (and tag names, if enabled). Multi-word queries are AND-matched. Filtering is client-side on the loaded task set, so it is instant.
+
+**Hide done** *(3.9.0, [#184](https://github.com/edmozley/freeitsm/issues/184))* — a tick in the sidebar's **Show** section leaves out every task in a closed status, on the board and the list. On the status board the closed columns (*Done*, *Cancelled*) go too, since they could only ever be empty. Remembered per analyst, like Board/List. A done task never shows **Overdue** or **Due today** anyway — before 3.9.0 the card and the list said *Overdue* for a task finished late.
 
 ## Calendar View
 
@@ -133,7 +135,7 @@ Tags are managed in **Settings → Tags** (each a name + colour). Five **Display
 
 Two-level hierarchy (a subtask is a `tasks` row with a `parent_task_id`). Parent cards show a progress indicator (e.g. *3/5*) and, since 2.10.0, list the subtasks themselves (see *Cards* above).
 
-Inside the task, each subtask is a row: a **⋮⋮ handle**, the tick box, its priority and title, who has it, and its **Start** and **Due** dates in two columns that line up down the list.
+Inside the task, each subtask is a row: a **⋮⋮ handle**, the tick box, its priority and title, who has it, and its **Start** and **Due** dates in two columns that line up down the list. Where that does not fit — the side panel, a phone — each subtask takes two lines: its name across the full width, then who has it and the two dates under their headings ([#184](https://github.com/edmozley/freeitsm/issues/184): before 3.9.0 the side panel squeezed the name out entirely).
 
 - **Tick** the box to complete it; **click** the row to open the subtask.
 - **Change a date in place.** Saving one does not rebuild the window, so you stay where you were (and on the *Subtasks* tab, if you use tabs).

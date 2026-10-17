@@ -200,6 +200,7 @@ The **Plan** tab shows each phase (or stage, or sprint) as a lane. A lane shows 
 From then on the ring, the counts and the health keep themselves up to date.
 
 - **Drag** a task onto another lane to move it (on a computer). On a phone, press the arrows button on the task's row and pick the lane from the list.
+- **Put a lane in order** *(3.9.0, [#184](https://github.com/edmozley/freeitsm/issues/184))* — drag a task up or down within its lane (a line shows where it will land); from the keyboard, focus the task's **⋮⋮** handle and press the up or down arrow; on a phone, the same arrows button offers **Up** and **Down** above the list of lanes. A task moved to another lane goes to its end. A plan nobody has reordered keeps the order it always had. This order is the Plan's own: moving a card on the Tasks board does not change it, and the other way round.
 - **Click** a task to open it on the Tasks board, where it is edited like any other task.
 - The **×** at the end of a task row takes it out of the project. The task itself is kept.
 - The pencil on a lane edits it; its dialog also has **Delete**. Deleting a phase never deletes its tasks - they move to **Not in a phase yet**.

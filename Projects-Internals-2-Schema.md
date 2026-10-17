@@ -305,6 +305,7 @@ The History tab. Written only by `ProjectsService::audit()` (which never throws 
     `project_id`          INT NULL,
     `project_stage_id`    INT NULL,
     `estimate_hours`      DECIMAL(7,2) NULL,                -- 3.3.0: how long the work is expected to take (capacity, estimate vs actual)
+    `project_position`    INT NULL,                         -- 3.9.0 (#184): order within its project stage (the Plan tab)
     ...
     KEY `ix_tasks_project` (`project_id`),
     KEY `ix_tasks_project_stage` (`project_stage_id`),
@@ -320,6 +321,7 @@ The History tab. Written only by `ProjectsService::audit()` (which never throws 
 | Column | Written by | Notes |
 |---|---|---|
 | `project_id`, `project_stage_id` | `ProjectsService::createTaskInProject()` (an `UPDATE` after `TasksService::saveTask()`), `assignTask()`, `deleteProject()` / `deleteStage()` (to NULL) | Only top-level tasks carry them; subtasks belong to their task. `assignTask()` refuses a subtask ("A subtask goes with its parent task - put the parent in the project.", 3.3.0 - the UI never offered it, but the API did not refuse). Progress counts `parent_task_id IS NULL` only |
+| `project_position` *(3.9.0)* | **Tasks** column: the task's place in its Plan lane, 1..n. Written only by `ProjectsService::orderTasks()` (`api/projects/task_order.php`, needs *change the project*), which clears the whole lane and renumbers the ids it is given, every UPDATE pinned to the project **and** lane (`project_stage_id <=> ?`). **Cleared to NULL whenever a task changes stage** (`assignTask`, `createTaskInProject`, stage delete, taking a task out), so it never arrives carrying another lane's number. The Plan reads `ORDER BY (project_position IS NULL), project_position, board_position, id` - so unordered lanes keep their pre-3.9.0 order. Separate from `board_position`, which is the Tasks board's order | Guard: `projectPlanOrderReady()`; `orderTasks()` refuses with `not_ready` before Database Verification. Test: `tests/project-plan-order.php` |
 | `estimate_hours` *(3.3.0)* | **Tasks** column, written only through `TasksService` (`parseEstimate()`: empty = NULL, else > 0 and <= 9999, two decimals; on create it is a separate `UPDATE` so an unverified install still creates tasks). Reached from the task window, the REST API and the Plan's estimate box (`tools.php` `task_estimate` -> `ProjectToolsService::setTaskEstimate()` -> `TasksService::saveTask()`) | Guard: `projectEstimatesReady()` |
 
 Guard for anything **outside** Projects that names these columns: `projectsSchemaReady()` - an `information_schema` check for `tasks.project_id` and the `projects` table, cached per request. `api/tasks/list.php`, `api/tasks/get.php` and `includes/people.php` call it and leave projects out when it is false; that is also why `api/tasks/list.php` reads the project names in a **second query** rather than a join - the main query never names the new column.

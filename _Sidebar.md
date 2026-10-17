@@ -413,6 +413,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ ✅ #184 Subtask names and Overdue](Tasks-Subtask-Names-And-Overdue)
   - [↳ 🧩 #186 Teams: the buttons did nothing](Teams-Buttons-Did-Nothing)
   - [↳ 🔒 Text in a change could run script](Change-Text-Could-Run-Script)
   - [↳ 🔒 AI settings changed without the AI permission](AI-Settings-Saved-Without-The-AI-Permission)

@@ -24,6 +24,7 @@ purpose.
 | [`analyst-lifecycle.php`](#testsanalyst-lifecyclephp) | Database |
 | [`money.php`](#testsmoneyphp) | Nothing |
 | [`display-order.php`](#testsdisplay-orderphp) | Nothing |
+| [`project-plan-order.php`](#testsproject-plan-orderphp) | Database (a ZZPO project, removed) |
 
 ---
 
@@ -338,4 +339,29 @@ php tests/display-order.php
 ### If it fails
 
 **"every card on the dashboard is in the list"** - a card was added to `watchtower/index.php` but not to `wtCardRegistry()`. Add it there, in its default place.
+
+---
+
+## `tests/project-plan-order.php`
+
+### What it tests
+
+**The order of tasks within a project stage** ([#184](https://github.com/edmozley/freeitsm/issues/184)) - `tasks.project_position`, see [Projects schema](Projects-Internals-2-Schema).
+
+- A plan nobody has reordered keeps its old order (`board_position`).
+- `orderTasks()` puts a lane in the order given; a task left out goes after the numbered ones (this one caught a real bug: the lane was not cleared first, so a left-out task kept its old number and tied).
+- An id from another lane changes nothing.
+- Moving a task to another stage clears its number, so it lands at the end of a numbered lane.
+- Someone outside the project team is refused, and nothing changes.
+- **Before Database Verification** it checks instead that ordering is refused politely and moving between stages still works.
+
+### How it works
+
+It creates a throwaway project, two stages and three tasks named **ZZPO**. The tasks are `INSERT`ed directly, not through `TasksService`, so no workflow, notification or email fires. Everything is removed in a `finally`, and the last check is that nothing named ZZPO is left.
+
+### Run it
+
+```
+php tests/project-plan-order.php
+```
 

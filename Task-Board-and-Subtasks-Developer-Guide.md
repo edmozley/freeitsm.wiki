@@ -148,6 +148,23 @@ The subtask row was a flex line with a due badge *or* an "add a due date" picker
 }
 ```
 
+**In a narrow space it becomes two lines** ([#184](https://github.com/edmozley/freeitsm/issues/184)). The fixed parts of that grid add up to about 330px, and the 480px side panel leaves about 440px - so the owner column (grown to its `110px` before `1fr` gets anything) took the rest, and the **name got 0px**. The old `@media (max-width: 700px)` rule never helped, because it measures the *window* and the panel is narrow on the widest screen. So `.subtask-section` is now a **container** and a container query measures the subtask area itself:
+
+```css
+.subtask-section { container: subtasks / inline-size; }
+@container subtasks (max-width: 600px) {
+    .subtask-item, .subtask-head {
+        grid-template-columns: 14px 16px minmax(0, 1fr) 118px 118px;
+        grid-template-areas:
+            "grip tick name name  name"
+            "grip .    who  start due";
+    }
+    /* children placed by :nth-child into those areas */
+}
+```
+
+The heading row uses the same areas, so *Start* and *Due* sit over the dates on the second line. The large task window keeps the one-line row. The add row (`.subtask-add`) now `flex-wrap`s, every input may shrink (`min-width: 0`), and `input.subtask-add-due` outranks `.subtask-add input` - the equal-looking rule had been cancelling the date boxes' width (Mobile-Friendly-Tasks §20).
+
 Both dates are always `<input type="date">`, so a date can be changed as easily as set. `setSubtaskDate()` posts just that field (`null` when cleared) and, deliberately, **does not call `openDetailPanel()`**:
 
 ```js
@@ -189,10 +206,26 @@ if (t.key === 'documents') {
 
 ---
 
+## 6. Hide done, and which subtasks a card lists (3.9.0, #184)
+
+All browser-side, on the task set `list.php` already returns:
+
+| | Preference (per analyst) | Where |
+|---|---|---|
+| **Hide done** | `tasks_hide_done` = `on` | `taskMatchesDone()` joins the other `taskMatches*()` in `renderBoard`, `renderBoardByAnalyst` and `renderList`; `buildBoardColumns()` drops the closed statuses' columns |
+| **Subtasks on cards** | `tasks_board_subtasks` = `all` / `open` / `none` (unset falls back to the old `tasks_hide_done_subtasks = on` → `open`) | `defaultCardSubtasks()` |
+| **One card's own choice** | `tasks_subtask_cards` = JSON `{task id: "show" \| "hide"}`, at most 300, and a choice equal to the default is deleted rather than stored | `cardSubtasks()` → `boardSubtasksHtml()`; the card's count is a `<button>` calling `toggleCardSubtasks()`, with `mousedown` stopped so it never starts a card drag |
+
+"Done" is always `task_statuses.is_closed`, read through `taskIsDone()` - **`Number()`**, because the list endpoint sent it as a number for subtasks and, depending on the driver, the string `"0"` for parent tasks, which JavaScript reads as true. `list.php` now casts both.
+
+`formatDueBadge(date, done)` returns just the date for a done task. Before 3.9.0 the board card and the list's Due column passed only the date, so a task finished late said **Overdue** for ever; every other place (subtask rows, Projects, Watchtower, the API) already checked.
+
+`switchView()` used to clear `.active` from **every** `.view-btn`, which un-highlighted the Status/Analyst switch whenever you changed Board/List; it now only touches `.view-btn[data-view]`.
+
 ## The traps
 
 - **Do not change the shape of `subtasks` in `list.php`.** It is counts, read by the card bar and the table. Rows are `subtask_items`.
-- **`board_position` means two things.** For a top-level task, its place in a status column; for a subtask, its place among siblings. Any code that re-packs positions must keep the `parent_task_id IS NULL` / `= ?` split (`moveTask()` re-packs only `parent_task_id IS NULL` rows; `reorder.php` is only ever sent the cards in a status column).
+- **`board_position` means two things - and the Projects Plan no longer borrows it.** For a top-level task, its place in a status column; for a subtask, its place among siblings. Until 3.9.0 the Plan tab sorted by it too, so moving a card on this board reshuffled a project's stages; the Plan now has its own `tasks.project_position` ([#184](https://github.com/edmozley/freeitsm/issues/184), see [Projects schema](Projects-Internals-2-Schema)). Any code that re-packs positions must keep the `parent_task_id IS NULL` / `= ?` split (`moveTask()` re-packs only `parent_task_id IS NULL` rows; `reorder.php` is only ever sent the cards in a status column).
 - **Reassigning from the board must go through the save.** It is tempting to write `assigned_analyst_id` directly in the drop handler; that would silently skip notifications, the task email and workflows.
 - **Never rebuild the task window for a small edit.** Dates, ticks and new subtasks update in place; `openDetailPanel()` is for opening a task.
 - **Any new count that arrives late needs an event**, not a count at build time — see Documents.
