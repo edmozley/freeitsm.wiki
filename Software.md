@@ -38,7 +38,7 @@ Software licence management database — record licences against applications in
 ### Tracked fields
 
 - Licence key (encrypted at rest)
-- Cost
+- Cost, in any currency (see [Currencies](Currencies))
 - Renewal date — colour-coded warnings (overdue / approaching / OK)
 - Portal URL (for the vendor's renewal/admin portal)
 - Vendor contact

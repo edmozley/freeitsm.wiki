@@ -21,7 +21,7 @@ Main pane is a full-width contracts table with column sorting and a *+ New Contr
 Sectioned form covering:
 - Contract details (number, title, status, description, owner, and **Contract with** — a supplier, or a customer: a company, a person from Users, or both)
 - Dates (start, end, notice period, notice date)
-- Financial (value, currency, payment schedule, cost centre)
+- Financial (value, currency - any currency in use, see [Currencies](Currencies) - payment schedule, cost centre)
 - Documents (DMS link)
 - Terms & data protection (terms status, personal data transferred, DPIA required + completed date + DPIA DMS link)
 

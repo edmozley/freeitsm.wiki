@@ -1089,9 +1089,10 @@ The tiles give today's **CPI** (earned value ÷ actual cost: below 1, the work d
 
 ### Currency - flexible, without corners to paint yourself into
 
+- **Any currency in use can be chosen**, from the same list as the rest of FreeITSM, with your favourites at the top - see [Currencies](Currencies). Left unset, *Currency for new projects* follows the default in **System → Currencies**.
 - **Each project keeps the currency it was created with.** Changing *Currency for new projects* later affects new projects only; nothing existing is relabelled.
 - **Amounts in different currencies are never added together.** A contract in another currency is shown on its line, marked, and not counted.
-- If **Each project may choose its own currency** is on, the **Currency** button changes a project's currency. It is a **relabel** - every amount stays the same number - and the page says so before you confirm. Use it to correct a mistake, not to convert.
+- If **Each project may choose its own currency** is on, the **Currency** button changes a project's currency - it turns into a list of currencies to pick from. It is a **relabel** - every amount stays the same number - and the page says so before you confirm. Use it to correct a mistake, not to convert.
 - The default and analyst rates are in the install's currency. On a project in another currency, time they would price is shown as **unpriced hours** until the project has its own rate in its currency - it is never silently converted.
 
 ### Overspend tolerance

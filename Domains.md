@@ -101,7 +101,7 @@ A domain's **Connections** tab links it to the rest of FreeITSM. Every link show
 | **Service Status services** that run on it | the services at risk (below) | — |
 | **Tickets** about it | a list with each ticket's status | 🌐 pills in the ticket's **Links** strip - **Link to… → Domain** |
 | **Knowledge articles** - its **runbooks** | how to move its DNS, renew it, who to call | listed under the article; linked in the article's **editor** |
-| Its **contract** | the contract it is renewed or billed under (set in Edit) | a **Domains** section on the contract, with each domain's yearly cost and the total |
+| Its **contract** | the contract it is renewed or billed under (set in Edit) | a **Domains** section on the contract, with each domain's yearly cost and the total. A domain's cost can be in any [currency](Currencies) |
 
 You only see, make or remove a link when you can open **both ends**: Domains and the other module, and the record itself. A CI or a ticket must be in the **same company** as the domain. Somebody without Domains sees no domain panel anywhere, rather than an empty one.
 

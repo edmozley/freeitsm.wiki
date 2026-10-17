@@ -421,7 +421,7 @@ Rules in `includes/projects/budget.php` (page 6). The writes:
 | `deleteBudgetLine($conn, $ctx, $pid, $lineId): void` | audit `budget_line_removed` |
 | `addProjectRate($conn, $ctx, $pid, $rate, ?string $from): void` | only when `project_labour_mode = rate`; a new **dated** row (`scope = 'project'`), never an update - the old rate still prices time logged before the new date; `from` defaults to today; `projectLabourRatesReset()`; audit `labour_rate` |
 | `deleteProjectRate($conn, $ctx, $pid, string $from): void` | removes the project's rate from that date; audit `labour_rate_removed` |
-| `setCurrency($conn, $ctx, $pid, string $code): void` | only with `project_currency_per_project = 1`; `projectValidCurrency()` (three letters); a **relabel** - nothing is converted; audit `currency` |
+| `setCurrency($conn, $ctx, $pid, string $code): void` | only with `project_currency_per_project = 1`; `projectValidCurrency()` (a code `Money::isCode()` recognises - [Currencies developer guide](Currencies-Developer-Guide)); a **relabel** - nothing is converted; audit `currency` |
 
 Default and per-analyst rates are not here: they are `api/projects/settings.php` actions behind the Budget capability (§6).
 

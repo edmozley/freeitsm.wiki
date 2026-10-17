@@ -601,7 +601,7 @@ document.getElementById('pvDelete').hidden = !perms.can_delete;
 | `project_health_raid_late` *(3.3.0)* | `amber` | `effect` | health | `projectAutoHealth()` |
 | `project_probability_labels` | `''` | `labels5` | raid | `projectScaleLabels()` |
 | `project_impact_labels` | `''` | `labels5` | raid | `projectScaleLabels()` |
-| `project_currency` | `GBP` | `currency` (three letters) | budget | `projectInstallCurrency()` |
+| `project_currency` | `Money::defaultCurrency()` - System → Currencies (`GBP` out of the box) | `currency` (a code `Money::normalise()` recognises - see [Currencies developer guide](Currencies-Developer-Guide)) | budget | `projectInstallCurrency()` |
 | `project_currency_per_project` | `0` | `bool` | budget | `setCurrency()` |
 | `project_labour_mode` | `hours` | `labour` (`hours` / `rate` / `analyst`) | budget | `projectLabour()` |
 | `project_cost_basis` *(3.3.0)* | `actual` | `basis` (`actual` / `forecast`) | budget | `projectBudgetTotals()` |

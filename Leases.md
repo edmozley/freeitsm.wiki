@@ -11,7 +11,7 @@ Before 3.5.0 a lease was just two dates on each asset ([Warranty and lease alert
 | | What it is |
 |---|---|
 | **Lease** | The agreement: its name, the **agreement number**, the **leasing company** (from your suppliers), the **cost centre** it is charged to, the **notice period** the leasing company needs, an optional **contract** in Contracts that it sits under, notes, and **documents** (attach the signed agreement). |
-| **Schedule** | A group of kit on the agreement with its own **start and end dates** and **cost** (per month, quarter, year or the whole term), schedule number and order number. One agreement can cover ten laptops from January and ten monitors from March, so each gets a schedule. A new lease starts with one, which is all most leases need. |
+| **Schedule** | A group of kit on the agreement with its own **start and end dates** and **cost** (per month, quarter, year or the whole term, in any [currency](Currencies)), schedule number and order number. One agreement can cover ten laptops from January and ten monitors from March, so each gets a schedule. A new lease starts with one, which is all most leases need. |
 | **Asset on a schedule** | The asset, its **outcome**, and its own dates if they differ from the schedule's. |
 
 ## Dates follow the schedule
