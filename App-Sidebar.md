@@ -37,7 +37,7 @@ The sidebar is not shown on a phone; the phone keeps its compact menu, and its s
 
 - `includes/app_sidebar.php` - `appSidebarPrefs()` (one query, per request), `appSidebarModules()` (the modules from `analystVisibleModules()`, narrowed to the ticked ones) and `renderAppSidebar()`.
 - It is drawn by `renderWaffleMenuPanel()` in `includes/waffle-menu.php`, which every analyst header already calls - so a new module or a new page needs nothing to have it.
-- `assets/css/app-sidebar.css`, linked by the sidebar itself only when it is on. Desktop only (`min-width: 769px`); `body:has(.app-sidebar)` moves the page right 60px. **TRAP:** anything pinned to the window's left edge with `position: fixed; left: 0` lies under the rail - Files' desktop, taskbar and start menu are moved over by hand in that file. A new full-window layer needs the same.
+- `assets/css/app-sidebar.css`, linked by the sidebar itself only when it is on. Desktop only (`min-width: 769px`); `body:has(.app-sidebar)` moves the page right 54px. **TRAP:** anything pinned to the window's left edge with `position: fixed; left: 0` lies under the rail - Files' desktop, taskbar and start menu are moved over by hand in that file. A new full-window layer needs the same.
 - Preferences: `app_sidebar` (`'1'` = on) and `app_sidebar_modules` (a JSON list of module keys; absent = every module), both in `user_preferences` - no schema change.
 - The order is `module_order` ([Display order - Developer Guide](Display-Order-Developer-Guide)); the sidebar never stores an order of its own, so it can never disagree with the waffle.
 
