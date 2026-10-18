@@ -150,7 +150,7 @@ Updates any combination of fields, with full UI parity: closing sets `closed_at`
 
 ### 🧾 Custom fields
 
-`GET /tickets/{id}`, `POST /tickets` and `PATCH /tickets/{id}` carry `custom_fields`: an object keyed by each field's **key** (shown nowhere in the UI - it is the name lower-cased with underscores, e.g. `start_date`), holding every field this ticket has, `null` when unanswered. See [Custom ticket fields](Custom-Ticket-Fields).
+`GET /tickets/{id}`, `POST /tickets` and `PATCH /tickets/{id}` carry `custom_fields`: an object keyed by each field's **key** (shown under each field's name on Tickets → Settings → Custom fields: the name lower-cased with underscores when it was created, e.g. `start_date`, and it never changes), holding every field this ticket has, `null` when unanswered. See [Custom ticket fields](Custom-Ticket-Fields).
 
 | Kind | Value |
 |---|---|
