@@ -1,6 +1,8 @@
 # Recurring task evidence - design (#181)
 
-> **Status: proposal - nothing here is built yet.** This page sets out what I plan to build for [issue #181](https://github.com/edmozley/freeitsm/issues/181), and why, written before any code so the approach can be checked first. Comments on the issue are welcome. The open decisions are in [section 7](#7-open-decisions).
+> **Status: proposal - nothing here is built yet.** This page sets out what I plan to build for [issue #181](https://github.com/edmozley/freeitsm/issues/181), and why, written before any code so the approach can be checked first. Comments on the issue are welcome.
+>
+> **Updated 18 Oct 2026:** the six design decisions are made - see [section 7](#7-decisions). Two of them became settings, and running the report is its own permission.
 
 **The request**, from [issue #181](https://github.com/edmozley/freeitsm/issues/181) (raised by @Dr4inder):
 
@@ -96,12 +98,12 @@ There is no separate "pause" today - stopping and later saving the repeat again 
 1. **Step history.** Every tick, untick and recorded value is a row in a new append-only step-history table: who, when, before and after. Unticking no longer erases who ticked it - the history keeps it.
 2. **Results, not just ticks** *(optional per step)*. A template step can ask for a **result**: *Pass*, *Fail*, *Not applicable* - and *Fail* asks for a short **exception note**. This is the issue's point that *"completing a task should not imply that the underlying control had a successful result"*: the task can be done while a step records a failed restore, and the report shows it as an **exception**. Steps that do not ask for a result keep working exactly as now.
 3. **Template versions.** Saving a template keeps the previous version instead of overwriting it, and each checklist on a task records **which version** it was copied from. The report shows the procedure as it stood for that occurrence.
-4. **After a task is complete**, its checklist is evidence. Changing a step afterwards is either refused until the task is reopened, or allowed and recorded as a post-completion change - a decision for section 7.
+4. **After a task is complete**, its checklist is evidence. What happens when somebody changes a step afterwards is a **setting** (section 7): by default it is **allowed and recorded** as a post-completion change, flagged in the report; or it can be **refused until the task is reopened**.
 
 ### Part D - Skipping and removing occurrences
 
 - **Skip** - a new action on an occurrence of a repeat: *"Skip this one"*, with a **reason**. It closes the occurrence as skipped (recorded as such, not just *Cancelled*), and in a repeat set to *after completion* it still creates the next one, as completing does today. The report shows it as **skipped, with the reason** - distinct from late, missing or done.
-- **Deleting an occurrence** must not make it vanish from the record (acceptance criterion 7). Either deletion keeps a **tombstone** - the occurrence's number, dates and who deleted it - or occurrences in a series cannot be deleted at all and are skipped instead. A decision for section 7.
+- **Deleting an occurrence** must not make it vanish from the record (acceptance criterion 7). What deleting does is a **setting** (section 7): by default it is **allowed, and leaves a record** - the occurrence's number, dates, who deleted it and when - shown in the report as *Removed*; or occurrences of a repeat **cannot be deleted** and must be skipped instead.
 
 ### Part E - The series report
 
@@ -135,11 +137,16 @@ A summary line at the top: *expected 12, on time 9, late 1, skipped 1, missing 1
 - **Print** - a server-rendered page built the same way as Change Management's *Export evidence* (3.8.0): the series and its rule as it stood, the summary, every occurrence with its checklist results and history, and references to attachments (name, size, who and when, and the file's sha256), comments and linked tickets, changes and follow-up tasks. **Times are labelled** with the time zone; the page states the period, the time zone and when it was produced, and the browser's *Print → Save as PDF* gives the PDF.
 - **CSV** - three files with stable ids that join: **occurrences** (one row per expected occurrence, with series id, task id and outcome), **checklist results** (one row per step per occurrence, with task id), and **evidence** (one row per attachment, comment or link, with task id). UTF-8 with a BOM so Excel reads it, as the other exports do.
 - **Every export is recorded** on the series' history - who, when, which period - as Change Management's evidence export is.
-- **The viewer's permissions apply** to both: an occurrence in a company they cannot see is not listed, and a linked ticket they cannot open is named by number only.
+- **Running the report and the exports is its own permission** (Part G). On top of it, **the viewer's access applies** to both: an occurrence in a company they cannot see is not listed, and a linked ticket they cannot open is named by number only.
 
-### Part G - Read-only access for reviewers
+### Part G - Permissions: Read only, and a permission to run the report
 
-Tasks gains the **Read only** module access that Change Management and Forms received in 3.8.0 (#180): an *Auditors* team can open Tasks, read every history and run the report and exports, and change nothing. Every write in Tasks and in task checklists then refuses a read-only user, enforced in the services as well as on the screens, with the same coverage test that keeps Change Management honest.
+Two pieces, which together make an **Auditor** role possible - somebody who can read the record and run these reports, and nothing else:
+
+1. **Read only for Tasks.** Tasks gains the **Read only** module access that Change Management and Forms received in 3.8.0 (#180): a read-only user can open Tasks and read every task and its history, and change nothing. Every write in Tasks and in task checklists refuses them, enforced in the services as well as on the screens, with the same coverage test that keeps Change Management honest.
+2. **A new permission: "Run evidence reports and exports"** (Tasks). It is an everyday-work permission granted through **System → Roles**, like *Choose approvers* in Change Management. As with those, an install chooses whether it is required: left unrestricted (the default, so nothing changes on upgrade), anyone who can see a repeating task can run its report; restricted, only people whose role grants it can.
+
+**The Auditor recipe:** a team with **Read only** access to Tasks, and a role holding only *Run evidence reports and exports*. Its members can open any repeating task their companies allow, read its history, and print or export the evidence - and cannot create, edit, complete, skip or delete anything.
 
 ---
 
@@ -152,7 +159,7 @@ Tasks gains the **Read only** module access that Change Management and Forms rec
 | 3 | Late creation and late completion are distinguishable; completion-based repeats keep their semantics | Parts A, E |
 | 4 | Rule changes, pauses and template edits preserve earlier occurrences | Parts B, C |
 | 5 | Checklist results show who and when; missing attribution is labelled | Parts C, E (*not recorded*) |
-| 6 | Authorised users export occurrences, results, exceptions and evidence | Parts F, G |
+| 6 | Authorised users export occurrences, results, exceptions and evidence | Parts F, G (its own permission) |
 | 7 | Archived, cancelled or removed occurrences do not disappear | Parts D, E |
 
 ---
@@ -175,23 +182,36 @@ Not part of the request, but they would undermine the report, so they are fixed 
 Each phase is useful on its own and can ship in its own release:
 
 1. **Record** - Part A (history and `scheduled_date`), Part B (rule versions) and the fixes in section 5. Nothing visible except the **History** tab. Ships first, so history starts accumulating.
-2. **Checklist evidence** - Part C: step history, optional results and exceptions, template versions, and the after-completion rule.
-3. **Skip and remove** - Part D.
-4. **The report and exports** - Parts E and F.
+2. **Checklist evidence** - Part C: step history, optional results and exceptions, template versions, and the after-completion setting.
+3. **Skip and remove** - Part D, with the deleting setting.
+4. **The report and exports** - Parts E and F, with the *Run evidence reports and exports* permission.
 5. **Read only** - Part G.
 
 ---
 
-## 7. Open decisions
+## 7. Decisions
 
-| # | Decision | My recommendation |
+Made on 18 Oct 2026.
+
+| # | Question | Decision |
 |---|---|---|
-| 1 | After a task is complete, may its checklist still be changed? | **Allowed, but recorded** as a post-completion change and flagged in the report. Refusing outright would stop somebody correcting a genuine typo; recording keeps the evidence honest either way. A setting could make it *refused* for teams that want that. |
-| 2 | Deleting an occurrence of a repeat | **Keep a tombstone** (number, dates, who deleted it, when) and show it as *Removed*. Blocking deletion entirely would surprise people who create a test occurrence by mistake. |
+| 1 | After a task is complete, may its checklist still be changed? | **A setting** in Tasks → Settings: *Allowed, and recorded* (the default - a typo can be corrected, and the change is flagged in the report) or *Refused until the task is reopened*. |
+| 2 | Deleting an occurrence of a repeat | **A setting** in Tasks → Settings: *Allowed, and kept as Removed* (the default - a record of the occurrence stays) or *Not allowed - skip it instead*. |
 | 3 | Step results (Pass / Fail / Not applicable) | **Opt-in per template step**, so every existing checklist keeps working unchanged. |
-| 4 | Who may run the report and exports | **Anyone who can see the series**, as with Change Management's evidence export, plus Read only for reviewers (Part G). No new permission unless asked for. |
-| 5 | Where the report lives | **From the task** (the repeat section), as the issue asks. A list of all repeating series to pick from could come later. |
-| 6 | History for ordinary, non-repeating tasks | **Yes** - Part A records it for every task, since the History tab and the record are the same work either way. |
+| 4 | Who may run the report and exports | **A new permission, "Run evidence reports and exports"**, so an install can have an Auditor role that does nothing else (Part G). Unrestricted by default, so nothing changes on upgrade. |
+| 5 | Where the report lives | **From the task** (the repeat section), as the issue asks. A list of every repeating series to pick from could come later. |
+| 6 | History for ordinary, non-repeating tasks | **Yes** - Part A records it for every task; the History tab and the record are the same work either way. |
+
+### The two settings
+
+Both live on a new **Evidence** tab in **Tasks → Settings**, guarded by its own settings permission like the other tabs, and both default to the more forgiving choice so an upgrade changes nothing:
+
+| Setting | Options | Default |
+|---|---|---|
+| **Changing a completed task's checklist** | *Allowed, and recorded* · *Refused until the task is reopened* | Allowed, and recorded |
+| **Deleting an occurrence of a repeat** | *Allowed, and kept as Removed* · *Not allowed - skip it instead* | Allowed, and kept as Removed |
+
+Either way the record is never lost: the stricter options just stop the change happening at all. In a multi-company install they are set once for the whole install, like the rest of Tasks' settings.
 
 ---
 
