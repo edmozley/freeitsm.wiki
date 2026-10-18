@@ -15,6 +15,8 @@ The primary module — an Outlook-style three-panel ticket inbox with email inte
 - **Middle panel** — ticket list, searchable
 - **Right panel** — reading pane with the full email thread, internal notes, attachments, audit trail
 
+> **Reading pane on a desktop.** The header above the thread never scrolls, so it is kept dense: the subject, then **From / To / Date on one line**, then **Links and the AI summary side by side**, then one row of actions - **Checklist, Add note, Reply, Forward, Schedule, Ask AI, Read it for me** - with **Audit, Write up, Feedback and Delete under ⋯ More**. **Scroll down the thread and the header shrinks to the subject alone**; scroll back to the top and it all returns. The checklist box appears only when a checklist is attached or suggested - the Checklist button attaches one. The styling is `assets/css/reading-pane.css`, desktop-only; the phone keeps its own layout.
+
 ## Core Features
 
 - Create tickets (from email or manually), reply / forward emails, attachments, internal notes
