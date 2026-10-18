@@ -148,6 +148,8 @@
     - [↳ 🛠️ Checklists on tasks — Developer Guide](Checklists-on-Tasks-Developer-Guide)
   - [↳ ☑️ Mandatory fields](Mandatory-Fields)
     - [↳ 🛠️ Mandatory fields — Developer Guide](Mandatory-Fields-Developer-Guide)
+  - [↳ 🧾 Custom ticket fields](Custom-Ticket-Fields)
+    - [↳ 🛠️ Custom ticket fields — Developer Guide](Custom-Ticket-Fields-Developer-Guide)
   - [↳ 🏷️ Ticket categories](Ticket-Categories)
     - [↳ 🛠️ Ticket categories — Developer Guide](Ticket-Categories-Developer-Guide)
   - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)

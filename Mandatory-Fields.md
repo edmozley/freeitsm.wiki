@@ -32,6 +32,8 @@ Developers: see the [Mandatory fields - Developer Guide](Mandatory-Fields-Develo
 
 Nothing is ticked on a new install, so nothing changes until you choose.
 
+> **Custom fields join this list on their own.** A [custom ticket field](Custom-Ticket-Fields) with **Before the ticket is closed** ticked is checked here too, by name, under the same choice below - whether or not any field above is ticked.
+
 ### 2. Choose what happens
 
 | Option | What the analyst sees | Does the ticket close? |

@@ -148,6 +148,24 @@ Updates any combination of fields, with full UI parity: closing sets `closed_at`
 > [!WARNING]
 > A ticket in the trash answers `409 conflict` to updates — restore it first.
 
+### 🧾 Custom fields
+
+`GET /tickets/{id}`, `POST /tickets` and `PATCH /tickets/{id}` carry `custom_fields`: an object keyed by each field's **key** (shown nowhere in the UI - it is the name lower-cased with underscores, e.g. `start_date`), holding every field this ticket has, `null` when unanswered. See [Custom ticket fields](Custom-Ticket-Fields).
+
+| Kind | Value |
+|---|---|
+| Text, dropdown, web / email address | a string; a dropdown only accepts one of its options |
+| Number | a number |
+| Yes / no | `true` / `false` (send `true`, `false`, `1` or `0`) |
+| Date | `"2026-11-03"`; date and time `"2026-11-03T09:00:00"`; time `"09:00"` |
+
+```json
+"custom_fields": { "start_date": "2026-11-03", "username": "amorgan", "remote_worker": true }
+```
+
+- **POST:** a field the ticket's type requires **when logged** must be sent, or the call is refused with 422 `missing_field`. Fields that do not apply to the type, or a value of the wrong kind, are 422 `invalid_field`.
+- **PATCH:** only the keys you send are touched; `""` clears one (not one required when logging). A field required **before closing** that is still empty follows the Mandatory fields rule when the PATCH closes the ticket - and filling it in the same PATCH counts.
+
 ### 🔴 `DELETE /tickets/{id}` — trash &nbsp; `🔑 tickets.delete`
 
 Soft-deletes (moves to the trash — same as the UI, fully restorable). Already trashed → `409`.
