@@ -9,6 +9,7 @@
   - [↳ 🔀 Running behind a reverse proxy](Running-Behind-A-Reverse-Proxy)
   - [↳ 🔌 Offline & air-gapped installs](Offline-and-Air-Gapped-Installs)
 - [⏰ Scheduled tasks (cron jobs)](Scheduled-Tasks)
+  - [↳ 📋 Proposal: background job health (#182)](Background-Job-Health-Design)
 - [Architecture](Architecture)
   - [↳ 🧹 Root folder tidy (URL routing)](Root-Folder-Tidy)
   - [↳ 🔗 Database Integrity (FKs & constraints)](Database-Integrity)

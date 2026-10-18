@@ -69,7 +69,7 @@ Events recorded:
 
 | Event | Detail kept |
 |---|---|
-| Created | by a person, or by the repeat: **after completion**, **on schedule**, or **catch-up** |
+| Created | by a person, or by the repeat: **after completion**, **on schedule**, or **catch-up** - and, once [#182](Background-Job-Health-Design) is built, **which run** of the repeating-tasks job created it |
 | Status changed | from / to, and whether that means completed or reopened |
 | Completed | **by whom** - the column that does not exist today |
 | Reopened | the completion it undid is kept, not erased |
@@ -132,6 +132,8 @@ Opened from a repeating task (the repeat section of the task window: **Execution
 
 A summary line at the top: *expected 12, on time 9, late 1, skipped 1, missing 1, exceptions 2*.
 
+**Why an occurrence was missing or created late.** With the run history from [background job health (#182)](Background-Job-Health-Design), a **Missing** or **Created late** row also says what the repeating-tasks job was doing at the time - *"Missing - the repeating-tasks job did not run between 2 and 9 March"*, or *"Created late - caught up on 9 March after the job was overdue"*. Where no run history exists for that period, it says so rather than guessing.
+
 ### Part F - Evidence and export
 
 - **Print** - a server-rendered page built the same way as Change Management's *Export evidence* (3.8.0): the series and its rule as it stood, the summary, every occurrence with its checklist results and history, and references to attachments (name, size, who and when, and the file's sha256), comments and linked tickets, changes and follow-up tasks. **Times are labelled** with the time zone; the page states the period, the time zone and when it was produced, and the browser's *Print → Save as PDF* gives the PDF.
@@ -184,7 +186,7 @@ Each phase is useful on its own and can ship in its own release:
 1. **Record** - Part A (history and `scheduled_date`), Part B (rule versions) and the fixes in section 5. Nothing visible except the **History** tab. Ships first, so history starts accumulating.
 2. **Checklist evidence** - Part C: step history, optional results and exceptions, template versions, and the after-completion setting.
 3. **Skip and remove** - Part D, with the deleting setting.
-4. **The report and exports** - Parts E and F, with the *Run evidence reports and exports* permission.
+4. **The report and exports** - Parts E and F, with the *Run evidence reports and exports* permission. The run recorder from [#182](Background-Job-Health-Design) lands first, so the report can explain missing and late occurrences.
 5. **Read only** - Part G.
 
 ---
@@ -226,4 +228,5 @@ As the issue itself says: no approval chains on tasks, no separate compliance mo
 - [Recurring tasks](Recurring-Tasks) · [Recurring tasks - Developer Guide](Recurring-Tasks-Developer-Guide)
 - [Checklists and SOPs](Checklists-and-SOPs) · [Checklists on tasks - Developer Guide](Checklists-on-Tasks-Developer-Guide)
 - [Approvals and evidence - design (#180)](Approvals-and-Evidence-Design) - the evidence export and Read only access this builds on
+- [Background job health - design (#182)](Background-Job-Health-Design) - the run history that explains missing and late occurrences
 - [Tasks](Tasks)
