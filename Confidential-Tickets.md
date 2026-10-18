@@ -64,7 +64,7 @@ Confidential keeps a ticket from managers. It also keeps it from **leaving FreeI
 
 | Where it could go | What happens to a confidential ticket |
 |---|---|
-| **AI features** - the summary, Read it for me, reply clean-up, Ask AI, merge summaries, knowledge write-ups, WhatsApp/Slack channel summaries | **Not sent.** The feature says why instead. Tickets → Settings → General → **Confidential tickets and AI** can allow it (it is "never send" until changed). |
+| **AI features** - the summary, Read it, reply clean-up, Ask AI, merge summaries, knowledge write-ups, WhatsApp/Slack channel summaries | **Not sent.** The feature says why instead. Tickets → Settings → General → **Confidential tickets and AI** can allow it (it is "never send" until changed). |
 | **AI that reads many tickets** - problem root cause, suggested problems, knowledge gap analysis | **Left out.** |
 | **The war room bot** | Still counted, but shown to the AI **by number only** - "Confidential ticket". |
 | **Webhooks, Slack, Teams** (workflow *Send webhook*) | **Always** cut down to its number, status, priority, department and team; the subject reads "Confidential ticket", and the text and requester are not sent. Not a setting - a chat post cannot be taken back. The editor's *Send test* never uses a confidential ticket as its sample. |

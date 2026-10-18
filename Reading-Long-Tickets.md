@@ -29,7 +29,7 @@ never a fact**.
 | **Fold older messages** | Beyond N recent messages, the rest go behind one **"{n} older messages"** line. | On, 6 shown |
 | **Flag repeats** | A message that has arrived before is folded away, with a note saying which one it matches. | On |
 | **AI summary** | A few lines at the top: where things stand, what was asked, what has been done, who owes the next move. | **Off** |
-| **Read it for me** | A briefing on a ticket you have never seen. | **Off** |
+| **Read it** | A briefing on a ticket you have never seen. | **Off** |
 
 The last two are off because, unlike the first three, they **cost money** — they
 use your own AI provider's key. A feature that starts billing you when you
@@ -133,7 +133,7 @@ You can also stop it reading **internal notes**, if notes on your desk hold
 things that should not leave it. Either way the summary is staff-only and is
 never shown to a requester.
 
-## Read it for me
+## Read it
 
 **Off until you turn it on.** A button on the ticket that reads the whole thing
 and briefs you: the short version, how it got here, what is unresolved, and what
@@ -182,7 +182,7 @@ serving you half an answer as though it were whole.
 | Refresh it after N new messages | 0 (never) |
 | Messages a summary reads | 60 |
 | Let it read internal notes | on |
-| Offer "Read it for me" | **off** |
+| Offer "Read it" | **off** |
 
 ## Related pages
 

@@ -1,7 +1,7 @@
 # Ticket AI Reading — Developer Guide
 
 The two AI features from [discussion #104](https://github.com/edmozley/freeitsm/discussions/104):
-the **maintained summary** at the top of a ticket, and **"Read it for me"**.
+the **maintained summary** at the top of a ticket, and **"Read it"**.
 
 The three automatic (non-AI) behaviours are in
 [Reading Long Tickets — Developer Guide](Reading-Long-Tickets-Developer-Guide).
@@ -182,7 +182,7 @@ A summary that invents a fix reads **exactly** like one that did not. And a
 summary that hides its uncertainty removes the only signal telling somebody to go
 and read the thread themselves.
 
-"Read it for me" is *allowed* to suggest, and therefore has to mark suggestions
+"Read it" is *allowed* to suggest, and therefore has to mark suggestions
 (from `ticketAiReadSystemPrompt()`):
 
 ```text
