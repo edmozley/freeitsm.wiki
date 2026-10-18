@@ -415,6 +415,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📬 #183 Mailbox checks overlapped](Mailbox-Checks-Overlapped)
   - [↳ 🌐 #188 Transfer lock shown off when unknown](Domain-Transfer-Lock-Shown-Off-When-Unknown)
   - [↳ ✅ #184 Subtask names and Overdue](Tasks-Subtask-Names-And-Overdue)
   - [↳ 🧩 #186 Teams: the buttons did nothing](Teams-Buttons-Did-Nothing)
