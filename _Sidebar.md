@@ -225,6 +225,7 @@
     - [↳ 🛠️ People on a task — Developer Guide](People-on-a-Task-Developer-Guide)
   - [↳ 🔁 Repeating tasks](Recurring-Tasks)
     - [↳ 🛠️ Repeating tasks — Developer Guide](Recurring-Tasks-Developer-Guide)
+    - [↳ 📋 Proposal: repeat evidence and export (#181)](Recurring-Task-Evidence-Design)
   - [↳ 🏢 Moving a task between companies](Moving-a-Task-Between-Companies)
     - [↳ 🛠️ Moving a task between companies — Developer Guide](Moving-a-Task-Between-Companies-Developer-Guide)
 - [🚀 Projects](Projects)
