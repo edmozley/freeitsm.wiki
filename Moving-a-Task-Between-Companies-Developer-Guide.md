@@ -62,7 +62,7 @@ Tickets settle the question of where this belongs: [Pitfalls](Multi-Tenancy-Pitf
 
 ## Still open
 
-`api/tasks/projected.php` → `TaskRecurrence::project()` has **no company filter**, so the calendar's projected occurrences of fixed-schedule repeats return every company's task titles. It is the [perimeter case](Multi-Tenancy-Isolation) — a UI-only direct query the service gate never covers. Latent rather than live: it needs repeating tasks in two companies.
+`api/tasks/projected.php` → `TaskRecurrence::project()` had **no company filter**, so the calendar's projected occurrences of fixed-schedule repeats returned every company's task titles - the [perimeter case](Multi-Tenancy-Isolation), a UI-only direct query the service gate never covers. **Fixed in 3.10.0**: it now filters by the analyst's companies; see [Repeating tasks ignored company scope](Repeating-Tasks-Ignored-Company-Scope).
 
 ---
 

@@ -420,6 +420,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 Repeating tasks ignored company scope](Repeating-Tasks-Ignored-Company-Scope)
   - [↳ 📬 #183 Mailbox checks overlapped](Mailbox-Checks-Overlapped)
   - [↳ 🌐 #188 Transfer lock shown off when unknown](Domain-Transfer-Lock-Shown-Off-When-Unknown)
   - [↳ ✅ #184 Subtask names and Overdue](Tasks-Subtask-Names-And-Overdue)

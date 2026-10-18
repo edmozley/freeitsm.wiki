@@ -1,6 +1,6 @@
 # A mailbox import logged "success" with no ticket
 
-**Fixed in the release after 3.9.0 · Reported in [#183](https://github.com/edmozley/freeitsm/issues/183) by @jaiintunesscm · Module: Tickets (mailboxes)**
+**Fixed in 3.10.0 · Reported in [#183](https://github.com/edmozley/freeitsm/issues/183) by @jaiintunesscm · Module: Tickets (mailboxes)**
 
 ---
 
