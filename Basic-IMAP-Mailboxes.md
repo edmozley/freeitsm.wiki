@@ -41,7 +41,7 @@ Inbound mail is fetched with a *peek* (messages aren't marked read until your co
    - **SMTP server / port / encryption** — e.g. `smtp.yourhost.com`, `587`, **STARTTLS** (implicit SSL on `465` also supported)
    - **Use the IMAP login for sending** — on by default. Turn it off if your provider issues a *different* username and password for SMTP, and a second pair of fields appears (see below)
    - The usual shared settings: **folder** (default `INBOX`), **max emails per check**, and the **post-import / rejected-email actions**
-4. **Save.** There's no sign-in step — click the **Check emails** (envelope) icon to pull mail immediately, or let the scheduled poll do it. The mailbox shows a **Connected** badge and reads straight from the target inbox.
+4. **Save.** There's no sign-in step — click the **Check emails** (envelope) icon to pull mail immediately, or leave it to the ticket inbox, which checks every minute while somebody has it open. The mailbox shows a **Connected** badge and reads straight from the target inbox.
 
 ### Separate SMTP credentials
 

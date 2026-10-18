@@ -249,7 +249,7 @@ It **warns and never blocks**: two people may legitimately both need to write (a
 
 ### The open inbox keeps itself up to date (3.1.0)
 
-Every 60 seconds an open inbox checks the mailboxes and then asks `api/tickets/get_inbox_activity.php` for one number: the id of the newest message on any ticket the analyst can see (their companies only). When it goes up, the inbox runs the same refresh as the ↻ button: the list and folder counts, never the reading pane or a reply being typed. Before 3.1.0 only mail found by the inbox's *own* check triggered a refresh, so chat messages (they arrive by webhook) and mail collected by the scheduled task sat unseen until someone pressed refresh. The first look after the page loads only sets the baseline. The endpoint returns nothing but the number.
+Every 60 seconds an open inbox checks the mailboxes and then asks `api/tickets/get_inbox_activity.php` for one number: the id of the newest message on any ticket the analyst can see (their companies only). When it goes up, the inbox runs the same refresh as the ↻ button: the list and folder counts, never the reading pane or a reply being typed. Before 3.1.0 only mail found by the inbox's *own* check triggered a refresh, so chat messages (they arrive by webhook) and mail collected by another analyst's open inbox sat unseen until someone pressed refresh. The first look after the page loads only sets the baseline. The endpoint returns nothing but the number. How collection itself is timed - and why five open inboxes now share one check a minute - is in the [Mail collection - Developer Guide](Mail-Collection-Developer-Guide).
 
 ### Raising a ticket for someone else
 

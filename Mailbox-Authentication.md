@@ -6,6 +6,8 @@ How FreeITSM connects to a Microsoft 365 (or Google Workspace) mailbox to **read
 
 ---
 
+> **Developers:** how mailboxes are polled, how often, and what one check does from start to finish is in the [Mail collection - Developer Guide](Mail-Collection-Developer-Guide).
+
 ## The two modes (Microsoft 365)
 
 A Microsoft mailbox can authenticate in one of two ways. You choose with the **Authentication** dropdown in the mailbox modal.

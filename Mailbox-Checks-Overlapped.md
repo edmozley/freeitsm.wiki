@@ -60,5 +60,6 @@ Still to come: mail collection from a **scheduled task**, so mail arrives even w
 
 ## Related pages
 
+- [Mail collection - Developer Guide](Mail-Collection-Developer-Guide) - the whole path, and its timing
 - [Mailbox authentication](Mailbox-Authentication) · [Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
 - [Bugs resolved](Bugs-Resolved)

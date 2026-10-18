@@ -153,6 +153,7 @@
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
+    - [↳ 🛠️ Mail collection: polling, timing, import — Developer Guide](Mail-Collection-Developer-Guide)
     - [↳ 🛠️ App-only sending (issue #67)](Issue-67-App-Only-Email-Sending)
   - [↳ 📤 Email send log](Email-Send-Log)
     - [↳ 🛠️ Email send log — Developer Guide](Email-Send-Log-Developer-Guide)
