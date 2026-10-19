@@ -89,6 +89,23 @@ A job can have several problems (failing **and** overdue); `problems` lists them
 
 ---
 
+### A failed lookup is "unknown", never "not needed" (Dr4inder's review, 20 Oct)
+
+Every lookup the health check makes used to turn an error into *false* / *empty*: a database that could not be read made every job **Not needed** and `jobHealthSummary()` said **healthy** - reproduced exactly as reported, with a PDO subclass whose every read throws. A monitor reading `?strict=1` would have stayed green through the very failure it watches for.
+
+Now only a **missing table** (SQLSTATE `42S02` - the feature has never been set up on this install) is an answer. Any other failure throws `JobHealthUnknown` (`includes/job_registry.php`), and the job's status is **`unknown`** - severity 6, the worst, and in `JOB_HEALTH_UNHEALTHY`, so the Watchtower card, the System notice and `?strict=1` (503) all react to it.
+
+| Lookup | Helper | `problems[0].what` |
+|---|---|---|
+| Whether the job is needed | `jobNeedOne()` / `jobSettingStrict()` in each `needed` callable | `requirement` / `setting` |
+| Which sources still exist | `jobSourceKeys()` in each `sources` callable | `sources` |
+| Each source's newest result | the `job_run_sources` read in `jobHealthJudge()` | `source health` |
+| Run history | the `job_runs` reads | `history` |
+| Intervals and *not used here* | `jobHealthConfig($conn, strict: true)` in `jobHealthAll()` | `configuration` (every job) |
+
+`jobHealthUnknownResult()` builds the result. It names **what** could not be read, never the database's message - that goes to the server log, not to a monitor or a page. *Not needed* and *source removed* now require a lookup that succeeded and said so.
+
+> 🔴 **TRAP: never catch-and-default in a `needed` or `sources` callable.** Use `jobNeedOne()`, `jobSourceKeys()` and `jobSettingStrict()`; they draw the missing-table line for you. `jobSetting()` (lenient) is for display only.
 ## 4. Adding a background job
 
 1. **Registry** - add it to `jobRegistry()` with its command, interval, grace, `max_runtime` and a `needed` callable that survives a missing table (use `jobNeedOne()`). Add `sources` if it works through several things.
@@ -131,6 +148,8 @@ A job can have several problems (failing **and** overdue); `problems` lists them
 - with a base URL: `/jobs/health` 200, `?strict=1` 503 on an unhealthy install, a key without the permission 403. The temporary key is deleted.
 
 ---
+
+- **Failed lookups** (`tests/job-health.php`, last section): Dr4inder's reproduction (every read throws: now unhealthy, 13 unknown), and a `SelectiveFailPDO` that fails only chosen reads on the real database - a requirement lookup, the source-health read, the source list, the job settings, the run history - each unknown, with controls that a missing table (42S02) still reads as *not needed* and that nothing failing means nothing unknown.
 
 ## Related pages
 

@@ -228,6 +228,10 @@ All six recommendations were agreed on the issue on 19 Oct 2026.
 
 ---
 
+## 10. A failed lookup is not an answer (20 Oct 2026)
+
+@Dr4inder reproduced that when every database read failed, the health check said **healthy** - every job *Not needed* - because each failed lookup quietly became *no*. Now a lookup that fails (anything but a table that does not exist yet) makes the job **Unknown**, which is unhealthy, and the strict address answers 503. *Not needed* and *source removed* need a lookup that succeeded and said so. Tests cover a failed requirement lookup and a failed source-health read, among others. Details: [developer guide](Background-Jobs-Developer-Guide#a-failed-lookup-is-unknown-never-not-needed-dr4inders-review-20-oct).
+
 ## Related pages
 
 - [Scheduled tasks](Scheduled-Tasks) - how each job is set up

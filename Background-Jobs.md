@@ -20,6 +20,7 @@ The top half of the tab lists the jobs, the ones that need attention first. Each
 | **Failing** | Its most recent real run failed - the message says why | Read the message; the run history has the detail |
 | **Partial** | Part of its work failed and has not succeeded since - one tracker connection, one directory, one server, one calendar. It is **named** | Fix that source; the job recovers when that source next works |
 | **Stuck** | A run started longer ago than any normal run takes, and never finished | Look for a hung process; the next finished run records the stuck one as failed |
+| **Unknown** | FreeITSM could not read something it needs to judge the job - whether it is needed, its settings, its run history or how its sources last ran. Usually the database being unavailable. Shown as a problem, and the strict health address answers 503, rather than assumed fine | Check the server's error log |
 | **Never seen** | The job is needed here, but no scheduled run has ever been recorded | Schedule it. The tab shows the command to schedule |
 | **Not needed** | The feature it serves is not in use on this install - no fixed-schedule repeats, no tracker connections, LMS reminders switched off | Nothing |
 | **Not used here** | Somebody has said this install does not run it, on purpose | Nothing - who said so, and when, is shown |
