@@ -14,6 +14,7 @@ request. The exception is `caldav-provider.php`, which really does drive a serve
 | [`integrations/run.php`](#testsintegrationsrunphp) | Nothing |
 | [`integrations/templates_check.php`](#testsintegrationstemplates_checkphp) | Database |
 | [`azure-openai/run.php`](#testsazure-openairunphp) | Nothing (starts its own server) |
+| [`ai-compatible/run.php`](#testsai-compatiblerunphp) | Database for section 6 (starts its own server) |
 | [`caldav-provider.php`](#testscaldav-providerphp) | A running Baikal fixture |
 | [`mailbox-folder-resolve.php`](#testsmailbox-folder-resolvephp) | Nothing |
 | [`agent-empty-report-guard.php`](#testsagent-empty-report-guardphp) | Database |
@@ -98,6 +99,33 @@ needs no database and no network. **Do not merge this back into it.**
 A recipe offers an action or an argument that does not exist. Someone renamed a
 handler without updating the templates — fix the template, since the handler name
 is the real one.
+
+---
+
+## `tests/ai-compatible/run.php`
+
+### What it tests
+
+Custom OpenAI-compatible endpoints ([GH #192](https://github.com/edmozley/freeitsm/issues/192)) against a stand-in shaped on **Ollama's `/v1` API**, switched by model name: `ok`, `tools-ok` (asks for one tool call), `no-tools` (refuses tools in Ollama's words), `missing` (Ollama's "not found, try pulling it first"), `needs-key` (401 without a key), `not-chat` (200 JSON that is not a completion), and a plain-text 404 for any path but `/v1/chat/completions`.
+
+1. The base URL in its three spellings; `http`/`https` accepted, `file://`, `gopher://` and a bare host refused.
+2. `aiConfigured()` - set up with no key, not without an address or model; OpenAI controls.
+3. Chat: the address, the model, **no `Authorization` header without a key**, Bearer with one.
+4. Tool calling: the call is run and answered, both rounds at the custom address; a model without tool support fails with the server's words and the right explanation.
+5. Failures: each explained (model name, missing `/v1`, not an OpenAI API, key, nothing listening on `localhost` - naming Docker), **and every URL each call reached is the stand-in's**, read from the provider's own trace. That is the no-fallback guarantee.
+6. Settings, on a real feature (`lms_ai`): save and reload; **an OpenAI key is not carried to a custom address, nor a local key back to OpenAI**; Remove works; a `file://` address or a missing model is refused with nothing changed; and a control that Anthropic → OpenAI still keeps the key.
+
+### 🔴 Section 6 writes real settings
+
+It snapshots **every** `lms_ai_*` row the AI layer owns first, and on exit deletes them all and puts the snapshot back - so rows that did not exist do not exist afterwards. (Written after a demo once overwrote a real key that the restore had not captured.)
+
+### Run it
+
+```
+php tests/ai-compatible/run.php
+```
+
+61 assertions. A refused connection is retried as every provider's is, so section 5 takes a few seconds. ⚠️ Green proves what FreeITSM sends and how it reads each answer; only a real model server tests a real model.
 
 ---
 

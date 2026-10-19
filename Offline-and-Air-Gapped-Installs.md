@@ -49,7 +49,7 @@ Most are MIT; jsQR is Apache 2.0. FreeITSM itself is MIT.
 Being offline-capable in the browser does not make the whole product self-contained. These reach outward by design, and simply stay unused if you do not configure them:
 
 - **Outbound email** (SMTP) and **inbound mail collection** (IMAP / Microsoft Graph / Gmail)
-- **AI providers** — Anthropic, OpenAI, Azure OpenAI
+- **AI providers** — Anthropic, OpenAI, OpenRouter, Azure OpenAI. Or none: any AI feature can use a model server on your own network (Ollama, LM Studio, vLLM) through the **OpenAI-compatible (custom endpoint)** provider, which never falls back to a cloud service - see [AI Providers](AI-Providers#your-own-model-server-openai-compatible-endpoint)
 - **Calendar and contact sync** — Microsoft Graph, CalDAV, CardDAV
 - **Single sign-on** — OIDC / SAML providers
 - **Apache Tika**, if you want the text inside PDFs and Office documents to be searchable (this can be run on your own network)

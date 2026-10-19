@@ -1,6 +1,6 @@
 # AI Providers
 
-FreeITSM's AI features share a single, provider-agnostic building block. Any module can offer a **provider / model / key** settings panel and call out to an LLM without re-implementing the plumbing. Four providers are supported — **Anthropic (Claude)**, **OpenAI (GPT)**, **OpenRouter**, and **Azure OpenAI** using a deployment in your own Azure subscription — and each AI feature is configured independently with its own key.
+FreeITSM's AI features share a single, provider-agnostic building block. Any module can offer a **provider / model / key** settings panel and call out to an LLM without re-implementing the plumbing. Five providers are supported — **Anthropic (Claude)**, **OpenAI (GPT)**, **OpenRouter**, **Azure OpenAI** using a deployment in your own Azure subscription, and **any OpenAI-compatible server you choose** (Ollama, LM Studio, vLLM, LocalAI - see [Your own model server](#your-own-model-server-openai-compatible-endpoint)) — and each AI feature is configured independently with its own key.
 
 This page documents the shared layer added in June 2026. For the per-module behaviour see the individual module pages ([Knowledge](Knowledge), [CMDB](CMDB), [Workflows](Workflows), [Forms](Forms), [Tickets](Tickets), [Contracts](Contracts)).
 
@@ -20,16 +20,17 @@ The split matters: `includes/ai_provider.php` is **storage-agnostic** (it takes 
 
 ## Providers
 
-`aiProviderChat(array $cfg, array $opts)` normalises all four into one return shape (`content`, `tokens_in`, `tokens_out`, `provider`, `model`, `duration_ms`).
+`aiProviderChat(array $cfg, array $opts)` normalises all five into one return shape (`content`, `tokens_in`, `tokens_out`, `provider`, `model`, `duration_ms`).
 
 | Provider | Endpoint | Wire format |
 |----------|----------|-------------|
 | `anthropic` | `https://api.anthropic.com/v1/messages` | Anthropic Messages API (`x-api-key`, `anthropic-version: 2023-06-01`) |
 | `openai` | `https://api.openai.com/v1/chat/completions` | OpenAI chat-completions (`Authorization: Bearer`) |
 | `openrouter` | `https://openrouter.ai/api/v1/chat/completions` | OpenAI-compatible — same code path as `openai` |
+| `openai_compatible` | `{base URL}/chat/completions` - the administrator's own address | OpenAI chat-completions; `Authorization: Bearer` **only when a key is saved** |
 | `azure` | `{endpoint}/openai/deployments/{deployment}/chat/completions?api-version=…` - or, with API version `v1`, `{endpoint}/openai/v1/chat/completions` | OpenAI-compatible, but `api-key:` instead of `Authorization: Bearer`, and **no `model` field** (on `v1`, the deployment IS sent as `model`) |
 
-OpenAI, OpenRouter and Azure share one implementation (`aiProviderCallOpenAICompatible()`) because all three speak the OpenAI wire format. It takes a **full URL and an auth-header list** rather than a base URL and a key, which is what lets Azure reuse it: Azure differs in exactly those two places. All outbound POSTs go through `aiProviderHttpPost()`, which **retries on 429 / 5xx / network errors** with exponential backoff (3 attempts, 2s base).
+OpenAI, OpenRouter, Azure and custom endpoints share one implementation (`aiProviderCallOpenAICompatible()`) because all four speak the OpenAI wire format. It takes a **full URL and an auth-header list** rather than a base URL and a key, which is what lets Azure reuse it: Azure differs in exactly those two places. All outbound POSTs go through `aiProviderHttpPost()`, which **retries on 429 / 5xx / network errors** with exponential backoff (3 attempts, 2s base).
 
 ### Parameters newer models refuse by name
 
@@ -65,6 +66,43 @@ Asked in [GH #171](https://github.com/edmozley/freeitsm/issues/171): *"Is there 
 - **Debug tool D014 - AI connections** (`api/system/debug-tools/D014_ai_connections.php`) - every provider, not just Azure (the id is kept so links given out in #86 still work). It lists every feature and its provider, then makes the Test button's call once per **distinct setup** (features sharing a provider, model and key are called once) and prints every request and answer in full, the key replaced by its first four characters and length wherever it appears. For an Azure **404 or 400** it retries with the default API version, `2024-10-21`, `2025-04-01-preview` and `v1`, **stopping at the first that works**, and names it as the fix.
 - The tool page fills an input from the address (`?ns=…`), so the signpost lands on the right feature. That is generic in `tool-page.php` - any tool's input can be prefilled the same way.
 
+## Your own model server (OpenAI-compatible endpoint)
+
+Asked for in [GH #192](https://github.com/edmozley/freeitsm/issues/192): organisations running FreeITSM on premises want ticket text, articles and drafts processed by a model inside their own network. The provider client could already send the OpenAI format anywhere; this exposes it as a fifth provider, **OpenAI-compatible (custom endpoint)** (`openai_compatible`), in the same shared panel - so every feature on the shared layer can use it.
+
+### What the administrator enters
+
+| Field | Example | Notes |
+|---|---|---|
+| **Base URL** | `http://llm-host:11434/v1` (Ollama) | FreeITSM appends `/chat/completions`, as the OpenAI clients do. A pasted full address or a trailing slash is normalised (`aiCompatibleChatUrl()`). Must be `http://` or `https://` with a host - checked when saving (`aiCompatibleBaseUrlValid()`) |
+| **Model** | `llama3.1:8b` | Typed, never picked from a cloud catalogue - the server decides what exists |
+| **API key** | *(blank)* | **Optional.** Blank sends no `Authorization` header at all, so nobody has to invent a dummy credential. A key that is entered is encrypted and masked like every other; **Remove the saved key** clears it |
+
+### Behaviour
+
+- 🔴 **No fallback, ever.** A custom endpoint that fails reports the failure. There is no code path from `openai_compatible` to any other address - `tests/ai-compatible/run.php` reads every URL each call reached from the provider trace and asserts it was the stand-in, for chat, tool calling and every failure.
+- **Chat and tool calling** both go to the custom address (`aiProviderChat()` and `aiProviderChatTools()`). Before this, a `base_url` override existed only as an undocumented `$cfg` key, and `aiProviderChatTools()` would have taken it too - but nothing set it.
+- **The Test button checks tool calling too**, for this provider only. A one-word answer proves the address, key and model; it does not prove the model can call tools, which the war room bot and the Projects assistant need and many small local models cannot. The result line says *supported*, *did not call the tool* or *not supported* (with the server's own words).
+- **Failures are explained** by `aiExplainCompatibleFailure()`, called first from `aiExplainFailure()`: nothing listening (naming `localhost` as the FreeITSM server - in Docker, the container - and `host.docker.internal`, or `OLLAMA_HOST=0.0.0.0` for a remote host), a timeout, a model without tool support, a 401/403, a 404 that names the model (`ollama pull`) versus one that does not (the base URL, usually missing `/v1`), and an answer that is not a chat completion.
+- **An answer that is not a chat completion is an error** (`AiResponseFormatError`), not an empty reply. A base URL pointing at a gateway's status page answers 200 with JSON; reading that as "the model said nothing" would send the administrator to the wrong place. This applies to every OpenAI-format provider, which always send `choices`.
+- **HTTP(S) only.** `aiProviderHttpPost()` sets `CURLOPT_PROTOCOLS` to HTTP and HTTPS now that an administrator can name the address, and redirects are not followed.
+- **TLS** is the install's own: `SSL_VERIFY_PEER` and `SSL_CA_BUNDLE` in `config.php`. An internal certificate authority is added to the bundle; verification never has to be switched off. Plain `http://` on an internal network is allowed because it was deliberately typed.
+- **Extended thinking** (System → AI thinking) has no effect, as with Anthropic and OpenAI - the parameter is OpenRouter's own.
+- **Streaming**: the features that stream on Anthropic (Forms AI Assist, Reply Cleanup, the Knowledge assistant) send a custom endpoint's answer as one event, as they do for OpenAI and OpenRouter.
+
+### 🔴 The key does not follow the feature across the custom boundary
+
+`aiSettingsSave()` keeps a saved key when the key box is left blank - which is right between Anthropic and OpenAI, and would be wrong here. Switching a feature from OpenAI to a custom endpoint without typing a key would send the **OpenAI key, as a Bearer token, to whatever server the base URL names**; switching back would send a local server's key to OpenAI. So when the provider changes **to or from** `openai_compatible` and no key is typed, the saved key is dropped. Between the other providers nothing changed.
+
+### What does not use it
+
+- **Knowledge's search by meaning** creates embeddings with OpenAI (`text-embedding-3-small`) using the separate key on Knowledge → Settings → Embeddings. With that key empty, Knowledge searches by words and sends nothing to OpenAI. The embedding model is deliberately not a setting: stored vectors only compare within one model.
+- **The RFP Builder** (Contracts) keeps its own settings, as below.
+
+### TRAP: "is AI set up?" is `aiConfigured()`, not "is there a key?"
+
+Every feature used to test `($cfg['api_key'] ?? '') === ''` for *not configured*. With an optional key that is wrong: a keyless Ollama would have been "not configured" in every feature while the Test button said it worked. All 21 checks now call `aiConfigured($cfg)` (`includes/ai_provider.php`) - an address and a model for a custom endpoint, a key for the rest. Use it in any new feature.
+
 ### OpenRouter specifics
 
 - **One key, hundreds of models.** OpenRouter is an aggregator — a single key reaches Claude, GPT, Gemini, Llama, Mistral, DeepSeek and more. Models are addressed by namespaced id, e.g. `anthropic/claude-3.5-sonnet`, `google/gemini-2.0-flash`.
@@ -97,13 +135,14 @@ Config for a namespace `<ns>` lives in a handful of `system_settings` rows:
 
 | Key | Contents |
 |-----|----------|
-| `<ns>_provider` | `anthropic` \| `openai` \| `openrouter` \| `azure` |
+| `<ns>_provider` | `anthropic` \| `openai` \| `openrouter` \| `azure` \| `openai_compatible` |
 | `<ns>_model` | Model id (unused for `azure` — the deployment stands in for it) |
 | `<ns>_api_key` | **Encrypted at rest** (AES-256-GCM). Must be listed in `ENCRYPTED_SETTING_KEYS` + `MASKED_SETTING_KEYS` in `includes/encryption.php`. |
 | `<ns>_verify_ssl` | `'1'` \| `'0'` (absent → falls back to the global `SSL_VERIFY_PEER`) |
 | `<ns>_azure_endpoint` | Azure only — the resource address from the portal |
 | `<ns>_azure_deployment` | Azure only — the deployment name, which stands in for the model |
 | `<ns>_azure_api_version` | Azure only — blank falls back to `2024-02-01` |
+| `<ns>_compatible_base_url` | Custom endpoint only (#192) — the server's base URL. Not a secret, returned in the clear. ⚠️ Deliberately **not** named `base_url`: `aiProviderChat()` has long honoured a `base_url` override for `openai`/`openrouter`, so a saved custom address arriving under that name would quietly redirect an OpenAI-configured feature to it |
 
 The three Azure rows are **not** encrypted: a hostname, a deployment name and a date-shaped version string are not secrets, and `aiSettingsForUi()` returns them in the clear on purpose — an endpoint you cannot read back is an endpoint whose typo you cannot find. They are also written whenever the client sends them, **whatever the provider is**, so switching a namespace to OpenAI and back does not quietly empty an endpoint somebody spent time getting right.
 
@@ -215,7 +254,7 @@ wins, for a caller with a reason.
 1. Add a namespace to `aiSettingsRegistry()` in `includes/ai_settings.php` (label + default provider + default model).
 2. Add `<ns>_api_key` to `ENCRYPTED_SETTING_KEYS` and `MASKED_SETTING_KEYS` in `includes/encryption.php`.
 3. Drop `<?php renderAiSettingsPanel('<ns>'); ?>` on the module's settings page (ensure `assets/js/ai-settings.js`, the `common` i18n namespace, and `showToast()` are available).
-4. In the backend, load config with `aiSettingsLoad($conn, '<ns>')` and pass it to `aiProviderChat()`.
+4. In the backend, load config with `aiSettingsLoad($conn, '<ns>')`, refuse with `!aiConfigured($cfg)` (never by testing the key - a custom endpoint may have none), and pass it to `aiProviderChat()`.
 5. Set `max_tokens` for a model that **reasons before answering**, and treat empty content with `finish_reason: length` as its own case — see the section above.
 
 That's the whole adoption cost — no per-module provider plumbing.

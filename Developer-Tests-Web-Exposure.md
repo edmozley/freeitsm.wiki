@@ -95,8 +95,10 @@ nginx has no in-directory equivalent at all, which is why layer 1 exists.
 
 ## 🔬 The one exception
 
-`tests/azure-openai/mock.php` is a stand-in Azure endpoint. It has to answer an
-HTTP request — that is its whole job — so it carries a **different** guard:
+`tests/azure-openai/mock.php` is a stand-in Azure endpoint, and since
+[GH #192](https://github.com/edmozley/freeitsm/issues/192)
+`tests/ai-compatible/mock.php` is a stand-in Ollama. Each has to answer an
+HTTP request — that is its whole job — so each carries a **different** guard:
 
 ```php
 if (PHP_SAPI !== 'cli-server') { http_response_code(404); exit; }
@@ -110,8 +112,10 @@ That test used to fetch the mock from the app's own web server at the fixed URL
 ran on a machine whose checkout happened to sit at that path. Starting its own
 server fixed both problems at once.
 
-`tests/web-exposure-guard.php` asserts that **no other file** claims that
-exception, so it stays deliberate rather than becoming a hole anyone can widen.
+`tests/web-exposure-guard.php` names both **by path** and asserts that **no
+other file** claims that exception, so it stays deliberate rather than becoming
+a hole anyone can widen. Until #192 it excused any file called `mock.php`; adding
+the second stand-in is what showed that a third one, anywhere, would have passed.
 
 ---
 
