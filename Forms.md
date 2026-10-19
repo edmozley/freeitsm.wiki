@@ -314,6 +314,8 @@ Every form has a **Save draft** button beside Submit, on the analyst side and in
 
 A task can need a form ([Forms on tasks](Forms-on-Tasks), #190). Its draft belongs to the **task** and is shared by everyone working it, and a stale save is a conflict rather than an overwrite. The submission is that task's record: it **cannot be deleted**, nor can a form that has such submissions or that a task still needs - make it inactive instead. It takes the **task's company**, so in a multi-company install the submissions list, collections and the REST API show it only to people who can see the task.
 
+**Exception answers** *(#190)*: each option of a choice question has an **Exception** tick in the designer. A task form answered with a ticked option (*Warning*, *Failure*) lists that answer among the occurrence's exceptions in the task evidence report. The ticks belong to the form version, like the options.
+
 ## Who can request a form
 
 By default any customer who can reach the request catalogue can request any form in it. **Who can request this form**, on the Forms list, restricts it to one or more groups from **Tickets → Users → Groups** — the one group kind in FreeITSM that holds customers as well as members of staff.

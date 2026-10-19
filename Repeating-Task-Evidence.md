@@ -71,6 +71,13 @@ It says only what was recorded. "No recorded run" is not the same as "the job di
 
 ---
 
+### Due later than the day it is for *(#190)*
+
+When a repeat makes each occurrence **due later** than the day it is for (the next working day, say), timeliness is judged against **that** due date - the one the occurrence was created with. A Saturday check due Monday and done Monday is *on time*, not *on time after rescheduling*. Each row also shows the **period** the occurrence checked. See [The Work view](Task-Work-View#what-a-repeating-check-covers-and-when-it-is-due).
+
+### Forms, procedures and follow-ups *(#190)*
+
+Each occurrence's details list the [forms](Forms-on-Tasks) it needed and their answers, the Knowledge **procedures** it followed (with the version whose text was kept - shown once under *Procedures used*), and its **follow-ups** with whether they are open. A form answer ticked as an **Exception** in the form designer is listed among the occurrence's exceptions.
 ## 3. Skipping an occurrence
 
 When an occurrence should not happen - the server it checks was being replaced, say - open it and use **Repeats → Skip**, with the reason. It closes as **skipped**, not done, into the status chosen in **Tasks → Settings → Evidence** (*Cancelled* on a standard install). The report shows it as Skipped with the reason. A repeat set to repeat after completion makes its next occurrence, just as completing would.

@@ -98,6 +98,9 @@ Two things are not optional:
 
 ---
 
+### What each occurrence checks, and when it is due *(#190)*
+
+Below *What carries over*: **Each occurrence checks** (nothing in particular, the day it is for, the day before, or everything since the previous one) and **Each occurrence is due** (on the day, some days later, or the next working day, Monday to Friday). The occurrence is still made **for** its day - that is what the series matches on, and what the evidence report lists - but may be due later. See [The Work view](Task-Work-View#what-a-repeating-check-covers-and-when-it-is-due).
 ## 6. When the next one actually appears
 
 An occurrence is created when work on it can **start**, not when it falls due.

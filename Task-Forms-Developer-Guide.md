@@ -158,7 +158,29 @@ Callers must have checked the task is visible first. One function, used by `forT
 
 `task_checklist_items.description`: `copyTemplateToTask()` copies it from `checklist_template_items`, `copyTaskChecklists()` from the previous occurrence, `taskChecklists()` returns it - each guarded by `hasStepDescription()` for a database not yet verified.
 
-## 11. Tests
+## 11. Follow-ups (phase 3)
+
+`TaskFollowUps` (`includes/services/task_follow_ups.php`), `api/tasks/follow_ups.php`, `task_follow_ups` (task, `kind` ticket|task, `record_id`, `created_here`, `source_kind` step|form, `source_id`, `note`, `client_reference` UNIQUE with the task, who, when). No foreign keys.
+
+- **Tickets** go through `TicketsService::createTicket()` exactly as `ProjectTools::issueToTicket()` does: the analyst is requester (needs an email) and assignee, in the occurrence's company, so numbering, routing, notifications and `ticket.created` all happen as for any ticket. Needs Tickets module access.
+- **Tasks** go through `TasksService::saveTask()` with the occurrence's `tenant_id`.
+- **Retries**: `replay()` returns the follow-up the same client reference made, before any check.
+- **Visibility**: `describe()` gives every follow-up its number and open/closed state, but a title and status only where `analystCanAccessTicket()` / `analystCanAccessTask()` says the viewer may see it. `link()` only accepts a record the analyst can see, and never the task itself.
+- **The gate**: `TaskFollowUps::outstanding()` feeds `taskCompletionCheck()` under *Open follow-ups*, only when `tasks_evidence_open_followups` is `warn` or `block` (default `allow`, decision 5).
+- History `follow_up_created` / `follow_up_linked` / `follow_up_removed`; `deleteTask()` removes the links (the records stay); `TaskHistory::snapshot()` adds `follow_ups`; the report and evidence CSV list them.
+
+## 12. Periods, due offsets and exception answers (phase 4)
+
+**Repeats.** `task_recurrences.period_mode` (`none` | `scheduled_day` | `day_before` | `since_previous`), `due_offset_mode` (`same_day` | `days` | `next_working_day`), `due_offset_days` (0-60), normalised in `ruleFromInput()` and left out of the save before Database Verification (`hasPeriodColumns()`). In `createOccurrence()` the `$due` argument stays the **scheduled** day - what `occurrenceExistsFor()` and `next_due_date` match on - and `dueFor()` computes the actual `due_date`; `periodFor()` the period. Both, with `original_due_date`, are written in their own statement after the insert.
+
+> 🔴 **TRAP: never pass the offset due date as `$due`.** The series identifies an occurrence by the day it is made for. Feeding it the offset date would make the job think Saturday's occurrence was never created and create it again.
+
+"Next working day" is Monday to Friday. FreeITSM has no install-wide working week to read, so it does not pretend to.
+
+**The report.** `TaskEvidence::judge()` compares against `$originalDue` = `tasks.original_due_date`, falling back to the scheduled day: *on time* up to it, *on time after rescheduling* if the due date was moved later and met, *late* past the due date in force. The *rescheduled* flag compares against it too. Rows carry `original_due`, `period_start`, `period_end`; the occurrences CSV appends `original_due_date, period_start, period_end` at the **end**, so existing column positions hold.
+
+**Exception answers.** The form designer's **Exception** tick per option writes `config.exception_values` (by option text, kept in step on rename and remove). `FormsService::validateFieldConfig()` keeps only values that are the field's own options, on choice fields only - and it belongs to the form **version**, like the options. `TaskForms::isException()` marks each answer; `TaskEvidence::addFormExceptions()` adds a `form_answer` exception per flagged answer - with the question and answer only for a viewer who `mayReadAnswers()`, so the count is the same for everybody.
+## 13. Tests
 
 `php tests/task-forms.php [base-url]` - 68 assertions. Phase 2 adds: a procedure listed for a reader and hidden (no title, no text) from a viewer without Knowledge; not frozen while open; frozen on completion through `saveTask()`, equal to the article as it stood; two occurrences sharing one snapshot; the repeat copying it unfrozen; the #181 snapshot carrying it; the report listing each text once, and hiding it from a viewer without Knowledge; a template step's description on the task and copied by the repeat. Phase 1's 57, on a ZZ-TF form and tasks: the switch; newest version on add; block / warn / optional through the gate; the draft revision race and the conflict's detail; a stale submit leaving no submission; validation; linking; the retry key; correction and supersession; delete refusals with an ordinary-submission control; the repeat copy; the snapshot; delete; company scope with a control; the read rule (an analyst without Forms or the permission, when one exists); the #181 lock; the evidence report for both kinds of viewer; and over HTTP the endpoint, the conflict, and the form answers CSV. Also run: `task-evidence`, `task-read-only`, `module-access-coverage`, `task-recurrence-*`, `form-drafts`, `form-audiences`, `document-permissions`, `web-exposure-guard`.
 

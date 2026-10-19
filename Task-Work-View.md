@@ -47,6 +47,44 @@ Each occurrence lists its procedures and the version it was completed against. A
 
 ---
 
+## Follow-ups
+
+When a check finds something to fix, **Follow-ups** in the Work view connects the fix to the check.
+
+- **Create** a **task** or a **ticket** with a title. *Follow up* on a failed checklist step, or on a submitted form, fills in where it came from.
+- **Link** an existing ticket (by its number) or task (TASK-number) instead.
+- Each follow-up shows whether it is still **open**. One you cannot see is shown by number only.
+- A follow-up **ticket** is raised by you as its requester - as when you raise one by hand - assigned to you, in the task's company. You need access to Tickets and an email address on your account.
+- Pressing **Create** again after a dropped connection does not make a second one.
+
+**Completing the task while a follow-up is open** is a setting, **Tasks → Settings → Evidence → An open follow-up when the task is completed**: *allowed* (the default - the check was done and recorded; the fix carries on), *ask first, and record it*, or *refused until the follow-ups are closed*.
+
+Follow-ups are in the task's history and, for repeating tasks, in the [evidence report](Repeating-Task-Evidence) and its CSV.
+
+---
+
+## What a repeating check covers, and when it is due
+
+Two settings on a repeat (in the task's **Repeats** section) describe a check rather than a chore:
+
+| Setting | Options |
+|---|---|
+| **Each occurrence checks** | Nothing in particular (default) · The day it is for · The day before (last night's backups, say) · Everything since the previous one |
+| **Each occurrence is due** | On the day it is for (default) · Some days later · The next working day (Monday to Friday) |
+
+So a daily backup check, every day including weekends, set to *check the day before* and be *due the next working day*: Saturday's occurrence checks Friday night, and is due on Monday. The Work view says *for Saturday · checks Friday*.
+
+In the evidence report that occurrence is **on time** if it is done on Monday and **late** if it is done on Tuesday - the report judges against the due date the occurrence was **created** with, so the weekend is not counted as rescheduling. Each row shows the period checked and that due date, and the occurrences CSV has both.
+
+---
+
+## Answers that count as an exception
+
+In the **form designer**, each option of a choice question (radio, dropdown, checkboxes) has an **Exception** tick. Tick *Warning* and *Failure* on a backup check's *Result*, and a task form answered that way is listed among that occurrence's **exceptions** in the evidence report - beside failed checklist steps, counted in the summary - and in the occurrences CSV. Someone who may not read the form's answers sees that an answer counts as an exception, not which.
+
+Completing the task still means *the check was done and recorded*: a Failure stays a Failure.
+
+---
 ## Related
 
 - [Forms on tasks](Forms-on-Tasks) · [Repeating task evidence](Repeating-Task-Evidence) · [Checklists and SOPs](Checklists-and-SOPs)
