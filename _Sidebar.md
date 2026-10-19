@@ -111,6 +111,7 @@
   - [↳ 🛠️ Browser extension — Developer Guide](Browser-Extension-Developer-Guide)
 - [API Reference](API-Reference)
 - [🔌 REST API — how it works](REST-API)
+  - [↳ 📋 Proposal: custom fields, inventory import and change evidence (#194)](API-Inventory-and-Evidence-Design)
   - [↳ 🎫 REST API: Tickets](REST-API-Tickets)
   - [↳ 💻 REST API: Assets](REST-API-Assets)
   - [↳ 🔴 REST API: Problems](REST-API-Problems)
