@@ -276,4 +276,5 @@ The same reply asked one thing of [#182](Background-Job-Health-Design): that the
 - [Checklists and SOPs](Checklists-and-SOPs) · [Checklists on tasks - Developer Guide](Checklists-on-Tasks-Developer-Guide)
 - [Approvals and evidence - design (#180)](Approvals-and-Evidence-Design) - the evidence export and Read only access this builds on
 - [Background job health - design (#182)](Background-Job-Health-Design) - the run history that explains missing and late occurrences
+- [Task work view - design (#190)](Task-Work-View-Design) - the workbench built on this record (proposal)
 - [Tasks](Tasks)

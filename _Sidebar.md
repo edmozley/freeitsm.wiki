@@ -237,6 +237,7 @@
     - [↳ 🧾 Repeating task evidence](Repeating-Task-Evidence)
       - [↳ 🛠️ Repeating task evidence — Developer Guide](Repeating-Task-Evidence-Developer-Guide)
       - [↳ 📐 Recurring task evidence - design (#181)](Recurring-Task-Evidence-Design)
+      - [↳ 📋 Proposal: task work view (#190)](Task-Work-View-Design)
   - [↳ 🏢 Moving a task between companies](Moving-a-Task-Between-Companies)
     - [↳ 🛠️ Moving a task between companies — Developer Guide](Moving-a-Task-Between-Companies-Developer-Guide)
 - [🚀 Projects](Projects)
