@@ -1,6 +1,8 @@
 # Task work view - design (#190)
 
-> **Status: proposal (19 Oct 2026). Nothing is built yet.** This page sets out what I would build for [issue #190](https://github.com/edmozley/freeitsm/issues/190), and why, so the approach can be checked before any code is written. The decisions I need are in [section 8](#8-decisions-needed).
+> **Status: decided (19 Oct 2026), being built.** This page sets out what I am building for [issue #190](https://github.com/edmozley/freeitsm/issues/190), and why. It was written before any code so the approach could be checked first.
+>
+> **Updated 19 Oct 2026:** @Dr4inder read the design and answered the seven questions - see [section 8](#8-decisions). Five went as suggested. Two changed the design: reading a task's form answers is now its **own permission** rather than following from reading the task ([section 3](#who-can-see-and-fill-it)), and the **procedure** links to Knowledge articles, with the text each occurrence was done against frozen into its record ([section 3a](#3a-the-procedure)). They also asked that two people saving the same occurrence's form **conflict visibly** rather than overwrite each other ([Saving progress](#saving-progress)).
 >
 > It builds directly on [#181 - repeating task evidence](Recurring-Task-Evidence-Design), which is built and ships in 3.12.0. **#181 is the record and #190 is the workbench:** nothing here adds a second place to keep results, a second history or a second completion check. Section 2 says exactly what is reused.
 
@@ -91,7 +93,19 @@ The submission is saved with a new column, **`form_submissions.task_id`**, and `
 
 ### Saving progress
 
-A draft made inside a task belongs to **that occurrence**: `form_drafts` gains `task_id`, and its unique key becomes form + owner + task. Saturday's and Sunday's half-finished forms stay separate, and reopening Saturday's task brings back Saturday's draft. A draft made on the Forms page has no task and behaves as it does today. Whether a draft inside a task is shared by everyone who works the task, or stays personal, is decision 3.
+A draft made inside a task belongs to **that occurrence, and is shared** by everyone who may work on it (decision 3). Saturday's and Sunday's half-finished forms stay separate, reopening Saturday's task brings back Saturday's draft, and a check one analyst started can be handed to another. The draft shows **who saved it last, and when**. A draft made on the Forms page has no task and behaves exactly as it does today (one per person per form).
+
+So a task's draft is not a `form_drafts` row (whose key is *one per person*) but lives on the requirement itself: `task_forms.draft_json`, `draft_by_id`, `draft_datetime` and a **`revision`** number.
+
+#### Two people with the same occurrence open
+
+Asked for by @Dr4inder: a stale save must produce a clear conflict and keep the analyst's work, never silently overwrite somebody else's changes. So every save is **conditional on the revision it started from**:
+
+1. Opening the form reads the draft and its `revision`.
+2. Saving sends that revision. The server updates the row **only if the revision is still the same** (`UPDATE … WHERE revision = ?`), and bumps it.
+3. If somebody else saved in between, nothing is written. The answer is a **conflict** naming who saved and when, with their version. The Work tab keeps what this analyst typed on screen, says *"Sam saved this form at 10:42 while you had it open"*, and offers **Use theirs** or **Keep mine** (which saves again on top of theirs, deliberately, with the new revision).
+
+The same rule covers the **submitted** answers: submitting, and correcting an earlier submission, send the revision too, so two people cannot both submit the same occurrence's form, and a correction cannot replace a submission its author never saw.
 
 ### Submitting twice
 
@@ -100,17 +114,42 @@ Every submit from the Work tab carries a **client reference** generated when the
 ### Once it is submitted
 
 - A submission linked to a task can **not be deleted** from the Forms module while it is linked: it is that occurrence's evidence. If the occurrence is removed, the submission goes into its frozen record (section 7).
-- Correcting a submitted answer is a **new submission** that replaces it on the task, with the replaced one kept and shown in the History. That follows the #181 setting *Changing a completed task's checklist*: on an install that refuses changes after completion, the form is locked once the task is done, too.
+- Correcting a submitted answer is a **new submission** that replaces it on the task, with the replaced one kept and shown in the History, and it is subject to the same revision check as a draft. That follows the #181 setting *Changing a completed task's checklist*: on an install that refuses changes after completion, the form is locked once the task is done, too.
 
 ### Who can see and fill it
 
 Embedding must not grant access (criterion 7), so:
 
 - **Filling** a form inside a task needs what filling it on the Forms page needs: access to Forms that is not Read only. Someone without it sees the form's name and *"You need access to Forms to fill this in"*, and if the form is required, the Complete button says that is what is stopping it.
-- **Reading** the answers of a task's submission inside the task is decision 4.
+- **Reading** a task's form answers is decided by **one rule**, written once (`TaskForms::mayReadAnswers()`) and used everywhere the answers appear - the Work tab, the History tab's form events, the evidence report on screen and in print, and the form-answers CSV:
+
+  > You may read an occurrence's form answers if you can **see the task**, and **either** you have access to **Forms** (as you would need to read the same submission there), **or** your role grants the new everyday permission **Read form answers on tasks**.
+
+  Reading the task is never enough on its own (decision 4): task access does not quietly override Forms access. The new permission is how a Read only auditor (#181) is given exactly the answers on the occurrences they can already see, and **nothing else in Forms** - they still cannot open the Forms module, its other submissions or its designer. It is **off unless a role grants it**, so an upgrade gives nobody anything new.
+
+  Where the rule says no, the place the answers would be shows that a form was submitted, by whom and when, and *"You do not have access to these answers"* - so the record is visibly complete without its contents. The CSV writes the same words in the answer column rather than leaving rows out, so its row count does not depend on who ran it.
 - Forms are install-wide today, and so are their submissions. A submission linked to a task **takes the task's company**, so in a multi-company install the Forms module's submissions list only shows it to people who can see that task. This is the same rule #181 applied to a task's documents.
 
 ---
+
+## 3a. The procedure
+
+Decision 7: the instructions belong in the Work view, from records FreeITSM already has.
+
+- **Task instructions** - the task's own description, which the repeat already copies to each occurrence.
+- **Step descriptions** - a checklist template step's description is now copied to the task's step, so each step is readable in place (until now a task's step showed only its title).
+- **Procedure references** - a task, or its repeat, can reference **Knowledge articles** (`task_procedures`: task, article, sort order). The Work tab shows each one in place, through Knowledge's own visibility rules: an article the viewer may not read is named, not shown. The repeat copies the references to each new occurrence, like checklists.
+- **Supporting documents** - the task's existing documents, as they are.
+
+### The text an occurrence was done against
+
+@Dr4inder asked that later edits must not rewrite the instructions behind historical evidence. Knowledge articles have version numbers, but **an ordinary save edits an article in place** - only *save as a new version* keeps the old text. So the version number alone cannot promise the words.
+
+When an occurrence is **completed** (or skipped), each referenced article's title and body as they stand at that moment are frozen into its record: `task_procedure_snapshots` holds each distinct text **once** (keyed by its hash, so 365 daily occurrences done against the same SOP store it once), and the occurrence's reference keeps the snapshot, the article's version number and the time. The evidence report shows *"done against: Backup verification SOP, version 4"*, and the frozen text is one click away even after the article has been edited, archived or deleted. A removed occurrence keeps it in its #181 frozen record.
+
+While an occurrence is open it shows the article as it is now, because that is what the analyst is working from.
+
+Writing procedures in FreeITSM - the longer-term direction @Dr4inder describes, where instructions, forms, checklists, findings and evidence all live here - is what this builds towards: Knowledge is where the procedure is written, and the occurrence is where it is carried out.
 
 ## 4. One occurrence, three dates
 
@@ -188,7 +227,21 @@ So the work done in the Work tab is still there when an auditor asks:
 
 ---
 
-## 8. Decisions needed
+## 8. Decisions
+
+Answered by @Dr4inder on 19 Oct 2026.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | **Where the Work view lives** | A **Work** tab in the large window, which a task with working material (a checklist, a form or a procedure) opens on by default. A personal preference turns that off; the panel and both layouts stay as they are |
+| 2 | **Weekend checks reviewed on Monday** | An **optional** *when each occurrence is due* on the repeat (for example the next working day). Same day stays the default. One occurrence per scheduled day, with scheduled date, period checked, due date and completion all distinct |
+| 3 | **A draft inside a task** | **Shared** by everyone who may work on the occurrence, showing who saved it last - **and a stale save is a visible conflict** that keeps the analyst's work ([Saving progress](#saving-progress)) |
+| 4 | **Reading a task's form answers** | **Not** from reading the task alone. Forms access, **or** a new, narrow permission *Read form answers on tasks*, applied the same way in the Work tab, History, report and CSV ([Who can see and fill it](#who-can-see-and-fill-it)) |
+| 5 | **An open follow-up at completion** | **Allowed** by default, with the link and its live status kept. The review can be complete while the remediation is open |
+| 6 | **OK / Warning / Failure** | A **form** with conditional explanation and action fields. Checklist results stay Pass / Fail / Not applicable; the form's *counts as an exception* answers feed the #181 report |
+| 7 | **The procedure / SOP** | Task instructions, copied step descriptions, documents **and references to Knowledge articles**, with the text each occurrence was done against frozen into its record ([section 3a](#3a-the-procedure)) |
+
+<details><summary>The questions as they were put</summary>
 
 | # | Question | Options | My suggestion |
 |---|---|---|---|
@@ -200,14 +253,16 @@ So the work done in the Work tab is still there when an auditor asks:
 | 6 | **Warning as a checklist result** | (a) Leave checklist results as Pass / Fail / Not applicable and use a form for OK / Warning / Failure · (b) Add *Warning* to checklist results too | **(a)**. A form already does conditional "explain this" fields, which a checklist step cannot. Adding *Warning* to steps is easy later if it is wanted |
 | 7 | **The procedure / SOP** | (a) The task description, plus each step's description, which is newly copied from the template · (b) Also a link to a knowledge article or document, carried by the repeat | **(a) now, (b) later.** (a) needs no new concept. (b) is worth doing once (a) is in use |
 
+</details>
+
 ---
 
 ## 9. The order to build it in
 
 Each phase is useful on its own and ships in its own release:
 
-1. **Forms belong to a task.** `task_forms`, `form_submissions.task_id`, drafts per occurrence, the client reference, the repeat copying the requirement, the widened completion check, history events, the report, the CSV and the frozen record. Filling still happens in a window that opens the shared `FormFiller` from the task, so the data model and the gate are proven first.
-2. **The Work tab.** Instructions, step descriptions, checklists, forms inline, documents, progress and **Complete**, plus the keyboard, narrow-screen and phone work.
+1. **Forms belong to a task.** `task_forms`, `form_submissions.task_id`, shared drafts with the revision check, the client reference, the repeat copying the requirement, the widened completion check, the *Read form answers on tasks* permission and its one rule, history events, the report, the CSV and the frozen record. Filling still happens in a window that opens the shared `FormFiller` from the task, so the data model and the gate are proven first.
+2. **The Work tab** - the key milestone for a single entry point. Instructions, step descriptions, **procedure references with their frozen text**, checklists, forms inline, documents, progress and **Complete**, plus the keyboard, narrow-screen and phone work.
 3. **Follow-ups.** `task_follow_ups`, create and link from a step or an answer, the setting.
 4. **Period and due offset** on repeats, and **counts as an exception** in the form designer.
 5. **REST API.** `GET /tasks/{id}/forms`, and `task_id` with `client_reference` on `POST /forms/{id}/submissions`, so an integration can submit a check against an occurrence. Completion over the API already goes through the gate.
