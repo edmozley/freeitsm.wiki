@@ -106,6 +106,20 @@ Send only what changes; explicit `null` clears a field. **Every change is audite
 | **Identity & hardware** | `hostname` · `manufacturer` · `model` · `service_tag` · `memory` · `cpu_name` · `speed` · `gpu_name` · `bios_version` · `tpm_version` · `bitlocker_status` |
 | **OS & network** | `operating_system` · `feature_release` · `build_number` · `domain` · `logged_in_user` |
 
+### 🧾 Custom asset fields (3.12.0, [#194](https://github.com/edmozley/freeitsm/issues/194))
+
+`POST /assets` and `PATCH /assets/{id}` take an optional **`fields`** object, keyed by each custom field's `field_key` - the same keys `GET` returns under `fields`. Only the fields the asset's **type** carries are accepted; an unknown key, a field of another type or an invalid value is a `422` and **nothing** is saved - core and custom changes go in one transaction. Leave a key out to keep it; `null` or `""` clears a field that is not required; `{}` changes nothing. Changing `asset_type_id` and setting the new type's fields in the same request works - they are checked against the type you are moving to.
+
+```json
+PATCH /assets/42
+{ "asset_type_id": 3, "fields": { "rack_position": "U14", "support_tier": "Gold" } }
+```
+
+**Keys that were not used.** A top-level key that is not an asset field (a typo, or `company_id` on a PATCH - an asset cannot move company) is still accepted, so older scripts keep working, but the response lists it: `"ignored": ["colour"]`. The array is absent when everything was used. Check for it in scripts.
+
+> [!NOTE]
+> Contributed by @Dr4inder in [PR #195](https://github.com/edmozley/freeitsm/pull/195) and merged with fixes - see [the review](REST-Inventory-and-Evidence-PR-Review).
+
 > [!TIP]
 > The classification/lifecycle fields are what analysts edit in the UI; the hardware/OS fields are normally maintained by the inventory agent — the API can write both, so a non-agent source (Intune export, another RMM) can keep assets in sync.
 
