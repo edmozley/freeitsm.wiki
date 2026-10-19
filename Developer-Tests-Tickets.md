@@ -18,6 +18,7 @@ a calendar.
 | [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
 | [`task-read-only.php`](#teststask-read-onlyphp) | Database (a Read only grant, removed) |
 | [`task-forms.php`](#teststask-formsphp) | Database (ZZ-TF form and tasks, removed) |
+| [`task-evidence-atomic.php`](Repeating-Task-Evidence-Developer-Guide#8-tests) | Database (ZZ-ATOM tasks; a temporary trigger with a base URL, dropped) |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---

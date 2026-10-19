@@ -64,7 +64,24 @@ A task's status is written in **four** places:
 | The board's drag | `api/tasks/reorder.php` (not on the service - it sends client positions) |
 | Ticking a subtask | `api/tasks/toggle_subtask.php` |
 
-Each one reads `TaskHistory::before()` **before** its write and calls `TaskHistory::afterStatusChange($conn, $ctx, $taskId, $before, $newStatusId)` **after** it, outside any transaction. The hook records `status_changed`; on completing, sets `completed_by_id` and records `completed` with the due date then in force; on reopening, clears it and records what it undid; and for a top-level task, calls `TaskRecurrence::onTaskClosed()`.
+Each one reads `TaskHistory::before()` **before** its write, then - **inside the same transaction as the status write** - calls `TaskHistory::recordStatusChange($conn, $ctx, $taskId, $before, $newStatusId)`, commits, and only then calls `TaskHistory::afterCommit($conn, $ctx, $result)`.
+
+| Half | When | What | On failure |
+|---|---|---|---|
+| `recordStatusChange()` | In the transaction | `status_changed`; on completing, `completed_by_id` and `completed` with the due date then in force (or `skipped`); the procedure texts (#190); for a top-level occurrence, **whether a successor is now expected** (`TaskRecurrence::successorExpectation()`); on reopening, `reopened` and what it undid | **Throws** `ServiceError evidence_not_recorded`; the caller rolls back, so the status does not change |
+| `afterCommit()` | After the commit | Makes the successor (`TaskRecurrence::createSuccessor()`) | Logged. The completion stands, and the expectation is already recorded, so the report shows the successor as **Missing** |
+
+### Atomic evidence (Dr4inder's review, 20 Oct)
+
+Until this, the hook ran **after** the commit and every history write caught its own errors: a database hiccup at the wrong moment left a task completed, moved or deleted **with no record of it**. For evidence, *usually recorded* is not recorded.
+
+- **`TaskHistory::recordStrict()`** writes an event and throws on failure; `record()` (unchanged, logs and carries on) is kept for non-evidence callers. Both share one writer. Before Database Verification (`TaskHistory::ready()` false) strict writes do nothing - there is no evidence system to fail.
+- **`updateTask()`** now runs its whole write in one transaction (its own, or the caller's): the update, tags, the completion override (`recordTaskCompletionOverride(..., strict: true)`), the status hook, and the date and assignment events. Workflow events, the successor and the calendar follow the commit.
+- **`moveTask()`, `skipOccurrence()`, `api/tasks/reorder.php`, `api/tasks/toggle_subtask.php`**: the evidence half before their commit.
+- **Deleting an occurrence**: the retained record is **built first** with `TaskHistory::snapshot(..., strict: true)` - a failed read throws instead of becoming an empty section (a table that does not exist on the install, SQLSTATE 42S02, still reads as empty) - and **written in the delete's transaction** (`recordRemoval(..., $snap, strict: true)`). No retained record, no delete. The calendar clean-up runs between the two, outside the transaction, because it is a network call; if the write then fails, the calendar entry is gone but the task is not, and the next save of the task puts the entry back.
+- `TaskForms`, `TaskProcedures` and `TaskFollowUps` snapshots, `TaskProcedures::freeze()` and the completion override all take the same `strict` flag.
+
+The person sees *"Nothing was changed: the record of this change could not be saved"* (`tasks.history.not_recorded`).
 
 > 🔴 **TRAP: a fifth status writer must call the hook.** Before #181 only two of the four paths called the repeat, so **dragging a card into a closed column never made the next occurrence** of an after-completion repeat - the exact gap Dr4inder's second clarification is about. `tests/task-evidence.php` drives `api/tasks/reorder.php` over HTTP to keep it fixed.
 
@@ -131,6 +148,8 @@ So if creation fails, the expectation is still on the record, and the report sho
 ---
 
 ## 8. Tests
+
+- `php tests/task-evidence-atomic.php [base-url]` - **failure injection** (Dr4inder asked for it): fails each evidence write - completing, a due date change, a `/move`, a successor expectation, a skip, and deleting an occurrence (a failed snapshot read, a failed retained-record write, a failed `removed` event) - and proves the task is left exactly as it was, each with a control that succeeds with its record. In-process it uses `TaskHistory::$failNextWrite`, a test-only hook. With a base URL it creates a temporary database **trigger** that refuses `task_events` rows for two ZZ tasks, and drives the board's drag and a subtask tick through the web server - so the failure there is a real database refusal - then drops it.
 
 - `php tests/task-evidence.php [base-url]` - builds a ZZ fixed-schedule series with one occurrence of each outcome (Dr4inder's 1st → 8th → 7th example among them), a due date moved after completion, a removed occurrence with a failed step, a missing month; asserts the report creates nothing; the delete setting; an after-completion series: one successor, no second on reopen, a missing successor named. With a base URL, drives the board's drag over HTTP. Tidies everything, history included.
 - `php tests/task-read-only.php [base-url]` - Read only for Tasks, with positive controls, in the service and over HTTP.

@@ -270,6 +270,10 @@ The same reply asked one thing of [#182](Background-Job-Health-Design): that the
 
 ---
 
+## 10. Atomic evidence (20 Oct 2026)
+
+@Dr4inder's source review found that the history was written **after** the change was committed, with failures logged and swallowed - so a task could be completed, moved or deleted with no record of it. Now every evidence write is in the **same transaction** as the change it records, and a failure undoes the change: the task is left as it was and the person is told. Deleting an occurrence builds and saves its complete retained record before anything is deleted, and a failed read is an error, not an empty section. Only making a repeat's next occurrence follows the commit - its *expectation* is already on the record, so a failure there shows as **Missing**. A failure-injection test proves each path. Details: [developer guide, section 3](Repeating-Task-Evidence-Developer-Guide#3-the-one-status-hook).
+
 ## Related pages
 
 - [Recurring tasks](Recurring-Tasks) · [Recurring tasks - Developer Guide](Recurring-Tasks-Developer-Guide)
