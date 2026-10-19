@@ -144,6 +144,32 @@ Body: `{"text": "…"}`. Attributed to the analyst the key acts as. Comments can
 
 ---
 
+## 📋 Forms a task needs *(#190)*
+
+A task - typically an occurrence of a repeating check - can need forms from the Forms module ([Forms on tasks](Forms-on-Tasks)). These two let an integration see them and submit one **against that occurrence**: no submission numbers to copy, the same validation as the Forms page, and the submission linked to the task in the same transaction.
+
+### 🟢 `GET /tasks/{id}/forms` &nbsp; `🔑 task_forms.read`
+
+Each form the task needs: `id` (the requirement - use it to submit), `form_id` (the exact form version), `title`, `required`, `requirement` (`block` | `warn` | `optional`), `submission_id`, `submitted_by`, `submitted_at`, `has_draft`, `revision`.
+
+`answers` (`[{field_id, question, answer, exception}]`) is included **only where the key's analyst may read them** - access to Forms, or the role permission *Read the form answers on tasks you can see* - exactly as in the app. Otherwise the field is absent. `exception` is `true` for an answer the form marks as counting as an exception.
+
+### 🔵 `POST /tasks/{id}/forms/{task_form_id}/submissions` &nbsp; `🔑 task_forms.create`
+
+```json
+{ "data": { "812": "Warning", "813": "Job 4 retried overnight" },
+  "client_reference": "backup-2026-10-18" }
+```
+
+- `data` - the answers, keyed by form field id (the field ids of the requirement's form version).
+- `client_reference` *(recommended)* - your own id for this submit, up to 64 characters. A retry with the same one returns the submission already made: **`200`**, `"replayed": true`, and no second submission. A first submit answers **`201`**.
+- `revision` *(optional)* - the revision you read from `GET`. If somebody has saved the form since, **`409`**. Without it the current revision is used, which is right for an integration that is the only one filling the form in.
+- Submitting again replaces the earlier submission on the task; the earlier one is kept and recorded.
+- Refusals: `422` for a missing required answer or a bad value (the Forms validation), `404` for a requirement that is not on this task, `403` without the permission, or when the key's analyst has no Forms access or Read only Tasks.
+
+Required forms are part of the task's completion check, so after this, completing the task over the API (`PATCH` its status, or `/move` to a closed column) is allowed.
+
+---
 ## 📚 Reference data
 
 Under the shared `🔑 reference.read` permission:
