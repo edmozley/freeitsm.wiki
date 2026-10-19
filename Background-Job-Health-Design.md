@@ -1,6 +1,8 @@
 # Background job health - design (#182)
 
-> **Status: proposal - nothing here is built yet.** This page sets out what I plan to build for [issue #182](https://github.com/edmozley/freeitsm/issues/182), and why, written before any code so the approach can be checked first. Comments on the issue are welcome. The open decisions are in [section 7](#7-open-decisions). It is designed alongside [#181](Recurring-Task-Evidence-Design), and section 4 says how the two fit.
+> **Status: agreed, and being built.** This page sets out what I am building for [issue #182](https://github.com/edmozley/freeitsm/issues/182), and why. It was written before any code so the approach could be checked first. It is designed alongside [#181](Recurring-Task-Evidence-Design), and section 4 says how the two fit. The user guide is [Background jobs](Background-Jobs).
+>
+> **Updated 19 Oct 2026:** @Dr4inder agreed all six recommendations in [section 7](#7-decisions), and asked for two health rules and one wording to be made explicit - see [section 9](#9-three-clarifications-19-oct-2026). In short: only a **scheduled** run keeps a job fresh, so page loads and *Run now* can never keep the health address green; and a skipped, refused or dry run can never clear a failure.
 
 **The request**, from [issue #182](https://github.com/edmozley/freeitsm/issues/182) (raised by @Dr4inder):
 
@@ -18,6 +20,8 @@ The request is for **one place that shows every background job**: which ones thi
 
 - **FreeITSM does not become a scheduler.** The jobs keep running exactly as they do now - from cron, Windows Task Scheduler, or a monitoring tool calling their web address. This work only **records** each run and **reads** those records.
 - **"Last success" means the work finished.** A job that starts and crashes, is turned away by its lock or minimum interval, fails its token check, or is a dry run, never refreshes it. A run that finds nothing to do *is* a success.
+- **Only the schedule proves the schedule.** A job that is meant to run unattended is fresh only when its *scheduled* path - the command line or its token web address - has succeeded recently. A page load or *Run now* does the work, but it never makes an overdue schedule look healthy (section 9).
+- **Nothing but success clears a failure.** A skip, a refused call or a dry run is not evidence that the problem has gone, so it can never turn a failing or partial job healthy again (section 9).
 - **Health is worked out when you look.** Whether a job is overdue is calculated at the moment the page or the health address is opened - so a stopped job shows as overdue *because* it has stopped, not because it ran again to say so.
 - **Honest about what it cannot see.** FreeITSM cannot inspect the server's crontab. A job with no recorded run is **"never seen"** - not "the cron entry is missing", which it cannot know.
 
@@ -62,9 +66,11 @@ A new **`job_runs`** table and a small shared helper that every job calls at the
 | job | which job (a fixed key such as `task_recurrence`) |
 | trigger | **cron** (command line), **web** (its token address), **page** (run in passing by a page load) or **manual** (*Run now*) |
 | started / finished | UTC times, and the duration |
-| outcome | **ok**, **partial** (some sources failed), **failed**, **skipped** (lock, minimum interval or token refused), or **running** while it works |
+| outcome | **ok**, **partial** (some sources failed), **failed**, **skipped** (lock, minimum interval, switched off, or a dry run), or **running** while it works |
 | counts | what it did - "12 sent, 0 failed", "3 occurrences created" |
 | summary | a short message **written by the job**, never a raw error that could carry a password or token |
+
+**A call turned away at the door** - a wrong or missing token - is not written as a run: anybody can make one, and a table that strangers can fill is not a record. The job keeps one line instead, *"last refused call: wrong token, 14:02"*, shown on the page, so a scheduler still calling the old address after a token change is easy to spot. It never counts as a run of any kind.
 
 Jobs that work through **several sources** - tracker connections, directory providers, analysts' calendars, Proxmox and vCloud servers, domains - also write one **source result** each (`job_run_sources`: which source, ok or failed, a short message). That is the issue's point that *"partial failures should remain visible rather than being hidden by an overall successful invocation"*: one failing directory provider makes the run **partial**, named, even though the other three worked.
 
@@ -89,14 +95,23 @@ Each job's **health** is then worked out on reading:
 |---|---|
 | **Not needed** | The feature it serves is not in use on this install |
 | **Not used here** | An administrator has said so |
-| **Never seen** | Needed, but no run has ever been recorded |
-| **Healthy** | Last success within its interval plus grace |
-| **Overdue** | Last success older than that |
-| **Failing** | Its most recent run failed (the last success is still shown) |
-| **Partial** | Its most recent run worked for some sources and not others, which are named |
+| **Never seen** | Needed, but no **scheduled** run has ever succeeded - the page says whether page loads or *Run now* have run it |
+| **Healthy** | Last **scheduled** success within its interval plus grace, and nothing failing |
+| **Overdue** | Last **scheduled** success older than that - even if a page load or *Run now* has run it since |
+| **Failing** | Its most recent **real** run failed (the last success is still shown) |
+| **Partial** | A source failed and has not succeeded since - named |
 | **Stuck** | A run started longer ago than its longest normal run and never finished |
 
-**Page loads are not proof of a schedule.** Domains, LMS reminders and project alerts also run in passing when somebody opens their pages, which can keep a job looking alive while its cron entry has gone. So a job whose recent runs were all **page** or **manual** shows *"Healthy - but only page loads have run it; no scheduled run seen since {date}"*.
+A job can have more than one problem at once - failing **and** overdue - and the page lists them all. The headline is the most serious.
+
+The rules behind the table, which section 9 explains:
+
+1. **Freshness reads only scheduled runs.** Each job keeps two times: the last scheduled success (command line or token web address) and the last success of any kind. Health and `?strict=1` use the first. The page shows both, so *"last scheduled run 9 days ago; last page-load run 2 minutes ago"* is plain to see.
+2. **Failure reads only real runs.** "Failing" and "partial" are worked out from runs that actually processed work - outcome ok, partial or failed. Skipped runs (lock, interval, switched off, dry run) are kept in the history but never consulted, so the newest run being a skip changes nothing.
+3. **Recovery is per source.** A source is failing until a later run processed **that source** successfully. A job whose tracker connection "Jira" failed stays partial until Jira is polled successfully - not merely until some other run succeeds - or until Jira is switched off or removed, which changes whether it is expected.
+4. **Saying "not used here" is the explicit change.** Marking a job *not used here*, or the feature behind it no longer being in use, clears its health because it is no longer expected - and the page records who did it.
+
+**Page loads are not proof of a schedule.** Domains, LMS reminders and project alerts also run in passing when somebody opens their pages, which used to keep a job looking alive while its cron entry had gone. Under rule 1 they still do the work, and are shown in the history as **page** runs, but they can never keep the job healthy.
 
 ### Part C - The page
 
@@ -147,7 +162,7 @@ These would make the health page wrong, so they come first:
 
 The issue makes the point itself: *"a healthy scheduler does not prove that a control was completed, and a completed task does not prove that the scheduler is healthy."* The two designs are built to answer each other:
 
-- **#181's report can say why.** It shows a repeating task's occurrence as **Missing** or **Created late**. With #182's run history for the repeating-tasks job, it can add the cause: *"Missing - the repeating-tasks job did not run between 2 and 9 March"*, or *"Created late - caught up on 9 March after the job was overdue"*. That is the auditor's next question, answered on the same page.
+- **#181's report can say what the records show.** It shows a repeating task's occurrence as **Missing** or **Created late**. With #182's run history for the repeating-tasks job, it can add what the run history says about that period: *"No recorded run of the repeating-tasks job between 2 and 9 March"*, *"The job failed on 3 March"*, or *"Created on 9 March by a catch-up run"*. That is the auditor's next question, answered on the same page. It says *"no recorded run"*, never *"did not run"*, and *"run history not available"* before recording began or beyond retention - an absence of records does not prove the scheduler stopped (section 9).
 - **#181's history links to the run.** When the scheduler creates an occurrence, #181's task history records *created by the repeat - on schedule / catch-up*; it now also records **which job run** created it.
 - **Retention is set for audits.** Run history is kept for 13 months so a yearly evidence report can still read it.
 
@@ -179,9 +194,11 @@ Phase 1 also unblocks #181's report (section 4).
 
 ---
 
-## 7. Open decisions
+## 7. Decisions
 
-| # | Decision | My recommendation |
+All six recommendations were agreed on the issue on 19 Oct 2026.
+
+| # | Decision | Agreed |
 |---|---|---|
 | 1 | Where the page lives | **Reporting → System logs → Background jobs**, beside the existing log tabs - with the Watchtower card and System notice so nobody has to go looking. |
 | 2 | Who can open it | **A new permission, "View background job health"**, rather than everyone with Reporting: job messages name mailboxes, directories and servers. It also fits #181's Auditor role. |
@@ -198,6 +215,16 @@ Phase 1 also unblocks #181's report (section 4).
 - **No monitoring service, database or job framework** - the issue asks for none, and outside tools consume the health address.
 - **Email fetching** stays browser-driven with its existing mailbox health warnings; it is not a background job today.
 - Nothing here proves that the *work* a job should have produced was done - that is [#181](Recurring-Task-Evidence-Design)'s job, for repeating tasks.
+
+---
+
+## 9. Three clarifications (19 Oct 2026)
+
+| # | Asked for | What changed | Where |
+|---|---|---|---|
+| 1 | **Scheduled freshness.** For a job expected to run unattended, track the last successful *scheduled* invocation separately from page and manual runs, so *"healthy, but only page loads have run it"* cannot leave a status-code-only monitor green while the schedule is overdue. Once the scheduled path passes its interval plus grace, overall health and `?strict=1` must say so - even if somebody opened a page or clicked *Run now* a moment ago - for both the command line and the scheduled web address. | Freshness reads only runs triggered by **cron** (command line) or **web** (the token address). Page and manual runs are recorded and shown, but never refresh it. An overdue schedule is **Overdue** whatever ran since, and `?strict=1` answers 503. The *"healthy, but only page loads"* state is gone. | Section 1, Part B rule 1 |
+| 2 | **Skipped attempts after failures.** A later lock or interval skip, a refused call or a dry run must not clear a failing or partial state just by being the newest run. Recovery needs successful processing of the affected work or source, or an explicit change to whether it is expected. | Failure is worked out only from runs that processed work, so skips are never consulted. Refused calls are not runs at all. Partial is tracked **per source**: a source stays failing until a run processes that source successfully, or it is switched off or removed. *Not used here* is the explicit change, and is recorded. | Part A, Part B rules 2-4 |
+| 3 | **Wording for #181.** Say *"no recorded run in this period"* unless the records establish the cause more specifically - an absence of records, particularly before recording began or outside retention, does not prove that cron did not run. | #181's report uses that wording, and says *"run history not available"* for periods before recording began or beyond retention. Recording's start date is kept, so the report can tell the two apart. | Section 4, [#181 Part E](Recurring-Task-Evidence-Design) |
 
 ---
 

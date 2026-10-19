@@ -1,8 +1,10 @@
 # Recurring task evidence - design (#181)
 
-> **Status: proposal - nothing here is built yet.** This page sets out what I plan to build for [issue #181](https://github.com/edmozley/freeitsm/issues/181), and why, written before any code so the approach can be checked first. Comments on the issue are welcome.
+> **Status: agreed, and being built.** This page sets out what I am building for [issue #181](https://github.com/edmozley/freeitsm/issues/181), and why. It was written before any code so the approach could be checked first. The user guide is [Repeating task evidence](Repeating-Task-Evidence).
 >
 > **Updated 18 Oct 2026:** the six design decisions are made - see [section 7](#7-decisions). Two of them became settings, and running the report is its own permission.
+>
+> **Updated 19 Oct 2026:** @Dr4inder read the design and asked for three things to be made explicit. All three are now in it - see [section 9](#9-three-clarifications-19-oct-2026). In short: a moved due date stays visible, and a later edit cannot turn a late completion into "on time"; a successor that a completion made due, but that never appeared, shows as **Missing** in a repeat set to *after completion* too; and a removed occurrence keeps its whole record, still reachable after the series or its checklist is gone.
 
 **The request**, from [issue #181](https://github.com/edmozley/freeitsm/issues/181) (raised by @Dr4inder):
 
@@ -71,7 +73,7 @@ Events recorded:
 |---|---|
 | Created | by a person, or by the repeat: **after completion**, **on schedule**, or **catch-up** - and, once [#182](Background-Job-Health-Design) is built, **which run** of the repeating-tasks job created it |
 | Status changed | from / to, and whether that means completed or reopened |
-| Completed | **by whom** - the column that does not exist today |
+| Completed | **by whom** - the column that does not exist today - and the **due date in force at that moment**, so a later edit to the due date cannot change how the completion is judged |
 | Reopened | the completion it undid is kept, not erased |
 | Due date / start date changed | from / to |
 | Assigned (analyst or team) | from / to |
@@ -82,6 +84,10 @@ Events recorded:
 The existing `task_audit` rows (company moves, checklist overrides, calendar-sync changes) are shown alongside, so nothing already recorded is lost.
 
 **Also new on each occurrence:** `scheduled_date` - the date the repeat created it for, set once and never edited. `due_date` stays editable as it is today. This is what lets the report tell *"scheduled for 1 March, moved to 8 March, done on 7 March"* from *"due 8 March, done 7 March"*.
+
+**And `previous_occurrence_id`** - in a repeat set to *after completion*, the occurrence whose completion (or skip) created this one. It links each occurrence to the one before, which is what lets the report see a successor that should exist and does not (section 9), and what stops reopening and completing a task again from creating a second successor (section 5).
+
+**When a completion or a skip makes a successor due**, that is recorded on the completed or skipped event **before** the successor is created: whether the rule was active, whether it had ended, and the date it should be due. So if creating it then fails, the expectation is already on record.
 
 A **History** tab on the task window shows these events. That also fixes the help text, which already promises that some changes are *"recorded in the task's history"* - a history nothing can currently display.
 
@@ -103,36 +109,56 @@ There is no separate "pause" today - stopping and later saving the repeat again 
 ### Part D - Skipping and removing occurrences
 
 - **Skip** - a new action on an occurrence of a repeat: *"Skip this one"*, with a **reason**. It closes the occurrence as skipped (recorded as such, not just *Cancelled*), and in a repeat set to *after completion* it still creates the next one, as completing does today. The report shows it as **skipped, with the reason** - distinct from late, missing or done.
-- **Deleting an occurrence** must not make it vanish from the record (acceptance criterion 7). What deleting does is a **setting** (section 7): by default it is **allowed, and leaves a record** - the occurrence's number, dates, who deleted it and when - shown in the report as *Removed*; or occurrences of a repeat **cannot be deleted** and must be skipped instead.
+- **Deleting an occurrence** must not make it vanish from the record (acceptance criterion 7). What deleting does is a **setting** (section 7): by default it is **allowed, and leaves a record** shown in the report as *Removed*; or occurrences of a repeat **cannot be deleted** and must be skipped instead.
+- **What the record of a removed occurrence keeps** (section 9): not just its number, dates and who deleted it, but a **frozen copy of everything the report reads** - the task as it stood, each checklist with its steps, ticks, values, results and exception notes, the step history, the task's history, its comments, its subtasks and references to its attachments. The history rows themselves are never deleted with the task either. The record belongs to the **series**, not to the task, so it is still there after the series is stopped or its tasks are gone, and after the checklist template is deleted.
 
 ### Part E - The series report
 
-Opened from a repeating task (the repeat section of the task window: **Execution history**), for a chosen period of **scheduled** dates.
+Opened from a repeating task (the repeat section of the task window: **Execution history**), for a chosen period of **scheduled** dates. It can also be opened from **Tasks → Evidence**, a list of every repeating series - including stopped ones and ones whose tasks have all been deleted - because a report that can only be reached from a live task disappears with the task (section 9).
 
-**One row per expected occurrence**, each with: its scheduled date; any later due date; the task's number and current status; when it was created and when completed (local time, with UTC in the export); who it was assigned to and who completed it; the checklist results and exceptions; and an **outcome**:
+**One row per expected occurrence**, each with: its **original** due date (the scheduled date); the due date **in force when it was completed**, and its **current** due date where those differ; the task's number and current status; when it was created and when completed (local time, with UTC in the export); who it was assigned to and who completed it; the checklist results and exceptions; and an **outcome**:
 
 | Outcome | Means |
 |---|---|
-| **On time** | completed on or before its due date |
-| **Late** | completed after its due date |
+| **On time** | completed on or before its original due date - and on or before any revised one |
+| **On time after rescheduling** | completed after its original due date, but on or before the due date it had been moved to when it was completed |
+| **Late** | completed after the due date in force at the time - late even against a revised date |
 | **Overdue** | not completed, and its due date has passed |
 | **Open** | not completed, and not yet due |
 | **Skipped** | skipped, with the reason |
-| **Missing** | expected under the rule, but never created |
+| **Missing** | expected, but never created (both kinds of repeat - see below) |
 | **Removed** | created, then deleted (Part D) |
-| **Created late** | a flag beside any of the above: the scheduler created it after its start date (a catch-up). It never makes the work look on time. |
 | **Not recorded** | the history needed predates this feature |
+
+And **flags** beside the outcome, none of which can make work look on time:
+
+| Flag | Means |
+|---|---|
+| **Rescheduled** | its due date was moved from the scheduled date before it was completed (from / to, by whom, when) |
+| **Due date changed after completion** | the due date was edited after the task was completed. The outcome is still judged against the date in force at completion. |
+| **Created late** | the scheduler created it after its start date (a catch-up) |
+| **Changed after completion** | a checklist step was changed after the task was completed (Part C) |
 
 "On time" compares the completion time **in the install's time zone** with the due date, because due dates are plain calendar days - a task completed at 00:30 on the 2nd in London was not completed on the 1st.
 
 **The two kinds of repeat stay distinct**, as the issue asks:
 
-- **On a fixed schedule**: expected dates come from the rule (and its versions), so a date with no occurrence is **missing**. Working this out **creates nothing** - viewing or exporting the report never generates a task (criterion 2).
-- **After completion**: the next date only exists once the previous one is done, so there is no calendar to be missing from. The report lists the occurrences that exist and shows the **gap between one completion and the next**, without inventing missing rows.
+- **On a fixed schedule**: expected dates come from the rule (and its versions), so a date with no occurrence is **missing**. Working this out **creates nothing** - viewing or exporting the report never generates a task (criterion 2). A date that is due to be created today, and is not yet, shows as **Not created yet**, not Missing.
+- **After completion**: the next date only exists once the previous one is done, so there is no calendar to be missing from, and the report never invents a row *before* the previous occurrence is completed. But **once a completion or a skip has made a successor due** - the rule was active and had not reached its end date or count, which is recorded at that moment (Part A) - a successor that was never created **is** shown as **Missing**, with the date it should have been due. The report also shows the gap between one completion and the next.
 
-A summary line at the top: *expected 12, on time 9, late 1, skipped 1, missing 1, exceptions 2*.
+A summary line at the top: *expected 12, on time 8, on time after rescheduling 1, late 1, skipped 1, missing 1, exceptions 2*.
 
-**Why an occurrence was missing or created late.** With the run history from [background job health (#182)](Background-Job-Health-Design), a **Missing** or **Created late** row also says what the repeating-tasks job was doing at the time - *"Missing - the repeating-tasks job did not run between 2 and 9 March"*, or *"Created late - caught up on 9 March after the job was overdue"*. Where no run history exists for that period, it says so rather than guessing.
+**Why an occurrence was missing or created late.** With the run history from [background job health (#182)](Background-Job-Health-Design), a **Missing** or **Created late** row also says what the run history shows for that period. The wording claims only what the records establish (section 9):
+
+| The records show | The report says |
+|---|---|
+| no run history at all for that period (before recording began, or older than it is kept) | *Run history not available for this period* |
+| run history exists, but no run of the repeating-tasks job in that period | *No recorded run of the repeating-tasks job between 2 and 9 March* |
+| runs in that period, and they failed | *The repeating-tasks job failed on 3 March*, with its message |
+| a successful run that should have created it | *The job ran on 3 March but did not create it* |
+| a catch-up run created it | *Created on 9 March by a catch-up run* |
+
+It never says *"the job did not run"*: an absence of records is not proof that the scheduler stopped.
 
 ### Part F - Evidence and export
 
@@ -171,6 +197,7 @@ Two pieces, which together make an **Auditor** role possible - somebody who can 
 Not part of the request, but they would undermine the report, so they are fixed first:
 
 - **Reopening and completing a task again creates a second next occurrence** in a repeat set to *after completion*. Only one should exist.
+- **Dragging a card into a closed column on the board does not create the next occurrence** of a repeat set to *after completion*. The board's drag goes through its own endpoint, which never calls the repeat - so a repeat completed by ticking works and the same repeat completed by dragging silently stops. *(Found 19 Oct while answering section 9's second point - it is exactly the gap that point is about.)*
 - **An occurrence the scheduler creates says it was created by the person who created the original task.** It should say it was created by the repeat.
 - **The repeat counts "today" in UTC** rather than in the install's time zone, so completing a task just after midnight in summer can date the next one from the day before.
 - **Deleting a task leaves its document links behind**, pointing at nothing.
@@ -201,7 +228,7 @@ Made on 18 Oct 2026.
 | 2 | Deleting an occurrence of a repeat | **A setting** in Tasks → Settings: *Allowed, and kept as Removed* (the default - a record of the occurrence stays) or *Not allowed - skip it instead*. |
 | 3 | Step results (Pass / Fail / Not applicable) | **Opt-in per template step**, so every existing checklist keeps working unchanged. |
 | 4 | Who may run the report and exports | **A new permission, "Run evidence reports and exports"**, so an install can have an Auditor role that does nothing else (Part G). Unrestricted by default, so nothing changes on upgrade. |
-| 5 | Where the report lives | **From the task** (the repeat section), as the issue asks. A list of every repeating series to pick from could come later. |
+| 5 | Where the report lives | **From the task** (the repeat section), as the issue asks - **and from Tasks → Evidence**, a list of every series, because a removed series must stay reachable (updated 19 Oct, section 9). |
 | 6 | History for ordinary, non-repeating tasks | **Yes** - Part A records it for every task; the History tab and the record are the same work either way. |
 
 ### The two settings
@@ -217,9 +244,29 @@ Either way the record is never lost: the stricter options just stop the change h
 
 ---
 
+### Which status a skipped occurrence moves to
+
+Skipping closes an occurrence, so it needs a closed status. Status names are yours to choose, so FreeITSM cannot assume one is called *Cancelled*: the **Evidence** tab has a third setting, **Status a skipped occurrence moves to**, a list of your closed statuses. It defaults to the last closed status in your order - *Cancelled* on a standard install. Whatever it is called, the report knows the occurrence was skipped from the record, not from the status name.
+
+---
+
 ## 8. Deliberately out of scope
 
 As the issue itself says: no approval chains on tasks, no separate compliance module, and nothing that **certifies** a control was effective - the report shows what was recorded, and an exception is shown as an exception. Report Packs blocks for this report are not part of it.
+
+---
+
+## 9. Three clarifications (19 Oct 2026)
+
+@Dr4inder read the design and asked for three details to be made explicit. Each one changed the design, and each is answered in the part it belongs to.
+
+| # | Asked for | What changed | Where |
+|---|---|---|---|
+| 1 | **Changed deadlines.** Timeliness against the original due date must be told apart from timeliness against a revised one. A check due 1 March, moved to 8 March and done on 7 March must stay recognisably rescheduled, and a later due-date edit must not silently turn a late completion into an unqualified *On time*. | Every completion records the due date **in force at that moment**. The outcome is judged against both the original (scheduled) date and that date: **On time**, **On time after rescheduling**, or **Late**. A **Rescheduled** flag names the move, and **Due date changed after completion** flags a later edit - which never changes the outcome. The summary counts *on time after rescheduling* separately, and the CSV carries all three dates. | Parts A and E |
+| 2 | **After-completion repeats.** No invented rows before the previous task is completed - but once a completion or skip has made a successor expected under an active rule within its end conditions, a successor that was never created must still be visible. | The expectation is recorded on the completed or skipped event **before** the successor is created, and each successor links back to the occurrence that made it due. A completion that expected a successor and has none is a **Missing** row. Two bugs that cause exactly this gap are fixed first: dragging a card to a closed column never created the successor, and reopening then completing created two. | Parts A and E, section 5 |
+| 3 | **Removed occurrences.** The retained record must keep the checklist content, results, exceptions and event history the report needs, not only the number, dates and deletion details - and stay accessible if the series or an attached checklist is removed. | Deleting an occurrence freezes a **full copy** of what the report reads into a record owned by the **series**. History rows are never deleted with a task. Rule versions and checklist template versions outlive the series and the template. The report can be opened from **Tasks → Evidence**, which lists every series, so it does not depend on a live task. | Parts D and E, decision 5 |
+
+The same reply asked one thing of [#182](Background-Job-Health-Design): that the link between the two say *"no recorded run in this period"* unless the records establish more. Part E's table above is that wording.
 
 ---
 
