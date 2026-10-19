@@ -33,6 +33,15 @@ The board generates **one column per active status** from Settings → Statuses,
 
 The choice is per analyst and remembered (`user_preferences.tasks_board_group`); nothing in the schema changed. Dragging columns to reorder them and the quick-add **+** are status features, so they are off in this mode. How it is built: [Task board and subtasks — Developer Guide](Task-Board-and-Subtasks-Developer-Guide#1-columns-by-analyst).
 
+### Card order: manual or by due date (3.12.0)
+
+**Card order** in the left panel, under View, chooses how cards sit inside each column:
+
+- **Manual** (the default) - the order cards were dragged into. This order is shared: everyone sees the same one.
+- **Due date** - overdue work first, then work due today, then the rest by date; tasks with no due date come after those, and done tasks after everything open. Tasks with the same due date keep their manual order between them. On the board by analyst the date decides and status only breaks a tie.
+
+Due date is a personal view (`user_preferences.tasks_board_sort`). It orders the display only - the shared manual order (`tasks.board_position`) is never rewritten, so switching back to Manual shows it exactly as it was. While sorted by due date, dragging a card to **another column** still moves it (it joins the end of that column's manual order); dropping it in the **same column** changes nothing, because its place there is decided by its date. To rearrange cards within a column, switch to Manual. Changing a task's due date moves its card straight away.
+
 Drag a **column header** left or right to reorder the columns — this rewrites the underlying `task_statuses.display_order` (via `reorder_task_statuses.php`), so the board and the Settings tab stay in sync.
 
 ### Cards
