@@ -26,6 +26,7 @@ Only one of them touched the schema, and not with a new column: subtask order re
 | 🌐 | `lang/en/tasks.php`, `lang/en/system.php` | New strings (owed to the other locales) | |
 | ❓ | `tasks/help.php`, `system/help/preferences.php` | Board, task panel and Preferences help | |
 | 🧪 | `includes/feature_bingo/cards/tasks.php` | `tasks.board_by_analyst`, `tasks.hide_done_subtasks` | |
+| 🖥️ | `assets/js/tasks.js` (v56), `tasks/index.php`, `assets/css/tasks.css` (v48) | **Card order** (3.12.0, #191): `setBoardSort()`, `boardDueRank()`, `applyBoardSort()`, `dropWithStatus()`; preference `tasks_board_sort`; `.sidebar-hint` | [7](#7-card-order-by-due-date-3120-191) |
 
 **What is not touched:** `api/tasks/reorder.php` (the status board's drag), the table, timeline and calendar views, and the REST API. The calendar has its own subtasks switch (`tasks_calendar_subtasks`) and is unaffected.
 
@@ -222,12 +223,38 @@ All browser-side, on the task set `list.php` already returns:
 
 `switchView()` used to clear `.active` from **every** `.view-btn`, which un-highlighted the Status/Analyst switch whenever you changed Board/List; it now only touches `.view-btn[data-view]`.
 
+## 7. Card order by due date (3.12.0, #191)
+
+Asked for in [#191](https://github.com/edmozley/freeitsm/issues/191). **Card order → Manual / Due date** in the left panel, stored per analyst as `user_preferences.tasks_board_sort` = `due` (anything else, or unset, is Manual). `tasks/index.php` reads it into `window.TASK_BOARD_SORT`; `setBoardSort()` saves it with `saveTaskPreference()` and redraws. No schema change and no new endpoint.
+
+**It is a display order only.** `applyBoardSort(list, tiebreak)` sorts one column's tasks in the browser, after the `taskMatches*()` filters, in both `renderBoard()` (status columns) and `renderBoardByAnalyst()`. `board_position` - the manual order everyone shares - is never written from it, which is why switching back to Manual restores the board exactly and why one analyst's choice never moves anyone else's cards.
+
+The order comes from `boardDueRank(t)`, a three-part key compared in turn:
+
+| | Part | Values |
+|---|---|---|
+| 1 | Done? (`taskIsDone()`) | open `0`, done `1` - a done task is never "overdue", so it goes last |
+| 2 | Has a due date? | yes `0`, no `1` |
+| 3 | The due date | `YYYY-MM-DD`, compared as text |
+
+Overdue → today → future needs no special case: it is ascending date. Equal keys fall to the `tiebreak` comparator (the analyst board passes its status order, so there the date decides and status only breaks a tie), then to the index the task arrived at - an explicit stable sort, so ties keep the manual order. `boardTodayYmd()` is the viewer's own calendar day, the same day `formatDueBadge()` calls "today".
+
+**Dragging while sorted by due date** (`moveDrag()` / `endDrag()`):
+
+- No insertion line is drawn - where a card is dropped does not decide where it sits.
+- A drop in the **same column** is a no-op: it redraws and makes **no** server call.
+- A drop in **another column** calls `dropWithStatus()` with only the moved card, at the end of that column's manual order (`max(board_position) + 1` among top-level tasks in the new status).
+
+`dropWithStatus(movedTaskId, newStatus, movedFrom, positions)` is the server half of a drop (checklist question for a completing drop → `reorder.php` → `loadTasks()`), split out of `endDrag()` so the manual and due-date drops share it. The analyst board's drop (`dropOnAnalystColumn()`) only reassigns and is unchanged.
+
+`switchView()` hides `#boardSortSection` outside the board, like the other board-only toggles.
 ## The traps
 
 - **Do not change the shape of `subtasks` in `list.php`.** It is counts, read by the card bar and the table. Rows are `subtask_items`.
 - **`board_position` means two things - and the Projects Plan no longer borrows it.** For a top-level task, its place in a status column; for a subtask, its place among siblings. Until 3.9.0 the Plan tab sorted by it too, so moving a card on this board reshuffled a project's stages; the Plan now has its own `tasks.project_position` ([#184](https://github.com/edmozley/freeitsm/issues/184), see [Projects schema](Projects-Internals-2-Schema)). Any code that re-packs positions must keep the `parent_task_id IS NULL` / `= ?` split (`moveTask()` re-packs only `parent_task_id IS NULL` rows; `reorder.php` is only ever sent the cards in a status column).
 - **Reassigning from the board must go through the save.** It is tempting to write `assigned_analyst_id` directly in the drop handler; that would silently skip notifications, the task email and workflows.
 - **Never rebuild the task window for a small edit.** Dates, ticks and new subtasks update in place; `openDetailPanel()` is for opening a task.
+- **Never write `board_position` from the due-date order** (#191). It is the shared manual order; a display sort that saved itself would rearrange everyone's board. A due-date drop sends only the moved card, and only when it changes column.
 - **Any new count that arrives late needs an event**, not a count at build time — see Documents.
 
 ---
