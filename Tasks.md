@@ -108,9 +108,9 @@ A slide-in panel; every field auto-saves the moment it changes (no save button):
 
 The delete button removes the task and all its subtasks (with confirmation). An occurrence of a repeat can be refused deletion, or kept as **Removed** in its evidence - see Settings → Evidence.
 
-### Forms *(#190)*
+### Work, forms and procedures *(#190)*
 
-With **Settings → Checklists → Forms on tasks** on, a task can need forms from the Forms module - Required, Required (warn) or Optional - filled in for that occurrence, with a shared draft, linked automatically and checked before the task completes. A repeating task's occurrences each start unanswered. See [Forms on tasks](Forms-on-Tasks).
+With **Settings → Checklists → Forms on tasks** on, a task can need forms from the Forms module - Required, Required (warn) or Optional - filled in for that occurrence, with a shared draft, linked automatically and checked before the task completes. A repeating task's occurrences each start unanswered. See [Forms on tasks](Forms-on-Tasks). A **Work** section (the Work tab, in the tabs layout) brings the task's instructions, Knowledge **procedures** (whose text is kept when the task is completed), checklists and forms together with progress and **Complete** - see [The Work view](Task-Work-View).
 
 ### History *(#181)*
 

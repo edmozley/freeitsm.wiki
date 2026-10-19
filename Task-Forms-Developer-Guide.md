@@ -1,4 +1,4 @@
-# 🛠️ Forms on tasks - Developer Guide
+# 🛠️ Forms on tasks and the Work view - Developer Guide
 
 How a task occurrence needs forms, how a submission is linked to it, how two people saving at once are kept apart, and how it all reaches the #181 record. Built for [#190](https://github.com/edmozley/freeitsm/issues/190) (phase 1). User guide: [Forms on tasks](Forms-on-Tasks). Design and decisions: [Task work view - design](Task-Work-View-Design).
 
@@ -120,9 +120,47 @@ Callers must have checked the task is visible first. One function, used by `forT
 - **A new place that shows answers must call `mayReadAnswers()`** - the rule is the same everywhere by being one function.
 - **Tests must delete what they made directly**: `deleteSubmission()` and `deleteForm()` now refuse task evidence, so `tests/task-forms.php` tidies with SQL - history by task id and recurrence id included.
 
-## 10. Tests
+## 10. The Work view (phase 2)
 
-`php tests/task-forms.php [base-url]` - 57 assertions on a ZZ-TF form and tasks: the switch; newest version on add; block / warn / optional through the gate; the draft revision race and the conflict's detail; a stale submit leaving no submission; validation; linking; the retry key; correction and supersession; delete refusals with an ordinary-submission control; the repeat copy; the snapshot; delete; company scope with a control; the read rule (an analyst without Forms or the permission, when one exists); the #181 lock; the evidence report for both kinds of viewer; and over HTTP the endpoint, the conflict, and the form answers CSV. Also run: `task-evidence`, `task-read-only`, `module-access-coverage`, `task-recurrence-*`, `form-drafts`, `form-audiences`, `document-permissions`, `web-exposure-guard`.
+**One block, three layouts.** `renderDetailPanel()` draws `#taskWorkSection` holding `#taskWorkHead`, `#taskWorkInstructions`, `#taskProcedureSection`, `#taskChecklistSection` and `#taskFormsSection`. The layouts only *move* it, as they move every other block: `TASK_MODAL_TABS` files it as the **work** tab, `applyModalLayout()`'s `WIDE` list puts it in the wide column, the side panel leaves it in line. No second template.
+
+**The head waits for all three loaders.** `loadTaskChecklists()`, `loadTaskForms()` and `loadTaskProcedures()` each call `workLoaded(taskId, part, enabled, count)`; `renderWorkHead()` shows the block (and its tab button) only if one is switched on, computes progress from `checklistState` and `formState` (every step, every **required** form), and - once all three have reported, the task has material, the layout is tabs and `window.TASK_WORK_OPEN` is not false - opens the Work tab, **once per opening** (`workState.autoOpened`). `tasks_work_open` (`on` / `off`) is the per-analyst preference behind the *Open here* box, read by `tasks/index.php`.
+
+**Complete** (`completeFromWork()`) goes through `saveField('status', <first closed status>)`, so the people-involved question and the completion check are the same as the status box, then redraws the window.
+
+**Instructions** are the task description through `safeHtmlFragment()` (`assets/js/safe-html.js`, now loaded by `tasks/index.php`), in the tabs layout only - in the others the editable description is already on screen.
+
+> ⚠️ `status_is_closed` and `is_closed` can arrive as the string `"0"`, which JavaScript reads as true. Compare with `Number(...) === 1`.
+
+### Filling a form in place
+
+**Fill** puts `forms/fill.php?embed=1&task_form=N` in an `<iframe>` inside the form's card. It is the same page - same rendering, conditions, validation, shared draft, revision check and retry key - with `body.fill-embed` hiding the header, logo, title and banner. The frame never scrolls on its own: the page posts `{type: 'tf-height', task_form_id, height}` to its parent from a `ResizeObserver`, and on save or submit posts `{type: 'tf-saved', ..., submitted}` (as well as the `BroadcastChannel` message a separate tab uses). The task window checks `e.origin === location.origin`, reloads the forms and history, and closes the frame after a submit.
+
+> **Why a frame rather than the `FormFiller` extraction the design described.** Extracting `fill.php`'s filler into a shared component would have meant moving about 600 lines of rendering, grid, draft and submit code that the Forms page, the portal catalogue and the builder preview depend on, for a result that behaves identically. The frame gives the same guarantee the design was after - **one** filler, no second editor to drift - with none of that risk.
+
+### Procedures
+
+`TaskProcedures` (`includes/services/task_procedures.php`), `api/tasks/procedures.php`, and two tables with **no foreign keys**:
+
+| Table | Holds |
+|---|---|
+| `task_procedures` | task, Knowledge article, title when added, order; once completed: `snapshot_id`, `article_version`, `frozen_datetime` |
+| `task_procedure_snapshots` | each distinct text **once**: `content_hash` (sha256 of article id + title + body, UNIQUE), title, body |
+
+- **Reading** goes through `knowledgeVisibilitySql()` with `KnowledgeViewer::forAnalyst()`, after `mayReadKnowledge()` (access to Knowledge, Tickets or LMS - the modules `knowledge_article.php` accepts). A row the viewer may not read comes back with **no title and no body**: a title can say what a restricted article is about.
+- **Adding** needs the same: nobody references an article they cannot read.
+- **Freezing**: `TaskHistory::afterStatusChange()` calls `TaskProcedures::freeze()` whenever a task closes (completed **or** skipped). It reads the article directly - this is the record, not a display - `INSERT IGNORE`s the snapshot by hash and points the reference at it. A reopen leaves it; the next completion re-freezes.
+- **Why freeze at all:** an ordinary Knowledge save (`KnowledgeService`) edits in place and only *save as version* writes `knowledge_article_versions`, so `version` alone cannot promise the words.
+- **Repeats** copy references (unfrozen) in `TaskRecurrence::createOccurrence()`; `deleteTask()` removes references (snapshots stay); `TaskHistory::snapshot()` adds `procedures`.
+- **The report**: each occurrence's `procedures`; `procedure_texts` (each snapshot once) only when the viewer `mayReadKnowledge()`, else `procedure_texts_hidden`. `report.php` prints the text as **plain text** (tags stripped, line breaks kept) - it is the record of the words, and a report page is no place to execute article HTML. The evidence CSV gains `procedure` rows with the snapshot's sha256.
+
+### Step descriptions
+
+`task_checklist_items.description`: `copyTemplateToTask()` copies it from `checklist_template_items`, `copyTaskChecklists()` from the previous occurrence, `taskChecklists()` returns it - each guarded by `hasStepDescription()` for a database not yet verified.
+
+## 11. Tests
+
+`php tests/task-forms.php [base-url]` - 68 assertions. Phase 2 adds: a procedure listed for a reader and hidden (no title, no text) from a viewer without Knowledge; not frozen while open; frozen on completion through `saveTask()`, equal to the article as it stood; two occurrences sharing one snapshot; the repeat copying it unfrozen; the #181 snapshot carrying it; the report listing each text once, and hiding it from a viewer without Knowledge; a template step's description on the task and copied by the repeat. Phase 1's 57, on a ZZ-TF form and tasks: the switch; newest version on add; block / warn / optional through the gate; the draft revision race and the conflict's detail; a stale submit leaving no submission; validation; linking; the retry key; correction and supersession; delete refusals with an ordinary-submission control; the repeat copy; the snapshot; delete; company scope with a control; the read rule (an analyst without Forms or the permission, when one exists); the #181 lock; the evidence report for both kinds of viewer; and over HTTP the endpoint, the conflict, and the form answers CSV. Also run: `task-evidence`, `task-read-only`, `module-access-coverage`, `task-recurrence-*`, `form-drafts`, `form-audiences`, `document-permissions`, `web-exposure-guard`.
 
 ---
 

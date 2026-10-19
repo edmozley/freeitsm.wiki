@@ -1,6 +1,6 @@
 # Task work view - design (#190)
 
-> **Status: phase 1 built (20 Oct 2026), in the next release** - forms belong to a task occurrence: [Forms on tasks](Forms-on-Tasks) (user guide) and [its developer guide](Task-Forms-Developer-Guide). Phase 2, the Work tab, is next.
+> **Status: phases 1 and 2 built (20 Oct 2026), in the next release** - forms belong to a task occurrence ([Forms on tasks](Forms-on-Tasks)), and the [Work view](Task-Work-View) brings instructions, Knowledge procedures, checklists and forms together. Developer guide: [Forms on tasks and the Work view](Task-Forms-Developer-Guide). Note: the inline form is the Forms page in a frame rather than an extracted `FormFiller` - see the developer guide for why.
 >
 > **Decided 19 Oct 2026.** This page sets out what I am building for [issue #190](https://github.com/edmozley/freeitsm/issues/190), and why. It was written before any code so the approach could be checked first.
 >

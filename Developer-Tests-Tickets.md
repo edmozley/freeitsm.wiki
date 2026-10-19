@@ -313,7 +313,7 @@ Forms on tasks (#190): a ZZ-TF form on ZZ tasks. The requirement uses the form's
 php tests/task-forms.php http://localhost/freeitsm-app
 ```
 
-With a base URL it also drives `api/tasks/forms.php`, the conflict over HTTP and the form answers CSV. It deletes what it made with SQL, because `deleteSubmission()` and `deleteForm()` now refuse task evidence. Details: [Forms on tasks - Developer Guide](Task-Forms-Developer-Guide#10-tests).
+With a base URL it also drives `api/tasks/forms.php`, the conflict over HTTP and the form answers CSV. It deletes what it made with SQL, because `deleteSubmission()` and `deleteForm()` now refuse task evidence. Details: [Forms on tasks - Developer Guide](Task-Forms-Developer-Guide#11-tests).
 
 ---
 

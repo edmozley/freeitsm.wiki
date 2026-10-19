@@ -237,6 +237,7 @@
     - [↳ 🧾 Repeating task evidence](Repeating-Task-Evidence)
       - [↳ 🛠️ Repeating task evidence — Developer Guide](Repeating-Task-Evidence-Developer-Guide)
       - [↳ 📐 Recurring task evidence - design (#181)](Recurring-Task-Evidence-Design)
+      - [↳ 🧰 The Work view](Task-Work-View)
       - [↳ 📋 Forms on tasks](Forms-on-Tasks)
         - [↳ 🛠️ Forms on tasks — Developer Guide](Task-Forms-Developer-Guide)
       - [↳ 📐 Task work view - design (#190)](Task-Work-View-Design)

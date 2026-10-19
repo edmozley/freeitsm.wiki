@@ -2,7 +2,7 @@
 
 **A task can need forms from the Forms module** - filled in for that task, linked to it automatically, and checked before the task can be completed. On a repeating task, every occurrence needs its own copy, unanswered.
 
-*Asked for in [#190](https://github.com/edmozley/freeitsm/issues/190). This is phase 1 of the [task work view](Task-Work-View-Design): the form is filled in on its own page, opened from the task. Phase 2 brings it inside the task window.*
+*Asked for in [#190](https://github.com/edmozley/freeitsm/issues/190). Part of the task [Work view](Task-Work-View), where forms are filled in place.*
 
 ---
 
@@ -44,7 +44,7 @@ The company's *block all* setting for checklists (Tickets → Settings → Check
 
 ## Filling it in
 
-**Fill** opens the form in a new tab, with a banner naming the task and the day it is for. Everything the Forms page does works: sections, conditional questions, tables, lookups and the same checks on submit.
+**Fill** opens the form in place, in the task's [Work view](Task-Work-View) (*Open in a new tab* gives it a page of its own, with a banner naming the task and the day it is for). Everything the Forms page does works: sections, conditional questions, tables, lookups and the same checks on submit - it is the same page.
 
 ### Drafts belong to the task
 
