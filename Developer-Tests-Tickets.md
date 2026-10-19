@@ -17,6 +17,7 @@ a calendar.
 | [`calendar-sync-tasks.php`](#testscalendar-sync-tasksphp) | Database |
 | [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
 | [`task-read-only.php`](#teststask-read-onlyphp) | Database (a Read only grant, removed) |
+| [`task-forms.php`](#teststask-formsphp) | Database (ZZ-TF form and tasks, removed) |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
@@ -297,6 +298,22 @@ php tests/calendar-sync-tasks.php
 Read it as "we would now put the wrong thing in somebody's calendar". Since the
 network half is deliberately untested here, a green run does **not** mean sync
 works end to end — that still needs a live run against a real account.
+
+---
+
+## `tests/task-forms.php`
+
+### What it tests
+
+Forms on tasks (#190): a ZZ-TF form on ZZ tasks. The requirement uses the form's newest version; the one completion gate blocks, warns or ignores it; the shared draft's **revision** turns a stale save into a conflict naming who saved; a stale **submit** is a conflict that leaves no submission behind; Forms validation still refuses a missing answer; a retry with the same client reference returns the same submission; a correction supersedes; the evidence cannot be deleted from Forms (with an ordinary submission as the control); the repeat copies the requirement unanswered; the #181 snapshot and evidence report carry the answers - and not to a viewer without Forms or the permission; company scope hides them from another company.
+
+### Run it
+
+```
+php tests/task-forms.php http://localhost/freeitsm-app
+```
+
+With a base URL it also drives `api/tasks/forms.php`, the conflict over HTTP and the form answers CSV. It deletes what it made with SQL, because `deleteSubmission()` and `deleteForm()` now refuse task evidence. Details: [Forms on tasks - Developer Guide](Task-Forms-Developer-Guide#10-tests).
 
 ---
 

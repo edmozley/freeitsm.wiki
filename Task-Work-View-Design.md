@@ -1,6 +1,8 @@
 # Task work view - design (#190)
 
-> **Status: decided (19 Oct 2026), being built.** This page sets out what I am building for [issue #190](https://github.com/edmozley/freeitsm/issues/190), and why. It was written before any code so the approach could be checked first.
+> **Status: phase 1 built (20 Oct 2026), in the next release** - forms belong to a task occurrence: [Forms on tasks](Forms-on-Tasks) (user guide) and [its developer guide](Task-Forms-Developer-Guide). Phase 2, the Work tab, is next.
+>
+> **Decided 19 Oct 2026.** This page sets out what I am building for [issue #190](https://github.com/edmozley/freeitsm/issues/190), and why. It was written before any code so the approach could be checked first.
 >
 > **Updated 19 Oct 2026:** @Dr4inder read the design and answered the seven questions - see [section 8](#8-decisions). Five went as suggested. Two changed the design: reading a task's form answers is now its **own permission** rather than following from reading the task ([section 3](#who-can-see-and-fill-it)), and the **procedure** links to Knowledge articles, with the text each occurrence was done against frozen into its record ([section 3a](#3a-the-procedure)). They also asked that two people saving the same occurrence's form **conflict visibly** rather than overwrite each other ([Saving progress](#saving-progress)).
 >

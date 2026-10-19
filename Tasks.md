@@ -108,6 +108,10 @@ A slide-in panel; every field auto-saves the moment it changes (no save button):
 
 The delete button removes the task and all its subtasks (with confirmation). An occurrence of a repeat can be refused deletion, or kept as **Removed** in its evidence - see Settings → Evidence.
 
+### Forms *(#190)*
+
+With **Settings → Checklists → Forms on tasks** on, a task can need forms from the Forms module - Required, Required (warn) or Optional - filled in for that occurrence, with a shared draft, linked automatically and checked before the task completes. A repeating task's occurrences each start unanswered. See [Forms on tasks](Forms-on-Tasks).
+
 ### History *(#181)*
 
 A **History** tab (or section, in the panel) lists everything that happened to the task, newest first: who created it - a person or the repeat - status changes, **who completed it**, reopening, due-date, start-date and assignee changes, skips, checklists attached and removed, and every checklist step tick, untick, value and result. It cannot be edited, and it outlives the task. See [Repeating task evidence](Repeating-Task-Evidence).

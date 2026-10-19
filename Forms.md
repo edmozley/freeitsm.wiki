@@ -310,6 +310,10 @@ Every form has a **Save draft** button beside Submit, on the analyst side and in
 - **Only the person who saved it can see it.** A draft is not a submission: it appears in no list, no export, no PDF, no approval queue and no API response, and it raises nothing.
 - 🔴 **If the form gets a new version, the draft cannot be filled back in** and says so. A new version renumbers every question, so old answers would land in the wrong boxes.
 
+### Forms filled in for a task
+
+A task can need a form ([Forms on tasks](Forms-on-Tasks), #190). Its draft belongs to the **task** and is shared by everyone working it, and a stale save is a conflict rather than an overwrite. The submission is that task's record: it **cannot be deleted**, nor can a form that has such submissions or that a task still needs - make it inactive instead. It takes the **task's company**, so in a multi-company install the submissions list, collections and the REST API show it only to people who can see the task.
+
 ## Who can request a form
 
 By default any customer who can reach the request catalogue can request any form in it. **Who can request this form**, on the Forms list, restricts it to one or more groups from **Tickets → Users → Groups** — the one group kind in FreeITSM that holds customers as well as members of staff.

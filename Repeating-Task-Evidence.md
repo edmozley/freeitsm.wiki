@@ -90,7 +90,7 @@ On a task the step then shows **Pass**, **Fail** and **Not applicable**. **Fail*
 ## 5. Printing and exporting
 
 - **Print** opens the report ready for *Print → Save as PDF*, with the period, the time zone, who produced it and when on the page.
-- **Three CSV files** that join on the task id: **occurrences** (one row per occurrence - outcome, flags, dates in UTC and local time), **checklist results** (one row per step), and **attachments and comments** (one row per attachment - name, size and SHA-256 - comment, and linked ticket or change, by number).
+- **Four CSV files** that join on the task id: **occurrences** (one row per occurrence - outcome, flags, dates in UTC and local time), **checklist results** (one row per step), **attachments and comments** (one row per attachment - name, size and SHA-256 - comment, form submission, and linked ticket or change, by number), and **form answers** (one row per answer, for tasks that need forms - see [Forms on tasks](Forms-on-Tasks)).
 
 Every print and export is recorded at the bottom of the report: who, when, which file and which period.
 
