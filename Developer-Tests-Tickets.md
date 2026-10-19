@@ -15,6 +15,8 @@ a calendar.
 | [`task-recurrence-spawn.php`](#teststask-recurrence-spawnphp) | Database |
 | [`task-collaborators/run.php`](#teststask-collaboratorsrunphp) | Database |
 | [`calendar-sync-tasks.php`](#testscalendar-sync-tasksphp) | Database |
+| [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
+| [`task-read-only.php`](#teststask-read-onlyphp) | Database (a Read only grant, removed) |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
@@ -295,6 +297,40 @@ php tests/calendar-sync-tasks.php
 Read it as "we would now put the wrong thing in somebody's calendar". Since the
 network half is deliberately untested here, a green run does **not** mean sync
 works end to end — that still needs a live run against a real account.
+
+---
+
+## `tests/task-evidence.php`
+
+### What it tests
+
+Repeating task evidence (#181), end to end: a ZZ-EV fixed-schedule series with one occurrence of every outcome - on time; Dr4inder's *due the 1st, moved to the 8th, done the 7th* (**on time after rescheduling**, not on time); a due date moved after completion (flagged, never re-judged); late; skipped with a reason; removed with a failed checklist step that survives in the report; overdue; a month never created (**missing**, explained as *run history not available* - never "did not run"). It asserts the report creates nothing, that the delete setting refuses, and on an after-completion series that completing makes **one** successor, reopening and completing again makes no second, and a successor that was expected and never appeared is missing and names the completion that made it due.
+
+### Run it
+
+```
+php tests/task-evidence.php http://localhost/freeitsm-app
+```
+
+With a base URL it also drives the board's drag (`api/tasks/reorder.php`) over HTTP and checks it now makes the next occurrence - it never did before #181.
+
+### If it fails
+
+Read it as "the evidence report would tell an auditor something untrue". **It deletes its history rows too** - they have no foreign keys and would otherwise appear in Tasks → Evidence as a real series. See [Repeating task evidence - Developer Guide](Repeating-Task-Evidence-Developer-Guide).
+
+---
+
+## `tests/task-read-only.php`
+
+### What it tests
+
+Read only access to Tasks (#181 Part G): a restricted analyst given Tasks at the Read only level can read a task and its history, and every write - create, edit, move, comment, delete, skip - is refused by the service and, with a base URL, by the endpoints, including the board's drag. The board marks itself read only. Positive controls: an administrator is full and can create.
+
+### Run it
+
+```
+php tests/task-read-only.php http://localhost/freeitsm-app
+```
 
 ---
 

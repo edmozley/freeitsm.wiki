@@ -6,9 +6,11 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 
 > ⚠️ **Silent is the important word.** A tracker whose status never changes looks exactly like a tracker where nothing has happened. An SLA that never breaches looks like good service. If a time-based feature "doesn't seem to work", check this page first.
 
+> ✅ **And now check [Background jobs](Background-Jobs).** **Reporting → System logs → Background jobs** shows, for every job below, whether this install needs it, when its schedule last ran it successfully, and whether it is overdue, failing or stuck - and Watchtower shows a card while any of them needs attention. That page tells you *whether* a job is running; this one tells you *how to make it run*.
+
 ---
 
-## The nine jobs
+## The thirteen jobs
 
 | Job | What it does | What breaks without it | Suggested interval |
 |---|---|---|---|
@@ -21,6 +23,12 @@ Some things in FreeITSM cannot happen while somebody is looking at a screen. An 
 | **`cron/attachment_extract.php`** | Reads the text out of PDFs and scanned documents so they can be searched | Nothing immediately — see the note below | every 5 minutes |
 | **`scripts/documents_maintenance.php`** | Reads the text out of files attached through **Documents**, and collects documents whose record has been deleted | Nothing immediately — see the note below | every 5 minutes |
 | **`scripts/directory_sync.php --all`** | Imports people from every enabled **directory** (LDAP / Active Directory) and **address book** (CardDAV) — see [Directory sync](Directory-Sync) and [Contact details](Contact-Details) | Nothing immediately, and nothing loudly. People are imported only when somebody presses **Run** on the source's own page, so a new starter added to your directory on Monday does not exist in FreeITSM until a human remembers | once or twice a day |
+| **`cron/domains.php`** | Domain registry lookups, DNS and certificate checks, expiry alerts - see [Domains](Domains) | Lookups and alerts happen only when somebody opens Domains (at most hourly), so an expiry alert can be days late | every hour |
+| **`cron/lms_reminders.php`** | Training reminder emails, when **LMS → Settings → Reminders** is switched on | Reminders go only when a manager opens the LMS console | once a day |
+| **`cron/proxmox_sync.php`** | Syncs Proxmox VE servers into Assets, each on its own interval | Proxmox virtual machines are only updated when somebody presses **Sync now** | every 15 minutes |
+| **`cron/vcloud_sync.php`** | Syncs VMware Cloud Director servers into Assets, each on its own interval | The same, for vCloud | every 15 minutes |
+
+> **Four of these were missing from this page until #182** (Domains, LMS reminders, Proxmox and vCloud), and the page said there were nine. The [Background jobs](Background-Jobs) tab lists them from one registry in the code (`includes/job_registry.php`), so when the two disagree, the tab is right.
 
 > **Two of these are not in `cron/`.** `scripts/documents_maintenance.php` and `scripts/directory_sync.php` live with the other command-line scripts, so listing the `cron/` folder will not show them. They are scheduled jobs in every other respect.
 
@@ -66,7 +74,17 @@ schtasks /create /tn "FreeITSM Documents Maintenance" /tr "C:\wamp64\bin\php\php
 schtasks /create /tn "FreeITSM Attachment Text" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\attachment_extract.php" /sc minute /mo 5 /ru SYSTEM
 
 schtasks /create /tn "FreeITSM People Import" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\scripts\directory_sync.php --all --quiet" /sc daily /st 02:00 /ru SYSTEM
+
+schtasks /create /tn "FreeITSM Domains" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\domains.php" /sc hourly /ru SYSTEM
+
+schtasks /create /tn "FreeITSM Training Reminders" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\lms_reminders.php" /sc daily /st 07:00 /ru SYSTEM
+
+schtasks /create /tn "FreeITSM Proxmox Sync" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\proxmox_sync.php" /sc minute /mo 15 /ru SYSTEM
+
+schtasks /create /tn "FreeITSM vCloud Sync" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\vcloud_sync.php" /sc minute /mo 15 /ru SYSTEM
 ```
+
+Only schedule the last four if you use Domains, LMS reminders, Proxmox or vCloud - the [Background jobs](Background-Jobs) tab shows each one as **Not needed** until you do.
 
 ### Things that catch people out on Windows
 
@@ -87,9 +105,38 @@ schtasks /create /tn "FreeITSM People Import" /tr "C:\wamp64\bin\php\php8.4.0\ph
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/attachment_extract.php  >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/scripts/documents_maintenance.php --quiet >/dev/null 2>&1
 0   2 * * * /usr/bin/php /var/www/freeitsm-app/scripts/directory_sync.php --all --quiet >/dev/null 2>&1
+0   * * * * /usr/bin/php /var/www/freeitsm-app/cron/domains.php             >/dev/null 2>&1
+0   7 * * * /usr/bin/php /var/www/freeitsm-app/cron/lms_reminders.php       >/dev/null 2>&1
+*/15 * * * * /usr/bin/php /var/www/freeitsm-app/cron/proxmox_sync.php       >/dev/null 2>&1
+*/15 * * * * /usr/bin/php /var/www/freeitsm-app/cron/vcloud_sync.php        >/dev/null 2>&1
 ```
 
-Drop the `>/dev/null` while you are testing, so cron emails you the output.
+Drop the `>/dev/null` while you are testing, so cron emails you the output. Every job exits with a non-zero code when it fails, so a cron wrapper or monitoring of exit codes can notice too.
+
+## Docker
+
+**The FreeITSM image runs no scheduler.** A container is one process, and FreeITSM's is the web server - so on a Docker install nothing runs these jobs until the **host** does, and [Background jobs](Background-Jobs) shows each needed job as **Never seen** until then.
+
+Schedule them in the host's crontab with `docker compose exec -T` (the `-T` stops it asking for a terminal, which cron does not have). From the folder holding your `docker-compose.yml`:
+
+```
+*/5 * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/sla_breach_check.php    >/dev/null 2>&1
+*   * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/webhook_deliveries.php  >/dev/null 2>&1
+*/5 * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/workflow_scheduled.php  >/dev/null 2>&1
+0   1 * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/task_recurrence.php     >/dev/null 2>&1
+```
+
+...and the same pattern for any of the others you need. On a Windows host running Docker Desktop, a Task Scheduler task running `docker compose exec -T app php /var/www/html/cron/<job>.php` does the same. A scheduler *inside* the container may come later, as its own change.
+
+## Calling a job by its web address
+
+Most jobs can also be run by calling their web address with a token, for a scheduler or monitoring tool that can make a web request but cannot run a command. The tokens are stored encrypted; print the full addresses with:
+
+```
+php scripts/cron_token.php --url
+```
+
+A run through the web address counts as **scheduled**, exactly like the command line. Proxmox, vCloud, documents maintenance and directory sync are command-line only. *(The training reminders address could never work before #182 - its token was never created. Database Verification now creates it.)*
 
 ## Running one by hand
 
@@ -110,7 +157,9 @@ Jira                         checked   1, changed  0
 
 ## Checking they are working
 
-The most reliable test is not "does the task exist" but "did something happen that only the job could have caused".
+**Start with [Background jobs](Background-Jobs)** (Reporting → System logs). Every job records every run, and the tab says for each one whether its schedule last ran it successfully within its interval - and if not, whether it is overdue, failing, stuck or never seen. A page load or **Run now** does not count: only the schedule proves the schedule.
+
+To be sure beyond that, the most reliable test is not "does the task exist" but "did something happen that only the job could have caused".
 
 - **Tracker poll** — change an issue's status in Jira, wait for two intervals, and see whether the pill on the linked ticket follows.
 - **Webhooks** — fire a workflow that sends one, then check the delivery queue empties.
@@ -132,4 +181,4 @@ Worth knowing, so you do not go looking for a job that does not exist — or cre
 
 ---
 
-**See also:** [Installation](Installation) · [Issue trackers (Jira)](Issue-Trackers) · [Workflows](Workflows) · [Webhooks](Webhooks)
+**See also:** [Background jobs](Background-Jobs) · [Installation](Installation) · [Issue trackers (Jira)](Issue-Trackers) · [Workflows](Workflows) · [Webhooks](Webhooks)

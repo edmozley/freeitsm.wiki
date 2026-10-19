@@ -15,7 +15,9 @@ Multi-page reports designed once — cover, headings, charts, tables and your ow
 
 - **Login attempt tracking** — successes and failures with IP and user agent
 - **Email import logs** — every mailbox check with imported / rejected counts
-- **System event logs** — administrative actions
+- **Background jobs** *(#182)* — the health of every scheduled job and every run it has made, for people with *View background job health*. See [Background jobs](Background-Jobs).
+
+*(This page used to list "system event logs"; there was no such tab.)*
 
 All tables searchable and sortable.
 

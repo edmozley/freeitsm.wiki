@@ -34,13 +34,15 @@ The two **`can_access_all_modules` flags** replace the old fragile rule where *"
 
 ## Read only (3.8.0)
 
-**Change Management** and **Forms** offer a second level for a grant: **Full** or **Read only**, chosen beside each team and analyst in **System → Modules** when you open the module.
+**Change Management**, **Forms** and, since #181, **Tasks** offer a second level for a grant: **Full** or **Read only**, chosen beside each team and analyst in **System → Modules** when you open the module.
 
 - **Read only** lets someone open the module and read everything there - records, approval history, text history, exports, the evidence pack - and change nothing. Every write endpoint refuses them (`403`, code `read_only`), and so do the change and form services behind them, which also covers an API key acting as that person.
 - **Approving is not writing.** A read-only analyst named on a change's CAB can still vote, and one named as a change's or form's approver can still decide. So an *approver* is a Read only grant plus being named; a *reviewer* is a Read only grant and nothing else.
 - **Levels combine like grants.** In `most` mode the highest level any source gives wins (an analyst's own Full beats a team's Read only); in `least` mode the lowest. An *all modules* flag is Full everywhere.
 - **The effective-access tool** shows the level and why, e.g. *"Granted via team "Auditors" - Read only"*.
 - Saving an analyst's or a module's grants keeps each grant's level.
+- **Documents are writes too.** A Read only analyst cannot attach a document to, or remove one from, a record in that module (`documentCanWriteParent()`).
+- **Tasks** at Read only, plus the *Run the evidence report* permission, is the **Auditor** role - see [Repeating task evidence](Repeating-Task-Evidence#7-an-auditor-role).
 - Other modules show no level and are Full wherever granted. A module is only given Read only once every one of its write endpoints carries the write guard - `tests/module-access-coverage.php` fails otherwise.
 
 Developers: `analystModuleLevel()`, `analystCanWriteModule()` and `requireModuleWriteJson()` in `includes/functions.php`; `MODULES_WITH_READ_ONLY` lists the modules that offer it. `analystCanAccessModule()` is unchanged - read **is** access.

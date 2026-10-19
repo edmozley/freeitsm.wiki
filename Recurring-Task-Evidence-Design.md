@@ -1,6 +1,6 @@
 # Recurring task evidence - design (#181)
 
-> **Status: agreed, and being built.** This page sets out what I am building for [issue #181](https://github.com/edmozley/freeitsm/issues/181), and why. It was written before any code so the approach could be checked first. The user guide is [Repeating task evidence](Repeating-Task-Evidence).
+> **Status: built (19 Oct 2026), in the next release.** This page sets out what I am building for [issue #181](https://github.com/edmozley/freeitsm/issues/181), and why. It was written before any code so the approach could be checked first. The user guide is [Repeating task evidence](Repeating-Task-Evidence).
 >
 > **Updated 18 Oct 2026:** the six design decisions are made - see [section 7](#7-decisions). Two of them became settings, and running the report is its own permission.
 >

@@ -1,6 +1,6 @@
 # Background job health - design (#182)
 
-> **Status: agreed, and being built.** This page sets out what I am building for [issue #182](https://github.com/edmozley/freeitsm/issues/182), and why. It was written before any code so the approach could be checked first. It is designed alongside [#181](Recurring-Task-Evidence-Design), and section 4 says how the two fit. The user guide is [Background jobs](Background-Jobs).
+> **Status: built (19 Oct 2026), in the next release.** This page sets out what I am building for [issue #182](https://github.com/edmozley/freeitsm/issues/182), and why. It was written before any code so the approach could be checked first. It is designed alongside [#181](Recurring-Task-Evidence-Design), and section 4 says how the two fit. The user guide is [Background jobs](Background-Jobs).
 >
 > **Updated 19 Oct 2026:** @Dr4inder agreed all six recommendations in [section 7](#7-decisions), and asked for two health rules and one wording to be made explicit - see [section 9](#9-three-clarifications-19-oct-2026). In short: only a **scheduled** run keeps a job fresh, so page loads and *Run now* can never keep the health address green; and a skipped, refused or dry run can never clear a failure.
 

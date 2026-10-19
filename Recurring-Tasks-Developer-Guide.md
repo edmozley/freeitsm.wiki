@@ -1,5 +1,8 @@
 # Repeating tasks — Developer Guide
 
+> **#181 changed how completion reaches the repeat.** `TaskRecurrence::onTaskClosed()` is now called only from `TaskHistory::afterStatusChange()` - the one status hook all four status writers call (the board's drag used to skip it) - records whether a successor is expected *before* creating it, makes at most one successor per occurrence, and stamps `scheduled_date`, `created_via` and `previous_occurrence_id`. Rule versions are kept in `task_recurrence_versions`. See [Repeating task evidence - Developer Guide](Repeating-Task-Evidence-Developer-Guide).
+
+
 How recurrence is put together, and the traps that were hit building it.
 
 The user page is [Repeating tasks](Recurring-Tasks). Related: [Tasks](Tasks) · [Scheduled tasks (cron jobs)](Scheduled-Tasks)

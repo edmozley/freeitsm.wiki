@@ -31,8 +31,13 @@ Some everyday actions decide who approves what, so an approver or a reviewer has
 | **Choose approvers** - set a change's approver, whether CAB review is required, and its roster | Change Management | Change Management → Settings → Approvals → *Who can choose a change's approvers* = *Only people with "Choose approvers"* |
 | **Design forms** - create, edit, version, publish and delete forms, including who approves them and what happens next | Forms | Forms → Settings → **Access** → *Only people with "Design forms"* |
 | **Approve standard-change templates** - approve a template version, which then pre-authorises the changes raised from it | Change Management | Always - nobody may approve a template without it |
+| **Run the evidence report** - open a repeating task's evidence report and print or export it *(#181)* | Tasks | Tasks → Settings → **Evidence** → *Who can run the evidence report* = *Only roles with "Run the evidence report"* |
+| **View background job health** - Reporting → System logs → Background jobs, and the Watchtower card *(#182)* | Reporting | Always. Also needs access to every company |
+| **Change what background jobs are expected to do** - intervals, and "not used here" *(#182)* | Reporting | Always. Sensitive: it can silence a job's alarm |
 
-**Nothing is taken away on upgrade.** The first two apply only once their module's setting is switched on: until then module access is enough, exactly as before. Build the role, give it to the people who should keep the ability, and *then* switch the setting - Forms → Settings → Access lists who would keep designing before you do. Administrators hold every everyday permission, as they hold every capability.
+**An Auditor role** *(#181)*: Read only access to Tasks (Module access) plus **Run the evidence report** - every task, its history and the evidence, and nothing that changes them. See [Repeating task evidence](Repeating-Task-Evidence#7-an-auditor-role).
+
+**Nothing is taken away on upgrade.** The ones with a setting apply only once their module's setting is switched on: until then module access is enough, exactly as before. Build the role, give it to the people who should keep the ability, and *then* switch the setting - Forms → Settings → Access lists who would keep designing before you do. Administrators hold every everyday permission, as they hold every capability.
 
 > 🔑 Holding a permission is not the same as being independent. **Approving your own change** is a separate rule (Change Management → Settings → Approvals), and administrators are **not** exempt from it - otherwise "make me an administrator" would be the way round it.
 

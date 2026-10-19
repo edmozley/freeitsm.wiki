@@ -135,7 +135,7 @@ A task belonging to a repeat carries a small repeat icon on the board and the ca
 
 **Stop repeating** ends the series and **never deletes anything**. Occurrences already created are real work, some of it done, so switching a repeat off means "no more of these" rather than "pretend the last six months did not happen".
 
-Changing the settings and saving again replaces the rule for future occurrences and leaves existing ones alone.
+Changing the settings and saving again replaces the rule for future occurrences and leaves existing ones alone. Every save, stop and resume is kept as a **version** of the rule, with who and when, so the evidence report can tell which dates were expected at the time and show a stopped period as stopped. *(#181)*
 
 ---
 
@@ -143,8 +143,16 @@ Changing the settings and saving again replaces the rule for future occurrences 
 
 In rough order of likelihood:
 
-1. **It is a fixed schedule and the cron job is not set up.** By far the commonest cause, and it is silent. See the banner at the top and [Scheduled tasks](Scheduled-Tasks).
+1. **It is a fixed schedule and the cron job is not set up.** By far the commonest cause, and it is silent. See the banner at the top and [Scheduled tasks](Scheduled-Tasks). **Reporting → System logs → [Background jobs](Background-Jobs)** shows whether the repeating-tasks job is running, and when its schedule last ran it.
 2. **The next occurrence is not due to start yet.** A task with no start date appears on its due date, not before. Use **Preview** to see when it is expected.
 3. **The series has ended.** A count includes the first task, so "5" reaches its end sooner than you might expect. Preview shows whether anything is left.
 4. **The settings produce no further date at all.** Preview says so explicitly.
 5. **It is set to repeat after completion and the current one is still open.** Nothing will appear until it is finished — that is the mode working correctly.
+
+*Before #181, completing an after-completion repeat by **dragging its card into a closed column** made no next occurrence at all - only ticking it in the task window did. Fixed; a drag now makes it like any other completion.*
+
+---
+
+## 11. Evidence: was it done every time?
+
+Every repeating task has an **evidence report** - **Repeats → Execution history** in the task window, or **Tasks → Evidence** - listing every occurrence that should have happened in a period and what happened to each: on time, on time after rescheduling, late, skipped, missing, removed, with who completed it and the checklist results. Occurrences can be **skipped** with a reason, and checklist steps can record **Pass, Fail or Not applicable**. See [Repeating task evidence](Repeating-Task-Evidence).

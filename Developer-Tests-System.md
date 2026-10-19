@@ -25,6 +25,7 @@ purpose.
 | [`money.php`](#testsmoneyphp) | Nothing |
 | [`display-order.php`](#testsdisplay-orderphp) | Nothing |
 | [`project-plan-order.php`](#testsproject-plan-orderphp) | Database (a ZZPO project, removed) |
+| [`job-health.php`](#testsjob-healthphp) | Database (a made-up job key, removed) |
 | [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
 
@@ -387,3 +388,22 @@ A domain's cost centre from System → Cost centres ([#188](https://github.com/e
 php tests/domain-cost-centre.php
 ```
 
+---
+
+## `tests/job-health.php`
+
+### What it tests
+
+Background job health (#182) - the four rules agreed on the issue, each with a positive control: freshness reads only **scheduled** runs (a page load alone is never seen; a scheduled success two hours ago is overdue although Run now and a page ran since); a **skip never clears a failure**; a failing **source stays failing until that source succeeds** or stops being expected; *not used here* and *not needed*. Also stuck runs, the "never finished" sweep, and `JobRun::clean()` removing credentials, query strings and tokens from messages.
+
+### How it works
+
+It uses a made-up job key, `zz_test_job`, with its own definition passed straight to `jobHealthOne()`, so nothing it writes affects a real job's health. With a base URL it mints a temporary API key, checks `GET /api/v1/jobs/health` (200, every job, no command lines), that `?strict=1` answers 503 while the install is unhealthy, and that a key without `job_health.read` is refused - then deletes the key.
+
+### Run it
+
+```
+php tests/job-health.php http://localhost/freeitsm-app
+```
+
+See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).

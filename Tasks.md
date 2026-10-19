@@ -97,7 +97,11 @@ A slide-in panel; every field auto-saves the moment it changes (no save button):
 - **Work starts / Work ends** and **All day** — when the task is *planned* for. Naive wall-clock values: a 2pm slot reads 2pm for everybody, exactly like a ticket's scheduled work
 - **Time** — how long the work actually took, as many sittings as it needed, each with a note, totalled. A parent also shows the total *including its subtasks*. Unlike the fields above, these are real instants and convert to each reader's timezone
 
-The delete button removes the task and all its subtasks (with confirmation).
+The delete button removes the task and all its subtasks (with confirmation). An occurrence of a repeat can be refused deletion, or kept as **Removed** in its evidence - see Settings → Evidence.
+
+### History *(#181)*
+
+A **History** tab (or section, in the panel) lists everything that happened to the task, newest first: who created it - a person or the repeat - status changes, **who completed it**, reopening, due-date, start-date and assignee changes, skips, checklists attached and removed, and every checklist step tick, untick, value and result. It cannot be edited, and it outlives the task. See [Repeating task evidence](Repeating-Task-Evidence).
 
 ### Panel or large window
 
@@ -194,7 +198,7 @@ The card shows the firm (and person), and a **Contractor** filter appears in the
 
 ## Settings
 
-`tasks/settings/` has eight tabs:
+`tasks/settings/` has nine tabs:
 
 | Tab | Configures |
 |-----|-----------|
@@ -206,8 +210,13 @@ The card shows the firm (and person), and a **Contractor** filter appears in the
 | **Time** | Where scheduled work and time entries are offered: tasks, subtasks, both, or nowhere |
 | **Involved** | Whether each person on a task ticks off their own part (GH #89) |
 | **Checklists** | Whether tasks can carry checklists from the Checklists module (off by default, 2.10.0) - see [Checklists on tasks](Checklists-and-SOPs#-using-one-on-a-task) |
+| **Evidence** | Whether a completed task's checklist can still change, whether an occurrence of a repeat can be deleted, the status a skipped occurrence moves to, and who can run the evidence report (#181) - see [Repeating task evidence](Repeating-Task-Evidence#6-settings---tasks--settings--evidence) |
 
-Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`, `tasks_time_scope`, `tasks_collaborator_completion`, `tasks_checklists_enabled`) are stored as keys in the shared `system_settings` table.
+Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`, `tasks_time_scope`, `tasks_collaborator_completion`, `tasks_checklists_enabled`, `tasks_evidence_*`) are stored as keys in the shared `system_settings` table.
+
+## Read only access *(#181)*
+
+Tasks can be granted at the **Read only** level (System → Module access), like Change Management and Forms: the person can open every task and its history and change nothing. With the **Run the evidence report** permission that makes an **Auditor** role. See [Repeating task evidence](Repeating-Task-Evidence#7-an-auditor-role).
 
 ## Internationalisation
 

@@ -42,10 +42,13 @@ Each step carries:
 - **A suggested role** — *IT*, *HR*, *Facilities*. Guidance printed beside the step, **not a permission**: anybody can tick any step. Roles are defined in **Settings → Roles**.
 - **Mandatory** — this must be done before the ticket is closed. See [below](#-mandatory-steps-and-closing-a-ticket).
 - **Ask for a value** — the step prompts the analyst to type something as they tick it: an asset tag, a serial number, a reference. Set the prompt so it is obvious what is wanted; the answer is stored against that ticket's step and shown beside it.
+- **Ask for a result** *(tasks, #181)* — on a task, the step records **Pass**, **Fail** or **Not applicable** instead of a tick, and **Fail** asks for an exception note. The task can still be completed with a failed step; the [evidence report](Repeating-Task-Evidence) lists it as an exception. Tickets keep the tick.
 
 **Drag a step by the handle on its left to reorder it.** The numbers renumber themselves. Order is the point of a procedure, so it is worth getting right rather than living with "do step 6 before step 4".
 
 Removing a step asks first and names it. Deleting a template removes its steps with it.
+
+**Every save keeps a version** *(#181)*. The steps are rewritten when you save, but the version before is kept, and every checklist on a task records which version it was copied from - so the evidence for an old task shows the procedure as it stood then.
 
 ---
 
@@ -89,12 +92,12 @@ A mandatory step is only worth marking if something happens when it is skipped. 
 Once it is on, every task and subtask has a **Checklist** section:
 
 1. **Attach** any checklist set to apply to *Tasks* or *Both* (its **Applies to** field). The task gets its own copy of the steps, so editing the template later never changes work already in progress.
-2. **Tick steps off** as you go. Each tick records who and when; a step that asks for a value cannot be ticked without one.
+2. **Tick steps off** as you go. Each tick records who and when; a step that asks for a value cannot be ticked without one. A step that asks for a result shows Pass / Fail / Not applicable instead. Every tick, untick, value and result goes on the task's **History** with who and when - unticking no longer erases who ticked it. *(#181)*
 3. **Completing the task** follows the same two levels as a ticket. A **Standard** checklist asks before you complete it with mandatory steps outstanding, and the task's history records who did it and what was skipped. A **Critical** one refuses until those steps are done - whether you use the status box, drag the card into a closed column, tick a subtask, or use the API. The company *block every ticket* floor applies to tasks too.
 4. **Repeating tasks** give each new occurrence a fresh, unticked copy of the checklists - from the current version of the template where it still exists.
 5. **More than one, in your order.** A task can carry several checklists. Drag a checklist by the **⋮⋮** handle in its heading to move it up or down, or drag a step by its own handle to change the order inside that checklist. A step stays in its own checklist - it cannot be dragged into another one. *(2.10.0)*
 
-The *no checklist at all* rule is tickets-only: on tasks it would gate every to-do on the board. Switching the feature off hides the section and stops enforcing it; it never deletes a checklist. How it works underneath: [Checklists on tasks - Developer Guide](Checklists-on-Tasks-Developer-Guide).
+Once a task is complete, changing its checklist is either allowed and flagged in the evidence, or refused until the task is reopened - **Tasks → Settings → Evidence**. The *no checklist at all* rule is tickets-only: on tasks it would gate every to-do on the board. Switching the feature off hides the section and stops enforcing it; it never deletes a checklist. How it works underneath: [Checklists on tasks - Developer Guide](Checklists-on-Tasks-Developer-Guide).
 
 ---
 

@@ -7,6 +7,10 @@ Unified attention dashboard — a single pane of glass showing actionable items 
 
 <img width="600" height="350" alt="watchtower_1" src="https://github.com/user-attachments/assets/8931ecad-5ea0-4f8d-adf8-6c09e4c12313" />
 
+## Background jobs card *(#182)*
+
+While any background job needs attention - overdue, failing, partial, stuck or never seen - a **Background jobs** card appears above the others, naming each job and what stops without it, with a link to the [Background jobs](Background-Jobs) tab. It is not one of the cards you arrange or hide: it appears because something stopped, and goes when it is fixed. Only people with *View background job health* see it.
+
 ## Attention Cards
 
 Thirteen module-themed cards, in an order your administrator can set. Each opens with a figure per status — under **your own names, in your own colours** — followed by the things that actually need attention.

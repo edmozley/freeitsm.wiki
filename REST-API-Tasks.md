@@ -13,7 +13,9 @@ The complete usage guide for the **Tasks (kanban) module** of the [REST API](RES
 | 🪆 **Subtasks are tasks** | A subtask is just a task with `parent_task_id` set. Lists return top-level tasks by default (each with done/total subtask counts); pass `parent_task_id=N` to list a task's children. |
 | 🔗 **Links respect company scope** | A task can link to a ticket, change or contract. Ticket links are validated against the key's **company scope**, and a linked ticket's details only appear in responses when the key could read that ticket directly — tighter than the UI. |
 | 🏷️ **Tags are curated** | Task tags are a managed list (Tasks → Settings) — the API accepts existing names or ids and returns `422` for unknown ones rather than creating tags on the fly. |
-| 🚫 **No audit trail** | The product keeps no task history (comments are the closest thing) — the API doesn't invent one. |
+| 🏢 **Company-scoped** | Tasks belong to a company. A key sees and changes only tasks in its companies. *(This page said tasks were install-wide until #181; they have been scoped since tasks gained companies.)* |
+| 🧾 **History is recorded, not served** | Every write through the API is recorded on the task's history (#181) - who, when, what - shown in the task window and the [evidence report](Repeating-Task-Evidence). The API does not serve the history itself. |
+| 🔒 **Read only is enforced** | A key whose analyst has Read only access to Tasks is refused every write (`403`, code `read_only`). |
 
 ---
 

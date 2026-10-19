@@ -1,5 +1,8 @@
 # Checklists on tasks - Developer Guide
 
+> **#181 added to this:** step history (`task_checklist_item_events`), Pass / Fail / Not applicable results (`result_mode`, `result`, `exception_note`), template versions (`checklist_template_versions`, `task_checklists.template_version`) and the *changing a completed task's checklist* setting. See [Repeating task evidence - Developer Guide](Repeating-Task-Evidence-Developer-Guide).
+
+
 **Shipped in 2.10.0 · Round three of [discussion #138](https://github.com/edmozley/freeitsm/discussions/138) · User-facing page: [Checklists & SOPs § Using one on a task](Checklists-and-SOPs#-using-one-on-a-task)**
 
 How checklists reach the Tasks module, file by file, with the real code - and the security hole in the **ticket** side of the module that was found while building it. Read [The traps](#the-traps) before changing how a task is completed.
