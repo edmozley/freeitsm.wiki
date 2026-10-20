@@ -302,7 +302,7 @@ On the Plan, a task shows **Waiting on 1** while something it waits for is unfin
 
 ## Starting from a template
 
-A template is a project that arrives already planned. When you press **+ New project**, the dialog opens with **Start from**: **Blank**, then a card for each template showing how many stages and tasks it brings and how long it runs.
+A template is a project that arrives already planned. When you press **New**, the dialog opens with **Start from**: **Blank**, then a card for each template showing how many stages and tasks it brings and how long it runs.
 
 Five come built in:
 

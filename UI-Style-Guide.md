@@ -116,8 +116,8 @@ Everything phone-specific lives inside `@media (max-width: 768px)`, so **the des
 | ✅ Registers | CMDB, Domains (incl. Table), Contracts | The action row (3.13.0) |
 | ✅ Service work | Changes (incl. Calendar, Table), Problems, Tasks (Board, List, Calendar, Timeline, Table) | The action row (3.13.0); Tasks' column + stays as a shortcut |
 | ✅ Content | Knowledge, Checklists, Process mapper, Forms, LMS, Workflow, Network mapper | The action row (3.13.0); LMS's buttons follow its tab |
-| Other | Calendar (incl. Table), Projects, Service status, War room | Sidebar top; toolbar; section titles; sidebar |
-| No create | People, Morning checks, Reporting, Watchtower, System | Row for the title only, if at all |
+| ✅ Other | Calendar (incl. Table), Projects, Service status, War room | The action row (3.13.0); Service status keeps *Plan*, War room keeps *New message* |
+| No create | People, Morning checks, Reporting, Watchtower, System | No row - the header already says where you are, and a row with nothing to do is just height |
 
 **Also found by the audit, to fix as each module moves:**
 
