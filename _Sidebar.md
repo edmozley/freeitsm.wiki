@@ -431,6 +431,8 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 Task descriptions were not cleaned](Task-Descriptions-Were-Not-Cleaned)
+  - [↳ 🔒 Task documents ignored company scope](Task-Documents-Ignored-Company-Scope)
   - [↳ 🔒 Repeating tasks ignored company scope](Repeating-Tasks-Ignored-Company-Scope)
   - [↳ 📬 #183 Mailbox checks overlapped](Mailbox-Checks-Overlapped)
   - [↳ 🌐 #188 Transfer lock shown off when unknown](Domain-Transfer-Lock-Shown-Off-When-Unknown)
