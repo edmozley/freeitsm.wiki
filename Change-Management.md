@@ -27,6 +27,8 @@ Month / week / day views for visualising scheduled changes by their planned star
 
 ## Table View (`table.php`)
 
+**New** is at the right of the action row under the module header on the list, the Calendar and the Table *(3.13.0, [#185](https://github.com/edmozley/freeitsm/discussions/185))*; Read only access shows the row without it.
+
 Full-screen Excel-style grid of all changes (ref, title, type, status, priority, risk, assignee, work dates and more) with column show/hide + drag-reorder (persisted per analyst), click-to-sort, search, per-column tickbox filters, and CSV export.
 
 **Inline editing** — the low-risk list fields (type, priority, impact and assignee) are editable directly in the grid, each saved field-at-a-time via `update_field.php` (one column, one audit-trail entry). Status and the detailed fields (description, plans, risk, CAB) stay in the full change form, which you reach by clicking a row.

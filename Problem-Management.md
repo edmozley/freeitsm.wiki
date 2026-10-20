@@ -10,6 +10,8 @@ A problem moves through a settings-managed status flow (defaults):
 
 **New → Investigating → Root Cause Identified → Known Error → Resolved → Closed**
 
+A new problem is started from **New** at the right of the action row under the module header *(3.13.0, [#185](https://github.com/edmozley/freeitsm/discussions/185))*.
+
 Mark a problem a **known error** once a workaround exists, so the service desk can apply that workaround to new incidents while the permanent fix is in progress. Statuses and priorities are managed under **Problem Management → Settings** (add/edit/colour/default/active), like the other lookups.
 
 ## Linking incidents
