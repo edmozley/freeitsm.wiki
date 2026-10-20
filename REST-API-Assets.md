@@ -125,6 +125,69 @@ PATCH /assets/42
 
 ---
 
+## 📡 Reporting inventory from your own tool (3.12.0, [#194](https://github.com/edmozley/freeitsm/issues/194))
+
+An RMM, Lansweeper, a CMDB export - any tool that scans devices - can report what it saw on an asset: **software**, **volumes** (`disks`) and **network adapters**. The rows go into the same inventory the agent and Intune fill, so the asset's Software and Disks tabs, the Software module, reports and the read endpoints all show them, each with its **source**. Nothing else is touched: not the asset's own fields, not `last_seen` (it keeps meaning "the agent reported", so an old scan never makes a device look alive), and never another source's rows.
+
+The key needs `asset_inventory.create` to report and `asset_inventory.delete` to unlink - not `assets.update`, so an inventory feed cannot rename assets.
+
+### 🔵 `POST /assets/{id}/inventory` &nbsp; `🔑 asset_inventory.create`
+
+```json
+{
+  "schema_version": 1,
+  "source": "lansweeper",
+  "source_device_ref": "LS-0042-ABC",
+  "observed_at": "2026-10-01T08:30:00Z",
+  "sections": {
+    "software":         { "complete": true,  "items": [ { "display_name": "7-Zip", "publisher": "Igor Pavlov", "display_version": "23.01" } ] },
+    "disks":            { "complete": false, "items": [ { "external_id": "volume-c", "drive": "C:", "size_bytes": 100000000000, "free_bytes": 40000000000 } ] },
+    "network_adapters": { "complete": true,  "items": [ { "external_id": "eth0", "name": "Ethernet", "mac_address": "00:11:22:33:44:55", "ip_address": "10.0.0.12" } ] }
+  }
+}
+```
+
+| Field | |
+|---|---|
+| `source` | Your tool's name - lowercase letters, digits, `.` `_` `-`, up to 48. **The first analyst to report under a name in a company owns it**, so give each integration its own analyst (a service account) and keys for it. A new key for the same analyst keeps the source; another integration sending the same name gets `403 source_owner`. Names FreeITSM uses itself (`agent`, `intune`, `proxmox`, `vcloud`, `vcenter`, `manual`, `api`, `system`, `freeitsm`) are refused |
+| `source_device_ref` | Your tool's own id for the device. It is linked to **one asset** per company: naming it on a different asset is `409 device_ref_conflict`, naming the asset it is on - never a silent move |
+| `observed_at` | When your tool scanned, RFC 3339 with seconds and a timezone; not more than five minutes in the future |
+| `sections` | Any of `software`, `disks`, `network_adapters`, each `{ "complete": true\|false, "items": [...] }`, up to 10,000 items. Software is matched by name and publisher to the application catalogue (an application nobody has seen is added, and fires the *application discovered* workflow trigger); volumes and adapters need your own stable `external_id` |
+
+**What each section does - judged one at a time:**
+
+| The section is... | Result |
+|---|---|
+| **Complete** | Brought exactly into line for this source: added, updated in place, and anything this source reported before but not now removed. `"items": []` removes all of this source's rows |
+| **Partial** (`"complete": false`) | Added and updated; nothing removed |
+| **Not sent** | Untouched |
+| **Older** than the newest already applied for it | `stale` - left alone; `newer_observed_at` says what is there |
+| **The same time and the same content** | `replayed` - nothing written. Retries are safe for ever, not just for a while |
+| **The same time, different content** | `failed`, `observation_conflict` |
+| **Invalid** (a bad value, a duplicate item) | `failed`, `invalid_field`, naming the problem |
+
+**The answer** lists every section sent, with `added`, `updated` and `removed` counts for those applied:
+
+```json
+{ "asset_id": 42, "source": "lansweeper", "source_device_ref": "LS-0042-ABC", "observed_at": "2026-10-01T08:30:00Z",
+  "sections": { "software": { "result": "applied", "added": 1, "updated": 37, "removed": 2 },
+                "disks":    { "result": "failed", "error": { "code": "invalid_field", "message": "free_bytes exceeds size_bytes." } } } }
+```
+
+**200** - nothing failed. **207** - some sections failed and the rest applied; each failed one was rolled back on its own. **422 `all_sections_failed`** - none applied; `details` names each. **To retry, send the same report again**: the sections that applied answer `replayed`, and only the failed ones are tried again. Problems with the report as a whole (the envelope, ownership, a device linked elsewhere) refuse all of it.
+
+### 🟢 `GET /assets/{id}/inventory` &nbsp; `🔑 asset_inventory.read`
+
+Which sources report on this asset: each one's `source`, `source_device_ref`, the analyst who owns the name (`owner_analyst_id`), and per section when it was observed and imported, and by whom. The rows themselves are in `GET /assets/{id}/software`, `/disks` and `/network-adapters`, which now include `source`, `observed_at` and `imported_at` on every row (`agent` and `intune` rows have no observation times).
+
+### 🔴 `DELETE /assets/{id}/inventory/{source}` &nbsp; `🔑 asset_inventory.delete`
+
+Unlinks the source from this asset and removes every row it reported here. This is how a device reference moves to another asset (a reimaged machine): unlink it here and the next report links it there. Only the owning analyst's keys may unlink. Written to the asset's history, as every import is.
+
+> [!NOTE]
+> Contributed by @Dr4inder in [PR #197](https://github.com/edmozley/freeitsm/pull/197) and merged with fixes - see [the review](REST-Inventory-and-Evidence-PR-Review). Not yet: physical drives as a section, and an *Inventory sources* panel on the asset page.
+
+---
 ## 🤝 Assignments (check-out / check-in)
 
 Assignment is to **requesters** (end users), exactly like the UI: assigning writes the custody log's *check-out* and an `assigned_user` history entry; unassigning snapshots the holder and writes the *check-in*.

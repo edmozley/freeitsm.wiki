@@ -186,6 +186,21 @@ As the issue says: no source-specific connectors (FreeITSM accepts reports; the 
 
 ---
 
+## 9. As built (3.12.0)
+
+All three parts were contributed by @Dr4inder as pull requests and merged with fixes - [PR #195](https://github.com/edmozley/freeitsm/pull/195) custom fields, [PR #196](https://github.com/edmozley/freeitsm/pull/196) change evidence, [PR #197](https://github.com/edmozley/freeitsm/pull/197) inventory. What was kept, changed and left out of each is in [the review](REST-Inventory-and-Evidence-PR-Review). Where the build differs from the design above:
+
+| Design | As built | Why |
+|---|---|---|
+| `report_id`, remembered for 30 days | **No report id.** Each section keeps the observation time and a fingerprint of its content; the same time and content is `replayed`, the same time and different content fails | Never expires - @Dr4inder's concern that replay protection should not end when a cache does |
+| Built-in source names reserved | Refused by name, **and** REST rows are stored as `source = 'rest:<name>'`, so they can never be confused with `agent` or `intune` rows | Belt and braces |
+| Who may write a source - open | **One analyst per (company, source name)**, the first to write it; a rotated key for the same analyst keeps it (`asset_inventory_source_owners`) | @Dr4inder's clarification 1 |
+| `asset_inventory.write` | `asset_inventory.create` to report, `asset_inventory.delete` to unlink | The API's permission verbs are read / create / update / delete |
+| `inventory_sources` on `GET /assets/{id}` | `GET /assets/{id}/inventory` | Keeps the asset response the same size |
+| A failed section named, 207 | As designed, plus **422 `all_sections_failed`** when nothing applied, and retry = send the same report again | @Dr4inder's clarification 3 |
+| Items `name`, `version`, `mac`, `ip` (illustrative) | The inventory tables' own names: `display_name`, `display_version`, `mac_address`, `ip_address`, ... | The read endpoints use them already |
+| One implementation for the agent and the API | **Two, for now.** The REST path shares the catalogue lookup rules and the workflow trigger; the agent path is unchanged apart from leaving other sources' rows alone | Moving the agent onto the new code is a change to the busiest write path in FreeITSM and deserves its own release |
+| Physical drives as a section; an *Inventory sources* panel on the asset page | **Not yet** - each row shows its source in the Software and Disks tabs | Follow-ups |
 ## Related pages
 
 - [REST API](REST-API) · [REST API: Assets](REST-API-Assets) · [REST API: Changes](REST-API-Changes)
