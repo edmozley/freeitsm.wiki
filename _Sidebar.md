@@ -32,6 +32,7 @@
 - [💱 Currencies](Currencies)
   - [↳ 🛠️ Currencies — Developer Guide](Currencies-Developer-Guide)
 - [🧭 The sidebar (optional module rail)](App-Sidebar)
+- [🧩 Preference templates](Preference-Templates)
 - [🔀 Display order (modules, Watchtower cards) — Developer Guide](Display-Order-Developer-Guide)
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
   - [↳ 🎨 UI style guide (buttons, New, full width)](UI-Style-Guide)

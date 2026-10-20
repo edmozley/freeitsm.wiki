@@ -48,4 +48,6 @@ The sidebar is not shown on a phone; the phone keeps its compact menu, and its s
 
 ## See also
 
+- [Preference templates](Preference-Templates) - give the same sidebar to a whole team, or to every new analyst.
+
 - [Display order - Developer Guide](Display-Order-Developer-Guide) · [Recent trail - Developer Guide](Recent-Trail-Developer-Guide)

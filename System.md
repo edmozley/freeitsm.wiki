@@ -193,6 +193,10 @@ Finds and rehomes tickets stuck in a deleted department.
 - Writes a `ticket_audit` entry per change. Shows a clean "✅ none" state when everything resolves
 - Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Searchable System landing card (*orphaned / stuck / deleted department / reassign*)
 
+## Preference Templates (`system/preference-templates/`)
+
+Named sets of preferences, taken from somebody's real ones, given to chosen people in one go - and optionally to every new analyst. See [Preference templates](Preference-Templates). *(3.13.0)*
+
 ## Cost Centres (`system/cost-centres/`)
 
 Your finance department's cost centres, per company, with a hierarchy - kept in step with your accounting system by .xlsx/CSV import or the REST API sync. See [Cost centres](Cost-Centres). *(3.1.0)*
