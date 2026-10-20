@@ -2,7 +2,7 @@
 
 Pull requests are welcome, and several of FreeITSM's features started as one. This page is the checklist I review against. Every point on it is here because a real pull request (or my own code) got it wrong, so it is worth a read before you start - **and worth giving to your AI coding assistant**.
 
-Each review is written up in full, so you can see the reasoning: [REST custom fields, evidence and inventory (#195-#197)](REST-Inventory-and-Evidence-PR-Review) · [Asset reconciliation, tags and labels (#164)](Asset-Reconciliation-Tags-and-Labels-Review) · [SSO JIT roles and profile sync (#155)](SSO-JIT-and-Profile-Sync-Review) · [Checklists closure gating](Checklists-Closure-Gating-Review).
+Each review is written up in full, so you can see the reasoning: [Long forms in a task's Work view (#198)](Task-Form-Embed-PR-Review) · [REST custom fields, evidence and inventory (#195-#197)](REST-Inventory-and-Evidence-PR-Review) · [Asset reconciliation, tags and labels (#164)](Asset-Reconciliation-Tags-and-Labels-Review) · [SSO JIT roles and profile sync (#155)](SSO-JIT-and-Profile-Sync-Review) · [Checklists closure gating](Checklists-Closure-Gating-Review).
 
 ## How a pull request is handled
 
@@ -51,6 +51,7 @@ The tests run against the developer's own database, which is usually a copy of r
 - **Never go through a path that sends email, fires workflows or notifies people** unless that is the thing being tested. Write the fixture row directly.
 - **Never change install settings.** If you must, snapshot them and put them back in `finally`.
 - **Prove the test can fail.** A control that fails on the old code is worth more than ten that pass.
+- **PHP and Chrome only - no Node.js, no npm.** Every test runs as `php tests/<name>.php`. A test that needs a real browser drives Chrome over its DevTools socket from PHP: copy `cdpEvaluate()` from `tests/task-form-embed.php` (PR #198).
 - Clean up API keys' rate-limit rows (`api_key_rate_limits`) along with the keys.
 
 ### Text and translation
