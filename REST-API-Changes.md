@@ -206,6 +206,33 @@ Every audited event — field changes, status changes, CAB roster edits, votes, 
 
 ---
 
+## 📎 Evidence attachments (3.12.0, [#194](https://github.com/edmozley/freeitsm/issues/194))
+
+A pipeline can attach evidence - a test report, a scan, a sign-off - to a change **without being able to change anything else**. The key needs `change_attachments.create` (and `.read` to list and download); it does not need, and is not given by, `changes.update`, so it cannot edit, approve, vote, cancel or delete. Read only access to Change Management still refuses an upload, and company scope applies as everywhere.
+
+### 🟢 `GET /changes/{id}/attachments` &nbsp; `🔑 change_attachments.read`
+
+Every attachment on the change - added in the app or over REST - with `file_name`, `file_size`, `file_type`, `sha256`, `uploaded_by_id`, `uploaded_at`, `client_reference` and a `content_url`. Add **`?client_reference=report-1`** to ask "did my upload arrive?" without sending it again: the answer is the matching attachment, or an empty list.
+
+### 🔵 `POST /changes/{id}/attachments` &nbsp; `🔑 change_attachments.create`
+
+`multipart/form-data` with a **`file`** part and an optional **`client_reference`** (1-128 letters, digits, `.` `_` `:` `-`; case-sensitive). The same file rules as the app apply - allowed types, the content must match its extension, the size limit - and the upload writes the same History line. Returns **201**.
+
+**Retries are safe.** Send the same `client_reference` with the same file name and the same bytes and you get the original attachment back with **200**; nothing is stored twice. The same reference with a different file is a **409** - a reference names one piece of evidence. References are kept per change and per analyst behind the key, so a rotated key can still retry, and two integrations cannot collide.
+
+```bash
+curl -X POST "$BASE/api/v1/changes/42/attachments" -H "Authorization: Bearer $KEY" \
+  -F "file=@scan-report.pdf" -F "client_reference=build-1873-scan"
+```
+
+### 🟢 `GET /changes/{id}/attachments/{attachment_id}/content` &nbsp; `🔑 change_attachments.read`
+
+The original bytes, as a download (`application/octet-stream`). Where the file is stored on the server is never shown.
+
+> [!NOTE]
+> Contributed by @Dr4inder in [PR #196](https://github.com/edmozley/freeitsm/pull/196) and merged with fixes - see [the review](REST-Inventory-and-Evidence-PR-Review). The app's own upload now goes through the same code (`ChangesService::uploadAttachment()`).
+
+---
 ## 📚 Reference data
 
 Under the shared `🔑 reference.read` permission:
