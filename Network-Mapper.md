@@ -11,7 +11,7 @@ The killer feature is **Add related objects** — pick any placed node, click on
 
 ## Diagrams Landing Page (`network-mapper/`)
 
-Grid of cards showing each diagram's title, version pill (showing the chain length when a diagram has more than one version), description, node + connector counts, author, and last-updated date. Filter by title. **+ New diagram** modal collects title, optional description, and an initial version label (defaults to `v1`). Click a card to open the editor.
+Grid of cards showing each diagram's title, version pill (showing the chain length when a diagram has more than one version), description, node + connector counts, author, and last-updated date. Filter by title and **New** sit in the action row under the module header ([UI style guide](UI-Style-Guide)); New opens a modal that collects title, optional description, and an initial version label (defaults to `v1`). Click a card to open the editor.
 
 ## Editor (`network-mapper/diagram.php?id=X`)
 

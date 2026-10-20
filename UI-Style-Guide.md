@@ -66,6 +66,7 @@ The rules every analyst-facing screen in FreeITSM follows, so a screen behaves t
 | `extra` | Trusted HTML before the buttons - Software's search box |
 | `actionRowNew($js, $tooltip, true)` | New is a link, not a script call |
 | `'accent' => 'cm'` | The row takes a module's colour from theme.css (`--cm-accent` and friends) on a page that does not set `--accent` itself |
+| `'hidden' => true` on a button | It starts hidden and the page shows it - LMS shows each tab's buttons as you switch tabs |
 | `'disabled' => true` on a button | It starts disabled and the page enables it - CMDB's New waits for a class |
 | `class="action-row-search"` on an `extra` input | A search box styled for the row, for a page without its own `.search-box` |
 
@@ -114,7 +115,7 @@ Everything phone-specific lives inside `@media (max-width: 768px)`, so **the des
 | ✅ Done | Tickets, Assets (incl. Table), Software | The action row |
 | ✅ Registers | CMDB, Domains (incl. Table), Contracts | The action row (3.13.0) |
 | ✅ Service work | Changes (incl. Calendar, Table), Problems, Tasks (Board, List, Calendar, Timeline, Table) | The action row (3.13.0); Tasks' column + stays as a shortcut |
-| Content | Knowledge, Checklists, Process mapper, Forms, LMS, Workflow, Network mapper | Sidebar below tags (phone: Tags sheet); sidebar top (phone: Filters sheet); sidebar; toolbars |
+| ✅ Content | Knowledge, Checklists, Process mapper, Forms, LMS, Workflow, Network mapper | The action row (3.13.0); LMS's buttons follow its tab |
 | Other | Calendar (incl. Table), Projects, Service status, War room | Sidebar top; toolbar; section titles; sidebar |
 | No create | People, Morning checks, Reporting, Watchtower, System | Row for the title only, if at all |
 
