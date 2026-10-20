@@ -11,7 +11,7 @@ The primary module — an Outlook-style three-panel ticket inbox with email inte
 
 ## Interface
 
-- **Left panel** — folder tree with a **By Department / By Analyst** toggle. Choose between grouping tickets by department + status (default) or by assigned analyst + status. The choice is persisted per-analyst via `user_preferences` so each analyst keeps their own view across sessions. The *Unassigned* folder is contextual: in Department view it lists tickets with no department; in Analyst view it lists tickets with no assignee — making it easy to see what needs picking up.
+- **Left panel** — folder tree with a **By Department / By Analyst** toggle (and **By Team** once the install has teams). Choose between grouping tickets by department + status (default) or by assigned analyst + status. The choice is persisted per-analyst via `user_preferences` so each analyst keeps their own view across sessions. The *Unassigned* folder is contextual: in Department view it lists tickets with no department; in Analyst view it lists tickets with no assignee — making it easy to see what needs picking up.
 - **Middle panel** — ticket list, searchable
 - **Right panel** — reading pane with the full email thread, internal notes, attachments, audit trail
 
@@ -22,6 +22,7 @@ The primary module — an Outlook-style three-panel ticket inbox with email inte
 - Create tickets (from email or manually), reply / forward emails, attachments, internal notes
 - Audit trail of every change (assignee, status, priority, department, owner, etc.)
 - Team-based filtering of departments
+- **Who appears in the folders and assign lists (3.7.0 and 3.13.0, [#176](https://github.com/edmozley/freeitsm/issues/176)).** On an install with several companies, the Analyst folders list only people who can work in the company being viewed, and the Owner dropdown, the right-click *Assign* submenu and the bulk *Assign* menu offer only people who can work in the ticket's company (for several tickets at once, in all of them) - the current owner always stays in the list. **Tickets → Settings → General → Team folders** chooses whether analysts see *Every team* (the default) or *Only the teams they belong to*; a team holding tickets they can already see still shows, so the folders add up, and administrators always see every team. Both only change what is listed - nobody loses sight of a ticket.
 - Scheduling via `work_start_datetime` and a ticket calendar with month / week / day views (see [Calendar](#calendar) below)
 
 ## Drag-and-Drop Triage
