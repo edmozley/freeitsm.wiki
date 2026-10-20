@@ -129,6 +129,15 @@ Right-click any domain in the register for: **Open**, **Open in a new tab**, **E
 
 ---
 
+## Cost centre (3.9.0)
+
+Each domain can be charged to a **cost centre** from **System → Cost centres**, the same list assets, contracts and people use. Choose it in the *Cost centre* box when editing the domain. Only the **active** cost centres of the domain's own company are offered; a domain already charged to one that is later made inactive keeps it.
+
+- **Domains → Table** has a *Cost centre* column (switch it on under *Columns*) that you can sort and filter by.
+- The **bulk editor**, the **CSV import** and the REST API take the cost centre's **code** (`0010`, `N1414`), so a list from your finance system can be applied as it is. A code that does not exist in the domain's company is refused rather than guessed.
+- A cost centre **cannot be deleted while a domain is charged to it** - make it inactive instead.
+
+Domains that had a cost centre typed as free text before 3.9.0 were linked automatically where the text matched a cost centre code. Any other text is still shown under the box as *Previously recorded* until someone chooses a real cost centre.
 ## Where Domains appears elsewhere
 
 | Where | What |

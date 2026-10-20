@@ -64,6 +64,7 @@ Only `domain_name` is required on create. Lookups (`status_id`, `owner_analyst_i
 
 Every write goes through the same service as the screens: the same validation, a history row per changed field (source `api`), and the `domain.created` / `domain.updated` / `domain.deleted` workflow events.
 
+**Cost centre (3.9.0, [#188](https://github.com/edmozley/freeitsm/issues/188)).** Send `cost_centre_id` - a cost centre of the domain's own company - or `cost_centre` with its **code** (`"0010"`), which is looked up in that company and refused with a `422` if it does not exist. Send `""` or `null` to clear it. Responses carry `cost_centre_id` and `cost_centre_label` (`"0010 Finance"`), plus `cost_centre`: the free text recorded before 3.9.0, kept until a real cost centre is chosen. See [Cost centres](Cost-Centres).
 ### Errors
 
 | HTTP | code | When |

@@ -33,7 +33,7 @@ Each **asset**, **contract** and **person** can be charged to one cost centre - 
 - The **asset import** takes a *Cost centre* column of **codes** (`0010`, `N1414`) - always read as codes, never as ids.
 - **Domains** *(3.9.0, [#188](https://github.com/edmozley/freeitsm/issues/188))* choose theirs under **Edit → Cost centre**, from the domain's company. Domains from before 3.9.0 had a free-text box and are treated exactly like old contracts below: text matching a code was linked on upgrade, anything else shows as *previously recorded* until a cost centre is chosen. The domains CSV import, bulk edit and REST API still take text - as a **code**, refused if no cost centre has it.
 - **Contracts from before 3.5.0** had a free-text box. Text matching a cost centre's code was linked on upgrade; anything else shows as *Previously recorded: …* until a cost centre is chosen.
-- The **REST API** takes `cost_centre_id` on assets, contracts and requesters; contracts also take the code as `cost_centre`.
+- The **REST API** takes `cost_centre_id` on assets, contracts, requesters and domains; contracts and domains also take the code as `cost_centre` ([domains](REST-API-Domains)).
 
 ## Importing and exporting
 
