@@ -67,6 +67,16 @@ When at least one asked field is on **particular types only**, the portal's New 
 
 Required answers are checked again on the server, and a requester can never answer a field they were not asked, whatever they send.
 
+### Their answers on their ticket *(3.13.0, [discussion #193](https://github.com/edmozley/freeitsm/discussions/193))*
+
+Once the ticket is logged, the requester sees what they gave under **Your details** in **My Tickets**. **Tickets → Settings → Custom fields → Show requesters the answers they gave** chooses where:
+
+- **Under the ticket's title** (the default) - a row of answers between the title and the conversation.
+- **In a panel beside the conversation** - down the right of the ticket. It needs a wide screen; on anything narrower, a phone included, the answers show under the title instead.
+- **Do not show them**.
+
+They are the answers **as they are now**, so if your team corrects one, the requester sees the correction. Only fields with **Ask the requester on the portal** ticked are ever shown, and only answered ones. A manager who can see the ticket sees them too, under the same rule as the conversation. Changing this setting needs the same permission as designing the fields.
+
 ---
 
 ## 🧹 Retiring a field
@@ -97,7 +107,6 @@ A field made while working in the **default** company is shared by every company
 
 - Using custom fields in **workflow conditions**, **email template merge codes**, **report packs** or **search**.
 - **Link** fields that pick a person, an asset or a configuration item.
-- Showing a requester their own answers on the portal's ticket page.
 
 ---
 
