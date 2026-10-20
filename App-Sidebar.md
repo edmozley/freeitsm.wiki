@@ -19,7 +19,11 @@ It appears from the next page you open. It is **off** until you switch it on, an
 
 - **Your modules**, in **your module order** - the same order as your waffle menu, set just above on the same tab under **Module order**. Reorder there and the sidebar follows.
 - **The module you are in** is highlighted, with a bar at its left edge.
-- Hover an icon for its name.
+- **Module names** *(3.13.0)* - Preferences -> Display -> Sidebar -> **Module names**:
+  - **Icons only** (the default, as it has always been) - hover an icon for its name.
+  - **Open with names when you point at the sidebar** - the rail widens to show every name when you point at it, or tab into it with the keyboard. It opens **over** the page, so nothing you are working on moves. A short pause before it opens stops it flashing when the pointer only passes over the edge.
+  - **Always open with names** - the rail stays wide and the page moves over to make room.
+  - With names on, a **📌 Pin** / **Unpin** button at the bottom switches between the last two on the spot, and remembers it.
 - **🕘 Recent** at the bottom opens the waffle's Recent trail - everything you have opened lately, grouped by module, with its own search.
 - **⚙ the sliders button** takes you straight to the sidebar's settings.
 
@@ -38,7 +42,8 @@ The sidebar is not shown on a phone; the phone keeps its compact menu, and its s
 - `includes/app_sidebar.php` - `appSidebarPrefs()` (one query, per request), `appSidebarModules()` (the modules from `analystVisibleModules()`, narrowed to the ticked ones) and `renderAppSidebar()`.
 - It is drawn by `renderWaffleMenuPanel()` in `includes/waffle-menu.php`, which every analyst header already calls - so a new module or a new page needs nothing to have it.
 - `assets/css/app-sidebar.css`, linked by the sidebar itself only when it is on. Desktop only (`min-width: 769px`); `body:has(.app-sidebar)` moves the page right 54px. **TRAP:** anything pinned to the window's left edge with `position: fixed; left: 0` lies under the rail - Files' desktop, taskbar and start menu are moved over by hand in that file. A new full-window layer needs the same.
-- Preferences: `app_sidebar` (`'1'` = on) and `app_sidebar_modules` (a JSON list of module keys; absent = every module), both in `user_preferences` - no schema change.
+- Preferences: `app_sidebar` (`'1'` = on), `app_sidebar_modules` (a JSON list of module keys; absent = every module) and `app_sidebar_names` (`icons` or absent / `hover` / `pinned`), all in `user_preferences` - no schema change.
+- Names: every link carries its name in `.app-sidebar-name`; the rail is `overflow: hidden`, so at 54px only the icons show and widening it uncovers the names without moving the icons. The nav's class is `app-sidebar--icons|hover|pinned`; `body:has(.app-sidebar--pinned)` pads the page 220px (and moves Files' layers), while `--hover` widens on `:hover` / `:focus-within` with no padding, so it overlays. The pin button flips the class and saves `app_sidebar_names` - no reload.
 - The order is `module_order` ([Display order - Developer Guide](Display-Order-Developer-Guide)); the sidebar never stores an order of its own, so it can never disagree with the waffle.
 
 ## See also
