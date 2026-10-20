@@ -14,7 +14,7 @@ Left sidebar with:
 
 **Every contract belongs to a company** (3.5.0) — set in *Company* at the top of the form, and the list follows the company switcher; see [Who can see a contract](Customer-Contracts#who-can-see-a-contract).
 
-Main pane is a full-width contracts table with column sorting and a *+ New Contract* CTA. The **With** column shows the supplier or the customer (customer contracts carry a *Customer* badge), and a drop-down above the table narrows it to suppliers or customers.
+Main pane is a full-width contracts table with column sorting. **New** is at the right of the action row under the module header ([UI style guide](UI-Style-Guide)), on a phone too. The **With** column shows the supplier or the customer (customer contracts carry a *Customer* badge), and a drop-down above the table narrows it to suppliers or customers.
 
 ## Add / Edit (`edit.php`)
 

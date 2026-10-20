@@ -65,6 +65,10 @@ The rules every analyst-facing screen in FreeITSM follows, so a screen behaves t
 | `count_id` | A count after the title, which the page fills; the dash appears only once it is filled |
 | `extra` | Trusted HTML before the buttons - Software's search box |
 | `actionRowNew($js, $tooltip, true)` | New is a link, not a script call |
+| `'disabled' => true` on a button | It starts disabled and the page enables it - CMDB's New waits for a class |
+| `class="action-row-search"` on an `extra` input | A search box styled for the row, for a page without its own `.search-box` |
+
+Other buttons (Domains' *Paste list*, *Import CSV*) go before New, unfilled. On a phone they share a line of their own under the title, so New stays beside it.
 
 The row brings its own stylesheet (`assets/css/action-row.css`, through `BASE_URL`), so no page needs a new `<link>`. It also makes the page's `.main-container` (or `.dt-page`) take whatever height is left, so a page needs no `calc(100vh - N)` of its own.
 
@@ -107,7 +111,7 @@ Everything phone-specific lives inside `@media (max-width: 768px)`, so **the des
 | Family | Modules | Where New is today |
 |---|---|---|
 | ✅ Done | Tickets, Assets (incl. Table), Software | The action row |
-| Registers | CMDB, Domains (incl. Table), Contracts | Toolbar; toolbar; sidebar bottom (phone: footer bar) |
+| ✅ Registers | CMDB, Domains (incl. Table), Contracts | The action row (3.13.0) |
 | Service work | Changes (incl. Calendar, Table), Problems, Tasks (Board, List, Calendar, Timeline, Table) | Sidebar below filters; sidebar top; per-column + only |
 | Content | Knowledge, Checklists, Process mapper, Forms, LMS, Workflow, Network mapper | Sidebar below tags (phone: Tags sheet); sidebar top (phone: Filters sheet); sidebar; toolbars |
 | Other | Calendar (incl. Table), Projects, Service status, War room | Sidebar top; toolbar; section titles; sidebar |

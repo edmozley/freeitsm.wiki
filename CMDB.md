@@ -11,7 +11,7 @@ Developer guides: [CMDB foundations](CMDB-Developer-Guide) (the data model and t
 
 ## Browse Page (`cmdb/`)
 
-Class sidebar with each class's object count → table of objects in the selected class showing name, parent, child count, last updated. A name-filter search box at the top. **+ New** creates an object inline and opens it for editing — for classes with required properties, the modal also collects those up front.
+Class sidebar with each class's object count → table of objects in the selected class showing name, parent, child count, last updated. The class name, a name-filter search box and **New** sit in the action row under the module header ([UI style guide](UI-Style-Guide)); New waits until a class is picked. It creates an object inline and opens it for editing — for classes with required properties, the modal also collects those up front.
 
 ## Object Detail Page (`cmdb/object.php?id=X`)
 

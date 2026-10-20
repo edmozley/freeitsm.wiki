@@ -24,7 +24,9 @@ Asked for in [GitHub #154](https://github.com/edmozley/freeitsm/issues/154). For
 
 ## Adding domains
 
-- **Add** - one name. Paste a web address or an email address if that is easier; it is tidied into the domain name.
+All three are in the action row under the module header ([UI style guide](UI-Style-Guide)), with the count beside the title. The **Table** view has **New** too, which opens the register's Add.
+
+- **New** - one name. Paste a web address or an email address if that is easier; it is tidied into the domain name.
 - **Paste list** - as many as you like, one per line. Duplicates are skipped and listed.
 - **Import CSV** - a spreadsheet saved as CSV. You match its columns on screen; only the domain name is required, and status, owner and registrar are matched by name.
 
