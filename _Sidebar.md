@@ -276,6 +276,7 @@
     - [↳ 🛠️ Custom asset fields — Developer Guide](Custom-Asset-Fields-Developer-Guide)
     - [↳ 🛠️ Asset import — Developer Guide](Asset-Import-Developer-Guide)
     - [↳ 🛠️ Typed fields engine — Developer Guide](Typed-Fields-Engine-Developer-Guide)
+    - [↳ 📐 Asset type profiles - design (#200)](Asset-Type-Profiles-Design)
   - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
     - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)
     - [↳ 📷 Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide)
