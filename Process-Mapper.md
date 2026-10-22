@@ -93,6 +93,20 @@ The menu clamps to the viewport, the submenus flip leftward when there isn't roo
 - **Arrow keys** nudge selected steps by one grid unit (20px)
 - **Delete** / **Backspace** deletes the current selection (step, connector, group, or lane)
 
+## Finding and switching processes ([#202](https://github.com/edmozley/freeitsm/issues/202))
+
+Process names get long - *Incident triage - out of hours - major incident* - and the sidebar cuts them off, so two that start the same way used to be indistinguishable. Three things fix that, for the mouse, the keyboard and a screen reader alike:
+
+- **The open process's full name is always readable.** The action row under the module header reads *Processes - &lt;full name&gt;*, wrapping rather than cutting off, and follows switching, deep links and back / forward.
+- **A preview beside each process in the list**, on hover or when the keyboard reaches it: full name, description, how many steps and lanes, who created it and when it was last updated. It repositions as the list scrolls rather than closing.
+- **The list can be driven from the keyboard.** Press **/** or **Alt+Shift+O** from anywhere on the page to jump to *Search processes* (Alt+Shift+O works even while typing in a box; **/** stands down there, so it can still be typed). **↓** goes into the list, **↑ ↓** move, **Enter** opens, **Tab** moves from one process to the next, **Delete** on a row deletes that process (after asking), and **Esc** returns you to where you were.
+
+Under the hood (`assets/js/process-mapper.js`): `renderProcessPreview()` draws the card, `updateTitle()` the action row, and `bindProcessListKeys()` the shortcuts. Each row's open button is a real `<button>` carrying `aria-keyshortcuts="Delete"` (and `aria-current` on the open one); the row's Delete button is `tabindex="-1"`, so Tab goes straight from one process to the next instead of stopping on every Delete in between - Delete on the row reaches it from the keyboard instead.
+
+> 🔴 **TRAP - `e.code`, not `e.key`.** On a Mac, Option+Shift+O types *Ø*, so `e.key` is never `"O"`. The shortcut tests `e.code === 'KeyO'`.
+>
+> 🔴 **TRAP - `.fitsm-confirm-overlay.active`.** `confirm.js` keeps its overlay in the page after the first confirm, so "is a dialog open?" must look for the `.active` one, or every shortcut stops working after the first Delete.
+
 ## URL links per step
 
 Steps carry an optional URL (`process_steps.url`, `VARCHAR(500) NULL`) that turns into a small chain-link badge in the step's top-right corner. The badge is an `<a target="_blank" rel="noopener noreferrer">` so clicks open in a new tab; `mousedown` and `click` are `stopPropagation`-ed on the badge so they don't trip the step's own drag handlers. Set via the right-click *Link to URL&hellip;* prompt or the detail panel's *Link (URL)* input. The `.is-exporting` chrome-hider strips the badge from PNG / PDF exports.
