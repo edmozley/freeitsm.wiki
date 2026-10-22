@@ -29,6 +29,19 @@ A case report reprints people's own words. Turning a name or an error message in
 
 ---
 
+## 2a. 📄 Layout - the useful bits of Report Packs
+
+The cover, contents, section breaks, running header and page numbers are borrowed from the Report Packs designer as **print CSS**, not by using its PDF engine (section 2):
+
+| Choice (`options()` key) | How |
+|---|---|
+| Cover (`cover`) | A `.cr-cover` section with `break-after: page`, sized to fit inside Letter (Chrome's default) and A4 |
+| Contents (`contents`) | A `.cr-toc` list of `#sec-*` and `#task-*` anchors; Chrome keeps internal links in the saved PDF. No page numbers - `target-counter()` is not supported in Chrome |
+| Breaks (`breaks`) | `body.breaks h2.sec { break-before: page }` |
+| Header and page numbers (`pagenums`) | `@page` margin boxes (`@top-left`, `@bottom-right` with `counter(page)` / `counter(pages)`), Chrome 131+ and Edge; ignored elsewhere. Off on the cover via `@page :first` |
+
+A first visit (no `set`) gets cover, contents and page numbers; after that an unticked box is off. The "Page {page} of {pages}" string is one translatable template, split around its placeholders into the CSS `content` value, so a translator never sees two glued fragments. Notices (trash, unavailable, hidden counts) sit under the Overview heading so a section break never strands them on a page of their own.
+
 ## 3. 🔒 Permissions - checked per part, counted not named
 
 `forTicket()` returns `null` (shown as "not found") unless `analystCanAccessTicket()` passes; `forTask()` needs **Tasks** access and `analystCanAccessTask()`. Then every part is checked again with the rule its own screen uses:

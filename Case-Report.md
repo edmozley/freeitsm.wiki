@@ -14,7 +14,18 @@ Requested by @Dr4inder in [#204](https://github.com/edmozley/freeitsm/issues/204
 
 **From a task on its own** - work with no ticket behind it: open the task and click the **document** button at the top of the task window. The report covers the task and its subtasks.
 
-At the top of the report, tick what to include and press **Update** to see it again. When it looks right, press **Print** and choose **Save as PDF** in the print dialog. Changing the ticks records nothing; printing is recorded on the ticket's activity trail (or the task's history) with who printed it and what it covered.
+The report opens as a page of paper beside a panel of choices. Tick the sections you want - the page redraws as you tick - then press **Print** (in the panel or the banner) and choose **Save as PDF**. Changing the ticks records nothing; printing is recorded on the ticket's activity trail (or the task's history) with who printed it and what it covered.
+
+### Layout
+
+| Choice | What it does |
+|---|---|
+| **Cover page** (on) | A first page with your logo, the ticket's title, reference and status, a few key facts, and who produced the report, when, and what it covers |
+| **Contents page** (on) | The numbered sections, with each task listed under *Work performed*. In the saved PDF every entry is a link to its section |
+| **Start each section on a new page** (off) | A page break before every section |
+| **Header and page numbers** (on) | The report's reference at the top of each page, *Page 3 of 12* and the production time at the bottom, and CONFIDENTIAL on a confidential ticket |
+
+In the print dialog, **untick the browser's own Headers and footers** - the report prints its own. The header, footer and page numbers need a current Chrome or Edge; other browsers print the report without them. The contents page lists sections without page numbers, because no browser can print those yet - the entries are links instead.
 
 ---
 
