@@ -1,6 +1,6 @@
 # Asset type profiles, connected assets and inventory freshness - design (#200)
 
-> **Status: proposal - nothing here is built yet.** This page sets out what I plan to build for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why, written before any code so the approach can be checked first. Comments on the issue are welcome. The open decisions are in [section 8](#8-open-decisions).
+> **Status: agreed - Part A being built.** This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
 
 **The request**, from [issue #200](https://github.com/edmozley/freeitsm/issues/200) (raised by @Dr4inder):
 
@@ -19,6 +19,20 @@ The request has four parts. In order of priority:
 
 Each part is useful on its own and can ship in its own release.
 
+## Where we landed
+
+After review on the issue, the direction is agreed: section switches rather than a field designer, tab ordering, editable presets, profiles as presentation only, and the order A, B, C, D, with Part A the priority and not held up by the others. Five clarifications changed the design, and each is reflected in the section it touches:
+
+| # | Clarification | What changed |
+|---|---|---|
+| 1 | **Hidden is not "not applicable".** A team may hide Software on computers to keep the page simple and still collect and use that inventory | A hidden section or tab is described as **hidden by this profile**, never as not applicable, and the profile is never used to decide what an asset *has*. Collection and freshness stay available when hidden details are shown ([section 3](#the-rules), [section 4](#4-part-b---inventory-sources-and-freshness)) |
+| 2 | **No second serial number.** A required custom *Serial number* field would duplicate the built-in one that imports and reconciliation use, and the two could disagree | The custom-field workaround is withdrawn. Required built-in fields are **deferred**; any later completeness check refers to the built-in field and never refuses an inventory report ([decision 2](#8-decisions)). The service tag moves into Identity, so it can never be hidden |
+| 3 | **Freshness needs an outcome per source and section.** A successful empty result, a skipped section and a failed attempt are three different things | Each source and section stores its **last outcome** - succeeded, empty, skipped or failed - with the last error and when it was tried, beside the last good data and its original observation time. The agent reports every section explicitly, because one that skips empty sections can never establish "reported empty" ([section 4](#what-has-to-change-underneath)) |
+| 4 | **Connections keep source boundaries** | A REST source may refer to an asset that is already resolved, by its id, subject to company and access checks. A missing or incomplete observation never disconnects anything, and no source replaces another source's observations or a person's confirmation ([section 5](#5-part-c---connected-assets)) |
+| 5 | **Merges keep everything** | A reviewed merge keeps linked records and each source's identity, as well as both histories ([section 6](#6-part-d---reconciliation-you-can-review)) |
+
+Where reasonable people would choose differently, the choice is a setting in **Assets → Settings**, with today's behaviour (or the agreed default) as the starting point: how an asset says it has hidden details (Part A), and the staleness window (Part B).
+
 ---
 
 ## 1. Is this a natural extension, or a second system?
@@ -32,7 +46,7 @@ It does not have to go that way, because every part of the request lands on some
 | Fields per type | **Custom fields are already per type** - a field goes in a set, a set goes on a type (`asset_type_field_sets`) | Profiles add the *built-in* half to the same per-type settings. Custom fields do not change at all |
 | Tabs per type | The asset page's fixed tab strip | A list of tab switches per type, stored the same shape as the type's field sets |
 | Inventory freshness | **`asset_inventory_sections` already stores `observed_at` and `imported_at` per source and section** (#194, 3.12.0). The "Inventory sources" panel was an agreed follow-up from #194 | The data is already being recorded for REST sources; this shows it, and teaches the agent to record it too |
-| "Not applicable" | Nothing today | Comes free from part 1: a tab the type's profile hides *is* "not applicable" |
+| "Hidden by this profile" | Nothing today | Comes from part 1 - and is only ever a display state. A hidden tab is not a claim that the asset has no such data (see [Where we landed](#where-we-landed), point 1) |
 | Connected assets | Nothing that fits (see [section 5](#5-part-c---connected-assets)) | A new, small table - deliberately separate from custody and from the CMDB |
 | Reconciliation | **The resolver already refuses to guess** - `resolveAssetIdentity()` will not pick between two assets sharing a serial, and will not let a reused hostname write a new serial onto an old laptop ([developer guide](Asset-Reconciliation-Developer-Guide)) | The judgement already exists; what is missing is a list a person can review |
 
@@ -74,8 +88,8 @@ Mapped from the code at 3.13.0, not from memory:
 
 | Section | Built-in fields in it |
 |---|---|
-| Identity | Name, Asset tag, Type, Status, Location (always shown - see below) |
-| Make and model | Manufacturer, Model, Service tag |
+| Identity | Name, Asset tag, Service tag (the serial number), Type, Status, Location, Company (always shown - see below) |
+| Make and model | Manufacturer, Model |
 | Hardware | CPU, CPU speed, Memory |
 | Operating system | Operating system, Feature release, Build number, BIOS version |
 | Reporting | First seen, Last seen (and *Never reported*) |
@@ -85,7 +99,14 @@ Mapped from the code at 3.13.0, not from memory:
 
 Custom field sets carry on exactly as now, attached under **Settings → Custom fields**. Nothing about them changes. The Layout section links there (*"This type also records 2 sets of custom fields"*) so the whole picture of a type is one click away.
 
-**A new type, and every existing type, starts with everything ticked**, so no install looks any different until someone changes a type (acceptance criterion 9). A *Start from* menu fills the ticks from a sensible preset - Computer, Peripheral, Network equipment, Mobile, Other - which is a shortcut for ticking boxes, not a hard-coded restriction: the result is just ticks, and you can change any of them.
+**A new type, and every existing type, starts with everything ticked**, so no install looks any different until someone changes a type (acceptance criterion 9). A *Start from* menu fills the ticks from a sensible preset - Everything (today's page), Peripheral, Network equipment, Mobile device - which is a shortcut for ticking boxes, not a hard-coded restriction: the result is just ticks, and you can change any of them.
+
+| Preset | Key info sections | Tabs hidden |
+|---|---|---|
+| Everything | all | none |
+| Peripheral (monitor, dock, headset, keyboard) | Make and model | Devices, Software |
+| Network equipment (switch, router, firewall, access point) | Make and model, Operating system, Reporting | Devices, Software |
+| Mobile device (phone, tablet) | Make and model, Operating system, Reporting, Storage | Devices |
 
 ### Why sections, and not a field-by-field layout designer
 
@@ -100,8 +121,10 @@ If a single built-in field genuinely needs hiding on its own later, a per-field 
 ### The rules
 
 - **Presentation only.** Hiding a section or tab never deletes, blocks or ignores anything. The agent, Intune and REST imports write exactly what they write today, and the REST API returns every field whatever the profile says. Acceptance criteria 4 and 8, and the request's own *"must not silently stop authorised inventory imports"*.
-- **Identity is never hidden.** Name, asset tag, type, status and location are how an asset is found, scanned and reported on.
-- **Hidden data is never invisible data.** If an asset holds values in a section its type hides - a computer given the wrong type, or a monitor somebody typed a model into under Hardware - Key info shows one quiet line, *"This asset has details its type does not show - Show them"*. Otherwise changing a type's profile could hide information nobody knows is there.
+- **Identity is never hidden.** Name, asset tag, service tag, type, status, location and company are how an asset is found, scanned, matched and reported on. The service tag is the serial number that imports and reconciliation match on, so it lives here rather than under Make and model.
+- **"Hidden by this profile", never "not applicable".** A profile is a display choice and says nothing about what the asset has. A team can hide Software on its computers to keep the page simple and still collect and use that inventory.
+- **Hidden data is never invisible data.** If an asset holds values in a section or tab its type hides - a computer given the wrong type, a monitor somebody typed a model into under Hardware, or Software hidden on computers that still report it - Key info shows one quiet line naming what is hidden, *"Hidden by this type's layout: Software (214) - Show them"*. **Show them** puts every hidden section and tab back for that asset, each marked *hidden by this profile*, so nobody mistakes a revealed tab for part of the normal layout.
+- **A setting for how loud that is.** Assets → Settings → Asset types, *When an asset has details its type hides*: **Say so on the asset** (the default, the line above) or **Only offer a Show hidden link** (a small link at the end of the tab strip, for teams who chose their layouts deliberately and find the line noisy). Either way the way back is always on the page.
 - **The table view is not affected.** It lists every type at once, and its columns are each person's own choice. A profile decides what one asset's page shows, not what the estate table offers.
 - **Changing an asset's type** changes which sections and tabs it shows, and nothing else. The values stay (criterion 4). This also settles one of the open questions on the [custom fields developer guide](Custom-Asset-Fields-Developer-Guide#11-owed) for built-in values.
 - **Companies.** A profile belongs to the type, so a global type has one layout for every company, and a company that wants a different layout makes its own type - which is how types already work for multi-company installs.
@@ -135,23 +158,32 @@ The asset page, on the desktop and on a phone (one page, `asset-management/index
 
 The Devices, Software and Key info Storage areas each get a one-line status above their list, and Key info gets an **Inventory sources** panel listing each source that reports this asset:
 
+The states are worked out **per source**, from what each source last did, and never from the type's profile:
+
 | State | Shown as | When |
 |---|---|---|
-| Not applicable | The tab is not there | The type's profile hides it (part A) |
 | Never collected | *"No device information has been reported for this asset"* | No source has ever sent this section |
-| Collected, empty | *"Reported empty by the agent, 3 hours ago"* | A source sent the section with no entries |
+| Collected, empty | *"Reported empty by the agent, 3 hours ago"* | A source's last attempt **succeeded with no entries** |
+| Skipped | *"Not included in the agent's last report (3 hours ago)"* - the earlier data stays, with its own age | A source's last report left the section out |
 | Current | *"From the agent, observed 3 hours ago"* | Observed within the staleness window |
-| Stale | The same, in amber | Older than the window (7 days, the same as Last seen and Watchtower) |
-| Failed | *"The last import of this section failed: ..."* in red | The last attempt for this section failed |
+| Stale | The same, in amber | Older than the window |
+| Failed | *"The last import of this section failed: ..."* in red, **beside** the last good data and its original observation time | The last attempt for this section failed |
+
+Several sources can report the same section, and each keeps its own row, so **one source succeeding never hides another failing**: the panel lists each source's state.
+
+If the type's profile hides the tab, none of this is lost: **Show them** (part A) brings the tab back with its status line, and the Inventory sources panel on Key info always lists every source and section whatever the profile hides.
 
 This is what makes *"Devices: 0"* honest: the badge shows a dash for never collected and 0 only for a real empty report.
+
+**The staleness window** starts at 7 days, the same as Last seen and Watchtower, and is a setting in Assets → Settings for teams whose sources report less often.
 
 ### What has to change underneath
 
 - **The agent records its sections** in `asset_inventory_sections`, as REST sources already do. This is the *"one implementation, for now two"* follow-up from [#194](API-Inventory-and-Evidence-Design#9-as-built-3120). The agent observes what it reports at the moment it reports it, so its observed and imported times are the same - which is correct.
-- **A failed section is recorded**: `last_error` and `last_attempt_at` columns on `asset_inventory_sections`, set on failure and cleared on success. The data from the last good import stays, and is shown with its own, older, observed time.
+- **The agent reports every section explicitly.** Today it leaves out a section that has nothing in it, which makes "reported empty" and "not reported" look the same. It will send an empty section as an empty list, and leave a section out only when it did not collect it - so empty and skipped can be told apart.
+- **Each attempt's outcome is stored**: `last_outcome` (`succeeded`, `empty`, `skipped`, `failed`), `last_error` and `last_attempt_at` on `asset_inventory_sections`. `observed_at` and the fingerprint keep describing the **last good data**, so a failure or a skip never makes old data look new and never throws it away.
 - **Importing an old observation never makes data look new**: the panel shows `observed_at`, never the import time, as the age. This is already how #194's import stores it.
-- **A failed or partial scan is never treated as "everything was removed"** - already true for the agent (it skips an empty section) and for REST (sections are explicit). Nothing to change; the panel just says so.
+- **A failed, skipped or partial scan is never treated as "everything was removed".** Only a section that succeeded replaces that source's rows; a failed or skipped one leaves them as they were.
 
 ---
 
@@ -180,7 +212,17 @@ asset_connections
   confirmed_by_id     the analyst, for a manual connection
 ```
 
-Connections and disconnections also write to each asset's existing history. A connection reported by a source is matched to an asset **by serial only** (a monitor's EDID serial), using the same resolver and the same refusal to guess - an unmatched or ambiguous peripheral is listed for review (part D), never created silently.
+Each row belongs to **one source**: the same monitor seen by the agent and confirmed by a person is two rows, and each source only ever updates its own.
+
+Connections and disconnections also write to each asset's existing history.
+
+**How a source names the other asset.** A REST source can refer to an asset that is **already resolved** - by its FreeITSM id - so an integration that has matched a monitor once does not have to rematch it by serial every time. The id is checked exactly like any other write: the asset must exist, be in a company the source's key may write to, and be one the caller may reach. Otherwise the source names it by serial (a monitor's EDID serial), matched with the same resolver and the same refusal to guess - an unmatched or ambiguous peripheral is listed for review (part D), never created silently.
+
+**What never disconnects anything:**
+
+- **A missing or incomplete observation.** A report that does not mention a connection leaves it as it was; only a report that explicitly says the peripheral is gone, from the source that saw it, closes that source's row. Old rows simply age, and show *last observed* with their date.
+- **Another source.** No source closes or rewrites another source's row.
+- **A source, against a person.** A manual confirmation is only changed by a person; a source disagreeing with it is shown beside it, not over it.
 
 Custody (who holds an asset, [handover](Asset-Handover)) is untouched: a monitor can be connected to a computer *and* signed out to a person, and the two never update each other.
 
@@ -190,7 +232,7 @@ Custody (who holds an asset, [handover](Asset-Handover)) is untouched: a monitor
 
 The matching rules stay exactly as they are - they already refuse to merge on a hostname alone and refuse to guess between twins. What is added is visibility:
 
-- **A Review list** (Assets → Settings → Review, or a Watchtower card) of the cases the resolver already detects and nobody currently sees: two assets sharing a serial, a reused hostname (`hostname_reused`, today a history line only), an ambiguous match, and an unmatched peripheral from part C. Each one can be resolved explicitly - *these are the same asset* (merge, keeping both histories), *these are different*, or *ignore*.
+- **A Review list** (Assets → Settings → Review, or a Watchtower card) of the cases the resolver already detects and nobody currently sees: two assets sharing a serial, a reused hostname (`hostname_reused`, today a history line only), an ambiguous match, and an unmatched peripheral from part C. Each one can be resolved explicitly - *these are the same asset* (merge), *these are different*, or *ignore*. A merge is only ever made by a person, and keeps **everything** both records had: both histories, every linked record (tickets, contracts, documents, projects, custody, connections, custom field values), and each inventory source's identity for the asset, so every source still recognises the merged asset on its next report. The merge itself is recorded in the history of the asset that remains.
 - **Protected values.** A padlock beside Manufacturer, Model and the other built-in fields a source writes. A protected value is never overwritten by an import; the import's value is kept beside it and shown as a conflict (*"The agent reports HP; you set Hewlett-Packard"*), with **Release** to let the source win again. This replaces today's warning when you edit a reporting machine's Model.
 - **Manufacturer and model names** - a small mapping list (*HP Inc.*, *Hewlett-Packard* → *HP*), applied when values are shown and filtered, with the reported value kept as it came.
 
@@ -214,23 +256,26 @@ This is the largest and least urgent part, which is why it is last. Imports keep
 
 ---
 
-## 8. Open decisions
+## 8. Decisions
 
-| # | Decision | My recommendation |
+All agreed on the issue on 22 October 2026.
+
+| # | Decision | Agreed |
 |---|---|---|
 | 1 | **Field-level layout**: fixed sections switched on and off, or a designer for individual built-in fields | **Sections**, for the reasons in section 3. A per-field switch inside a section can follow if anyone needs it |
-| 2 | **Required built-in fields per type** (the request asks for these "where appropriate") | **Not in part A.** Required belongs with validation, not presentation, and a built-in field is written by four routes (the page, the import, REST and the agent). Making Serial number required on laptops would have to refuse an agent report - which must never happen. The custom-field route already exists: a required *Serial number* custom field in a set |
+| 2 | **Required built-in fields per type** (the request asks for these "where appropriate") | **Deferred.** Required belongs with validation, not presentation, and a built-in field is written by four routes (the page, the import, REST and the agent); an agent report must never be refused. A required custom *Serial number* field is **not** the workaround - it would duplicate the built-in serial that imports and reconciliation use. Any later completeness check refers to the built-in field itself and flags rather than refuses |
 | 3 | **Presets**: shipped profiles, or blank | **Shipped *Start from* presets that only fill the ticks**, so nothing is hard-coded and existing types stay fully ticked |
-| 4 | **Staleness window** for part B | **7 days, the same as Last seen and Watchtower**, as one setting later if needed |
+| 4 | **Staleness window** for part B | **7 days by default, the same as Last seen and Watchtower**, as a setting in Assets → Settings |
 | 5 | **Where agent-reported monitors come from** for part C | **REST sources first** (a scanner can already report them as a section). Teaching the PowerShell agent to read monitor EDIDs is a separate agent change |
-| 6 | **Merging two assets** in part D | **Yes, but only by a person from the Review list**, keeping both histories and recording the merge. Never automatic |
+| 6 | **Merging two assets** in part D | **Yes, but only by a person from the Review list**, keeping both histories, linked records and source identities, and recording the merge. Never automatic |
+| 7 | **How an asset says it has hidden details** (part A) | **A setting**: say so on the asset (default), or only offer a Show hidden link |
 
 ---
 
 ## 9. The order to build it in
 
-1. **Part A - profiles.** The highest priority in the request and the smallest real change: one table, one settings section, and the asset pages checking it. Ships in its own minor release.
-2. **Part B - freshness.** The agent records its sections, failures are stored, and the panel and per-tab status are added. Uses part A for "not applicable".
+1. **Part A - profiles.** *Being built.* The highest priority in the request and the smallest real change: one table, one settings section, and the asset pages checking it. Ships in its own minor release.
+2. **Part B - freshness.** The agent reports every section explicitly, each attempt's outcome is stored, and the panel and per-tab status are added. Independent of part A's switches - a hidden tab keeps its status for when it is shown.
 3. **Part C - connected assets.** A new table, a tab, manual connections first, source-reported ones after.
 4. **Part D - review and protected values.** Builds on the resolver and on part C's unmatched peripherals.
 
