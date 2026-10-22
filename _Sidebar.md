@@ -438,6 +438,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 Escaped text could leave its attribute](Escaped-Text-Could-Leave-Its-Attribute)
   - [↳ 🔒 Task descriptions were not cleaned](Task-Descriptions-Were-Not-Cleaned)
   - [↳ 🔒 Task documents ignored company scope](Task-Documents-Ignored-Company-Scope)
   - [↳ 🔒 Repeating tasks ignored company scope](Repeating-Tasks-Ignored-Company-Scope)
