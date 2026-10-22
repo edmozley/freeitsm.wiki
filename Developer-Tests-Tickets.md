@@ -19,6 +19,7 @@ a calendar.
 | [`task-read-only.php`](#teststask-read-onlyphp) | Database (a Read only grant, removed) |
 | [`task-forms.php`](#teststask-formsphp) | Database (ZZ-TF form and tasks, removed) |
 | [`task-evidence-atomic.php`](Repeating-Task-Evidence-Developer-Guide#8-tests) | Database (ZZ-ATOM tasks; a temporary trigger with a base URL, dropped) |
+| [`case-report.php`](Case-Report-Developer-Guide#7--the-test) | Database (ZZ ticket, task and analyst, in a rolled-back transaction) |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---

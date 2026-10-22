@@ -229,6 +229,8 @@
     - [↳ 🛠️ Collision detection — Developer Guide](Collision-Detection-Developer-Guide)
   - [↳ ⏱️ Time tracking](Time-Tracking)
     - [↳ 🛠️ Time tracking — Developer Guide](Time-Tracking-Developer-Guide)
+  - [↳ 📄 Case reports - a ticket and its work as one PDF](Case-Report)
+    - [↳ 🛠️ Case reports — Developer Guide](Case-Report-Developer-Guide)
   - [↳ 📅 Scheduled work in your own calendar](Ticket-Calendar-Sync)
     - [↳ 🛠️ Calendar sync — Developer Guide](Ticket-Calendar-Sync-Developer-Guide)
 - [Problem Management](Problem-Management)
