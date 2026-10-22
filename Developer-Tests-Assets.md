@@ -17,6 +17,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 |---|---|---|
 | [`asset-import.php`](#testsasset-importphp) | `zzimp` | Database |
 | [`asset-custom-fields.php`](#testsasset-custom-fieldsphp) | `zz_af_` | Database |
+| [`asset-type-layout.php`](#testsasset-type-layoutphp) | `ZZ Layout` | Database (rolled back) |
 | [`asset-physical-disks.php`](#testsasset-physical-disksphp) | `ZZPD` | Database + local HTTP |
 | [`asset-disk-hiding.php`](#testsasset-disk-hidingphp) | `ZZDH` | Database + local HTTP |
 | [`asset-last-seen-repair.php`](#testsasset-last-seen-repairphp) | `ZZLS` | Database |
@@ -67,6 +68,28 @@ php tests/asset-import.php
   using preview to check a risky file is now being changed by the check.
 - **The holding area lost the source line** — a rejected row is no longer
   traceable to the line it came from, which makes a failed import unfixable.
+
+---
+
+## `tests/asset-type-layout.php`
+
+### What it tests
+
+Per-type layouts ([#200](https://github.com/edmozley/freeitsm/issues/200)) and the storage rule they rest on: **no row means shown**. A type nobody configured shows everything; saving the default layout stores no rows; a tab added in a later release still appears on a type saved before it existed; an unknown stored key is ignored; `normalise()` can never hide identity or move Key info; every preset names real keys; deleting a type takes its layout with it. See [Asset type layouts - Developer Guide](Asset-Type-Layouts-Developer-Guide#8--testing-it).
+
+### How it works
+
+Drives `AssetTypeLayout` directly against a `ZZ Layout` type, inside one transaction that is always rolled back.
+
+### Run it
+
+```
+php tests/asset-type-layout.php
+```
+
+### If it fails
+
+A failure in *stores no rows* or *still appears* means an upgrade would change installs nobody configured - fix that before anything else.
 
 ---
 

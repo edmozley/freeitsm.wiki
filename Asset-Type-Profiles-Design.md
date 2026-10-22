@@ -1,6 +1,6 @@
 # Asset type profiles, connected assets and inventory freshness - design (#200)
 
-> **Status: agreed - Part A being built.** This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
+> **Status: agreed - Part A built** (see [Asset type layouts](Asset-Type-Layouts) and its [developer guide](Asset-Type-Layouts-Developer-Guide)); parts B, C and D to follow. This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
 
 **The request**, from [issue #200](https://github.com/edmozley/freeitsm/issues/200) (raised by @Dr4inder):
 
@@ -274,7 +274,7 @@ All agreed on the issue on 22 October 2026.
 
 ## 9. The order to build it in
 
-1. **Part A - profiles.** *Being built.* The highest priority in the request and the smallest real change: one table, one settings section, and the asset pages checking it. Ships in its own minor release.
+1. **Part A - profiles.** *Built* - [Asset type layouts](Asset-Type-Layouts). The highest priority in the request and the smallest real change: one table, one settings section, and the asset pages checking it. Ships in its own minor release.
 2. **Part B - freshness.** The agent reports every section explicitly, each attempt's outcome is stored, and the panel and per-tab status are added. Independent of part A's switches - a hidden tab keeps its status for when it is shown.
 3. **Part C - connected assets.** A new table, a tab, manual connections first, source-reported ones after.
 4. **Part D - review and protected values.** Builds on the resolver and on part C's unmatched peripherals.
