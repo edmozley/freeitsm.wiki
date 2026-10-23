@@ -116,6 +116,8 @@ This was the big one, and the most carefully built: versioned input, strict vali
 
 **Not one implementation - yet.** The design wanted the agent and the API to share one inventory implementation. The REST path shares the catalogue rules and the trigger, but the agent's own code is unchanged apart from fix 1. Moving the busiest write path in FreeITSM onto new code deserves a release of its own.
 
+> **Update:** done in the next release, as the first step of [#200](https://github.com/edmozley/freeitsm/issues/200) Part B. The agent's endpoints now go through `AssetInventoryService::agentReport()` - see [Inventory freshness - Developer Guide](Inventory-Freshness-Developer-Guide).
+
 ---
 
 ## What changed at merge time

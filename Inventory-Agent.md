@@ -185,6 +185,19 @@ Two endpoints, both authenticated with the same key:
 
 They're posted separately, and the second one only *warns* if it fails. You can end up with a complete asset and no device list, so read the whole output rather than just the first `Success!`.
 
+### What each report says about each list (3.15.0)
+
+The script that ships with 3.15.0 tells FreeITSM, for every list, whether it **collected** it (an empty list included), or **could not**:
+
+- A list it could not read is named in the report with Windows' error message. FreeITSM keeps the previous list and shows the failure on the asset, in red, with how old the kept list is.
+- If Windows answers *nothing at all* for volumes, physical drives, network adapters or Device Manager, the script counts that as a failed collection, not an empty list. Every PC that can reach FreeITSM has at least one of each, so an empty answer means Windows did not answer properly - and believing it would wipe the machine's list.
+- Software is the one list believed when it comes back empty.
+- Lists it could not collect are printed at the end of the run under *Not collected this time*.
+
+On the asset, each list then says where it came from and how old it is - see [Inventory freshness](Inventory-Freshness).
+
+**An older script keeps working.** It cannot tell "none" from "could not look", so FreeITSM keeps treating its empty lists as *not reported* and leaves the previous list alone, as it always has. And the new script is safe against an older FreeITSM, which simply ignores the extra information. Roll out in either order.
+
 **Drives need a database verification first.** Physical drive detail is stored in a table that only exists once **System → Database Verification** has been run on this version. Until then every other part of the report still lands — the agent is not held up by it — and the Drives panel on the asset simply stays empty. Run the verification, let the agent report once more, and the drives appear.
 
 ### How it recognises a machine (3.1.0)

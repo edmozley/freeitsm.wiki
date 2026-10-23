@@ -199,8 +199,8 @@ All three parts were contributed by @Dr4inder as pull requests and merged with f
 | `inventory_sources` on `GET /assets/{id}` | `GET /assets/{id}/inventory` | Keeps the asset response the same size |
 | A failed section named, 207 | As designed, plus **422 `all_sections_failed`** when nothing applied, and retry = send the same report again | @Dr4inder's clarification 3 |
 | Items `name`, `version`, `mac`, `ip` (illustrative) | The inventory tables' own names: `display_name`, `display_version`, `mac_address`, `ip_address`, ... | The read endpoints use them already |
-| One implementation for the agent and the API | **Two, for now.** The REST path shares the catalogue lookup rules and the workflow trigger; the agent path is unchanged apart from leaving other sources' rows alone | Moving the agent onto the new code is a change to the busiest write path in FreeITSM and deserves its own release |
-| Physical drives as a section; an *Inventory sources* panel on the asset page | **Not yet** - each row shows its source in the Software and Disks tabs | Follow-ups |
+| One implementation for the agent and the API | **Two in 3.12.0; one since the next release.** The agent's endpoints now go through `AssetInventoryService::agentReport()`, the same reconciliation and bookkeeping as the REST API ([#200](https://github.com/edmozley/freeitsm/issues/200) Part B, [developer guide](Inventory-Freshness-Developer-Guide)) | Moving the busiest write path in FreeITSM deserved its own release |
+| Physical drives as a section; an *Inventory sources* panel on the asset page | **The panel is built** ([Inventory freshness](Inventory-Freshness)). Physical drives remain agent-only - a REST tool cannot report them | Follow-up |
 ## Related pages
 
 - [REST API](REST-API) · [REST API: Assets](REST-API-Assets) · [REST API: Changes](REST-API-Changes)

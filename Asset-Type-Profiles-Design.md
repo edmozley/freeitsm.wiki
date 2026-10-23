@@ -1,6 +1,6 @@
 # Asset type profiles, connected assets and inventory freshness - design (#200)
 
-> **Status: agreed - Part A built** (see [Asset type layouts](Asset-Type-Layouts) and its [developer guide](Asset-Type-Layouts-Developer-Guide)); parts B, C and D to follow. This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
+> **Status: agreed - Parts A and B built.** Part A: [Asset type layouts](Asset-Type-Layouts) and its [developer guide](Asset-Type-Layouts-Developer-Guide). Part B: [Inventory freshness](Inventory-Freshness) and its [developer guide](Inventory-Freshness-Developer-Guide). Parts C and D to follow. This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
 
 **The request**, from [issue #200](https://github.com/edmozley/freeitsm/issues/200) (raised by @Dr4inder):
 
@@ -185,6 +185,17 @@ This is what makes *"Devices: 0"* honest: the badge shows a dash for never colle
 - **Importing an old observation never makes data look new**: the panel shows `observed_at`, never the import time, as the age. This is already how #194's import stores it.
 - **A failed, skipped or partial scan is never treated as "everything was removed".** Only a section that succeeded replaces that source's rows; a failed or skipped one leaves them as they were.
 
+### As built
+
+Built as above, with these details settled in the build ([developer guide](Inventory-Freshness-Developer-Guide)):
+
+- **One implementation.** The agent's three endpoints no longer have their own copies of the inventory code. They go through `AssetInventoryService::agentReport()`, the same reconciliation and bookkeeping the REST API uses - which closes the [#194](API-Inventory-and-Evidence-Design#9-as-built-3120) follow-up.
+- **The agent says what it did** with `report_version: 2` and a `collection_failures` list. An older agent cannot, so its empty list is still treated as *skipped*, never as *empty*, and it keeps working unchanged.
+- **Windows answering "nothing" is a failure, not an empty list**, for volumes, physical drives, network adapters and Device Manager - every PC that can report has at least one of each. Software is the one list the agent reports as empty.
+- **REST tools never record *skipped*.** The REST contract leaves an omitted section untouched, and tools legitimately send sections on different schedules.
+- **"Never collected" needs no record and no rows**, so an asset the agent reported before this release stays silent until its next report rather than claiming it was never reported.
+- **Intune does not record outcomes yet.** Its rows still show, with their source.
+
 ---
 
 ## 5. Part C - connected assets
@@ -275,7 +286,7 @@ All agreed on the issue on 22 October 2026.
 ## 9. The order to build it in
 
 1. **Part A - profiles.** *Built* - [Asset type layouts](Asset-Type-Layouts). The highest priority in the request and the smallest real change: one table, one settings section, and the asset pages checking it. Ships in its own minor release.
-2. **Part B - freshness.** The agent reports every section explicitly, each attempt's outcome is stored, and the panel and per-tab status are added. Independent of part A's switches - a hidden tab keeps its status for when it is shown.
+2. **Part B - freshness.** *Built* - [Inventory freshness](Inventory-Freshness). The agent reports every section explicitly, each attempt's outcome is stored, and the panel and per-tab status are added. Independent of part A's switches - a hidden tab keeps its status for when it is shown.
 3. **Part C - connected assets.** A new table, a tab, manual connections first, source-reported ones after.
 4. **Part D - review and protected values.** Builds on the resolver and on part C's unmatched peripherals.
 

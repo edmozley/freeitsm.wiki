@@ -178,7 +178,7 @@ The key needs `asset_inventory.create` to report and `asset_inventory.delete` to
 
 ### 🟢 `GET /assets/{id}/inventory` &nbsp; `🔑 asset_inventory.read`
 
-Which sources report on this asset: each one's `source`, `source_device_ref`, the analyst who owns the name (`owner_analyst_id`), and per section when it was observed and imported, and by whom. The rows themselves are in `GET /assets/{id}/software`, `/disks` and `/network-adapters`, which now include `source`, `observed_at` and `imported_at` on every row (`agent` and `intune` rows have no observation times).
+Which sources report on this asset: each one's `source`, `source_device_ref`, the analyst who owns the name (`owner_analyst_id`), and per section when it was observed and imported, and by whom. Since 3.15.0 the inventory agent is listed too, as `source: "agent"` with no device reference, and each section also says what its **last attempt** came to: `last_outcome` (`succeeded`, `empty`, `skipped` - left out of the agent's last report - or `failed`), `last_error` and `last_attempt_at`. A failed or skipped attempt never moves `observed_at`, so old data never looks new; `observed_at` is null for a section that has only ever failed. A REST section that fails is recorded this way too. See [Inventory freshness](Inventory-Freshness). The rows themselves are in `GET /assets/{id}/software`, `/disks` and `/network-adapters`, which now include `source`, `observed_at` and `imported_at` on every row (`agent` and `intune` rows have no observation times).
 
 ### 🔴 `DELETE /assets/{id}/inventory/{source}` &nbsp; `🔑 asset_inventory.delete`
 
