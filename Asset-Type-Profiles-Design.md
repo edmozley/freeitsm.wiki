@@ -1,6 +1,6 @@
 # Asset type profiles, connected assets and inventory freshness - design (#200)
 
-> **Status: agreed - Parts A and B built.** Part A: [Asset type layouts](Asset-Type-Layouts) and its [developer guide](Asset-Type-Layouts-Developer-Guide). Part B: [Inventory freshness](Inventory-Freshness) and its [developer guide](Inventory-Freshness-Developer-Guide). Parts C and D to follow. This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
+> **Status: agreed - Parts A, B and C built.** Part A: [Asset type layouts](Asset-Type-Layouts) and its [developer guide](Asset-Type-Layouts-Developer-Guide). Part B: [Inventory freshness](Inventory-Freshness) and its [developer guide](Inventory-Freshness-Developer-Guide). Part C: [Connected assets](Connected-Assets) and its [developer guide](Connected-Assets-Developer-Guide). Part D to follow. This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
 
 **The request**, from [issue #200](https://github.com/edmozley/freeitsm/issues/200) (raised by @Dr4inder):
 
@@ -237,6 +237,16 @@ Connections and disconnections also write to each asset's existing history.
 
 Custody (who holds an asset, [handover](Asset-Handover)) is untouched: a monitor can be connected to a computer *and* signed out to a person, and the two never update each other.
 
+### As built
+
+Built as above ([developer guide](Connected-Assets-Developer-Guide)). Details settled in the build:
+
+- **"Explicitly says it is gone"** is either `connected: false` on an item, or a `complete` connections section without it - the same meaning *complete* has for every other inventory section. A partial section, or a report that leaves connections out, never ends one.
+- **A person cannot end a tool's row**, symmetrically with a tool never ending a person's. A person who disagrees adds their own confirmation (**Confirm**), and both are shown.
+- **Both assets must be in the same company**, for a person and for a tool's `connected_asset_id`.
+- **The REST read is `GET /assets/{id}/connections`**, under `assets.read`.
+- Unmatched and ambiguous serials are already kept in `asset_review_items`, the table part D's review list reads.
+
 ---
 
 ## 6. Part D - reconciliation you can review
@@ -287,7 +297,7 @@ All agreed on the issue on 22 October 2026.
 
 1. **Part A - profiles.** *Built* - [Asset type layouts](Asset-Type-Layouts). The highest priority in the request and the smallest real change: one table, one settings section, and the asset pages checking it. Ships in its own minor release.
 2. **Part B - freshness.** *Built* - [Inventory freshness](Inventory-Freshness). The agent reports every section explicitly, each attempt's outcome is stored, and the panel and per-tab status are added. Independent of part A's switches - a hidden tab keeps its status for when it is shown.
-3. **Part C - connected assets.** A new table, a tab, manual connections first, source-reported ones after.
+3. **Part C - connected assets.** *Built* - [Connected assets](Connected-Assets). A new table, a tab, manual connections first, source-reported ones after.
 4. **Part D - review and protected values.** Builds on the resolver and on part C's unmatched peripherals.
 
 ## 10. Deliberately out of scope

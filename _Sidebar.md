@@ -282,6 +282,8 @@
     - [↳ 🛠️ Asset type layouts - Developer Guide](Asset-Type-Layouts-Developer-Guide)
   - [↳ 🕒 Inventory freshness](Inventory-Freshness)
     - [↳ 🛠️ Inventory freshness - Developer Guide](Inventory-Freshness-Developer-Guide)
+  - [↳ 🔌 Connected assets](Connected-Assets)
+    - [↳ 🛠️ Connected assets - Developer Guide](Connected-Assets-Developer-Guide)
     - [↳ 📐 Asset type profiles - design (#200)](Asset-Type-Profiles-Design)
   - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
     - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)

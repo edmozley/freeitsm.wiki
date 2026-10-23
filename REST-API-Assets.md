@@ -185,7 +185,43 @@ Which sources report on this asset: each one's `source`, `source_device_ref`, th
 Unlinks the source from this asset and removes every row it reported here. This is how a device reference moves to another asset (a reimaged machine): unlink it here and the next report links it there. Only the owning analyst's keys may unlink. Written to the asset's history, as every import is.
 
 > [!NOTE]
-> Contributed by @Dr4inder in [PR #197](https://github.com/edmozley/freeitsm/pull/197) and merged with fixes - see [the review](REST-Inventory-and-Evidence-PR-Review). Not yet: physical drives as a section, and an *Inventory sources* panel on the asset page.
+> Contributed by @Dr4inder in [PR #197](https://github.com/edmozley/freeitsm/pull/197) and merged with fixes - see [the review](REST-Inventory-and-Evidence-PR-Review). The *Inventory sources* panel followed in 3.15.0 ([Inventory freshness](Inventory-Freshness)). Not yet: physical drives as a section.
+
+---
+## 🔌 Connected assets (3.15.0, [#200](https://github.com/edmozley/freeitsm/issues/200))
+
+What is physically attached to an asset - a monitor on a computer, a phone in a dock. Not custody (who holds it) and not a CMDB dependency. See [Connected assets](Connected-Assets).
+
+### Reporting connections: the `connections` section
+
+Add it to the same `POST /assets/{id}/inventory` report (`🔑 asset_inventory.create`), alongside or instead of the other sections:
+
+```json
+"connections": {
+  "complete": true,
+  "items": [
+    { "connected_asset_id": 512 },
+    { "serial": "CN-0F7RDV-74445", "name": "Dell P2422H", "model": "P2422H" },
+    { "serial": "3CM1234XYZ", "connected": false }
+  ]
+}
+```
+
+- Name the other asset by **`connected_asset_id`** if your tool has already matched it (it must be in the reported asset's company), or by **`serial`**, matched exactly as FreeITSM matches any inventory source: one asset with that serial is a match, none or several is not.
+- **`connected: false`** says your tool saw it is no longer connected, and ends your row for it.
+- **`complete: true`** means *these and no others*: any other connection of yours on this asset ends. A **partial** section never ends anything, and neither does leaving a connection out of a report.
+- A serial no asset has, or several share, is **not created and not guessed**. It comes back in the section's `unmatched` list and is kept for review in FreeITSM. Once exactly one asset has that serial, your next report connects it.
+- Your rows are yours alone. They never end or change a person's confirmation, or another tool's rows. People see them as *last observed connected*, with your timestamp.
+- Every connection and disconnection is written to both assets' history. Unlinking your source (`DELETE .../inventory/{source}`) removes your connection rows on that asset too.
+
+### 🟢 `GET /assets/{id}/connections` &nbsp; `🔑 assets.read`
+
+What is connected now and what was connected before, from either end:
+
+- **`current`**: one entry per connected asset (`other`: id, hostname, type, serial, make and model), with every source's row in `rows`, side by side.
+- **`history`**: rows that have ended, newest first.
+
+Each row has `source` (`manual` for a person, or `rest:<name>`), `connected_at`, `first_observed_at` and `last_observed_at` (a tool's sightings), `disconnected_at`, `confirmed_by`, `disconnected_by`, and `reported_here` (whether it was recorded from this asset's side).
 
 ---
 ## 🤝 Assignments (check-out / check-in)
