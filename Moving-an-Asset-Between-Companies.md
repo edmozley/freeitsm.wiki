@@ -19,14 +19,18 @@ Some things on an asset belong to its company, and do not exist in the new one. 
 - its **location**, unless it is a [shared location](Shared-Asset-Locations);
 - its **type** or **status**, if it is one the old company added for itself. Shared types and statuses move with it.
 
-Everything else moves untouched: its history, custom fields, documents and an analyst holding it.
+Everything else moves untouched: its history, custom fields, documents, its software and drive lists, and an analyst holding it.
+
+**The tools that report it move with it too.** If the [inventory agent](Inventory-Agent), or another tool through the [REST API](REST-API-Assets#-reporting-inventory-from-your-own-tool-3120-194), reports this asset, FreeITSM remembers which device in that tool it is. That link moves to the new company along with the asset, so the next report from that tool still lands on the right asset, and the old company is free to use that device number for one of its own machines. (Since 3.15.0. Before that the link stayed behind on the old company - see [Inventory freshness - Developer Guide](Inventory-Freshness-Developer-Guide#5--who-reports-this-asset).)
 
 ## When it refuses
 
 FreeITSM will not guess on your behalf, so a move is refused, with the reason, when:
 
 - the new company **already has an asset with the same name**, or the same **asset tag** - both are unique within a company;
-- the asset is **held by a person from another company**. Unassign it first, or move the person.
+- the asset is **held by a person from another company**. Unassign it first, or move the person;
+- the asset is **out on a lease**, which belongs to the old company. Mark it returned or take it off the lease first;
+- a tool that reports this asset already has **the same device linked to a different asset in the new company**. A tool's device can belong to only one asset per company, so the message names the other asset, and you unlink the device from one of them first (`DELETE /assets/{id}/inventory/{source}` in the REST API). This only happens if the same machine was recorded twice, once in each company.
 
 ## Adding an asset asks which company
 

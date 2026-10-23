@@ -157,6 +157,8 @@ Device Manager still goes to its own endpoint, now on every run (it used to be s
 - `'agent'` is in `RESERVED`, so no REST tool can claim it, and `unlink()` refuses it.
 - `provenance()` lists the agent first and hides its reference (`source_device_ref: null`).
 
+**The link carries the company** (`tenant_id`), which is what keeps one device to one asset per company. So when an asset moves company, `AssetsService::moveToCompany()` moves its links in the same transaction, and refuses the move if the new company already links the same device to a different asset - see [Moving an asset between companies - developer guide](Moving-an-Asset-Between-Companies-Developer-Guide). Before 3.15.0 the links stayed on the old company.
+
 ---
 
 ## 6. 🖼️ The asset page

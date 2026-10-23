@@ -16,6 +16,10 @@ An asset carries more company-owned things than a task. They split into two kind
 |---|---|---|
 | **Cleared**, audited, named in the toast | `location_id` unless visible to the target (its own or shared); `asset_type_id` / `asset_status_id` unless in `getTenantConfigRows()` for the target | They do not exist in the new company. Keeping them would leave the asset wearing a value its own company cannot see or pick. |
 | **Refused**, naming the problem | a `hostname` or `asset_tag` the target already uses; a **person** holder (`users_assets.user_id`) whose company differs | Both identifiers are unique per company, and the inventory agent falls back to the hostname when a machine has no usable serial ([reconciliation](Asset-Reconciliation-Developer-Guide)). An Intune link survives the move (3.1.0). A holder is a decision for a person, not a guess. |
+| **Moved with it**, in the same transaction | its `asset_inventory_sources` links (the agent's and every REST tool's): `tenant_id` set to the target (3.15.0) | That column keeps a tool's device to one asset per company. Left on the old company, a later report there would name this asset - now another company's - in its "already linked" refusal, and the new company could link the same device to a second asset. A `TRAP:` comment marks it; `tests/asset-move-inventory-links.php` fails without it |
+| **Refused**, naming the other asset | a link whose `(source, source_device_ref)` the target already has on a **different** asset | One device, one asset per company - the same rule the REST API keeps (`device_ref_conflict`). Unlinking is the deliberate step; a person decides which. A `1062` on the update (a link made a moment ago) is refused the same way |
+
+The inventory **rows** themselves (`software_inventory_detail`, `asset_disks`, ...) carry no company, so they simply stay on the asset. `inventoryLinks()` returns nothing before Database Verification has created the table, so an older install moves exactly as before.
 
 Analyst holders move with it: analysts are not company-scoped. The Default company is stored as NULL, and resolved to its real id before comparing, so a Default asset "moved" into Default is a no-op, not a nonsense audit line.
 
@@ -35,7 +39,7 @@ Tickets → Users and the Tasks board now widen under **All companies** (see [Al
 
 ## Verified
 
-On a real database with throwaway rows (all removed): created into another company from the All companies view; refused a Default-private location for a Gmail asset; moved an asset and saw its private location cleared and audited; moved one on a shared location and saw it kept; refused a hostname clash and an out-of-company holder, naming the person; and a same-company move was a no-op. Then the page was driven headless: the form would not submit without a company, the location list followed the company chosen, and Key info showed the Company field.
+On a real database with throwaway rows (all removed): created into another company from the All companies view; refused a Default-private location for a Gmail asset; moved an asset and saw its private location cleared and audited; moved one on a shared location and saw it kept; refused a hostname clash and an out-of-company holder, naming the person; and a same-company move was a no-op. 3.15.0: `tests/asset-move-inventory-links.php` (6 checks, through the real endpoint) - both links follow a move and back, the old company can reuse the device number, and a clash is refused with nothing changed. Run against the code before the fix it fails 4 of 6. Then the page was driven headless: the form would not submit without a company, the location list followed the company chosen, and Key info showed the Company field.
 
 ---
 
