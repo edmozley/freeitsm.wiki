@@ -28,6 +28,8 @@ Requested by @Dr4inder in [#200](https://github.com/edmozley/freeitsm/issues/200
 
 Both assets must be in the **same company**. The same pair can only be confirmed once at a time.
 
+Each row has a small label saying **who says they are connected**: **Manual** for one a person recorded, or the tool's name (say **lansweeper**) for one a tool reported. When both exist for the same pair, you see both rows, each with its own label.
+
 To end it, click **Disconnect** beside your confirmation. It moves to **Earlier connections**, with the dates and who disconnected it.
 
 ---
