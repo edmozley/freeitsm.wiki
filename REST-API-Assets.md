@@ -214,6 +214,10 @@ Add it to the same `POST /assets/{id}/inventory` report (`🔑 asset_inventory.c
 - Your rows are yours alone. They never end or change a person's confirmation, or another tool's rows. People see them as *last observed connected*, with your timestamp.
 - Every connection and disconnection is written to both assets' history. Unlinking your source (`DELETE .../inventory/{source}`) removes your connection rows on that asset too.
 
+### An asset that has been merged
+
+When two assets are merged from the review list ([Asset review](Asset-Review)), one of them is removed. A tool that keeps reporting to the removed asset's id - `POST /assets/{old id}/inventory`, or a connection with `connected_asset_id` of the old id - reaches the kept asset; the response's `asset_id` says which, so a tool can update its own record. Other endpoints answer the old id with `404`.
+
 ### 🟢 `GET /assets/{id}/connections` &nbsp; `🔑 assets.read`
 
 What is connected now and what was connected before, from either end:

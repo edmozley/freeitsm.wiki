@@ -1,6 +1,6 @@
 # Asset type profiles, connected assets and inventory freshness - design (#200)
 
-> **Status: agreed - Parts A, B and C built.** Part A: [Asset type layouts](Asset-Type-Layouts) and its [developer guide](Asset-Type-Layouts-Developer-Guide). Part B: [Inventory freshness](Inventory-Freshness) and its [developer guide](Inventory-Freshness-Developer-Guide). Part C: [Connected assets](Connected-Assets) and its [developer guide](Connected-Assets-Developer-Guide). Part D to follow. This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
+> **Status: agreed - all four parts built.** Part A: [Asset type layouts](Asset-Type-Layouts) and its [developer guide](Asset-Type-Layouts-Developer-Guide). Part B: [Inventory freshness](Inventory-Freshness) and its [developer guide](Inventory-Freshness-Developer-Guide). Part C: [Connected assets](Connected-Assets) and its [developer guide](Connected-Assets-Developer-Guide). Part D: [Asset review](Asset-Review) and its [developer guide](Asset-Review-Developer-Guide). This page sets out what I am building for [issue #200](https://github.com/edmozley/freeitsm/issues/200), and why. It was written before any code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 22 October 2026. Their clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 8](#8-decisions).
 
 **The request**, from [issue #200](https://github.com/edmozley/freeitsm/issues/200) (raised by @Dr4inder):
 
@@ -259,6 +259,18 @@ The matching rules stay exactly as they are - they already refuse to merge on a 
 
 This is the largest and least urgent part, which is why it is last. Imports keep updating only their own information throughout.
 
+### As built
+
+Built as above ([developer guide](Asset-Review-Developer-Guide)). Details settled in the build:
+
+- **The Review list is a tab in Assets → Settings**, behind the *Discovery & reconciliation* permission, because merging is a powerful act. An asset in the list says so on its Key info, so the cases are found from the asset as well as from the list. No Watchtower card yet.
+- **A merge starts from a case**, never from a free choice of two assets: same serial or a reused name. The person picks the record to keep. The kept record's fields win, and empty ones are filled from the other.
+- **"Every source still recognises the merged asset"** covers more than the source links: the merged asset's QR label, links to it, and REST tools still posting to its id all reach the kept one, through `asset_merges`.
+- **A guard test** fails if a schema column that refers to an asset is not handled by the merge, so a later table cannot be forgotten.
+- **Protected values are Name, Manufacturer and Model**: the built-in fields a person edits that a source also writes. The serial cannot be protected (matching depends on it). Protection stops the sources (agent, Intune), not people (the page, the REST API, imports). Correcting one of these on a reporting asset protects it automatically, which is a setting, on by default.
+- **Name mappings are install-wide** and applied to the table view, its filters, the list's search and dashboard charts. Printouts show the stored value.
+- **Unknown devices can be created** from the list, connected where the tool saw them.
+
 ---
 
 ## 7. The issue's acceptance criteria
@@ -298,7 +310,7 @@ All agreed on the issue on 22 October 2026.
 1. **Part A - profiles.** *Built* - [Asset type layouts](Asset-Type-Layouts). The highest priority in the request and the smallest real change: one table, one settings section, and the asset pages checking it. Ships in its own minor release.
 2. **Part B - freshness.** *Built* - [Inventory freshness](Inventory-Freshness). The agent reports every section explicitly, each attempt's outcome is stored, and the panel and per-tab status are added. Independent of part A's switches - a hidden tab keeps its status for when it is shown.
 3. **Part C - connected assets.** *Built* - [Connected assets](Connected-Assets). A new table, a tab, manual connections first, source-reported ones after.
-4. **Part D - review and protected values.** Builds on the resolver and on part C's unmatched peripherals.
+4. **Part D - review and protected values.** *Built* - [Asset review](Asset-Review). Builds on the resolver and on part C's unmatched peripherals.
 
 ## 10. Deliberately out of scope
 

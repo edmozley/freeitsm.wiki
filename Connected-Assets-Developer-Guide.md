@@ -122,4 +122,4 @@ The analyst is the person for `manual` rows and none (*automatic*) for a tool's.
 ## 7. ⬜ Not done
 
 - The inventory agent does not read monitor EDIDs ([design decision 5](Asset-Type-Profiles-Design#8-decisions)).
-- Merging two assets (part D) has to move their connections - see [Asset review - Developer Guide](Asset-Review-Developer-Guide).
+- Merging two assets (part D) moves their connections, both ways - see [Asset review - Developer Guide](Asset-Review-Developer-Guide#3--merging).

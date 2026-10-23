@@ -206,4 +206,4 @@ The checks to keep:
 
 - **Intune** still writes its own rows its own way (`includes/intune.php`) and records no outcomes. It is the next candidate for `agentReport()`-style treatment.
 - **No alerting** on a failed or stale section. Watchtower counts machines that stopped reporting entirely.
-- Part C (connected assets) and part D (reconciliation review) - see the [design](Asset-Type-Profiles-Design).
+- Parts C and D followed in the same release: [Connected assets](Connected-Assets-Developer-Guide) and [Asset review](Asset-Review-Developer-Guide).

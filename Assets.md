@@ -117,6 +117,8 @@ Both endpoints authenticate with an API key generated at **Software → Settings
 
 **See [The inventory agent](Inventory-Agent)** for running it, rolling it out as a scheduled task, what it collects, and what to do when FreeITSM is behind a self-signed certificate.
 
+**Might two records be one machine?** Two assets sharing a serial, a reused name, or a device a tool reported that matches nothing wait in **Settings → Review** to be merged, marked different or ignored - with corrected names and models protected from being overwritten, and one name per maker - see [Asset review](Asset-Review).
+
 **What is plugged into what?** The **Connected** tab records a monitor on a computer or a phone in a dock, from both ends, confirmed by a person or observed by a tool - see [Connected assets](Connected-Assets).
 
 **How fresh is each list?** Since 3.15.0 every asset says, above Storage, Devices and Software and in an **Inventory sources** panel on Key info, which tool reported each list, when, and whether the last attempt worked - see [Inventory freshness](Inventory-Freshness).
