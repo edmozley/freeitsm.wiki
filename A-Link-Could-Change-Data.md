@@ -76,7 +76,7 @@ The sweep looked at all **339** files under `api/` that contain write SQL, in th
 | `api/assets/get_vcenter.php` | ran a vCenter sync | Assets |
 | `api/tickets/check_mailbox_email.php` | checked a mailbox early | Tickets |
 | `api/tickets/set_base_url_warning_dismissed.php` | brought back a dismissed warning | email templates permission |
-| `api/system/debug-tools/D001_demo_core_import.php` | re-imported the demo data | administrator |
+| `api/system/debug-tools/D001_demo_core_import.php` | imported the demo data - which includes **working analyst accounts with a password published in the repository**, so on an install that had never loaded it, one click gave an outsider a way in. The worst of the twenty-two | administrator |
 | `api/system/debug-tools/D007_search_corpus.php` | wrote and removed a probe row (harmless) | administrator |
 
 `knowledge/permission_model.php` is the one worth studying. It *did* look at the method — and used it to decide where to read the action from: the query string on a `GET`, the body otherwise. So `?action=set` on a `GET` went straight to the save, with an empty input whose default was "containers". **A method check that routes rather than refuses is not a protection.**
@@ -147,4 +147,4 @@ So the rule is now a test. `tests/get-must-not-write.php` reads every file under
 - **A method check must refuse, not route.** If you read the action from the query string on a `GET`, put the call in each write branch.
 - A `GET` that genuinely must write — a view counter — goes on the allow-list in `tests/get-must-not-write.php`, with its reason.
 
-**Related:** [CSRF protection — Developer Guide](CSRF-Protection-Developer-Guide) · [Admin rights outlived a demotion](Admin-Rights-Outlived-Demotion) · [Four smaller gaps from the same report](Four-Smaller-Gaps-October-2026) · [Bugs resolved](Bugs-Resolved)
+**Related:** [CSRF protection — Developer Guide](CSRF-Protection-Developer-Guide) · [Access outlived its removal](Access-Outlived-Its-Removal) · [Smaller gaps from the same reports](Smaller-Gaps-October-2026) · [Bugs resolved](Bugs-Resolved)

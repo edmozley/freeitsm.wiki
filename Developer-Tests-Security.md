@@ -18,6 +18,7 @@ half failed before deciding how worried to be.
 | [`web-exposure-guard.php`](#testsweb-exposure-guardphp) | Nothing |
 | [`get-must-not-write.php`](#testsget-must-not-writephp) | Nothing |
 | [`security-report-2026-10.php`](#testssecurity-report-2026-10php) | Database (temporary ZZ rows); the web server for most checks |
+| [`security-report-2026-10-part2.php`](#testssecurity-report-2026-10-part2php) | Database (temporary ZZ rows); the web server and Chrome for some checks |
 | [`record-preview.php`](#testsrecord-previewphp) | Database |
 | [`record-preview-security.php`](#testsrecord-preview-securityphp) | Database (rolled back) |
 | [`sso-dangling-link.php`](#testssso-dangling-linkphp) | Database |
@@ -187,8 +188,26 @@ left behind.
 
 Each section is one fix, and its write-up says what the fix was: see
 [A link could change data](A-Link-Could-Change-Data),
-[Admin rights outlived a demotion](Admin-Rights-Outlived-Demotion) and
-[Four smaller gaps](Four-Smaller-Gaps-October-2026).
+[Access outlived its removal](Access-Outlived-Its-Removal) and
+[Smaller gaps](Smaller-Gaps-October-2026).
+
+---
+
+## `tests/security-report-2026-10-part2.php`
+
+### What it tests
+
+The second report's fixes, one section per item (7-24, and 4b): Knowledge writes refused for a denied analyst, with the article untouched; the article-body cleaner run in a real headless Chrome (handlers stripped, a video embed kept and sandboxed, forged markers and script frames refused); no code reading the sign-in copy of the module list; a deactivated analyst's calendar feed and Watchtower key refused; a moved ticket leaving the old company's search and taking its tasks; pending and rejected catalogue requests raising no ticket; the password rule; exact address matching; database errors hidden before sign-in; a fake recording refused; the summer lockout holding; ticket history accepting only real transitions; webhook encryption; every debug tool gated; a cross-site login refused; an analyst with no company seeing nothing; Watchtower counts following the company; and a company-limited REST key unable to name or create another company's requester.
+
+🔑 **Three things it deliberately does not do**, because each would act on real data: create a ticket (workflows that email requesters fire on `ticket.created`), save a Knowledge article (it can call an AI provider for the embedding), or send mail. Those paths are proved by their refusals, each paired with a positive control showing the same request is otherwise reached. It also snapshots this machine's row in `ip_login_bans` before the lockout check and puts it back.
+
+### Run it
+
+```
+php tests/security-report-2026-10-part2.php
+```
+
+About 90 assertions. Database, plus the app at `http://localhost/<folder>/` (or `FREEITSM_URL`) for the HTTP checks, and Chrome for the cleaner; each is skipped, with a note, when absent. Prints whether it left anything behind.
 
 ---
 
