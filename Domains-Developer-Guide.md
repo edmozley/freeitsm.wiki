@@ -88,7 +88,11 @@ Nominet moves .uk domains by **registrar tag**, not auth code, so most show only
 
 ### 🔴 Trap: Windows' resolver and big TXT answers
 
-`dns_get_record()` on Windows returned **false after 10 seconds** for a domain with 22 TXT records (it cannot fall back to TCP), and has no `DNS_CAA` at all. DNS-over-HTTPS answered the same question in 0.3s. The **`auto`** resolver (the default) is DoH on Windows and the system resolver elsewhere, with DoH as the second opinion when the system resolver fails.
+`dns_get_record()` on Windows returned **false after 10 seconds** for a domain with 22 TXT records (it cannot fall back to TCP), and has no `DNS_CAA` at all. DNS-over-HTTPS answered the same question in 0.3s. The **`auto`** resolver (the default) is DoH on Windows and the system resolver elsewhere, with DoH as the second opinion when the system resolver fails - and, since 3.16.0, on Windows **Cloudflare then the system resolver** as second and third opinions when Google cannot answer (a network that blocks one DoH service must not leave every check failing). An explicitly chosen DoH service gets no substitute.
+
+### 🔴 Trap: a failed lookup is not a missing record
+
+`domainDns()` returns `ok: false` when it could not get an answer, and `records: []` either way - so `domainTxtStartingWith()`, which returns the matching records, cannot tell "no SPF" from "could not ask". Until 3.16.0 `domainRunChecks()` used it directly, and a server that could not reach its resolver reported every domain as **"No SPF record" / "No DMARC record"** and graded it down - while a failed NS or MX lookup passed silently. Now every question in the checks goes through `$ask` (which remembers failures) and `$txt` (which returns **null** for a failed lookup, `[]` for a real absence); each check says nothing on null, one `dns_lookup_failed` finding names what failed and why (weight 0), and the grade is withheld. Change detection was already right: `domainBaselineDiff()` treats an empty value as unknown. Write-up: [A failed DNS lookup was reported as a missing record](Domain-Checks-Failed-Lookup-Read-As-Missing).
 
 ### Trap: one TLS handshake per DoH call
 

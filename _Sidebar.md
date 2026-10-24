@@ -450,6 +450,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🌐 A failed DNS lookup read as a missing record](Domain-Checks-Failed-Lookup-Read-As-Missing)
   - [↳ 🔒 A link could change data](A-Link-Could-Change-Data)
   - [↳ 🔒 Access outlived its removal](Access-Outlived-Its-Removal)
   - [↳ 🔒 Knowledge articles could run scripts](Knowledge-Articles-Could-Run-Scripts)
