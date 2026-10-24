@@ -26,6 +26,8 @@ After that it is an ordinary incident: assignment, SLAs, notifications and repor
 
 FreeITSM never logs in to Zabbix and holds no Zabbix password. Zabbix sends each alert to an address on your FreeITSM, with a **token** — a long secret that proves the alert came from your Zabbix. Anything without it is refused. **No token, no integration**: until you make one, every alert is turned away.
 
+If Zabbix runs on the same server or network as FreeITSM, its way to FreeITSM may not be the public address — change *FreeITSM's address* on the page (the parameters and the download follow it). For a Zabbix in Docker on the same machine, that is `http://host.docker.internal/…`.
+
 **FreeITSM never connects to Zabbix** — it needs neither Zabbix's address nor a Zabbix password. The address the page shows is FreeITSM's own, for you to give to Zabbix. The one Zabbix-side setting worth making is the macro `{$ZABBIX.URL}` (Administration → Macros in Zabbix), which gives each ticket a link back to the problem.
 
 So Zabbix must be able to **reach** your FreeITSM. On the same network that is easy; if FreeITSM is only reachable inside your network and Zabbix is somewhere else, it is the first thing to sort out.
@@ -37,7 +39,7 @@ So Zabbix must be able to **reach** your FreeITSM. On the same network that is e
 The in-app guide (**System → Integrations → Zabbix → How to set up Zabbix**) walks through it step by step. In short:
 
 1. **Make the token** on the Zabbix page, and check the **Address** is one Zabbix can reach.
-2. **Create a media type in Zabbix** — Alerts → Media types → Create media type, type **Webhook**, name it *FreeITSM*. The FreeITSM page gives you the parameters and the script to paste in, each with a Copy button. **Make sure Enabled is ticked.**
+2. **Import the media type into Zabbix.** Click **Download for Zabbix import** on the FreeITSM page, then in Zabbix: Alerts → Media types → **Import**. It arrives complete — address, token, script, the three message templates, switched on. (It can also be set up by hand: the page gives the parameters and script, and the in-app guide the steps — including the Message templates tab, without which nothing is sent.) The file holds the token: keep it to yourself.
 3. **Give it to a Zabbix user** (Users → the user → Media) and **create an action** (Alerts → Actions → Trigger actions) that sends to that user through FreeITSM — under Operations, **Recovery operations** and, if you want updates, **Update operations**.
 4. **Choose what the incidents look like** on the FreeITSM page: who they are raised as, the company, a team, the severity → priority map, and what a recovery does.
 

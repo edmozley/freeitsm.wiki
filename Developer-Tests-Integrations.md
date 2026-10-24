@@ -347,7 +347,7 @@ php tests/zabbix/run.php
 docker compose -f tests/zabbix/docker-compose.yml down -v
 ```
 
-9 assertions. Zabbix must reach the host's web server through `host.docker.internal`.
+12 assertions. Zabbix must reach the host's web server through `host.docker.internal`.
 
 ### If it fails
 

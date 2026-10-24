@@ -27,12 +27,12 @@ System → Integrations → Zabbix (system/integrations/zabbix.php) ──▶ ap
 |---|---|
 | `includes/integrations/zabbix.php` | Everything: settings and defaults, the token, CMDB matching, `zabbixHandleEvent()` |
 | `api/external/zabbix/alert.php` | The endpoint Zabbix calls. POST JSON only; checks the token; 64 KB limit |
-| `api/system/zabbix_settings.php` | The settings page's API: `get`, `save`, `rotate`, `test`. Administrators only |
-| `system/integrations/zabbix.php` | The settings page. **Holds the media type script** (`$zbxScript`) |
+| `api/system/zabbix_settings.php` | The settings page's API: `get`, `save`, `rotate`, `test`, `export` (the import file). Administrators only |
+| `system/integrations/zabbix.php` | The settings page |
 | `system/integrations/help_zabbix.php` | The in-app setup guide, included by `help.php` |
 | `zabbix_events` (table) | Every event received: `problem_id`, `event_value`, host, trigger, severity, the ticket, the `action` taken, a `detail` |
 | `tests/zabbix-integration.php` | 34 checks through the real endpoint and the settings API with events shaped as the media type sends them |
-| `tests/zabbix/run.php` + `docker-compose.yml` | 9 checks against a **real Zabbix 7.0** in Docker |
+| `tests/zabbix/run.php` + `docker-compose.yml` | 12 checks against a **real Zabbix 7.0** in Docker, through the imported media type |
 
 Settings are `system_settings` rows: `zabbix_token` (encrypted — it is in `ENCRYPTED_SETTING_KEYS`), `zabbix_requester_email`, `zabbix_requester_name`, `zabbix_tenant_id`, `zabbix_priority_map` (JSON, severity → priority id), `zabbix_resolve_status_id` (`0` = leave the status alone), `zabbix_team_id`, `zabbix_origin_id`, `zabbix_link_cmdb`.
 
@@ -50,6 +50,14 @@ Every outcome is logged. A `GET_LOCK` on the problem id serialises a problem and
 ### 🔑 Why recovery pairing works
 
 Zabbix sends a recovery with the **problem's** `{EVENT.ID}`, not a new one — that is the only reason a recovery can find its ticket. It is documented, but it is exactly the kind of thing worth proving rather than trusting, so `tests/zabbix/run.php` asserts it against a real Zabbix: the recovery's `problem_id` equals the problem's, and it resolves the ticket the problem opened.
+
+## The media type: one definition, three uses
+
+`zabbixMediaTypeScript()`, `zabbixMediaTypeParameters()` and `zabbixMediaTypeTemplates()` in `includes/integrations/zabbix.php` are the only copy. The settings page shows them for setting up by hand, `zabbixMediaTypeYaml()` turns them into the **import file** (`export` action, *Download for Zabbix import*), and `tests/zabbix/run.php` downloads that file from the real API and imports it into a real Zabbix — so what is tested is exactly what an administrator imports.
+
+The file's shape is Zabbix 7.0's own `configuration.export` output, taken from a real server rather than the documentation: `type: WEBHOOK`; a parameter with an empty value is written with no `value:` line; `timeout` (30s) and `status` (enabled) are omitted because they are the defaults; message templates are `event_source: TRIGGERS` with `operation_mode` `PROBLEM` / `RECOVERY` / `UPDATE`. Values are single-quoted with `''` for a quote; the script and messages are literal blocks.
+
+⚠️ The file carries the token. The `export` action is administrators-only and sends `Cache-Control: no-store`.
 
 ## "Try it"
 
@@ -92,9 +100,9 @@ php tests/zabbix/run.php
 docker compose -f tests/zabbix/docker-compose.yml down -v   # when finished
 ```
 
-`run.php` builds a host, a trapper item, a Disaster trigger, the media type **using the script read from the settings page** (so a change to the page is what gets tested), an alert user and an action — then pushes 97 into the item (problem), acknowledges it (update), pushes 40 (recovery), and checks FreeITSM at each step. When nothing arrives it prints Zabbix's own view — the item, the problem and the alert's error — which is how both setup traps below were found:
+`run.php` downloads the import file from the real settings API and **imports it into Zabbix** (renamed for the run, so it never touches a media type somebody made), then builds a host, a trapper item, a Disaster trigger, an alert user and an action — then pushes 97 into the item (problem), acknowledges it (update), pushes 40 (recovery), and checks FreeITSM at each step. When nothing arrives it prints Zabbix's own view — the item, the problem and the alert's error — which is how both setup traps below were found:
 
-- **A media type created through the API starts disabled** in Zabbix 7 (*Media type disabled* in the action log). `status: 0` is set explicitly.
+- **A media type created through the API starts disabled** in Zabbix 7 (*Media type disabled* in the action log). An imported one is enabled - the import file leaves `status` at its default.
 - **Zabbix never notifies the user who made an update.** Acknowledging as the same user the alerts go to produces no update at all, so the run sends alerts to a user of its own. The help page tells administrators the same.
 
 Zabbix reaches FreeITSM on the host through `host.docker.internal`, so the web server must listen beyond `127.0.0.1`. Override with `ZABBIX_TO_FREEITSM`, `ZABBIX_API` and `ZABBIX_SERVER_CONTAINER`.
