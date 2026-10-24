@@ -444,6 +444,9 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 A link could change data](A-Link-Could-Change-Data)
+  - [↳ 🔒 Admin rights outlived a demotion](Admin-Rights-Outlived-Demotion)
+  - [↳ 🔒 Four smaller gaps (Oct 2026)](Four-Smaller-Gaps-October-2026)
   - [↳ 🔒 Escaped text could leave its attribute](Escaped-Text-Could-Leave-Its-Attribute)
   - [↳ 🔒 Task descriptions were not cleaned](Task-Descriptions-Were-Not-Cleaned)
   - [↳ 🔒 Task documents ignored company scope](Task-Documents-Ignored-Company-Scope)

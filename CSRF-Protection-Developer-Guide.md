@@ -58,7 +58,9 @@ The sibling-subdomain case is the realistic one for FreeITSM: an MSP that hosts 
 
 > 🔑 **Why central.** S4 stayed open for weeks because the obvious fix was "add a token check to ~370 endpoints and a header to ~600 `fetch` calls". That is a huge diff, and worse, a protection that every *future* endpoint has to remember is not a protection — the first one somebody forgets is the hole. Here an endpoint is protected by being reached, and a page by being rendered.
 
-"State-changing" means any method except `GET`, `HEAD` and `OPTIONS`. A `GET` that writes must protect itself — see [§8.4](#84-a-get-that-changes-something).
+"State-changing" means any method except `GET`, `HEAD` and `OPTIONS`. A `GET` is never checked — so **an endpoint that writes must refuse a `GET`**, with one line: `csrfRequireWriteMethod()` ([§8.1](#81-a-new-api-endpoint--one-line-if-it-writes)).
+
+> 🔴 **This guide used to say "never change data on a GET" and leave it at that** — the one rule in it that every endpoint had to remember, which is exactly the kind of protection the paragraph above says is not one. About twenty endpoints did change data on a GET, and a `SameSite=Lax` cookie **is** sent on a top-level GET from another site, so a link was enough. Fixed in 3.15.1, and now enforced by a test rather than remembered: [A link could change data](A-Link-Could-Change-Data).
 
 ## 3. Request lifecycle, step by step
 
@@ -266,13 +268,16 @@ window.__freeitsmCsrf            // { token: "3f9c…" } - undefined means this 
 
 ## 8. Building new pages, endpoints and modules
 
-### 8.1 A new API endpoint — nothing to do
+### 8.1 A new API endpoint — one line, if it writes
 
 ```php
 <?php
 session_start(['read_and_close' => true]);
 require_once '../../config.php';
-require_once '../../includes/functions.php';   // ← this is the protection
+require_once '../../includes/functions.php';   // ← the origin and token checks
+
+// Changes data: never on a GET, which a link on another site can send (csrf.php).
+csrfRequireWriteMethod();                        // ← the one line you add
 
 header('Content-Type: application/json');
 if (!isset($_SESSION['analyst_id'])) { echo json_encode(['success' => false, 'error' => 'Not authenticated']); exit; }
@@ -283,7 +288,10 @@ requireModuleAccessJson('mymodule');
 Rules:
 
 - **Start the session before requiring `functions.php`.** If you start it afterwards, `$_SESSION` is empty when the guard runs and the *token* check is skipped (the origin check still applies).
-- **Change data on `POST` (or `PUT`, `PATCH`, `DELETE`), never on `GET`.** A `GET` is not checked.
+- **If it changes anything, call `csrfRequireWriteMethod()` before the first write.** It answers `405` to `GET`, `HEAD` and `OPTIONS` and does nothing otherwise. A read-only endpoint leaves it out.
+- **"It only reads a JSON body" is not an exemption.** A link sends no body, every field falls back to its default, and an endpoint whose defaults pass validation saves them. That is how a link could switch module permissions to "most" and wipe the SLA settings: neither endpoint read the query string at all.
+- **An endpoint that routes on an `action`** — reads on `GET`, writes on `POST` — puts the call inside each write branch, not at the top. `api/system/tika_settings.php` and `api/tickets/ticket_checklists.php` are the pattern.
+- `tests/get-must-not-write.php` fails the build for any file under `api/` that contains write SQL and none of `csrfRequireWriteMethod()`, `csrfRequireToken()` or a `REQUEST_METHOD` check. Its allow-list of harmless GET writes — a view counter, a download log, a read receipt — is in the file, each with its reason.
 - If your endpoint deliberately does **not** load `functions.php`, require the guard yourself:
 
   ```php
@@ -303,11 +311,11 @@ If a page does **not** load `functions.php` — `auth/force_password_change.php`
 
 ### 8.3 A new module
 
-Nothing CSRF-specific. Follow the normal module pattern — pages that require `functions.php`, a `<module>/includes/header.php`, and API endpoints under `api/<module>/` that start the session and require `functions.php` — and every page and endpoint is covered. Add checks to `tests/csrf.php` only if the module brings something unusual: a GET that writes, an exemption, or a page that skips `functions.php`.
+Nothing CSRF-specific. Follow the normal module pattern — pages that require `functions.php`, a `<module>/includes/header.php`, and API endpoints under `api/<module>/` that start the session and require `functions.php` — and every page and endpoint is covered. Its write endpoints each call `csrfRequireWriteMethod()` ([§8.1](#81-a-new-api-endpoint--one-line-if-it-writes)) — the guard test will tell you if one does not. Add checks to `tests/csrf.php` only if the module brings something unusual: a GET that writes, an exemption, or a page that skips `functions.php`.
 
 ### 8.4 A GET that changes something
 
-Avoid it. If you cannot — an `EventSource` stream that writes is `GET` by necessity — call `csrfRequireToken()` straight after `functions.php`:
+Avoid it. A view counter, a "last opened" stamp or a download log is fine on a `GET` — add it to the allow-list in `tests/get-must-not-write.php` with the reason. Anything that changes what the system *does* is not. If you cannot avoid it — an `EventSource` stream that writes is `GET` by necessity — call `csrfRequireToken()` straight after `functions.php`:
 
 ```php
 session_start(['read_and_close' => true]);
@@ -408,6 +416,16 @@ php tests/csrf.php
 | Exemptions | every path in `CSRF_EXEMPT_PATHS` exists |
 
 It is proven to bite: with the `csrf` lines removed from `request_guard.php`, **10 of the 28 fail**.
+
+### 11.1a No endpoint writes on a GET
+
+```bash
+php tests/get-must-not-write.php
+```
+
+Files only — no database, no web server — so it runs in the **Web exposure** workflow on every push. It strips comments with PHP's own tokenizer (so neither a check nor SQL in a comment counts), tests itself against fixtures first, then reads every file under `api/` that contains write SQL. A stale allow-list entry fails too. Run against the code before 3.15.1 it reports **277** writers with no check.
+
+`php tests/security-report-2026-10.php` is the live half: it sends real GETs to the endpoints that were affected — signed **out**, so a missing fix still could not write — and one signed-in GET to a setting it snapshots first, with a positive control that the same save as a `POST` with the token still works.
 
 ### 11.2 By hand, with curl
 

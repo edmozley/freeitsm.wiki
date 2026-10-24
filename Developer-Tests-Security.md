@@ -16,6 +16,8 @@ half failed before deciding how worried to be.
 |---|---|
 | [`security-findings/run.php`](#testssecurity-findingsrunphp) | Database (read-only); optionally a base URL |
 | [`web-exposure-guard.php`](#testsweb-exposure-guardphp) | Nothing |
+| [`get-must-not-write.php`](#testsget-must-not-writephp) | Nothing |
+| [`security-report-2026-10.php`](#testssecurity-report-2026-10php) | Database (temporary ZZ rows); the web server for most checks |
 | [`record-preview.php`](#testsrecord-previewphp) | Database |
 | [`record-preview-security.php`](#testsrecord-preview-securityphp) | Database (rolled back) |
 | [`sso-dangling-link.php`](#testssso-dangling-linkphp) | Database |
@@ -106,6 +108,87 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 Any other failure means one of the outer layers has been removed — put it back
 rather than relying on the remaining two.
+
+---
+
+## `tests/get-must-not-write.php`
+
+### What it tests
+
+That **no endpoint changes data on a `GET`** — see
+[A link could change data](A-Link-Could-Change-Data). The CSRF check only covers the
+other methods, and a `SameSite=Lax` cookie is sent on a top-level `GET` from another site.
+
+It reads every PHP file under `api/` (minus the paths that never use the login cookie),
+strips comments with PHP's tokenizer, and fails for any file that contains write SQL and
+none of `csrfRequireWriteMethod()`, `csrfRequireToken()` or a `REQUEST_METHOD` check.
+The few `GET`s allowed to write are listed in the file with their reasons; an entry that
+no longer needs to be there fails too.
+
+🔑 **It tests itself first**, against fixtures — including a check that appears only in a
+comment (must be flagged) and SQL that appears only in a comment (must not count). Against
+the code in 3.15.0 it reports 277 writers with no check.
+
+### Run it
+
+```
+php tests/get-must-not-write.php
+```
+
+17 assertions, needs nothing. Runs in the **Web exposure** workflow on every push.
+
+### If it fails
+
+It names the files. Add, before the first write:
+
+```php
+// Changes data: never on a GET, which a link on another site can send (csrf.php).
+csrfRequireWriteMethod();
+```
+
+If the file reads on `GET` and writes on `POST`, put the call in the write branch instead.
+Only add an allow-list entry for a write that is harmless from a link — a view counter, a
+log of a read.
+
+⚠️ A `REQUEST_METHOD` check passes it, because a scanner cannot tell a check that refuses
+from one that routes. `api/knowledge/permission_model.php` had one of each.
+
+---
+
+## `tests/security-report-2026-10.php`
+
+### What it tests
+
+Every fix from the October 2026 security report, against the real code: a `GET` cannot
+change data; `sessionIsAdmin()` asks the database; a deactivated or deleted analyst's
+session is destroyed; the software API keys need their permission; `POST /api/v1/users`
+checks the company it infers; the portal list previews follow the privacy setting; chat
+messages thread only within their channel; a mailbox OAuth callback only accepts a state
+this session was issued.
+
+🔑 **The `GET` checks run signed OUT.** If a fix were missing, a signed-out request still
+could not write — so the test cannot empty a real trash or run a real migration. The one
+signed-in `GET` goes to a setting it snapshots first, and is paired with a positive control
+(the same save as a `POST` with the token still works) and a negative one (a `POST` without
+the token is still refused).
+
+### Run it
+
+```
+php tests/security-report-2026-10.php
+```
+
+58 assertions. Needs the database; the HTTP checks need the app at
+`http://localhost/<folder>/` (or `FREEITSM_URL`) and are skipped, with a note, otherwise.
+Everything it makes is named ZZ and removed at the end, and it prints whether anything was
+left behind.
+
+### If it fails
+
+Each section is one fix, and its write-up says what the fix was: see
+[A link could change data](A-Link-Could-Change-Data),
+[Admin rights outlived a demotion](Admin-Rights-Outlived-Demotion) and
+[Four smaller gaps](Four-Smaller-Gaps-October-2026).
 
 ---
 
