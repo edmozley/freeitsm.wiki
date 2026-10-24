@@ -401,6 +401,8 @@
   - [↳ 🛠️ Azure DevOps connector — Developer Guide](Azure-DevOps-Connector-Developer-Guide)
 - [📡 Zabbix (monitoring)](Zabbix-Integration)
   - [↳ 🛠️ Zabbix — Developer Guide](Zabbix-Integration-Developer-Guide)
+- [📞 3CX (phone system)](3CX-Integration)
+  - [↳ 🛠️ 3CX — Developer Guide](3CX-Integration-Developer-Guide)
 - [System](System)
   - [↳ 🚪 When an analyst leaves](Analysts-Leaving)
   - [↳ 🛠️ System → Branding — Developer Guide](System-Branding-Developer-Guide)

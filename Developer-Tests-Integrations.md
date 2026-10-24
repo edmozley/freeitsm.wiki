@@ -20,6 +20,7 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`agent-empty-report-guard.php`](#testsagent-empty-report-guardphp) | Database |
 | [`zabbix-integration.php`](#testszabbix-integrationphp) | Database; the web server |
 | [`zabbix/run.php`](#testszabbixrunphp) | A real Zabbix 7.0 in Docker (`tests/zabbix/docker-compose.yml`) |
+| [`threecx-integration.php`](#teststhreecx-integrationphp) | Database; the web server |
 
 ---
 
@@ -314,6 +315,22 @@ php tests/agent-empty-report-guard.php
 
 This one destroys customer data silently and is only noticed later. Treat any red
 here as blocking, and check **both** ingest endpoints — the bug was in both.
+
+---
+
+## `tests/threecx-integration.php`
+
+### What it tests
+
+The [3CX integration](3CX-Integration) through its real endpoint, with requests shaped exactly as the downloaded CRM template sends them (JSON, the token as a Bearer header). The token: none made, wrong, absent, or in the address as a GET - all refused. Lookups: an international number finds a person stored with a national-looking number and an extension; the last nine digits find them too; a shared number finds nobody; an extension finds nobody; and a lookup says nothing about tickets. Reports: a call in from someone with no ticket opens one assigned to the analyst who took it; the next call is an internal note written by that analyst; the same report twice is noted once; a bad recording link is dropped; a call out opens nothing; a 3CX user who is not an analyst is only listed, or noted by the fallback; the three ticket rules; a shared number; unknown numbers off and on. The template is well-formed XML, with the token only in headers and the outputs 3CX requires. Click-to-call links. The settings API is administrators-only, and **Try a call writes nothing**.
+
+### Run it
+
+```
+php tests/threecx-integration.php
+```
+
+60 assertions. Needs the database and the app at `http://localhost/<folder>/` (or `FREEITSM_URL`). Makes two throwaway analysts with `.invalid` addresses (so no real analyst is assigned or notified) and people with numbers under a country code that does not exist, pauses the `ticket.created` workflows, and at the end removes every row pointing at the tickets it made and restores the 3CX settings and the ticket counters. There is no real 3CX to test against - see [What it cannot prove](3CX-Integration-Developer-Guide#testing).
 
 ---
 
