@@ -7,7 +7,7 @@ Microsoft Graph mail folders, and the inventory agent's ingest endpoints.
 of these suites deliberately stop at the boundary — they prove what FreeITSM
 *sends* and *decides*, using a fixture or a local stand-in, and say plainly what
 they cannot prove. A green run here is not a working integration; it is a correct
-request. The exception is `caldav-provider.php`, which really does drive a server.
+request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which really do drive a server.
 
 | Test | Needs |
 |---|---|
@@ -18,6 +18,8 @@ request. The exception is `caldav-provider.php`, which really does drive a serve
 | [`caldav-provider.php`](#testscaldav-providerphp) | A running Baikal fixture |
 | [`mailbox-folder-resolve.php`](#testsmailbox-folder-resolvephp) | Nothing |
 | [`agent-empty-report-guard.php`](#testsagent-empty-report-guardphp) | Database |
+| [`zabbix-integration.php`](#testszabbix-integrationphp) | Database; the web server |
+| [`zabbix/run.php`](#testszabbixrunphp) | A real Zabbix 7.0 in Docker (`tests/zabbix/docker-compose.yml`) |
 
 ---
 
@@ -312,3 +314,41 @@ php tests/agent-empty-report-guard.php
 
 This one destroys customer data silently and is only noticed later. Treat any red
 here as blocking, and check **both** ingest endpoints — the bug was in both.
+
+---
+
+## `tests/zabbix-integration.php`
+
+### What it tests
+
+The [Zabbix integration](Zabbix-Integration) through its real endpoint, with events shaped exactly as its media type sends them: the token is required (with no token made, everything is refused; a wrong one is refused; a GET is refused), a problem opens one incident at the mapped priority linked to the CMDB item named like the host, a repeat goes on the same ticket, a recovery resolves it, a recovery with no ticket opens nothing, an unknown host still raises an unlinked incident, a severity sent by name maps like its number, markup from Zabbix is stored as text and a non-web link is dropped, and every event is logged.
+
+### Run it
+
+```
+php tests/zabbix-integration.php
+```
+
+29 assertions. Needs the database and the app at `http://localhost/<folder>/` (or `FREEITSM_URL`). Pauses the `ticket.created` workflows while it runs, so the auto-acknowledgement emails nobody, and restores them, the Zabbix settings and the ticket counter at the end.
+
+---
+
+## `tests/zabbix/run.php`
+
+### What it tests
+
+The same integration against **a real Zabbix 7.0** — the proof that Zabbix's own macros, its webhook runner and its pairing of a recovery with its problem (`{EVENT.ID}`) line up with the endpoint. It builds everything through Zabbix's API (a host named like a temporary CMDB item, a trapper item, a Disaster trigger, the media type **using the script read from the settings page**, an alert user and an action), then raises a problem, acknowledges it and recovers it, checking FreeITSM at each step. Both sides are cleaned up.
+
+### Run it
+
+```
+docker compose -f tests/zabbix/docker-compose.yml up -d
+php tests/zabbix/run.php
+docker compose -f tests/zabbix/docker-compose.yml down -v
+```
+
+9 assertions. Zabbix must reach the host's web server through `host.docker.internal`.
+
+### If it fails
+
+When nothing arrives, the test prints Zabbix's own view of the item, the problem and the alert, including the error — *Media type disabled*, a refused token, an unreachable address. See the [Zabbix — Developer Guide](Zabbix-Integration-Developer-Guide#testing) for the two traps it found.

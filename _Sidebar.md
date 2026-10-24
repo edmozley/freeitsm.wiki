@@ -399,6 +399,8 @@
   - [↳ 🛠️ External issue trackers — Developer Guide](External-Issue-Trackers-Developer-Guide)
   - [↳ 🛠️ Jira connector — Developer Guide](Jira-Connector-Developer-Guide)
   - [↳ 🛠️ Azure DevOps connector — Developer Guide](Azure-DevOps-Connector-Developer-Guide)
+- [📡 Zabbix (monitoring)](Zabbix-Integration)
+  - [↳ 🛠️ Zabbix — Developer Guide](Zabbix-Integration-Developer-Guide)
 - [System](System)
   - [↳ 🚪 When an analyst leaves](Analysts-Leaving)
   - [↳ 🛠️ System → Branding — Developer Guide](System-Branding-Developer-Guide)
