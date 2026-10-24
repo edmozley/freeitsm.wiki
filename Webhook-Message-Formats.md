@@ -163,7 +163,7 @@ A workflow pointing at a **deleted** format is different — that fails **loudly
 
 ## Built-ins are locked (and why)
 
-Slack, Teams and Discord ship seeded and **cannot be edited or deleted**.
+Slack, Teams, Discord and **Microsoft Teams (Workflows card)** ship seeded and **cannot be edited or deleted**. The Workflows card is the one for Teams today: an Adaptive Card with an *Open in FreeITSM* button on `{{link}}`, for the Workflows webhooks that replaced the Office 365 connectors in May 2026 - see [Microsoft Teams alerts — Developer Guide](Microsoft-Teams-Alerts-Developer-Guide#the-card-format). The older *Microsoft Teams* MessageCard is kept unchanged for the workflows that already use it.
 
 Editing Slack's body template in place would change the payload for **every Slack webhook on the install**, instantly, with nothing pointing at the cause. So instead there's a **Copy** button: it clones the built-in into a new, editable format. Want a Slack variant with a custom `username` and `icon_emoji`? Copy Slack, edit the clone, point your workflow at it.
 

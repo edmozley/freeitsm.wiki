@@ -401,6 +401,8 @@
   - [↳ 🛠️ Azure DevOps connector — Developer Guide](Azure-DevOps-Connector-Developer-Guide)
 - [📡 Zabbix (monitoring)](Zabbix-Integration)
   - [↳ 🛠️ Zabbix — Developer Guide](Zabbix-Integration-Developer-Guide)
+- [💬 Microsoft Teams alerts](Microsoft-Teams-Alerts)
+  - [↳ 🛠️ Microsoft Teams alerts — Developer Guide](Microsoft-Teams-Alerts-Developer-Guide)
 - [📞 3CX (phone system)](3CX-Integration)
   - [↳ 🛠️ 3CX — Developer Guide](3CX-Integration-Developer-Guide)
 - [System](System)

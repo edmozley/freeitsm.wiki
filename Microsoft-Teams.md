@@ -6,6 +6,8 @@ People in your organisation chat to a service desk bot in Teams, one to one. Eac
 
 FreeITSM talks to the **Bot Framework** only. It makes no Microsoft Graph calls, so the bot needs **no Graph permissions**.
 
+> **Want alerts posted into Teams channels instead** - urgent tickets, SLA breaches, each team's tickets? That is a different, much simpler set-up: [Microsoft Teams alerts](Microsoft-Teams-Alerts) (System → Integrations → Microsoft Teams). No app registration needed.
+
 ---
 
 ## What you need

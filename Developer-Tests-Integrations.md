@@ -21,6 +21,7 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`zabbix-integration.php`](#testszabbix-integrationphp) | Database; the web server |
 | [`zabbix/run.php`](#testszabbixrunphp) | A real Zabbix 7.0 in Docker (`tests/zabbix/docker-compose.yml`) |
 | [`threecx-integration.php`](#teststhreecx-integrationphp) | Database; the web server |
+| [`msteams-alerts.php`](#testsmsteams-alertsphp) | Database; the web server |
 
 ---
 
@@ -315,6 +316,22 @@ php tests/agent-empty-report-guard.php
 
 This one destroys customer data silently and is only noticed later. Treat any red
 here as blocking, and check **both** ingest endpoints — the bug was in both.
+
+---
+
+## `tests/msteams-alerts.php`
+
+### What it tests
+
+[Microsoft Teams alerts](Microsoft-Teams-Alerts) and the **Microsoft Teams (Workflows card)** format underneath them. The card: an Adaptive Card that stays valid JSON whatever the message holds, with its button on the ticket's address and on FreeITSM's front page when there is no ticket; `{{link}}`, `{{app.url}}`, `{{ticket.url}}` and the ticket's team offered where they resolve. Saving a channel: one workflow per ticked alert with the right trigger and conditions (priorities by order, each team filter on the field its event really carries) and the address encrypted; saving again updates in place, removes unticked alerts, recreates one deleted by hand, and never touches a workflow it did not make; bad input refused. The alerts fire, or do not, through the real engine and webhook queue. **Test** posts to a local stand-in for Teams, accepted and refused. The API is administrators-only and never returns an address.
+
+### Run it
+
+```
+php tests/msteams-alerts.php
+```
+
+39 assertions. Needs the database and the app at `http://localhost/<folder>/` (or `FREEITSM_URL`). Dispatches no event (that would notify real people): alerts run one workflow at a time with `WorkflowEngine::manualFire()`. Queued cards go to `.invalid` addresses and are deleted with the runs, channels and workflows it made.
 
 ---
 

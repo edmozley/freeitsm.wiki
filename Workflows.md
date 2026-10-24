@@ -139,6 +139,8 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 
 **Slack / Teams / Discord (preset).** In the target app, create an Incoming Webhook and copy its URL. In the workflow, add *Send a webhook*, set **Format** to the platform, paste the **URL**, and write the **Message** (templated, e.g. `P1 raised: {{ticket.subject}} (#{{ticket.id}})`). FreeITSM wraps it in the platform's shape — Slack `{"text": …}`, Discord `{"content": …}`, Teams a MessageCard.
 
+**Microsoft Teams, today.** Microsoft switched the Office 365 connector webhooks off in May 2026. In Teams, a channel's address now comes from **Workflows → "Post to a channel when a webhook request is received"**, and the format to choose is **Microsoft Teams (Workflows card)** - an Adaptive Card with an *Open in FreeITSM* button on `{{link}}`. [Microsoft Teams alerts](Microsoft-Teams-Alerts) builds these workflows from a page of ticks.
+
 **Anything else (Custom).** Set **Format** to *Custom (raw JSON body)* and write the exact JSON the target wants, with `{{variables}}` filled in. For maximum reach, point it at a **Zapier / Make / n8n** webhook and let that fan out to any app.
 
 **Full-record loading under the hood.** The full-object enrichment is a registry of loaders keyed by payload object — `WorkflowEngine::fullObjectLoaders()` — one per resource with a clean API `GET /{id}`. Each loader runs the resource's own raw SELECT + serialiser rather than the `apiLoadX()` helpers, because those `apiError()`/exit on a missing row and would abort the host module's request. Loading is best-effort as well as lazy: if a load fails, `.full` is simply omitted rather than failing the run.
@@ -306,6 +308,7 @@ Named **number**, not "ref": the app and the schema already call it a number (`t
 It also offers:
 
 - **`{{event}}`** — the name of the trigger that fired.
+- **`{{link}}`** — the page the event is about, as a full address: the ticket when there is one, otherwise FreeITSM's front page. Never empty, so it is safe as a chat card's button. Also **`{{ticket.url}}`** (that ticket) and **`{{app.url}}`** (the front page). Built from the public base URL by `enrichWithLinks()`.
 - **`{{<object>.full}}`** — e.g. `{{ticket.full}}`, the entire record as JSON, in the exact shape the REST API returns it (for objects the engine can hydrate whole).
 - **`{{submission.fields.<your form's label>}}`** — an open-ended shape for form answers, which can't be enumerated because they're keyed by whatever the form author called them.
 
@@ -320,6 +323,8 @@ Common variables for ticket triggers:
 - `{{ticket.owner_id}}`, `{{ticket.created_by}}`, `{{ticket.requester_email}}`
 - For `ticket.status_changed` / `ticket.priority_changed`: also `{{old_status_id}}`, `{{new_status_id}}`, `{{old_priority_id}}`, `{{new_priority_id}}`
 - For `ticket.assigned`: also `{{analyst_id}}`, `{{team_id}}`
+- For `ticket.created`: also `{{ticket.assigned_team_id}}` / `{{ticket.assigned_team_name}}` — the team it arrived with
+- For `ticket.team_assigned`: also `{{team_id}}` / `{{team_name}}` — the team it was handed to. ⚠️ Not `ticket.assigned_team_id`: this event does not carry it, and a condition on it never matches.
 
 In `ticket_id` fields, the default `{{ticket.id}}` is pre-filled — leave it as-is so the workflow operates on whichever ticket triggered it. Specifying a literal id hard-codes the workflow to one ticket.
 
