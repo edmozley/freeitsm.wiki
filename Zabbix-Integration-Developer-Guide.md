@@ -38,7 +38,7 @@ Settings are `system_settings` rows: `zabbix_token` (encrypted — it is in `ENC
 
 ## What each event does
 
-The media type sends `problem_id` = `{EVENT.ID}`, `event_value` = `{EVENT.VALUE}` (1 problem, 0 recovery), `severity` = `{EVENT.NSEVERITY}`, `host` = `{HOST.NAME}`, `trigger` = `{EVENT.NAME}`, `message` = `{ALERT.MESSAGE}` and a link.
+The media type's parameters are `endpoint` and `token` (this install's), then Zabbix macros: `event_id` = `{EVENT.ID}`, `event_value` = `{EVENT.VALUE}` (1 problem, 0 recovery), `severity` = `{EVENT.NSEVERITY}`, `host` = `{HOST.NAME}`, `trigger` = `{EVENT.NAME}`, `message` = `{ALERT.MESSAGE}` and `url` = `{$ZABBIX.URL}/tr_events.php?…` — the link back, which is empty (and dropped) unless the `{$ZABBIX.URL}` macro is set in Zabbix. The last, `http_proxy`, is empty unless Zabbix must reach FreeITSM through a proxy; the script calls `req.setProxy()` only when it is filled in. The script posts the event to `endpoint` as JSON, renaming `event_id` to `problem_id`, and throws on any answer but 200, so a failure shows in Zabbix's action log with FreeITSM's own words.
 
 1. **`zabbixOpenTicketFor($problemId)`** — the latest logged event for this problem that has a ticket, if that ticket still exists, is not merged and is not closed.
 2. **Recovery** — a message on the thread, then `TicketsService::updateTicket(['status_id' => …])`. A closure rule may refuse; the ticket stays open and the refusal goes in the log's `detail`.
@@ -61,7 +61,7 @@ The file's shape is Zabbix 7.0's own `configuration.export` output, taken from a
 
 ## "Try it"
 
-`action: 'test'` sends a problem (`step: 'problem'`, a fresh id `freeitsm-test-<8 hex>`, host `freeitsm-test`) and then its recovery (`step: 'recovery'`) through **`zabbixHandleEvent()` itself** — the same path a real alert takes, so it proves the settings and the incident they produce rather than a pretend route. The recovery step accepts only an id of that shape, so the button can never recover a real problem. It deliberately does not go through the HTTP endpoint: a server often cannot reach its own public address (hairpin NAT), and a failure there would say nothing about Zabbix. The network half belongs to Zabbix's own Test button, and the page says so.
+**Send a test alert** and **Send the recovery** on the settings page: `action: 'test'` sends a problem (`step: 'problem'`, a fresh id `freeitsm-test-<8 hex>`, host `freeitsm-test`) and then its recovery (`step: 'recovery'`) through **`zabbixHandleEvent()` itself** — the same path a real alert takes, so it proves the settings and the incident they produce rather than a pretend route. The recovery step accepts only an id of that shape, so the button can never recover a real problem. It deliberately does not go through the HTTP endpoint: a server often cannot reach its own public address (hairpin NAT), and a failure there would say nothing about Zabbix. The network half belongs to Zabbix's own Test button, and the page says so.
 
 ## The traps
 

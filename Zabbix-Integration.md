@@ -49,7 +49,9 @@ The in-app guide (**System → Integrations → Zabbix → How to set up Zabbix*
 - **Updates and the user who made them.** Zabbix never notifies the user who made an update. If the alerts go to the same Zabbix user who acknowledges problems, their acknowledgements never reach the ticket — send the alerts to a user of their own.
 - **Two servers with one name.** If two companies each have a CMDB item matching the host, none is linked, rather than risk putting one company's alert on another's server.
 - **A recovery that cannot close the ticket.** If a closure rule stops the status changing — a mandatory field, a checklist — the ticket stays open, the recovered message is still added, and the alert list says why.
-- **A new token** stops the old one working at once. Paste the new one into the media type straight away.
+- **A new token** stops the old one working at once. Download and import the media type again (or paste the new token into it) straight away.
+- **Setting it up by hand instead of importing?** A new webhook in Zabbix comes with five parameters of its own — URL, HTTPProxy, To, Subject, Message. Delete them first: they belong to Zabbix's example script. Names are case-sensitive, so its *Message* is not FreeITSM's *message*. And add the three message templates, or nothing is ever sent.
+- **Behind a proxy?** If your Zabbix server can only reach FreeITSM through a web proxy, put the proxy's address in the media type's `http_proxy` parameter. Leave it empty otherwise.
 
 ## Testing it
 
