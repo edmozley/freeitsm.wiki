@@ -329,7 +329,7 @@ The [Zabbix integration](Zabbix-Integration) through its real endpoint, with eve
 php tests/zabbix-integration.php
 ```
 
-29 assertions. Needs the database and the app at `http://localhost/<folder>/` (or `FREEITSM_URL`). Pauses the `ticket.created` workflows while it runs, so the auto-acknowledgement emails nobody, and restores them, the Zabbix settings and the ticket counter at the end.
+34 assertions. Needs the database and the app at `http://localhost/<folder>/` (or `FREEITSM_URL`). Pauses the `ticket.created` workflows while it runs, so the auto-acknowledgement emails nobody, and restores them, the Zabbix settings and the ticket counter at the end.
 
 ---
 

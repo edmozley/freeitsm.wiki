@@ -27,11 +27,11 @@ System → Integrations → Zabbix (system/integrations/zabbix.php) ──▶ ap
 |---|---|
 | `includes/integrations/zabbix.php` | Everything: settings and defaults, the token, CMDB matching, `zabbixHandleEvent()` |
 | `api/external/zabbix/alert.php` | The endpoint Zabbix calls. POST JSON only; checks the token; 64 KB limit |
-| `api/system/zabbix_settings.php` | The settings page's API: `get`, `save`, `rotate`. Administrators only |
+| `api/system/zabbix_settings.php` | The settings page's API: `get`, `save`, `rotate`, `test`. Administrators only |
 | `system/integrations/zabbix.php` | The settings page. **Holds the media type script** (`$zbxScript`) |
 | `system/integrations/help_zabbix.php` | The in-app setup guide, included by `help.php` |
 | `zabbix_events` (table) | Every event received: `problem_id`, `event_value`, host, trigger, severity, the ticket, the `action` taken, a `detail` |
-| `tests/zabbix-integration.php` | 29 checks through the real endpoint and the settings API with events shaped as the media type sends them |
+| `tests/zabbix-integration.php` | 34 checks through the real endpoint and the settings API with events shaped as the media type sends them |
 | `tests/zabbix/run.php` + `docker-compose.yml` | 9 checks against a **real Zabbix 7.0** in Docker |
 
 Settings are `system_settings` rows: `zabbix_token` (encrypted — it is in `ENCRYPTED_SETTING_KEYS`), `zabbix_requester_email`, `zabbix_requester_name`, `zabbix_tenant_id`, `zabbix_priority_map` (JSON, severity → priority id), `zabbix_resolve_status_id` (`0` = leave the status alone), `zabbix_team_id`, `zabbix_origin_id`, `zabbix_link_cmdb`.
@@ -50,6 +50,10 @@ Every outcome is logged. A `GET_LOCK` on the problem id serialises a problem and
 ### 🔑 Why recovery pairing works
 
 Zabbix sends a recovery with the **problem's** `{EVENT.ID}`, not a new one — that is the only reason a recovery can find its ticket. It is documented, but it is exactly the kind of thing worth proving rather than trusting, so `tests/zabbix/run.php` asserts it against a real Zabbix: the recovery's `problem_id` equals the problem's, and it resolves the ticket the problem opened.
+
+## "Try it"
+
+`action: 'test'` sends a problem (`step: 'problem'`, a fresh id `freeitsm-test-<8 hex>`, host `freeitsm-test`) and then its recovery (`step: 'recovery'`) through **`zabbixHandleEvent()` itself** — the same path a real alert takes, so it proves the settings and the incident they produce rather than a pretend route. The recovery step accepts only an id of that shape, so the button can never recover a real problem. It deliberately does not go through the HTTP endpoint: a server often cannot reach its own public address (hairpin NAT), and a failure there would say nothing about Zabbix. The network half belongs to Zabbix's own Test button, and the page says so.
 
 ## The traps
 

@@ -26,6 +26,8 @@ After that it is an ordinary incident: assignment, SLAs, notifications and repor
 
 FreeITSM never logs in to Zabbix and holds no Zabbix password. Zabbix sends each alert to an address on your FreeITSM, with a **token** — a long secret that proves the alert came from your Zabbix. Anything without it is refused. **No token, no integration**: until you make one, every alert is turned away.
 
+**FreeITSM never connects to Zabbix** — it needs neither Zabbix's address nor a Zabbix password. The address the page shows is FreeITSM's own, for you to give to Zabbix. The one Zabbix-side setting worth making is the macro `{$ZABBIX.URL}` (Administration → Macros in Zabbix), which gives each ticket a link back to the problem.
+
 So Zabbix must be able to **reach** your FreeITSM. On the same network that is easy; if FreeITSM is only reachable inside your network and Zabbix is somewhere else, it is the first thing to sort out.
 
 ---
@@ -46,6 +48,13 @@ The in-app guide (**System → Integrations → Zabbix → How to set up Zabbix*
 - **Two servers with one name.** If two companies each have a CMDB item matching the host, none is linked, rather than risk putting one company's alert on another's server.
 - **A recovery that cannot close the ticket.** If a closure rule stops the status changing — a mandatory field, a checklist — the ticket stays open, the recovered message is still added, and the alert list says why.
 - **A new token** stops the old one working at once. Paste the new one into the media type straight away.
+
+## Testing it
+
+- **Send a test alert** on the Zabbix page tests FreeITSM's half: a test problem goes through exactly what a real alert does, raising an incident titled `[Zabbix] freeitsm-test: Test alert from FreeITSM` with your settings, and **Send the recovery** resolves it. The test incident stays, so you can see what a real one looks like.
+- **Test** on the media type in Zabbix tests the other half: that your Zabbix server can reach FreeITSM at all.
+
+You need both: the first cannot prove the network, and the second cannot show you the incident your settings make.
 
 ## If something is wrong
 
