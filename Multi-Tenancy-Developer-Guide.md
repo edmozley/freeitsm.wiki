@@ -302,7 +302,7 @@ This doubles as a **fresh-install test** — if `freeitsm.sql` has drifted from 
 | scope a plain **data list** | `api/assets/get_assets.php`, `includes/services/assets.php` | the simplest full example |
 | build a **config list** (add/hide) | `api/tickets/{get,save,delete,set_ticket_type_hidden}.php` | the canonical settings tab |
 | scope a **graph** (rows linking rows) | `includes/services/cmdb.php`, `api/cmdb/get_object.php` | see the [CMDB case study](Multi-Tenancy-CMDB-Case-Study) |
-| handle a **shared-by-design** row | Knowledge (`knowledgeTenantFilter`) | `NULL` = shared, the opposite convention |
+| handle a **shared-by-design** row | Knowledge (`knowledgeTenantFilter`); Workflows (`includes/workflow_tenancy.php`) | `NULL` = shared, the opposite convention. Workflows add a second shape: a run is filed under its **event's** company, and a company's own workflow is kept to that company's records by checks in the engine, not by its conditions |
 | handle a **connection / intake** row | `api/messaging/save_channel.php` | `NULL` = shared intake; list stays global |
 | **verify** any of it | [the test harness](Multi-Tenancy-Test-Harness) | scratch DB, real endpoints, 83 checks |
 

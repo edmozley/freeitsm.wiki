@@ -57,8 +57,8 @@ All in `includes/db_verify_schema.php` and `database/freeitsm.sql`.
 
 | Table | What it holds |
 |---|---|
-| `workflows` | `name`, `description`, `trigger_event`, `conditions` (TEXT, JSON), `actions` (TEXT, JSON), `is_active`, `created_by`, `last_run_datetime`, `last_run_status`, `run_count`, `is_demo` |
-| `workflow_executions` | One row per run: `workflow_id` (NULL for a form's own list, or after the workflow is deleted), `workflow_name` (snapshot), `trigger_event`, `trigger_payload` (the enriched payload, JSON), `status`, `is_dry_run`, `started_datetime`, `finished_datetime`, `step_log` (JSON), `error_message` |
+| `workflows` | `name`, `description`, `trigger_event`, `conditions` (TEXT, JSON), `actions` (TEXT, JSON), `is_active`, `created_by`, `last_run_datetime`, `last_run_status`, `run_count`, `is_demo`, `tenant_id` (4.1.0 - see [Companies](#companies)) |
+| `workflow_executions` | One row per run: `workflow_id` (NULL for a form's own list, or after the workflow is deleted), `workflow_name` (snapshot), `trigger_event`, `trigger_payload` (the enriched payload, JSON), `status`, `is_dry_run`, `started_datetime`, `finished_datetime`, `step_log` (JSON), `error_message`, `tenant_id` (the event's company, 4.1.0) |
 | `webhook_deliveries` | The queue and the delivery log: `workflow_id`, `execution_id`, `preset`, `url` (encrypted), `method`, `request_headers`, `request_body`, `payload_purged`, `status`, `attempts`, `max_attempts` (default 6), `next_attempt_at`, `last_status_code`, `last_error`, `response_snippet`, `delivered_datetime` |
 | `webhook_message_formats` | Admin-editable chat formats: `format_key`, `label`, `body_template`, `url_pattern`, `markdown_hint`, `is_builtin`, `is_active`, `display_order` |
 | `workflow_scheduled_emissions` | The fire-once ledger: `trigger_event`, `entity_key`, `fingerprint`, `emitted_datetime`, with the unique key `uq_wse_once` over the first three |

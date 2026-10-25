@@ -74,7 +74,7 @@ Isolation was completed for the **tickets module**. Other modules that read the 
 
 - **Self-service portal** (requester-facing — needs its own tenancy model)
 - **CMDB → tickets** cross-reads, **Tasks ↔ ticket** links
-- **Reporting / cron machinery**: Watchtower queries, the SLA breach cron, the workflow engine, CSAT and templated-email senders
+- **Reporting / cron machinery**: Watchtower queries, the SLA breach cron, CSAT and templated-email senders. *(The workflow engine was made company-aware in 4.1.0 - see [Workflow engine → Companies](Workflow-Engine-Developer-Guide#companies) - and with it the Watchtower workflow card.)*
 
 There's also a small **non-tenancy** cleanup outstanding: the `debug_get_attachment` diagnostic still discloses server paths and should simply be removed.
 

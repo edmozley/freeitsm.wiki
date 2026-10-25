@@ -27,7 +27,7 @@ Thirteen module-themed cards, in an order your administrator can set. Each opens
 | **Assets** | Total count, assets not seen in 7+ days — and, when enabled in Asset Settings → Warranty alerts, a red card for assets whose warranty has expired or is expiring soon |
 | **Tasks** | Open tasks by status with a total, overdue and due today |
 | **Projects** | Live projects off track (named, and linked to the project) and at risk, projects beyond a tolerance, and stages ending in the next 7 days. Health is the portfolio's own. Hidden from anybody who cannot open Projects |
-| **Workflows** | Failed or aborted runs, and webhooks that have stopped delivering. Hidden entirely when Workflows is not in use |
+| **Workflows** | Failed or aborted runs, and webhooks that have stopped delivering. Hidden entirely when Workflows is not in use. With several companies, only the runs for companies you can see (4.1.0) |
 
 Which cards appear, and what each figure counts, is set under **[Watchtower → Settings](Watchtower-Settings)**. Nothing needs configuring — the defaults count everything you have.
 

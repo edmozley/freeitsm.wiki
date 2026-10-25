@@ -450,7 +450,8 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 
 | File | Purpose |
 |------|---------|
-| `workflow/includes/engine.php` | The whole engine: dispatch / manualFire / the catalogue methods / 13 action handlers / variable substitution. How it is built: [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide). |
+| `workflow/includes/engine.php` | The whole engine: dispatch / manualFire / the catalogue methods / 16 action handlers / the company guards / variable substitution. How it is built: [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide). |
+| `includes/workflow_tenancy.php` | Workflows and companies (4.1.0): which company an event belongs to, and who may see, change and fire which workflow and run. See [Companies](#companies). |
 | `workflow/editor.php` | Canvas page. Exports engine catalogues + lookup values + action lookups to JS. |
 | `workflow/index.php` | List view (tickets-settings chrome). |
 | `workflow/settings/index.php` | Per-module AI settings tab (provider / model / key / Test). |
@@ -466,8 +467,8 @@ The two main ones below; the engine also uses `workflow_scheduled_emissions` (ti
 
 | Table | Columns of note |
 |-------|-----------------|
-| `workflows` | `id`, `name`, `description`, `trigger_event`, `conditions` (TEXT, JSON), `actions` (TEXT, JSON), `is_active`, `created_by`, `last_run_datetime`, `last_run_status`, `run_count`, `created_datetime`, `updated_datetime` |
-| `workflow_executions` | `id`, `workflow_id`, `trigger_event`, `trigger_payload` (TEXT, JSON), `status` (`running` / `success` / `failed` / `skipped`), `step_log` (TEXT, JSON — per-step audit), `error_message`, `started_datetime`, `finished_datetime` |
+| `workflows` | `id`, `name`, `description`, `trigger_event`, `conditions` (TEXT, JSON), `actions` (TEXT, JSON), `is_active`, `created_by`, `last_run_datetime`, `last_run_status`, `run_count`, `created_datetime`, `updated_datetime`, `tenant_id` (4.1.0: NULL = shared, runs for every company; set = that company only - see [Companies](Workflow-Engine-Developer-Guide#companies)) |
+| `workflow_executions` | `id`, `workflow_id`, `trigger_event`, `trigger_payload` (TEXT, JSON), `status` (`running` / `success` / `failed` / `skipped`), `step_log` (TEXT, JSON — per-step audit), `error_message`, `started_datetime`, `finished_datetime`, `tenant_id` (4.1.0: the event's company; NULL = none known, shown only to people who can see every company) |
 
 ## What's still ahead
 
