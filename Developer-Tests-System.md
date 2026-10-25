@@ -17,7 +17,10 @@ purpose.
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
-| [`php-version-guard.php`](#testsphp-version-guardphp) | Docker (PHP 7.4, 8.4) |
+| [`php-version-guard.php`](#testsphp-version-guardphp) | Docker (PHP 7.4, 8.4); section 0 needs nothing |
+| [`cap-enum-usage.php`](#testscap-enum-usagephp) | Nothing |
+| [`ai-provider-enum.php`](#testsai-provider-enumphp) | Nothing (a local stand-in server) |
+| [`ticket-link-relation.php`](#teststicket-link-relationphp) | Database (one transaction, rolled back) |
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
@@ -459,3 +462,50 @@ php tests/php-version-guard.php
 ```
 
 Needs Docker running. Exits 2 (skipped) if it is not.
+
+## `tests/cap-enum-usage.php`
+
+### What it tests
+
+That **every `Cap::` in the codebase is used the safe way** (4.0). `Cap` is an enum: echoed or used as an array key it errors loudly, but compared with a string it is **silently false** - a check quietly denies, or a safeguard is quietly skipped. So, with PHP's tokenizer:
+
+1. A bare `Cap::X` only as the direct argument of a guard; anywhere else `capKey(Cap::X)`. `Cap::X->value` is flagged too - it is PHP 8 syntax and would stop a settings page parsing on an old PHP.
+2. A guard is handed `Cap::X`, `Cap::from(...)`, or (inside the guard wrappers) its own `Cap` parameter - never a raw string.
+3. Every guard function declares its parameter as `Cap`.
+4. `capSelfCheck()` is clean and the enum's methods agree with the string helpers.
+
+Controls prove the scanner flags an array value, a comparison and `->value`, that `Cap::from()` throws on an unknown key, and that a `Cap` parameter refuses a string. See [Roles — Developer Guide](Roles-Developer-Guide#the-rule-that-comes-with-the-enum).
+
+### Run it
+
+```
+php tests/cap-enum-usage.php
+```
+
+## `tests/ai-provider-enum.php`
+
+### What it tests
+
+That the `AiProvider` enum (4.0) sends what the old branches sent. Four providers now share one OpenAI-format path; `tests/azure-openai` and `tests/ai-compatible` cover Azure and a custom endpoint, and this covers **OpenAI** and **OpenRouter** by pointing them at the same local stand-in and reading back what arrived: the address, the Bearer key, the model, OpenRouter's attribution headers (and their absence for OpenAI), on both the chat and the tool-calling paths. Plus the enum itself: stored values, the Anthropic default, the error for an unknown provider.
+
+### Run it
+
+```
+php tests/ai-provider-enum.php
+```
+
+No network: every request goes to 127.0.0.1.
+
+## `tests/ticket-link-relation.php`
+
+### What it tests
+
+Ticket links through the `LinkRelation` enum (4.0): each of the four choices stores what it always stored (`child_of` as the inverse `parent`), the four guards still refuse (second parent, loop, second master, reciprocal related), the audit lines read the same, and **an unknown stored type is left out** rather than shown as related.
+
+### Run it
+
+```
+php tests/ticket-link-relation.php
+```
+
+Uses three real tickets inside one transaction that is always rolled back - no link or audit row survives, and the last check proves it.

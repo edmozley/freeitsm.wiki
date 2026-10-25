@@ -13,7 +13,9 @@
 > - **Setup page:** fail below 8.1, warn on 8.1, pass from 8.2. README and Installation say **8.1-8.4, 8.3 or 8.4 recommended**.
 > - **CI, so it cannot drift again** - the *PHP floor* workflow: every file parses on **8.1**; every directly-run file parses on **7.4**. `tests/php-version-guard.php` runs the guard on real PHP 7.4 and 8.4 in Docker.
 >
-> **What this unlocks:** everything on [PHP 8: the language features](PHP-8-Language-Features) is now allowed, enums included - [§4 phase 2](#the-phased-path) is open. The advice in that section still stands: use them when you are already in a file for another reason, not as a refactor for its own sake. The rest of this page is the July discussion, kept as written.
+> **Phase 2 done in 4.0.** Capabilities are `enum Cap` and every guard refuses a string; AI, mailbox and messaging providers and ticket link types are enums too; `readonly`, `never`, non-capturing `catch`, `str_contains()` and `array_is_list()` are in use - the full list is on [PHP 8: the language features](PHP-8-Language-Features#what-else-in-freeitsm-would-visibly-improve). **Deliberately not done: a `Module` enum.** Modules are discovered from each module's settings manifest by a glob; an enum would bring back the hand-kept second list the manifests were built to remove.
+>
+> **What this unlocked:** everything on [PHP 8: the language features](PHP-8-Language-Features) is now allowed, enums included. The advice in that section still stands: use them when you are already in a file for another reason, not as a refactor for its own sake. The rest of this page is the July discussion, kept as written.
 
 > ## The decision taken in July 2026 (since superseded)
 >

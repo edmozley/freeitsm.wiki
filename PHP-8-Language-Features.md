@@ -233,6 +233,27 @@ Now both the engine and any static analyser know that code after `denyJson(...)`
 
 ## What else in FreeITSM would visibly improve
 
+> ✅ **4.0 did all of this.** The table below is the list as written in July 2026, kept as the "before". What happened to each:
+>
+> | Proposed | In 4.0 |
+> |---|---|
+> | Capabilities as an enum | `enum Cap: string`; every guard typed `Cap` - see [Enums and RBAC](PHP-Enums-and-RBAC) |
+> | `AiProvider` | Done - the four OpenAI-format providers now share one path and ask the case for `chatUrl()`, `authHeaders()`, `extraHeaders()` |
+> | `MessagingProviderKind` + `match` | Done - `fromChannel()->create()`; the Messaging tab's badges come from it (and Slack / web chat stopped being badged "Twilio") |
+> | `readonly` credentials | `MessagingProvider::__construct(protected readonly array $channel)` |
+> | `MailboxProvider` | Done - 53 comparisons in 10 files; the Mailboxes tab's dropdown and badge are generated from it; an unknown provider is now refused on save |
+> | `LinkRelation` + `match` | Done - and an unknown stored type is now left out and logged instead of shown as "related" |
+> | Non-capturing `catch` | 632 of them, in `includes/` only |
+> | `: never` on the deny helpers | `rbacRefuseJson()` / `rbacRefusePage()`, and the Domains / Files API helpers |
+> | `str_contains()` and friends | 684 `strpos()` comparisons |
+> | `array_is_list()` | The seven hand-rolled checks |
+> | `setup/index.php` version check | Was already `PHP_VERSION_ID`; now fails below 8.1 |
+>
+> **Two rules came out of doing it**, both enforced by tests:
+>
+> - **An enum compared with a string is silently false.** So data holds strings and guards take cases - for capabilities, `capKey(Cap::X)` everywhere except a guard's argument (`tests/cap-enum-usage.php`).
+> - **PHP 8 syntax stops a file parsing on an old PHP**, before the version guard can say "needs PHP 8.1". So it may only appear in `includes/` files, never in a file the web server runs directly or in `includes/functions.php` / `includes/ssl.php`, and every page loads the guard before any `includes/` file. `Cap::X->value` counts: it is syntax - hence `capKey()`. The PHP floor CI job and `tests/php-version-guard.php` check both. Functions such as `str_contains()` are not syntax and may go anywhere.
+
 Beyond RBAC, these are the concrete places I found where the 7.4 floor is currently costing us:
 
 | Where | Today | With 8.1 |

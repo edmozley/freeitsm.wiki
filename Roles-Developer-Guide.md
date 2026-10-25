@@ -7,7 +7,7 @@ Background and the user-facing model: **[Roles & Permissions](Roles-and-Permissi
 > ### The two rules to remember
 >
 > 1. **Guard writes, never reads — *except a read that returns credentials*.** A settings page or a settings *write* endpoint gets a capability guard. Operational work and shared reads stay on plain [module access](Module-Access-Control): gate a read the everyday module depends on and you break the module for everyone. **But ask what the response *contains*, not just what the endpoint *does*** — `get_mailboxes.php` was a "read", and it was shipping the plaintext OAuth client secret to every logged-in analyst.
-> 2. **Never write a capability as a string.** Always pass a `Cap::` constant. The reason is below, and it is the single most important thing on this page.
+> 2. **Never write a capability as a string.** Hand a guard a `Cap::` case - `requireCapabilityJson(Cap::TICKETS_SLA)` - and everywhere else write `capKey(Cap::TICKETS_SLA)`. The reason is below, and it is the single most important thing on this page.
 
 ---
 
@@ -29,7 +29,7 @@ Every one of these was learned the hard way, converting sixteen modules. They ar
 
 ---
 
-## Why capabilities are constants, not strings
+## Why capabilities are an enum, not strings
 
 Misspell a capability in a guard:
 
@@ -49,14 +49,32 @@ So:
 
 ```php
 requireCapabilityJson(Cap::LMS_MANGE);
-//  PHP Fatal error: Undefined constant Cap::LMS_MANGE
+//  Error: Undefined constant Cap::LMS_MANGE
+
+requireCapabilityJson('lms.manage');
+//  TypeError: requireCapabilityJson(): Argument #1 must be of type Cap, string given
 ```
 
-Same typo. **Loud, immediate, at the call site, on the first request that touches the line — and it fires for the admin too**, because the fatal happens *before* the bypass can hide it. Your editor red-underlines it before you save.
+Same typo. **Loud, immediate, at the call site, on the first request that touches the line — and it fires for the admin too**, because the error happens *before* the bypass can hide it. Your editor red-underlines it before you save.
+
+Since **4.0** (PHP 8.1 floor) `Cap` is an **enum**, so the second line fails too: every guard is typed `Cap` and refuses a string outright. Until then `Cap` was a class of constants, which made the typo loud but could not stop someone handing a guard a string.
 
 That is the whole reason `includes/capabilities.php` exists. **Always `Cap::`.**
 
-*(PHP 8.1 enums would be strictly better still — a function signature could refuse a string outright. Until 3.17.0 the project floor was 7.4, so constants were the closest available thing to a type; the floor is now 8.1, so the swap is possible but not yet done. See [Raising the PHP floor to 8.1](Raising-the-PHP-Floor).)*
+### The rule that comes with the enum
+
+An enum is not a string. Echoed, or used as an array key, it errors loudly - fine. But **compared with a string** (`===`, `in_array()`, a `switch`) it is **silently false**: a check quietly denies, or a safeguard is quietly skipped. So the rule is mechanical:
+
+| Where | Write |
+|---|---|
+| A guard's argument | `requireCapabilityJson(Cap::TICKETS_SLA)` - the bare case |
+| Anywhere else - a manifest, `settings_keys.php`, `data-capability="..."`, an array | `capKey(Cap::TICKETS_SLA)` - the stored string |
+| A string (a manifest value, a DB row) going into a guard | `requireCapabilityJson(Cap::from($tab['cap']))` - throws on an unknown key |
+| A key a person or the database supplied | `Cap::fromKey($key)` - the trust boundary, through `capAliases()`; `null` if unknown |
+
+⚠️ **`capKey(Cap::X)`, never `Cap::X->value`.** They mean the same on PHP 8.1, but reading a property straight off a class constant is PHP 8 *syntax*: a settings page holding it would not even parse on an old PHP, so `includes/php_version_guard.php` could never say "this needs PHP 8.1". The 4.0 work did exactly this on 46 pages before CI caught it.
+
+**`tests/cap-enum-usage.php`** checks every `Cap::` in the codebase against this table with PHP's tokenizer, and that every guard is typed `Cap`. The enum's own methods - `label()`, `module()`, `isSensitive()`, `isUmbrella()`, `isEveryday()`, `Cap::forModule()`, `Cap::fromKey()` - read the same registry as the string helpers (`capLabel()` and the rest), which stay for keys that arrive as strings.
 
 ---
 
@@ -67,15 +85,15 @@ This is the single most important thing on the page, so here it is up front.
 To add a permission, you write it down **twice — and only twice**:
 
 ```php
-// ── 1. THE NAME ──  includes/capabilities.php
-const ASSETS_VCENTER = 'assets.vcenter';
+// ── 1. THE NAME ──  includes/capabilities.php, inside enum Cap
+case ASSETS_VCENTER = 'assets.vcenter';
 ```
 
 ```php
 // ── 2. THE DETAILS ──  asset-management/settings/manifest.php
 [
     'id'           => 'vcenter',
-    'cap'          => Cap::ASSETS_VCENTER,
+    'cap'          => capKey(Cap::ASSETS_VCENTER),               // a string: manifests are data
     'label_key'    => 'asset-management.settings.tab_vcenter',   // the TAB's name
     'grant'        => 'Configure the vCenter connection, including its credentials',
     'sensitive'    => true,                                       // reaches credentials → badged
@@ -88,7 +106,7 @@ const ASSETS_VCENTER = 'assets.vcenter';
 | Field | Required | What it is |
 |---|---|---|
 | `id` | ✔ | The tab's DOM id. Its panel is `<id>-tab` (but check — see the note below). |
-| `cap` | ✔ | The `Cap::` constant to see and use it. **`null` = a personal preference, not administration**: always visible, never gated, contributes no capability. |
+| `cap` | ✔ | The capability to see and use it, as `capKey(Cap::X)`. **`null` = a personal preference, not administration**: always visible, never gated, contributes no capability. |
 | `label_key` | one of these two | i18n key for the tab's **name** on the tab bar. |
 | `label` | | A **plain string**, for a module that isn't translated. Problem Management's tab bar is hardcoded English; half-translating it in the manifest would be worse than being honest. Use `label_key` wherever the module *is* translated. |
 | `grant` | ✔ (unless `cap` is null) | Plain-English description of the **permission**, shown in System → Roles. Not the tab's name — what holding it lets you do. |
@@ -121,9 +139,9 @@ No migration, no schema change, nothing to register anywhere. Manifests are foun
 
 ### Why two and not one?
 
-Because **the name has to be a real constant**, and a constant has to exist in the code before it runs. You cannot conjure one out of a data file without a build step, and FreeITSM deliberately has none — you drop it in a web root and it runs.
+Because **the name has to be a real enum case**, and a case has to exist in the code before it runs. You cannot conjure one out of a data file without a build step, and FreeITSM deliberately has none — you drop it in a web root and it runs.
 
-And that constant is not ceremony: it is *the entire safety property*. `Cap::ASSETS_VCENTER` misspelled is an **immediate fatal error**. `'assets.vcentre'` misspelled is a **silent, permanent 403 that you, as an administrator, will never see** (below). So the second "list" is the one thing worth having.
+And that case is not ceremony: it is *the entire safety property*. `Cap::ASSETS_VCENTER` misspelled is an **immediate fatal error**. `'assets.vcentre'` misspelled is a **silent, permanent 403 that you, as an administrator, will never see** (below). So the second "list" is the one thing worth having.
 
 **Two is therefore the floor.** If you ever find yourself writing a capability's details in a *third* place, stop — derive it instead.
 
@@ -131,11 +149,11 @@ And that constant is not ceremony: it is *the entire safety property*. `Cap::ASS
 
 ### The one way they can still drift
 
-A `Cap::` constant that **no manifest claims**. Derivation can't catch that, because the constant is the hand-written half — so it's checked instead.
+A `Cap::` case that **no manifest claims**. Derivation can't catch that, because the case is the hand-written half — so it's checked instead.
 
-It matters. An unclaimed constant is a capability nobody can be granted, so any guard using it **403s everyone except administrators, permanently** — and *invisibly to the administrator*, who bypasses the check. It's the same silent-denial failure as a typo, arriving through a different door.
+It matters. An unclaimed case is a capability nobody can be granted, so any guard using it **403s everyone except administrators, permanently** — and *invisibly to the administrator*, who bypasses the check. It's the same silent-denial failure as a typo, arriving through a different door.
 
-`capSelfCheck()` catches exactly this (plus a manifest inventing a capability with no constant behind it, a missing description, two umbrellas in one module, and a dangling alias). It runs inside **[D005](#the-audit-d005)**.
+`capSelfCheck()` catches exactly this (plus a manifest inventing a capability with no case behind it, a missing description, two umbrellas in one module, and a dangling alias). It runs inside **[D005](#the-audit-d005)**.
 
 ---
 
@@ -160,12 +178,12 @@ Mark `'sensitive' => true` for anything reaching **credentials, email, money, or
 
 ### Everyday work: a manifest's `actions` (3.8.0)
 
-A permission that is **not a settings tab** - designing a form, choosing a change's approvers, approving a template - goes in the manifest's `actions` list beside `tabs`, still with its own `Cap::` constant. `capRegistry()` reads both, `capSelfCheck()` counts an action as a claim, the Roles screen shows actions under **Everyday work**, and the module umbrella covers them as it covers tabs.
+A permission that is **not a settings tab** - designing a form, choosing a change's approvers, approving a template - goes in the manifest's `actions` list beside `tabs`, still with its own `Cap::` case. `capRegistry()` reads both, `capSelfCheck()` counts an action as a claim, the Roles screen shows actions under **Everyday work**, and the module umbrella covers them as it covers tabs.
 
 ```php
 'actions' => [
     [
-        'cap'      => Cap::FORMS_DESIGN,
+        'cap'      => capKey(Cap::FORMS_DESIGN),
         'grant'    => 'Create, edit, publish and delete forms, including who approves them and what happens next',
         'restrict' => ['setting' => 'forms_design_restricted', 'value' => '1'],   // null = always applies
     ],
@@ -178,17 +196,17 @@ Guard an action with **`analystMayAct($conn, $analystId, Cap::X)`** / **`require
 
 ### A tab others may see: `also_visible_to` (3.8.0)
 
-A tab can list capabilities that may **see** it without holding its own: `'also_visible_to' => [Cap::CHANGES_TEMPLATES_APPROVE]` lets a template approver read the versions they approve. Saving is still the tab's capability, checked by its endpoints.
+A tab can list capabilities that may **see** it without holding its own: `'also_visible_to' => [capKey(Cap::CHANGES_TEMPLATES_APPROVE)]` lets a template approver read the versions they approve. Saving is still the tab's capability, checked by its endpoints.
 
 ## Renaming a capability
 
-The key exists in exactly one place (its constant), so change the value and add an alias:
+The key exists in exactly one place (its case), so change the value and add an alias:
 
 ```php
-const ASSETS_VCENTER = 'assets.vcenter';            // was 'assets.vcentre'
+case ASSETS_VCENTER = 'assets.vcenter';             // was 'assets.vcentre'
 
 function capAliases(): array {
-    return ['assets.vcentre' => Cap::ASSETS_VCENTER];
+    return ['assets.vcentre' => capKey(Cap::ASSETS_VCENTER)];
 }
 ```
 
@@ -196,7 +214,7 @@ Grants already in `rbac_role_capabilities` keep working — `capFromKey()` maps 
 
 ## Removing a capability
 
-Delete the constant and its registry entry, and **delete every guard that referenced it** — the constant no longer exists, so those call sites now fatal, which is exactly what you want: they can't be missed. Any leftover DB rows are ignored (`capFromKey()` returns `null` for an unknown key), so tidying `rbac_role_capabilities` is cosmetic.
+Delete the case and its registry entry, and **delete every guard that referenced it** — the case no longer exists, so those call sites now error, which is exactly what you want: they can't be missed. Any leftover DB rows are ignored (`capFromKey()` returns `null` for an unknown key), so tidying `rbac_role_capabilities` is cosmetic.
 
 ---
 
@@ -217,8 +235,8 @@ require_once __DIR__ . '/../../includes/capabilities.php';
 return [
     'module' => 'assets',
     'tabs'   => [
-        ['id' => 'asset-types', 'cap' => Cap::ASSETS_TYPES,   'label_key' => 'asset-management.settings.tab_asset_types'],
-        ['id' => 'vcenter',     'cap' => Cap::ASSETS_VCENTER, 'label_key' => 'asset-management.settings.tab_vcenter',
+        ['id' => 'asset-types', 'cap' => capKey(Cap::ASSETS_TYPES),   'label_key' => 'asset-management.settings.tab_asset_types'],
+        ['id' => 'vcenter',     'cap' => capKey(Cap::ASSETS_VCENTER), 'label_key' => 'asset-management.settings.tab_vcenter',
          'sensitive' => true,
          'setting_keys' => ['vcenter_server', 'vcenter_user', 'vcenter_password']],
 
@@ -248,7 +266,7 @@ $activeTabId      = settingsFirstTabId($visibleTabs);
 
 <?php if (settingsTabVisible($visibleTabs, 'vcenter')): ?>
 <div class="tab-content<?php echo $activeTabId === 'vcenter' ? ' active' : ''; ?>"
-     id="vcenter-tab" data-capability="<?php echo Cap::ASSETS_VCENTER; ?>">
+     id="vcenter-tab" data-capability="<?php echo capKey(Cap::ASSETS_VCENTER); ?>">
     …
 </div>
 <?php endif; ?>
@@ -301,7 +319,7 @@ A key that **no module claims is refused outright**, which is what keeps a gener
 
 ### 6. Run the audit
 
-**D005** (System → Debug tools) runs `capSelfCheck()` and re-scans every endpoint. It will tell you if you left a capability nobody enforces, a guard nobody wrote, or a constant no manifest claims.
+**D005** (System → Debug tools) runs `capSelfCheck()` and re-scans every endpoint. It will tell you if you left a capability nobody enforces, a guard nobody wrote, or a case no manifest claims.
 
 ---
 
@@ -434,7 +452,8 @@ Adding a capability needs **no database change at all** — the registry is code
 
 ## Checklist — converting a module
 
-- [ ] One `Cap::` constant per settings tab, plus a `<module>.manage` umbrella.
+- [ ] One `Cap::` case per settings tab, plus a `<module>.manage` umbrella.
+- [ ] `php tests/cap-enum-usage.php` - every `Cap::` is a guard's argument or inside `capKey()`.
 - [ ] `<module>/settings/manifest.php` written: every tab has a `cap`, a `label_key` and a `grant`; `sensitive` set on anything touching credentials/email/money; personal-preference tabs declared `'cap' => null`.
 - [ ] Settings page renders the tab bar from the manifest; each panel wrapped in `settingsTabVisible()`; **`active` class conditional on `$activeTabId`**.
 - [ ] Every settings **write** endpoint guarded — **above** any early return.
@@ -450,5 +469,5 @@ Adding a capability needs **no database change at all** — the registry is code
 - **[Roles & Permissions](Roles-and-Permissions)** — the model and how it's enforced
 - **[Module Access — Developer Guide](Module-Access-Developer-Guide)** — the Layer-1 twin
 - **[Admin Access Control](Admin-Access-Control)** — the `is_admin` gate
-- **[Raising the PHP floor to 8.1](Raising-the-PHP-Floor)** — why constants, and what an enum would buy
+- **[Raising the PHP floor to 8.1](Raising-the-PHP-Floor)** — why it was constants until 4.0, and what the enum bought
 - **[Security](Security)** — the whole picture
