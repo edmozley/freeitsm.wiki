@@ -122,10 +122,11 @@ Interactive guide at `service-status/help.php` with left-pane navigation, scroll
 
 | Table | Purpose |
 |-------|---------|
-| `services` | Service definitions |
-| `incidents` | Incident records |
-| `incident_services` | Many-to-many — which services each incident affects, with per-service impact level |
-| `incident_updates` | Update timeline per incident |
+| `status_services` | Service definitions |
+| `status_incidents` | Incident records |
+| `status_incident_services` | Many-to-many — which services each incident affects, with per-service impact level |
+| `status_incident_updates` | Update timeline per incident (and `status_incident_update_services`, each update's per-service snapshot) |
+| `status_planned`, `status_planned_services` | Planned maintenance - see the [developer guide](Service-Status-Developer-Guide) |
 | `status_planned` / `status_planned_services` | Planned maintenance not yet started (3.2.0) - becomes an incident at its start |
 
 ## On a phone

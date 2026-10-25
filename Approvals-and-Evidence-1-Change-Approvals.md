@@ -247,7 +247,7 @@ The same check applies to the named approver's **Approve / Reject** (`decideAppr
 ```php
 $conn->beginTransaction();
 try {
-    $row = self::lockChange($conn, $ctx, $changeId);  // SELECT … FOR UPDATE, with the company check
+    self::lockRow($conn, $changeId);                  // SELECT … FOR UPDATE (as built; the company check is loadJoined())
     // … the vote / decision / update, its revisions, its audit rows, the round …
     $conn->commit();
 } catch (Throwable $e) {
@@ -409,6 +409,9 @@ All of this hangs off a single function, called from `createChange()`, `updateCh
 ```php
 // includes/changes/approvals.php - TRAP: the ONLY place a status move is judged. Every
 // ChangesService write that can change status_id must call it, or that path is a way round.
+// DESIGN SKETCH. As built (includes/changes/approvals.php) the signature is
+// changeApprovalGuardMove(?array $round, array $to, array $cfg) - see the
+// Change Management developer guide.
 function changeApprovalGuardMove(PDO $conn, array $change, ?array $round, array $from, array $to,
                                  ActorContext $ctx, array $cfg): void
 {
@@ -531,14 +534,14 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🌍 i1
 |---|---|---|
 | 🗄️ | `includes/db_verify_schema.php` · `database/freeitsm.sql` | `change_statuses.stage`, `change_types.approval_route`, `changes.approval_id`, `changes.template_version_id`, `change_approval_votes.was_current`, the new `change_templates` columns, the three new tables; `change_approvals` FK as RESTRICT; the one-time classification + legacy rounds |
 | ⚙️ | `includes/changes/templates.php` *(new)* | `changeTemplatePreAuthorises()`, `changeTemplateFixedHash()`, version create / approve / retire, *who may use it* |
-| 🔌 | `api/change-management/get_templates.php` · `api/change-management/save_template.php` · `api/change-management/approve_template_version.php` · `api/change-management/retire_template.php` *(new)* | the Templates tab, behind `Cap::CHANGES_TEMPLATES` / `Cap::CHANGES_TEMPLATES_APPROVE` |
+| 🔌 | `api/change-management/get_templates.php` · `api/change-management/save_template.php` · `api/change-management/template_action.php` *(new - `action` = `approve` or `retire`)* | the Templates tab, behind `Cap::CHANGES_TEMPLATES` / `Cap::CHANGES_TEMPLATES_APPROVE` |
 | 🔌 | `api/change-management/delete.php` · `api/change-management/cancel.php` *(new)* | the 409 when deletion is not allowed; Cancel |
 | ⚙️ | `includes/changes/approvals.php` *(new)* | `changeApprovalRoute()`, `changeApprovalGuardMove()`, `changeApprovalOpenRound()`, `changeApprovalSnapshot()`, `changeApprovalIsIndependent()`, `changeStatusForStage()`, `changeApprovalSettings()` |
-| ⚙️ | `includes/services/changes.php` | every write in a transaction with `lockChange()`; the guard on every status move; rounds opened, superseded, withdrawn; `voteCab()` counts per round; new `decideApproval()`; name literals gone |
+| ⚙️ | `includes/services/changes.php` | every write in a transaction with `lockRow()`; the guard on every status move; rounds opened, superseded, withdrawn; `voteCab()` counts per round; new `decideApproval()`; name literals gone |
 | ⚙️ | `workflow/includes/engine.php` | four new triggers and their condition fields |
 | ⚙️ | `includes/watchtower_queries.php` | `stage` instead of `is_default`; the emergency count |
 | 🔌 | `api/change-management/save.php` · `api/change-management/update_field.php` · `api/change-management/save_cab_members.php` · `api/change-management/submit_cab_vote.php` | unchanged adapters; they surface the new 409 messages |
-| 🔌 | `api/change-management/decide_approval.php` · `api/change-management/get_approval_rounds.php` *(new)* | the approver's decision; the round history |
+| 🔌 | `api/change-management/decide_approval.php` · the round history comes back inside `api/change-management/get.php` | the approver's decision; the round history |
 | 🔌 | `api/change-management/get.php` · `api/change-management/get_approvals.php` | `allowed_statuses`, `approval`, `status_stage`; stage-based filters |
 | 🔌 | `api/change-management/save_change_status.php` · `api/change-management/delete_change_status.php` · `api/change-management/save_change_type.php` · `api/change-management/save_approval_settings.php` *(new)* | stage and route; the last-status-in-a-stage rule; the new tab, behind `Cap::CHANGES_APPROVALS` |
 | 🔌 | `api/v1/resources/changes.php` · `api/v1/lib/routes.php` · `api/v1/lib/permissions.php` · `api/v1/lib/openapi.php` | the two new endpoints and `change_approvals` permissions; `approval` and `stage` in the serialisers |

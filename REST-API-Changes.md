@@ -9,7 +9,7 @@ The complete usage guide for the **Change Management module** of the [REST API](
 
 | | |
 |---|---|
-| 🌍 **Install-wide** | Changes have no company — a key's company scope does not restrict them (matches the UI). |
+| 🏢 **Company-scoped** | Every change belongs to a company (`changes.tenant_id`; none recorded means Default), and a key's company scope restricts every list and every read and write by id - a change outside it is a 404. Matches the UI. |
 | 🎲 **Risk is computed** | Send `risk_likelihood` and `risk_impact_score` (1–5 each); the API computes `score = likelihood × impact` and bands the level exactly like the UI: ≤4 Low · ≤9 Medium · ≤15 High · ≤20 Very High · else Critical. |
 | 🗳️ **CAB voting works over the API** | The key's acts-as analyst can vote, and the auto-transition mechanics are the UI's own: any required *Reject* sends the change back to Draft; the all/majority threshold of required members flips it to Approved. |
 | 🧾 **Strict where it matters** | Unknown status/type/priority/impact names are a `422` (the UI silently falls back to defaults — machines deserve an error). |

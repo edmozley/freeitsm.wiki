@@ -116,7 +116,7 @@ The editor's field dropdown is populated from `WorkflowEngine::availableFields($
 
 ## Actions
 
-Eight handlers ship today. Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
+Thirteen handlers ship today - the ten below, plus `attach_checklist`, `escalate_to_tracker` and `send_note_to_tracker` (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
 
 | Type | What it does | Key args |
 |------|--------------|----------|
@@ -420,13 +420,13 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 
 **Infinite-loop protection.** Workflow actions mutate host data that re-dispatches events, so a workflow could trigger itself — directly (A fires an event that re-runs A), via a cycle (A → B → A), or via fan-out. Because execution is synchronous within one request, the engine guards every run with three request-scoped counters: an **active-workflow stack** (a workflow already running in the current chain is refused re-entry — catches every cycle), a **chain-depth ceiling** (`MAX_CHAIN_DEPTH`, the backstop for deep acyclic cascades), and a **per-request run ceiling** (`MAX_RUNS_PER_REQUEST`, the backstop for fan-out). A blocked run is recorded as an `aborted` execution row with the reason, so the block shows up in the audit — and on the Watchtower card — rather than failing silently.
 
-**Synchronous execution** in v1 — no job queue. Keep actions fast and idempotent. Async + retry land when the first slow external action (Microsoft Graph) requires them.
+**Actions run synchronously, webhooks do not.** Every action runs inside the event that triggered it, so keep actions fast and idempotent - except `send_webhook`, which queues a delivery that a scheduled worker sends with retries (see *Outbound webhooks in practice*). Async + retry land when the first slow external action (Microsoft Graph) requires them.
 
 ## Key files
 
 | File | Purpose |
 |------|---------|
-| `workflow/includes/engine.php` | The whole engine: dispatch / manualFire / 4 catalogue methods / 8 action handlers / variable substitution. |
+| `workflow/includes/engine.php` | The whole engine: dispatch / manualFire / the catalogue methods / 13 action handlers / variable substitution. How it is built: [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide). |
 | `workflow/editor.php` | Canvas page. Exports engine catalogues + lookup values + action lookups to JS. |
 | `workflow/index.php` | List view (tickets-settings chrome). |
 | `workflow/settings/index.php` | Per-module AI settings tab (provider / model / key / Test). |
@@ -434,9 +434,11 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 | `assets/js/workflow-editor.js` | Canvas state, render loop, drag/snap, selection, detail panel, action arg form renderer, AI co-author modal. |
 | `assets/css/workflow.css` | Canvas / node / detail-panel / status-pip / AI modal styling. |
 | `api/workflow/list.php` / `get.php` / `save.php` / `delete.php` / `fire.php` | List CRUD + Test fire. |
-| `api/workflow/_ai_helpers.php` / `ai_compose.php` / `get_ai_settings.php` / `save_ai_settings.php` / `test_ai_key.php` | AI co-author + per-module AI settings. |
+| `api/workflow/_ai_helpers.php` / `ai_compose.php` / `save_ai_settings.php` / `test_ai_key.php` | AI co-author + per-module AI settings. |
 
 ## Key tables
+
+The two main ones below; the engine also uses `workflow_scheduled_emissions` (time-based triggers), `webhook_deliveries` (the outbound queue) and `webhook_message_formats` - all five are in the [developer guide](Workflow-Engine-Developer-Guide).
 
 | Table | Columns of note |
 |-------|-----------------|

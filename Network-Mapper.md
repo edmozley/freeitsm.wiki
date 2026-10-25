@@ -49,7 +49,7 @@ Hover or select a node — four small cyan edge handles appear at the icon's top
 - Endpoint geometry snaps to the side of each icon's bounding box that faces the other node, so lines stay sensible after dragging either end around
 - Label editing also saves on blur; an emptied label clears it
 - Self-loops and duplicate connectors (same direction between the same pair) are silently refused
-- Connectors between two brand-new (unsaved) nodes save in a single round-trip — both nodes' negative tempIds and the connector's `from_node_id` / `to_node_id` (carrying the same tempIds) go in one payload, and `save_diagram.php`'s `nodeIdMap` resolves the refs server-side
+- Connectors between two brand-new (unsaved) nodes save in a single round-trip — both nodes' negative tempIds and the connector's `from_node_id` / `to_node_id` (carrying the same tempIds) go in one payload, and the save resolves them to the new ids server-side (see the [developer guide](Network-Mapper-Developer-Guide))
 - Connectors created via **Add related objects** carry `cmdb_relationship_id` for provenance back to the real CMDB row
 
 ### Add Related Objects (the killer feature)
@@ -123,7 +123,7 @@ Each node defaults to its CMDB class's icon, but you can override per-node — u
 - Click an icon to commit immediately (no separate Save button)
 - **Reset** clears the override and goes back to the class default
 
-Stored as `icon_override` on `network_diagram_nodes` — a free-text `VARCHAR(100)`, so any icon key works, not just seeded ones. If you pick the same icon as the class default, the override is stored as NULL rather than a redundant duplicate.
+Stored as `icon_override` on `network_diagram_nodes` — a `VARCHAR(100)` that must hold a key from the icon library (`cmdb_icons`) - an unknown key is refused when the diagram is saved. If you pick the same icon as the class default, the override is stored as NULL rather than a redundant duplicate.
 
 ### Page Size Guide
 

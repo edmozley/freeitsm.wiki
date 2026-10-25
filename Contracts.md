@@ -83,7 +83,7 @@ AI-powered procurement requirements builder for end-to-end RFP generation.
 
 > 🔧 **Developers:** `includes/rfp_scope.php`. Every endpoint in `api/rfp-builder/` calls `rfpGate(kind, key)` right after its module check — it reads the id from the query, form or JSON body, finds its RFP (`rfpIdOf`: documents, extracted and consolidated requirements, conflicts, sections, framing, invited suppliers) and answers *RFP not found* for one out of reach. The five streaming endpoints use `rfpCanView()` and answer as an event. `get_rfps.php` uses `rfpListSql()`. `tests/rfp-companies.php` fails if an endpoint is added without the gate.
 
-- **Phase 1**: Upload departmental feedback documents (one per department) — DOCX, PDF, plain text
+- **Phase 1**: Upload departmental feedback documents (one per department) — Word (.docx) files only, up to 20 MB
 - **Phase 2**: AI extracts every requirement / pain point / challenge from each document
 - **Phase 3**: A single AI consolidation pass deduplicates across departments, proposes 8–20 RFP categories, assigns priorities, and flags genuine contradictions
 - **Phase 4 — Generation**: Introduction + scope + response instructions framing plus per-category sections, all streamed live (claude.ai-style SSE) with live progress trackers, TinyMCE editing per section, version history with restore, Pass 4 *restyle* that re-applies the style guide without changing meaning, and a print-friendly preview page for PDF export

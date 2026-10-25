@@ -55,7 +55,7 @@ Multi-member approval workflow:
 ## Risk Assessment
 
 5x5 colour-coded matrix:
-- **Likelihood** (1–5) × **Impact** (1–5) → risk score (1–25) → risk level (Low / Medium / High / Critical)
+- **Likelihood** (1–5) × **Impact** (1–5) → risk score (1–25) → risk level (Low / Medium / High / Very High / Critical)
 - Auto-calculated as soon as both axes are set
 - Threshold colours tuned to standard ITIL palettes
 
