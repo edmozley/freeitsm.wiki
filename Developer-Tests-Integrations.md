@@ -22,6 +22,7 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`zabbix/run.php`](#testszabbixrunphp) | A real Zabbix 7.0 in Docker (`tests/zabbix/docker-compose.yml`) |
 | [`threecx-integration.php`](#teststhreecx-integrationphp) | Database; the web server |
 | [`msteams-alerts.php`](#testsmsteams-alertsphp) | Database; the web server |
+| [`webhook-delivery-settings.php`](#testswebhook-delivery-settingsphp) | Database |
 
 ---
 
@@ -284,6 +285,40 @@ php tests/mailbox-folder-resolve.php
 
 A path resolving to the wrong folder means a mailbox silently collects from
 somewhere else — which looks to the operator like mail going missing.
+
+---
+
+## `tests/webhook-delivery-settings.php`
+
+### What it tests
+
+The **Delivery** settings on System → Webhooks - tries before giving up, the wait
+for the endpoint, and what happens to a send the worker never finished.
+
+🔴 Written after a worker killed mid-send (its 120 s time limit, a restart) left
+the row it had claimed in `delivering` for ever: never retried, never
+replayable, and counted as "in flight" on the dashboard.
+
+- The defaults (6 tries, 15 seconds, retry) are what FreeITSM did before the settings existed, and a stored value the page never offers falls back to them.
+- A new delivery copies the tries setting into its row, and changing the setting later leaves a queued row alone.
+- `retry`: a row claimed 20 minutes ago becomes a failed try on the 1-minute backoff; a cut-off **last** try goes dead. Controls: a row claimed a minute ago, and a `failed` row, are left alone.
+- `stop`: the row goes dead straight away, and Replay queues it again.
+
+### Run it
+
+```
+php tests/webhook-delivery-settings.php
+```
+
+23 assertions. It **never calls `webhookRunQueue()`**, which would send the
+install's real queue; everything runs in one transaction that is always rolled
+back, settings rows included.
+
+### If it fails
+
+A failed `retry` check means interrupted sends are stuck again. A failed
+control means the age check is gone, and a send still in flight would be
+retried while it is being sent.
 
 ---
 

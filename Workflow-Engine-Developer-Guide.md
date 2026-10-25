@@ -195,7 +195,7 @@ The worker, `cron/webhook_deliveries.php` (schedule it every minute - [Scheduled
 | `webhook_timeout_seconds` | `WEBHOOK_TIMEOUT_ALLOWED` = 5, 10, 15, 30, 60 | 15 | every try; `api/workflow/webhook_test.php` caps it at 25 s to stay inside a web request's limit |
 | `webhook_interrupted_action` | `retry`, `stop` | `retry` | `webhookRecoverInterrupted()` |
 
-**Interrupted rows.** A worker killed between the claim and the result leaves the row `delivering`. `webhookRecoverInterrupted()` runs at the start of every queue run and settles any row still `delivering` after `WEBHOOK_INTERRUPTED_AFTER_SECONDS` (600 - far longer than any try or the worker's time limit, so it cannot still be in flight). `retry` counts it as a failed attempt with `last_error` starting "Interrupted", on the normal backoff, and dead at `max_attempts`; `stop` makes it `dead` at once, where Replay can pick it up. Before 4.0.1 nothing moved such a row on.
+**Interrupted rows.** A worker killed between the claim and the result leaves the row `delivering`. `webhookRecoverInterrupted()` runs at the start of every queue run and settles any row still `delivering` after `WEBHOOK_INTERRUPTED_AFTER_SECONDS` (600 - far longer than any try or the worker's time limit, so it cannot still be in flight). `retry` counts it as a failed attempt with `last_error` starting "Interrupted", on the normal backoff, and dead at `max_attempts`; `stop` makes it `dead` at once, where Replay can pick it up. Before 4.1.0 nothing moved such a row on.
 
 > ⚠️ `retry` can deliver twice: nobody knows whether the cut-off try arrived. That is why the `X-FreeITSM-Delivery` header exists, and why `stop` is offered for receivers - chat tools - that cannot drop a repeat. Test: `php tests/webhook-delivery-settings.php`.
 
