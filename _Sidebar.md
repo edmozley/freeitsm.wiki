@@ -150,6 +150,7 @@
 - [Tickets](Tickets)
   - [↳ 🛠️ Inbox.js map — Developer Guide](Inbox-JS-Developer-Guide)
   - [↳ 🛠️ Tickets settings — Developer Guide](Tickets-Settings-Developer-Guide)
+  - [↳ 📐 Ticket workspace - design (PR #206)](Ticket-Workspace-Design)
   - [↳ 📋 Rota copy and paste — Developer Deep Dive](Rota-Copy-And-Paste-Developer-Deep-Dive)
   - [↳ ✅ Checklists & SOPs](Checklists-and-SOPs)
     - [↳ 🔒 Closure gating](Checklist-Closure-Gating)
