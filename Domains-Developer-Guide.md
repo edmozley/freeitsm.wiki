@@ -21,6 +21,8 @@ Colour key: 🗄️ schema · ⚙️ engine · ✏️ write · 📖 read · 🔗
 | ⚙️ | `includes/domains/monitor.php` | change detection: baseline, diff, what counts as serious |
 | ⚙️ | `includes/domains/watch.php` | crt.sh Certificate Transparency and the look-alike generator/scanner |
 | ⚙️ | `includes/domains/alerts.php` | due alerts, digests, fire-once ledger, renewal task/ticket |
+| ⚙️ | `includes/domains/subdomains.php` | subdomains (parents both ways, candidates, the one-off link of an upgraded register) and recorded certificates (reads, types) - §16, §17 |
+| ✏️ | `api/domains/certificates.php`, `api/domains/cert_types.php` | recorded certificates; their types (`Cap::DOMAINS_CERT_TYPES`) |
 | ⚙️ | `includes/domains/calendar.php` | two kinds into the Calendar - domain and certificate renewals - each with its own marker, setting and category (reuses the warranty helpers, §13) |
 | ⚙️ | `includes/domains/links.php` | **every connection rule** - CMDB, Service Status, tickets, knowledge, contract (§11) |
 | ⚙️ | `includes/domains/status_link.php` | Service Status: trouble, raise once, resolve on recovery (§12) |
@@ -251,3 +253,32 @@ Because setting one kind clears the other, a caller never needs to know what was
 **People pages.** The domain page links the technical contact and a supplier customer to `people/contact.php` / `people/supplier.php` (only for analysts with People **and** Contracts — `window.DOM_PEOPLE_SUPPLIERS`). Those pages list domains through `peopleSupplierDomains()`, which reports each domain's **role** (registrar / customer / tech) and keeps to the analyst's accessible companies. See [People — Developer Guide](People-Developer-Guide#suppliers-and-contacts-153-step-3-162).
 
 **Tests.** `php tests/domain-parties.php` — 15 checks of the rules above, in a rolled-back transaction.
+
+## 16. Subdomains (3.16.0)
+
+`domains.parent_domain_id` (nullable, same company, **one level**: a parent is never a subdomain). Rules in `DomainsService` (`validateField` type `parent`) and `includes/domains/subdomains.php`:
+
+- **Found by name, both ways.** `createDomain()` sets the parent from `domainParentCandidates()` - every proper suffix of the name with at least two labels that is a top-level domain in the same company, longest first - unless the caller named one. After the insert, `domainOrphanSubdomains()` adopts rows already under the new name (when it is not a subdomain itself). No public-suffix list: only names already in the register can be parents, and `domainIsUnder()` requires the dot (`notexample.org` is not under `example.org`).
+- **Validation** refuses a parent in another company, one the name is not under, one that is itself a subdomain, the domain itself, and a domain with subdomains becoming one.
+- **Rename** out from under the parent clears the link; a renamed parent keeps only the subdomains still under its new name. **Delete** of a parent leaves its subdomains standing alone (the link is cleared, not cascaded).
+- **No registration.** `refreshLookup()` returns `ok:false, subdomain:true` without writing `last_lookup_error`; the scheduled lookup query has `AND parent_domain_id IS NULL`; `domainAlertsDue()` skips a subdomain's expiry; the `domain_expiry` calendar kind excludes it; the look-alike scan skips it. `domainDetail()` returns `parent` (the parent's registrar, expiry, days left, renewal, locks) and the page draws that instead of its own registration card.
+- **Checks** (`domainRunChecks()` gets `parent_name` and `parent_dnssec` from `runChecks()`): registration findings are replaced by one `sub_registration` info; NS empty is `dns_sub_parent_zone` (pass), not `dns_no_ns`; DNSSEC falls back to the parent's flag, then a DS lookup at the parent; CAA climbs to the parent (RFC 8659); DMARC with no record at the subdomain reads the parent's and applies **`sp=` else `p=`** (RFC 7489 §6.6.3) - `dmarc_inherited` names the parent and policy, and the normal `dmarc_*` finding grades the policy that applies. A failed parent lookup says nothing (the §4 trap).
+- **Upgrade.** Database Verification runs `domainLinkExistingSubdomains()` once (marker `domain_subdomains_linked`), shortest names first so chains end one level deep; each link gets a history row with source `import`.
+- REST: `parent_domain_id` is returned and accepted (create and PATCH), through the same validation.
+
+## 17. Recorded certificates (3.16.0)
+
+`domain_manual_certificates` (purpose, `cert_type_id`, `supplier_id` OR `provider_name`, `expiry_date`, `url`, `notes`) and `domain_certificate_types` (an editable list like the statuses; seeded into an empty table; `Cap::DOMAINS_CERT_TYPES` tab). `DomainsService::saveManualCertificate()` / `deleteManualCertificate()` (scope through the domain; purpose kept to one line - it goes into e-mail subjects and calendar titles; http/https addresses only; a supplier clears typed text; an inactive type stays on a certificate that has it but cannot be given to a new one), `saveCertType()` / `deleteCertType()` (refused while in use).
+
+**One reminder pipeline, not a second one.** `ssl_expiry_date` keeps its meaning (the soonest *checked* certificate); recorded certificates join each consumer beside it:
+
+| Consumer | How |
+|---|---|
+| Alerts | `domainAlertsDue()` adds kind `ssl` per certificate, fingerprint **`m<id>:<date>`** (never collides with the checked certificate's date fingerprint; a renewal re-arms it); the digest and subject name it; `domain.ssl_expiring` carries `certificate` |
+| Calendar | `domainSyncManualCertCalendar()` writes into the **same** `domain_cert` source and category, after that kind has cleared it, so one clear-and-redraw keeps both in step |
+| Watchtower | the `ssl_expiring` count adds `OR EXISTS (… domain_manual_certificates …)` |
+| Needs attention | `manual_cert_expiry` (MIN per domain) in `domainListSelect()`; `domainNeedsAttention()` counts either within 14 days |
+
+Not wired: Service Status trouble (still the checked certificate only) and the REST API (no endpoint for recorded certificates yet).
+
+**Tests.** `php tests/domain-subdomains-certs.php` - 49 checks: the rules in a rolled-back transaction, deleting with real rows (`deleteDomain()` has its own transaction), and the checks against real DNS (`www.gov.uk`: gov.uk has `p=reject; sp=none`, so it inherits **none**; `mail.google.com` inherits **reject**; CAA climbs). ⚠️ Count days from **UTC today**, never `strtotime('+5 days')` - local time crosses a clock change and is a day out (it did, the night this was written).

@@ -41,6 +41,36 @@ Every domain has a **Purpose**: primary, secondary, redirect only, email only, d
 
 ---
 
+## Subdomains
+
+*Since 3.16.0.* A subdomain - `students.example.org`, `shop.example.org` - can be in the register as well, **linked to the domain it belongs to**.
+
+- **Linked for you.** Add `students.example.org` when `example.org` is in the register and it is linked straight away. Add `example.org` after its subdomains and they are linked then. Change or remove the link with **Subdomain of** in the Edit dialog. Only a domain in the **same company** can be a parent.
+- **One level.** A subdomain cannot have subdomains of its own: `x.students.example.org` is linked to `example.org`, the name that is actually registered.
+- **Its registration is the parent's.** A subdomain is never looked up at a registry, its page shows the parent's registrar, expiry and renewal (with a link there), and renewal reminders go to the parent only. Its countdown is the parent's.
+- **Its own checks, where they are its own.** Mail servers, SPF, DKIM and certificates are checked for the subdomain. What DNS keeps at the parent is read there: a subdomain with no name servers of its own is answered by the parent's (not *"No name servers"*), its DNSSEC is the parent zone's, and CAA climbs to the parent.
+- **DMARC is inherited.** With no `_dmarc` record of its own, the parent's applies - its **`sp=`** subdomain policy when it sets one, otherwise its `p=`. The checks say which: *"No DMARC record of its own - example.org's applies (policy: quarantine)"*. Worth knowing: a parent with `p=reject; sp=none` protects itself and **not** its subdomains.
+- **No look-alike scan** - only a name somebody could register has look-alikes.
+
+The parent's **Overview** lists its subdomains with their grades. Upgrading an existing register: Database Verification links subdomains already in it, once.
+
+## Recorded certificates
+
+*Since 3.16.0.* The checks read the certificates on the domain, on `www` and on the extra hosts you list - whatever answers on the internet. **Recorded certificates** are for the rest: an internal server, a VPN appliance, a SAML or ADFS token-signing certificate, a code-signing or S/MIME certificate.
+
+On a domain's (or subdomain's) **Certificates** tab, **Add**:
+
+| Field | |
+|---|---|
+| **System or purpose** | what it is for - this is what the reminders call it |
+| **Type** | from **Domains → Settings → Certificate types** - DV, OV, EV, Wildcard, Multi-domain (SAN), Code signing, Email (S/MIME), Client / device, Internal CA, Other to start with; add, rename, reorder or switch off your own |
+| **Provider** | one of your **Contracts suppliers**, or typed in when it is not one (Let's Encrypt, an internal CA) |
+| **Expiry date** | |
+| **Address** | where it is used or renewed |
+| **Notes** | |
+
+Each recorded certificate gets **the same reminders as the checked ones**: the certificate-expiring alert (bell, the e-mail digest - which names the certificate - and the `domain.ssl_expiring` workflow event, with its purpose in `{{certificate}}`), an entry in the **Certificate renewals** calendar category, the Watchtower count, and a place on the register's *needs attention* list in its last 14 days - all on the same *warn N days before* setting. Adding, changing and removing one is in the domain's history.
+
 ## The security grade
 
 Each check is a pass, a note, a warning or a failure. Warnings and failures cost points from 100:
