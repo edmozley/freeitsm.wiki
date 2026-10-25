@@ -94,7 +94,8 @@ Networks fail. The receiver might be down for 30 seconds, or rate-limit you. A n
 Every webhook send is **queued** into `webhook_deliveries` and handed to a background worker (`cron/webhook_deliveries.php`), which gives you:
 
 - **Retries with backoff** — a failed delivery is retried on an increasing delay, not hammered.
-- **Dead-letter** — after the retry budget is exhausted, the delivery is parked as failed rather than lost or retried forever.
+- **Dead-letter** — after the retry budget is exhausted, the delivery is parked as dead rather than lost or retried forever.
+- **Your choice of tries and timeout** — **System → Webhooks → Delivery** sets how many tries a webhook gets (1, 3, 6 or 10; 6 by default), how long each waits for the endpoint (5 to 60 seconds; 15 by default), and what happens to a send that was cut off part-way because the worker stopped: try again (the default - the endpoint may get it twice), or stop and leave it for Replay. Every send carries an `X-FreeITSM-Delivery` header, the same number on every try, so a receiver you run yourself can ignore a repeat.
 - **A delivery log** — **Workflows → Webhook deliveries** (a.k.a. **System → Webhooks**) shows every attempt: which workflow, target URL, response code, and body.
 - **Replay** — re-send any delivery by hand from that log (great for "the receiver was down, send it again once it's back").
 - **An overview dashboard** — the same page opens with an at-a-glance health panel: 7-day success rate, volume and average delivery time, how many are queued or dead-lettered, a 14-day delivered-vs-failed chart, and which endpoints and workflows send the most (each with its own success rate) — so you can spot a failing integration without reading the log line by line.

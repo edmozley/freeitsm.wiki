@@ -179,13 +179,25 @@ A dry run is `manualFire(..., true)`. It goes through the same `runInner()`: the
 The worker, `cron/webhook_deliveries.php` (schedule it every minute - [Scheduled tasks](Scheduled-Tasks)):
 
 - Over HTTP it needs `?token=` matching `webhook_cron_token`; from the CLI it does not. It refuses to run again within `webhook_cron_min_interval_seconds` (default 20) and records its run with `JobRun` ([Background jobs](Background-Jobs-Developer-Guide)).
-- `webhookRunQueue($conn, 100)` selects `pending` / `failed` rows that are due, then **claims** each with `UPDATE … SET status='delivering' WHERE id=? AND status IN ('pending','failed')`. A row another worker claimed first has `rowCount() = 0` and is skipped, so overlapping runs never double-send.
-- `webhookAttemptDelivery()` sends with `webhookHttpSend()` (cURL, 5 s connect, 15 s total, TLS always verified via `sslApplyCurl()`). A 2xx is `delivered`. Otherwise `failed` with `next_attempt_at` pushed back by `webhookBackoffSeconds()` - 1 min, 5 min, 15 min, 1 h, then 6 h - until `attempts` reaches `max_attempts`, when it is `dead`.
+- `webhookRunQueue($conn, 100, 90)` first settles interrupted rows (below), then selects `pending` / `failed` rows that are due and **claims** each with `UPDATE … SET status='delivering' WHERE id=? AND status IN ('pending','failed')`. A row another worker claimed first has `rowCount() = 0` and is skipped, so overlapping runs never double-send. The third argument is a time budget in seconds: it stops claiming once one more full-length try might not fit, because the worker runs under `set_time_limit(120)` and being killed mid-send is what leaves a row interrupted. What is left is due on the next run.
+- `webhookAttemptDelivery()` adds an `X-FreeITSM-Delivery: <id>` header (at send time, so it is not part of what the HMAC signs, and the same on every try and Replay) and sends with `webhookHttpSend()` (cURL, connect capped at 5 s, total = the timeout setting, TLS always verified via `sslApplyCurl()`). A 2xx is `delivered`. Otherwise `failed` with `next_attempt_at` pushed back by `webhookBackoffSeconds()` - 1 min, 5 min, 15 min, 1 h, then 6 h - until `attempts` reaches `max_attempts`, when it is `dead`.
 - Then `webhookPurgePayloads()` clears bodies past the payload-retention setting (`webhook_payload_retention_days`, default 7), and rows that are `delivered` / `dead` and older than `webhook_delivery_retention_days` (default 30) are deleted.
 
 `webhookReplay()` puts a `delivered` / `failed` / `dead` row back to `pending` - but not one with `payload_purged = 1`, because Replay resends the stored body.
 
-> ⚠️ A row is only picked up while it is `pending` or `failed`. A worker that dies between the claim and the result leaves the row `delivering`, and nothing in the code moves it on - `webhookReplay()` refuses `delivering` too.
+### Delivery settings
+
+`webhookDeliverySettings($conn)` reads three `system_settings` rows, set on **System → Webhooks → Delivery** by `api/workflow/save_delivery_settings.php` (admin only). Each allowed list is a constant beside the reader, and a stored value outside it falls back to the default - which is what FreeITSM did before the setting existed.
+
+| Key | Allowed | Default | Used by |
+|---|---|---|---|
+| `webhook_max_attempts` | `WEBHOOK_ATTEMPTS_ALLOWED` = 1, 3, 6, 10 | 6 | `webhookEnqueue()`, copied into the row's `max_attempts` - a change does not move the goalposts for a delivery already queued |
+| `webhook_timeout_seconds` | `WEBHOOK_TIMEOUT_ALLOWED` = 5, 10, 15, 30, 60 | 15 | every try; `api/workflow/webhook_test.php` caps it at 25 s to stay inside a web request's limit |
+| `webhook_interrupted_action` | `retry`, `stop` | `retry` | `webhookRecoverInterrupted()` |
+
+**Interrupted rows.** A worker killed between the claim and the result leaves the row `delivering`. `webhookRecoverInterrupted()` runs at the start of every queue run and settles any row still `delivering` after `WEBHOOK_INTERRUPTED_AFTER_SECONDS` (600 - far longer than any try or the worker's time limit, so it cannot still be in flight). `retry` counts it as a failed attempt with `last_error` starting "Interrupted", on the normal backoff, and dead at `max_attempts`; `stop` makes it `dead` at once, where Replay can pick it up. Before 4.0.1 nothing moved such a row on.
+
+> ⚠️ `retry` can deliver twice: nobody knows whether the cut-off try arrived. That is why the `X-FreeITSM-Delivery` header exists, and why `stop` is offered for receivers - chat tools - that cannot drop a repeat. Test: `php tests/webhook-delivery-settings.php`.
 
 ## Time-based triggers
 

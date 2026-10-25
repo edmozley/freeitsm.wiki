@@ -148,7 +148,7 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 **Verifying authenticity (signing secret).** Set a **secret** and FreeITSM adds `X-FreeITSM-Signature: sha256=<hex>`, where the hex is `HMAC-SHA256(raw_body, secret)`. The receiver recomputes the HMAC over the exact bytes received and compares — a match proves the call came from your install and wasn't tampered with. (PHP receiver: `hash_equals('sha256='.hash_hmac('sha256', file_get_contents('php://input'), $secret), $_SERVER['HTTP_X_FREEITSM_SIGNATURE'])`.)
 
 > [!NOTE]
-> Delivery is **asynchronous** (shipped): the action enqueues to `webhook_deliveries` and returns instantly; the cron worker `cron/webhook_deliveries.php` sends with retries + exponential backoff (1m→5m→15m→1h→6h) and dead-letters after `max_attempts`. Schedule it every minute (`docs/webhook-cron-setup.md`); latency ≈ the cron interval. **Workflows → Webhook deliveries** logs every send with a Replay button. Still ahead: a *wider event catalogue* so webhooks fire from across the whole product (see *What's still ahead*).
+> Delivery is **asynchronous** (shipped): the action enqueues to `webhook_deliveries` and returns instantly; the cron worker `cron/webhook_deliveries.php` sends with retries + exponential backoff (1m→5m→15m→1h→6h) and dead-letters after `max_attempts` (6 by default; the tries, the wait for the endpoint and what happens to a send cut off part-way are set on **System → Webhooks → Delivery**). Schedule it every minute (`docs/webhook-cron-setup.md`); latency ≈ the cron interval. **Workflows → Webhook deliveries** logs every send with a Replay button. Still ahead: a *wider event catalogue* so webhooks fire from across the whole product (see *What's still ahead*).
 
 ## Starter templates
 
