@@ -58,9 +58,21 @@ On a [multi-company](Multi-Tenancy) install, ticket↔ticket, ticket↔problem a
 
 | Link | Table |
 |---|---|
-| Ticket ↔ ticket | `ticket_links` (`source_ticket_id`, `target_ticket_id`, `relation_type` ∈ related/duplicate/parent) |
+| Ticket ↔ ticket | `ticket_links` (`source_ticket_id`, `target_ticket_id`, `relation_type` ∈ related/duplicate/parent) - see [For developers](#for-developers-linkrelation-40) |
 | Ticket ↔ problem | `problem_tickets` |
 | Ticket ↔ change | `change_tickets` |
 | Ticket ↔ CMDB object | CMDB link table (see [CMDB](CMDB)) |
 
 Every link/unlink between tickets is written to **both** tickets' activity logs. Run **System → Database Verify** after upgrading so any new link tables/columns are created.
+
+## For developers: LinkRelation (4.0)
+
+The three stored types are an enum, `LinkRelation`, in `includes/ticket_links.php` - values `related`, `duplicate`, `parent`, which must never change.
+
+- **`LinkRelation::fromChoice($choice)`** maps the four choices a person makes, from the acting ticket's point of view (`related`, `duplicate_of`, `parent_of`, `child_of`), to `[relation, swap]`. `child_of` is stored as the inverse `parent`, so `swap` is true and source and target change places. An unknown choice is `null`, and `ticketLinkCreate()` refuses it.
+- **`$relation->auditLines($sourceNum, $targetNum)`** gives the two audit-trail lines - *Parent of / Child of*, *Duplicate of / Duplicated by*, *Related to / Related to*.
+- The guards (one parent per child, no loops, one master per duplicate, no reciprocal related link) compare cases; SQL parameters get `$relation->value`.
+- **Reading links back**, a stored type the code does not know is **left out and logged**. Until 4.0 a `switch` `default:` showed it as *related*, which would have hidden a bad write.
+
+`tests/ticket-link-relation.php` covers all of it on real tickets inside one rolled-back transaction.
+

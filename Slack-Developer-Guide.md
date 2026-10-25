@@ -66,7 +66,7 @@ Colour key: 🔌 provider · 📥 inbound · 📤 outbound · 🖥️ UI · 🔍
 |---|---|---|
 | 🔌 | `includes/messaging/SlackProvider.php` | Everything Slack-specific: signature + replay check, event parsing, posting, profile lookup, file download, scope reporting, channel membership |
 | 🔌 | `includes/messaging/slack_manifest.php` | The manifest, the scope list **with a reason per scope**, and `slackWebhookUrlProblem()` |
-| 🔌 | `includes/messaging/messaging.php` | `messagingProvider()` dispatch · `normaliseChannelIdentifier()` · `messagingWebhookUrl()` · `messagingAdminMayAdministerChannel()` |
+| 🔌 | `includes/messaging/messaging.php` | `messagingProvider()` (the class comes from `MessagingProviderKind::create()`, 4.0) · `normaliseChannelIdentifier()` · `messagingWebhookUrl()` · `messagingAdminMayAdministerChannel()` |
 | 📥 | `api/messaging/webhook.php` | The public endpoint. Per-channel, signature-verified, handles the one-time URL challenge |
 | 📥 | `includes/messaging/ingest.php` | Message → ticket. `findOpenChannelTicket()` and `resolveSlackRequester()` |
 | 📤 | `api/messaging/send_message.php` | The analyst reply, posted into the thread |

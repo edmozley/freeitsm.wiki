@@ -176,6 +176,10 @@ Reference; you rarely touch most of these.
 
 Mark `'sensitive' => true` for anything reaching **credentials, email, money, or the audit trail** — it badges the tick-box.
 
+### How a guard refuses (4.0)
+
+`requireCapabilityJson()` and `requireActionJson()` refuse through **`rbacRefuseJson($status, $error, $code = null)`** - HTTP 401 or 403, `Content-Type: application/json`, `{"success": false, "error": ...}` - and `requireCapability()` through **`rbacRefusePage($location)`**, a redirect. Both are declared `never`: PHP holds them to not returning, so code after a refusal cannot run by accident. Use them rather than writing `http_response_code(403); echo ...; exit;` again. Domains and Files have their own `domainApiFail()` / `filesApiFail()`, also `never`.
+
 ### Everyday work: a manifest's `actions` (3.8.0)
 
 A permission that is **not a settings tab** - designing a form, choosing a change's approvers, approving a template - goes in the manifest's `actions` list beside `tabs`, still with its own `Cap::` case. `capRegistry()` reads both, `capSelfCheck()` counts an action as a claim, the Roles screen shows actions under **Everyday work**, and the module umbrella covers them as it covers tabs.

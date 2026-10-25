@@ -173,6 +173,7 @@
     - [↳ 🛠️ Attachment size limits and large emails - Developer Guide](Attachment-Size-Limits-and-Large-Emails-Developer-Guide)
   - [↳ Basic IMAP mailboxes](Basic-IMAP-Mailboxes)
     - [↳ 🛠️ Verifying a mail folder — Developer Guide](Mailbox-Folder-Verification-Developer-Guide)
+    - [↳ 🛠️ Mailbox providers — Developer Guide](Mailbox-Providers-Developer-Guide)
     - [↳ 🛠️ How Gmail mail collection works — Developer Guide](Gmail-Mail-Collection-Developer-Guide)
   - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)

@@ -32,6 +32,33 @@ The split matters: `includes/ai_provider.php` is **storage-agnostic** (it takes 
 
 OpenAI, OpenRouter, Azure and custom endpoints share one implementation (`aiProviderCallOpenAICompatible()`) because all four speak the OpenAI wire format. It takes a **full URL and an auth-header list** rather than a base URL and a key, which is what lets Azure reuse it: Azure differs in exactly those two places. All outbound POSTs go through `aiProviderHttpPost()`, which **retries on 429 / 5xx / network errors** with exponential backoff (3 attempts, 2s base).
 
+### Adding a provider (4.0)
+
+The providers are an enum, `AiProvider` (`includes/ai_provider.php`). Its value is what `<ns>_provider` stores in `system_settings`, so a case's value must never change.
+
+```php
+enum AiProvider: string
+{
+    case Anthropic        = 'anthropic';
+    case OpenAI           = 'openai';
+    case OpenRouter       = 'openrouter';
+    case Azure            = 'azure';
+    case OpenAICompatible = 'openai_compatible';
+}
+```
+
+Both call paths ask the case rather than branching on its name: `AiProvider::fromConfig($cfg)` (an unknown provider throws, so a typo in a setting is never sent anywhere), then `needsApiKey()`, and for the four OpenAI-format providers `chatUrl($cfg)`, `authHeaders($key)` and `extraHeaders($opts)` - so `aiProviderChat()` and `aiProviderChatTools()` each have one OpenAI-format branch, not three. `label()` gives the name shown to an administrator (Debug tool D014 uses it). Saving a feature's settings validates with `AiProvider::tryFrom()`.
+
+To add an **OpenAI-format** provider:
+
+1. Add the case. `match` makes you answer `label()`, `chatUrl()` and `authHeaders()` for it; add it to `extraHeaders()` if it wants headers of its own, and to `needsApiKey()` if its key is optional.
+2. The settings panel still lists providers itself: add an `<option>` in `includes/ai_settings_panel.php` (with its `common.ai.provider_*` translation), and its default model and any fields of its own in `assets/js/ai-settings.js`.
+3. Point `tests/ai-provider-enum.php` at the local stand-in for it, as it does for OpenAI and OpenRouter.
+
+A provider with a **different wire format** (as Anthropic's is) needs its own call function and branch beside `aiProviderCallAnthropic()`, and a tool-calling branch in `aiProviderChatTools()`.
+
+The older Forms, Workflow and RFP Builder AI paths keep their own two-provider lists (`anthropic`, `openai`) - separate code that does not go through `AiProvider`.
+
 ### Parameters newer models refuse by name
 
 Both OpenAI-format paths - the single-turn `aiProviderCallOpenAICompatible()` and tool calling in `aiProviderChatTools()` - send through **`aiOpenAICompatPost()`**, which puts right the two parameters newer models (the o-series, gpt-5 and after) refuse:

@@ -82,6 +82,8 @@ if (empty($mailbox['token_data'])) {
 
 Google is the instructive one. A gate that merely *fails* for an unsupported provider is annoying. A gate that *passes* it into code written for somebody else is how you end up asking Microsoft to refresh a Google token. So the branch is now the first thing after decryption:
 
+How providers work: [Mailbox providers - Developer Guide](Mailbox-Providers-Developer-Guide).
+
 ```php
 $provider = MailboxProvider::fromMailbox($mailbox);
 $authMode = $mailbox['auth_mode'] ?? 'delegated';

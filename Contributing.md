@@ -66,6 +66,30 @@ The tests run against the developer's own database, which is usually a copy of r
 - Errors use `apiError()` with a stable code (`device_ref_conflict`), and the message says what to do next.
 - Retries are safe: a `client_reference` (or similar) returns the original for the same content and a 409 for different content.
 
+### PHP version (4.0)
+
+FreeITSM needs **PHP 8.1**, and CI checks every file parses on 8.1 - so nothing from 8.2 or later (readonly classes, `true` / `null` types, typed class constants). Within that:
+
+- **PHP 8 *syntax* only in files under an `includes/` folder.** `match`, enums, named arguments, `?->`, `readonly`, `never`, constructor promotion, `catch (X)` without a variable - and `Cap::X->value`, which is syntax too. Never in a file the web server or cron runs directly, and never in `includes/functions.php` or `includes/ssl.php`. PHP reads a whole file before running any of it, so on an older PHP such a file is a parse error before `includes/php_version_guard.php` can say *"FreeITSM needs PHP 8.1"*. PHP 8 *functions* - `str_contains()`, `array_is_list()` - are fine anywhere.
+- **A page loads `config.php` (or `includes/functions.php`) before any other `includes/` file**, so the guard runs first. A page that cannot - setup, the self-service portal - requires `includes/php_version_guard.php` as its first line.
+- **The PHP floor CI job and `tests/php-version-guard.php` check both.** Why: [Raising the PHP floor](Raising-the-PHP-Floor).
+
+### Fixed lists are enums (4.0)
+
+Where the code owns a closed list, it is an enum, and the value is what the database stores:
+
+| Enum | File | Developer notes |
+|---|---|---|
+| `Cap` (permissions) | `includes/capabilities.php` | [Roles - Developer Guide](Roles-Developer-Guide#the-rule-that-comes-with-the-enum) |
+| `AiProvider` | `includes/ai_provider.php` | [AI Providers](AI-Providers#adding-a-provider-40) |
+| `MailboxProvider` | `includes/mailbox_provider.php` | [Mailbox providers](Mailbox-Providers-Developer-Guide) |
+| `MessagingProviderKind` | `includes/messaging/MessagingProviderKind.php` | [Teams and Mattermost](Teams-and-Mattermost-Developer-Guide#adding-a-messaging-provider-40) |
+| `LinkRelation` (ticket links) | `includes/ticket_links.php` | [Linking tickets](Linking-Tickets#for-developers-linkrelation-40) |
+
+- **Never compare a stored string with a case.** `$row['provider'] === MailboxProvider::Imap` is silently *false*. Turn the string into a case first (`fromMailbox()`, `Cap::from()`, `tryFrom()`), then compare cases.
+- **Permissions:** a guard takes the case - `requireCapabilityJson(Cap::TICKETS_SLA)` - and refuses a string. Anywhere else (manifests, arrays, HTML) write `capKey(Cap::TICKETS_SLA)`. `tests/cap-enum-usage.php` checks every `Cap::` in the codebase.
+- **A new PHP extension** goes in `docker/php-extensions.txt` and the Dockerfile, or the image is built without it - `tests/docker-php-extensions.php` fails until it is.
+
 ### Code style
 
 - Match the file you are in. Keep the comments that explain **why**, and add a `TRAP:` comment wherever the obvious change would be wrong (`grep -rn "TRAP:"` lists them all).
@@ -79,6 +103,9 @@ php scripts/gen_db_verify_indexes.php --check
 php tests/web-exposure-guard.php
 php api/v1/lib/openapi_check.php          # if you touched the REST API
 php tests/analyst-lifecycle.php           # if you added a column that names an analyst
+php tests/cap-enum-usage.php              # if you touched a permission, a manifest or a settings page
+php tests/php-version-guard.php           # pages load the guard first; with Docker, also runs PHP 7.4 and 8.4
+php tests/docker-php-extensions.php       # if you used a PHP extension
 FREEITSM_TEST_URL=http://localhost/your-site php tests/<your-suite>.php
 ```
 

@@ -46,7 +46,7 @@ The chat held **before (and if)** a conversation becomes a ticket — used in AI
 
 ## The channel reuse
 
-- **`FreeitsmProvider`** (`includes/messaging/FreeitsmProvider.php`, registered in `messagingProvider()`): satisfies the shared `MessagingProvider` contract. `sendMessage()` does no network I/O — it just mints a synthetic id; the outbound `emails` row is what the visitor polls. This is why the **existing** `api/messaging/send_message.php` reply path works for webchat with no special-casing.
+- **`FreeitsmProvider`** (`includes/messaging/FreeitsmProvider.php`, the `Freeitsm` case of `MessagingProviderKind` (4.0), which `messagingProvider()` uses): satisfies the shared `MessagingProvider` contract. `sendMessage()` does no network I/O — it just mints a synthetic id; the outbound `emails` row is what the visitor polls. This is why the **existing** `api/messaging/send_message.php` reply path works for webchat with no special-casing.
 - **`webchatIngestMessage()`** (`includes/webchat/webchat.php`): the webchat twin of the WhatsApp ingest. Creates/append the ticket, stores the message in `emails` with `channel='webchat'`, seeds the requester from the real visitor email. Threading is by the conversation's `ticket_id`, **not** by `from_address` (unlike WhatsApp, whose `normaliseChannelIdentifier` is phone-shaped).
 - **24-hour window bypass**: webchat has no provider service window, so it's exempt in both `send_message.php` and `get_ticket_thread.php` (`$ticketChannel === 'webchat'` → always "open").
 - **"Web chat" ticket origin + subject label**: `getChannelOriginId()` and `buildChannelSubject()` special-case `webchat` → `'Web chat'`.

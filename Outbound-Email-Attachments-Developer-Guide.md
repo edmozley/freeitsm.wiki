@@ -76,7 +76,7 @@ function uploadedFileParts($attachments) {
 }
 ```
 
-And the send itself:
+And the send itself (`$provider` is a `MailboxProvider` - see [Mailbox providers](Mailbox-Providers-Developer-Guide)):
 
 ```php
 if ($provider === MailboxProvider::Imap || $provider === MailboxProvider::Google) {

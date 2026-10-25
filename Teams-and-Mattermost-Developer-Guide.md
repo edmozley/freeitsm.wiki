@@ -10,7 +10,7 @@ How the Microsoft Teams and Mattermost channels work underneath, and how a chat 
 
 PR #166 is Andrew's second channel after [Telegram](Telegram-Channel-Developer-Guide), and it shows: two complete providers on the shared `MessagingProvider` contract, a Teams app package built in code (no zip extension needed), real rating buttons on three channels, setup guides with troubleshooting tables, and every new string translated into fourteen languages. Kept exactly as he built it:
 
-- **The provider design** — `parseInbound()` / `sendMessage()` / `sendMedia()` / `downloadMedia()` / `testConnection()` per channel, registered in `messagingProvider()`.
+- **The provider design** — `parseInbound()` / `sendMessage()` / `sendMedia()` / `downloadMedia()` / `testConnection()` per channel, chosen by `MessagingProviderKind` (4.0) - see [Adding a messaging provider](#adding-a-messaging-provider-40).
 - **Teams: one-to-one only**, group chats ignored; images out as attachments through the signed `media.php` link; the Azure AD client-credentials token cached for the request only and never written to disk.
 - **The Teams app package** (`TeamsPackage.php`): a stored zip written by hand, files at the root, `manifest.json` from the saved App ID, generated icons, behind the messaging capability and `analystCanAccessChannel()`.
 - **Mattermost**: the support-channel filter, the bot account, files uploaded then attached (any type), and **HMAC-signed rating buttons** — a forged press fails.
@@ -124,6 +124,28 @@ The button press is still checked against the chat it was sent to (`csatResponse
 - **`docs/`.** The two setup guides became the [Microsoft Teams](Microsoft-Teams) and [Mattermost](Mattermost) wiki pages; the help and settings link there.
 
 ---
+
+## Adding a messaging provider (4.0)
+
+Providers are an enum, `MessagingProviderKind`, in its own file (`includes/messaging/MessagingProviderKind.php`) so a page can draw provider badges without loading every provider class. The value is what `messaging_channels.provider` stores.
+
+```php
+// includes/messaging/messaging.php
+function messagingProvider(array $channel): MessagingProvider
+{
+    return MessagingProviderKind::fromChannel($channel)->create($channel);
+}
+```
+
+`fromChannel()` treats no provider as Twilio, as before, and throws on an unknown one. `create()` is a `match` naming each provider's class - so adding a case without its class is a fatal, not a channel that silently does nothing.
+
+To add one:
+
+1. Write the class, extending `MessagingProvider` (`includes/messaging/<Name>Provider.php`), and `require_once` it in `includes/messaging/messaging.php`.
+2. Add the case, and answer it in `create()`, `label()` and `badgeColours()` - the Messaging tab's badge comes from `MessagingProviderKind::forJs()`. `isUserCreatable()` is false only for web chat, whose channels are made elsewhere.
+3. `api/messaging/save_channel.php` validates with `tryFrom()` and `isUserCreatable()`, then decides the channel type and required settings per provider - add yours there.
+4. ⚠️ **`$this->channel` is `readonly`** (`protected readonly array $channel`, 4.0): the row holds **decrypted credentials**, so a provider cannot change or swap it after construction. Read it; never write to it. Anything you need to keep goes in a property of your own.
+5. Compare stored values only after turning them into a case: `MessagingProviderKind::tryFrom($row['provider']) === MessagingProviderKind::Slack`, never `$row['provider'] === MessagingProviderKind::Slack`, which is always false.
 
 ## How it was tested
 
