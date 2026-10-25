@@ -74,6 +74,7 @@ curl -s "$B/projects?status=proposed,active&health=red" -H "$K"
 
 ## Rules worth knowing
 
+- *(4.1.0)* **People must be able to see the project's company.** On an install with more than one company, a `project_manager_id`, a member analyst or a member team that cannot see it is a **422** - as a Person from another company always was. Being on a project never gives access past its company; see [Projects → People and roles](Projects#people-and-roles).
 - **Changing a sub-resource is changing the project** - stages, scope, RAID and budget lines all need `projects.update`, and the key's analyst must be allowed to change that project.
 - **A stage's `kind`** (`phase`, `stage`, `sprint`) follows the project's way of running. Staged and Agile projects allow one active stage at a time.
 - **A gate on a planned stage** is refused; `go` closes a stage that is still open and starts the next planned one.
