@@ -29,7 +29,7 @@ The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work
 ### Prerequisites
 
 - **Web server**: Apache (WAMP, XAMPP, LAMP) works out of the box. **nginx is supported but needs a config file** — the security rules Apache picks up from `.htaccess` do not exist on nginx until you install it. See **[Running on nginx](Running-on-nginx)** before going live. Apache with **PHP-FPM** works too. Up to 3.1.0 an uploaded logo and LMS courses did not load on it ([why](Logo-And-Courses-Broken-On-PHP-FPM)); after updating, run **System → Verify database**
-- **PHP**: 7.4 or higher (tested up to 8.4). **PHP 8.3 or 8.4 recommended** — 7.4 and 8.0 still run, but have reached end of life upstream and no longer receive security updates
+- **PHP**: **8.1 or higher** (tested up to 8.4). **PHP 8.3 or 8.4 recommended.** From 3.17.0 an older PHP gets a page saying so, rather than errors - see [Upgrading PHP](Upgrading-PHP)
 - **Database**: MySQL 8.0 or higher (included with WAMP/XAMPP)
 - **Extensions**: PHP `pdo`, `pdo_mysql`, `curl`, `openssl`, `mbstring`
 - **Optional extensions** - each is needed only for the features after it, and the setup page reports which you have:
@@ -110,7 +110,7 @@ The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work
 
 | Component | Technology |
 |-----------|------------|
-| Backend | PHP 7.4–8.4 |
+| Backend | PHP 8.1–8.4 |
 | Database | MySQL 8.0+ (PDO MySQL) |
 | Frontend | Vanilla JavaScript, HTML5, CSS3 (no frameworks) |
 | Rich Text Editor | TinyMCE 6+ |

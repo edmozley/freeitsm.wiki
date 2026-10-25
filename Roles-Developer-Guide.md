@@ -56,7 +56,7 @@ Same typo. **Loud, immediate, at the call site, on the first request that touche
 
 That is the whole reason `includes/capabilities.php` exists. **Always `Cap::`.**
 
-*(PHP 8.1 enums would be strictly better still — a function signature could refuse a string outright. The project floor is 7.4, so constants are the closest available thing to a type. See [Raising the PHP floor to 8.1](Raising-the-PHP-Floor).)*
+*(PHP 8.1 enums would be strictly better still — a function signature could refuse a string outright. Until 3.17.0 the project floor was 7.4, so constants were the closest available thing to a type; the floor is now 8.1, so the swap is possible but not yet done. See [Raising the PHP floor to 8.1](Raising-the-PHP-Floor).)*
 
 ---
 

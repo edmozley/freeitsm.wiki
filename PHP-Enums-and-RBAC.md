@@ -1,6 +1,6 @@
 # PHP enums and the RBAC capability system
 
-**Why a capability is a `Cap::` constant and never a string — and what an enum would still add if the [PHP floor](Raising-the-PHP-Floor) ever moved to 8.1.**
+**Why a capability is a `Cap::` constant and never a string — and what an enum would still add now that the [PHP floor](Raising-the-PHP-Floor) is 8.1 (from 3.17.0).**
 
 This page describes **the code as it is now**. An earlier version argued against a string-keyed design that no longer exists — that design was replaced, largely *because* of the argument below. What's left is a narrower, and more honest, question than this page used to claim.
 
@@ -128,7 +128,7 @@ function requireCapabilityJson(Capability $capability, ?PDO $conn = null): void 
 
 The guard's parameter is `string`. Passing `Cap::TICKETS_MAILBOXES` is how it is *written*, but `requireCapabilityJson('anything')` remains **syntactically legal**. The constant makes the right thing easy and the typo loud; it does not make the wrong thing *impossible*. An enum's signature would refuse a string outright, at every call site, permanently.
 
-That is a real gap. It is also, now, **the only one** — and it is not a *break-every-PHP-7.4-user* gap. Which is precisely why [the floor stayed at 7.4](Raising-the-PHP-Floor#5-the-decision-and-the-bridge).
+That is a real gap. It is also, now, **the only one** — and it is not a *break-every-PHP-7.4-user* gap. Which is precisely why [the floor stayed at 7.4](Raising-the-PHP-Floor#5-the-decision-and-the-bridge) in July 2026. *(It moved to 8.1 in October 2026, for a different reason: the code already needed it. The swap below is now possible; it is still optional.)*
 
 ---
 
@@ -147,4 +147,4 @@ Honesty, since the rest of the page is an argument:
 - **[Roles — Developer Guide](Roles-Developer-Guide)** — the rules you follow when adding a capability
 - **[Roles & Permissions](Roles-and-Permissions)** — how the permission system works
 - **[Raising the PHP floor to 8.1](Raising-the-PHP-Floor)** — the decision, and the constants-to-enums bridge
-- **[PHP 8: the language features we can't use](PHP-8-Language-Features)** — the wider tour
+- **[PHP 8: the language features we can now use](PHP-8-Language-Features)** — the wider tour

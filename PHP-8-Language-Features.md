@@ -1,10 +1,10 @@
-# PHP 8: the language features we can't use
+# PHP 8: the language features we can now use
 
 A **101 tour** of what PHP 8.0 and 8.1 added, written for someone who has never used them, with before/after drawn from FreeITSM's actual code. Each feature gets: what it *is*, what problem it solves, and whether it would genuinely help us — including the ones that wouldn't, said plainly rather than padded.
 
 This is the reference half of **[Raising the PHP floor to 8.1](Raising-the-PHP-Floor)**, which is where the decision, the cost and the verdict live. The single feature that actually drives that argument — enums — has its own page: **[PHP enums and the RBAC capability system](PHP-Enums-and-RBAC)**.
 
-> **We are on a PHP 7.4 floor, so none of this is available to us today.** That is a deliberate, documented decision (see the [decision page](Raising-the-PHP-Floor#5-the-decision-and-the-bridge)), not an oversight.
+> ✅ **From 3.17.0 the floor is PHP 8.1, so all of this is available.** (Until October 2026 the floor was 7.4 and this page was titled *the features we can't use* - see the [decision page](Raising-the-PHP-Floor).) One rule remains: a file the web server or cron runs **directly** must still parse on old PHP, so the version check can show its message - put PHP 8 syntax in an `includes/` file. The "before (7.4)" examples below are kept as the comparison.
 
 ---
 

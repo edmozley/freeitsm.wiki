@@ -5,6 +5,7 @@
 ### Getting Started
 
 - [Installation](Installation)
+  - [↳ 🐘 Upgrading PHP](Upgrading-PHP)
   - [↳ 🟩 Running on nginx](Running-on-nginx)
   - [↳ 🔀 Running behind a reverse proxy](Running-Behind-A-Reverse-Proxy)
   - [↳ 🔌 Offline & air-gapped installs](Offline-and-Air-Gapped-Installs)
@@ -445,8 +446,8 @@
   - [↳ 👥 Portal managers: ideas not yet built](Portal-Managers-Ideas)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
   - [↳ 🔒 CSP hardening](Content-Security-Policy-Hardening)
-  - [↳ 🐘 Raising the PHP floor to 8.1](Raising-the-PHP-Floor)
-    - [↳ PHP 8: the features we can't use](PHP-8-Language-Features)
+  - [↳ 🐘 Raising the PHP floor to 8.1 ✅ done in 3.17.0](Raising-the-PHP-Floor)
+    - [↳ PHP 8: the features we can now use](PHP-8-Language-Features)
     - [↳ Enums and the RBAC capabilities](PHP-Enums-and-RBAC)
 
 ### Bugs resolved

@@ -17,6 +17,7 @@ purpose.
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
+| [`php-version-guard.php`](#testsphp-version-guardphp) | Docker (PHP 7.4, 8.4) |
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
@@ -430,3 +431,31 @@ php tests/docker-php-extensions.php
 ```
 
 Needs nothing. CI runs it in the **Web exposure** workflow.
+
+## `tests/php-version-guard.php`
+
+### What it tests
+
+That **a server on PHP older than 8.1 gets a sentence, not a parse error**. The floor became 8.1 in 3.17.0; see [Raising the PHP floor](Raising-the-PHP-Floor) and [Upgrading PHP](Upgrading-PHP).
+
+It runs the real old PHP in throwaway containers - the development machine's oldest PHP is 8.0, which is how 8.x syntax crept in unnoticed in the first place - with the repository mounted read-only:
+
+1. `includes/php_version_guard.php` itself parses on PHP 7.4.
+2. PHP 7.4 from the command line, through `includes/functions.php`: the message, exit code 1.
+3. PHP 7.4 serving pages - setup, a page, two API endpoints, the portal catalogue endpoint, the home page: **HTTP 500 and the message, never `Parse error`**.
+4. **Control:** PHP 8.4 serving the same pages never shows the message, so the guard is not simply refusing everything.
+5. **Every file the web server or cron runs directly** (2,181 of them - all `.php` outside an `includes/` folder and `tests/`) parses on PHP 7.4. PHP reads a whole file before running any of it, so PHP 8 syntax in an endpoint itself beats the guard. A control checks more than 1,000 files were actually examined.
+
+Section 5 failed on its first run, on the two endpoints that broke the rule (`api/self-service/submit_catalogue_form.php`, `api/rfp-builder/upload_document.php`), before they were rewritten - so it is known to catch it.
+
+⚠️ **Harness trap:** `exec()` runs through `cmd.exe` on Windows, which eats `%` and nested double quotes - so the script avoids `php -r "..."` and `curl -w '%{http_code}'`, and uses `set -f` so the shell does not expand `find` patterns.
+
+CI covers sections 1 and 5 without Docker, in the **PHP floor** workflow, which also checks every file parses on **PHP 8.1**.
+
+### Run it
+
+```
+php tests/php-version-guard.php
+```
+
+Needs Docker running. Exits 2 (skipped) if it is not.

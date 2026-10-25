@@ -6,7 +6,7 @@ FreeITSM is a classic LAMP-style web application: PHP server-side with vanilla J
 
 | Component | Technology |
 |-----------|------------|
-| Backend | PHP 7.4–8.4 |
+| Backend | PHP 8.1–8.4 |
 | Database | MySQL 8.0+ via PDO MySQL |
 | Frontend | Vanilla JavaScript, HTML5, CSS3 |
 | Rich text editing | TinyMCE 6+ |

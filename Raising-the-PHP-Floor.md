@@ -2,7 +2,20 @@
 
 **Status:** blue-sky / discussion · **Nothing here is committed to.** This page argues a case, teaches the language features it depends on, and prices the cost honestly. It is not a plan of record.
 
-> ## The decision actually taken (July 2026)
+> ## ✅ Decided October 2026: the floor is now PHP 8.1 (3.17.0)
+>
+> **The floor moved, and not for the reason this page argued about.** A check on real PHP 7.4 (Docker) on 2026-10-25 found the code **already needed 8.1**. From April 2026 it had drifted onto `match`, named arguments, constructor promotion and `str_contains()` / `array_is_list()`: nine shipped files would not even parse on 7.4, including `includes/service_context.php`, which 66 files load. Nobody noticed, because the development machine's oldest PHP was 8.0 and nothing checked the floor. Nobody reported it either, in seven months - the 7.4 population this page worried about appears not to exist.
+>
+> So 3.17.0 made 8.1 official, and did the phase 1 work below:
+>
+> - **The version guard** - `includes/php_version_guard.php`, written in old-PHP syntax, loaded first by `includes/ssl.php` (which `config.php` loads) and `includes/functions.php`. Not in `config.php` itself: that is the operator's file and survives upgrades ([#129](https://github.com/edmozley/freeitsm/issues/129)). An older PHP gets *"FreeITSM needs PHP 8.1 or newer"* and a link to **[Upgrading PHP](Upgrading-PHP)**, with HTTP 500 - never a parse error.
+> - **The rule that makes the guard work everywhere:** a file the web server or cron runs **directly** must parse on old PHP, because PHP reads a whole file before running any of it. PHP 8 syntax belongs in an `includes/` folder. Two endpoints broke this and were rewritten.
+> - **Setup page:** fail below 8.1, warn on 8.1, pass from 8.2. README and Installation say **8.1-8.4, 8.3 or 8.4 recommended**.
+> - **CI, so it cannot drift again** - the *PHP floor* workflow: every file parses on **8.1**; every directly-run file parses on **7.4**. `tests/php-version-guard.php` runs the guard on real PHP 7.4 and 8.4 in Docker.
+>
+> **What this unlocks:** everything on [PHP 8: the language features](PHP-8-Language-Features) is now allowed, enums included - [§4 phase 2](#the-phased-path) is open. The advice in that section still stands: use them when you are already in a file for another reason, not as a refactor for its own sake. The rest of this page is the July discussion, kept as written.
+
+> ## The decision taken in July 2026 (since superseded)
 >
 > **We are staying on the PHP 7.4 floor, and building RBAC phase 3 on class constants instead of enums** — deliberately shaped so that swapping to enums later is a mechanical find-and-replace rather than a redesign. See [§5](#5-the-decision-and-the-bridge).
 >
@@ -12,7 +25,7 @@
 
 > ### This page is the decision. The detail lives next door.
 >
-> - **[PHP 8: the language features we can't use](PHP-8-Language-Features)** — the 101 tour of 8.0/8.1, with before/after from real FreeITSM code, and what else in the codebase would visibly improve.
+> - **[PHP 8: the language features we can now use](PHP-8-Language-Features)** — the 101 tour of 8.0/8.1, with before/after from real FreeITSM code, and what else in the codebase would visibly improve.
 > - **[PHP enums and the RBAC capability system](PHP-Enums-and-RBAC)** — the one feature the argument turns on, in depth. Read it if you want to know *why a capability is a `Cap::` constant and never a string.*
 >
 > Everything below is the case for moving, the honest cost of moving, and what we actually decided.
@@ -302,7 +315,7 @@ Until one of those lands, the honest position is the one phase 0 already takes: 
 
 ## See also
 
-- **[PHP 8: the language features we can't use](PHP-8-Language-Features)** — the 101 tour
+- **[PHP 8: the language features we can now use](PHP-8-Language-Features)** — the 101 tour
 - **[PHP enums and the RBAC capability system](PHP-Enums-and-RBAC)** — the argument in depth
 - **[Roles — Developer Guide](Roles-Developer-Guide)** — how capabilities are written on 7.4, and the bridge in practice
 - **[Blue sky thinking](Blue-Sky-Thinking)** — the other parked ideas
