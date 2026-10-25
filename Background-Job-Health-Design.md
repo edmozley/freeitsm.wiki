@@ -152,7 +152,7 @@ These would make the health page wrong, so they come first:
 - **Tracker poll errors** are written to every linked ticket rather than to the connection, and System → Integrations does not show when a connection last polled.
 - **Calendar sync's health** treats "every pull is failing" the same as "never run", and warns on installs that only use subscription links.
 - **Two warnings say mail is collected by a scheduled task**, which does not exist.
-- **Calendar sync, Proxmox and vCloud jobs have no protection against overlapping runs.**
+- **Calendar sync, Proxmox and vCloud jobs have no protection against overlapping runs.** *(Proxmox and vCloud since fixed: their crons take a database lock, `GET_LOCK('freeitsm_proxmox_sync')` / `'freeitsm_vcloud_sync'`.)*
 - **The docs disagree** on how many jobs there are ("nine", "four") and on intervals; [Scheduled tasks](Scheduled-Tasks) is missing four jobs and has no Docker section.
 - **Jobs that fail exit with success** (webhooks, workflows, tracker poll), so a scheduler cannot tell either. They will exit non-zero.
 

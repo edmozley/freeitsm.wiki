@@ -9,7 +9,7 @@ The complete usage guide for the **Assets module** of the [REST API](REST-API) �
 
 | | |
 |---|---|
-| 🌍 **Install-wide** | Assets have no company — a key's company scope does **not** restrict them (that machinery applies to tickets). |
+| 🏢 **Company-scoped** | Every asset belongs to a company (`assets.tenant_id`; none recorded means Default). A key's company scope restricts every list and every read and write by id - an asset outside it is a 404. |
 | 🏷️ **Hostname is identity** | The inventory agent, Intune sync and this API all treat `hostname` as the asset's identity. Creating a duplicate hostname returns `409` pointing at the existing asset — PATCH that instead. |
 | 🚫 **No delete** | There is deliberately no `DELETE /assets/{id}` — nothing in FreeITSM deletes assets (they're agent-maintained records). Retire an asset by setting its status. |
 

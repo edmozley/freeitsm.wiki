@@ -189,8 +189,7 @@ I do not have Hyper-V or a Failover Cluster to test against, so this is built to
 ## 8. Found while mapping it
 
 - **vCenter's sync deletes on a partial read.** If the host lookup fails, `api/assets/get_vcenter.php` swallows the error, deletes the ESXi host rows and writes VMs with an empty host. Proxmox and Director refuse to delete on a partial read; vCenter should too. A small fix in its own right, before any of this.
-- **[REST API - Assets](REST-API-Assets)** still says assets are *"install-wide - a key's company scope does not restrict them"*; the code does apply the key's company scope. The page needs correcting.
-- **[Background job health - design](Background-Job-Health-Design)** says the Proxmox and Cloud Director jobs have no protection against overlapping runs; their crons now take a database lock.
+- **Two wiki pages were out of date**, and are now corrected: [REST API - Assets](REST-API-Assets) said a key's company scope does not restrict assets (it does), and [Background job health - design](Background-Job-Health-Design) said the Proxmox and Cloud Director jobs could overlap (their crons now take a lock).
 
 ---
 
