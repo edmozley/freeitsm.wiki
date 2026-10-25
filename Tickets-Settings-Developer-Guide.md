@@ -100,6 +100,7 @@ The owners come from `setting_keys` on each manifest tab, gathered by `settingKe
 | `custom-fields` | `ticket_portal_field_answers` |
 | `merge-behaviour` | `merge_reference_mode`, `merge_originals_mode`, `merge_ai_summary` |
 | `indexing` | `attachment_extract_cron`, `attachment_extract_opportunistic` |
+| `rota` | `rota_include_weekends` |
 | `numbering` | `ticket_number_style`, `ticket_number_format`, `ticket_number_start`, `ticket_number_scope`, `ticket_number_reset`, `ticket_number_renumber` |
 | `general` | `reopen_on_customer_reply`, `snooze_wake_hour`, `ticket_collapse_*` (5), `ticket_group_older`, `ticket_group_show`, `ticket_flag_duplicates`, `ticket_team_folders`, `ticket_ai_summary_*` (4), `ticket_ai_read_enabled`, `ticket_ai_confidential` |
 | `privacy` | `portal_third_party_visibility` |
@@ -166,7 +167,7 @@ The modals are written once, after the last panel and outside every tab check, s
 
 There are no `TRAP:` comments in this file. These are the warnings its comments carry, and what they protect.
 
-- **The script runs even when a tab is not rendered.** The panel is capability-gated; the `<script>` is not. One `addEventListener` on a `null` element throws, and every top-level statement after it in that script never runs - so a broken guard on one tab can silently break Save on tabs further down. Guard every DOM lookup (`if (!el) return;`), or put the tab's code in an IIFE that checks for its panel first.
+- **The script runs even when a tab is not rendered.** The panel is capability-gated; the `<script>` is not. One `addEventListener` on a `null` element throws, and every top-level statement after it in that script never runs - so a broken guard on one tab can silently break Save on tabs further down. Guard every DOM lookup (`if (!el) return;`), or put the tab's code in an IIFE that checks for its panel first. The submit listeners use `?.addEventListener`, and the start-up block calls each tab's loader only when `hasTab('<id>')` finds its `<id>-tab` panel - add a new tab's loader the same way.
 - **Make `active` conditional on `$activeTabId`.** Hard-coding `class="tab-content active"` on the first panel leaves an analyst who cannot see that tab looking at no panel at all. See [Roles - Developer Guide](Roles-Developer-Guide).
 - **An unloaded checkbox looks like OFF.** The Categories block stays locked until its load succeeds, because its three switches are drawn unticked and a failed load would otherwise save "all off" as fact. The AI summary and AI reading switches on General default to `false` on purpose: for those, OFF is the safe way to be wrong.
 - **A saved `0` is not "not set".** `ticket_ai_summary_auto_after` is read with `Number.isInteger()`, not `|| N`, because `0` means "never refresh by itself".
