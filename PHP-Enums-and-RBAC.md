@@ -71,12 +71,14 @@ Three properties make that the **dangerous** kind of bug rather than an ordinary
 **It is invisible to you.** `analystHasCapability()` short-circuits to `true` for `is_admin` *before* it ever compares the string:
 
 ```php
-function analystHasCapability(PDO $conn, int $analystId, string $capability): bool {
+function analystHasCapability(PDO $conn, int $analystId, Cap $capability): bool {
     if ($analystId <= 0) return false;
     if (analystIsAdmin($conn, $analystId)) return true;   // ← never reaches the comparison
-    return in_array($capability, getAnalystCapabilities($conn, $analystId), true);
+    return in_array($capability->value, getAnalystCapabilities($conn, $analystId), true);
 }
 ```
+
+*(The code as it is in 4.0. Until then the parameter was `string $capability`, which is what made the typo below possible; the `is_admin` short-circuit is unchanged.)*
 
 You are an administrator. **Every test you run passes.** The `is_admin` bypass — the thing that makes deny-by-default safe to switch on — is also the thing that hides this class of bug from the only person who could fix it.
 

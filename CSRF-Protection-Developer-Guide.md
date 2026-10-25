@@ -209,7 +209,7 @@ ob_start(function (string $html) use ($tags) {
     foreach (headers_list() as $h) {
         if (stripos($h, 'content-type:') === 0 && stripos($h, 'text/html') === false) return $html;
     }
-    if (strpos($html, 'name="csrf-token"') !== false) return $html;   // already there
+    if (str_contains($html, 'name="csrf-token"')) return $html;   // already there
     $n = 0;
     $out = preg_replace_callback('/<head\b[^>]*>/i', fn($m) => $m[0] . $tags, $html, 1, $n);
     return ($n && $out !== null) ? $out : $html;

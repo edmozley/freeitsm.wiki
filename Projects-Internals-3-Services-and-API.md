@@ -172,11 +172,11 @@ $st = $conn->prepare("UPDATE tasks SET project_id = NULL, project_stage_id = NUL
 foreach (['project_raci', 'project_members', 'project_items', 'project_raid', 'project_tolerances', 'project_budget_lines',
           'project_reports', 'project_milestones', 'project_change_requests', 'project_baselines', 'project_benefits',
           'project_gate_items', 'project_task_flow'] as $t) {
-    try { $conn->prepare("DELETE FROM `$t` WHERE project_id = ?")->execute([$id]); } catch (Throwable $e) { /* not created yet */ }
+    try { $conn->prepare("DELETE FROM `$t` WHERE project_id = ?")->execute([$id]); } catch (Throwable) { /* not created yet */ }
 }
 foreach (['project_stages', 'project_audit'] as $t) { ... }   // no try: these always exist
 // The project's own hourly rates (3.3.0, #2242): project_labour_rates has no project FK (ref_id is polymorphic)
-try { DELETE FROM project_labour_rates WHERE scope = 'project' AND ref_id = ? } catch (Throwable $e) {}
+try { DELETE FROM project_labour_rates WHERE scope = 'project' AND ref_id = ? } catch (Throwable) {}
 projectLinksDeleteAll($conn, $id);                               // the six link tables, each in its own try
 UPDATE status_planned SET project_id = NULL WHERE project_id = ? // announced disruption stays, unlinked
 DELETE FROM projects WHERE id = ?
@@ -1091,7 +1091,7 @@ if (in_array($r['field_name'], ['link_added', 'link_removed'], true)) {
 if ($r['field_name'] === 'raid_ticket_raised') return analystCanAccessModule($conn, $analystId, 'tickets');
 if ($r['field_name'] === 'raid_to_knowledge') return analystCanAccessModule($conn, $analystId, 'knowledge');
 if ($r['field_name'] === 'disruption_announced' || $r['field_name'] === 'disruption_withdrawn') return analystCanAccessModule($conn, $analystId, 'service-status');
-if (!$withBudget && (strpos($r['field_name'], 'budget_') === 0 || strpos($r['field_name'], 'labour_') === 0 || $r['field_name'] === 'currency')) return false;
+if (!$withBudget && (str_starts_with($r['field_name'], 'budget_') || str_starts_with($r['field_name'], 'labour_') || $r['field_name'] === 'currency')) return false;
 ```
 
 Plain text out, `- ` lists, no markdown: Warbot's chat shows text as typed, and an MCP client reads it either way.

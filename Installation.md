@@ -18,7 +18,7 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 
 > Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac) or Docker Engine (Linux).
 
-**What the image includes.** Since 3.17.0 the image has every PHP extension FreeITSM uses: `ldap` (LDAP / Active Directory), `zip` (LMS course upload, Word files in the RFP Builder, searching inside .docx and .xlsx) and `intl` (international domain names), on top of the ones PHP builds in. Before 3.17.0 it had none of the three ([#207](https://github.com/edmozley/freeitsm/issues/207)), so if you built your own image to add `ldap`, you can go back to the official one. The build refuses to finish if any of them fails to load.
+**What the image includes.** Since 4.0.0 the image has every PHP extension FreeITSM uses: `ldap` (LDAP / Active Directory), `zip` (LMS course upload, Word files in the RFP Builder, searching inside .docx and .xlsx) and `intl` (international domain names), on top of the ones PHP builds in. Before 4.0.0 it had none of the three ([#207](https://github.com/edmozley/freeitsm/issues/207)), so if you built your own image to add `ldap`, you can go back to the official one. The build refuses to finish if any of them fails to load.
 
 The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work in the container** - Microsoft 365 and Gmail mailboxes are not affected. See [Basic IMAP mailboxes](Basic-IMAP-Mailboxes#php-84--every-platform-not-just-windows) for why.
 
@@ -29,7 +29,7 @@ The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work
 ### Prerequisites
 
 - **Web server**: Apache (WAMP, XAMPP, LAMP) works out of the box. **nginx is supported but needs a config file** — the security rules Apache picks up from `.htaccess` do not exist on nginx until you install it. See **[Running on nginx](Running-on-nginx)** before going live. Apache with **PHP-FPM** works too. Up to 3.1.0 an uploaded logo and LMS courses did not load on it ([why](Logo-And-Courses-Broken-On-PHP-FPM)); after updating, run **System → Verify database**
-- **PHP**: **8.1 or higher** (tested up to 8.4). **PHP 8.3 or 8.4 recommended.** From 3.17.0 an older PHP gets a page saying so, rather than errors - see [Upgrading PHP](Upgrading-PHP)
+- **PHP**: **8.1 or higher** (tested up to 8.4). **PHP 8.3 or 8.4 recommended.** From 4.0.0 an older PHP gets a page saying so, rather than errors - see [Upgrading PHP](Upgrading-PHP)
 - **Database**: MySQL 8.0 or higher (included with WAMP/XAMPP)
 - **Extensions**: PHP `pdo`, `pdo_mysql`, `curl`, `openssl`, `mbstring`
 - **Optional extensions** - each is needed only for the features after it, and the setup page reports which you have:

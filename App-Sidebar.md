@@ -19,7 +19,7 @@ It appears from the next page you open. It is **off** until you switch it on, an
 
 - **Your modules**, in **your module order** - the same order as your waffle menu, set just above on the same tab under **Module order**. Reorder there and the sidebar follows.
 - **The module you are in** is highlighted, with a bar at its left edge.
-- **Scroll arrows** *(3.17.0)* - when your modules do not all fit, an up and a down arrow appear on rows of their own above and below the list. Click one to glide to the top or the bottom. Each only shows while there is more that way - no empty gap - and a list that fits has neither. The module you are in is scrolled into view when you open a page.
+- **Scroll arrows** *(4.0.0)* - when your modules do not all fit, an up and a down arrow appear on rows of their own above and below the list. Click one to glide to the top or the bottom. Each only shows while there is more that way - no empty gap - and a list that fits has neither. The module you are in is scrolled into view when you open a page.
 - **Module names** *(3.13.0)* - Preferences -> Display -> Sidebar -> **Module names**:
   - **Icons only** (the default, as it has always been) - hover an icon for its name.
   - **Open with names when you point at the sidebar** - the rail widens to show every name when you point at it, or tab into it with the keyboard. It opens **over** the page, so nothing you are working on moves. A short pause before it opens stops it flashing when the pointer only passes over the edge.
@@ -28,7 +28,7 @@ It appears from the next page you open. It is **off** until you switch it on, an
 - **🕘 Recent** at the bottom opens the waffle's Recent trail - everything you have opened lately, grouped by module, with its own search. It opens beside the sidebar at the bottom left, next to the button.
 - **⚙ the sliders button** takes you straight to the sidebar's settings.
 
-### Hiding the waffle button *(3.17.0)*
+### Hiding the waffle button *(4.0.0)*
 
 Once the sidebar is on, **Preferences → Display → Sidebar → Waffle button** can be set to **Hide**, for anybody who finds two module menus one too many. The default is **Show**, so nothing changes unless you choose it.
 

@@ -66,7 +66,7 @@ function tasksContractorReady(PDO $conn): bool
     static $ready = null;
     if ($ready === null) {
         try { $conn->query("SELECT assigned_supplier_id, assigned_contact_id FROM tasks LIMIT 0"); $ready = true; }
-        catch (Throwable $e) { $ready = false; }
+        catch (Throwable) { $ready = false; }
     }
     return $ready;
 }
@@ -225,7 +225,7 @@ Contracts' demo data may not be imported, and a demo **task** must not vanish be
 // api/system/import_demo_data.php
 foreach ((array)($record['_optional_fields'] ?? []) as $f) {
     $v = $record[$f] ?? null;
-    if (is_string($v) && strpos($v, '@') === 0 && !isset($idMap[substr($v, 1)])) unset($record[$f]);
+    if (is_string($v) && str_starts_with($v, '@') && !isset($idMap[substr($v, 1)])) unset($record[$f]);
 }
 unset($record['_optional_fields']);
 ```

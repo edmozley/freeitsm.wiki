@@ -1,6 +1,6 @@
 # The Docker image was missing PHP extensions
 
-**Fixed in 3.17.0 · Reported in [#207](https://github.com/edmozley/freeitsm/issues/207) by @Dr4inder · Module: Docker image (LDAP, LMS, RFP Builder, Domains)**
+**Fixed in 4.0.0 · Reported in [#207](https://github.com/edmozley/freeitsm/issues/207) by @Dr4inder · Module: Docker image (LDAP, LMS, RFP Builder, Domains)**
 
 ---
 
@@ -8,7 +8,7 @@
 
 The official Docker image installed only one PHP extension beyond the ones PHP builds in: `pdo_mysql`, for the database. So **LDAP / Active Directory sign-in could not work in the container**. That was the report. Two more were missing as well. Without **`zip`**, uploading an LMS course and reading Word files in the RFP Builder failed. Without **`intl`**, Domains refused international domain names such as `münchen.de`.
 
-From 3.17.0 the image includes all three. The build also **checks they load and refuses to finish if one does not**, so an image without them cannot be published again. Basic IMAP mailboxes are still not supported in the container, for a reason explained [below](#the-one-still-missing-imap).
+From 4.0.0 the image includes all three. The build also **checks they load and refuses to finish if one does not**, so an image without them cannot be published again. Basic IMAP mailboxes are still not supported in the container, for a reason explained [below](#the-one-still-missing-imap).
 
 ## What you saw
 
@@ -36,7 +36,7 @@ Every feature that needed another extension was written and tested on a developm
 
 A sweep of the code for every extension the base image does not include found:
 
-| Extension | Used by | In the container, before 3.17.0 |
+| Extension | Used by | In the container, before 4.0.0 |
 |---|---|---|
 | `ldap` | LDAP / Active Directory sign-in, directory sync | Could not be used. The SSO page said why. |
 | `zip` | LMS course upload (SCORM), RFP Builder .docx text, search inside .docx and .xlsx attachments | Course upload and .docx extraction **crashed**: `new ZipArchive()` without the extension is a PHP `Error`, which the code's `catch (Exception)` does not catch. Attachment search already checked first and skipped them. |
@@ -81,8 +81,8 @@ This is written into the list under *NOT IN THE IMAGE*, so the guard test knows 
 
 ## What this means for you
 
-- **If you run FreeITSM in Docker and built your own image to add `ldap`:** from 3.17.0 you can go back to the official image.
-- **If you use LDAP or Active Directory in Docker:** it works from 3.17.0 with no extra steps. Set it up as in [LDAP and Active Directory](LDAP-and-Active-Directory).
+- **If you run FreeITSM in Docker and built your own image to add `ldap`:** from 4.0.0 you can go back to the official image.
+- **If you use LDAP or Active Directory in Docker:** it works from 4.0.0 with no extra steps. Set it up as in [LDAP and Active Directory](LDAP-and-Active-Directory).
 - **If you use Basic IMAP mailboxes in Docker:** they still do not work there. Use Microsoft 365 or Gmail, or run FreeITSM outside Docker until [#50](https://github.com/edmozley/freeitsm/issues/50) is done.
 - **If you run FreeITSM without Docker:** nothing changes. The setup page now tells you which of these extensions you have.
 

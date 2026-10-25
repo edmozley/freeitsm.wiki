@@ -422,9 +422,10 @@ Below 768px `files-desktop.js` renders `#fdMobile` (`.fd-mobile`) instead of ope
 ### Capabilities
 
 ```php
-const FILES_MANAGE  = 'files.manage';    // umbrella
-const FILES_FOLDERS = 'files.folders';
-const FILES_STORAGE = 'files.storage';
+// includes/capabilities.php, inside enum Cap (4.0 - class constants before)
+case FILES_MANAGE  = 'files.manage';    // umbrella
+case FILES_FOLDERS = 'files.folders';
+case FILES_STORAGE = 'files.storage';
 ```
 
 `files/settings/manifest.php` is the single declaration of the settings tabs and therefore of the capabilities - the tab bar and the System -> Roles tick-boxes are derived from it. All three are marked sensitive: **Folders** lets someone create top-level folders, see every folder that exists, and take ownership of any folder (which grants themselves its files); **Storage** moves where every byte lives. There are deliberately **no `setting_keys`** on either tab: everything saves through `api/files/settings.php`, which validates the value and checks the same capability as the tab.

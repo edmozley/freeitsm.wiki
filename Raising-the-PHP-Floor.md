@@ -2,11 +2,11 @@
 
 **Status:** blue-sky / discussion · **Nothing here is committed to.** This page argues a case, teaches the language features it depends on, and prices the cost honestly. It is not a plan of record.
 
-> ## ✅ Decided October 2026: the floor is now PHP 8.1 (3.17.0)
+> ## ✅ Decided October 2026: the floor is now PHP 8.1 (4.0.0)
 >
 > **The floor moved, and not for the reason this page argued about.** A check on real PHP 7.4 (Docker) on 2026-10-25 found the code **already needed 8.1**. From April 2026 it had drifted onto `match`, named arguments, constructor promotion and `str_contains()` / `array_is_list()`: nine shipped files would not even parse on 7.4, including `includes/service_context.php`, which 66 files load. Nobody noticed, because the development machine's oldest PHP was 8.0 and nothing checked the floor. Nobody reported it either, in seven months - the 7.4 population this page worried about appears not to exist.
 >
-> So 3.17.0 made 8.1 official, and did the phase 1 work below:
+> So 4.0.0 made 8.1 official, and did the phase 1 work below:
 >
 > - **The version guard** - `includes/php_version_guard.php`, written in old-PHP syntax, loaded first by `includes/ssl.php` (which `config.php` loads) and `includes/functions.php`. Not in `config.php` itself: that is the operator's file and survives upgrades ([#129](https://github.com/edmozley/freeitsm/issues/129)). An older PHP gets *"FreeITSM needs PHP 8.1 or newer"* and a link to **[Upgrading PHP](Upgrading-PHP)**, with HTTP 500 - never a parse error.
 > - **The rule that makes the guard work everywhere:** a file the web server or cron runs **directly** must parse on old PHP, because PHP reads a whole file before running any of it. PHP 8 syntax belongs in an `includes/` folder. Two endpoints broke this and were rewritten.

@@ -85,7 +85,7 @@ const CHK_API = (window.API_BASE || '../api/tickets/') + 'ticket_checklists.php'
 
 ## 2. A schema should have exactly one definition
 
-The six tables were created in **five** places: the module bootstrap (`checklists/includes/db_schema.php`), `database/freeitsm.sql`, `includes/db_verify_schema.php`, and — inside `catch (Throwable $e) {}` — by `checklists/index.php` and `checklists/settings/index.php` as a page rendered.
+The six tables were created in **five** places: the module bootstrap (`checklists/includes/db_schema.php`), `database/freeitsm.sql`, `includes/db_verify_schema.php`, and — inside `catch (Throwable) {}` — by `checklists/index.php` and `checklists/settings/index.php` as a page rendered.
 
 **Two of the five disagreed:**
 

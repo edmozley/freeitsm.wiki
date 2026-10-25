@@ -57,7 +57,7 @@ Then use **Test** before saving. Leave the test user blank to check the service 
 
 The PHP `ldap` extension must be enabled (`extension=ldap` in `php.ini`, then restart the web server). Some setups have two php.ini files — one for the web server, one for the CLI — and both need it. The Authentication page tells you plainly if it's missing.
 
-**Docker:** the official image includes it from **3.17.0**. Earlier images did not ([#207](https://github.com/edmozley/freeitsm/issues/207)) - update to 3.17.0 or later rather than building your own image.
+**Docker:** the official image includes it from **4.0.0**. Earlier images did not ([#207](https://github.com/edmozley/freeitsm/issues/207)) - update to 4.0.0 or later rather than building your own image.
 
 ---
 

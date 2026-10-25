@@ -447,7 +447,7 @@
   - [↳ 👥 Portal managers: ideas not yet built](Portal-Managers-Ideas)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
   - [↳ 🔒 CSP hardening](Content-Security-Policy-Hardening)
-  - [↳ 🐘 Raising the PHP floor to 8.1 ✅ done in 3.17.0](Raising-the-PHP-Floor)
+  - [↳ 🐘 Raising the PHP floor to 8.1 ✅ done in 4.0.0](Raising-the-PHP-Floor)
     - [↳ PHP 8: the features we can now use](PHP-8-Language-Features)
     - [↳ Enums and the RBAC capabilities](PHP-Enums-and-RBAC)
 

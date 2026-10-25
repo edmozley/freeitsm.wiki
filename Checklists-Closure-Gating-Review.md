@@ -33,7 +33,7 @@ Most of what follows is conformance work. Four items are not, and those come fir
          VALUES (?, 1, ?, 1, UTC_TIMESTAMP())"
     )->execute([$ticketId, "[Workflow Note]\n" . $note]);
 }
-} catch (Throwable $e) {}
+} catch (Throwable) {}
 ```
 
 Three problems, compounding:

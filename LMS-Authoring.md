@@ -104,7 +104,7 @@ The LMS is the pilot module for **[Roles](Roles-and-Permissions)** (RBAC "Layer 
 
 Enforcement lives in one helper file, `includes/lms_access.php`, so the rule can't drift between the pages, the APIs and the player:
 
-- `lmsCanManage($conn, $analystId)` — thin wrapper over `analystHasCapability('lms.manage')` (so `is_admin` bypasses).
+- `lmsCanManage($conn, $analystId)` — thin wrapper over `analystHasCapability($conn, $analystId, Cap::LMS_MANAGE)` (so `is_admin` bypasses).
 - `lmsCourseAssignedTo($conn, $analystId, $courseId)` — is the course assigned to a group the analyst is in?
 - `lmsCanAccessCourse(...)` — manage **or** assigned. The playback gate.
 - `requireLmsCourseAccessJson($conn, $courseId)` — the 403 twin for learner APIs.

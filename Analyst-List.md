@@ -1,6 +1,6 @@
 # Finding people in the Analysts list
 
-**New in 3.17.0 · from [#208](https://github.com/edmozley/freeitsm/issues/208) · System → Analysts**
+**New in 4.0.0 · from [#208](https://github.com/edmozley/freeitsm/issues/208) · System → Analysts**
 
 With a handful of analysts the plain list is all you need. With a few hundred, one long table is hard to work with. The bar above the list lets you search it, filter it, group it and split it into pages. It starts as the plain list you had before, so nothing changes until you choose something.
 

@@ -340,7 +340,7 @@ private function parseDoc(string $raw): array
 {
     $raw = preg_replace(['#^/\*\*+#', '#\*+/$#'], '', $raw);
     // A one-line comment can carry its tags on the same line ("/** Summary. @return int */").
-    if (strpos(trim($raw), "\n") === false) {
+    if (!str_contains(trim($raw), "\n")) {
         $raw = preg_replace('/(\S)\s+(@(?:param|return|reads|writes|see|wiki|input|output|throws)\b)/', "\$1\n\$2", $raw);
     }
     $lines = array_map(fn($l) => preg_replace('/^\s*\*( ?)/', '', rtrim($l)), explode("\n", $raw));
@@ -470,7 +470,7 @@ For every file under `api/`, the page shows how it is protected. `guardText()` d
 
 ```php
 if (basename($rel)[0] === '_') return 'Helper - included by other endpoints, not called directly';
-if (strpos($rel, 'api/v1/') === 0) return 'REST API key';
+if (str_starts_with($rel, 'api/v1/')) return 'REST API key';
 $g = $this->guardsOf($d, '');                // the file's own checks
 // none? follow its includes, up to 3 hops, skipping config.php and includes/functions.php
 ...
@@ -541,7 +541,7 @@ function ewSafePath(string $p): ?string
     $p = preg_replace('/\.md$/', '', $p);
     if ($p === '' || strlen($p) > 300) return null;
     if (!preg_match('#^[A-Za-z0-9_][A-Za-z0-9_./-]*$#', $p)) return null;
-    if (strpos($p, '..') !== false || strpos($p, '//') !== false) return null;
+    if (str_contains($p, '..') || str_contains($p, '//')) return null;
     $section = explode('/', $p)[0];
     if (!in_array($section, EW_SECTIONS, true)) return null;     // handbook or code
     return $p;

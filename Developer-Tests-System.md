@@ -417,7 +417,7 @@ See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
 
 ### What it tests
 
-That **every PHP extension the code uses is in the official Docker image** ([#207](https://github.com/edmozley/freeitsm/issues/207)). Until 3.17.0 the image installed only `pdo_mysql`, so LDAP sign-in, SCORM course upload and reading .docx files could not work in it - and nothing noticed, because a developer's own PHP had the extensions.
+That **every PHP extension the code uses is in the official Docker image** ([#207](https://github.com/edmozley/freeitsm/issues/207)). Until 4.0.0 the image installed only `pdo_mysql`, so LDAP sign-in, SCORM course upload and reading .docx files could not work in it - and nothing noticed, because a developer's own PHP had the extensions.
 
 `docker/php-extensions.txt` is the single list: the Dockerfile installs every extension in it, then refuses to finish the build if one does not load. This test checks the other direction. It scans the code for the functions and classes of each extension the base image does not build in (`ldap_*`, `ZipArchive`, `idn_to_ascii`, `imap_*`, `gd`, `bcmath` and others), and fails when the code uses one that the list neither installs nor names under **NOT IN THE IMAGE** with a reason. `imap` is the one excluded: see [Basic IMAP mailboxes](Basic-IMAP-Mailboxes).
 
@@ -439,7 +439,7 @@ Needs nothing. CI runs it in the **Web exposure** workflow.
 
 ### What it tests
 
-That **a server on PHP older than 8.1 gets a sentence, not a parse error**. The floor became 8.1 in 3.17.0; see [Raising the PHP floor](Raising-the-PHP-Floor) and [Upgrading PHP](Upgrading-PHP).
+That **a server on PHP older than 8.1 gets a sentence, not a parse error**. The floor became 8.1 in 4.0.0; see [Raising the PHP floor](Raising-the-PHP-Floor) and [Upgrading PHP](Upgrading-PHP).
 
 It runs the real old PHP in throwaway containers - the development machine's oldest PHP is 8.0, which is how 8.x syntax crept in unnoticed in the first place - with the repository mounted read-only:
 

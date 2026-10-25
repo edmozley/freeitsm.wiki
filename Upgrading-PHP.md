@@ -8,7 +8,7 @@ If you have arrived here from a page that said *"FreeITSM needs PHP 8.1 or newer
 
 ## Why 8.1
 
-PHP 7.4 has had no security updates since November 2022, and 8.0 none since November 2023. FreeITSM's code had started using PHP 8.0 and 8.1 features in 2026, so in practice it already needed 8.1. 3.17.0 made that official, and gave older servers this message instead of a blank page.
+PHP 7.4 has had no security updates since November 2022, and 8.0 none since November 2023. FreeITSM's code had started using PHP 8.0 and 8.1 features in 2026, so in practice it already needed 8.1. 4.0.0 made that official, and gave older servers this message instead of a blank page.
 
 Two numbers, two jobs:
 

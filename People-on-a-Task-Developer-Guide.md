@@ -360,7 +360,7 @@ The tab is declared once in `tasks/settings/manifest.php`, which is what generat
 ```php
 [
     'id'           => 'involved',
-    'cap'          => Cap::TASKS_INVOLVED,
+    'cap'          => capKey(Cap::TASKS_INVOLVED),
     'label_key'    => 'tasks.settings.tab_involved',
     'grant'        => 'Configure whether people on a task tick off their own part',
     'setting_keys' => ['tasks_collaborator_completion'],

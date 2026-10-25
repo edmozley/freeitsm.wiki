@@ -83,10 +83,10 @@ if (empty($mailbox['token_data'])) {
 Google is the instructive one. A gate that merely *fails* for an unsupported provider is annoying. A gate that *passes* it into code written for somebody else is how you end up asking Microsoft to refresh a Google token. So the branch is now the first thing after decryption:
 
 ```php
-$provider = $mailbox['provider'] ?? 'microsoft';
+$provider = MailboxProvider::fromMailbox($mailbox);
 $authMode = $mailbox['auth_mode'] ?? 'delegated';
 
-if ($provider === 'imap') {
+if ($provider === MailboxProvider::Imap) {
     try {
         $folder = imapVerifyFolder($mailbox, $folderName);
     } catch (Exception $e) {
@@ -97,7 +97,7 @@ if ($provider === 'imap') {
     exit;
 }
 
-if ($provider === 'google') {
+if ($provider === MailboxProvider::Google) {
     // ... token sanity, then Google's OWN refresh, not Microsoft's ...
     $accessToken = gmailGetValidAccessToken($conn, $mailbox, $tokenData);
     $folder = gmailVerifyFolder($accessToken, $mailbox, $folderName);

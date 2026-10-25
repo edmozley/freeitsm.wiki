@@ -99,7 +99,7 @@ return hash_equals($expected, $presented);
 `save_channel.php` now **requires** a secret for Telegram, and checks it against Telegram's own character rule, so a bad one is caught where the admin can fix it rather than coming back later as a Telegram error:
 
 ```php
-if ($provider === 'telegram') {
+if ($kind === MessagingProviderKind::Telegram) {
     if ($verifyPlain === '') {
         throw new Exception('A secret token is required for Telegram - type one or click Generate.');
     }

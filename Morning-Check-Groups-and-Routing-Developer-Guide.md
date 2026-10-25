@@ -73,7 +73,7 @@ The manifest carries the warning at the point somebody would be tempted to chang
 // is plain module access, so the round still gets done when the
 // person it is routed to is away.
 'id' => 'groups',
-'cap' => Cap::MORNING_CHECKS_GROUPS,
+'cap' => capKey(Cap::MORNING_CHECKS_GROUPS),
 ```
 
 ### Precedence

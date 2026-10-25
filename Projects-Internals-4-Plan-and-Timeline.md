@@ -109,9 +109,9 @@ private static function applyMethodology(PDO $conn, int $projectId, string $meth
 ```php
 $conn->prepare("UPDATE tasks SET project_stage_id = NULL WHERE project_stage_id = ?")->execute([$stageId]);
 // Its milestones stay, as the whole project's - by hand, for an install whose FK failed to add.
-try { $conn->prepare("UPDATE project_milestones SET stage_id = NULL WHERE stage_id = ?")->execute([$stageId]); } catch (Throwable $e) { /* not created yet */ }
+try { $conn->prepare("UPDATE project_milestones SET stage_id = NULL WHERE stage_id = ?")->execute([$stageId]); } catch (Throwable) { /* not created yet */ }
 // Its gate's checklist goes with the gate (3.3.0) - by hand, for an install whose FK failed to add.
-try { $conn->prepare("DELETE FROM project_gate_items WHERE stage_id = ?")->execute([$stageId]); } catch (Throwable $e) { /* not created yet */ }
+try { $conn->prepare("DELETE FROM project_gate_items WHERE stage_id = ?")->execute([$stageId]); } catch (Throwable) { /* not created yet */ }
 $conn->prepare("DELETE FROM project_stages WHERE id = ?")->execute([$stageId]);
 ```
 

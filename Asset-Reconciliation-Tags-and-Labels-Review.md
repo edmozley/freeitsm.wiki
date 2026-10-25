@@ -344,7 +344,7 @@ Four small things, all about matching the rest of `includes/services/` ([Service
 
 **The problem:** capabilities are built from the manifests and keyed by the constant, and the first tab to claim one wins (`capRegistry()` skips a key it has already seen). So **System → Roles** shows one permission, "Configure asset tag auto-generation and numbering sequence", that silently also controls the label designer and its logo upload. They are different jobs - the person who designs a sticker is not necessarily the person allowed to change how every future asset is numbered.
 
-**Our approach:** add `const ASSETS_LABELS = 'assets.labels';`, give the labels tab and its two endpoints that, and keep `ASSETS_TAGS` for numbering. `ASSETS_RECONCILIATION` is fine as it is.
+**Our approach:** add `ASSETS_LABELS = 'assets.labels'` (a class constant then; an enum `case` since 4.0), give the labels tab and its two endpoints that, and keep `ASSETS_TAGS` for numbering. `ASSETS_RECONCILIATION` is fine as it is.
 
 **Verdict:** change.
 

@@ -1,6 +1,6 @@
 # Grouped list - Developer Guide
 
-**Added in 3.17.0 · [#208](https://github.com/edmozley/freeitsm/issues/208) · first used by System → Analysts** · user page: [Finding people in the Analysts list](Analyst-List)
+**Added in 4.0.0 · [#208](https://github.com/edmozley/freeitsm/issues/208) · first used by System → Analysts** · user page: [Finding people in the Analysts list](Analyst-List)
 
 `assets/js/grouped-list.js` (+ `assets/css/grouped-list.css`) lays out a list of rows four ways - flat, collapsible tree, tabs, or one page with a jump list - with up to two levels of grouping and paging per group. It knows nothing about analysts, so the next page that needs grouping (Teams, Requesters) should use it rather than grow its own.
 

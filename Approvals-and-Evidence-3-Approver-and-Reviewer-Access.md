@@ -55,7 +55,7 @@ A module's manifest already declares its settings tabs, and everything about cap
 // forms/settings/manifest.php
 'actions' => [
     [
-        'cap'     => Cap::FORMS_DESIGN,
+        'cap'     => capKey(Cap::FORMS_DESIGN),
         'grant'   => 'Create, edit, publish and delete forms, including who approves them and what happens next',
         'setting' => 'forms_design_restricted',   // the switch that makes this permission bite (below)
     ],
@@ -64,7 +64,7 @@ A module's manifest already declares its settings tabs, and everything about cap
 // change-management/settings/manifest.php
 'actions' => [
     [
-        'cap'     => Cap::CHANGES_CHOOSE_APPROVERS,
+        'cap'     => capKey(Cap::CHANGES_CHOOSE_APPROVERS),
         'grant'   => 'Choose who approves a change: the approver, the CAB and whether it is required',
         'setting' => 'change_approval_setup_by',
     ],

@@ -143,7 +143,7 @@ function projectLinksReady(PDO $conn, ?string $kind = null): bool
         if ($k === null) return false;
         if (!isset($ready[$name])) {
             try { $conn->query("SELECT 1 FROM {$k['table']} LIMIT 0"); $ready[$name] = true; }
-            catch (Throwable $e) { $ready[$name] = false; }
+            catch (Throwable) { $ready[$name] = false; }
         }
         if ($kind !== null) return $ready[$name];
     }

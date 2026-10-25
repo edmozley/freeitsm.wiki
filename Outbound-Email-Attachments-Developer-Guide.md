@@ -79,10 +79,10 @@ function uploadedFileParts($attachments) {
 And the send itself:
 
 ```php
-if ($provider === 'imap' || $provider === 'google') {
+if ($provider === MailboxProvider::Imap || $provider === MailboxProvider::Google) {
     $inline = processInlineImages($bodyForSending, (int)$ticketId);
     $parts  = array_merge($inline['attachments'], uploadedFileParts($attachments));
-    if ($provider === 'imap') {
+    if ($provider === MailboxProvider::Imap) {
         imapSmtpSend($mailbox, $to, $cc, $subject, $inline['body'], $parts);
     } else {
         gmailSendEmail($accessToken, $to, $subject, $inline['body'], $mailbox['target_mailbox'] ?? '', $cc, $parts);

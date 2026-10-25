@@ -80,7 +80,7 @@ function recentTrailShouldRecord(): bool
         return false;
     }
     $purpose = strtolower(($_SERVER['HTTP_SEC_PURPOSE'] ?? '') . ' ' . ($_SERVER['HTTP_PURPOSE'] ?? ''));
-    if (strpos($purpose, 'prefetch') !== false || strpos($purpose, 'prerender') !== false) {
+    if (str_contains($purpose, 'prefetch') || str_contains($purpose, 'prerender')) {
         return false;
     }
     return true;

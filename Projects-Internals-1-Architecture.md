@@ -648,11 +648,11 @@ One query for every key, defaults applied, cached per request. An empty stored v
 
 ```php
 $tabCaps = [
-    'general' => Cap::PROJECTS_GENERAL,
-    'health'  => Cap::PROJECTS_HEALTH,
-    'roles'   => Cap::PROJECTS_ROLES,
-    'raid'    => Cap::PROJECTS_RAID,
-    'budget'  => Cap::PROJECTS_BUDGET,
+    'general' => capKey(Cap::PROJECTS_GENERAL),
+    'health'  => capKey(Cap::PROJECTS_HEALTH),
+    'roles'   => capKey(Cap::PROJECTS_ROLES),
+    'raid'    => capKey(Cap::PROJECTS_RAID),
+    'budget'  => capKey(Cap::PROJECTS_BUDGET),
 ];
 ```
 
@@ -1057,7 +1057,7 @@ function projectLessonsBoardReady(PDO $conn): bool
     static $ready = null;
     if ($ready === null) {
         try { $conn->query("SELECT 1 FROM project_lessons_board LIMIT 0"); $ready = true; }
-        catch (Throwable $e) { $ready = false; }
+        catch (Throwable) { $ready = false; }
     }
     return $ready;
 }
