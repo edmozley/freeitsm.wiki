@@ -452,6 +452,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🐳 The Docker image was missing PHP extensions](Docker-Image-Missing-PHP-Extensions)
   - [↳ 🌐 A failed DNS lookup read as a missing record](Domain-Checks-Failed-Lookup-Read-As-Missing)
   - [↳ 🔒 A link could change data](A-Link-Could-Change-Data)
   - [↳ 🔒 Access outlived its removal](Access-Outlived-Its-Removal)
