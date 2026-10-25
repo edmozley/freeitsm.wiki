@@ -66,6 +66,8 @@ Basic IMAP needs PHP's **`imap` extension** enabled — neither current provider
 - **Debian/Ubuntu** → `sudo apt install php-imap && sudo phpenmod imap`, then restart PHP-FPM/Apache — **but see the PHP 8.4 note below if you are on Debian 13 or later**
 - **WAMP/XAMPP** → uncomment `extension=imap` in `php.ini` and restart
 
+> 🐳 **Not in the Docker image.** The official image does not include `imap`, so Basic IMAP mailboxes do not work there. It is not an oversight: the image is built on current Debian, which no longer packages the C library (`c-client`) the extension is built on. Use Microsoft 365 or Gmail in the container - neither needs it - or run FreeITSM outside Docker. The lasting fix is an IMAP client that needs no extension at all ([#50](https://github.com/edmozley/freeitsm/issues/50)).
+
 ### PHP 8.4+ — every platform, not just Windows
 
 The `imap` extension was **removed from PHP core in [PHP 8.4.0](https://www.php.net/manual/en/imap.installation.php)** (it wrapped an abandoned C library) and moved to PECL. That is a change to PHP itself, so it affects **every operating system** — it is not a Windows quirk. Where you feel it depends on when your distribution moved to 8.4:

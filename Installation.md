@@ -18,6 +18,10 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 
 > Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac) or Docker Engine (Linux).
 
+**What the image includes.** Since 3.17.0 the image has every PHP extension FreeITSM uses: `ldap` (LDAP / Active Directory), `zip` (LMS course upload, Word files in the RFP Builder, searching inside .docx and .xlsx) and `intl` (international domain names), on top of the ones PHP builds in. Before 3.17.0 it had none of the three ([#207](https://github.com/edmozley/freeitsm/issues/207)), so if you built your own image to add `ldap`, you can go back to the official one. The build refuses to finish if any of them fails to load.
+
+The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work in the container** - Microsoft 365 and Gmail mailboxes are not affected. See [Basic IMAP mailboxes](Basic-IMAP-Mailboxes#php-84--every-platform-not-just-windows) for why.
+
 ---
 
 ## Manual Installation
@@ -28,7 +32,11 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 - **PHP**: 7.4 or higher (tested up to 8.4). **PHP 8.3 or 8.4 recommended** — 7.4 and 8.0 still run, but have reached end of life upstream and no longer receive security updates
 - **Database**: MySQL 8.0 or higher (included with WAMP/XAMPP)
 - **Extensions**: PHP `pdo`, `pdo_mysql`, `curl`, `openssl`, `mbstring`
-- **Optional extensions**: `imap` — only needed for basic IMAP/SMTP mailboxes. Note that **PHP 8.4 no longer bundles `imap`**; on 8.4 you must install it from PECL, or that mailbox type will silently collect no mail. The setup page reports whether it's present
+- **Optional extensions** - each is needed only for the features after it, and the setup page reports which you have:
+  - `ldap` - LDAP / Active Directory sign-in and directory sync
+  - `zip` - LMS course upload (SCORM), Word files in the RFP Builder, searching inside .docx and .xlsx attachments
+  - `intl` - international domain names (such as münchen.de) in Domains
+  - `imap` - only needed for basic IMAP/SMTP mailboxes. Note that **PHP 8.4 no longer bundles `imap`**; on 8.4 you must install it from PECL, or that mailbox type will silently collect no mail. The setup page reports whether it's present
 - **Database credentials file**: A `db_config.php` file stored **outside your web root** (e.g. `C:\wamp64\db_config.php`) — the path is configured in `config.php` (see step 2 below)
 
 > **⚠️ Note for early adopters**: If you downloaded FreeITSM before 18 February 2026, the project required Microsoft SQL Server Express and ODBC drivers. FreeITSM now runs on **MySQL** with no extra drivers needed. Existing SQL Server installs will need a data migration, plus an update to `db_config.php` for MySQL.

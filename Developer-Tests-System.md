@@ -16,6 +16,7 @@ purpose.
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
+| [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
@@ -407,3 +408,25 @@ php tests/job-health.php http://localhost/freeitsm-app
 ```
 
 See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
+
+## `tests/docker-php-extensions.php`
+
+### What it tests
+
+That **every PHP extension the code uses is in the official Docker image** ([#207](https://github.com/edmozley/freeitsm/issues/207)). Until 3.17.0 the image installed only `pdo_mysql`, so LDAP sign-in, SCORM course upload and reading .docx files could not work in it - and nothing noticed, because a developer's own PHP had the extensions.
+
+`docker/php-extensions.txt` is the single list: the Dockerfile installs every extension in it, then refuses to finish the build if one does not load. This test checks the other direction. It scans the code for the functions and classes of each extension the base image does not build in (`ldap_*`, `ZipArchive`, `idn_to_ascii`, `imap_*`, `gd`, `bcmath` and others), and fails when the code uses one that the list neither installs nor names under **NOT IN THE IMAGE** with a reason. `imap` is the one excluded: see [Basic IMAP mailboxes](Basic-IMAP-Mailboxes).
+
+It also checks that the Dockerfile's `docker-php-ext-install` line names every listed extension. Two controls make sure the scan really finds `ldap` and `zip`, so a broken pattern cannot pass everything.
+
+The other half - that the extensions actually load - is checked inside the image: by the Dockerfile's own smoke-check step, and by the **Docker build check** workflow, which builds the image (without publishing) on every change to the Dockerfile or `docker/`, asks it for each extension, and starts it.
+
+🔑 **Using a new extension?** Add it to `docker/php-extensions.txt` and to the `docker-php-ext-install` line (with its `-dev` package), or explain under NOT IN THE IMAGE why the container cannot have it. Add a row to `OPTIONAL_EXTENSIONS` in the test if it is not there yet.
+
+### Run it
+
+```
+php tests/docker-php-extensions.php
+```
+
+Needs nothing. CI runs it in the **Web exposure** workflow.
