@@ -342,6 +342,7 @@
   - [↳ 🛠️ People — Developer Guide](People-Developer-Guide)
 - [Domains](Domains)
   - [↳ 🛠️ Domains — Developer Guide](Domains-Developer-Guide)
+  - [↳ 🏠 Internal monitoring - design (#203)](Domains-Internal-Monitoring-Design)
 - [🗂️ Files](Files)
   - [↳ 🛠️ Files - Developer Guide](Files-Developer-Guide)
 - [Contracts](Contracts)

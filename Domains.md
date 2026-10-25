@@ -95,6 +95,10 @@ The domain page's **Overview** shows the three things most worth fixing; **Secur
 
 ---
 
+### Keeping internal names inside (4.0)
+
+DNS questions are asked by the FreeITSM server or - on Windows, and as a second opinion when the server cannot answer - by Google or Cloudflare over DNS-over-HTTPS. For internal names that should not leave your network, set **Domains → Settings → Monitoring → DNS resolver** to **This server only - never public DNS**. Nothing is then asked of a public DNS service, not even as a fallback; DNSSEC, which can only be checked over DNS-over-HTTPS, shows as **Not checked** (information, costs nothing) and the domain is still graded. The registry lookup, the Certificate Transparency watch and the look-alike scan are separate outbound lookups with their own switches. A fuller internal mode is designed in [Internal monitoring in Domains](Domains-Internal-Monitoring-Design) ([#203](https://github.com/edmozley/freeitsm/issues/203)).
+
 ## Alerts
 
 Email alerts are **off until you switch them on** in **Domains → Settings → Alerts** - press **Preview** first to see who would be emailed today.
