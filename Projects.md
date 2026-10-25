@@ -403,12 +403,16 @@ The **People** tab lists who is on the project. **Add someone** puts one of thes
 
 | Kind | For |
 |---|---|
-| **Analyst** | Anyone with a FreeITSM analyst account |
-| **Team** | A whole team. Every analyst in it counts as part of the project's team for permissions |
-| **Person** | Somebody from [People](People) with no analyst account - a business sponsor or a key user. Search by name, email or job title. On an install with more than one company they must belong to the project's company |
+| **Analyst** | Anyone with a FreeITSM analyst account. On an install with more than one company, they must be able to see the project's company *(4.1.0)* |
+| **Team** | A whole team. Every analyst in it counts as part of the project's team for permissions. On an install with more than one company, the team itself must give access to the project's company - every company, or that one under System → Teams *(4.1.0)* |
+| **Person** | Somebody from [People](People) with no analyst account - a business sponsor or a key user. Search by name, email or job title. On an install with more than one company they must belong to the project's company. **A person has no FreeITSM account and cannot open the project** - see below |
 | **Contractor** *(3.3.0)* | A supplier from Contracts, or one person there - see [Contractors](#contractors-330). Only offered to people with Contracts |
 
 Nobody can be added twice. The project manager leads the project whether or not they are listed here.
+
+**Being on a project never lets anyone past its company.** Every way into a project - the portfolio, the project page, search, the REST API - checks the project's company first, and only then whether you are on it. So on an install with more than one company, the pickers offer only analysts and teams that can see the project's company, the **project manager** list does the same, and the server refuses anyone else *(4.1.0)*. Somebody added before 4.1.0 who cannot see the company stays listed, with a note on their card - give them access to the company, or take them off.
+
+**What a Person is for.** A sponsor, a key user or a board member often has no analyst account, but the project still needs to record their part: their **role**, their column in the **RACI matrix**, their place on the **stakeholder map** and in the **communications plan**. They cannot sign in to see the project. Analysts see the projects a person is on from that person's page in [People](People), and an approved report can be emailed to them.
 
 **Roles** come from **Projects → Settings → Roles**. A fresh install starts with the PRINCE2-style roles, described in FreeITSM's own words, plus two everyday ones:
 

@@ -28,6 +28,7 @@ half failed before deciding how worried to be.
 | [`analysts-provisioning.php`](#testsanalysts-provisioningphp) | Database (rolled back) |
 | [`sso-claim-mapping.php`](#testssso-claim-mappingphp) | Database (rolled back) |
 | [`workflow-company-scope.php`](#testsworkflow-company-scopephp) | A scratch database it creates and drops; the mysql client |
+| [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 
 ---
 
@@ -475,4 +476,14 @@ Each app call runs the **real endpoint file** in its own process (endpoints exit
 
 ```
 php tests/workflow-company-scope.php
+```
+
+---
+
+## `tests/project-member-companies.php`
+
+**4.1.0, [#210](https://github.com/edmozley/freeitsm/issues/210).** A project's analysts, teams and project manager against its company, 24 checks, on a scratch `zz_prj210_*` database it drops at the end. At N=1 anyone may be added. At N=3: an analyst or team that cannot see the company is refused **beside one that can being added**; a Person from another company is still refused; a new project manager who cannot see the company is refused, an old one does not block an edit; members from before the rule are flagged, not dropped; the pickers' lookups say who reaches which company. With the analyst rule switched off, four checks go red.
+
+```
+php tests/project-member-companies.php
 ```
