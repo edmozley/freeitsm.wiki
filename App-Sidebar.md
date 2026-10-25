@@ -24,7 +24,7 @@ It appears from the next page you open. It is **off** until you switch it on, an
   - **Open with names when you point at the sidebar** - the rail widens to show every name when you point at it, or tab into it with the keyboard. It opens **over** the page, so nothing you are working on moves. A short pause before it opens stops it flashing when the pointer only passes over the edge.
   - **Always open with names** - the rail stays wide and the page moves over to make room.
   - With names on, a **📌 Pin** / **Unpin** button at the bottom switches between the last two on the spot, and remembers it.
-- **🕘 Recent** at the bottom opens the waffle's Recent trail - everything you have opened lately, grouped by module, with its own search.
+- **🕘 Recent** at the bottom opens the waffle's Recent trail - everything you have opened lately, grouped by module, with its own search. It opens beside the sidebar at the bottom left, next to the button.
 - **⚙ the sliders button** takes you straight to the sidebar's settings.
 
 ### Hiding the waffle button *(3.17.0)*
@@ -50,6 +50,7 @@ The sidebar is not shown on a phone; the phone keeps its compact menu (the waffl
 - `assets/css/app-sidebar.css`, linked by the sidebar itself only when it is on. Desktop only (`min-width: 769px`); `body:has(.app-sidebar)` moves the page right 54px. **TRAP:** anything pinned to the window's left edge with `position: fixed; left: 0` lies under the rail - Files' desktop, taskbar and start menu are moved over by hand in that file. A new full-window layer needs the same.
 - Preferences: `app_sidebar` (`'1'` = on), `app_sidebar_modules` (a JSON list of module keys; absent = every module) `app_sidebar_names` (`icons` or absent / `hover` / `pinned`) and `app_sidebar_waffle` (`hide`; absent or empty = show), all in `user_preferences` - no schema change.
 - Names: every link carries its name in `.app-sidebar-name`; the rail is `overflow: hidden`, so at 54px only the icons show and widening it uncovers the names without moving the icons. The nav's class is `app-sidebar--icons|hover|pinned`; `body:has(.app-sidebar--pinned)` pads the page 220px (and moves Files' layers), while `--hover` widens on `:hover` / `:focus-within` with no padding, so it overlays. The pin button flips the class and saves `app_sidebar_names` - no reload.
+- Recent from the rail: `appSidebarRecent()` adds `waffle-panel--rail` to `#wafflePanel` (fixed, bottom left beside the rail) and `closeWaffleMenu()` takes it off. **TRAP:** the rail (z-index 1500) sits above the panel (1000), so a `--hover` rail is held at 54px while the panel is open, and the button blurs so `:focus-within` cannot hold it wide.
 - Waffle button: `app_sidebar_waffle = hide` adds `app-sidebar--nowaffle` to the nav, and `body:has(.app-sidebar--nowaffle) .waffle-btn { display: none }` sits **inside** the desktop media query on purpose, so a phone always keeps the button. Only the button is hidden - `#wafflePanel` stays in the page, because the rail's Recent button opens it.
 - The order is `module_order` ([Display order - Developer Guide](Display-Order-Developer-Guide)); the sidebar never stores an order of its own, so it can never disagree with the waffle.
 
