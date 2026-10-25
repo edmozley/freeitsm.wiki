@@ -27,6 +27,7 @@ half failed before deciding how worried to be.
 | [`directory-sync-scopes.php`](#testsdirectory-sync-scopesphp) | Nothing |
 | [`analysts-provisioning.php`](#testsanalysts-provisioningphp) | Database (rolled back) |
 | [`sso-claim-mapping.php`](#testssso-claim-mappingphp) | Database (rolled back) |
+| [`workflow-company-scope.php`](#testsworkflow-company-scopephp) | A scratch database it creates and drops; the mysql client |
 
 ---
 
@@ -458,4 +459,20 @@ The sign-in itself needs a real identity provider. It was proved against Microso
 
 ```
 php tests/sso-claim-mapping.php
+```
+
+---
+
+## `tests/workflow-company-scope.php`
+
+**4.1.0, [#209](https://github.com/edmozley/freeitsm/issues/209).** Workflows and companies, 87 checks. It never touches your database: it imports `database/freeitsm.sql` into a throwaway `zz_wf209_*` database and drops it at the end, pass or fail. Three phases, each in its own process (`tenantCount()` is cached per process):
+
+1. **N=1** - one company: every workflow runs, no company field, nothing changes.
+2. **N=3** - which workflows run for which event; a company's workflow refused another company's ticket, team and assignee **beside the same action succeeding on its own**; the three new actions; who sees, changes, deletes and fires what in the app; the run log, its facets and the editor's recent runs; the same again through the REST handlers with synthetic keys.
+3. **Before Database Verification** - the two columns dropped on a multi-company install: everything still works, the old way.
+
+Each app call runs the **real endpoint file** in its own process (endpoints exit), with the session written first and `php://input` fed through a stream wrapper - the [harness tricks](Multi-Tenancy-Test-Harness). With the company guard switched off, four of the boundary checks go red.
+
+```
+php tests/workflow-company-scope.php
 ```

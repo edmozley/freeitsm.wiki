@@ -49,7 +49,7 @@ curl -s "$B/workflows/$ID/executions" -H "$K"
 
 ### 🟢 `GET /workflows` &nbsp; `🔑 workflows.read`
 
-All rules, most recently updated first, with run stats and `conditions_count` / `actions_count` (the full rule bodies come on the single read). Filters: `trigger_event`, `is_active=true|false`, `q` (names + descriptions). Install-wide — workflows have no company scoping, like the module.
+All rules, most recently updated first, with run stats and `conditions_count` / `actions_count` (the full rule bodies come on the single read). Filters: `trigger_event`, `is_active=true|false`, `q` (names + descriptions), `company` (a company id, or `shared`). Each workflow has a `company` - see [Companies](#-companies).
 
 ### 🔵 `POST /workflows` &nbsp; `🔑 workflows.create`
 
@@ -116,17 +116,32 @@ Full detail: the `trigger_payload` snapshot the engine saw, and the complete `st
 
 ### 🟢 `GET /workflow-triggers` &nbsp; `🔑 reference.read`
 
-Every trigger event with its condition fields — each field's dotted payload path, its type (`lookup` / `numeric` / `text`) and **the operators valid for it**. Seven triggers today: `ticket.created`, `ticket.status_changed`, `ticket.priority_changed`, `ticket.assigned`, `form.submitted`, `task.completed`, `change.approved`.
+Every trigger event with its condition fields — each field's dotted payload path, its type (`lookup` / `numeric` / `text`) and **the operators valid for it**. There are dozens - every module's events, the time-based ones and a created / updated / deleted trio per entity - so ask the endpoint rather than a list here. On an install with companies every trigger also offers `company.id`.
 
 ### 🟢 `GET /workflow-actions` &nbsp; `🔑 reference.read`
 
-Every action type with its full args spec — labels, required flags, defaults, lookup sources and whether an arg supports `{{template}}` variables. Eight actions today: `log_message`, `set_ticket_status`, `set_ticket_priority`, `assign_ticket`, `add_ticket_note`, `send_email`, `create_task`, `create_ticket`.
+Every action type with its full args spec — labels, required flags, defaults, lookup sources and whether an arg supports `{{template}}` variables. Sixteen today, among them `assign_ticket_team`, `set_ticket_department` and `set_ticket_category` (4.1.0).
 
 ---
 
+## 🏢 Companies
+
+*4.1.0.* A workflow's `company` is `null` when it is **shared** - it runs for every company (and every workflow from before 4.1.0 is one) - or `{id, name}` when it runs for one company's events only. A run's `company` is the company its event belonged to (`null` = none known). On a single-company install `company` is always `null` and nothing below applies.
+
+| | A key that reaches every company | A key scoped to some companies |
+|---|---|---|
+| `GET /workflows` | all | shared + its companies' own |
+| `POST /workflows` without `company_id` | shared (as before) | its default company |
+| `company_id: null` (shared) on POST / PATCH | yes | **403** |
+| `PATCH` / `DELETE` / `fire` a shared workflow | yes | **403** - it acts on every company |
+| another company's workflow by id | - | **404** |
+| runs | all | those whose event belonged to its companies; a run with no company is 404 |
+
+A company's own workflow acts only on that company's records: an action naming another company's ticket fails, and the run's `step_log` says so. `company_id` on PATCH moves a workflow; the key needs the company it leaves and the one it goes to.
+
 ## 📌 Notes & gotchas
 
-- **The engine runs synchronously** — a fire request returns when the actions finish. Keep test payloads realistic but small.
+- **Actions run synchronously** — a fire request returns when the actions finish (a webhook only queues). Keep test payloads realistic but small.
 - **Loop protection is request-scoped**: a workflow can't re-enter itself, chains cap at depth 10, and 100 runs per request — blocked runs are recorded as `aborted` executions, visible in the history.
 - **The AI compose endpoints stay UI-only** (Workflow → editor → AI compose) — like every AI feature in the API so far.
 - The **`fire` permission is separate from `update`** precisely so you can hand a monitoring script the ability to trigger a runbook workflow without letting it rewrite the rule.

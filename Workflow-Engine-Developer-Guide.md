@@ -14,7 +14,8 @@ The editor (`assets/js/workflow-editor.js`) is a canvas of nodes, but what it sa
 
 | File | What it does |
 |---|---|
-| `workflow/includes/engine.php` | `WorkflowEngine`: the catalogues (triggers, fields, variables, operators, actions, lookups), `dispatch()`, `manualFire()`, `runActionList()`, the run loop, condition evaluation, the 13 `action_*` handlers, payload enrichment, webhook request building |
+| `workflow/includes/engine.php` | `WorkflowEngine`: the catalogues (triggers, fields, variables, operators, actions, lookups), `dispatch()`, `manualFire()`, `runActionList()`, the run loop, condition evaluation, the 16 `action_*` handlers (three share `action_ticket_field()`), payload enrichment, webhook request building, the company guards |
+| `includes/workflow_tenancy.php` | Workflows and companies: `workflowEventTenantId()`, the list / run filters, `analystCanReadWorkflow()`, `analystCanWriteWorkflowFor()`, `analystCanReadWorkflowRun()` - see [Companies](#companies) |
 | `workflow/includes/templates.php` | `WorkflowTemplates`: the starter recipes, `catalogue()`, `get()`, and `resolve()` which turns `$lookup` / `$configure` markers into this install's values ([Starter templates](Workflows#starter-templates)) |
 | `workflow/includes/header.php` | The module's header bar |
 | `workflow/index.php` | The list page and the New-from-template gallery (`list.php`, `delete.php`, `templates.php`, `create_from_template.php`) |
@@ -122,7 +123,7 @@ Which operators the editor offers per field, and where the value dropdowns come 
 
 `executeActionList()` runs each `{type, args}` through `executeAction()`, a `switch` on `type` that calls a private `action_<type>()` method. An unknown type throws. On success the result is logged as `{kind: 'action', index, type, status: 'success', result}` and passed to `mergeStepResult()`; on an exception the step is logged `failed` and **the list stops** - the run's error is `Action <i> (<type>): <message>`.
 
-Every action the code supports (the `switch` in `executeAction()` and the catalogue in `availableActions()` list the same 13):
+Every action the code supports (the `switch` in `executeAction()` and the catalogue in `availableActions()` list the same 16):
 
 | Type | Handler notes | Returns (chainable keys) |
 |---|---|---|
@@ -132,7 +133,8 @@ Every action the code supports (the `switch` in `executeAction()` and the catalo
 | `assign_ticket` | Sets both `assigned_analyst_id` and `owner_id` | `ticket_id`, `analyst_id`, `analyst_name` |
 | `add_ticket_note` | Inserts into `ticket_audit` | `ticket_id`, `note_length` |
 | `send_email` | Ticket's mailbox, or `mailbox_id` when there is no ticket ([Sending an email without a ticket](Workflows#sending-an-email-without-a-ticket)). A confidential ticket is only emailed to its requester or analysts - otherwise the step returns `skipped` | `ticket_id`, `to`, `subject` |
-| `create_task` | Inserts into `tasks` | `task_id`, `title`, `status_id`, `priority_id`, `assignee_id`, `ticket_id` |
+| `create_task` | Inserts into `tasks`, in the workflow's company, else the linked ticket's, else the event's. `created_by_id` is the workflow's author, else the first active administrator - the column is NOT NULL, and until 4.1.0 this stored NULL, so the action failed on every install | `task_id`, `title`, `status_id`, `priority_id`, `assignee_id`, `ticket_id` |
+| `assign_ticket_team`, `set_ticket_department`, `set_ticket_category` | `action_ticket_field()`: one field through `TicketsService::updateTicket()` (actor 0, scope = the workflow's company), so audit, events and the service's rules apply. A category is first checked with `ticketCategoriesResolved()` against the ticket's company and type - the service only checks that it exists | `ticket_id`, the value id, `<what>_name` |
 | `create_ticket` | With a `submission.id` in the payload it hands over to the shared form-to-ticket path in `includes/catalogue_approvals.php`; otherwise its own transaction. Numbers with `TicketNumbering::next()` and calls `ticketSensitivityApplyDefaults()` ([One ticket, however a form raised it](Workflows#one-ticket-however-a-form-raised-it)) | `ticket_id`, `ticket_number`, `subject` |
 | `create_project` | Delegates to `projectCreateFromAction()` in `includes/projects/intake.php` | whatever that returns |
 | `send_webhook` | Queues; see below | `queued`, `delivery_id`, `preset`, `url` (host only), `signed`, `bytes` |
@@ -162,7 +164,7 @@ A dry run is `manualFire(..., true)`. It goes through the same `runInner()`: the
 
 `testFire()` in the editor posts `{id, payload: buildTestFirePayload(), dry_run}` to `fire.php`, then re-reads `get.php` to refresh Recent runs. Both buttons need a saved workflow, because `manualFire()` loads it by id - an unsaved canvas is not what runs.
 
-> `buildTestFirePayload()` builds a payload that passes the workflow's own conditions ([Test fire](Workflows#test-fire)), reading `field`, `op` and `value` from each condition node. ⚠️ They live on the node itself (`addConditionNode()`), not under `.data` - until 4.0.1 it read `c.data.field`, so the payload was always empty and any workflow with an `equals` or `in` condition came back `skipped` on Test fire.
+> `buildTestFirePayload()` builds a payload that passes the workflow's own conditions ([Test fire](Workflows#test-fire)), reading `field`, `op` and `value` from each condition node. ⚠️ They live on the node itself (`addConditionNode()`), not under `.data` - until 4.1.0 it read `c.data.field`, so the payload was always empty and any workflow with an `equals` or `in` condition came back `skipped` on Test fire.
 
 ## Webhooks: queue, worker, retries
 
@@ -198,6 +200,31 @@ The worker, `cron/webhook_deliveries.php` (schedule it every minute - [Scheduled
 **Interrupted rows.** A worker killed between the claim and the result leaves the row `delivering`. `webhookRecoverInterrupted()` runs at the start of every queue run and settles any row still `delivering` after `WEBHOOK_INTERRUPTED_AFTER_SECONDS` (600 - far longer than any try or the worker's time limit, so it cannot still be in flight). `retry` counts it as a failed attempt with `last_error` starting "Interrupted", on the normal backoff, and dead at `max_attempts`; `stop` makes it `dead` at once, where Replay can pick it up. Before 4.1.0 nothing moved such a row on.
 
 > ⚠️ `retry` can deliver twice: nobody knows whether the cut-off try arrived. That is why the `X-FreeITSM-Delivery` header exists, and why `stop` is offered for receivers - chat tools - that cannot drop a repeat. Test: `php tests/webhook-delivery-settings.php`.
+
+## Companies
+
+*4.1.0, [#209](https://github.com/edmozley/freeitsm/issues/209). What it means for users: [Workflows → Companies](Workflows#companies).*
+
+A workflow is **shared by design** - the Knowledge convention, the opposite of tickets. `workflows.tenant_id` NULL = shared (runs for every company; every workflow from before 4.1.0); set = that company only. `workflow_executions.tenant_id` = the company the **event** belonged to; NULL = none known, readable only by someone who can see every company. Both are in `includes/workflow_tenancy.php`, and both no-op on a single-company install and before Database Verification has added the columns (`workflowTenancyReady()`).
+
+> ⚠️ Not `activeTenantFilter()`: it reads NULL as "the Default company's" and would hide every shared workflow from every client company. Not `apiKeyTenantFilter()` in the REST resource, for the same reason.
+
+| Where | What it does |
+|---|---|
+| `dispatch()` | `workflowEventTenantId()` works out the event's company from the payload's main record (`workflowEventRecordTables()`: ticket, task, change, problem, asset, CMDB object, project, domain, contract, form submission, then the per-company settings rows) - **read from the database, not the payload**, so a Test fire payload cannot file a run under a company of its choosing. Then `tenant_id IS NULL OR tenant_id = ?`, or `IS NULL` alone when the event has no company |
+| `runInner()` | Sets `$ctxWorkflowTenant` / `$ctxEventTenant`, puts `company` on the payload, stamps the run. `run()` saves and restores the context around every run: an action can dispatch an event whose workflows run inside this one, and coming back with their company set would let this workflow act as if it were theirs |
+| The action handlers | `assertRecordInRunCompany()` (tickets, form submissions - NULL = Default), `assertSharedOrRunCompany()` (mailboxes, checklist templates - NULL = shared), `assertAnalystReachesRunCompany()` (assignees, project managers). Only for a company's own workflow - a shared one is unchanged. Created tickets, tasks and projects go to the workflow's company (`projectCreateFromAction()` takes it as `$forTenant`) |
+| `runActionList()` | A form's own list is no company's workflow, so no guard - but its run is filed under the event's company |
+| `withCompanyField()` | Adds `company.id` (a lookup on `tenants`) to every trigger's condition fields, multi-company installs only |
+| `api/workflow/*` | `list` (`workflowListFilter()`: shared + the switched-to company), `get` (`can_edit`; webhook URL and secret shown as `(hidden)` to someone who cannot edit), `save` / `delete` / `fire` (`analystCanWriteWorkflowFor()` on the stored company **and** the new one), `executions` / `execution_detail` (`workflowExecutionFilter()` on the list, the facets and the tallies), `create_from_template`, `deliveries_replay`, `webhook_test` (its sample ticket comes from the workflow's company or the switched-to one) |
+| Elsewhere | The Watchtower workflow card (`includes/watchtower_queries.php`) counts only runs the viewer can read |
+| REST | `api/v1/resources/workflows.php` - see [REST API: Workflow](REST-API-Workflow#-companies) |
+
+Who may write: `analystCanWriteWorkflowFor(null)` needs `analystHasAllTenantAccess()`; a company id needs `analystCanAccessTenant()`. A new workflow with no company in the request is shared for an every-company analyst and the switched-to company for anyone else.
+
+Before 4.1.0 none of this existed: every workflow ran for every company, and the run log, the editor's recent runs, the Send test sample ticket and the REST run endpoints were not limited by company. The FK on `workflows.tenant_id` is `ON DELETE CASCADE` - `SET NULL` would turn a deleted company's workflows into shared ones.
+
+Test: `php tests/workflow-company-scope.php` (scratch database, N=1, N=3 and the columns-missing case, 87 checks).
 
 ## Time-based triggers
 
@@ -283,7 +310,6 @@ And the warnings in the code worth knowing before changing it:
 - `webhookFormats()` falls back to `BUILTIN_WEBHOOK_FORMATS` on any database error, so a broken formats table cannot stop webhooks. `custom` and `full` (`RESERVED_FORMAT_KEYS`) are never rows.
 - Webhook `url` / `secret` are **not masked** in the editor, on purpose: an action's identity is its position on the canvas, so a masked placeholder could be restored onto the wrong action after a drag. The reasoning is in `save.php`. Every route that saves actions goes through `webhookEncryptActions()`.
 - `create_ticket` lazily requires `includes/catalogue_approvals.php`, because that file requires the engine - a top-level require would be circular.
-- The class docblock and `action_send_webhook()`'s docblock still say delivery is synchronous and a queue is planned. The code above queues; trust the code.
 
 ## Related pages
 

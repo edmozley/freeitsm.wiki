@@ -116,7 +116,7 @@ The editor's field dropdown is populated from `WorkflowEngine::availableFields($
 
 ## Actions
 
-Thirteen handlers ship today - the ten below, plus `attach_checklist`, `escalate_to_tracker` and `send_note_to_tracker` (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
+Sixteen handlers ship today - the thirteen below, plus `attach_checklist`, `escalate_to_tracker` and `send_note_to_tracker` (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
 
 | Type | What it does | Key args |
 |------|--------------|----------|
@@ -130,6 +130,9 @@ Thirteen handlers ship today - the ten below, plus `attach_checklist`, `escalate
 | `create_ticket` | Full transactional mirror of `api/tickets/create_ticket.php` — upserts the user row by email, generates a unique `XXX-NNN-NNNNN` number, inserts the ticket, creates an initial Manual-direction email entry so the new ticket appears in the inbox, writes an audit row. | `subject`, `body`, `priority_id`, `department_id`, `type_id`, `assigned_analyst_id`, `from_email`, `from_name` |
 | `create_project` *(3.3.0)* | A project **proposal** through `projectCreateFromAction()` (`includes/projects/intake.php`) - status proposed, waiting for approval when Projects → Settings says so; from a form, the requester's company, name and email are recorded and blank boxes are filled from the submission. Returns `project_id`, `code`, `name`, `approval`. | `name`, `summary`, `business_case`, `estimated_cost`, `estimated_benefit`, `target_end_date`, `methodology`, `priority`, `owner_analyst_id` |
 | `send_webhook` | **Outbound webhook** — POSTs a JSON payload to an external URL, the universal way to push events into Slack, Teams, Discord, PagerDuty, Zapier/Make, n8n or any endpoint that accepts an incoming webhook. `preset` = Slack/Teams/Discord (wraps the templated `message` in that platform's JSON) or Custom (sends the raw templated `body`, which must be valid JSON). An optional `secret` HMAC-SHA256-signs the body as `X-FreeITSM-Signature: sha256=…` for authenticity. Delivery is **asynchronous** — the action enqueues to `webhook_deliveries` and returns instantly; a background worker sends it with retries + backoff and dead-lettering. The signing secret is computed at enqueue time and only the header stored (secret never persisted). Track every send under **Workflows → Webhook deliveries** (status, attempts, response, Replay). | `preset`, `url`, `message`, `body`, `secret` |
+| `assign_ticket_team` *(4.1.0)* | Puts the ticket in a team's queue (`assigned_team_id`); the assigned analyst is left alone. Goes through `TicketsService::updateTicket()`, so it is audited and fires `ticket.team_assigned` like a change on screen. | `ticket_id`, `team_id` |
+| `set_ticket_department` *(4.1.0)* | Changes the department - through the same service, so a confidential department makes the ticket confidential. | `ticket_id`, `department_id` |
+| `set_ticket_category` *(4.1.0)* | Changes the category - only to one the ticket's company uses and, when the category belongs to a ticket type, one for the ticket's type. Anything else fails the step and says why. | `ticket_id`, `category_id` |
 
 Action lookups (status / priority / analyst / department / ticket_type / task_status / task_priority) reuse `FIELD_LOOKUP_TABLES` via the `ACTION_ARG_LOOKUPS` map and `availableActionLookup($key)` so action dropdowns and condition value dropdowns share one source of truth.
 
@@ -337,6 +340,27 @@ Toolbar button (amber-tinted, sparkle icon) opens a modal where the user describ
 The model returns a JSON proposal that's validated server-side against the same catalogues. Unknown triggers fall back to the first known one, unknown operators / actions are dropped with warnings surfaced to the client. The modal shows the AI's explanation, a colour-coded preview of the proposed workflow, any warnings. *Apply* replaces the canvas nodes with the proposal; *Discard* lets the user try again. When the canvas already has content, the AI **iterates** on it — *"now only match Finance"* / *"add an action to log the ticket id too"* edits what's there rather than starting over.
 
 **Provider-aware** — works with both Anthropic and OpenAI (and falls back to either if you have one of them configured). Settings page at `workflow/settings/` lets you pick the provider, model, API key (encrypted, masked) and verify-SSL toggle per module, so installs can route different modules' AI calls to different accounts for granular billing.
+
+## Companies
+
+*4.1.0 ([#209](https://github.com/edmozley/freeitsm/issues/209)). Only on an install with more than one company - with one, nothing here appears and nothing changes.*
+
+Every workflow is either **shared** or **one company's own**, chosen under **Runs for** in the editor.
+
+| | Shared (*All companies*) | One company's own |
+|---|---|---|
+| Runs for | every company's events - exactly what every workflow did before 4.1.0, and what every existing workflow still is after the upgrade | only events whose ticket, task, change, problem, asset, CI, project, domain, contract or form submission belongs to that company |
+| Its actions may touch | anything, as before | only that company's records. Naming another company's ticket, a mailbox or checklist pinned to another company, or handing work to someone who cannot see the company fails the step, and the run log says why |
+| Who can create, change, test or delete it | someone who can see **every** company - it acts on all of them | anyone who can see that company |
+| Who can open it | anyone with Workflow access (read-only, webhook URLs and secrets hidden, unless they can see every company) | anyone who can see that company |
+
+The list follows the company switcher: the shared workflows plus those of the company you are in. An event that belongs to no company - a supplier being saved, a status renamed - runs only the shared workflows.
+
+**The run log follows the event.** Each run is filed under the company its event belonged to and shown only to people who can see that company. A run with no company (a settings event, or a run from before 4.1.0) is shown to people who can see every company.
+
+**A shared workflow can still treat companies differently.** Every trigger gains a **Company** condition field and `{{company.id}}` / `{{company.name}}` merge codes. But a condition is not a boundary: anyone who can edit the workflow can change it. To keep a workflow to one company, set **Runs for**.
+
+Created records follow the company too: a ticket or task raised by a company's workflow is that company's, and a task a shared workflow links to a ticket takes the ticket's company (before 4.1.0 every workflow task landed in the Default company). How it is built: [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide#companies).
 
 ## Test fire
 
