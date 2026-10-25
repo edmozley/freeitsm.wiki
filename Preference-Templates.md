@@ -33,7 +33,7 @@ Tick **Give this template to every new analyst** on one template. From then on, 
 
 Every section of the Preferences page **except** the personal ones - **My details**, **Signature** and **Working hours** (each analyst's own calendar feed):
 
-Interface language, Timezone, Date format, Time format, Money, Opening a task, Closing the search panel, Subtasks on the task calendar, Subtasks on the task board, Start page, Watchtower's unowned cards, In the bell, Notification sound, Desktop notifications, Tasks assigned to you, Notification position, Notification animation, Module order, Sidebar (on/off, which modules, how names show), Left panels, Selecting several tickets, Morning Checks chart.
+Interface language, Timezone, Date format, Time format, Money, Opening a task, Closing the search panel, Subtasks on the task calendar, Subtasks on the task board, Start page, Watchtower's unowned cards, In the bell, Notification sound, Desktop notifications, Tasks assigned to you, Notification position, Notification animation, Module order, Sidebar (on/off, which modules, how names show, the waffle button), Left panels, Selecting several tickets, Morning Checks chart.
 
 Deleting a template changes nobody - what it gave people is theirs.
 
