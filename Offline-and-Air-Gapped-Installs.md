@@ -15,7 +15,7 @@ Everything is now served from `assets/js/vendor/` and `assets/css/vendor/`:
 | Library | Used by |
 |---|---|
 | jsPDF (+ AutoTable) | PDF export — Morning Checks, Knowledge, form submissions, asset labels |
-| html2pdf, html2canvas | page-to-PDF export |
+| html2canvas | page-to-PDF export (with jsPDF; html2pdf was removed in 4.1.0) |
 | Chart.js | dashboards and trend charts |
 | jsQR | scanning asset QR labels with a camera |
 | Prism (+ 9 language components, 2 stylesheets) | syntax highlighting in the System Wiki |

@@ -132,7 +132,7 @@ In the service, `preAuthorise()` calls `ChangeTemplates::check()`: the version m
 
 `ChangeRevisions::FIELDS` lists the eight long-text fields that keep every version: the six rich-text bodies plus `pir_lessons_learned` and `pir_follow_up`. `write()` stores the whole new value in the same transaction as the save; `ensureBaseline()` first stores the old value as a baseline ("as found when history began") for a change older than the feature. The audit row is `text_edit` with `Revision #<id>`. Design: [Part 2](Approvals-and-Evidence-2-Change-Text-History).
 
-`change-management/evidence.php` renders the evidence pack on the server: the change, every round and vote, every text version, the audit trail, comments including deleted ones, and attachments with sha256. Taking it writes an `evidence_export` audit row. Every stored text is printed through `sanitiseUserHtml()` or escaped. The share menu's **PDF** option is a different, client-side export (`shareChangePdf()` / `buildPdfContent()`, html2pdf).
+`change-management/evidence.php` renders the evidence pack on the server: the change, every round and vote, every text version, the audit trail, comments including deleted ones, and attachments with sha256. Taking it writes an `evidence_export` audit row. Every stored text is printed through `sanitiseUserHtml()` or escaped. The share menu's **PDF** option is a different, client-side export (`shareChangePdf()` / `buildPdfContent()` / `changePdfDocument()`): html2canvas draws the content off screen at the printable width and jsPDF cuts it into A4 pages. Until 4.1.0 html2pdf did this with its own older copy of jsPDF bundled inside it; the three steps now live in `changePdfDocument()` so the install has one, current jsPDF. The text colour is set there too - inherited from a dark theme it came out pale grey on the white page.
 
 ## The UI endpoints
 
@@ -166,7 +166,7 @@ The file list in [Part 1 §15](Approvals-and-Evidence-1-Change-Approvals#15-the-
 | TinyMCE / tabs | `initEditors()`, `destroyEditors()`, `switchTab()` - the six rich-text fields share one tabbed widget |
 | CAB editor | `toggleCabConfig()`, `addCabMember()`, `renderCabMemberChips()` |
 | CAB Review Panel | `renderApprovalPanel()`, `renderCabReviewPanel()`, `submitCabVote()`, `submitApproverDecision()`, `handleStaleApproval()`, `openOverrideDialog()`, `cancelCurrentChange()` |
-| Share | `shareChangeLink()`, `shareChangePdf()`, `sendShareEmail()`, `buildPdfContent()` |
+| Share | `shareChangeLink()`, `shareChangePdf()`, `sendShareEmail()`, `buildPdfContent()`, `changePdfDocument()` |
 | Context menu | `openChangeContextMenu()`, `saveChangeFieldFromContext()` (status, priority, type, impact through `update_field.php`), `moveChangeToCompanyFromContext()` |
 
 The table view's inline edit (`change-table.js`) posts one field to `update_field.php`; status is not editable there.
