@@ -746,8 +746,62 @@ private static function assertScope(PDO $conn, ActorContext $ctx, array $row, st
 - **The portfolio** filters in SQL with `activeTenantReadFilter($conn, $analystId, 'p')` - one company, or every company the analyst can see in the All companies view (which never means "no filter": it names an explicit id list). Nothing in the JS decides who sees what.
 - **Global search** uses `activeTenantFilter()` (the active company only), like the other modules in `api/system/global_search.php`. **Watchtower** also uses `activeTenantFilter()`. **Warbot** uses `activeTenantReadFilter()`; **MCP** uses the key's `company_scope` through `mcpProjectCompanySql()`. The recent trail gates a project's label by its company.
 - **Tasks** created in a project take the project's company (`createTaskInProject()` passes it explicitly to `TasksService::saveTask()`); `assignTask()` refuses a task from another company (`sameTenant()`, NULL read as Default).
-- **People on a project:** a member from People (`user_id`) must be in the project's company (`addMember()`), and the People picker in `api/projects/tools.php` applies the same filter so it never offers somebody `addMember()` would refuse. Analysts, teams and roles are install-wide.
+- **People on a project:** a member from People (`user_id`) must be in the project's company (`addMember()`), and the People picker in `api/projects/tools.php` applies the same filter so it never offers somebody `addMember()` would refuse. *(4.1.0)* An analyst or team member, and the project manager, must be able to see the company - see [People and the company](#people-and-the-company-410) below. Roles are install-wide.
 - **Links:** an asset, change, ticket, CI or problem must be in the project's company; contracts and knowledge articles are judged by their own permissions only. A RAID entry's linked ticket goes through `projectLinkTargetOk($conn, $actor, 'ticket', ...)`, the same rule as a Connections ticket link ([part 8](Projects-Internals-8-Connections-and-Templates)).
+
+### People and the company *(4.1.0)*
+
+*[#210](https://github.com/edmozley/freeitsm/issues/210). What it means for users: [Projects → People and roles](Projects#people-and-roles).*
+
+**The order of the checks is the whole design.** `loadForActor()` runs `assertScope()` (the company) *before* `projectVisibleTo()` (members-only), and every read of a project starts there or with the portfolio's company filter. So being a member - or the project manager - only ever **narrows** access inside a company; it can never widen it past one. A member who cannot see the company gets *not found*, the same as anyone else.
+
+That made the old behaviour harmless for access but wrong: anyone could be **added**, so a project could list people who could never open it, while its bell notifications (`notify_ids`: the manager, sign-offs, approvals) named it to them - `notificationsAudienceFor()` does not ask whether the recipient can open the record. The fix stops them being added, rather than teaching every notification to check.
+
+| Who | Rule | Where |
+|---|---|---|
+| A person (`user_id`) | belongs to the project's company (NULL read as Default) - **unchanged** | `addMember()`, the `?people=` picker |
+| An analyst (`analyst_id`) | can see the project's company | `addMember()` → `projectAnalystReachesCompany()` |
+| A team (`team_id`) | **the team itself** gives access to the company: `teams.can_access_all_tenants = 1`, or a `team_tenant_access` row for it | `addMember()` → `projectTeamReachesCompany()` |
+| The project manager (`owner_analyst_id`) | can see the project's company - on create, and on update **only when it changes** | `createProject()`, `updateProject()` |
+
+Both helpers live beside `projectIsTeam()` in `includes/projects/settings.php`, and are `true` on a single-company install:
+
+```php
+function projectTeamReachesCompany(PDO $conn, int $teamId, $projectTenant): bool
+{
+    if (!isMultiTenant($conn)) return true;
+    $tid = $projectTenant === null ? getDefaultTenantId($conn) : (int)$projectTenant;
+    try {
+        $st = $conn->prepare("SELECT can_access_all_tenants FROM teams WHERE id = ?");
+        $st->execute([$teamId]);
+        if ((int)$st->fetchColumn() === 1) return true;
+        $st = $conn->prepare("SELECT 1 FROM team_tenant_access WHERE team_id = ? AND tenant_id = ?");
+        $st->execute([$teamId, $tid]);
+        return (bool)$st->fetchColumn();
+    } catch (Exception $e) {
+        return tenancyDegradeAllowed($e);
+    }
+}
+```
+
+Why these choices:
+
+- **A team counts by its own access, not its members'.** Adding a team makes everyone in it part of the project's team (`projectIsTeam()` joins `analyst_teams`), including whoever joins the team next year. "Some of its members can see the company today" would let the team in while a newcomer who cannot see it inherits the membership. Only a grant the team itself carries keeps the two in step.
+- **The manager is checked only when it changes.** Checking on every save would make a project whose manager lost access uneditable for everyone - including the person trying to appoint a new manager.
+- **Nothing is removed.** People added before 4.1.0 stay on the project; `members()` marks each analyst or team that cannot see the company with `outside_company`, and the People tab shows *Cannot see this project's company...* on their card (`people.outside_company`). Removing them silently would also drop their RACI letters.
+- **One path, every caller.** The checks are in the services, so the People tab, the project dialog, `POST/PATCH /projects` and the members routes of the REST API (a 422), templates and the `create_project` workflow action all get them.
+
+**The pickers** follow the same rule so they never offer somebody the server would refuse. `api/projects/lookups.php` adds, on a multi-company install only:
+
+| Key | Holds |
+|---|---|
+| `analyst_companies` | `{analyst id: [company ids]}` - `getAccessibleTenantIds()` for each active analyst (analyst and team grants) |
+| `team_companies` | `{team id: [company ids]}` - every company for an all-companies team, else its `team_tenant_access` rows; `null` if that table is missing (the pickers then offer every team and the server decides) |
+| `default_company` | the Default company's id, so a stored NULL can be compared |
+
+`Prj.reachesCompany(L, kind, id, tenantId)` in `assets/js/projects.js` reads them. The People tab's analyst and team list (`projects-tools.js`) passes the project's `tenant_id`; the project dialog's manager list (`openProjectForm()`) passes the project's company when editing - keeping the current manager listed whoever it is - and, when creating, the company in the dialog, refilling the list when that changes.
+
+Test: `php tests/project-member-companies.php` (scratch database, N=1 and N=3, 24 checks; with the analyst rule switched off four of them fail).
 
 See [Multi-tenancy developer guide](Multi-Tenancy-Developer-Guide) for the helpers themselves.
 
