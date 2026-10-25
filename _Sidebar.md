@@ -406,6 +406,8 @@
 - [📞 3CX (phone system)](3CX-Integration)
   - [↳ 🛠️ 3CX — Developer Guide](3CX-Integration-Developer-Guide)
 - [System](System)
+  - [↳ 🔎 Finding people in the Analysts list](Analyst-List)
+    - [↳ 🛠️ Grouped list — Developer Guide](Grouped-List-Developer-Guide)
   - [↳ 🚪 When an analyst leaves](Analysts-Leaving)
   - [↳ 🛠️ System → Branding — Developer Guide](System-Branding-Developer-Guide)
   - [↳ ⭐ Feature Bingo](Feature-Bingo)
