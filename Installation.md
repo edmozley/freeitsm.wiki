@@ -106,6 +106,18 @@ The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work
 | `db_config.sample.php` | Web root | Template for db_config.php | ✅ Yes |
 | `sdtickets.key` | **Outside web root** | AES-256-GCM encryption key | ❌ **No** |
 
+### Showing PHP errors on a development box
+
+FreeITSM always logs PHP errors and never shows them in a web page, because a warning printed into a page names server paths - and before sign-in that is shown to anybody. Scripts run from the command line (cron, tests) always show them.
+
+To see them in the browser while developing, add this to **`db_config.php`** - not `config.php`, which is replaced every time you pull an upgrade:
+
+```php
+define('FREEITSM_DISPLAY_ERRORS', true);
+```
+
+In Docker, set `FREEITSM_DISPLAY_ERRORS=1` in the app's `environment:` in `docker-compose.yml` instead (errors also go to `docker logs` either way). Never turn it on for an install people use.
+
 ## Technology Stack
 
 | Component | Technology |
