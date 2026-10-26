@@ -228,6 +228,39 @@ What is connected now and what was connected before, from either end:
 Each row has `source` (`manual` for a person, or `rest:<name>`), `connected_at`, `first_observed_at` and `last_observed_at` (a tool's sightings), `disconnected_at`, `confirmed_by`, `disconnected_by`, and `reported_here` (whether it was recorded from this asset's side).
 
 ---
+## 🔗 The configuration item link (GH #201)
+
+An asset can be linked to **one** configuration item meaning *the same piece of equipment* ([Linking an asset to its configuration item](Asset-CI-Link)). The permission is `asset_ci_links`, separate from `assets` and `cmdb_objects`, so an integration can maintain links without editing either record. The key's company scope must reach both. `GET /assets/{id}` also carries a read-only `linked_ci`: `{id, name, class}`, `{"restricted": true}`, or `null`.
+
+**Restricted:** a key without `cmdb_objects.read` sees the CI end as `{"restricted": true}` - no id, no name - in `current`, in `history`, and in conflict messages. In `GET /assets/{id}/history`, a `cmdb_link` row's values are `ci:<id>` or `restricted` by the same rule.
+
+### 🟢 `GET /assets/{id}/ci-link` &nbsp; `🔑 asset_ci_links.read`
+
+```json
+{ "data": { "current": { "id": 88, "name": "LON-SRV-01", "class_name": "Server", "link_id": 12,
+                         "linked_at": "2026-10-26T09:14:00Z", "linked_by": "Ed Mozley", "link_source": "ui" },
+            "history": [ { "link_id": 12, "other": { "id": 88, "name": "LON-SRV-01", "class_name": "Server" },
+                           "linked_at": "2026-10-26T09:14:00Z", "unlinked_at": null, "unlink_reason": null } ] } }
+```
+
+Each period has `linked_by` / `link_source` and, once ended, `unlinked_by` / `unlink_source` / `unlink_reason` (`unlinked`, `replaced`, `ci_deleted`, `asset_merged`). `made_on` names the asset a period was made on when that asset was later merged into this one.
+
+### 🔵 `POST /assets/{id}/ci-link` &nbsp; `🔑 asset_ci_links.create`
+
+```json
+{ "cmdb_object_id": 88 }
+```
+
+- **Retry-safe:** the same pair again is `200` with `"unchanged": true`.
+- **One each:** if the asset or the CI already has a live link, `409 ci_already_linked` or `409 asset_already_linked`, naming the other record (or saying the key cannot see it), with the live link ids in `error.details.conflicts`.
+- **Replace on purpose:** `{ "cmdb_object_id": 88, "replace": true, "replaces_link_ids": [12] }` - exactly the ids from the 409. If the links changed since, `409 link_changed` and nothing happens.
+- Different companies: `422 different_company`. It is `POST` rather than `PUT` because this API takes only GET, POST, PATCH and DELETE.
+
+### 🔴 `DELETE /assets/{id}/ci-link` &nbsp; `🔑 asset_ci_links.delete`
+
+Ends the live link; both records are kept. `404 not_linked` when there is none. `?link_id=12` makes it conditional: `409 link_changed` if that is no longer the live link.
+
+---
 ## 🤝 Assignments (check-out / check-in)
 
 Assignment is to **requesters** (end users), exactly like the UI: assigning writes the custody log's *check-out* and an `assigned_user` history entry; unassigning snapshots the holder and writes the *check-in*.

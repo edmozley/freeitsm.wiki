@@ -123,6 +123,8 @@ Both endpoints authenticate with an API key generated at **Software → Settings
 
 **How fresh is each list?** Since 3.15.0 every asset says, above Storage, Devices and Software and in an **Inventory sources** panel on Key info, which tool reported each list, when, and whether the last attempt worked - see [Inventory freshness](Inventory-Freshness).
 
+**Which configuration item is it?** The **Configuration item** card on Key info links the asset to its CI in the CMDB - the same piece of equipment - and shows what would be affected if it failed. See [Linking an asset to its configuration item](Asset-CI-Link).
+
 ## Is this asset still reporting?
 
 Every agent report stamps **First seen** and **Last seen** on the asset, and both are shown on the **Key info** tab alongside how long ago that was — *"20.08.2026 16:29 · 21 days ago"*, in your own timezone. Once a machine has gone more than **seven days** without reporting the relative phrase turns amber, which is the same seven days the Watchtower dashboard counts as *"not seen"*.

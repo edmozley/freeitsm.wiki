@@ -177,6 +177,10 @@ The CMDB object detail page reciprocally gets an **Activity** panel below Detail
 
 The AI summary prompt also pulls open + closed ticket counts so the synthesis can mention things like *"currently has 2 open tickets including a P1 backup failure"* — turning the CMDB into a live operational map rather than a static inventory.
 
+## Linked assets (#201)
+
+A configuration item can be linked to **one** asset - *the same piece of equipment*. The **Asset** card under Details shows the asset's details read live from it (CMDB → Settings → **Asset card** chooses which), with **Link**, **Replace**, **Unlink** and a link history. The link is never part of "If this failed". See [Linking an asset to its configuration item](Asset-CI-Link).
+
 ## Planned Objects (Future-State Architecture)
 
 A nullable boolean `is_planned` flag on `cmdb_objects` lets you record **future-state architecture in the same CMDB as your real estate** without forking the data. Toggle it in the New Object modal and on the object detail page header.

@@ -1,6 +1,6 @@
 # Linking an asset to its configuration item - design (#201)
 
-> **Status: agreed, being built.** The design was reviewed on [issue #201](https://github.com/edmozley/freeitsm/issues/201) and the answers are folded in below. [What changed after review](#what-changed-after-review) lists them. It is built in the order in [section 11](#11-the-order-to-build-it-in), and [Hyper-V and Failover Cluster discovery (#199)](Hyper-V-and-Cluster-Discovery-Design) is designed to sit on the same rules ([section 13](#13-how-this-fits-with-199)).
+> **Status: steps 1-3 built (Parts A, B, D and E), Part C next.** The design was reviewed on [issue #201](https://github.com/edmozley/freeitsm/issues/201) and the answers are folded in below. [What changed after review](#what-changed-after-review) lists them. How to use it: [Linking an asset to its configuration item](Asset-CI-Link); how it is built: [Developer Guide](Asset-CI-Link-Developer-Guide). It is built in the order in [section 11](#11-the-order-to-build-it-in), and [Hyper-V and Failover Cluster discovery (#199)](Hyper-V-and-Cluster-Discovery-Design) is designed to sit on the same rules ([section 13](#13-how-this-fits-with-199)).
 
 **The request**, from [issue #201](https://github.com/edmozley/freeitsm/issues/201) (raised by @Dr4inder):
 
@@ -206,14 +206,14 @@ The same service sits behind the UI and the API, so they cannot disagree (accept
 | Operation | Permission | Behaviour |
 |---|---|---|
 | `GET /assets/{id}/ci-link` | `asset_ci_links.read` | `{ current: {...} or null, history: [...] }` |
-| `PUT /assets/{id}/ci-link` `{ "cmdb_object_id": 88 }` | `asset_ci_links.create` | Links. The same pair again returns `200` with `"unchanged": true`. `409 ci_already_linked` / `409 asset_already_linked` describe the other record (or `restricted`). To replace, send `"replace": true` **and** `"replaces_link_id"`, the live link the caller saw. `409 link_changed` if that is no longer the live link |
+| `POST /assets/{id}/ci-link` `{ "cmdb_object_id": 88 }` (built as `POST`: the API takes no `PUT`) | `asset_ci_links.create` | Links. The same pair again returns `200` with `"unchanged": true`. `409 ci_already_linked` / `409 asset_already_linked` describe the other record (or `restricted`). To replace, send `"replace": true` **and** `"replaces_link_id"`, the live link the caller saw. `409 link_changed` if that is no longer the live link |
 | `DELETE /assets/{id}/ci-link` | `asset_ci_links.delete` | Ends the link. `404` if there is none |
 | `GET /cmdb/objects/{id}/asset-link` | `asset_ci_links.read` | The same record, seen from the CI |
 | `POST /assets/{id}/ci-link/create-ci` `{ "name", "properties" }` | `asset_ci_links.create` **and** `cmdb_objects.create` | Part C. Uses the type's mapped class; `422 no_class_mapped` if there is none. Possible matches come back as `409 possible_matches` with the list, unless `"ignore_matches": true` |
 
 - **Company boundaries:** the key must be able to see both records, and they must be in the same company. A record the key cannot see is a `404`, as everywhere else in the API.
 - **Restricted blocks:** a key with `asset_ci_links.read` but without `assets.read` gets `{ "restricted": true }` for the asset end, and without `cmdb_objects.read` for the CI end. That covers the current link, the history and conflict bodies.
-- **Retries are safe:** `PUT` is idempotent by nature, and `create-ci` on an already-linked asset returns the existing CI rather than making a second.
+- **Retries are safe:** linking the same pair again changes nothing, and `create-ci` on an already-linked asset returns the existing CI rather than making a second.
 - **A narrow permission of its own**, so an integration can maintain links without being able to edit assets or CIs. That is the REST equivalent of the write rule: the key's permission and company scope are the boundary.
 
 ---
@@ -262,7 +262,7 @@ Agreed on the issue. The right-hand column is what is being built.
 ## 11. The order to build it in
 
 1. **Part A + Part B + the read half of Part E**: the link, both cards, who sees what, the history, the CI delete and merge handling, and `GET`. This is the issue's stated priority.
-2. **The write half of Part E** (`PUT` / `DELETE`).
+2. **The write half of Part E** (`POST` / `DELETE`).
 3. **Part D**: impact on the asset card. Small, once A exists.
 4. **Part C**: the type → class mapping and Create linked CI, with its REST route.
 
