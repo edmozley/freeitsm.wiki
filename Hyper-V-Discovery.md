@@ -94,7 +94,7 @@ as a scheduled task, at the interval you set on the connection. For an internal 
 
 - Hyper-V VMs in the main table, beside the other sources, with their **host**, **cluster**, and **Highly available** for VMs that are clustered roles.
 - A **Hyper-V reports** panel: each connection's last report, how often it is expected, and **On time**, **Late** or **Overdue**. There is no **Sync** button for Hyper-V - FreeITSM waits for the collector.
-- **Hosts and clusters**: each cluster with its nodes, VMs and quorum, and each host with its state, VM count, and how it is identified.
+- **Hosts and clusters** (click the **Hosts** or **Clusters** card): each cluster with its nodes, VMs and quorum, and each host with its state, VM count, and how it is identified - alongside the other sources' hosts. Click a host to list only its VMs.
 
 ### When a read fails
 

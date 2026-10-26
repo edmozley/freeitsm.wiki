@@ -156,7 +156,7 @@ The group table above shows the shape of the whole surface; the tables below lis
 | GET  | `get_asset_users.php` | Users assigned to an asset |
 | POST | `assign_asset_user.php` | Assign user to asset |
 | POST | `unassign_asset_user.php` | Remove user from asset |
-| GET  | `get_servers.php` | List VMs and ESXi hosts from servers table |
+| GET  | `get_servers.php` | Every source's VMs, the Hyper-V reports panel, and `estate` - each source's clusters and hosts with VM counts |
 | POST | `get_vcenter.php` | Sync VMs from vCenter REST API |
 | GET  | `debug_vcenter.php` | Dump raw vCenter API responses |
 | GET  | `get_software.php` | Software inventory for a server |

@@ -91,6 +91,8 @@ Virtual machine inventory synced from the VMware vCenter REST API and, since 3.1
 
 **Hyper-V and Failover Clusters** (#199) are pushed by a read-only collector instead of synced: the page shows when each connection last reported (On time, Late, Overdue), the hosts and clusters, and which VMs are highly available. See [Hyper-V and Failover Cluster discovery](Hyper-V-Discovery).
 
+The **Hosts** and **Clusters** cards count every source and open a tree of clusters and their hosts, with the VMs on each; clicking a host filters the table to its VMs. Hosts are Hyper-V's own host records, Proxmox nodes, and the distinct ESXi hosts named on vCenter VMs (its sync records hosts only there). Cloud Director shows a tenant no hosts, so its virtual data centres are listed and never counted as clusters. Built by `serversEstate()` in `api/assets/get_servers.php`. Before #2631 the Hosts card counted only VMs whose guest OS was "VMware ESXi", so it nearly always read 0, and Clusters counted Cloud Director data centres.
+
 ## Dashboard (`dashboard/`)
 
 Per-analyst customisable Chart.js dashboard.
