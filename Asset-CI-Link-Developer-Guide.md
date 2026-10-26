@@ -18,15 +18,16 @@ How the asset ↔ CI link ([#201](https://github.com/edmozley/freeitsm/issues/20
 | ✏️ | `includes/services/asset_merge.php` | `REFERENCES` has `['asset_ci_links', 'asset_id', 'ci_links']`, handled by `AssetCiLinkService::mergeLinks()`. `NOT_REFERENCES` has `asset_ci_links.original_asset_id` |
 | ✏️ | `api/assets/review_merge.php` | Passes `ci_links_seen` and `ci_link_keep` from the merge window |
 | 🖥️ | `api/assets/ci_link.php` | The page endpoint: both sides' reads, both pickers, the merge preview, link and unlink |
+| 🖥️ | `api/assets/save_asset_type.php`, `api/assets/get_asset_types.php` | Part C: `asset_types.cmdb_class_id` (saved only when sent; read on its own query so the list loads before Database Verification) and the active classes for the settings dropdown |
 | 🖥️ | `api/cmdb/asset_card_settings.php` | CMDB → Settings → Asset card (`Cap::CMDB_ASSET_CARD`) |
-| 🖥️ | `assets/js/ci-asset-link.js`, `assets/css/ci-asset-link.css` | The card. `side: 'asset'` on the asset page, `side: 'cmdb'` on the CI page. Also draws the asset side's "If this failed" line |
+| 🖥️ | `assets/js/ci-asset-link.js`, `assets/css/ci-asset-link.css` | The card. `side: 'asset'` on the asset page, `side: 'cmdb'` on the CI page. Also draws the asset side's "If this failed" line and the Create linked CI form |
 | 🖥️ | `asset-management/index.php` | Mounts the card in Key info section `cmdb` (`#ciLinkSection`); `atlSaw('cmdb', …)` feeds the "hidden by this type" notice |
 | 🖥️ | `cmdb/object.js`, `cmdb/object.php` | Mounts the card under Details (`#cmdbAssetLink`); scrolls to `#o2Blast` when the asset card's **Show** links there |
 | 🖥️ | `asset-management/settings/index.php` | The merge window's CI-link block (`loadMergeCiLinks()`, `renderMergeCiLinks()`) |
 | 🖥️ | `includes/services/asset_type_layout.php` | `cmdb` in `SECTIONS`; hidden in the Peripheral and Mobile presets |
 | 🖥️ | `api/assets/get_asset_history.php` | Turns `cmdb_link` values (`ci:<id>`) into names, or *restricted* |
 | 🔌 | `api/v1/lib/routes.php`, `api/v1/resources/assets.php`, `api/v1/resources/cmdb.php`, `api/v1/lib/permissions.php`, `api/v1/spec.json`, `api/v1/lib/openapi_schemas.php` | Four routes, `linked_ci` / `linked_asset` blocks, the `asset_ci_links` permission, the catalogue entries and typed fields |
-| 🧪 | `tests/asset-ci-link.php` | 53 checks: page, service and REST, restriction, Replace races, delete, merge, companies |
+| 🧪 | `tests/asset-ci-link.php` | 66 checks: page, service and REST, restriction, Replace races, delete, merge, companies |
 | 🧪 | `tests/asset-merge.php` | Its guard fails if an asset column is missing from `REFERENCES` / `NOT_REFERENCES` |
 
 **What you don't touch:** `includes/cmdb_impact.php`. The asset is not in the graph, so the impact walk never learns about the link. The asset card simply asks the CI's own blast radius.
@@ -82,6 +83,12 @@ link(asset, ci, replace, replaces[])
 ```
 
 `replaces` is **exactly** what the person saw. A refused link sends back `conflictIds()` (ids only, which say nothing about the record), the UI confirms and resends them. If anyone changed the link in between, the sets differ and nothing happens.
+
+### Create linked CI (Part C)
+
+`createLinkedCi()` holds **one** transaction: lock the asset → already linked? return that CI (`created: false`, the retry case) → the type's class (`mappedClass()`, active only) or `no_class_mapped` → `possible_matches` unless `ignore_matches` → `CmdbService::createInTransaction()` → `link()` → commit → **then** `CmdbService::announceCreated()`.
+
+`createObject()` now begins and commits only when it owns the transaction, so it can run inside this one; `createInTransaction()` also holds back the `cmdb.object.created` workflow event, so a create that rolls back - a required property the CMDB refuses, a link that fails - never announces a CI that does not exist. `CmdbService::requiredProperties()` is what the form asks for.
 
 ### Unlink
 

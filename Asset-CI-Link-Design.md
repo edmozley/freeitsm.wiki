@@ -1,6 +1,6 @@
 # Linking an asset to its configuration item - design (#201)
 
-> **Status: steps 1-3 built (Parts A, B, D and E), Part C next.** The design was reviewed on [issue #201](https://github.com/edmozley/freeitsm/issues/201) and the answers are folded in below. [What changed after review](#what-changed-after-review) lists them. How to use it: [Linking an asset to its configuration item](Asset-CI-Link); how it is built: [Developer Guide](Asset-CI-Link-Developer-Guide). It is built in the order in [section 11](#11-the-order-to-build-it-in), and [Hyper-V and Failover Cluster discovery (#199)](Hyper-V-and-Cluster-Discovery-Design) is designed to sit on the same rules ([section 13](#13-how-this-fits-with-199)).
+> **Status: built - all of Parts A to E.** The design was reviewed on [issue #201](https://github.com/edmozley/freeitsm/issues/201) and the answers are folded in below. [What changed after review](#what-changed-after-review) lists them. How to use it: [Linking an asset to its configuration item](Asset-CI-Link); how it is built: [Developer Guide](Asset-CI-Link-Developer-Guide). It is built in the order in [section 11](#11-the-order-to-build-it-in), and [Hyper-V and Failover Cluster discovery (#199)](Hyper-V-and-Cluster-Discovery-Design) is designed to sit on the same rules ([section 13](#13-how-this-fits-with-199)).
 
 **The request**, from [issue #201](https://github.com/edmozley/freeitsm/issues/201) (raised by @Dr4inder):
 

@@ -256,6 +256,16 @@ Each period has `linked_by` / `link_source` and, once ended, `unlinked_by` / `un
 - **Replace on purpose:** `{ "cmdb_object_id": 88, "replace": true, "replaces_link_ids": [12] }` - exactly the ids from the 409. If the links changed since, `409 link_changed` and nothing happens.
 - Different companies: `422 different_company`. It is `POST` rather than `PUT` because this API takes only GET, POST, PATCH and DELETE.
 
+### 🔵 `POST /assets/{id}/ci-link/create-ci` &nbsp; `🔑 asset_ci_links.create` + `cmdb_objects.create`
+
+Creates a configuration item of the class the asset's type is mapped to (Assets → Settings → Asset types → **CMDB class**) and links it, in one transaction.
+
+```json
+{ "name": "LON-SRV-01", "properties": { "hostname": "lon-srv-01" } }
+```
+
+`name` defaults to the asset's; `properties` must supply the class's required ones, validated as `POST /cmdb/objects`. `201` with `{cmdb_object_id, link_id, created: true}`. `422 no_class_mapped` when the type has no class. `409 possible_matches` with `error.details.matches` when unlinked CIs of that class in the company already have the asset's name - link one of them instead, or send `"ignore_matches": true`. Retry-safe: an asset already linked creates nothing and answers `200` with its CI and `created: false`.
+
 ### 🔴 `DELETE /assets/{id}/ci-link` &nbsp; `🔑 asset_ci_links.delete`
 
 Ends the live link; both records are kept. `404 not_linked` when there is none. `?link_id=12` makes it conditional: `409 link_changed` if that is no longer the live link.

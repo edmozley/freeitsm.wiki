@@ -34,6 +34,17 @@ Anything else - a cluster and its nodes, the VMs on a host, the applications on 
 
 **Unlink** ends the link. Neither the asset nor the configuration item is deleted, and the link stays in the history.
 
+### Creating the configuration item from the asset
+
+If the asset has no configuration item yet, it can make one:
+
+1. An administrator chooses which CMDB class each asset type becomes: **Assets → Settings → Asset types → (a type) → CMDB class** - *Server* for servers, say. Choosing a class never creates anything by itself and changes nothing on existing assets. It only makes the button appear.
+2. On an unlinked asset of that type, the card offers **Create linked CI** beside **Link**.
+3. If configuration items of that class, in the same company, already have the asset's name (ignoring case) and are not linked to anything, they are listed first with **Link this one instead**. A matching name is a hint, never proof, so nothing is linked automatically.
+4. Otherwise - or with **Create a new one** - give it a name (the asset's, to start with) and fill in anything the class requires. **Create** makes the configuration item and links it in one step: you get both, or neither.
+
+Nothing hardware-shaped is copied into the new item: its serial number, model and so on are read from the asset through the link.
+
 ---
 
 ## The asset's details on the configuration item
@@ -114,6 +125,7 @@ A monitor or a mouse will never be a configuration item. In **Assets → Setting
 | `GET /assets/{id}/ci-link` | The live link and the history, from the asset |
 | `POST /assets/{id}/ci-link` | Link (or replace) |
 | `DELETE /assets/{id}/ci-link` | Unlink |
+| `POST /assets/{id}/ci-link/create-ci` | Create linked CI (also needs `cmdb_objects.create`) |
 | `GET /cmdb/objects/{id}/asset-link` | The same, from the configuration item |
 
 `GET /assets/{id}` also has `linked_ci`, and `GET /cmdb/objects/{id}` has `linked_asset`. The permission is **Asset and configuration item links** (`asset_ci_links`), so an integration can keep links up to date without being able to edit assets or configuration items. Details are in [REST API - Assets](REST-API-Assets#-the-configuration-item-link-gh-201).
