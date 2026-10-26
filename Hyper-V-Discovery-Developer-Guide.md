@@ -1,6 +1,6 @@
 # Hyper-V discovery - Developer Guide
 
-How the virtual estate ([#199](https://github.com/edmozley/freeitsm/issues/199) Part A) is built, and the rules a change must keep. The user page is [Hyper-V and Failover Cluster discovery](Hyper-V-Discovery); the reasoning is in the [design](Hyper-V-and-Cluster-Discovery-Design).
+How the virtual estate ([#199](https://github.com/edmozley/freeitsm/issues/199) Parts A and B) is built, and the rules a change must keep. The user page is [Hyper-V and Failover Cluster discovery](Hyper-V-Discovery); the reasoning is in the [design](Hyper-V-and-Cluster-Discovery-Design).
 
 **In one breath:** a read-only PowerShell collector **pushes** a report per scope. One service (`VirtualEstateService`) applies it to ten `virt_*` tables, under the inventory ingest's rules: observed time, complete/partial sections, stale/replay/conflict, a savepoint per section, removal is not deletion. Identity changes are raised for a person. Each connection is a pushed source on job health. The tables are named for the estate, not Hyper-V, so vCenter, Proxmox and Cloud Director can move onto them, and Parts B and C are built once.
 
@@ -95,13 +95,34 @@ Reports go to `<ApiUrl>/api/v1/index.php?path=/virtual-estate/<id>/reports` with
 
 ---
 
+## 5b. Part B - source-bound CIs
+
+`includes/services/virtual_estate_cmdb.php` (`VirtualEstateCmdbService`), with `api/assets/hyperv_cmdb.php` (the panel) and `api/cmdb/discovery_source.php` (the CI's Discovered card).
+
+| Table | What it is |
+|---|---|
+| `virt_cmdb_mappings` | per connection: classes per kind, the four relationship types, `sync_names`, `enabled` |
+| `cmdb_object_sources` | **bindings as periods** - one live per CI and per object, `start_source` / `end_reason` (`unbound`, `ci_deleted`, `rebound`). Same shape as `asset_ci_links` |
+| `cmdb_relationship_sources` | the relationships the sync created - the only ones it ever changes or removes |
+| `virt_cmdb_decisions` | `create_new`, `leave_unbound`, `ci_deleted` - what the sync must not decide alone |
+
+**`status()`** decides each object: bound → keep (rename if allowed); open identity review as the *new* object → waiting; a decision → as decided; a same-name unbound CI of the mapped class in the company → match (never bound by name); otherwise create.
+
+**`sync()`**: one transaction, a savepoint per CI (a class requiring properties fails that object only), then `syncEdges()`. It wants a set of edges from the virt rows and diffs it against the edges it owns. It does not adopt an identical edge a person drew, and it keeps owned edges of objects that are not seen. Workflow events fire after the commit. `VirtualEstateService::submit()` calls it after the report's own commit, so a CMDB problem never loses a report.
+
+**Hooks:** `CmdbService::deleteObject()` → `ciDeleted()`; `VirtualEstateService::rebind()` → `rebound()` (the old row keeps its binding; a binding only the new row had moves; if both had one, the new one ends as `rebound`); `purge()` skips bound objects via `boundIdsSql()`; `cmdbMemberState()` → `memberState()` and `cmdbPossibleOwners()` → `possibleOwnerCis()` feed Part C.
+
+🧪 `tests/virtual-estate-cmdb.php` - 32 checks, from the preview to unbinding.
+
 ## 6. Traps
 
 - **TRAP: `R` is an alias.** The redaction helper was first called `R`. `r` is PowerShell's alias for `Invoke-History`, and an alias beats a function, so every `R 'host' $name` ran `Invoke-History`. It is `Mask` now. Check `Get-Alias <name>` before naming a short function.
 - **TRAP: PowerShell scoping is dynamic.** A mocked cmdlet that read `$uuid` saw the *collector's* `$uuid` variable, not the mock's own table. The mock's tables are named `$Mock*` for that reason.
 - **TRAP: comma binds tighter than `+`.** `@('10.0.0.' + $n, 'fe80::1')` is ONE string. Parenthesise.
 - **TRAP: `jobRegistry()` is the scheduled jobs only.** Anything listing or looking up jobs must use `jobRegistryAll($conn)`.
-- **TRAP: Part B binds CIs to these row ids.** `decideReview()` keeps the old row for that reason, and `purge()` must skip a bound object once bindings exist.
+- **TRAP: Part B binds CIs to virt row ids.** `decideReview()` keeps the old row for that reason, and `purge()` skips a bound object.
+- **TRAP: a person who deletes a relationship the sync owns sees it come back** on the next report - discovery is the authority for its own edges. Unbinding the object is how to stop that.
+- **TRAP: `api/system/db_verify.php` `$primaryKeys`.** A new table whose key is not `id` must be listed there, or Database Verification fails to create it. `virt_cmdb_mappings`, `cmdb_relationship_sources` and `virt_cmdb_decisions` are.
 - **TRAP: the merge guard** reads every `host_id` column as an asset reference, because Software's is one. `virt_vms.host_id` and `virt_placements.host_id` are in `AssetMergeService::NOT_REFERENCES`.
 - **Size.** On this dev box: 800 VMs ≈ 1 s, 8,000 VMs ≈ 9 s in one 7.5 MB report (`tests/virtual-estate-load.php`). Recommend `-ReportPer Cluster`.
 

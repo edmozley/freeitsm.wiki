@@ -4,7 +4,7 @@ FreeITSM can show your Hyper-V estate - standalone hosts, Failover Clusters, the
 
 A small **read-only PowerShell collector** runs as a scheduled task on one of your Windows servers. It reads the hosts and clusters you name and **sends** what it found to FreeITSM. FreeITSM never connects to your hosts, so this works wherever FreeITSM runs, including Docker on Linux.
 
-> Built for [issue #199](https://github.com/edmozley/freeitsm/issues/199) - this is **Part A** of the [design](Hyper-V-and-Cluster-Discovery-Design). Building the CMDB from it (Part B) and redundancy-aware impact (Part C) come next.
+> Built for [issue #199](https://github.com/edmozley/freeitsm/issues/199): all three parts of the [design](Hyper-V-and-Cluster-Discovery-Design) - the estate in Assets, [building the CMDB from it](#building-the-cmdb-from-it), and [redundancy-aware impact](CMDB#clusters-failover-and-the-four-grades-199).
 >
 > ⚠️ **The collector has not yet been run against a real Hyper-V estate.** It was written against Microsoft's documentation and tested end to end with mocked cmdlets. Run it with `-TestAccess` and `-OutputFile` before you schedule it, and please report anything that does not match what your hosts return.
 
@@ -122,6 +122,46 @@ FreeITSM recognises a VM by its Hyper-V **Id**, and a host by its **hardware UUI
 ### System → Background jobs
 
 Each connection appears as **Hyper-V reports: \<name\>**. It is healthy while reports arrive on time, overdue when they stop, and partial when the last report could not read everything. A monitor watching FreeITSM's health address sees it too.
+
+---
+
+## Building the CMDB from it
+
+**Assets → Settings → Hyper-V → CMDB** on a connection turns its estate into configuration items and keeps them in step. It is off until you switch it on, and you see what it would do first.
+
+1. **Map it onto your CMDB.** Choose which of your classes a cluster, a host, a VM and a cluster role become (a kind left *not mapped* is skipped), and which of your relationship types join them:
+
+   | Relationship | From → to | For impact analysis, make it |
+   |---|---|---|
+   | Host to its cluster | host → cluster | **Redundant membership** |
+   | Highly available VM to its node | VM → node | **Placement with failover** |
+   | Other VM to its host | VM → host | an ordinary dependency |
+   | Role to its cluster | role → cluster | an ordinary dependency |
+
+   **Suggest** fills the form with *Cluster*, *Hypervisor host*, *Virtual machine*, *Cluster role* and four relationship types already set up that way. It reuses yours where the names match, and creates the rest - for someone allowed to change the CMDB's classes and relationship types. Nothing is mapped until you **Save**.
+
+2. **Look at what it would do.** Per kind: how many are already bound, how many it would create, and anything it will not decide alone:
+   - **A CI with the same name already exists.** A name is not proof, so you choose: **Bind to** that CI, **Create a new one**, or **Leave unbound**.
+   - **Waiting:** an object with an [identity change](#identity-changes) not yet reviewed gets nothing until you decide.
+   - A class with required properties discovery cannot fill is flagged before anything is created.
+
+3. **Tick Keep the CMDB in step and Save.** The first sync runs straight away, then after every report.
+
+### What it changes - and what it never touches
+
+- It **creates** a CI for each discovered object, in the connection's company, and **binds** the two. A rename, live migration, failover or a reviewed identity change keeps the same CI.
+- It keeps the CI's **name** in step, unless you untick *CI names follow the source*.
+- It manages **only the relationships it made**. A migration moves one *runs on*, and never makes a second CI. Relationships, never containment, so deleting a host's CI can never take its VMs with it.
+- It **never** touches owners, properties, or a relationship a person drew - the applications on a VM stay exactly as you linked them, and that is what lets impact reach them.
+- **Discovered facts are shown, not copied.** A bound CI has a **Discovered** card - source, state, host, cluster, highly available, CPUs, memory, last seen - read live, the same way the [Asset card](Asset-CI-Link) shows an asset. Someone who cannot open Assets sees only *Discovered - restricted*.
+- **A VM that is not seen keeps its CI**, and its relationships: not seen is not gone. The retention setting never removes a discovered object that has a CI.
+- **If you delete a bound CI**, it is not recreated on the next report. The object waits under the connection's CMDB panel: **Create a new CI** or **Leave unbound**.
+
+The CI's own asset link ([#201](Asset-CI-Link)) is separate and still works: a VM's CI can be bound to the discovered VM *and* linked to the asset the same machine has from Intune, a spreadsheet or the inventory agent.
+
+### Impact, with discovery
+
+On bound CIs, [the four grades](CMDB#clusters-failover-and-the-four-grades-199) use what discovery knows instead of assuming. A node that is up counts as somewhere to fail over to. A node the last report could not read makes the answer **unknown**. A VM's **possible owners** narrow where it can go: a highly available VM whose only possible owner failed is **affected**, whatever else is in the cluster.
 
 ---
 

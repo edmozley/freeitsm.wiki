@@ -135,6 +135,10 @@ Under the chain, **What this analysis does not know** is always listed when grad
 
 It is a what-if view: it never opens an incident or changes a status page. Hyper-V discovery ([#199](Hyper-V-Discovery)) will draw these relationships for you; until then they work on relationships drawn by hand.
 
+### Discovered CIs
+
+A CI made or bound by [Hyper-V discovery](Hyper-V-Discovery#building-the-cmdb-from-it) has a **Discovered** card - source, state, host, cluster, highly available, last seen - read live and never copied into its properties. Discovery keeps its name and the relationships it made in step; everything else on the CI is yours.
+
 ### Open as diagram
 
 **Open as diagram** builds a [Network Mapper](Network-Mapper) diagram from the blast radius: the failed object at the centre, one ring per step outwards, connectors drawn along the impact path — solid for relationships, dashed for containment and property links, labelled with the verb.
