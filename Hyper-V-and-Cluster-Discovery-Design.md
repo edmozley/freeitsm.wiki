@@ -1,6 +1,6 @@
 # Hyper-V and Failover Cluster discovery - design (#199)
 
-> **Status: agreed, being built - Part A first.** The design was reviewed on [issue #199](https://github.com/edmozley/freeitsm/issues/199) and the answers are folded in below. [What changed after review](#what-changed-after-review) lists them. It shares its rules with [the asset ↔ CI link (#201)](Asset-CI-Link-Design) - see [section 12](#12-how-this-fits-with-201).
+> **Status: Part A built** - [how to use it](Hyper-V-Discovery), [how it is built](Hyper-V-Discovery-Developer-Guide). Part C (redundancy-aware impact) next, then Part B. The design was reviewed on [issue #199](https://github.com/edmozley/freeitsm/issues/199) and the answers are folded in below. [What changed after review](#what-changed-after-review) lists them. It shares its rules with [the asset ↔ CI link (#201)](Asset-CI-Link-Design) - see [section 12](#12-how-this-fits-with-201).
 
 **The request**, from [issue #199](https://github.com/edmozley/freeitsm/issues/199) (raised by @Dr4inder):
 
@@ -36,6 +36,16 @@ Dr4inder's two comments agreed the approach and sharpened it in these places:
 | **Storage (CSVs)** | Open question | **Not in phase 1.** Its absence is listed as a limit wherever impact is shown |
 | **CMDB mapping** | Offered to create classes | **Maps onto existing classes** for cluster, host, VM and role (storage later), chosen by an administrator. Manual properties and relationships are never touched |
 | **The inventory agent** | Open question | **Optional.** Nothing here needs a guest agent. The asset ↔ CI link from #201 works with any inventory source |
+
+### Decided while building Part A
+
+| Point | The design said | Built as | Why |
+|---|---|---|---|
+| Cluster nodes | A `cluster_nodes` section | A node is a **host** with `cluster_id` and `node_state` in the `hosts` section | One host record whether it is clustered or not, so moving a host into a cluster does not make it a new object |
+| References inside a report | By identifier | **Hosts by name** (a VM's host, a role's owner, possible owners), resolved per report | Names are unique in one report, and resolving them per report is what keeps a host rename from breaking its VMs |
+| Where the collector posts | `/api/v1/virtual-estate/...` | `/api/v1/index.php?path=/virtual-estate/...` | Works whether or not the web server rewrites URLs |
+| Report size | One report per run, split if needed | `-ReportPer Cluster` recommended | Synthetic sizing: 8,000 VMs is a 7.5 MB report taking about 9 seconds - close to PHP's default 8 MB upload limit. Per cluster it is about 0.4 MB and half a second |
+| Retention | Off by default | A per-connection **Remove VMs not seen for (days)**, empty by default | An administrator decides, per estate |
 
 ---
 

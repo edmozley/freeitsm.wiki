@@ -271,6 +271,40 @@ Creates a configuration item of the class the asset's type is mapped to (Assets 
 Ends the live link; both records are kept. `404 not_linked` when there is none. `?link_id=12` makes it conditional: `409 link_changed` if that is no longer the live link.
 
 ---
+## 🪟 Virtual estate (Hyper-V) (GH #199)
+
+What the [Hyper-V collector](Hyper-V-Discovery) sends, and how to watch it. The permission is `virtual_estate`.
+
+### 🔵 `POST /virtual-estate/{connection}/reports` &nbsp; `🔑 virtual_estate.create`
+
+**Only the key the connection was given** (Assets → Settings → Hyper-V) may post its reports - another key is `403`, even with the permission. The collector builds this; the shape, for anyone writing their own:
+
+```json
+{ "schema_version": 1, "observed_at": "2026-10-26T09:14:00Z",
+  "scope": [ { "kind": "cluster", "id": "<Get-Cluster Id>", "name": "CL-PROD" }, { "kind": "host", "name": "HV-LAB01" } ],
+  "collector": { "name": "Invoke-HyperVInventory", "version": "1.0.0", "powershell": "5.1", "host": "MGMT01" },
+  "unreadable": [ { "kind": "host", "name": "HV-03", "error": "Access is denied" } ],
+  "sections": {
+    "clusters":      { "complete": true, "items": [ { "id": "<guid>", "name": "CL-PROD", "quorum_type": "NodeAndFileShareMajority", "witness": "File Share Witness" } ] },
+    "hosts":         { "complete": true, "items": [ { "id": "<hardware UUID>", "name": "HV-01", "cluster_id": "<guid>", "node_state": "Up", "os_version": "...", "cpu_count": 64, "memory_bytes": 549755813888 } ] },
+    "cluster_roles": { "complete": true, "items": [ { "id": "<guid>", "name": "PAYROLL-01", "cluster_id": "<guid>", "role_type": "VirtualMachine", "owner_host": "HV-01", "state": "Online", "preferred_owners": ["HV-01"] } ] },
+    "vms":           { "complete": true, "items": [ { "id": "<Get-VM Id>", "name": "PAYROLL-01", "host": "HV-01", "state": "Running", "is_clustered": true, "cluster_role_id": "<guid>", "possible_owners": ["HV-01", "HV-02"], "generation": 2, "cpu_count": 4, "memory_bytes": 8589934592, "guest_addresses": ["10.0.0.5"] } ] },
+    "vm_disks":      { "complete": true, "items": [ { "vm_id": "<Get-VM Id>", "id": "scsi-0:0", "path": "...", "size_bytes": 136365211648, "used_bytes": 42949672960, "controller": "SCSI 0:0" } ] },
+    "vm_networks":   { "complete": true, "items": [ { "vm_id": "<Get-VM Id>", "id": "<adapter id>", "name": "Network Adapter", "switch_name": "vSwitch-Prod", "mac_address": "00155D010203", "ip_addresses": ["10.0.0.5"], "vlan_id": 20 } ] }
+  } }
+```
+
+- **scope** is what the report covers. Only objects in its scope are judged, so `-ReportPer Cluster` sends one report per cluster without the others being marked gone.
+- **Identity:** a host by its hardware UUID (a missing, all-zero, all-F or repeated one falls back to its name, marked name-based); a VM by its Get-VM Id; a cluster and a role by their Ids. Inside a report, VMs and roles name their **host by host name**.
+- **Sections:** `complete` = exactly this list (what is missing is marked `not_seen_since`, never deleted); `false` = added and updated only; left out = untouched. A missing value is `null`, never 0.
+- **unreadable:** everything on that host or cluster is kept and marked not confirmed.
+- **Answers:** `200` applied, or a **stale** (older than the newest for this scope) or **replayed** report (same scope, time and content); `207` some sections failed, each named - send the same report again to retry them; `422` all failed; `409 observation_conflict` a different report for the same scope and time.
+
+### 🟢 `GET /virtual-estate/{connection}` &nbsp; `🔑 virtual_estate.read`
+
+`freshness` (`on_time`, `late`, `overdue`, `never`), the last report's times, outcome and summary, the collector, counts of clusters, hosts, VMs and not-confirmed VMs, and open identity reviews - for your own monitoring. The key's company scope must cover the connection's company.
+
+---
 ## 🤝 Assignments (check-out / check-in)
 
 Assignment is to **requesters** (end users), exactly like the UI: assigning writes the custody log's *check-out* and an `assigned_user` history entry; unassigning snapshots the holder and writes the *check-in*.

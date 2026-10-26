@@ -89,6 +89,8 @@ Virtual machine inventory synced from the VMware vCenter REST API and, since 3.1
 4. Builds host / cluster maps by querying the VMs per host and per cluster
 5. Stores everything, including the raw JSON, in the `servers` table
 
+**Hyper-V and Failover Clusters** (#199) are pushed by a read-only collector instead of synced: the page shows when each connection last reported (On time, Late, Overdue), the hosts and clusters, and which VMs are highly available. See [Hyper-V and Failover Cluster discovery](Hyper-V-Discovery).
+
 ## Dashboard (`dashboard/`)
 
 Per-analyst customisable Chart.js dashboard.

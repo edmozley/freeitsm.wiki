@@ -1,0 +1,151 @@
+# Hyper-V and Failover Cluster discovery
+
+FreeITSM can show your Hyper-V estate - standalone hosts, Failover Clusters, their nodes and roles, and every virtual machine - in **Assets → Servers**, beside vCenter, Proxmox and Cloud Director.
+
+A small **read-only PowerShell collector** runs as a scheduled task on one of your Windows servers. It reads the hosts and clusters you name and **sends** what it found to FreeITSM. FreeITSM never connects to your hosts, so this works wherever FreeITSM runs, including Docker on Linux.
+
+> Built for [issue #199](https://github.com/edmozley/freeitsm/issues/199) - this is **Part A** of the [design](Hyper-V-and-Cluster-Discovery-Design). Building the CMDB from it (Part B) and redundancy-aware impact (Part C) come next.
+>
+> ⚠️ **The collector has not yet been run against a real Hyper-V estate.** It was written against Microsoft's documentation and tested end to end with mocked cmdlets. Run it with `-TestAccess` and `-OutputFile` before you schedule it, and please report anything that does not match what your hosts return.
+
+---
+
+## Setting it up
+
+### 1. Add a connection
+
+**Assets → Settings → Hyper-V → Add**:
+
+| Field | What it means |
+|---|---|
+| **Name** | What this estate is called here, e.g. *Production clusters* |
+| **Company** | Everything this connection reports belongs to this company (multi-company installs). It cannot be changed later - make a second connection for another company |
+| **Expected every (minutes)** | How often your scheduled task runs. A report later than this shows as **Late** |
+| **Overdue after a further (minutes)** | How much later still before it is **Overdue** - on this tab, on Assets → Servers and on System → Background jobs |
+| **Remove VMs not seen for (days)** | Empty (the default) keeps them, marked *not seen since*, until you remove them |
+| **Accept reports** | Untick to stop accepting reports without deleting anything |
+
+**Save** shows the connection's **key, once**. Copy it straight away: only its fingerprint is kept. The key can send this connection's reports and nothing else. FreeITSM refuses reports for this connection from any other key, even one with the same permission. **New key** makes a new one and stops the old one at once.
+
+It also shows the command to schedule, with your FreeITSM address and connection number filled in.
+
+### 2. Prepare the Windows management server
+
+Any Windows Server that can reach your hosts and clusters, and FreeITSM over HTTPS:
+
+```powershell
+Install-WindowsFeature Hyper-V-PowerShell, RSAT-Clustering-PowerShell
+```
+
+| PowerShell | Status |
+|---|---|
+| Windows PowerShell 5.1 on Windows Server 2016 or later | **Supported** |
+| PowerShell 7.4 or later | Expected to work, not yet proven on a real estate |
+
+Copy `scripts/Invoke-HyperVInventory.ps1` from FreeITSM to the server, e.g. `C:\FreeITSM\`.
+
+### 3. Give its account read access
+
+A **group-managed service account** is the natural choice. Account names and arrangements stay on your network; nothing about them is sent.
+
+| Target | Grant |
+|---|---|
+| **Each Failover Cluster** | `Grant-ClusterAccess -Cluster <name> -User <account> -ReadOnly` |
+| **Each Hyper-V host** | Hyper-V has no read-only role. The local **Hyper-V Administrators** group works, but it also allows changes the collector never makes. A narrower grant - **Enable Account** and **Remote Enable** on the `root\virtualization\v2` and `root\cimv2` WMI namespaces, plus **Remote Management Users** - may be enough. Check with `-TestAccess` |
+
+### 4. Check what it can read
+
+```powershell
+.\Invoke-HyperVInventory.ps1 -Cluster CL-PROD,CL-DR -StandaloneHost HV-LAB01 -TestAccess
+```
+
+It tries every read against every cluster and host and prints what worked and what was refused. It sends nothing and writes nothing.
+
+### 5. Look at a report before sending one
+
+```powershell
+.\Invoke-HyperVInventory.ps1 -Cluster CL-PROD -OutputFile C:\Temp\hyperv.json
+```
+
+`-Redact` replaces names, addresses, MAC addresses, file paths, identifiers and error text with placeholders. The same VM gets the same placeholder every run, keyed on a secret kept in `%ProgramData%\FreeITSM\redact.key`. **A redacted report still needs a person to read it before it is shared** - no filter catches everything. The fully synthetic examples in `samples/hyperv/` show what a report looks like without anyone's estate in it.
+
+### 6. Schedule it
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\FreeITSM\Invoke-HyperVInventory.ps1" `
+  -ApiUrl "https://itsm.example.com" -ConnectionId 3 -ApiKey "fitsm_..." `
+  -Cluster "CL-PROD","CL-DR" -StandaloneHost "HV-LAB01" -ReportPer Cluster
+```
+
+as a scheduled task, at the interval you set on the connection. For an internal FreeITSM with a self-signed certificate, add `-CertificateThumbprint`, as for the [inventory agent](Inventory-Agent).
+
+**`-ReportPer Cluster`** sends one report per cluster and one for the standalone hosts. Use it for anything but a small estate:
+
+- one unreachable cluster cannot hold up the others
+- reports stay small: a single report for 8,000 VMs is about 7.5 MB, close to PHP's default upload limit of 8 MB
+
+---
+
+## What you see
+
+### Assets → Servers
+
+- Hyper-V VMs in the main table, beside the other sources, with their **host**, **cluster**, and **Highly available** for VMs that are clustered roles.
+- A **Hyper-V reports** panel: each connection's last report, how often it is expected, and **On time**, **Late** or **Overdue**. There is no **Sync** button for Hyper-V - FreeITSM waits for the collector.
+- **Hosts and clusters**: each cluster with its nodes, VMs and quorum, and each host with its state, VM count, and how it is identified.
+
+### When a read fails
+
+FreeITSM never treats a failed read as "gone":
+
+| What happened | What FreeITSM does |
+|---|---|
+| The collector could not read a host or cluster | Everything on it is kept exactly as it was, marked **Not confirmed since** |
+| A VM is missing from a complete report, and its host was read | Marked **Not seen since** that report - not deleted |
+| A report older than the last one arrives | Ignored (stale) |
+| The same report arrives twice | Recognised; nothing changes |
+
+Only you remove not-seen VMs - or the retention setting, if you set one.
+
+### Identity changes
+
+FreeITSM recognises a VM by its Hyper-V **Id**, and a host by its **hardware UUID**:
+
+- A VM renamed, live-migrated or failed over stays the same record. Its moves are kept as placement history.
+- A host renamed stays the same record. A host that reports no usable UUID is identified by its name and marked **Name only** under Hosts and clusters.
+- **A VM imported as a copy gets a new Id** (Microsoft's register and restore imports keep it), and a host with a replaced motherboard gets a new UUID. When something comes back with a new identity while something with the same name stops being seen, FreeITSM **asks**. The connection on Assets → Settings → Hyper-V shows **Identity changes to review**:
+  - **Same machine** keeps the old record - its history, and later its configuration item - under the new identity.
+  - **Different machines** keeps both.
+
+  If either one changes before you decide - the old one is seen again, say - the case closes rather than act on what is no longer true.
+
+### System → Background jobs
+
+Each connection appears as **Hyper-V reports: \<name\>**. It is healthy while reports arrive on time, overdue when they stop, and partial when the last report could not read everything. A monitor watching FreeITSM's health address sees it too.
+
+---
+
+## What it does not do
+
+- **Change anything.** It only calls `Get-*` cmdlets and CIM reads. No SCVMM, nothing installed on the hosts.
+- **Storage.** Cluster Shared Volumes and Storage Spaces Direct are not collected yet; the Servers page says so.
+- **Monitoring.** It is inventory, not a health check: it never opens incidents or changes a status page.
+- **Several companies on one connection.** One connection belongs to one company.
+
+---
+
+## REST
+
+| | |
+|---|---|
+| `POST /virtual-estate/{connection}/reports` | What the collector sends - only from the connection's own key |
+| `GET /virtual-estate/{connection}` | On time or not, and what the estate holds - for your own monitoring |
+
+Details: [REST API - Assets](REST-API-Assets#-virtual-estate-hyper-v-gh-199).
+
+---
+
+## Related pages
+
+- [Hyper-V and Failover Cluster discovery - design](Hyper-V-and-Cluster-Discovery-Design) · [Developer Guide](Hyper-V-Discovery-Developer-Guide)
+- [Assets](Assets) · [Inventory agent](Inventory-Agent) · [Proxmox VE](Proxmox-VE) · [VMware Cloud Director](VMware-Cloud-Director)

@@ -31,6 +31,8 @@ The top half of the tab lists the jobs, the ones that need attention first. Each
 
 ---
 
+> **Pushed sources** (#199): each Hyper-V connection is listed as **Hyper-V reports: <name>**. It has no command for FreeITSM to run - it is healthy while the collector's reports arrive within the connection's own interval and grace, and partial when the last report could not read everything. See [Hyper-V discovery](Hyper-V-Discovery#system--background-jobs).
+
 ## 2. The rules, in plain words
 
 Three rules decide health. They were agreed on the issue, and they are what make the page trustworthy rather than reassuring.

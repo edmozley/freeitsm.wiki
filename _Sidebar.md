@@ -306,6 +306,8 @@
   - [↳ 🗄️ Proxmox VE servers](Proxmox-VE)
   - [↳ ☁️ VMware Cloud Director servers](VMware-Cloud-Director)
     - [↳ 🛠️ Proxmox and Cloud Director — Developer Guide](Proxmox-and-Cloud-Director-Developer-Guide)
+  - [↳ 🪟 Hyper-V and Failover Clusters](Hyper-V-Discovery)
+    - [↳ 🛠️ Hyper-V discovery - Developer Guide](Hyper-V-Discovery-Developer-Guide)
     - [↳ 📐 Hyper-V and cluster discovery - design (#199)](Hyper-V-and-Cluster-Discovery-Design)
   - [↳ 🔗 Linking equipment to tickets](Linking-Equipment-to-Tickets)
     - [↳ 🛠️ Linking equipment — Developer Guide](Linking-Equipment-to-Tickets-Developer-Guide)
