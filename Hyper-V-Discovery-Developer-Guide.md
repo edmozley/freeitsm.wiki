@@ -110,7 +110,7 @@ Reports go to `<ApiUrl>/api/v1/index.php?path=/virtual-estate/<id>/reports` with
 
 **`sync()`**: one transaction, a savepoint per CI (a class requiring properties fails that object only), then `syncEdges()`. It wants a set of edges from the virt rows and diffs it against the edges it owns. It does not adopt an identical edge a person drew, and it keeps owned edges of objects that are not seen. Workflow events fire after the commit. `VirtualEstateService::submit()` calls it after the report's own commit, so a CMDB problem never loses a report.
 
-**Hooks:** `CmdbService::deleteObject()` → `ciDeleted()`; `VirtualEstateService::rebind()` → `rebound()` (the old row keeps its binding; a binding only the new row had moves; if both had one, the new one ends as `rebound`); `purge()` skips bound objects via `boundIdsSql()`; `cmdbMemberState()` → `memberState()` and `cmdbPossibleOwners()` → `possibleOwnerCis()` feed Part C.
+**Hooks:** `CmdbService::deleteObject()` → `ciDeleted()`; the connection delete in `api/assets/hyperv_connections.php` → `connectionDeleted()` (live bindings end as `connection_deleted`, rows kept - `forCi()` LEFT JOINs the connection; mapping, decisions and `cmdb_relationship_sources` deleted, as none has a foreign key); `VirtualEstateService::rebind()` → `rebound()` (the old row keeps its binding; a binding only the new row had moves; if both had one, the new one ends as `rebound`); `purge()` skips bound objects via `boundIdsSql()`; `cmdbMemberState()` → `memberState()` and `cmdbPossibleOwners()` → `possibleOwnerCis()` feed Part C.
 
 🧪 `tests/virtual-estate-cmdb.php` - 32 checks, from the preview to unbinding.
 

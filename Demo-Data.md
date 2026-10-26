@@ -40,9 +40,22 @@ So an Escalation analyst can open and configure anything; a Service Desk analyst
 ## What "import" does
 
 - It reads `database/demo-data/<module>.json` and writes the rows in one transaction — if anything fails, the whole import rolls back and nothing changes.
-- It **clears that module's tables first**, so importing is repeatable: run it again and you get a clean copy, not duplicates.
+- It **removes the sample rows it created last time** (every row it writes is marked `is_demo`), so importing is repeatable: run it again and you get a clean copy, not duplicates. Your own rows are never touched.
 - **Your administrator account is preserved.** The import matches it by username and leaves it untouched, so you never lock yourself out.
 - Dates are **relative to today**, so a freshly imported ticket looks like it came in recently, not in 2019.
+
+---
+
+## Virtualisation: Hyper-V, Proxmox and VMware
+
+A separate card at the bottom of the page, and the only one with a **Remove** button. It does not need Core Data. It gives you something to look at for [Hyper-V discovery](Hyper-V-Discovery) and [linking an asset to its configuration item](Asset-CI-Link) without a real estate:
+
+- **Hyper-V** - a connection called *Demo Hyper-V estate*: cluster DEMO-CL01 with nodes DEMO-HV01 and DEMO-HV02, and a standalone host DEMO-HV03 with no usable hardware UUID (so it shows *Name only*). Three reports an hour apart give it a live migration (DEMO-WEB02), a VM no longer seen (DEMO-OLD01) and an identity change waiting for review (DEMO-BUILD01).
+- **CMDB** - the estate mapped and synced: a CI for the cluster, each host, each VM and the file server role, with *is a member of* / *runs on* relationships. A hand-made CI called DEMO-DC01 is left as a same-name match for you to confirm. *Payroll (demo)* and *Intranet (demo)* depend on the VMs, so failing a host shows the [four grades](CMDB#clusters-failover-and-the-four-grades-199).
+- **Assets** - two hosts and five VMs. Five are linked to their CIs; DEMO-APP01 and DEMO-NEW01 are not, so you can try **Create linked CI** (one offers the discovered CI of the same name, the other makes a new one). DEMO-WEB01 and DEMO-WEB01-OLD share a serial and are each linked to a different CI, so merging them from the review list asks which link ends.
+- **Proxmox, Cloud Director, vCenter** - a three-node Proxmox cluster with VMs and containers, a Cloud Director organisation and five vCenter VMs, so **Assets -> Servers** shows every source side by side. The Proxmox and Cloud Director connections are switched off, so nothing tries to reach them.
+
+**Remove** takes away exactly this set: everything in its demo CMDB classes (including any CI you made there while trying it), every CI bound to the demo connection, its assets and asset types, links, review cases, and the Proxmox, Cloud Director and vCenter rows. Relationship types and classes it reused from your own CMDB are left alone.
 
 ---
 

@@ -10,6 +10,8 @@ A small **read-only PowerShell collector** runs as a scheduled task on one of yo
 
 ---
 
+> **No Hyper-V to try it on?** **System -> Demo Data -> Virtualisation** imports a demo estate - a two-node cluster, a standalone host, a migration, an identity change and the CMDB built from it - and removes it again. See [Demo Data](Demo-Data#virtualisation-hyper-v-proxmox-and-vmware).
+
 ## Setting it up
 
 ### 1. Add a connection
@@ -138,7 +140,7 @@ Each connection appears as **Hyper-V reports: \<name\>**. It is healthy while re
    | Other VM to its host | VM → host | an ordinary dependency |
    | Role to its cluster | role → cluster | an ordinary dependency |
 
-   **Suggest** fills the form with *Cluster*, *Hypervisor host*, *Virtual machine*, *Cluster role* and four relationship types already set up that way. It reuses yours where the names match, and creates the rest - for someone allowed to change the CMDB's classes and relationship types. Nothing is mapped until you **Save**.
+   **Suggest** fills the form with *Cluster*, *Hypervisor host*, *Virtual machine*, *Cluster role* and four relationship types already set up that way. It reuses yours where the names match - a relationship type only if it also points impact the same way, so a *runs on* of your own that works differently is left alone and *runs on (discovered)* is made beside it - and creates the rest - for someone allowed to change the CMDB's classes and relationship types. Nothing is mapped until you **Save**.
 
 2. **Look at what it would do.** Per kind: how many are already bound, how many it would create, and anything it will not decide alone:
    - **A CI with the same name already exists.** A name is not proof, so you choose: **Bind to** that CI, **Create a new one**, or **Leave unbound**.
@@ -155,6 +157,7 @@ Each connection appears as **Hyper-V reports: \<name\>**. It is healthy while re
 - It **never** touches owners, properties, or a relationship a person drew - the applications on a VM stay exactly as you linked them, and that is what lets impact reach them.
 - **Discovered facts are shown, not copied.** A bound CI has a **Discovered** card - source, state, host, cluster, highly available, CPUs, memory, last seen - read live, the same way the [Asset card](Asset-CI-Link) shows an asset. Someone who cannot open Assets sees only *Discovered - restricted*.
 - **A VM that is not seen keeps its CI**, and its relationships: not seen is not gone. The retention setting never removes a discovered object that has a CI.
+- **If you delete the connection**, its CIs stay as ordinary CIs, with their relationships. Each one's *From discovery* card says it is no longer bound.
 - **If you delete a bound CI**, it is not recreated on the next report. The object waits under the connection's CMDB panel: **Create a new CI** or **Leave unbound**.
 
 The CI's own asset link ([#201](Asset-CI-Link)) is separate and still works: a VM's CI can be bound to the discovered VM *and* linked to the asset the same machine has from Intune, a spreadsheet or the inventory agent.

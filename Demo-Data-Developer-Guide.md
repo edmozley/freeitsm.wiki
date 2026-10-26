@@ -116,7 +116,7 @@ A couple of bespoke cases live near it: `morningChecks_Results` resolves `Status
 ## 7. What the importer guarantees
 
 - **One transaction.** Any error → full rollback, nothing changes. The response is `{ success, imported: {table: count}, total }`.
-- **Repeatable.** Before inserting, every table that has insertable rows is **cleared** (`DELETE`, FK checks off, reverse tier order). `_skip_insert` rows are preserved via a `WHERE NOT (...)` guard — that's how the admin account survives.
+- **Repeatable.** Before inserting, every table that has insertable rows loses its **previous demo rows** (`DELETE ... WHERE is_demo = 1`, reverse tier order, FK checks ON - a delete that would strand a real row fails and rolls the import back). Every inserted row is stamped `is_demo = 1`; `_skip_insert` rows are matched, never created or removed - that's how the admin account survives.
 - **Primary keys.** Ids are mapped via `getPrimaryKeyColumn()`, which defaults to `id`. Override it there for a table whose PK isn't `id` (e.g. `morningChecks_Checks` → `CheckID`), or map to `null` for a pure join table with no id worth referencing.
 
 ---
@@ -133,6 +133,27 @@ A couple of bespoke cases live near it: `morningChecks_Results` resolves `Status
 > 🔑 **Core Data first, always.** Nearly every module references analysts, teams, departments or users by `@ref`, and those refs are only in scope once `core.json` has been imported in the same database. Document any cross-module dependency in the module's Demo Data card.
 
 If a **core** import misbehaves, the **D001 — Demo Core Data Import** debug tool (**System → Debug tools**) runs the whole thing in-process and reports table-by-table what happened, including a write-probe inside a rolled-back transaction.
+
+---
+
+## 8a. A code-driven module: Virtualisation
+
+Some data only means anything once it has been through the real services. A Hyper-V estate needs the ingest (identity, placements, reviews, *not seen*), the CMDB sync (source-bound CIs and the relationships it owns) and the asset <-> CI link rules - a JSON file of finished rows would skip all of them and drift the moment one changes. So **Virtualisation** is code, not JSON:
+
+| File | Role |
+|---|---|
+| `includes/demo_virtualisation.php` | `demoVirtImport()` (removes any earlier copy, then `demoVirtBuild()`), `demoVirtRemove()`, `demoVirtStatus()` |
+| `api/system/demo_virtualisation.php` | GET counts; POST `action=import` / `remove` (admins only, POST only) |
+| `system/demo-data/index.php` | its card, with **Import** and **Remove** (`virtDemo()`, `virtLoad()`) |
+| `tests/demo-virtualisation.php` | builds it, checks the walkthrough's cases, removes it and asserts **every table is back to its count** |
+
+It is **not** in `DEMO_MODULES`; the JSON importer never sees it.
+
+**How it finds its own rows.** `is_demo = 1` on the rows it writes (connections, links, Proxmox / Cloud Director / vCenter VMs, assets, CIs). That alone is not enough: the Assets and CMDB JSON modules set `is_demo` on `assets`, `asset_types` and `cmdb_classes` too, and a re-import of either deletes `WHERE is_demo = 1`. So the asset types, classes and relationship types it creates also carry `DEMO_VIRT_MARK` as their description, and removal keys off that. Assets are found by their demo type, CIs by their demo class or a binding to the demo connection.
+
+**Not one transaction.** `VirtualEstateService::submit()`, `CmdbService::deleteObject()` and the rest commit their own. So a failure part way through the build calls `demoVirtRemove()` and rethrows, and every removal step looks for what is left, so Remove can simply be run again.
+
+**Reused, not owned.** `VirtualEstateCmdbService::suggest()` reuses a class or relationship type that already exists. Only what it created during the import (ids above the maximum before) is marked as demo, so your own *Server* class or *depends on* type is never removed.
 
 ---
 
