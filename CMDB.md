@@ -108,6 +108,33 @@ Everything starts as *doesn't spread impact*, including on an existing install, 
 
 Very large estates are capped, and when the cap bites the panel says the list is partial rather than presenting it as the whole answer. On a multi-company install the trace never leaves the company that owns the object.
 
+### Clusters, failover and the four grades (#199)
+
+A failure that reaches a VM in a two-node cluster does not always take it down: if it is a **highly available role**, the cluster will try to restart it on the other node. Mark two of your relationship types so the panel can say so - **CMDB → Settings → Relationship types → Redundancy**:
+
+| Redundancy | Use it for | What it does |
+|---|---|---|
+| **Redundant membership** | "is a member of" (a node to its cluster) | Losing some members gives the group **Redundancy reduced**; losing all of them, **Affected** |
+| **Placement with failover** | "runs on", **only for highly available roles** | When the host fails, the role **May be interrupted** while its cluster has another member, and is **Affected** when it has none |
+| None | everything else | An ordinary dependency: **Affected** |
+
+A VM that merely runs on a cluster node and is not a clustered role is an ordinary dependency - give it an ordinary "runs on" type, so it shows as **Affected**.
+
+With either marked, every item in the panel carries a grade:
+
+| Grade | Means |
+|---|---|
+| **Affected** | Nothing in the model suggests it survives |
+| **May be interrupted** | It may stop; the model shows another node it may restart on, and says nothing about whether that will work |
+| **Redundancy reduced** | One or more members of a redundant group are lost. **Not a statement that it keeps working** |
+| **Unknown** | The model does not have the facts to say |
+
+**How paths combine:** an item takes the grade of what it depends on, and the **most severe** grade among its paths wins. A possible failover on one path never softens a hard dependency on another: an application that needs both a highly available VM and an ordinary one is **Affected**. **Unknown is never hidden:** an item graded by one path still says *"Also unknown, by way of …"* for another.
+
+Under the chain, **What this analysis does not know** is always listed when grades are used - quorum and the witness, shared storage, capacity, placement rules - and which members were **assumed available** because nothing records their state. **CMDB → Settings → Impact** decides what such a member counts as: *assume available, and say so* (the default) or the stricter *treat as unknown*. The headline tile then counts only what is **affected**.
+
+It is a what-if view: it never opens an incident or changes a status page. Hyper-V discovery ([#199](Hyper-V-Discovery)) will draw these relationships for you; until then they work on relationships drawn by hand.
+
 ### Open as diagram
 
 **Open as diagram** builds a [Network Mapper](Network-Mapper) diagram from the blast radius: the failed object at the centre, one ring per step outwards, connectors drawn along the impact path — solid for relationships, dashed for containment and property links, labelled with the verb.

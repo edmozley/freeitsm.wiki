@@ -122,7 +122,7 @@ Every install that upgrades into this feature starts entirely in the second stat
 
 ## 8. 🧪 Verifying a change here
 
-The engine is pure graph logic over seeded rows, so it tests well without a browser. `scratchpad/test_impact.php` in the shipping session built an estate shaped to catch the failure modes rather than to demonstrate success — reproduce that shape:
+The engine is pure graph logic over seeded rows, so it tests well without a browser. `tests/cmdb-impact-grades.php` is the committed test for the grades (§10b) and a good template - it builds a small estate, asserts, and removes it. The original walk was checked by a throwaway script in the shipping session (never committed) that built an estate shaped to catch the failure modes rather than to demonstrate success — reproduce that shape:
 
 | Case | Why |
 |------|-----|
@@ -172,6 +172,32 @@ The obvious way to visualise a blast radius is to draw one on the object page. T
 ⚠️ **`?fit=1`** was added to `network-mapper/diagram.php` for this. A generated layout's extent depends on the size of the estate, so there is no sensible fixed zoom to arrive at. It is honoured once on load and never fights the user's own zooming.
 
 ---
+
+## 10b. 🧮 Redundancy-aware grades (#199 Part C)
+
+The walk answers *what is reachable*; `cmdbImpactGrade()` answers *how badly*. It runs at the end of `cmdbBlastRadius()`, so every caller - the CI page, the asset card ([#201](Asset-CI-Link)), `GET /cmdb/objects/{id}/impact`, the diagram, the AI summary - sees the same grades.
+
+| Piece | Where |
+|---|---|
+| 🗄️ `cmdb_relationship_types.redundancy` | `none` / `membership` / `placement` - one column, so a type is never both |
+| ⚙️ `cmdbImpactGrade()`, `cmdbMemberState()`, `CMDB_IMPACT_UNKNOWN_SETTING` | `includes/cmdb_impact.php` |
+| 🔌 `api/cmdb/get_relationship_types.php`, `api/cmdb/save_relationship_type.php`, `api/cmdb/impact_settings.php` | the type's redundancy (refused without an impact direction); the Impact setting (`Cap::CMDB_IMPACT`) |
+| 🖥️ `cmdb/object.js` | `gradeHtml()`, `gradeCountsHtml()`, `limitsHtml()`; the tile counts only *affected* |
+| 🧪 `tests/cmdb-impact-grades.php` | the design's example, both settings, a whole-cluster loss, and "no type marked = exactly as before" |
+
+**The algorithm.** Collect every impact edge inside the reached subgraph (one more `cmdbImpactEdgesFrom()` call over the reached ids) and label it by its type's `redundancy`. Build *members of* / *groups of* from **all** membership relationships, because a group's other members are exactly the ones the failure did not reach. Then iterate to a fixpoint. Per target, per incoming edge:
+
+- ordinary: the source's grade
+- placement, source **affected**: *may be interrupted* if another member of any of the source's groups is up (or assumed), *unknown* if only unknown ones remain, else *affected*
+- membership, source **affected** or **may be interrupted**: *redundancy reduced* if another member remains, else the source's grade (or *unknown*); a source that is only *redundancy reduced* does not reduce its group
+
+The target takes the most severe established grade (`cmdbImpactGradeRank()`); unknown paths go into `unknown_via`, and become the grade only when nothing else is established. Grades only rise as more members are lost, so the loop settles; it is capped at 50 rounds.
+
+**Output (additive):** each node gains `grade`, `grade_via` and `unknown_via` (and `via_type_id`); the result gains `grades_used`, `grade_counts` and `limits` (`quorum`, `storage`, `capacity`, `placement_rules`, `{code: assumed_available, names}`, `truncated`).
+
+- **TRAP: no marked type means no change.** `grades_used` is false, every node is `affected`, and `limits` is empty - an upgraded install reads exactly as before.
+- **TRAP: placement is for highly available roles only.** Part B gives a clustered VM and a non-clustered one different *runs on* types for this reason.
+- **`cmdbMemberState()` returns null today** (nothing records a CI's state). Part B will answer it from discovery for source-bound CIs: *up*, *down*, or *unknown* for a host the last report could not read. The setting decides what null counts as.
 
 ## 11. ⬜ Not built yet
 

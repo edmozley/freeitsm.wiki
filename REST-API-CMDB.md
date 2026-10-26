@@ -114,6 +114,8 @@ The blast radius before you touch something:
 
 The asset this CI is the same equipment as ([#201](Asset-CI-Link)), and every earlier period, the same shape as [`GET /assets/{id}/ci-link`](REST-API-Assets#-the-configuration-item-link-gh-201). With `assets.read`, `current` includes `details` read live from the asset (which ones: CMDB → Settings → Asset card). Without it, the asset end is `{"restricted": true}`. `GET /cmdb/objects/{id}` also carries a read-only `linked_asset`: `{id, name}`, restricted, or `null`. Linking and unlinking are on the asset: `POST` / `DELETE /assets/{id}/ci-link`.
 
+**Grades (#199):** when a relationship type is marked as redundant membership or placement with failover, each `blast_radius` entry also has `grade` (`affected`, `may_be_interrupted`, `redundancy_reduced`, `unknown`), `grade_via` and `unknown_via`, and `blast_radius_grades` gives `used`, `counts` and `limits` - see [CMDB](CMDB#clusters-failover-and-the-four-grades-199).
+
 ---
 
 ## 🔗 Relationships
