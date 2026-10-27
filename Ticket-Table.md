@@ -16,7 +16,7 @@ Choose **Table** in the **Ticket list** dropdown in the bar at the top of Ticket
 - **Columns:** ticket, subject, status, priority, assigned analyst and created are shown to start with; department, team, ticket type, work begins / ends, snoozed until and company can be added from **Columns**, and dragged into any order.
 - **Filters** on status, priority, assigned analyst, department, team and ticket type list every value in the whole queue with its count - not just the ones on this page. **—** finds tickets with nothing set (no team, nobody assigned).
 - **Sorting** is over the whole queue. Empty values always sort last.
-- **Search** looks in the ticket number, subject, requester's address and the emails' subjects and addresses. Tick **Search message bodies, notes and documents** to search their contents instead, as the [search panel](Searching-Inside-Tickets) does.
+- **Search** looks in the ticket number, subject, requester's address and the emails' subjects and addresses. An apostrophe or quote matches any kind, so *we're* finds *We’re* - email subjects often have the curly one. Tick **Search message bodies, notes and documents** to search their contents instead, as the [search panel](Searching-Inside-Tickets) does.
 - **Pages** of 25, 50 or 100, with **Previous** and **Next** under the table.
 - **My tickets** and **Hide closed** in the filter menu apply here too, and **Trash** and **Snoozed** show their own tickets.
 

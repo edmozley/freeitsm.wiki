@@ -80,6 +80,8 @@ Every column name that reaches SQL comes out of one of three fixed maps, keyed b
 | `ticketListSorts()` | row field | `ORDER BY` (priority sorts by display order, not name) |
 | `ticketListExportColumns()` | row field | the CSV's columns |
 
+> 🔑 **TRAP: the search box goes through `likeContainsPattern()`** (`includes/functions.php`), never `'%' . $term . '%'`. Email subjects carry typographic quotes - Gmail sends *We’re* with U+2019 - and a keyboard types the straight one, so the plain pattern missed them (reported on the first day). Every apostrophe or quote becomes `_`, and a typed `%` or `_` is escaped. `api/tickets/search_tickets.php` uses it too.
+
 `ticketListOrder()` puts empty values last whichever way you sort, and adds `ticket_id DESC` as a tie-break - without it, rows with the same value could swap between two page loads and one ticket would appear on both pages while another appeared on neither.
 
 ### Filter counts
