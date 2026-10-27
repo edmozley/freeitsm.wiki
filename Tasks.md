@@ -10,6 +10,8 @@ Tasks can **repeat** — daily, weekly, monthly or yearly, on chosen weekdays, o
 
 > 🔴 A repeat set to a **fixed schedule** needs `cron/task_recurrence.php` running. Without it nothing is created and nothing warns you — see [Scheduled tasks](Scheduled-Tasks).
 
+The **Table** view opens a task from the **open** icon at the start of each row, or **Open** on the right-click menu: the quick-look panel the Calendar and Timeline use slides in over the table, so the filters, sort and scroll position stay put, and its launch icon goes to the full task on the board. Ctrl- or middle-click the icon to open the full task in a new tab. Clicking a cell still edits it in place ([#219](https://github.com/edmozley/freeitsm/issues/219)). Developers: the open link is the shared table engine's `rowOpen` option (`assets/js/data-table.js`) - a real link, with a plain click handed to `onOpen` - so any other table can have one; `tests/data-table-row-open.php` covers it.
+
 The **Table** view supports [saved views](Saved-Table-Views): save the columns, sort and filters under a name, share it with a team or everyone, and set one as the view the table opens with.
 
 ## Views

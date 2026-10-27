@@ -363,6 +363,7 @@ Contributed by @Dr4inder with the [ticket workspace](Ticket-Workspace) and the [
 | `ticket-workspace-settings.php` | Nothing | 20 |
 | `task-embed-bridge.php` | Chrome | 11 |
 | `data-table-server.php` | Chrome | 9 |
+| `data-table-row-open.php` | Chrome | 10 |
 | `ticket-workspace.php` | Chrome | 53 |
 | `links-strip.php` | Chrome | 19 |
 | `ticket-workspace-actions.php` | Chrome | 27 |
