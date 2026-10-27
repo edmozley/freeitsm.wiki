@@ -59,7 +59,26 @@ Built by the maintainer rather than contributed, because slice 1 is mostly a swe
 
 ---
 
-## Slice 2 — features inside Tickets (next)
+## Slice 2 — features inside Tickets (built)
+
+CSAT, SLA, Time tracking and the Duty rota each have a switch under **Ticket features**. The decisions, all with a default that changes nothing until someone switches a feature off:
+
+| Question | Decision |
+|---|---|
+| An old CSAT survey link | *"We're no longer collecting feedback"*, nothing recorded |
+| A digit replied in chat to an old rating request | An ordinary message |
+| Time tracking's per-company screen and API settings | The install-wide switch overrides both; the REST API says `module_disabled` instead of 404 |
+| SLA off for a week, then back on | **Asked at the moment of switching on:** send what was missed, or skip it (recorded as announced, nothing sent) |
+| Does the off period count on the clock? | Yes — the clocks are worked out from history, so the time shown stays true |
+| Web chat's opening hours use SLA calendars | The calendars stay editable while SLA is off |
+| Projects capacity counts rota shifts | Not while the rota is off |
+| The War Room bot's *who is on call* | Dropped from its tools while the rota is off |
+
+**What was made a choice, and what wasn't.** Only the SLA catch-up is a choice, and it is a one-off question when switching back on rather than a standing setting: whether a team wants a week of missed breach notices is a decision about *that* week. The rest have one obvious answer, or an alternative that would need state FreeITSM doesn't keep (counting the off week as paused would mean storing the switch history and changing the SLA maths). Not built because nothing needed it: no queue, so no backlog, for CSAT, time tracking or the rota.
+
+**Found on the way, not changed:** SLA bell notifications only appear when an `sla.*` workflow is active; three SLA settings (priority change, reopen, first-response definition) and CSAT's *send after X minutes* are saved but never read.
+
+### Was: the plan for slice 2
 
 Each is its own decision, reusing the switch it already has where there is one:
 

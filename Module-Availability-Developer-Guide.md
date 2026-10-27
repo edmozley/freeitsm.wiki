@@ -105,6 +105,23 @@ Where the target module's own API already refused an analyst without access, the
 
 ---
 
+## Tickets features (slice 2)
+
+`TICKET_FEATURES` in `includes/module_availability.php` — `csat`, `sla`, `time-tracking`, `rota` — share the modules' switched-off list, so `moduleIsEnabled($conn, 'sla')`, `requireModuleOnJson()` and `cronModuleSwitchedOff()` work for them unchanged. A feature switch is **availability only**: who may use the feature is untouched. System → Modules lists them under *Ticket features*; `api/system/get_module_access.php` returns them as `features`.
+
+| Feature | The checks |
+|---|---|
+| **SLA** | `sla_get_state()` returns `enabled=false` first — that one line silences the pane, workspace summary, list pill, batch endpoint and breach check. `cron/sla_breach_check.php` skips (recorded in both histories); job health maps `sla_breach`. Settings writes, rules and cron-run endpoints refuse; `get_sla_settings.php` still answers, because the calendars stay for web chat. REST `ticket_sla` needs `['tickets','sla']`; workflow segment `sla` maps to the feature; bell rows `sla.warning` / `sla.breached` are hidden; Watchtower's paused count is not run. |
+| **Time tracking** | `timeTrackingUiOn()` / `timeTrackingApiOn()` return false first, so every existing per-company gate follows. `TicketsService::create/update/deleteTimeEntry()` refuse with `module_disabled` — deleting was never gated before. REST `ticket_time_entries` needs `['tickets','time-tracking']`. AI write-up and gap analysis stop reading minutes. |
+| **CSAT** | `sendCsatSurvey()` returns `CSAT_RESULT_OFF` first (covers every close path and in-chat sends). `request_csat.php` refuses. `tickets/csat/survey.php` shows *no longer collecting feedback* and writes nothing. In `includes/messaging/ingest.php` a digit falls through as a message; a button press is swallowed (Telegram still gets `answerCallbackQuery`). |
+| **Duty rota** | `tickets/rota.php` redirects; the 13 rota endpoints refuse; the War Room / MCP `on_call` tool carries `'feature' => 'rota'` and is dropped from the tool list; `includes/projects/capacity.php` treats desk hours as off. |
+
+The ticket page adds the features to `$ticketsModuleOn` (via `portalModuleOn()` — availability, not access), so `ticketModuleOn('csat')` and friends work in `inbox.js`; the workspace hides its Time tab when both SLA and Time tracking are off.
+
+### Switching SLA back on quietly
+
+`sla_run_breach_check($conn, true)` walks the same tickets and triggers but **sends nothing**: it writes each warning and breach into `sla_notifications_sent` (recipients `(not sent: SLA switched back on)`) and, only where a workflow is listening, into `workflow_scheduled_emissions` (`sla_mark_workflow_event()`). `api/system/save_module_availability.php` runs it after an off→on flip of `sla` unless `send_missed` is true; it re-reads the list first with `disabledModules($conn, true)`. Proven on a throwaway install with a genuinely breached ticket: four marks, nothing in `email_send_log`, and the next normal run silent for it.
+
 ## Traps
 
 ```
@@ -121,7 +138,7 @@ git grep -n "GH #217"    # every change this made
 
 | Test | Needs | Checks |
 |---|---|---|
-| `tests/module-availability.php` | Nothing | 13 — every REST resource and workflow trigger has a module (control: remove one and it fails); the maps and Watchtower cards name real modules; the setting reader (no row = all on, a list, Tickets/System never off, a broken value fails open), one process per case on SQLite |
+| `tests/module-availability.php` | Nothing | 16 — every REST resource and workflow trigger has a module (control: remove one and it fails); the maps and Watchtower cards name real modules or Tickets features; a ticket's SLA and time entries need their feature; no feature key collides with a module; the setting reader (no row = all on, a list, Tickets/System never off, a broken value fails open), one process per case on SQLite |
 
 The end-to-end proof was run against a throwaway install, not committed (it switches a module off on the install it runs against). 20 checks, all passing: Tasks off through the real endpoint → its page redirects, its endpoint and the REST API answer `module_disabled`, REST Tickets still answers, the home page and the ticket pane stop offering it, the access checker gives the reason, Test fire is aborted saying why, Tickets refuses to be switched off; then back on and everything answers again.
 
