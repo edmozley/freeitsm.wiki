@@ -364,6 +364,7 @@ Contributed by @Dr4inder with the [ticket workspace](Ticket-Workspace) and the [
 | `task-embed-bridge.php` | Chrome | 11 |
 | `data-table-server.php` | Chrome | 9 |
 | `ticket-workspace.php` | Chrome | 53 |
+| `links-strip.php` | Chrome | 19 |
 | `ticket-workspace-actions.php` | Chrome | 27 |
 | `ticket-workspace-api.php` | Disposable install | 24 |
 | `task-embedded-workspace.php` | Disposable install | 13 |
