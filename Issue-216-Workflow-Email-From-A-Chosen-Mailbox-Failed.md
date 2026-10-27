@@ -1,6 +1,6 @@
 # A workflow email from a chosen mailbox always failed
 
-**Reported:** [#216](https://github.com/edmozley/freeitsm/issues/216) by *Abdullah31H*, October 2026 · **Module:** Workflows · **Fixed in:** the release after 4.2.0 (changelog #2646)
+**Reported:** [#216](https://github.com/edmozley/freeitsm/issues/216) by *Abdullah31H*, October 2026 · **Module:** Workflows · **Fixed in:** 4.3.0 (changelog #2646)
 
 The reporter found the cause, named the exact lines and suggested the fix — and then listed two related problems that turned out to be part of the same story. All three are fixed.
 

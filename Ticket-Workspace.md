@@ -4,7 +4,7 @@ A ticket can be laid out for **working** rather than reading: its properties in 
 
 It is optional at every level. An administrator decides whether it is used at all, each analyst decides for themselves, and nothing changes on an upgrade until someone switches it on.
 
-*Added in the release after 4.2.0, contributed by @Dr4inder ([#211](https://github.com/edmozley/freeitsm/pull/211), [#212](https://github.com/edmozley/freeitsm/pull/212)). Developers: [Ticket workspace - developer guide](Ticket-Workspace-Developer-Guide).*
+*Added in 4.3.0, contributed by @Dr4inder ([#211](https://github.com/edmozley/freeitsm/pull/211), [#212](https://github.com/edmozley/freeitsm/pull/212)). Developers: [Ticket workspace - developer guide](Ticket-Workspace-Developer-Guide).*
 
 ---
 

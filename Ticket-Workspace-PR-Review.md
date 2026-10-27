@@ -1,6 +1,6 @@
 # Ticket workspace, task editor and ticket table: review notes (#211-#213)
 
-> ✅ **Done - merged for the release after 4.2.0** on 27 October 2026: @Dr4inder's three commits, each merged as its own pull request, followed by one review commit of mine. This page is the record of the review.
+> ✅ **Done - merged, and released in 4.3.0** on 27 October 2026: @Dr4inder's three commits, each merged as its own pull request, followed by one review commit of mine. This page is the record of the review.
 
 Written for **@Dr4inder**, who built all three, and for anyone - or any AI coding assistant - contributing to FreeITSM next. Same shape as the other reviews: **your code does X, the problem is Y, the approach now is Z**, then a verdict: **keep**, **change** or **leave out**. Lessons that keep coming back are collected in **[Contributing](Contributing)**.
 

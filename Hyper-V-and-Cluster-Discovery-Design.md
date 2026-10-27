@@ -14,7 +14,7 @@ The issue asks for three things, and they are different sizes:
 2. **Build the CMDB from it.** Turn what was discovered into configuration items and relationships - *this VM runs on this host, which is a member of this cluster* - instead of somebody drawing it by hand. Switched on deliberately, after a preview, and never overwriting what people typed.
 3. **A more honest "If this failed".** Today, if a host fails, every VM on it is simply "affected". In a cluster that is too blunt: a highly available VM will probably be restarted on another node. The impact view should be able to say **may be interrupted**, **redundancy reduced** and **unknown**, not only **affected** - without ever claiming that something will keep working.
 
-They are built as **three phases**, each useful on its own and each switched off until an administrator turns it on, and the second and third are built **for every hypervisor, not just Hyper-V**.
+They are built as **three phases**, each useful on its own and each switched off until an administrator turns it on, and the second and third were designed **for every hypervisor, not just Hyper-V**. As built in 4.2.0, the impact grades work for any relationships, but building the CMDB from discovery exists for Hyper-V only - moving the other hypervisors over is a follow-up.
 
 ---
 

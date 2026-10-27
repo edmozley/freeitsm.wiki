@@ -1,6 +1,6 @@
 # The ticket workspace - design (PR #206)
 
-> ✅ **Status: built, as designed** - merged on 27 October 2026 for the release after 4.2.0, as the three pull requests section 6 asked for: [#211](https://github.com/edmozley/freeitsm/pull/211) (the workspace), [#212](https://github.com/edmozley/freeitsm/pull/212) (tasks inside the ticket) and [#213](https://github.com/edmozley/freeitsm/pull/213) (the ticket table), by @Dr4inder. All four decisions in [section 8](#8-open-decisions) went as recommended. The page is kept as the design record; where the build differs in a detail, it says so inline.
+> ✅ **Status: built, as designed** - merged on 27 October 2026 and released in 4.3.0, as the three pull requests section 6 asked for: [#211](https://github.com/edmozley/freeitsm/pull/211) (the workspace), [#212](https://github.com/edmozley/freeitsm/pull/212) (tasks inside the ticket) and [#213](https://github.com/edmozley/freeitsm/pull/213) (the ticket table), by @Dr4inder. All four decisions in [section 8](#8-open-decisions) went as recommended. The page is kept as the design record; where the build differs in a detail, it says so inline.
 >
 > **Now read:** [The ticket workspace](Ticket-Workspace) · [The ticket table](Ticket-Table) · [Ticket workspace - developer guide](Ticket-Workspace-Developer-Guide) · [Ticket table - developer guide](Ticket-Table-Developer-Guide) · [The review (#211-#213)](Ticket-Workspace-PR-Review)
 

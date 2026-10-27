@@ -1,6 +1,6 @@
 # Switching modules off
 
-*Added in the release after 4.2.0, from [#217](https://github.com/edmozley/freeitsm/issues/217). Developers: [Module availability — developer guide](Module-Availability-Developer-Guide) · Design and what comes next: [Module availability — design](Module-Availability-Design).*
+*Added in 4.3.0, from [#217](https://github.com/edmozley/freeitsm/issues/217). Developers: [Module availability — developer guide](Module-Availability-Developer-Guide) · Design and what comes next: [Module availability — design](Module-Availability-Design).*
 
 If your organisation doesn't use part of FreeITSM, you can switch that module off for the **whole installation**. It disappears for everybody — not hidden from a few people, but gone from the product until you switch it back on.
 

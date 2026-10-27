@@ -133,7 +133,7 @@ With either marked, every item in the panel carries a grade:
 
 Under the chain, **What this analysis does not know** is always listed when grades are used - quorum and the witness, shared storage, capacity, placement rules - and which members were **assumed available** because nothing records their state. **CMDB → Settings → Impact** decides what such a member counts as: *assume available, and say so* (the default) or the stricter *treat as unknown*. The headline tile then counts only what is **affected**.
 
-It is a what-if view: it never opens an incident or changes a status page. Hyper-V discovery ([#199](Hyper-V-Discovery)) will draw these relationships for you; until then they work on relationships drawn by hand.
+It is a what-if view: it never opens an incident or changes a status page. [Hyper-V discovery](Hyper-V-Discovery) (#199, 4.2.0) can draw these relationships for you; they work just as well on relationships drawn by hand, which is how every other source is modelled for now.
 
 ### Discovered CIs
 

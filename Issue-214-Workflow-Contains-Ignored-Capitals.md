@@ -1,6 +1,6 @@
 # A workflow "contains" condition did not match capitals
 
-**Reported:** [#214](https://github.com/edmozley/freeitsm/issues/214) by *duongtuanan*, October 2026 · **Module:** Workflows · **Fixed in:** the release after 4.2.0 (changelog #2647)
+**Reported:** [#214](https://github.com/edmozley/freeitsm/issues/214) by *duongtuanan*, October 2026 · **Module:** Workflows · **Fixed in:** 4.3.0 (changelog #2647)
 
 ---
 

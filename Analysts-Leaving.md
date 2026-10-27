@@ -56,7 +56,7 @@ SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a 
 a foreign key constraint fails (`analyst_ticket_dashboard_widgets`, CONSTRAINT `fk_atdw_analyst` ...)
 ```
 
-The widgets were only the first of many: **212 columns** across FreeITSM refer to an analyst. Removing the database's protection (the reporter's first suggestion) would have let a deleted analyst leave tickets pointing at nobody. So instead every one of those columns has been sorted into what leaving should do to it - removed with them, moved to someone else, listed for a person to decide, or kept as history - and Delete now removes their personal settings with them, and explains in words when it cannot go ahead.
+The widgets were only the first of many: **212 columns** across FreeITSM referred to an analyst when this shipped in 3.7.0 (234, across 187 tables, by 4.3.0). Removing the database's protection (the reporter's first suggestion) would have let a deleted analyst leave tickets pointing at nobody. So instead every one of those columns has been sorted into what leaving should do to it - removed with them, moved to someone else, listed for a person to decide, or kept as history - and Delete now removes their personal settings with them, and explains in words when it cannot go ahead.
 
 ## For developers
 

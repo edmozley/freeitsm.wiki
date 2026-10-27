@@ -2,7 +2,7 @@
 
 The ticket list can be shown as a **table** instead of a list of messages: pick the columns, filter and sort them over the whole queue, move through it a page at a time, and save the layout as a view. The folders, the reading pane (or [workspace](Ticket-Workspace)) and every action work as they always have - only the middle column changes.
 
-*Added in the release after 4.2.0, contributed by @Dr4inder ([#213](https://github.com/edmozley/freeitsm/pull/213)). Developers: [Ticket table - developer guide](Ticket-Table-Developer-Guide).*
+*Added in 4.3.0, contributed by @Dr4inder ([#213](https://github.com/edmozley/freeitsm/pull/213)). Developers: [Ticket table - developer guide](Ticket-Table-Developer-Guide).*
 
 ---
 
