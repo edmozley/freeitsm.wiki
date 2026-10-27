@@ -69,6 +69,22 @@ different syntaxes.
 
 ---
 
+## `tests/workflow-contains.php`
+
+### What it tests
+
+The workflow **contains** / **does not contain** condition, through the engine's own `evaluateOperator()`: capitals in the address or the value, spaces around the value, non-English capitals, a missing value and a blank value ([#214](Issue-214-Workflow-Contains-Ignored-Capitals)). 11 checks; with `str_contains()` put back, 6 fail.
+
+### Run it
+
+```
+php tests/workflow-contains.php
+```
+
+No database, no network.
+
+---
+
 ## `tests/integrations/templates_check.php`
 
 ### What it tests
