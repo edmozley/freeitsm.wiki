@@ -65,6 +65,7 @@ The **Effective access checker** on the same page shows a switched-off module as
 
 - **Checklists off:** a rule that *a ticket cannot be closed without a checklist* stops applying, because nobody could attach one. Tickets can be closed as normal.
 - **Knowledge off:** **Ask AI** on a ticket and the web chat's AI answers stop too, because they answer from the knowledge base. Web chat visitors still reach a person.
+- **Tasks off, Projects on:** a project's plan is made of tasks, but it belongs to Projects - so plans, the timeline and capacity keep working inside Projects. What goes is the Tasks module: the board, standalone tasks, and tasks on tickets, contracts and Morning Checks. Task names in a plan are plain text rather than links to the board.
 - **Calendar off:** Assets, Software, Domains, Projects and Leases stop adding their dates to the calendar. A ticket's own **Schedule** is part of Tickets and keeps working.
 - **Existing workflows** on a switched-off module still open in the editor and save. They just don't run.
 

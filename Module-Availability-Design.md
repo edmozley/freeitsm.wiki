@@ -52,7 +52,7 @@ Built by the maintainer rather than contributed, because slice 1 is mostly a swe
 
 ### Judgement calls worth reviewing
 
-- **Projects with Tasks off** still list a project's plan rows as plain text. They are the project's own plan; hiding them would gut Projects. Only the routes *into* Tasks, and the RAID actions that create tasks, are removed.
+- **Projects with Tasks off** keep their plans. Every plan row *is* a task row, and the plan, timeline, capacity, progress, RAID actions, the AI assistant and labour cost are all built on them, so hiding them would gut Projects. Decided: switching Tasks off removes the **Tasks module** (the board, standalone tasks, tasks on other records), not the task rows Projects uses. Only the routes *into* Tasks, and the RAID actions that create tasks, are removed. A toggle was considered and rejected - each Projects screen would need its own "what instead?" answer.
 - **Not granted vs switched off.** Some screens deliberately work without the target module's grant (Problems linking a change, Assets' Software tab, an LMS author picking a KB article). Those check **availability only**, so who can do what is unchanged and only *switched off* hides them.
 - **Existing workflows** on a switched-off module still open and save in the editor; they just don't run. Refusing to open them would hide what they were.
 - **A ticket's Schedule** is part of Tickets, not the Calendar module, and keeps working with Calendar off.
