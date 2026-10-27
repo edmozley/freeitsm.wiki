@@ -1,6 +1,6 @@
 # Catalogue Request Approvals — Developer Guide
 
-How catalogue-request approvals work, and why the shape is the way it is. Shipped as **#928** (the gate + approver inbox + auto-raise) and **#929** (the requester's dashboard view).
+How catalogue-request approvals work, and why the shape is the way it is. Shipped as **#928** (the gate + approver inbox + auto-raise) and **#929** (the requester's dashboard view). Approval by a **team, with a quorum** came in 4.3.0 (GH #220) - see [section 8](#8-approval-by-a-team-gh-220-430).
 
 The user-facing page is [Catalogue Request Approvals](Catalogue-Request-Approvals).
 
@@ -17,7 +17,11 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | ⚙️ | `includes/catalogue_approvals.php` | **the engine.** `catalogueApprovalDecide()`, `catalogueCreateTicketFromSubmission()`, `catalogueApprovalsList()`, `catalogueApprovalGate()`, `catalogueSubmissionBodyHtml()` |
 | ⚙️ | `includes/services/forms.php` | `FormsService::submitForm()` gates the submission; `saveForm()` stores the per-item settings |
 | 🔌 | `api/forms/catalogue_approvals.php` | the inbox list (`?filter=mine\|all\|decided`) |
-| 🔌 | `api/forms/decide_catalogue_approval.php` | approve / reject one request |
+| 🔌 | `api/forms/decide_catalogue_approval.php` | approve / reject one request (a vote, in team mode); `override: true` for an administrator's override (#220) |
+| 🔌 | `api/forms/move_catalogue_approval.php` | an administrator moves a waiting request to another team or person, with a reason (#220) |
+| 🔌 | `api/forms/approval_teams.php` | active teams with member counts, for the approval window and Move (#220) |
+| 🗄️ | `form_submission_votes`, `form_submission_approval_events` | one row per team vote; one row per override or move (#220) |
+| ✅ | `tests/catalogue-group-approvals.php` | the team engine end to end, including two votes landing at once (#220) |
 | 🔌 | `api/forms/save_form.php` | unchanged — passes `requires_approval` / `approver_id` straight through to the service |
 | 🔌 | `api/forms/get_forms.php` | returns the approval columns + `approver_name` for the list |
 | 🔌 | `api/self-service/get_dashboard.php` | returns the requester's `requests[]` with their state (#929) |
@@ -43,19 +47,18 @@ The Change approval code is a good *template* but nothing is shareable: it's wel
 
 ## 3. ⚙️ Gating a submission
 
-`FormsService::submitForm()` decides at submit time whether to gate:
+`FormsService::submitForm()` decides at submit time whether to gate, through one function for both ways of deciding:
 
 ```php
-$gateApproverId = ($portalUserId !== null && !empty($form['requires_approval']) && !empty($form['approver_id']))
-    ? (int) $form['approver_id'] : null;
-$approvalStatus = $gateApproverId !== null ? 'pending' : 'not_required';
+$gate = catalogueApprovalGate($form, $portalUserId);
+$approvalStatus = $gate !== null ? 'pending' : 'not_required';
 ```
 
-Three deliberate rules live in that one line:
+`catalogueApprovalGate()` returns the policy to snapshot (`approver_id`, `approval_team_id`, `approvals_required`, `rejections_required`, `approval_exclude_requester`) or null. Three deliberate rules live in it:
 
 - **Portal only** (`$portalUserId !== null`). The feature auto-raises a ticket *for the requester*; an analyst filling a form internally has none, so it's never gated.
-- **Unconfigured ≠ gated.** `requires_approval` on with no `approver_id` falls through to `not_required` — a form must never strand a request with nobody able to clear it.
-- **The approver is snapshotted** onto `form_submissions.approver_id` here, not read from the form at decision time. Editing the catalogue item later re-routes future requests, never ones already waiting.
+- **Unconfigured ≠ gated.** `requires_approval` on with neither a team nor an `approver_id` falls through to `not_required` — a form must never strand a request with nobody able to clear it.
+- **The policy is snapshotted** onto the `form_submissions` row here, not read from the form at decision time. Editing the catalogue item later re-routes future requests, never ones already waiting - and never lowers the bar for one.
 
 > 🔑 **A gated submission fires `catalogue_request.submitted`, NOT `form.submitted`.** An admin's *create-ticket* workflow rule on `form.submitted` would otherwise raise the ticket immediately and jump the gate. The outcome events are `catalogue_request.approved` / `.rejected`. All three are best-effort (guarded by `class_exists('WorkflowEngine')` and try/catch) — notification is a bonus, never the mechanism.
 
@@ -66,7 +69,7 @@ Three deliberate rules live in that one line:
 `catalogueApprovalDecide($conn, $actorId, $submissionId, $decision, $comment)`:
 
 1. Loads the submission; refuses if it isn't `pending`.
-2. Refuses unless the actor **is** `approver_id` — or `sessionIsAdmin()`.
+2. Refuses unless the actor **is** `approver_id` — or `sessionIsAdmin()`. (Team mode is different: [section 8](#8-approval-by-a-team-gh-220-430).)
 3. On **approve**, inside one transaction: raise the ticket, then stamp `approval_status='approved'`, `approval_decided_by_id`, timestamp, comment **and `ticket_id`**. On **reject**: the same minus the ticket.
 
 `catalogueCreateTicketFromSubmission()` deliberately mirrors `api/self-service/create_ticket.php` — the *correct* portal path:
@@ -168,13 +171,81 @@ The decide dispatch carried `form` and `request` (comment, ticket id, ticket num
 ## 7. Extending it
 
 - **Manager-based routing** — the headline next step. Needs `users.manager_id` (or equivalent) and a way to populate it (LDAP/SSO/manual), then gate on the requester's manager instead of a fixed analyst. That relationship is its own mini-project.
-- **A multi-approver board** — lift Change Management's `voteCab` (enum + membership check + double-vote block + all/majority threshold) into a `catalogue_request_approvers` table.
+- **Several stages** ("line manager, then finance") - one request, one policy today. A chain would need an ordered list of policies per form and a stage number on the request; `approval_round` is a starting point, not that.
 - **Show the rejection reason to the requester** — the note is stored (`approval_comment`); surfacing it on the portal is a product decision (flip the approver's note from internal to requester-visible).
 - **Attachments** — forms have no file fields today; if they gain uploads, carry them onto the ticket in `catalogueCreateTicketFromSubmission()` (the pattern is in `create_ticket.php`).
 - **A "raise ticket" button for NON-gated submissions** — `forms/submissions.php` still has none; the approve path only covers gated ones.
 
+## 8. Approval by a team (GH #220, 4.3.0)
+
+The design, the questions and Ed's answers are on [Catalogue Group Approvals - Design](Catalogue-Group-Approvals-Design). This section is how the code does it.
+
+### Schema
+
+| Where | Columns | Notes |
+|---|---|---|
+| `forms` | `approval_team_id` (FK `teams`, SET NULL), `approvals_required` (default 1), `rejections_required` (default 1), `approval_exclude_requester` (default 0) | the policy as configured. `approver_id` is **kept** when a team is chosen, so switching back restores the person |
+| `form_submissions` | the same four (nullable), plus `approval_round` (default 1) | the **snapshot**. `approval_team_id` set = team mode; NULL = person mode, exactly as before |
+| `form_submission_votes` | `submission_id`, `approval_round`, `analyst_id`, `decision`, `comment`, `was_member`, `voted_datetime` | **unique (submission_id, approval_round, analyst_id)** - one vote per person per round, enforced by the database |
+| `form_submission_approval_events` | `submission_id`, `analyst_id`, `action` (`moved` / `override_approved` / `override_rejected`), `detail`, `reason`, `event_datetime` | the administrator's interventions |
+
+> 🔑 **Nothing existing changes on upgrade.** Every new column defaults to "behave as before": no team, one approval, one rejection, requester not excluded. A form with a named approver produces a submission with `approval_team_id` NULL and goes down the original path. No data migration.
+>
+> ⚠️ **Before Database Verification** the columns do not exist. `catalogueTeamApprovalAvailable()` checks for them once per request, and every team read and write is behind it - the install then behaves exactly as 4.2.0.
+
+### The policy, from the snapshot
+
+`catalogueApprovalPolicy($sub)` reads **only the submission row**: mode, team, the two numbers, `exclude_requester` (always true in team mode) and the round. Nothing at decision time reads the `forms` row.
+
+### Who may vote
+
+`catalogueEligibleMembers()` - active members of an active team, less the requester - is asked **at every vote**, not snapshotted. Membership is the thing an organisation changes when somebody leaves, and a leaver should lose their vote on what is still waiting. Votes already cast keep counting; `was_member` records that the voter was eligible when they voted.
+
+The requester is matched by email (`catalogueAnalystIsRequester()`): `users` and `analysts` are separate tables, so the only link between a portal requester and a member of staff is the address. Lower-cased and trimmed; an empty address never matches.
+
+### Deciding a vote - one lock, decided once
+
+`catalogueApprovalDecide()` runs in a transaction that starts with `catalogueLockSubmission()` (`SELECT ... FOR UPDATE`). In team mode it:
+
+1. refuses unless the request is still `pending`;
+2. refuses unless the actor is in `catalogueEligibleMembers()`;
+3. refuses a rejection with no reason;
+4. inserts the vote - a duplicate-key error becomes *You have already decided this request*;
+5. recounts with `catalogueApprovalProgress()`; if approvals or rejections reached their number, finishes the decision **inside the same transaction**; otherwise returns `decision: 'recorded'` with the progress.
+
+> 🔑 **TRAP: the row lock is what stops two tickets.** Two final votes landing together would otherwise each see "one short", each tip it, and each raise a ticket. With the lock the second waits, then finds the request decided. `tests/catalogue-group-approvals.php` fires two votes from two processes at once and checks for exactly one ticket.
+
+Finishing is split in two, as the hard-coded path always was:
+
+- `catalogueFinishDecision()` - inside the transaction: raise the ticket (or nothing on reject) and stamp the submission.
+- `catalogueAfterDecision()` - **after** the commit: the workflow dispatch and the form's own *When approved / When rejected* list. Email sent from inside a transaction that then rolls back is still email somebody received.
+
+### Stuck
+
+`catalogueApprovalProgress()` sets `stuck` when **neither** number can be reached any more: `approvals + still-able-to-vote < approvals_required` **and** `rejections + still-able-to-vote < rejections_required`. Also for person mode with no approver (a deleted team or analyst set it NULL) or an excluded requester. A stuck request is only ever flagged - **never** auto-approved, auto-rejected or re-routed. That is an administrator's call.
+
+### Administrators
+
+- **Override** (`catalogueApprovalOverride()`, `override: true` on the decide endpoint): administrator only, team mode only, reason required. It finishes the decision through the same two functions and writes an `override_*` event. On a person request an administrator's click already decides it, so there is nothing to override.
+- **Move** (`catalogueApprovalMove()`, `api/forms/move_catalogue_approval.php`): administrator only, reason required, to a team (with its own `approvals_required`) or a person. It rewrites the snapshot and **increments `approval_round`** - earlier votes stay in the table but are no longer counted, because the new approvers were not the ones asked. Writes a `moved` event with `catalogueRoutingLabel()` of before and after.
+
+> 🔑 An administrator's ordinary Approve in team mode is **not** a vote. That was Ed's decision: an admin who happens to pass by should not quietly count as one of the "two different people". If the admin is a team member they vote in *For me* like anyone else; otherwise the card says the click overrides and needs a reason.
+
+### Getting in to the inbox
+
+`catalogueApproverCanEnter()` and `sessionIsFormApproverOnly()` let a **member of an approving team** open *Forms → Approvals* without Forms access, the same as a named approver (`catalogueAnalystApprovesAsTeam()`). `catalogueApprovalsList()`'s *mine* adds team requests the analyst can still vote on; *decided* adds requests they have voted on. Each item carries `mode`, `progress`, `can_vote`, `can_decide`, `can_override`, `can_move`, `events` and `approval_team_name`, and the page shows buttons only where they would work.
+
+### Saving the policy
+
+`FormsService::saveApprovalPolicy()` runs after `saveForm()`'s update and insert. It touches only the keys sent, checks the team exists and is active, and bounds both numbers to 1-20. `copyApprovalPolicy()` carries the four columns through `createVersion()` - the lesson of [fault 1](#1-editing-a-gated-form-removed-its-gate), not repeated.
+
+### Workflow events
+
+`catalogue_request.submitted` carries `approval_team` in team mode, beside `approver` in person mode. `.approved` / `.rejected` fire once, when the request is decided - not on each vote.
+
 ## See also
 
 - [Catalogue Request Approvals](Catalogue-Request-Approvals) — the analyst-facing page
+- [Catalogue Group Approvals - Design](Catalogue-Group-Approvals-Design) — GH #220: the request, the decisions, the acceptance criteria
 - [Portal Request Catalogue](Portal-Request-Catalogue) — how a form becomes a catalogue item
 - [Self-Service Developer Guide](Self-Service-Developer-Guide) — portal internals and the rules when extending it

@@ -347,3 +347,15 @@ php tests/forms-lookup/run.php
   the feature is broken, even though the "it refused" assertions look green.
 - **A drift failure** names the two sources that disagree. The AI prompt is the
   one that falls behind silently — check it first.
+
+---
+
+## `tests/catalogue-group-approvals.php`
+
+**4.3.0, [#220](https://github.com/edmozley/freeitsm/issues/220).** Approval by a team. A named-person form behaves exactly as before, and its new *not your own request* switch is off by default. In team mode: the requester (a member of staff, matched by email in any case) cannot vote, a non-member cannot, an administrator's click is not a vote, and one person voting twice counts once. A rejection needs a reason; N approvals decide it and raise one ticket; *Rejections needed* declines it. A split vote with nobody left is stuck, never approved. Membership is read at vote time and the policy at submit time. Override and Move are administrator-only, need a reason and are recorded, and Move starts a new round. `createVersion()` carries the policy, and a pre-upgrade form row still gates on its named approver. **Two final votes from two processes at the same moment raise exactly one ticket.** 38 checks. See [Catalogue approvals — developer guide](Catalogue-Request-Approvals-Developer-Guide#8-approval-by-a-team-gh-220-430).
+
+⚠️ **Writes to the real tables** - analysts, a team, a portal user, forms, requests and tickets, all prefixed `ZZGRP` and removed at the end. Run it against a disposable install, never your live one.
+
+```
+php tests/catalogue-group-approvals.php
+```

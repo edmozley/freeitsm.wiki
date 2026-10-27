@@ -336,7 +336,7 @@ Settings page tabs:
 - **Collections** — see above.
 - **AI** — per-module AI billing. Provider (Anthropic / OpenAI) · model (text input + datalist of suggested IDs per provider) · API key (encrypted at rest, masked when displayed) · Verify SSL toggle. *Test connection* button fires a tiny "say ok" prompt and reports provider · model · latency · tokens in / out. Saved settings drive the form builder's AI Assist via `forms_ai_*` keys in `system_settings`, so the Forms feature's spend lands separately on the provider's console from other modules' AI usage.
 
-**Read only** (3.8.0): Forms can be granted Read only in System → Modules - read every form, version and submission and export them, but not design, fill in, delete, or decide unless named as the approver. See [Module Access Control](Module-Access-Control#read-only-380).
+**Read only** (3.8.0): Forms can be granted Read only in System → Modules - read every form, version and submission and export them, but not design, fill in, delete, or decide unless named as the approver or in an approving team. See [Module Access Control](Module-Access-Control#read-only-380).
 
 ## Help
 

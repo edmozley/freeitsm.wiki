@@ -77,7 +77,7 @@ Had she tampered with the page to submit *"Board of Directors"* — not one of t
 
 - **The catalogue is the same for every company.** Forms is not yet a multi-company module (no company column on any forms table), so on an MSP install every client sees the same list. If you need per-client catalogues, that's the Forms multi-company work.
 - **No file uploads on forms** (as above).
-- **Approvals are a single designated approver, per item.** A catalogue item can require sign-off before a ticket is raised — see [Catalogue Request Approvals](Catalogue-Request-Approvals). Routing to the requester's *manager*, or a multi-approver board, isn't built yet; for richer routing the [Workflows](Workflows) module is still the place.
+- **Approvals are a named person or a team, per item.** A catalogue item can require sign-off before a ticket is raised - from one approver, or from a set number of different members of a team (4.3.0) - see [Catalogue Request Approvals](Catalogue-Request-Approvals). Routing to the requester's *manager* isn't built yet; for richer routing the [Workflows](Workflows) module is still the place.
 
 ## Under the hood
 
