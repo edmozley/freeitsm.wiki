@@ -4,15 +4,15 @@ Set a table up how you want it — the right columns in the right order, sorted 
 
 The developer guide is [Saved table views — Developer Guide](Saved-Table-Views-Developer-Guide).
 
-Related: [Assets](Assets) · [Tasks](Tasks) · [Calendar](Calendar) · [Change Management](Change-Management)
+Related: [Assets](Assets) · [Tasks](Tasks) · [Calendar](Calendar) · [Change Management](Change-Management) · [Domains](Domains) · [The ticket table](Ticket-Table)
 
 Requested by **dschipfel** in [discussion #96](https://github.com/edmozley/freeitsm/discussions/96), expanded by Ed.
 
 ---
 
-## 1. It works on four tables, not one
+## 1. It works on six tables, not one
 
-The request was about the asset table. It is built into the **table engine those four modules share**, so it works the same way on all of them:
+The request was about the asset table. It is built into the **table engine those modules share**, so it works the same way on all of them:
 
 | Module | Where |
 |---|---|
@@ -20,6 +20,10 @@ The request was about the asset table. It is built into the **table engine those
 | **Tasks** | Tasks → Table |
 | **Calendar** | Calendar → Table |
 | **Change Management** | Changes → Table |
+| **Domains** | Domains → Table |
+| **Tickets** | Tickets → **Table** in the Ticket list choice ([The ticket table](Ticket-Table)) |
+
+On the ticket table a view also keeps whether it was **My tickets**, **Hide closed**, **Trash** or **Snoozed**, and applying it puts the folder pane back to match.
 
 > 🔑 **Each table keeps its own views.** A view saved on the asset table never appears on the tasks table — the two have nothing in common but the machinery.
 

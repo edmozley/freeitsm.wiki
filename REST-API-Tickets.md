@@ -123,7 +123,7 @@ Creates a ticket exactly like the UI: the requester is **found or created by ema
 
 ### 🟢 `GET /tickets/{id}` — get one &nbsp; `🔑 tickets.read`
 
-Everything in the list shape **plus** `description_html` — the original request body. Every ticket also carries `sensitivity`: `normal` or `confidential`.
+Everything in the list shape **plus** `description_html` — the original request body. Every ticket also carries `sensitivity`: `normal` or `confidential`, and `workspace`: `true` when someone has turned it into a [workspace](Ticket-Workspace) (`false` before Database Verification has added the column).
 
 ### 🟠 `PATCH /tickets/{id}` — update &nbsp; `🔑 tickets.update`
 
@@ -140,6 +140,7 @@ Updates any combination of fields, with full UI parity: closing sets `closed_at`
 | `work_start_at` | Scheduled work start, ISO 8601 (`null` clears) |
 | `company_id` | **Move to another company** — the key must be scoped to *both* sides |
 | `sensitivity` | `normal` or `confidential`. The only way to make a confidential ticket normal again; moving a ticket into a confidential department makes it confidential |
+| `workspace` | Boolean - More → Make workspace, over the API. Audited as *Workspace: off → on*. **Changing only this fires no workflow and sends no email** - it changes how the ticket is shown, not the work. Refused until Database Verification has added the column. Whether anyone actually sees a workspace still depends on the install setting and their own preference - see [Ticket workspace](Ticket-Workspace) |
 
 ```json
 { "status": "In Progress", "priority": "High", "assigned_analyst_id": 1 }

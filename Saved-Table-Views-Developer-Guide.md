@@ -26,13 +26,15 @@ Built for [discussion #96](https://github.com/edmozley/freeitsm/discussions/96) 
 
 ## 2. ⭐ It lives in the engine, not in a module
 
-`asset-management/table.php` is a thin page over `assets/js/data-table.js`, and so are `tasks/table`, `calendar/table` and `change-management/table`. Views are built into the engine, so all four have them.
+`asset-management/table.php` is a thin page over `assets/js/data-table.js`, and so are `tasks/table`, `calendar/table`, `change-management/table` and `domains/table` - and, since PR #213, the inbox's [ticket table](Ticket-Table-Developer-Guide). Views are built into the engine, so all six have them.
 
 A module opts in with one line in its `createDataTable()` config:
 
 ```js
-viewsKey: 'assets',   // 'assets' | 'tasks' | 'calendar' | 'changes'
+viewsKey: 'assets',   // must be in TABLE_VIEW_KEYS: assets, tasks, calendar, changes, domains, tickets
 ```
+
+**A server-mode table** (`server: {...}`, the ticket table) saves the same shape plus a `context` - the state outside the table that decides which rows it shows (for tickets: the view, My tickets, Hide closed, content search). `applyViewConfig()` hands it to the module's `applyContext()` before the columns, sort and filters, so the folder pane is put back to match. The filters are still applied by the server, inside the reader's own scope, so the *no `tenant_id`* argument below holds for it too.
 
 A table with no `viewsKey` **hides both buttons** rather than showing ones that do nothing.
 

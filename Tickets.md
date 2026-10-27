@@ -12,10 +12,22 @@ The primary module — an Outlook-style three-panel ticket inbox with email inte
 ## Interface
 
 - **Left panel** — folder tree with a **By Department / By Analyst** toggle (and **By Team** once the install has teams). Choose between grouping tickets by department + status (default) or by assigned analyst + status. The choice is persisted per-analyst via `user_preferences` so each analyst keeps their own view across sessions. The *Unassigned* folder is contextual: in Department view it lists tickets with no department; in Analyst view it lists tickets with no assignee — making it easy to see what needs picking up.
-- **Middle panel** — ticket list, searchable
-- **Right panel** — reading pane with the full email thread, internal notes, attachments, audit trail
+- **Middle panel** — ticket list, searchable — or, if you choose, the **[ticket table](Ticket-Table)**
+- **Right panel** — reading pane with the full email thread, internal notes, attachments, audit trail — or, where it is switched on, the **[workspace](Ticket-Workspace)**
 
 > **Reading pane on a desktop.** The header above the thread never scrolls, so it is kept dense: the subject, then **From / To / Date on one line**, then **Links and the AI summary side by side**, then one row of actions - **Checklist, Add note, Reply, Forward, Schedule, Ask AI, Read it** - with **Audit, Write up, Feedback and Delete under ⋯ More**. **Scroll down the thread and the header shrinks to the subject alone**; scroll back to the top and it all returns. The checklist box appears only when a checklist is attached or suggested - the Checklist button attaches one. The styling is `assets/css/reading-pane.css`, desktop-only; the phone keeps its own layout.
+
+## The ticket workspace
+
+A ticket laid out for working rather than reading: its properties in a column, and its conversation, work, links, time and SLA, and history on tabs - with **linked tasks opening their own editor inside the ticket**. Off until an administrator chooses **Tickets → Settings → General → Ticket workspace** (*Only tickets turned into a workspace* or *Every ticket*); in the first, **More → Make workspace** turns one ticket into a workspace for everyone working it. Each analyst can still turn it off for themselves. Contributed by @Dr4inder.
+
+**See the dedicated [Ticket workspace](Ticket-Workspace) page** - plus the [Developer Guide](Ticket-Workspace-Developer-Guide).
+
+## The ticket table
+
+The ticket list as a table: choose **Table** instead of **Messages** in the bar at the top of Tickets. Pick columns, filter and sort over the whole queue, move through it 25, 50 or 100 at a time, and save the layout as a view. Every action - click, multi-select, right-click, drag to a folder - works as in the message list. Its **CSV export** of the whole matching list is limited by **Tickets → Settings → General → Who can export the ticket list** (administrators only by default). Contributed by @Dr4inder.
+
+**See the dedicated [Ticket table](Ticket-Table) page** - plus the [Developer Guide](Ticket-Table-Developer-Guide).
 
 ## Core Features
 
@@ -483,7 +495,7 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Email templates
 - **Reply templates** — the team's shared canned responses (its own `tickets.reply_templates` capability; an analyst's *private* templates are saved from the reply window and never appear here) — see [Canned responses](Canned-Responses)
 - Rota shifts
-- General (department-default mapping; **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat; and the **start of the working day** that *Tomorrow* / *Next week* snoozes wake to, read in each analyst's own timezone — see [Snoozing tickets](#snoozing-tickets))
+- General (department-default mapping; **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat; the **start of the working day** that *Tomorrow* / *Next week* snoozes wake to, read in each analyst's own timezone — see [Snoozing tickets](#snoozing-tickets); the **[ticket workspace](Ticket-Workspace)** - Off, Only tickets turned into a workspace, or Every ticket; and **who can export the [ticket table](Ticket-Table)** as CSV)
 - 🔒 **[Privacy](Portal-Privacy)** — what a requester sees of their own ticket in the self-service portal. Forwards to suppliers, copied-in colleagues and their replies all land on the same ticket; this decides whether the requester sees them. **Defaults to hiding them**
 - Reply Cleanup AI (key, model, tone)
 - **CSAT** — survey mode (off / auto on close / manual only), delay, one-survey-per-ticket toggle, scale (stars or emojis) &mdash; see *Customer Satisfaction Surveys* below

@@ -1,6 +1,8 @@
 # The ticket workspace - design (PR #206)
 
-> **Status: proposal - nothing here is built yet.** This page sets out how the ticket workspace proposed in [pull request #206](https://github.com/edmozley/freeitsm/pull/206) should fit into FreeITSM, so the shape is agreed before the code is finished. Comments on the PR are welcome. The open decisions are in [section 8](#8-open-decisions).
+> ✅ **Status: built, as designed** - merged on 27 October 2026 for the release after 4.2.0, as the three pull requests section 6 asked for: [#211](https://github.com/edmozley/freeitsm/pull/211) (the workspace), [#212](https://github.com/edmozley/freeitsm/pull/212) (tasks inside the ticket) and [#213](https://github.com/edmozley/freeitsm/pull/213) (the ticket table), by @Dr4inder. All four decisions in [section 8](#8-open-decisions) went as recommended. The page is kept as the design record; where the build differs in a detail, it says so inline.
+>
+> **Now read:** [The ticket workspace](Ticket-Workspace) · [The ticket table](Ticket-Table) · [Ticket workspace - developer guide](Ticket-Workspace-Developer-Guide) · [Ticket table - developer guide](Ticket-Table-Developer-Guide) · [The review (#211-#213)](Ticket-Workspace-PR-Review)
 
 **The proposal**, from [PR #206](https://github.com/edmozley/freeitsm/pull/206) (by @Dr4inder):
 
@@ -48,6 +50,8 @@ Changing the setting changes nothing stored: a ticket turned into a workspace ke
 
 **Tickets → (the list's view menu)** and **System → Preferences → Tickets → Use the ticket workspace**, an on/off switch (`ticket_workspace`), **on by default**. Shown only when the workspace is not *Off*.
 
+> *As built:* the menu item reads **Use the workspace**, and in Preferences it is its own section, **Ticket workspace**.
+
 | Install setting | Analyst's switch **on** | Analyst's switch **off** |
 |---|---|---|
 | Off | Reading pane | Reading pane |
@@ -76,9 +80,9 @@ The layout the PR proposes, with the existing controls:
 | Area | Contains |
 |---|---|
 | **Header** | The ticket number, subject, requester and the toolbar - Reply, Forward, Add note, Schedule, Checklist, Ask AI, More, Link to... - exactly as the reading pane has them |
-| **Properties column** | Department, type, status, priority, sensitivity, owner, origin and the custom fields, grouped as *Request and classification*, *Responsibility* and *Other properties* |
+| **Properties column** | Department, type, status, priority, sensitivity, owner, origin and the custom fields, grouped as *Request and classification*, *Responsibility* and *Other properties* *(as built: Classification, Responsibility and Other details)* |
 | **Conversation** | The message thread, with every existing option (collapsing, quoting, split) |
-| **Work** | The ticket's linked tasks. In the first version each opens in the task window, as today. Editing a task in place is the second pull request |
+| **Work** | The ticket's linked tasks. In the first version each opens in the task window, as today. Editing a task in place is the second pull request *(built in #212)* |
 | **Links** | Linked equipment, CIs, problems, changes, projects and documents |
 | **Time and SLA** | Time entries and the SLA clocks |
 | **History** | The audit trail, **loaded when the tab is opened** |
@@ -119,6 +123,8 @@ Taken from the [Contributing](Contributing) guide, with the points that matter m
 ---
 
 ## 8. Open decisions
+
+> ✅ **All four decided as recommended** - @Dr4inder agreed each one on the PR, and that is what was built.
 
 | # | Decision | My recommendation |
 |---|---|---|

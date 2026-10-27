@@ -20,6 +20,7 @@ a calendar.
 | [`task-forms.php`](#teststask-formsphp) | Database (ZZ-TF form and tasks, removed) |
 | [`task-evidence-atomic.php`](Repeating-Task-Evidence-Developer-Guide#8-tests) | Database (ZZ-ATOM tasks; a temporary trigger with a base URL, dropped) |
 | [`case-report.php`](Case-Report-Developer-Guide#7--the-test) | Database (ZZ ticket, task and analyst, in a rolled-back transaction) |
+| [The workspace and table suites](#the-ticket-workspace-and-ticket-table-suites-211-213) (nine files) | Nothing / Chrome / a **disposable** install - see the section |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
@@ -350,6 +351,38 @@ Read only access to Tasks (#181 Part G): a restricted analyst given Tasks at the
 ```
 php tests/task-read-only.php http://localhost/freeitsm-app
 ```
+
+---
+
+## The ticket workspace and ticket table suites (#211-#213)
+
+Contributed by @Dr4inder with the [ticket workspace](Ticket-Workspace) and the [ticket table](Ticket-Table). Each guide's testing section says what every check covers: [workspace](Ticket-Workspace-Developer-Guide#9-testing), [table](Ticket-Table-Developer-Guide#8-testing), [task editor](Tasks-on-Tickets-Developer-Guide#10-the-task-editor-inside-a-tickets-workspace-pr-212).
+
+| Test | Needs | Checks |
+|---|---|---|
+| `ticket-workspace-settings.php` | Nothing | 20 |
+| `task-embed-bridge.php` | Chrome | 11 |
+| `data-table-server.php` | Chrome | 9 |
+| `ticket-workspace.php` | Chrome | 53 |
+| `ticket-workspace-actions.php` | Chrome | 27 |
+| `ticket-workspace-api.php` | Disposable install | 24 |
+| `task-embedded-workspace.php` | Disposable install | 13 |
+| `ticket-workspace-table.php` | Disposable install | 21 |
+| `ticket-workspace-live.php`, `ticket-task-live.php`, `ticket-table-live.php` | Disposable install + Chrome | 16, 20, 12 |
+
+### Run it
+
+```
+php tests/ticket-workspace-settings.php
+FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/ticket-workspace-api.php
+```
+
+The install suites create companies, analysts, tickets and tasks (`ZZ` names) and delete them by id in `finally`. They refuse to run unless `FREEITSM_TEST_URL` is on `localhost` **and** `FREEITSM_TEST_DATABASE` names the database that install actually uses - so they cannot be pointed at the wrong one by accident. **Do not point them at an install with real data.** A disposable one: `git worktree add ../freeitsm-prtest`, a `config.php` there that loads its own `db_config.php`, and a new database loaded from `database/freeitsm.sql`. Chrome is found automatically, or set `CHROME_BIN`.
+
+### If it fails
+
+- *"currentEmail is not defined"*, *"TicketWorkspace is not defined"* on every live check: the page never loaded - usually the login failed. Check `FREEITSM_TEST_URL` opens the login page.
+- The live suites passed on the review's install at a subfolder (`/freeitsm-prtest/`) only after their web-root URLs were fixed; a new check must not assume the web root either.
 
 ---
 

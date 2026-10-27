@@ -2,7 +2,7 @@
 
 Pull requests are welcome, and several of FreeITSM's features started as one. This page is the checklist I review against. Every point on it is here because a real pull request (or my own code) got it wrong, so it is worth a read before you start - **and worth giving to your AI coding assistant**.
 
-Each review is written up in full, so you can see the reasoning: [Long forms in a task's Work view (#198)](Task-Form-Embed-PR-Review) · [REST custom fields, evidence and inventory (#195-#197)](REST-Inventory-and-Evidence-PR-Review) · [Asset reconciliation, tags and labels (#164)](Asset-Reconciliation-Tags-and-Labels-Review) · [SSO JIT roles and profile sync (#155)](SSO-JIT-and-Profile-Sync-Review) · [Checklists closure gating](Checklists-Closure-Gating-Review).
+Each review is written up in full, so you can see the reasoning: [Ticket workspace, task editor and ticket table (#211-#213)](Ticket-Workspace-PR-Review) · [Long forms in a task's Work view (#198)](Task-Form-Embed-PR-Review) · [REST custom fields, evidence and inventory (#195-#197)](REST-Inventory-and-Evidence-PR-Review) · [Asset reconciliation, tags and labels (#164)](Asset-Reconciliation-Tags-and-Labels-Review) · [SSO JIT roles and profile sync (#155)](SSO-JIT-and-Profile-Sync-Review) · [Checklists closure gating](Checklists-Closure-Gating-Review).
 
 ## How a pull request is handled
 
@@ -52,6 +52,8 @@ The tests run against the developer's own database, which is usually a copy of r
 - **Never change install settings.** If you must, snapshot them and put them back in `finally`.
 - **Prove the test can fail.** A control that fails on the old code is worth more than ten that pass.
 - **PHP and Chrome only - no Node.js, no npm.** Every test runs as `php tests/<name>.php`. A test that needs a real browser drives Chrome over its DevTools socket from PHP: copy `cdpEvaluate()` from `tests/task-form-embed.php` (PR #198).
+- **Work on an install in a subfolder.** FreeITSM is often at `http://server/freeitsm/`, not the web root. Build every URL from `FREEITSM_TEST_URL` or relative to the page - never `fetch('/auth/login.php')` or a pathname compared with `===` (#211-#213).
+- **A test that writes needs somewhere safe to write.** The suites for #211-#213 take `FREEITSM_TEST_DATABASE` and refuse to run unless it matches the install's database - copy that guard. A disposable install is a `git worktree` under the web root with its own `config.php` and a database loaded from `database/freeitsm.sql` ([recipe](Ticket-Workspace-Developer-Guide#9-testing)).
 - Clean up API keys' rate-limit rows (`api_key_rate_limits`) along with the keys.
 
 ### Text and translation
@@ -85,6 +87,8 @@ Where the code owns a closed list, it is an enum, and the value is what the data
 | `MailboxProvider` | `includes/mailbox_provider.php` | [Mailbox providers](Mailbox-Providers-Developer-Guide) |
 | `MessagingProviderKind` | `includes/messaging/MessagingProviderKind.php` | [Teams and Mattermost](Teams-and-Mattermost-Developer-Guide#adding-a-messaging-provider-40) |
 | `LinkRelation` (ticket links) | `includes/ticket_links.php` | [Linking tickets](Linking-Tickets#for-developers-linkrelation-40) |
+| `TicketWorkspaceMode` | `includes/ticket_workspace.php` | [Ticket workspace](Ticket-Workspace-Developer-Guide#2-three-switches-three-owners) |
+| `TicketListExport` | `includes/ticket_list.php` | [Ticket table](Ticket-Table-Developer-Guide#6--the-csv-export) |
 
 - **Never compare a stored string with a case.** `$row['provider'] === MailboxProvider::Imap` is silently *false*. Turn the string into a case first (`fromMailbox()`, `Cap::from()`, `tryFrom()`), then compare cases.
 - **Permissions:** a guard takes the case - `requireCapabilityJson(Cap::TICKETS_SLA)` - and refuses a string. Anywhere else (manifests, arrays, HTML) write `capKey(Cap::TICKETS_SLA)`. `tests/cap-enum-usage.php` checks every `Cap::` in the codebase.
@@ -93,6 +97,14 @@ Where the code owns a closed list, it is an enum, and the value is what the data
 ### Code style
 
 - Match the file you are in. Keep the comments that explain **why**, and add a `TRAP:` comment wherever the obvious change would be wrong (`grep -rn "TRAP:"` lists them all).
+- **One statement per line, spaces around operators, a docblock that says why.** `$page=$string('page','1'); $size=...` is rewritten before it is merged (#213).
+- **Rewriting a function? Carry its comments across** unless they have become untrue.
+- **Wrapping a global** (`window.fetch`, a function another file calls) gets the biggest comment in the file: nobody reading a `fetch()` elsewhere will guess it is being intercepted.
+
+### In the browser
+
+- **Secure-context APIs are missing on plain HTTP.** `crypto.randomUUID()`, `navigator.clipboard` and service workers exist only on HTTPS or `localhost`, and FreeITSM is often reached as `http://helpdesk/` inside a network. Check `window.isSecureContext` or use something else - a `randomUUID()` in #212 would have stopped anyone leaving a ticket.
+- **Anything the browser hides, the server refuses.** Hiding an Export button is a courtesy; the endpoint checks the setting on every request.
 - Documentation goes on this wiki, not in a `docs/` folder in the repo.
 
 ## Checks to run before sending it

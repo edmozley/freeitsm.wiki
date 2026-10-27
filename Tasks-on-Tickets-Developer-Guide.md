@@ -198,6 +198,64 @@ Server-side, the differential that matters is the cross-company one: attempt the
 
 ---
 
+## 10. The task editor inside a ticket's workspace (PR #212)
+
+Since PR [#212](https://github.com/edmozley/freeitsm/pull/212) (by @Dr4inder), a task pill on the [workspace's](Ticket-Workspace) **Work** tab opens the task's **own editor** inside the ticket. This section is what that embedded page relies on - the design asked for it, because it means **every change to the task detail panel now also runs inside a ticket**. The workspace side is in the [Ticket workspace developer guide](Ticket-Workspace-Developer-Guide#8-the-task-editor-in-the-work-tab-pr-212).
+
+### How it is built
+
+| File | Role |
+|---|---|
+| `tasks/embedded.php` | Requires **both** Tickets and Tasks, checks the context with `taskEmbedCanOpen()`, sets `$taskEmbedContext`, then `require`s `tasks/index.php`. A wrong context is a 404, never a 403 |
+| `tasks/index.php` | With `$taskEmbedContext` set: no board, header, context menus or `assets/js/mobile.js`; adds `assets/css/task-embed.css` and `assets/js/task-embed-bridge.js`; `TASK_HOST = 'ticket'`, `TASK_EMBED_CONTEXT = {taskId, ticketId}`, and the detail view forced to the large window |
+| `tasks/includes/detail-shell.php` | The detail panel's markup, shared by both - one copy, not two that drift |
+| `includes/task_embed.php` | `taskEmbedCanOpen($conn, $analystId, $taskId, $rootId, $ticketId)` |
+| `api/tasks/get.php` | Given `embed_root_id` and `ticket_id`, re-runs `taskEmbedCanOpen()` on **every read**, so an unlink or a lost permission shows on the next click |
+| `assets/js/tasks.js` | On `TASK_HOST === 'ticket'`: opens the one task instead of building the board, asks the bridge before switching task, sends the embed parameters on reads, and `loadTasks()` reports a change instead of redrawing a board |
+| `assets/js/task-embed-bridge.js` | The frame's side of the conversation with the ticket |
+
+### The checks
+
+`taskEmbedCanOpen()` needs all of:
+
+1. the analyst can access the **ticket**, the **linked task** (the root) and the **task asked for**, each by its own module's rules;
+2. the root really is linked to this ticket (`tasks.ticket_id`), and the ticket is not in the trash;
+3. walking up `parent_task_id` from the task asked for reaches the root, through tasks the analyst can each see - a subtask is reachable only through parents they can open, as on the board. A seen-list and a 100-step limit stop a corrupt parent chain from looping.
+
+**Writes need nothing new.** The frame saves through the ordinary Tasks endpoints, with their own module, Read only and company checks and the CSRF token. A Read only Tasks analyst sees a read-only editor in the ticket exactly as on the board.
+
+### Rules for anyone changing the task detail panel
+
+- **Keep new controls on the existing writers.** A field that saves through `saveField()` / `postTaskChange()` needs only a **`data-task-field="<payload key>"`** attribute, so the bridge can move its *saved* baseline when the save succeeds. Without it, a value that saved still looks unsaved, and leaving asks to discard it.
+- **A compound control with its own endpoint** (moving company, the work-view preference) calls `TaskEmbedBridge?.saved({...})` after its own success - see `moveToCompanyFromPanel()`.
+- **A new nested editor** (another iframe, another TinyMCE) must take part in the unsaved check - the bridge watches inputs in `.tf-frame` documents and the one `tinyEditor`, and nothing else.
+- **No `window.top`, no `parent` assumptions, no full-page navigation** from the panel. Open other records in a new tab, as Open separately does.
+- **Size from the panel.** The bridge measures `#detailPanel`; the page body is as tall as the frame, so it can report growing but never shrinking (the same lesson as [PR #198](Task-Form-Embed-PR-Review)).
+
+### The conversation (postMessage only, same origin only)
+
+| Direction | Message | Meaning |
+|---|---|---|
+| frame → ticket | `ready` (`hasActions`) | Drawn; whether the header has its own Open separately / Close |
+| frame → ticket | `resize` (`height`) | Size the frame to this |
+| frame → ticket | `dirty` (`dirty`) | Something is, or is no longer, unsaved |
+| frame → ticket | `changed` | A save succeeded - reload the task pills |
+| frame → ticket | `error` | The task can no longer be edited from this ticket |
+| frame → ticket | `closed` | The editor's own Close |
+| ticket → frame | `freeitsm:task-embed:leave` (`requestId`) | May I close you? |
+| frame → ticket | `freeitsm:task-embed:leave-result` (`requestId`, `canLeave`) | The answer, after flushing the description, waiting up to 10 s for writes, and asking to Discard |
+| ticket → frame | `freeitsm:task-embed:context-lost` | The task was unlinked |
+
+Every message carries `{ticketId, taskId}`, is posted to `location.origin` only, and is checked on arrival for origin, sending window and context. A leave answer for a frame that has since been replaced is ignored (`frameGeneration`). No answer within 45 seconds counts as **no** - keeping the editor is the safe way to be wrong.
+
+> 🔴 **TRAP: the bridge wraps `window.fetch` - but only inside the frame's own document.** It counts writes in flight and marks a failed one (a non-JSON or `success: false` response) as unsaved, without changing any Tasks writer. It sits on top of `assets/js/csrf.js`. Do not "tidy" it into `assets/js/tasks.js`: there it would run on the board too.
+
+### Testing
+
+`tests/task-embedded-workspace.php` (forged roots, unrelated tasks, another company, missing module access, read-only writes, unlinking), `tests/task-embed-bridge.php` (sizing, messages, drafts, nested forms, editor baselines - Chrome, no database) and `tests/ticket-task-live.php` (the real editor in the real ticket page: scheduled work, checklists, forms, subtasks). The last two drive Chrome from PHP; see [Developer tests - Tickets](Developer-Tests-Tickets).
+
+---
+
 ## Related pages
 
 - **[Tickets → Follow-up tasks](Tickets#follow-up-tasks)** · **[Tasks → Linking](Tasks#linking)** — the user-facing side

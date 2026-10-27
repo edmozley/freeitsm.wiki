@@ -220,6 +220,15 @@ grep -rho "inbox.js?v=[0-9]*" --include=*.php .
 
 ---
 
+## Two layouts and two lists (PR #211, #213)
+
+Since the [ticket workspace](Ticket-Workspace) and the [ticket table](Ticket-Table), the reading pane can be drawn two ways and the list shown two ways. Neither is a copy:
+
+- **`displayEmail()` is the one renderer for both reading-pane layouts.** It builds each control once (`propertyFields`, `headerHtml`, `actionsHtml`, `linksHtml`...) and either joins them into the classic pane or hands them to `TicketWorkspace.render()`. **To add a control, add it there, once** - and for a property, add its key to one of the three `fieldGroup()` lists so the workspace's column shows it too. The full recipe is in the [Ticket workspace developer guide](Ticket-Workspace-Developer-Guide#adding-a-control-so-it-appears-in-both).
+- **A loader that fills a section** starts with `const isCurrent = ticketReadGuard(ticketId)`, checks `isCurrent()` after every `await`, and reports `window.TicketWorkspace?.setSectionState(...)`. In the classic pane that call does nothing.
+- **Find list rows with `ticketRowSelector()`**, never `'#emailList .email-item'`: in Table mode the rows are in `#ticketTableContainer`. The [Ticket table developer guide](Ticket-Table-Developer-Guide#5--rows-dressed-as-message-list-rows) explains why the table's rows carry `.email-item`.
+- **A write handler that re-draws after saving** goes through `trackTicketWrite()`, so a re-render of the same ticket waits for it.
+
 ## Traps
 
 The marked `TRAP:` comments in the file, and the other warnings that cost the most when ignored:
@@ -240,6 +249,10 @@ The marked `TRAP:` comments in the file, and the other warnings that cost the mo
 | 6808 | `formatFileSize()` returns `'NaN undefined'` for a null size. Callers guard rather than change it. |
 | 6799 | A DMS link URL is typed by an analyst: `safeExternalUrl()` must vet it before it becomes an `href`. |
 | - | `mobile.js` wraps `window.selectEmail` and `window.selectFolder`. They must stay top-level `function` declarations. A `let`/`const` or a rename breaks the phone layout without an error on desktop. |
+| 3190 | `displayEmail()`: **define a control once and choose where it goes while rendering** (PR #211). Moving rendered reading-pane controls into another layout afterwards would quietly lose every control added later. |
+| 3190 | `Object.values(propertyFields)` is the classic toolbar's order. A key inserted mid-object moves that field in the reading pane too. |
+| 442 | `ticketReadGuard()`: a late response belongs to one **render**, not just one ticket id. Re-opening the same ticket replaces the DOM, and an old read must not write into it. |
+| - | `assets/js/ticket-workspace.js` **wraps `window.fetch` for the whole page** to count writes while a workspace is showing. A write that does not use `fetch()` is invisible to it. |
 
 ---
 
@@ -248,10 +261,10 @@ The marked `TRAP:` comments in the file, and the other warnings that cost the mo
 Each page below documents one feature that lives (at least partly) in `inbox.js`.
 
 **The inbox itself**
-[The folder pane](Ticket-Folder-Pane-Developer-Guide) · [Just my tickets, or no closed ones](Inbox-Filter-and-My-Tickets-Developer-Guide) · [Ticket views](Ticket-Views-Developer-Guide) · [All companies ticket view](All-Companies-Ticket-View-Developer-Guide) · [Bulk actions](Bulk-Actions-Developer-Guide) · [Snoozing tickets](Snoozing-Tickets-Developer-Guide) · [Collision detection](Collision-Detection-Developer-Guide) · [Recent trail](Recent-Trail-Developer-Guide) · [Search corpus](Search-Corpus-Developer-Guide)
+[The ticket table](Ticket-Table-Developer-Guide) · [The folder pane](Ticket-Folder-Pane-Developer-Guide) · [Just my tickets, or no closed ones](Inbox-Filter-and-My-Tickets-Developer-Guide) · [Ticket views](Ticket-Views-Developer-Guide) · [All companies ticket view](All-Companies-Ticket-View-Developer-Guide) · [Bulk actions](Bulk-Actions-Developer-Guide) · [Snoozing tickets](Snoozing-Tickets-Developer-Guide) · [Collision detection](Collision-Detection-Developer-Guide) · [Recent trail](Recent-Trail-Developer-Guide) · [Search corpus](Search-Corpus-Developer-Guide)
 
 **Reading a ticket**
-[Email rendering and images](Email-Rendering-and-Images) · [Reading long tickets](Reading-Long-Tickets-Developer-Guide) · [Ticket AI reading](Ticket-AI-Reading-Developer-Guide) · [Confidential tickets](Confidential-Tickets-Developer-Guide) · [Ticket categories](Ticket-Categories-Developer-Guide) · [Mandatory fields](Mandatory-Fields-Developer-Guide) · [Case reports](Case-Report-Developer-Guide)
+[The ticket workspace](Ticket-Workspace-Developer-Guide) · [Email rendering and images](Email-Rendering-and-Images) · [Reading long tickets](Reading-Long-Tickets-Developer-Guide) · [Ticket AI reading](Ticket-AI-Reading-Developer-Guide) · [Confidential tickets](Confidential-Tickets-Developer-Guide) · [Ticket categories](Ticket-Categories-Developer-Guide) · [Mandatory fields](Mandatory-Fields-Developer-Guide) · [Case reports](Case-Report-Developer-Guide)
 
 **Writing on a ticket**
 [Ticket notes](Ticket-Notes-Developer-Guide) · [Canned responses](Canned-Responses-Developer-Guide) · [Email signatures - developer guide](Email-Signatures-Developer-Guide) · [Email signatures](Email-Signatures) · [Raising tickets for others](Raising-Tickets-for-Others-Developer-Guide) · [Telegram channel](Telegram-Channel-Developer-Guide) · [Knowledge assistant](Knowledge-Assistant-Developer-Guide) · [Time tracking](Time-Tracking-Developer-Guide)

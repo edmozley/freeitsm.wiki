@@ -56,6 +56,8 @@ The notification types are rendered from `NotificationsService::effectivePrefere
 | | `appSidebarWaffle` | `app_sidebar_waffle` | `hide`, or `''` for show | |
 | | the module ticks | `app_sidebar_modules` | a JSON list of module keys; never saved = every module | |
 | `left-panels` | one row per entry in `SIDEBAR_PANELS` | `knowledge_sidebar_mode`, `process_mapper_sidebar_mode`, `contracts_sidebar_mode`, `calendar_sidebar_mode`, `tasks_sidebar_mode`, `cmdb_sidebar_mode`, `change_management_sidebar_mode`, `asset_management_sidebar_mode`, `system_wiki_sidebar_mode` | `always` (default) or `hover` | each module's header; the module's own Settings left-panel tab writes the same key |
+| `ticket-list` | `ticketListSelect` | `tickets_list_layout` | `messages` (default) or `table`; the inbox's action-row dropdown writes the same key | `tickets/index.php` - see [Ticket table](Ticket-Table-Developer-Guide) |
+| `ticket-workspace` | `ticketWorkspacePref` | `ticket_workspace` | `'1'` (default - only an explicit `'0'` opts out); the section is shown only when the install's workspace is not Off and the analyst can open Tickets. The list's view menu writes the same key | `includes/ticket_workspace.php` - see [Ticket workspace](Ticket-Workspace-Developer-Guide) |
 | `multi-select` | `multiSelectPaneToggle` | `tickets_multiselect_pane` | `summary` (default), `keep`, `bar` | `assets/js/inbox.js` |
 | `morning-checks` | `mcFillToggle` | `mc_chart_fill_style` | `plain` (default) or `gradient` | `morning-checks/index.php` |
 
