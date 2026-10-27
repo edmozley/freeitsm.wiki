@@ -229,6 +229,16 @@ If the run dies part-way, **check the portal settings by hand** before doing
 anything else; the restore may not have run.
 ---
 
+## `tests/module-availability.php`
+
+**[#217](https://github.com/edmozley/freeitsm/issues/217).** Switching a module off for the install: every REST API resource and every workflow trigger belongs to a module (drop one from `API_V1_RESOURCE_MODULES` or `TRIGGER_MODULES` and it fails); the maps and Watchtower cards name real modules; and the setting reader — no row means every module on, a list switches those off, Tickets and System can never be off, a broken value fails open — each case in its own process against SQLite. 13 checks, no database. See [Module availability — developer guide](Module-Availability-Developer-Guide).
+
+```
+php tests/module-availability.php
+```
+
+---
+
 ## `tests/cost-centres.php`
 
 **3.1.0, [#160](https://github.com/edmozley/freeitsm/issues/160).** `CostCentresService`: codes kept as text and unique per company ignoring case, a parent in the same company and never a loop, delete refused with children, company scope (404 outside), and `sync()` - matched on code, all or nothing with every error listed, `dry_run` writing nothing, `deactivate_missing`. 38 checks inside one transaction that is always rolled back. See [Cost centres — Developer Guide](Cost-Centres-Developer-Guide).

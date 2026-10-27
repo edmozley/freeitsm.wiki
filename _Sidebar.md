@@ -79,6 +79,9 @@
   - **Layer 1 — which modules you can enter**
   - [↳ 🧩 Module Access Control](Module-Access-Control)
   - [↳ 🛠️ Module Access — Developer Guide](Module-Access-Developer-Guide)
+  - [↳ 🔌 Switching modules off](Switching-Modules-Off)
+  - [↳ 🛠️ Module availability — Developer Guide](Module-Availability-Developer-Guide)
+  - [↳ 📐 Module availability — design (#217)](Module-Availability-Design)
   - **Layer 2 — what you can administer**
   - [↳ 🎭 Roles & Permissions](Roles-and-Permissions)
   - [↳ 🛠️ Roles — Developer Guide](Roles-Developer-Guide)

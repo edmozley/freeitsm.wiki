@@ -6,6 +6,8 @@ Requested in **[issue #30](https://github.com/edmozley/freeitsm/issues/30)**. Ro
 
 ---
 
+> **Access is not availability.** This page is about *who* may use a module. To switch a module off for the **whole installation** — everybody, administrators included — see [Switching modules off](Switching-Modules-Off) (System → Modules → Availability, [#217](https://github.com/edmozley/freeitsm/issues/217)). A switched-off module beats any grant.
+
 ## The idea in one line
 
 Module access works **exactly like company access** ([multi-tenancy](Multi-Tenancy)): individual grants + team grants + an "all" flag, combined at a single choke-point. If you understand how an analyst gets access to a *company*, you already understand how they get access to a *module* — same shape, same union logic, one extra twist (the most/least toggle).

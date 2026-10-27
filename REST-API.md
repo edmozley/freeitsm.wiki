@@ -274,6 +274,7 @@ The write handlers deliberately **mirror the UI endpoints line-for-line**:
 | 401 | `unauthenticated` | Missing or unknown key |
 | 403 | `key_disabled` / `key_expired` | Key disabled, expired, or its analyst deactivated |
 | 403 | `forbidden` | Missing `resource.action` permission, or a company outside the key's scope |
+| 403 | `module_disabled` | The resource's module is switched off for the installation (System → Modules → Availability), whatever the key may do — [#217](Switching-Modules-Off) |
 | 404 | `not_found` | Unknown route, or a resource the key isn't allowed to know exists |
 | 405 | `method_not_allowed` | Right path, wrong verb (response carries `Allow:`) |
 | 409 | `conflict` | e.g. updating a trashed ticket, duplicate requester email |
@@ -297,12 +298,13 @@ The admin endpoints behind the System → API page are ordinary session-authenti
 
 ## 🧩 Extending the API (the per-module recipe)
 
-The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, changes ✅, knowledge ✅, tasks ✅, cmdb ✅, contracts ✅, calendar ✅, software ✅, service-status ✅, then morning-checks, forms…). Adding a module touches four places:
+The rollout plan is **one module at a time** (tickets ✅, assets ✅, problems ✅, changes ✅, knowledge ✅, tasks ✅, cmdb ✅, contracts ✅, calendar ✅, software ✅, service-status ✅, then morning-checks, forms…). Adding a module touches five places:
 
 1. **`lib/permissions.php`** — add the module's resources + actions to the catalog (they appear in the key-creation matrix automatically).
 2. **`resources/<module>.php`** — the handlers, reusing the serialiser/loader/audit patterns from `tickets.php` and **mirroring the module's own UI endpoints** for write parity.
 3. **`index.php`** — routes in the table, each declaring its permission.
-4. **`system/api/docs.php`** — entries in the `SPEC` array so the interactive docs + tester stay complete. *(And a new `REST-API-<Module>` wiki page.)*
+4. **`lib/modules.php`** — the module's resources in `API_V1_RESOURCE_MODULES`, so they answer `module_disabled` while it is switched off ([Module availability](Module-Availability-Developer-Guide)); `tests/module-availability.php` fails until you do.
+5. **`system/api/docs.php`** — entries in the `SPEC` array so the interactive docs + tester stay complete. *(And a new `REST-API-<Module>` wiki page.)*
 
 No changes to auth, rate limiting, scoping, error handling or the admin UI are needed — that's all inherited.
 
