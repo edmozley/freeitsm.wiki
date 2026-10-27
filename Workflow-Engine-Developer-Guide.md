@@ -309,6 +309,8 @@ And the warnings in the code worth knowing before changing it:
 - `renderFormatBody()` decodes the format's template and substitutes inside the string **values**, then re-encodes. String-substituting into raw JSON would let a quote in a message break or inject into the payload.
 - `webhookFormats()` falls back to `BUILTIN_WEBHOOK_FORMATS` on any database error, so a broken formats table cannot stop webhooks. `custom` and `full` (`RESERVED_FORMAT_KEYS`) are never rows.
 - Webhook `url` / `secret` are **not masked** in the editor, on purpose: an action's identity is its position on the canvas, so a masked placeholder could be restored onto the wrong action after a drag. The reasoning is in `save.php`. Every route that saves actions goes through `webhookEncryptActions()`.
+- **A mailbox row is ciphertext until `decryptMailboxRow()`.** Its tenant, client, secret, address and IMAP / SMTP logins are stored encrypted; `action_send_email()` once read the **Send from** row raw and every send from it failed ([#216](Issue-216-Workflow-Email-From-A-Chosen-Mailbox-Failed)).
+- **A ticket's mailbox is `emails.mailbox_id` on its opening message**, not a ticket column. `create_ticket` writes one through `mailboxForNewTicket()`; without it nobody can reply to the ticket ([#216](Issue-216-Workflow-Email-From-A-Chosen-Mailbox-Failed)).
 - `create_ticket` lazily requires `includes/catalogue_approvals.php`, because that file requires the engine - a top-level require would be circular.
 
 ## Related pages

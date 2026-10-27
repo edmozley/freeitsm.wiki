@@ -478,6 +478,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ ⚙️ #216 A workflow email from a chosen mailbox always failed](Issue-216-Workflow-Email-From-A-Chosen-Mailbox-Failed)
   - [↳ 🐳 The Docker image was missing PHP extensions](Docker-Image-Missing-PHP-Extensions)
   - [↳ 🌐 A failed DNS lookup read as a missing record](Domain-Checks-Failed-Lookup-Read-As-Missing)
   - [↳ 🔒 A link could change data](A-Link-Could-Change-Data)
