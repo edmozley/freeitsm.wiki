@@ -104,7 +104,7 @@ In headless Chrome, signed in, against a real ticket with a picture on a note:
 
 ---
 
-## Follow-up: email attachments, and refitting (also 4.4.0)
+## Follow-up: email attachments, refitting and PDFs (also 4.4.0)
 
 Asked for straight after the first fix:
 
@@ -132,11 +132,19 @@ Headless Chrome with a virtual clock (`--virtual-time-budget`) does not lay the 
 
 Also checked: a thumbnail and a row each open a window (no new tab); a second picture opens a second window in front; Escape closes the front window and leaves the Attachments list open; a PDF attachment still opens a new tab.
 
+### PDFs too (4.4.0)
+
+Ed then asked for PDFs as well. One list in `inbox.js`, `VIEWER_FILE_RE`, says what Tickets sends to the viewer - pictures and PDFs - for both note files and email attachments. The viewer can show more (Word, spreadsheets, text, zips); those were left as downloads by choice, and zips would need a guard first, because opening something inside a zip writes to **Files'** audit log by Files id.
+
+**The trap it found:** outside Files the viewer's base path was `'../'`. pdf.js loads with `import()`, and `import()` resolves a relative path against **the script's** address (`assets/js/`), not the page's - so it would have looked in `assets/assets/js/vendor/`. Pictures never noticed, because an `<img>` resolves against the page. The base is now worked out from the viewer's own script URL when Files is not there to supply `BASE_URL`.
+
+**Proved** in real time on two real tickets: a 12-page PDF on a note and a 2-page PDF emailed in each open in a window (no new tab), draw their pages, show "1 of 12" / "1 of 2" and zoom, and the note's PDF refits when the window shrinks (page 762px → 502px). The note's picture still opens beside it. No errors.
+
 ---
 
 ## What this means for you
 
-- **After upgrading to 4.4.0**, hard-refresh (Ctrl-F5). Clicking a picture on a note, or a picture in a ticket's Attachments list, opens it over the ticket.
+- **After upgrading to 4.4.0**, hard-refresh (Ctrl-F5). Clicking a picture or PDF on a note, or in a ticket's Attachments list, opens it over the ticket.
 - **Before 4.4.0**, Ctrl-click (or middle-click) a picture to open it in a new tab, which leaves the ticket where it is.
 
 ---

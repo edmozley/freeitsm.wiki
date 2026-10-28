@@ -417,6 +417,8 @@ The viewer works the same way: **`FilesViewer.openUrl({name, src, downloadUrl, s
 
 **CSS:** the window and viewer rules moved, unchanged, from `files.css` to **`assets/css/float-window.css`**, which both pages load before their own sheet. The class names stayed `fd-*` / `fdv-*`, so nothing in Files had to change. The phone viewer (`mobile.css` 45d) is no longer scoped to the Files page.
 
+⚠️ **Absolute base:** outside Files the viewer works its base out from its own script URL. It must be absolute - pdf.js loads with `import()`, which resolves a relative path against the script, not the page.
+
 ⚠️ **Loading order:** `float-window.js` before `files-wm.js` (and before `files-viewer.js` on any page). `files-viewer.js` reads `FILES_BOOT` and `FilesWM` only when they exist.
 
 ⚠️ **Translations:** the window and viewer strings live in `lang/en/files.php` (`wm`, `viewer`, `loading`, `ex.download`). A page that opens a viewer exports **only those** - `tickets/index.php` shows how - rather than the whole 28 KB Files namespace.
