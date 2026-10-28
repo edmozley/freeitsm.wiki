@@ -112,7 +112,7 @@ Double-click a file to open it in a viewer window, without downloading it.
 | **Zip files** | Browsed like a folder - see below. |
 | **Anything else** | Its icon, name and size, and a Download button if you are allowed to download it. |
 
-PDFs, Word documents and images have **Zoom in**, **Zoom out** and **Fit to width**. Fit to width measures the window when you press it and keeps fitting while you resize the window.
+PDFs, Word documents and images have **Zoom in**, **Zoom out** and **Fit to width**. A PDF or a picture opens fitted to the window and **keeps fitting as you resize or maximise the window** - until you zoom in or out yourself; **Fit** hands it back. (Before 4.4.0 a picture fitted only when it opened.)
 
 ### Zip files
 

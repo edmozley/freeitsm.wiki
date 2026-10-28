@@ -104,9 +104,39 @@ In headless Chrome, signed in, against a real ticket with a picture on a note:
 
 ---
 
+## Follow-up: email attachments, and refitting (also 4.4.0)
+
+Asked for straight after the first fix:
+
+- **Pictures attached to emails open the same way.** The ticket's **Attachments** list - its thumbnails, its rows, and the phone's attachment cards - used `window.open(..., '_blank')`. `openAttachment()` now looks the attachment up, and a picture goes to `FilesViewer.openUrl()` with the same `get_attachment.php` address (same permission check); anything else still opens a new tab. The window opens above the Attachments list, and Escape closes the window, not the list.
+- **The picture refits as the window is resized**, as a PDF already did - until you zoom in or out yourself; **Fit** hands it back. This changes the Files viewer too: [Files](Files) said pictures kept fitting, and until now they did not.
+
+### The trap in the refit
+
+The obvious code - a `ResizeObserver` on the stage that resizes the picture inside its callback - logged *"ResizeObserver loop completed with undelivered notifications"*. Resizing the picture adds or removes the stage's scrollbars, which resizes the stage again inside the same callback; the browser drops the notifications it cannot deliver, and **the dropped ones were real window resizes that never refitted**. The refit now runs just after the callback (a 16ms timer, as the PDF view uses 120ms), never inside it.
+
+### How it was proved - and why the first test lied
+
+Headless Chrome with a virtual clock (`--virtual-time-budget`) does not lay the page out between script steps, so a resize observer fires or not depending on whether the test happens to read a size. The same build passed, failed, and half-passed on three runs. It was re-run **in real time** - headless Chrome kept alive with `--remote-debugging-port` and stopped after 40 seconds, reading the console live:
+
+| Step | Picture width |
+|---|---|
+| Opened in an 820 × 600 window | 652px (16%) |
+| Window shrunk to 500 × 400 | **385px** |
+| Maximised | **1055px** |
+| Restored | 385px |
+| Zoom in, then resize | 482px → 482px - left alone |
+| Fit, then resize | 719px → **452px** - refitting again |
+
+**Control:** the same run with the previous viewer - 632px at every step.
+
+Also checked: a thumbnail and a row each open a window (no new tab); a second picture opens a second window in front; Escape closes the front window and leaves the Attachments list open; a PDF attachment still opens a new tab.
+
+---
+
 ## What this means for you
 
-- **After upgrading to 4.4.0**, hard-refresh (Ctrl-F5). Clicking a picture on a note opens it over the ticket.
+- **After upgrading to 4.4.0**, hard-refresh (Ctrl-F5). Clicking a picture on a note, or a picture in a ticket's Attachments list, opens it over the ticket.
 - **Before 4.4.0**, Ctrl-click (or middle-click) a picture to open it in a new tab, which leaves the ticket where it is.
 
 ---
