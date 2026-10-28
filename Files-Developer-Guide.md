@@ -38,11 +38,13 @@ Colour key: 🗄️ schema · 📖 read · ✏️ write · 🔗 cross-module · 
 | 🖥️ | `files/help.php` | the guide - sections from `lang/en/files.php` under `help.*`; `?embed=1` for the desktop's Help window |
 | 🖥️ | `files/settings/index.php`, `assets/js/files-settings.js` | Files -> Settings, Folders and Storage tabs |
 | 🖥️ | `files/settings/manifest.php` | the settings tabs and therefore the capabilities (see §12) |
-| 🖥️ | `assets/js/files-wm.js` | the window manager: windows, snap, taskbar previews, menus, dialogs, notifications, clock, navbar modes (§10) |
+| 🖥️ | `assets/js/float-window.js` | the window itself - drag, resize, snap, maximise - shared with other pages (§10) |
+| 🖥️ | `assets/js/files-wm.js` | the desktop half: taskbar, minimise, previews, menus, dialogs, notifications, clock, navbar modes (§10) |
 | 🖥️ | `assets/js/files-desktop.js` | the apps: Explorer, folder tree, clipboard, drag and drop, uploads, Permissions, Properties, Recent, Search, Personalise, Help, start menu, desktop shortcuts, the phone list |
 | 🖥️ | `assets/js/files-viewer.js` | the viewer (§8) |
 | 🖥️ | `assets/js/files-icons.js` | FreeITSM's own inline-SVG icons: folders, a file page per type, app icons |
-| 🖥️ | `assets/css/files.css` | the desktop, windows, Explorer, viewer and print rules |
+| 🖥️ | `assets/css/float-window.css` | windows and the viewer - shared with other pages (§10) |
+| 🖥️ | `assets/css/files.css` | the desktop, Explorer and the rest |
 | 🖥️ | `assets/css/mobile.css` | LAYER 45 - the phone list and the full-screen viewer ([Mobile: Files](Mobile-Friendly-Files)) |
 | 🖥️ | `lang/en/files.php` | every string, desktop and help (§13) |
 | 🖥️ | `assets/js/vendor/pdfjs/`, `assets/js/vendor/mammoth.browser.min.js`, `assets/js/vendor/xlsx.full.min.js` | pdf.js, mammoth.js and SheetJS, loaded on first use only |
@@ -399,6 +401,27 @@ The menus, buttons and greyed-out items in `files-desktop.js` are a courtesy: th
 ## 10. The window manager
 
 `assets/js/files-wm.js` is written for Files rather than taken from a library (WinBox and friends), because the taskbar and its previews have to know everything about every window, and that coupling is most of the work. The apps in `files-desktop.js` only talk to it through `window.FilesWM`: `open`, `windows`, `active`, `menu`, `closeMenus`, `dialog`, `notify`, `setNavbar`, `onGeometry`, `hidePreview`, `esc`, `L`.
+
+### The window itself is shared: `float-window.js` (4.4.0)
+
+Since 4.4.0 ([#226](Issue-226-Note-Image-Could-Not-Be-Closed)) the window is in its own file, **`assets/js/float-window.js`**, so other pages can open the same window without the desktop. It holds everything a window does on its own - drag, resize from any edge or corner, snap, maximise, focus and bring to front, and keeping windows on screen when the browser shrinks. `files-wm.js` keeps everything only a desktop has: the taskbar, minimising to it, the previews, menus, dialogs, notifications, the clock and the navbar.
+
+| | Files desktop | Any other page |
+|---|---|---|
+| Manager | `FloatWin.manager({area: #fdDesktop, ghost: #fdSnapGhost, minimise: true, taskRect, onCreate, onFocus, onBlur, onMinimise, onRestore, onClose, onGeometry})` - the hooks add the taskbar button | `FloatWin.page()` - a transparent `.fw-layer` over the viewport, made on first use |
+| Minimise | yes, to the taskbar | no button - there is no taskbar to minimise to |
+| Escape | Files' own keys | closes the window in front - but not while the person is typing in a field elsewhere on the page |
+| Opened by | `FilesWM.open()` | `FloatWin.page().open()` - same options |
+
+The viewer works the same way: **`FilesViewer.openUrl({name, src, downloadUrl, size})`** opens a file that is not in Files, from an address the caller already has and has already permission-checked, in a `FloatWin.page()` window (or full screen on a phone). It returns `null` for a kind it cannot show, so the caller can fall back to a link. The Tickets page uses it for a note's image.
+
+**CSS:** the window and viewer rules moved, unchanged, from `files.css` to **`assets/css/float-window.css`**, which both pages load before their own sheet. The class names stayed `fd-*` / `fdv-*`, so nothing in Files had to change. The phone viewer (`mobile.css` 45d) is no longer scoped to the Files page.
+
+⚠️ **Loading order:** `float-window.js` before `files-wm.js` (and before `files-viewer.js` on any page). `files-viewer.js` reads `FILES_BOOT` and `FilesWM` only when they exist.
+
+⚠️ **Translations:** the window and viewer strings live in `lang/en/files.php` (`wm`, `viewer`, `loading`, `ex.download`). A page that opens a viewer exports **only those** - `tickets/index.php` shows how - rather than the whole 28 KB Files namespace.
+
+### Behaviour
 
 - **Windows** - `WM.open({kind, key, single, title, icon, width, height, geometry, onClose, onFocus, onResize})`. `single` re-uses a window with the same kind and key (one viewer per file version, one Permissions window per folder). New windows cascade.
 - **Geometry** - every move, resize, maximise and restore calls the `onGeometry` hook with `{x, y, w, h, max}` for the window's **kind**; the desktop debounces it into `prefs.php`.

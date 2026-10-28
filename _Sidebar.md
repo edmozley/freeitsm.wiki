@@ -482,6 +482,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎫 #226 A picture on a note could not be closed](Issue-226-Note-Image-Could-Not-Be-Closed)
   - [↳ 💻 #222 The Assets page never loaded in 4.3.0](Issue-222-Assets-Page-Never-Loaded)
   - [↳ ⚙️ #214 A "contains" condition did not match capitals](Issue-214-Workflow-Contains-Ignored-Capitals)
   - [↳ ⚙️ #216 A workflow email from a chosen mailbox always failed](Issue-216-Workflow-Email-From-A-Chosen-Mailbox-Failed)
