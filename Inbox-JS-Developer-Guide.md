@@ -37,7 +37,7 @@ Each feature in it has its own wiki page (listed at the end). This page is the m
 | 5497 | Delete, restore, delete for ever | `deleteTicket()`, `restoreTicketFromTrash()`, `permanentlyDeleteFromTrash()` |
 | 5616 | Audit history, refresh, escaping and date utilities, the properties panel | `showAuditHistory()`, `refreshCurrentView()`, `escapeHtml()`, `formatDateTime()` |
 | 5895 | CMDB objects, domains, projects and equipment on a ticket | `loadCmdbObjects()`, `loadTicketDomains()`, `loadTicketProjects()`, `loadTicketAssets()` |
-| 6438 | Notes and ticket attachments | `loadNotes()`, `renderNotes()`, `openNoteModal()`, `saveNote()`, `showAttachmentList()` |
+| 6438 | Notes and ticket attachments | `loadNotes()`, `renderNotes()`, `openNoteModal()`, `saveNote()`, `showAttachmentList()`, `openAttachment()`, `openNoteFile()` - pictures and PDFs open in the Files viewer window ([Floating windows guide](Floating-Windows-Developer-Guide)) |
 | 6988 | Reply and forward | `openReplyModal()`, `openForwardModal()`, `closeEmailModal()` |
 | 7127 | Split, change subject, merge | `openSplitModal()`, `openSubjectModal()`, `openMergeModal()` |
 | 7778 | Reply templates, Reply cleanup (AI), sending | `toggleReplyTemplateMenu()`, `cleanupReplyDraft()`, `sendEmail()` |

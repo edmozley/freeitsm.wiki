@@ -52,7 +52,7 @@ So the window was split in two:
 2. **`files-wm.js`** keeps the desktop half (taskbar, minimise, previews, menus) and builds on the shared window through hooks. The Files desktop behaves exactly as before.
 3. **The viewer** gained `FilesViewer.openUrl()`: open a file from an address the caller already has. Tickets passes the note file's own `download.php` address, so **the permission check is the same one the link always had**.
 
-Details for developers: [Files developer guide §10](Files-Developer-Guide#10-the-window-manager).
+Details for developers: [Floating windows and the file viewer](Floating-Windows-Developer-Guide).
 
 ### Small things that mattered
 
