@@ -101,7 +101,7 @@ Running the check against the broken code too matters: it proves the check *can*
 
 ### Not proven
 
-- No automated test now guards against this. A check that opens every page in a browser and fails on a console error would have caught it, and does not exist yet.
+- ~~No automated test guards against this.~~ **Since 4.4.0, two do:** [Page health](Page-Health-Developer-Guide) - System → Debug Tools → **D019** checks every page in your browser, and a GitHub check parses every page's scripts on every change. Run against 4.3.0's own `asset-management/index.php`, the GitHub check fails at **line 2652** with this exact error.
 
 ---
 
