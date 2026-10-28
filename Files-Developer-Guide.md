@@ -404,6 +404,8 @@ The menus, buttons and greyed-out items in `files-desktop.js` are a courtesy: th
 
 ### The window itself is shared: `float-window.js` (4.4.0)
 
+> 📘 The full story - who owns what, how Tickets uses it, the recipe for another page, and the traps - is the **[Floating windows and the file viewer developer guide](Floating-Windows-Developer-Guide)**. This section is the Files side only.
+
 Since 4.4.0 ([#226](Issue-226-Note-Image-Could-Not-Be-Closed)) the window is in its own file, **`assets/js/float-window.js`**, so other pages can open the same window without the desktop. It holds everything a window does on its own - drag, resize from any edge or corner, snap, maximise, focus and bring to front, and keeping windows on screen when the browser shrinks. `files-wm.js` keeps everything only a desktop has: the taskbar, minimising to it, the previews, menus, dialogs, notifications, the clock and the navbar.
 
 | | Files desktop | Any other page |
