@@ -1,6 +1,6 @@
 # The Assets page never loaded in 4.3.0
 
-**Reported:** [#222](https://github.com/edmozley/freeitsm/issues/222) by *Abdullah31H*, October 2026 · **Module:** Assets · **Present in:** 4.3.0 only · **Fixed in:** 4.3.1 (changelog #2654)
+**Reported:** [#222](https://github.com/edmozley/freeitsm/issues/222) by *Abdullah31H*, October 2026 · **Module:** Assets · **Present in:** 4.3.0 only · **Fixed in:** 4.4.0 (changelog #2654)
 
 ---
 
@@ -85,7 +85,6 @@ The behaviour #217 intended is unchanged: the CMDB link section still stays hidd
 | File | Change |
 |---|---|
 | 🟦 `asset-management/index.php` | the comment moved to its own line |
-| 🟨 `includes/version.php` | 4.3.1 |
 
 ---
 
@@ -95,8 +94,8 @@ The real Assets page was loaded in headless Chrome with a signed-in session, and
 
 | Code | Console | Assets listed |
 |---|---|---|
-| 4.3.0 (broken) | `Uncaught SyntaxError: missing ) after argument list` | none |
-| 4.3.1 (fixed) | clean | all of them (641 on the test install) |
+| broken (4.3.0) | `Uncaught SyntaxError: missing ) after argument list` | none |
+| fixed | clean | all of them (641 on the test install) |
 
 Running the check against the broken code too matters: it proves the check *can* fail. A check that has never been seen to fail proves nothing. Headless Chrome also has to be run in its older mode (`--headless=old --enable-logging=stderr`) — the newer mode prints no console output at all, so it would have said "no errors" about the broken page as well.
 
@@ -108,7 +107,7 @@ Running the check against the broken code too matters: it proves the check *can*
 
 ## What this means for you
 
-- **On 4.3.0:** upgrade to 4.3.1, then hard-refresh (Ctrl-F5) on the Assets page. No database change, and none of your asset data was ever affected.
+- **On 4.3.0:** the fix is on `main` now and ships in 4.4.0. Until then, pull `main`, or move the comment yourself as the reporter did (below). Then hard-refresh (Ctrl-F5) on the Assets page. No database change, and none of your asset data was ever affected.
 - **Patched it yourself, as the reporter did?** Their fix — the comment moved to the end of the line — is equivalent. Upgrading replaces it cleanly.
 - **On 4.2.0 or earlier:** you were never affected.
 
