@@ -1,6 +1,6 @@
 # Internal monitoring in Domains - design (#203)
 
-> **Status: proposal - slice 0 is built (4.0), the rest is not.** This page sets out how I plan to build [issue #203](https://github.com/edmozley/freeitsm/issues/203), written before the code so the approach can be checked first. Comments on the issue are welcome. The open decisions are in [section 10](#10-open-decisions).
+> **Status: agreed - slice 0 is built (4.0); slice 1 is next.** This page sets out how I am building [issue #203](https://github.com/edmozley/freeitsm/issues/203). It was written before the code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 26 October 2026. Their answers and clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 10](#10-decisions).
 
 **The request**, from [issue #203](https://github.com/edmozley/freeitsm/issues/203) (raised by @Dr4inder):
 
@@ -14,10 +14,27 @@ This design adds an **Internal** setting to a domain. An internal domain:
 
 1. **Never leaves the network.** No public DNS, no registry lookup, no Certificate Transparency, no look-alike scan - not even as a fallback.
 2. **Skips what does not apply.** Registration, renewal and email security show as *not applicable*, not as failures.
-3. **Is checked for what matters inside:** does each name resolve, and is the HTTPS certificate on each endpoint (any port) valid, trusted and in date.
+3. **Is checked for what matters inside:** does each name resolve (slice 1), and - on the endpoints you switch it on for - is the HTTPS certificate on that port valid, trusted and in date (slice 2).
 4. **Gets a health status, not a grade.** Healthy, a problem, not checked, or stale - never a pass made up from checks that did not run.
 
-It is built in slices. **Slice 0 shipped in 4.0.** The rest are proposals, smallest first.
+It is built in slices. **Slice 0 shipped in 4.0.** Slice 1 is next.
+
+## Where we landed
+
+After review on the issue, the phased approach is agreed, and all four open decisions went the proposed way ([section 10](#10-decisions)). Five clarifications changed the design, and each is reflected in the section it touches:
+
+| # | Clarification | What changed |
+|---|---|---|
+| 1 | **Configured checks only.** A name that only has to resolve must not fail because nothing serves HTTPS on it, and there is no implied apex or `www` | HTTPS is **switched on per target**, never assumed. A name with no checks switched on is *Not checked* ([section 5](#5-slice-2---https-endpoints-and-internal-trust)) |
+| 2 | **The protections come with the first HTTPS probe.** The original slice 1 checked certificates on port 443, while administrator-only targets, the network and port limits and resolved-address connections only arrived in slice 2 | **Slice 1 is DNS-only.** Every internal HTTPS check, and every protection that goes with it, is in slice 2, together ([section 4](#4-slice-1---internal-scope-the-core)) |
+| 3 | **Fresh is not the same as healthy.** A completed check that confirms a problem is a fresh observation | Each name keeps **two dates**: the last completed check and the last healthy result. A known problem stays on screen, marked stale or unknown, when later checks cannot complete ([section 4](#health-instead-of-a-grade)) |
+| 4 | **Slice 0's boundary.** *This server only* covers FreeITSM's DNS lookups, not the registry, Certificate Transparency or the look-alike scan | Said in [section 2](#2-slice-0---done-in-40-this-server-only) and on the user page. Slice 1's per-domain gate is what covers those for an internal domain |
+| 5 | **The server's resolver can forward.** Asking only this server's resolver keeps nothing private if that resolver forwards internal names to the internet | Said in section 2 and on the user page. The prerequisite is a resolver whose upstream policy keeps internal namespaces private, and FreeITSM cannot check that for you |
+
+Two more points from the review are recorded where they apply:
+
+- An internal endpoint never inherits permission for public lookups from a Public parent ([section 6](#6-slice-3---expected-records-split-dns-and-an-http-check)).
+- The documentation says the scheduled job must run at least as often as the shortest interval chosen ([section 7](#7-scheduling-history-and-alerts)).
 
 ---
 
@@ -43,7 +60,9 @@ The reporter's observations all hold. An internal HTTPS name gets its certificat
 - Record types that can only be asked over DoH (DS, DNSKEY, and CAA where PHP cannot ask for it) are **not asked**. One information finding - *"Not checked: DS"* - says so, costs nothing, and does not withhold the grade.
 - `tests/domains-dns-failures.php` proves a full check run makes no public DNS call, with a control showing the old *server's own resolver* does.
 
-It is install-wide and covers DNS only. The registry lookup, the CT watch and the look-alike scan keep their own switches. Slice 1 makes all of this automatic, per domain.
+It is install-wide and covers **FreeITSM's DNS lookups only**. The registry lookup, the CT watch and the look-alike scan keep their own switches. Slice 1 makes all of this automatic, per domain.
+
+**What it cannot promise.** *This server only* means FreeITSM asks nobody but the server's own resolver. Where that resolver sends a question it cannot answer itself is up to the resolver. If it **forwards** to a public DNS service, an internal name still leaves the network, one step further away ([DNS forwarding](https://learn.microsoft.com/en-us/windows-server/networking/dns/forwarding)). The prerequisite is a resolver whose upstream policy keeps internal namespaces private - typically an internal DNS server that answers for them itself. FreeITSM cannot see or check that.
 
 ## 3. The shape: Scope, separate from Purpose
 
@@ -68,7 +87,9 @@ Nothing is guessed from the name: `.local`, `.corp` or `.internal` do not make a
 
 The rule lives in **one** function that every outbound path asks - `domainMayLeaveNetwork($domain)`. The registry lookup, the watches, the on-add processing and **Check now** all call it, so no route out is forgotten. The tests use the same trace as slice 0 on every one of those paths, including the failure and fallback cases.
 
-**What it does check:** each name it knows - the domain, plus the `ssl_hosts` list - resolves (A / AAAA, through this server), and its HTTPS certificate on port 443 is valid, matches the name, is trusted and is in date. That is today's certificate code, unchanged.
+**What it does check: DNS only.** Each name it knows - the domain, plus the names listed for it - resolves (A / AAAA, through this server). **Slice 1 makes no HTTPS connection at all**, not even the certificate check public domains get today. Connecting to internal addresses needs the protections in slice 2, so it arrives with them, as the review asked. An internal domain added before slice 2 simply has no certificate result.
+
+### Health instead of a grade
 
 **Health instead of a grade.** The A+ to F grade is a *public security* score, so an internal domain does not get one. It gets a **health** status:
 
@@ -78,9 +99,16 @@ The rule lives in **one** function that every outbound path asks - `domainMayLea
 | ⚠️ Expiring | A certificate is valid but inside its warning window |
 | ❌ Problem | A confirmed problem: the name does not resolve (a real "no such name"), the certificate is expired, does not match, or is not trusted, or nothing answers on the port |
 | ❓ Not checked | A probe could not run - a resolver error, a timeout - which says nothing about the target; or there is nothing configured to check |
-| 🕒 Stale | The last successful check is older than twice its interval. Worked out **when the page is read**, so a stopped scheduler shows up without another run |
+| 🕒 Stale | The last **completed** check is older than twice its interval. Worked out **when the page is read**, so a stopped scheduler shows up without another run |
 
-A domain with no usable checks is **Not checked**, never Healthy. Unknown, skipped or stale is never shown as a pass. The last good observation is kept, with its age.
+A domain with no usable checks is **Not checked**, never Healthy. Unknown, skipped or stale is never shown as a pass.
+
+**Two dates, not one.** Each name keeps:
+
+- the **last completed check** - any check that ran to an answer, including one that found a problem;
+- the **last healthy result**.
+
+A check that confirms a problem is a *fresh* observation, so a broken name is shown as a current Problem, not as stale. When later checks cannot complete, the last known state stays on screen with the stale or not-checked mark beside it - *"Problem, last confirmed 3 hours ago; checks since have not completed"*. A known problem never disappears into *unknown*.
 
 **On screen:** the register gains a Scope filter and a Health column. An internal domain's Overview shows its health, last check and next due time, and says plainly *"Internal - registration and email checks do not apply"* instead of a wall of warnings. The Security and email tab becomes **Health** for an internal domain.
 
@@ -88,11 +116,13 @@ A domain with no usable checks is **Not checked**, never Healthy. Unknown, skipp
 
 ## 5. Slice 2 - HTTPS endpoints and internal trust
 
-**Endpoints.** A Monitoring tab on an internal domain lists the endpoints to check: **host, port** (8443 is as good as 443), certificate warning window, and **trust profile**. The endpoint's full identity - host and port - is kept everywhere, in certificates and history. A host is not required to have an apex or `www` record.
+**Endpoints.** A Monitoring tab on an internal domain lists the endpoints to check: **host, port** (8443 is as good as 443), certificate warning window, and **trust profile**. The endpoint's full identity - host and port - is kept everywhere, in certificates and history. **HTTPS is checked only on endpoints listed here** - never assumed on the domain itself, its apex or `www`. A DNS-only name has no endpoints and is judged on DNS alone.
+
+**All of it arrives together.** This is the first slice that connects to internal addresses. So the administrator-only targets, the network and port limits, resolved-address connections and the trust rules below all ship with it - none of them later than the first probe.
 
 **Same perspective for DNS and the connection.** The endpoint's address is looked up through this server's resolver (`domainDns`, system only), and the connection goes to **that address**, with the host name still used for SNI and for checking the certificate's name. So the DNS check and the certificate check can never quietly look at two different machines. Today they can.
 
-**Trust profiles.** Most internal certificates are issued by the organisation's own certificate authority. Under **Domains → Settings → Monitoring**, an administrator adds a trust profile: a name and the CA certificate(s), pasted as PEM. An endpoint uses the server's normal CA bundle, or a profile. **Validation is never switched off.** "Internal" is not permission to accept any certificate; an untrusted chain is a Problem, reported as *untrusted*, separately from *expired* and *wrong name*.
+**Trust profiles.** Most internal certificates are issued by the organisation's own certificate authority. Under **Domains → Settings → Monitoring**, an administrator adds a trust profile: a name and the CA certificate(s), pasted as PEM. An endpoint uses the server's normal CA bundle - which stays available - or a profile. A profile changes **which CAs are trusted**, never **whether** the chain and the host name are checked. **Validation is never switched off.** "Internal" is not permission to accept any certificate; an untrusted chain is a Problem, reported as *untrusted*, separately from *expired* and *wrong name*.
 
 **Which addresses may be probed.** Slice 2 is the first time FreeITSM connects to addresses an administrator types in, so it must not become a tool for scanning the network:
 
@@ -104,13 +134,13 @@ A domain with no usable checks is **Not checked**, never Healthy. Unknown, skipp
 
 **Expected records.** For each name, the record types expected - A / AAAA and CNAME to start, NS / SOA where the name *is* a zone - each with optional expected values. Sets are compared sorted and normalised, so order alone is never a change. A different address is reported only when the domain asks for it (many internal addresses are dynamic).
 
-**Split DNS.** One domain record can have **two perspectives**: the public one (today's checks and grade) and the internal one (health). Each keeps its own findings, baselines and timestamps. The internal result never replaces the public grade, or the other way round. This needs perspective added to findings, history and certificates, which is the biggest data-model change in the design, and why it comes last.
+**Split DNS.** One domain record can have **two perspectives**: the public one (today's checks and grade) and the internal one (health). Each keeps its own findings, baselines and timestamps. The internal result never replaces the public grade, or the other way round. **Permission is per perspective, never inherited:** an internal endpoint under a Public parent domain gets no public lookups because of its parent. This needs perspective added to findings, history and certificates, which is the biggest data-model change in the design, and why it comes last.
 
 **HTTP check (optional).** For an endpoint, a path and the expected status codes: *"the web application answers"*, beyond *"the TLS handshake works"*. No logins, no page-content scripting. The reporter suggests it can ship separately, and it can.
 
 ## 7. Scheduling, history and alerts
 
-- **One scheduler.** `cron/domains.php` gains an internal-checks step with its own interval (from 15 minutes to a day, default hourly), inside the existing lock and time budget, recorded in **Background jobs** (#182). *"The probe ran and found the target down"* is a check result. *"The job could not run the probe"* is a job failure. Neither is confused with the other.
+- **One scheduler.** `cron/domains.php` gains an internal-checks step with its own interval (from 15 minutes to a day, default hourly), inside the existing lock and time budget, recorded in **Background jobs** (#182). The job can only honour an interval it is run often enough for: a 15-minute interval needs the server to run `cron/domains.php` at least every 15 minutes. The setting says so beside the choice, and the user page says it too. *"The probe ran and found the target down"* is a check result. *"The job could not run the probe"* is a job failure. Neither is confused with the other.
 - **History** records each change of health and each certificate change, labelled by host:port. Changing an endpoint never rewrites earlier observations.
 - **Alerts** reuse the existing deduplication and owner notifications. Workflow gets the same domain events. The **Watchtower** Domains card counts internal problems and stale checks.
 - **Service Status and incidents: suggest, never act.** An internal failure can *suggest* the linked services, but does not raise an incident, publish an outage, or close one because later data is missing - unless a later, explicit setting says so.
@@ -126,23 +156,25 @@ Additive. Scope, health and endpoints appear on the domain resource, and endpoin
 | 1 | An internal target can be healthy without registration, SPF / DMARC, www or CT | Slice 1 - not applicable, health not grade |
 | 2 | Internal names never leave the configured context, including failure and fallback | Slice 0 (DNS) and slice 1 (`domainMayLeaveNetwork`, traced on every path) |
 | 3 | Split DNS, ports and trust stay distinct; a changed profile does not rewrite history | Slices 2 and 3 |
-| 4 | Negative answers, probe errors and stale results stay distinguishable | Slice 1 - the five health states, across UI, API and notifications |
+| 4 | Negative answers, probe errors and stale results stay distinguishable | Slice 1 - the five health states, and the last completed and last healthy dates, across UI, API and notifications |
 | 5 | Public records and APIs unchanged until opted in; REST through the same service | Scope defaults to Public; section 8 |
 | 6 | Administrator-controlled targets, networks, ports, trust; resolved-address and redirect limits | Slice 2 |
 | 7 | Runs from the FreeITSM server, no agent | Throughout - no new service |
 
-## 10. Open decisions
+## 10. Decisions
 
-1. **Scope per domain, or per host?** This design puts it on the domain, with internal subdomains as their own domains. Per-host Scope inside one domain is split DNS (slice 3) by another name.
-2. **Should an internal domain count in the register's grade summary?** Proposed: no. It appears under health instead, so an F-free dashboard is not padded by names that were never graded.
-3. **Trust profiles: Domains only, or install-wide?** Proposed: Domains only to start. Other integrations already have their own CA handling.
-4. **Default interval** for internal checks: hourly is proposed.
+All four went the proposed way on review:
+
+1. **Scope per domain.** Internal subdomains are their own domains with Scope = Internal. Split DNS (slice 3) keeps separate public and internal perspectives for the same name, with no permission inherited between them.
+2. **Internal domains are not in the grade summary.** They contribute to health reporting only, and neither raise nor lower the public grades.
+3. **Trust profiles are Domains-only** to start. The server's normal CA bundle remains a choice, and a profile never relaxes chain or host-name validation.
+4. **Hourly by default**, with shorter intervals configurable - documented as needing the scheduled job to run at least that often.
 
 ## 11. Order to build
 
 1. ✅ **Slice 0** - *This server only* (4.0).
-2. **Slice 1** - Scope, the gate on every outbound path, health, the screens. The core, and useful on its own.
-3. **Slice 2** - endpoints with ports, trust profiles, the network and port limits.
+2. **Slice 1** - Scope, the gate on every outbound path, DNS-only checks, health with its two dates, the screens. The core, and useful on its own. **No HTTPS.**
+3. **Slice 2** - every internal HTTPS check, all together from the first probe: endpoints with ports, switched on per target; trust profiles; administrator-only targets; the network and port limits; resolved-address connections.
 4. **Slice 3** - expected records, split DNS, then the HTTP check.
 
 Each slice ships with its own tests, and a write-up for the issue.
