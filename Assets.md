@@ -29,6 +29,19 @@ Assigning a user to an asset records a **check-out** (with an optional expected 
 
 On a multi-company install, **Key info** shows the asset's **Company**, and changing it moves the asset. **Add asset** asks which company it is for. See [Moving an asset between companies](Moving-an-Asset-Between-Companies).
 
+## Retired assets (4.5.0)
+
+Kit that has left the estate - disposed of, decommissioned, or transferred to another organisation - stays on record but stops counting as an active asset. Asked for by a supporter of the project in public-sector IT, where equipment no longer in use is handed to another institution with a list of what went and when.
+
+- **Choose what "retired" is called.** Under **Settings → Asset statuses**, edit a status (*Retired*, *Disposed*, *Transferred* - whatever you use) and tick **Retired - assets in this status have left the estate**. Off for every status by default, so nothing changes on upgrade. Ticking it on a status already in use retires the assets in it from that moment; unticking brings them back.
+- **Retire an asset** by giving it that status - from its panel, the right-click menu, the scanner, bulk stocktake, an import or the REST API. It is stamped with the date, and a **reason** can be typed into the banner on its panel (*Transferred to the Ministry of Education*). Give it an ordinary status again and the date and reason are cleared.
+- **Out of the estate.** A retired asset leaves the asset list, the Table, the dashboard widgets (unless a widget is filtered to a retired status), Watchtower's counts, warranty and lease alerts, the warranty calendar, the warranty workflow trigger, and the Report Pack asset figures.
+- **Still a record.** **Show retired** above the list (and on the Table, remembered in your browser) brings them back with a *Retired* marker. A link to a retired asset - from a ticket, a search, the address bar - still opens it. The Table's **Retired on** and **Reason** columns export to CSV or PDF: the list to send with a transfer. The Report Pack block **Retired assets** lists those retired in a period, with serial number, type, date and reason.
+- **Devices that still report.** A retired machine that the inventory agent or Intune still sees is **recognised** - matched as before, so no duplicate is created - but its record is **not changed**: no new hardware details, software, drives or devices, and no rename. Only *last seen* moves, so a retired machine still on the network shows up.
+- **REST API.** `GET /assets` leaves retired assets out by default; `?retired=include` returns every asset and `?retired=only` just the retired ones. Each asset carries `retired_at` and `retired_reason`.
+
+How it is built: `includes/asset_retirement.php` - `assets.retired_datetime` is the one answer to *is it retired?*, set and cleared by `AssetsService` with the status, and every list, count and alert asks `assetNotRetiredSql()`. Tests: `tests/asset-retirement.php`.
+
 ## Location, Procurement & Warranty
 
 Each asset can be placed in the physical location hierarchy (see **Settings → Locations** below; on a multi-company install a location can be [shared by every company](Shared-Asset-Locations)) and carry **purchase date, cost, supplier, order number and warranty expiry** — all editable inline on the detail panel and shown in the table view. Every change is logged to asset history.

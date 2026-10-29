@@ -47,13 +47,14 @@ Right-click any block for cut, copy, paste, duplicate, move, width and delete.
 | **Tickets** | Ticket summary · tickets over time · by status, priority, category, analyst, team, department or origin · a list of the period's tickets |
 | **Service Status** | Service uptime with a bar for every day and the incidents under each service · uptime table · incident log (every update, with its comment) · incident summary · headline figures |
 | **Software** | By publisher · most installed applications · licences and renewals · headline figures |
-| **Assets and Intune** | By type, operating system or status · warranties and leases ending · Intune compliance, operating systems and encryption · headline figures |
+| **Assets and Intune** | By type, operating system or status · warranties and leases ending · **assets retired in the period** (type, serial, date and reason - the list for a transfer of equipment) *(4.5.0)* · Intune compliance, operating systems and encryption · headline figures |
+| **Change Management** *(4.5.0)* | Changes by status, type or risk (also priority and impact, under **Group by**) · a list of the period's changes - reference, title, type, status, risk, who has it and when it is scheduled. **Changes** in Properties picks *raised in the period* or *scheduled in the period*. A change records no completion date, so a status chart shows the period's changes as they stand now |
 | **Projects** | Project summary · project health (a doughnut in green, amber and red) · project status table · milestones in the period · top project risks |
 | **Layout** | Heading · text box · line · space · page break |
 
 A block can be turned into its neighbour without starting again: *Tickets by status* becomes *by priority* by changing **Group by**, and a doughnut becomes a bar chart by changing **Chart type**.
 
-Software, asset and Intune figures show the inventory **as it is now**, not as it was during the period — the block says so under its title.
+Software, asset and Intune figures show the inventory **as it is now**, not as it was during the period — the block says so under its title. [Retired assets](Assets#retired-assets-450) are left out of every asset figure; the *Retired assets* block is the one that lists them.
 
 ### The Projects blocks
 
