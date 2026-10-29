@@ -12,9 +12,9 @@ It owns only what nothing else holds - **who, which kind, which date, which temp
 
 | Table | Holds |
 |---|---|
-| `jml_templates` | A template: kind (`starter` / `mover` / `leaver`), name, on/off. |
-| `jml_template_steps` | Its steps: title, team, analyst, `due_offset_days`, `checklist_template_id`, order. |
-| `jml_cases` | A case: kind, the person (`user_id`, or a name and email for a starter not in Users yet), `effective_date`, status, owner, template, **`parent_task_id`**, company. |
+| `jml_templates` | A template: kind (`starter` / `mover` / `leaver`), name, on/off, the questions (`form_id`) and the rule that picks it from a form's answers (`match_rule`). |
+| `jml_template_steps` | Its steps: title, team, analyst, `due_offset_days`, `checklist_template_id`, "only if" (`condition_rule`), order. |
+| `jml_cases` | A case: kind, the person (`user_id`, or a name and email for a starter not in Users yet), `effective_date`, status, owner, template, **`parent_task_id`**, the answers (`form_submission_id`), `steps_pending`, company. |
 | `jml_audit` | The case's history. |
 
 Everything else is borrowed:
@@ -36,6 +36,11 @@ Everything else is borrowed:
 | The person's page | People | `StartersService::casesForPerson()`, rendered by `pplSectionStarters()` |
 | Links to anything | Deep links | `entityLink('task' / 'person' / 'asset' / 'jml_case', $id)` |
 | An analyst leaving | Analyst lifecycle | `analystReferenceRegistry()` + a `starters` live group moved by `StartersService::setOwner()` |
+| The questions | Forms | a template's `form_id`; the answers are an ordinary `form_submissions` row (`jml_cases.form_submission_id`) |
+| Reading the answers | Forms | `catalogueSubmissionAnswers()` - the same reader Projects intake uses |
+| Testing an answer | Forms | `formLogicTestRule()` from `includes/form_logic.php` - the operators of a form's show/hide rules |
+| Asking them on the case's task | Tasks (forms on tasks, GH #190) | `TaskForms::add()`; `TaskForms::submit()` calls `StartersService::taskFormSubmitted()` |
+| A manager's request opening a case | Forms + Workflows | the workflow action `open_jml_case`, put on a form's own *on submit* / *on approval* list (or any workflow) |
 
 The result: no task table, no custody table, no notification code, no file storage, no email sending. Each of those already has its rules - company scope, permissions, history, events - and they all still apply, because the module goes through the front door every time.
 
@@ -64,6 +69,24 @@ The result: no task table, no custody table, no notification code, no file stora
 ```
 
 A step closed on the Tasks board is ticked on the case with no code in between - there is no second copy to fall out of step. A subtask added by hand in Tasks counts too.
+
+### Questions from Forms
+
+A template may name a form (`jml_templates.form_id`), a rule that picks it (`match_rule`) and an "only if" per step (`jml_template_steps.condition_rule`). Rules are JSON `{match: all|any, rules: [{question, op, value}]}`, tested by `StartersService::ruleMet()`, which hands each comparison to the Forms module's own `formLogicTestRule()` (plus `any_of`, which is `equals` for each comma-separated value).
+
+> 🔑 **Rules are kept by question LABEL, not field id.** Every form version is a new `forms` row with new `form_fields` ids, so a rule written against an id would silently stop matching the day someone edits the form. `rawAnswers()` keys the stored answers by lower-cased label; `formRoot()` walks `parent_form_id` so "the same form" means any version of it.
+
+`applyTemplate()` is the one place steps are made, from three callers:
+
+| Caller | When |
+|---|---|
+| `createCase()` | a case opened with a template |
+| `useTemplate()` | a template chosen later (opened without one, or no rule matched) |
+| `taskFormSubmitted()` | the questions answered on the case's task |
+
+If the template has a form and the case has no answers yet, `applyTemplate()` puts the form on the parent task (`TaskForms::add`, required, blocking), sets `steps_pending = 1` and stops. Otherwise each step is skipped unless `ruleMet()`, has `{Question}` filled by `fillAnswers()`, and the parent task's description gains the answers table.
+
+`openFromSubmission()` is the workflow action's body: it reads name / email / date / job title from the answers by question type and wording (or the action's own args), matches a mover or leaver to Users by email, takes the company from the requester (a company-guarded workflow may act only for its own), and picks the template with `chooseTemplate()`. It runs as nobody (actor 0): `TasksService::saveTask` credits such tasks to the first active administrator, as the workflow *Create a task* action always has (`tasks.created_by_id` is NOT NULL).
 
 ### Done never closes anybody's work
 
@@ -122,11 +145,10 @@ Plain JS, no build. `assets/js/starters.js` is shared (`Jml.api`, the renderers,
 
 ## 6. Tests
 
-`tests/starters.php` (32 checks) - writes, so it needs both `FREEITSM_TEST_DATABASE` and `FREEITSM_BASE_URL` pointing at a throwaway install, and removes everything it makes. It checks that steps become subtasks due on the right days, that progress follows a step closed in Tasks, that kit goes through Assets custody and a Retired status retires it, that Left switches the person off (and is refused for a directory-managed one), that the People page lists the cases, and that a GET cannot change a case.
+`tests/starters.php` (45 checks) - writes, so it needs both `FREEITSM_TEST_DATABASE` and `FREEITSM_BASE_URL` pointing at a throwaway install, and removes everything it makes. It checks that steps become subtasks due on the right days, that progress follows a step closed in Tasks, that kit goes through Assets custody and a Retired status retires it, that Left switches the person off (and is refused for a directory-managed one), that the People page lists the cases, that a form's answers choose the template, skip the steps whose "only if" fails and fill `{Question}`, that a template with questions waits for answers given on the task, and that a GET cannot change a case.
 
 ## 7. Not built yet
 
 - The REST API (`/api/v1`) - cases are not exposed there yet.
 - A Watchtower card and Report Pack blocks.
-- Opening a case from a portal form (an HR request form).
 - de/es and the other locales - the strings arrive through the i18n pipeline before the release.

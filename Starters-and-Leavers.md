@@ -46,6 +46,28 @@ If a step cannot be added (a team that has since been deleted, say), the case is
 
 Changing a template never changes cases already opened from it - their tasks are already made. Switch a template **off** to stop offering it without deleting it.
 
+## Questions from Forms
+
+Every company asks different things about a new starter - *Will they need DMS access? A private mailbox? A company laptop?* - so the questions are yours, built in [Forms](Forms). Each template can use one form, or none. Forms and checklists are independent: a template can have either, both, or neither.
+
+**On the template** (Settings → Templates):
+
+| Setting | What it does |
+|---|---|
+| **Questions** | The form this template asks. *None* = a template that works exactly as above. |
+| **Use this template when** | When a form opens a case, which template it gets: *Department is any of Dispute Resolution, Property* → *Legal starter*. The first template whose rule the answers meet is used; one with no rule is used when no other matches. |
+| **Only if** (per step) | The step is added only when the answers say so: *only if DMS access? is Yes*. Operators: is, is not, is any of, contains, is filled in, is blank - the same as a form's show/hide rules. |
+| **{Question}** in a step | The answer goes in: *Create account for {Full name} - {Job title}, {Department}* becomes *Create account for Sarah Jones - Senior Associate, Dispute Resolution*. The chips above the steps insert them. `{name}`, `{email}`, `{job title}` and `{date}` come from the case. A name that is not a question is left as typed, so a typo shows. |
+
+Rules and `{Question}` use the question's **wording**, so a new version of the form keeps working as long as the question is still called the same thing.
+
+**Two ways the questions get answered:**
+
+1. **A manager in the portal.** Publish the form in the request catalogue, and in Forms add the action **Open a Starters & leavers case** to the form's actions - *on submit*, or *on approval* if HR signs off first ([request approvals](Catalogue-Request-Approvals) work as usual). The case opens itself: the name, email, date and job title are read from the answers (a question called *Name*, the first email question, the first date question, *Job title* / *Role*), or from the action's own boxes, which take `{{submission.fields.Start date}}` style values. A mover or leaver is matched to Users by email; if nobody matches, the case opens with the typed name and **Link** joins it up. No template matched? The case asks the analyst to **Use** one.
+2. **An analyst on the case's task.** Choose a template with questions in **New**, and the form goes on the case's task ([forms on tasks](Forms-on-Tasks)) - its steps arrive as soon as the questions are answered there. Needs **Tasks → Settings → Checklists → Forms on tasks**; the case says so if it is off.
+
+**The analyst then works from the answers.** The case page shows every answer with a **Copy** button, and the answers are written into the case's task in Tasks, so whoever picks up a step has them without opening the form.
+
 ## Kit
 
 Once a case is linked to a person, **Kit** lists everything they hold in Assets.
