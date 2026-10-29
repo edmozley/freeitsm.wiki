@@ -148,6 +148,20 @@ function ticketRowSelector(suffix = '') {
 
 ---
 
+### Width, the split and Back (PR #223)
+
+In table mode the reading pane is hidden until something is open, and the table takes the width. All of it is in `assets/js/tickets-table.js` and `assets/css/tickets-table.css`, and all of it is scoped to `body.ticket-table-mode`, so the message list never changes.
+
+| Piece | What it does |
+|---|---|
+| `showDetail(open)` | Called by inbox.js wherever a ticket opens, the selection summary shows, or the pane empties - **including a failed load**, so the pane's visibility never depends on an API answering |
+| `layout()` | Sets `body.ticket-table-detail` (something is open), `body.ticket-table-narrow` (too narrow for both: the ticket alone) and `--ticket-table-width`. Minimums: 440px table, 600px ticket |
+| `availableWidth()` | The page less the folder pane's **computed** width. TRAP: the folder pane is hidden in narrow mode, and measuring its rectangle there makes the layout flip back and forth |
+| The divider `#ticketTableSplitter` | `role="separator"` with `aria-value*`; arrows, Home, End and a pointer drag with pointer capture. Its share of the width is saved in `localStorage` (`tickets_table_split`) and clamped when read |
+| `backToList()` | Asks `TicketWorkspace.canLeave()` first, leaves full screen through `toggleTicketPopout()` (never by removing the class - that left the preference saved), then hides the pane **without emptying it**, so a draft or task editor survives |
+
+**Escape** steps back one level (inbox.js, beside `toggleTicketPopout()`): full screen to the split, then `backToList()`. In full screen the table's **Back** is hidden by CSS, because full screen's own Back (GH #225) does that step.
+
 ## 6. 🔒 The CSV export
 
 A one-click export of the whole filtered queue is a new way for ticket data to leave FreeITSM, so it is a setting (design decision 2), `TicketListExport`:

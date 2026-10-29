@@ -1,6 +1,6 @@
 # Ticket table: full width, split view and pager - review of PR #223
 
-> **Verdict: merge with fixes.** The design is sound and the code is careful. Six fixes are needed before it ships, and I will make them. Most come from work that landed on `main` after the pull request was opened, not from the pull request itself.
+> ✅ **Done - merged with fixes** on 29 October 2026: @Dr4inder's commit, merged as it was, followed by one review commit of mine. It will be in **4.5.0**. The design is sound and the code is careful; most of the fixes come from work that landed on `main` after the pull request was opened, not from the pull request itself. Two of my predictions turned out wrong once I checked, and are corrected below rather than quietly removed.
 
 Written for **@Dr4inder**, who built it, and for anyone contributing to FreeITSM next. Same shape as the [earlier reviews](Ticket-Workspace-PR-Review): **your code does X, the problem is Y, the approach now is Z**. Lessons that keep coming back are collected in **[Contributing](Contributing)**.
 
@@ -53,14 +53,14 @@ The Messages list is untouched: everything is scoped to `body.ticket-table-mode`
 
 **2. The conflict.** Only `tickets/index.php` conflicts: the action row line and the cache-buster versions. Both are resolved by keeping both sides and taking the newer version numbers.
 
-**3. Translations.** *Your code* adds `range` and `page` to `lang/en/common.php` and three strings to `lang/en/tickets.php`. *The problem:* the old pager showed `1 / 3`, which reads the same in every language. The new one shows English to a German or Dutch analyst until someone translates it, so the change makes 22 locales slightly worse. *The fix:* the five strings are translated into every locale as part of the merge. They are short, and the [i18n pipeline](i18n-Audit-Developer-Guide) handles them in one pass.
+**3. Translations.** *Your code* adds `range` and `page` to `lang/en/common.php` and three strings to `lang/en/tickets.php`. *The problem:* the old pager showed `1 / 3`, which reads the same in every language. The new one shows English to a German or Dutch analyst until someone translates it, so the change makes 22 locales slightly worse. *The fix:* German, the one language that already had the pager's strings, now has all five, and stays at 100%. **Correction:** I said 22 locales would get slightly worse. They will not. The others have not reached the table's strings yet, so their pager was already English (*Previous*, *Next*, *Rows per page*) and only the *"1 / 3"* changes. They get the five strings with the rest of the table's when the [translation pipeline](i18n-Audit-Developer-Guide) reaches them.
 
 **4. The divider's position.** *Your code* keeps `splitRatio` for the page session only, deliberately, with *"no new saved preference"*. *The problem:* the Tickets page reloads often - after a setting changes, a company switch, F5 - and dragging the divider back every time gets old quickly. *The fix:* the ratio is remembered in the browser (`localStorage`), in a `try`/`catch` so a private window still works. A screen width is personal to a device, so the browser is the right place for it, not a server preference. Your clamping still applies when it is read back, so a ratio saved on a big monitor cannot squeeze a laptop.
 
-**5. Visible changes outside Tickets.** Neither is wrong; both should be looked at before release:
+**5. Visible changes outside Tickets.** Neither is wrong; both were looked at:
 
-- **The pager** is shared, so Assets, Changes, Calendar, Domains and Tasks tables all get the new footer, with a visible *Rows per page* label. I will check each table at desktop and phone width, in light and dark.
-- **The workspace's property fields.** Removing the workspace-only typography means its labels take the classic pane's style. The parity test proves they match, which is the point, but it changes how the workspace looks. A screenshot goes in the merge commit.
+- **The pager.** **Correction:** I expected every module's table to get the new footer. Only the **Tickets** table does, because it is the only one in server mode - the others load all their rows and draw no pager. Assets, Tasks, Changes, Calendar and Domains look exactly as before.
+- **The workspace's property fields.** Removing the workspace-only typography means its labels take the classic pane's style. The parity test proves they match, which is the point. The workspace itself opens beside the table as it should.
 
 **6. Small things.**
 - A few lines in `tickets-table.js` hold two statements (`event.preventDefault(); setWidth(...)`). They get split, as the [house style](Contributing) asks.
@@ -80,11 +80,11 @@ A real **Reading pane: Right / Off** choice for both lists would be a separate, 
 
 ---
 
-## How it will be checked
+## How it was checked
 
-- Your three suites (`ticket-table-live.php`, `ticket-workspace.php`, `data-table-server.php`) run on a throwaway install with its own database, before and after my fixes. The development database here is real data.
-- The full-screen checks from #225 run again: Enter, Escape, Back, and where the keyboard lands, in both list modes.
-- Every module's table is looked at with the new pager.
+- **Your three suites, after my fixes:** 91 checks, all passing - `data-table-server.php` 9, `ticket-workspace.php` 54, `ticket-table-live.php` 28 - on a throwaway install with its own database, schema brought up to date with `scripts/db_verify_cli.php --apply`. The development database here is real data, and your fixture's refusal to run without `FREEITSM_TEST_DATABASE` naming the database is exactly the right guard.
+- **Full screen and the split together**, in a real Chrome on two throwaway tickets: the table full width with nothing open; a ticket beside it; Enter to full screen with one Back; Escape back to the split with the keyboard on the row and the full-screen preference cleared; Escape again to the table alone; the table's Back called during full screen leaving it cleanly; the divider's position saved.
+- **The other modules' tables**, looked at: unchanged, as above.
 
 ---
 
