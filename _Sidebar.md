@@ -154,6 +154,7 @@
   - [↳ 🛠️ Inbox.js map — Developer Guide](Inbox-JS-Developer-Guide)
   - [↳ 🛠️ Floating windows & the file viewer — Developer Guide](Floating-Windows-Developer-Guide)
   - [↳ 🛠️ Tickets settings — Developer Guide](Tickets-Settings-Developer-Guide)
+  - [↳ 📐 Simpler ticket and task forms - design (#218)](Form-Fields-Design)
   - [↳ 🗂️ The ticket workspace](Ticket-Workspace)
     - [↳ 🛠️ Ticket workspace — Developer Guide](Ticket-Workspace-Developer-Guide)
     - [↳ 📐 Ticket workspace - design (PR #206)](Ticket-Workspace-Design)
