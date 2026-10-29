@@ -149,7 +149,7 @@ The popover closes on outside-click, Escape, window blur, or scroll. If the tick
 
 Icon button on the ticket subject row toggles a popout mode where the folder list and email list disappear and the reading pane fills the full width, with the ticket properties container floating as a 340px right-hand panel. Same `renderTicket()` markup — just a body class (`.ticket-popout`) toggled by JS, with the CSS doing the layout work via `display: none` on the side panes and `position: absolute` on the properties panel.
 
-**Double-click** an email row to open it straight into popout mode without changing the persisted preference. The dedicated popout icon persists across reloads via localStorage tied to actual reading-pane state.
+**Double-click** a row, or press **Enter** on the highlighted one, to open it straight into popout mode - in the Messages and the Table list alike. In the table, focus follows the arrow keys, so Enter opens the row the arrows moved to, not the one first clicked. The dedicated popout icon persists across reloads via localStorage tied to actual reading-pane state.
 
 **The bar above it follows the ticket** *([#225](https://github.com/edmozley/freeitsm/issues/225))*. In full screen the action row shows the ticket's reference instead of *Inbox*, hides the **Messages / Table** choice (it switches the list, which is hidden), and adds **Back**. **New** stays. **Back** - or **Escape**, once any window, menu or dialog over the ticket has closed - returns to the list exactly as it was: same folder, filters, sort, list mode and selection, because full screen only ever hid the list. A half-written reply or note survives, since nothing reloads.
 
