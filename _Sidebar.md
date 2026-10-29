@@ -161,6 +161,7 @@
     - [↳ 🔍 Review of PRs #211-#213](Ticket-Workspace-PR-Review)
   - [↳ 📊 The ticket table](Ticket-Table)
     - [↳ 🛠️ Ticket table — Developer Guide](Ticket-Table-Developer-Guide)
+    - [↳ 🔍 Review of PR #223 (full width, split view)](Ticket-Table-Split-View-PR-Review)
   - [↳ 📋 Rota copy and paste — Developer Deep Dive](Rota-Copy-And-Paste-Developer-Deep-Dive)
   - [↳ ✅ Checklists & SOPs](Checklists-and-SOPs)
     - [↳ 🔒 Closure gating](Checklist-Closure-Gating)
