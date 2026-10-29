@@ -362,6 +362,8 @@
     - [↳ 📐 Catalogue group approvals — design (#220)](Catalogue-Group-Approvals-Design)
 - [People](People)
   - [↳ 🛠️ People — Developer Guide](People-Developer-Guide)
+- [Starters & leavers](Starters-and-Leavers)
+  - [↳ 🛠️ Starters & leavers — Developer Guide (building a module from other modules)](Starters-and-Leavers-Developer-Guide)
 - [Domains](Domains)
   - [↳ 🛠️ Domains — Developer Guide](Domains-Developer-Guide)
   - [↳ 🏠 Internal monitoring - design (#203)](Domains-Internal-Monitoring-Design)
