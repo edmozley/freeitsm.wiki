@@ -1,6 +1,6 @@
 # Internal monitoring in Domains - design (#203)
 
-> **Status: agreed - slice 0 is built (4.0); slice 1 is next.** This page sets out how I am building [issue #203](https://github.com/edmozley/freeitsm/issues/203). It was written before the code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 26 October 2026. Their answers and clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 10](#10-decisions).
+> **Status: agreed - slices 0 (4.0) and 1 (4.5.0) are built; slice 2 is next.** Slice 1 for users: [Domains - Internal domains](Domains#internal-domains-450); for developers: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203). This page sets out how I am building [issue #203](https://github.com/edmozley/freeitsm/issues/203). It was written before the code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 26 October 2026. Their answers and clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 10](#10-decisions).
 
 **The request**, from [issue #203](https://github.com/edmozley/freeitsm/issues/203) (raised by @Dr4inder):
 
@@ -173,7 +173,7 @@ All four went the proposed way on review:
 ## 11. Order to build
 
 1. ✅ **Slice 0** - *This server only* (4.0).
-2. **Slice 1** - Scope, the gate on every outbound path, DNS-only checks, health with its two dates, the screens. The core, and useful on its own. **No HTTPS.**
+2. ✅ **Slice 1** - Scope, the gate on every outbound path, DNS-only checks, health with its two dates, the screens (4.5.0). The core, and useful on its own. **No HTTPS.**
 3. **Slice 2** - every internal HTTPS check, all together from the first probe: endpoints with ports, switched on per target; trust profiles; administrator-only targets; the network and port limits; resolved-address connections.
 4. **Slice 3** - expected records, split DNS, then the HTTP check.
 

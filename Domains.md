@@ -97,7 +97,34 @@ The domain page's **Overview** shows the three things most worth fixing; **Secur
 
 ### Keeping internal names inside (4.0)
 
-DNS questions are asked by the FreeITSM server or - on Windows, and as a second opinion when the server cannot answer - by Google or Cloudflare over DNS-over-HTTPS. For internal names that should not leave your network, set **Domains → Settings → Monitoring → DNS resolver** to **This server only - never public DNS**. Nothing is then asked of a public DNS service, not even as a fallback; DNSSEC, which can only be checked over DNS-over-HTTPS, shows as **Not checked** (information, costs nothing) and the domain is still graded. The registry lookup, the Certificate Transparency watch and the look-alike scan are separate outbound lookups with their own switches. A fuller internal mode is designed in [Internal monitoring in Domains](Domains-Internal-Monitoring-Design) ([#203](https://github.com/edmozley/freeitsm/issues/203)).
+DNS questions are asked by the FreeITSM server or - on Windows, and as a second opinion when the server cannot answer - by Google or Cloudflare over DNS-over-HTTPS. For internal names that should not leave your network, set **Domains → Settings → Monitoring → DNS resolver** to **This server only - never public DNS**. Nothing is then asked of a public DNS service, not even as a fallback; DNSSEC, which can only be checked over DNS-over-HTTPS, shows as **Not checked** (information, costs nothing) and the domain is still graded. The registry lookup, the Certificate Transparency watch and the look-alike scan are separate outbound lookups with their own switches - *This server only* covers **FreeITSM's DNS lookups only**. For a name that should never leave at all, make the domain **internal** (below).
+
+**What "this server only" cannot promise.** It keeps FreeITSM's questions on this server. Where this server's resolver sends a question it cannot answer itself is up to the resolver: if it **forwards** to a public DNS service, an internal name still leaves the network, one step further away. Use a resolver whose upstream policy keeps internal namespaces private - typically an internal DNS server that answers for them itself. FreeITSM cannot see or check that.
+
+### Internal domains (4.5.0)
+
+*([#203](https://github.com/edmozley/freeitsm/issues/203), slice 1 of [the design](Domains-Internal-Monitoring-Design).)* An intranet or an internal application is not a public domain, and grading it on public things gives it an F it never deserved. Set its **Scope** to **Internal** - when adding it (Add, Paste list, Import CSV with a `scope` column), under **Edit**, or for several at once with bulk edit.
+
+**An internal domain never leaves the network.** No public DNS, no registry lookup, no Certificate Transparency watch, no look-alike scan, and no connection to its hosts - not on add, not on **Check now**, not in the scheduled run, not as a fallback when something fails. Registration, renewal, purpose, locks and email security do not apply, so they are shown as a dash, not as failures; **Refresh** and the Look-alikes tab are not offered.
+
+**It gets a health, not a grade.** Each name - the domain and its **Extra hosts to check** - is asked for its address of this server's DNS resolver only:
+
+| Health | Means |
+|---|---|
+| ✅ **Healthy** | Every name resolved |
+| ❌ **Problem** | A name has no address. On Windows a name that does not exist comes back as *no IPv4 address; IPv6 could not be checked*, and the finding says so |
+| ❓ **Not checked** | The check could not run - this server could not ask its resolver. That says nothing about the name |
+| 🕒 **Stale** | No check has completed for twice the interval. Worked out when you look, so a stopped scheduled job shows up |
+
+Two dates are kept: the **last completed check** (a check that found a problem counts - it is a current result) and when it was **last healthy**. When later checks cannot complete, the last known state stays on screen with a note - *Problem, last confirmed ... - the checks since have not completed* - so a known problem never turns into "unknown".
+
+**Where it shows.** The register's **Grade / health** column shows the health, the **Any scope** filter picks internal or public, and an internal problem or stale check is under **Needs attention**. The domain's page shows the health in place of the grade, a **Health** card (state, last completed, last healthy, next check due) in place of Registration, and the Security and email tab becomes **Health**. The dashboard has an **Internal** tile; internal domains are left out of the grade chart, the email posture, registration alerts and Watchtower's counts.
+
+**How often.** Every hour by default: **Domains → Settings → Monitoring → Check internal domains every** (15 minutes to a day). The scheduled job has to run at least that often for a short interval to happen - for every 15 minutes, run `cron/domains.php` every 15 minutes.
+
+**Not yet.** Certificates on internal hosts are not checked: connecting to internal addresses needs the protections in the next slice - administrator-only targets, permitted networks and ports, and connecting to the address DNS returned - and all of them arrive together, with the first probe. An internal domain added now simply has no certificate result.
+
+How it is built: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203).
 
 ## Alerts
 

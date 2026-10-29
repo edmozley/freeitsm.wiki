@@ -22,6 +22,7 @@ Colour key: 🗄️ schema · ⚙️ engine · ✏️ write · 📖 read · 🔗
 | ⚙️ | `includes/domains/watch.php` | crt.sh Certificate Transparency and the look-alike generator/scanner |
 | ⚙️ | `includes/domains/alerts.php` | due alerts, digests, fire-once ledger, renewal task/ticket |
 | ⚙️ | `includes/domains/subdomains.php` | subdomains (parents both ways, candidates, the one-off link of an upgraded register) and recorded certificates (reads, types) - §16, §17 |
+| ⚙️ | `includes/domains/scope.php` | internal scope (GH #203): `DomainScope`, the gate `domainMayLeaveNetwork()`, the DNS-only check, health and its interval - §18 |
 | ✏️ | `api/domains/certificates.php`, `api/domains/cert_types.php` | recorded certificates; their types (`Cap::DOMAINS_CERT_TYPES`) |
 | ⚙️ | `includes/domains/calendar.php` | two kinds into the Calendar - domain and certificate renewals - each with its own marker, setting and category (reuses the warranty helpers, §13) |
 | ⚙️ | `includes/domains/links.php` | **every connection rule** - CMDB, Service Status, tickets, knowledge, contract (§11) |
@@ -284,3 +285,31 @@ Because setting one kind clears the other, a caller never needs to know what was
 Not wired: Service Status trouble (still the checked certificate only) and the REST API (no endpoint for recorded certificates yet).
 
 **Tests.** `php tests/domain-subdomains-certs.php` - 49 checks: the rules in a rolled-back transaction, deleting with real rows (`deleteDomain()` has its own transaction), and the checks against real DNS (`www.gov.uk`: gov.uk has `p=reject; sp=none`, so it inherits **none**; `mail.google.com` inherits **reject**; CAA climbs). ⚠️ Count days from **UTC today**, never `strtotime('+5 days')` - local time crosses a clock change and is a day out (it did, the night this was written).
+
+## 18. Internal scope (GH #203)
+
+`domains.scope` is **public** (everything above) or **internal** - the `DomainScope` enum in `includes/domains/scope.php`, with the design in [Internal monitoring in Domains](Domains-Internal-Monitoring-Design).
+
+**🔑 One gate, asked by every route out.** `domainMayLeaveNetwork($row)` (and `domainIdMayLeaveNetwork($conn, $id)` for the watch functions, which only have an id) answers *may anything about this domain be sent outside the network?* Asked by:
+
+| Route out | Where the gate is |
+|---|---|
+| Registry lookup (RDAP, WHOIS, IANA bootstrap) | `DomainsService::refreshLookup()` - which covers save on create, REST create/`lookup`; `api/domains/process.php` asks **before** `domainLookupPace()`, which can itself fetch IANA's file; the scheduler's SQL |
+| Public checks (DS over DoH, TLS connections) | `DomainsService::runChecks()` branches to `runInternalChecks()`; `domainRunChecks()` **throws** for an internal row, so a new caller cannot leak |
+| CT watch (crt.sh) and look-alike scan | inside `domainCtScan()` / `domainLookalikeScan()` themselves, in `api/domains/watch.php`, and in the scheduler's SQL |
+
+`tests/domains-internal-scope.php` traces every route: `$GLOBALS['DOMAIN_HTTP_TRACE']` now records WHOIS (`whois://`), TLS (`tls://host:port`) and this server's resolver (`dns-system://name/type`) as well as HTTP. An internal domain may only appear as `dns-system://`. Controls prove the trace sees a TLS connection and a registry lookup for a public domain. Part 2 writes domains and settings, so it runs only when `FREEITSM_TEST_DATABASE` names the database `config.php` points at.
+
+**The check.** `domainRunInternalChecks()`: A and AAAA for the domain and its `ssl_hosts`, always with `'system_only'` whatever the install-wide resolver (`system` falls back to Google; `auto` *is* Google on Windows). No `www` assumption, no TLS.
+
+**TRAP: Windows answers a missing name with an empty A list and a FAILED AAAA query.** Requiring both answers made a missing name "not checked" for ever on a Windows server. So an empty A answer is a real answer (no IPv4 address, `int_no_ipv4` when AAAA could not be asked), and only a failed A query is "not checked".
+
+**Health, stored and worked out.** Stored: `health_status` (the last COMPLETED result), `health_completed_datetime`, `health_healthy_datetime`, `health_incomplete` (the latest attempt did not complete). A completed run moves the completed date - a confirmed problem is a fresh observation; an incomplete one only sets the flag, so the known state survives. `domainHealth($row, $interval)` works out `stale` at read time (completed more than twice the interval ago). The interval comes from `domainShapeInterval()`, set by the readers (`domainListRows`, `domainDetail`, the REST `apiDomainSelect`) because `array_map('domainShapeRow')` cannot pass a connection.
+
+**TRAP: an "internal" the database cannot store is refused, not dropped.** A field Database Verification has not added is normally skipped quietly (`fieldReady`). A dropped *internal* would leave a public domain - looked up at a registry on the next line of `save.php`. `assertScopeStorable()` refuses it on create, update and bulk update.
+
+**Counts.** Internal domains are left out of the dashboard grades, email posture and registration counts (an Internal tile counts them by health), Watchtower's expiry, unlocked and weak counts, the registration expiry alerts, and `domainNeedsAttention()` - which gives them `health` and `stale` instead. A certificate recorded by hand on an internal domain still counts.
+
+**Scheduling.** Public checks stay daily; internal ones are due after `domain_internal_interval` minutes (15, 30, 60, 240 or 1440, default 60), in the same run, lock and time budget.
+
+**REST.** `scope` and a `health` object (`state`, `known`, `last_completed_at`, `last_healthy_at`, `since_incomplete`, `interval_minutes`) on the domain resource, in all three schemas; `?scope=` on the list; `POST /domains/{id}/lookup` on an internal domain is **409 internal_domain**, not a 502 failure.
