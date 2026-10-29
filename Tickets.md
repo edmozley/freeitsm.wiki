@@ -151,6 +151,10 @@ Icon button on the ticket subject row toggles a popout mode where the folder lis
 
 **Double-click** an email row to open it straight into popout mode without changing the persisted preference. The dedicated popout icon persists across reloads via localStorage tied to actual reading-pane state.
 
+**The bar above it follows the ticket** *([#225](https://github.com/edmozley/freeitsm/issues/225))*. In full screen the action row shows the ticket's reference instead of *Inbox*, hides the **Messages / Table** choice (it switches the list, which is hidden), and adds **Back**. **New** stays. **Back** - or **Escape**, once any window, menu or dialog over the ticket has closed - returns to the list exactly as it was: same folder, filters, sort, list mode and selection, because full screen only ever hid the list. A half-written reply or note survives, since nothing reloads.
+
+**Whatever has focus owns the keys.** The list's keys (arrows, Space, Ctrl+A) used to listen across the whole page, so in full screen they moved between tickets you could not see, and in a picture or PDF window they changed the ticket underneath instead of scrolling. Now they stand aside in full screen and inside a floating window. Going full screen puts focus on the ticket's scrolling area - the conversation, or the open tab in the [workspace](Ticket-Workspace) - so the arrows, Page Up / Page Down and Space scroll it straight away, and a scroll key pressed with nothing focused (just after a window closes) hands focus back to it. How: `applyPopoutChrome()` and `focusTicketScroller()` in `inbox.js`, beside `toggleTicketPopout()`.
+
 ## AI Reply Cleanup
 
 When typing a reply, click the **✨ Cleanup** button to have Claude rewrite the rough draft as a properly formatted email — adds a *Dear [Name],* greeting from the requester, fixes grammar, applies the configured tone, and signs off *Kind regards,*. The prompt is locked down so it won't invent technical details, fabricate apologies, or pad the content beyond what was written. Streams live into the editor; an Undo link appears for 30 seconds in case Claude butchers the rewrite.

@@ -45,7 +45,7 @@ Each feature in it has its own wiki page (listed at the end). This page is the m
 | 8995 | **Search panel** | `openSearchModal()`, `performSearch()`, `performContentSearch()` |
 | 9295 | Schedule modal | `openScheduleModal()`, `saveSchedule()` |
 | 9506 | Ask AI chat | `openTicketAiChat()`, `askTicketAi()`, `formatTicketAiResponse()` |
-| 9711 | Pop-out view, time entries | `toggleTicketPopout()`, `loadTimeEntries()`, `saveTimeEntry()` |
+| 9711 | Pop-out view, time entries | `toggleTicketPopout()`, `applyPopoutChrome()` + `focusTicketScroller()` (#225: the action row in full screen, and who owns the keys), `loadTimeEntries()`, `saveTimeEntry()` |
 | 9904 | **Right-click menu**, and the same menu as a phone sheet | `openTicketContextMenu()`, `set*FromContext()`, `openTicketMenuSheet()` |
 | 10706 | Snoozing, and the row display chips | `snoozeFromContext()`, `wakeTickets()`, `inboxRowStripes()`, `inboxRowChips()` |
 | 11124 | Collision detection (who else is here) | `startPresence()`, `beatPresence()`, `leavePresence()` |
