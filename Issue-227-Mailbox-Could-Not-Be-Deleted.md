@@ -1,6 +1,6 @@
 # A mailbox could not be deleted
 
-**Reported:** [#227](https://github.com/edmozley/freeitsm/issues/227) by *bigtrodat*, October 2026 · **Module:** Tickets · **Fixed in:** 4.4.1 (changelog #2663)
+**Reported:** [#227](https://github.com/edmozley/freeitsm/issues/227) by *bigtrodat*, October 2026 · **Module:** Tickets · **Fixed in:** 4.5.0 (changelog #2663)
 
 ---
 
