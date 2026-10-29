@@ -42,6 +42,23 @@ This used not to work. Attaching a file meant the note had to stay internal, and
 
 ---
 
+## Pictures in a note
+
+Copy a screenshot, click into the note box, and press **Ctrl+V** — the picture goes into the note **where the cursor is**, with your text before and after it. Paste as many as you need. **Backspace** removes one before you save.
+
+- **It stays where you put it.** After saving, the note shows the picture in the same place. Click it to open it in the viewer window over the ticket, as with any picture on a note.
+- **A shared note shares its pictures.** The requester sees them in the portal, in place, exactly as they see the note's files. On an internal note they are as private as the note.
+- **Nothing is saved until you press Save.** Close the box and the pictures go with it — no stray files. If a picture is refused (too big, or not a picture at all), **the note is not saved either**, the reason is shown, and your text is still in the box.
+- **Text stays text.** Pasting from Word, a web page or Excel puts in the words without their formatting, as before. When the clipboard holds both text and a picture — Excel copies a picture of the cells as well — the text wins.
+- **The note box is a fixed height** and scrolls, so it does not jump about as you type.
+- The **Attach** button still works for any other file.
+
+Pasting uses the browser's ordinary paste, so it works over plain HTTP as well as HTTPS.
+
+> An email sent when a note is shared (below) says **[image]** where a picture sits — the picture itself is in the portal.
+
+---
+
 ## Emailing a shared note
 
 Sharing a note puts it **in the portal**. It does not email anybody by default — which matters if your requesters email you and never sign in to a portal, because then nothing reaches them at all.

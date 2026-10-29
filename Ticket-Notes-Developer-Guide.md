@@ -209,7 +209,30 @@ $fullBody = buildTemplateEmailBody($body, $ticketNumber, $bodyIsHtml);
 
 ---
 
-## 6. How to test this area
+## 6. Pictures inside a note (GH #224)
+
+**A note is still plain text.** A pasted picture is stored as an ordinary note document, and `note_text` carries a marker where it sits: `[image:<document id>]`.
+
+| | |
+|---|---|
+| 🟢 `assets/js/note-images.js` | `NoteImages.attachEditor(el)` — the note box (a `contenteditable` div); `NoteImages.render(text, docs, opts)` — a saved note as HTML |
+| 🟢 `includes/note_images.php` | stores the pictures, rewrites the browser's `[image:new-1]` to the document id, discards them if the note fails; `noteImagesPlainText()` for the shared-note email |
+| 🔵 `api/tickets/save_note.php` | a multipart POST carries `images[]` + `image_keys[]`; JSON callers (checklists) unchanged |
+| 🔵 `renderNotes()` in `inbox.js`, the note branch in `self-service/tickets.php` | both draw through `NoteImages.render()` |
+
+**Why not HTML notes.** About 25 places read `note_text` as text — AI prompts, search indexing, the REST API, Case report, merges, integrations. Every one would have needed an HTML-aware path and a sanitiser. The reply editor (TinyMCE) was not reused either: it puts a pasted picture into the body as base64, which is right for an email and wrong for a row that search and AI also read.
+
+> 🔴 **TRAP: a marker is drawn as a picture only when that document is one of THIS note's own files.** Anyone can type `[image:123]`. `render()` checks the id against the note's documents and leaves an unknown one as text, so a marker can never pull in another ticket's file. Both download routes re-check access on every request anyway.
+
+**Order of the save.** The pictures are validated and written first, through the same `uploadStoreFile()` and `attachmentAllowedTypes()` as any upload, and must be PNG, JPEG, GIF, WebP or BMP — never SVG. Only then is the note created (which fires `ticket.note_added` and the `note_shared` email), and the documents are linked to it. A refused picture therefore refuses the whole save: no note, no email, and the text is still in the box. If creating the note fails, `noteImagesDiscard()` removes the document rows and files.
+
+**The paste rule.** The `paste` event, never `navigator.clipboard` — that needs a secure context and FreeITSM runs on plain HTTP too. When the clipboard has text, the text wins: Excel puts a PNG of the copied cells on the clipboard as well.
+
+**Everything else sees the marker.** The REST API, AI, search and Case report read `[image:204]` as text. The shared-note email is the one outsider-facing path, so it goes through `noteImagesPlainText()` and says `[image]`.
+
+---
+
+## 7. How to test this area
 
 **Prove it is off before proving it is on.** The first assertion should be that no template configured sends nothing — otherwise a passing "it sends!" test tells you nothing about the default.
 
