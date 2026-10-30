@@ -88,6 +88,10 @@ If the template has a form and the case has no answers yet, `applyTemplate()` pu
 
 `openFromSubmission()` is the workflow action's body: it reads name / email / date / job title from the answers by question type and wording (or the action's own args), matches a mover or leaver to Users by email, takes the company from the requester (a company-guarded workflow may act only for its own), and picks the template with `chooseTemplate()`. It runs as nobody (actor 0): `TasksService::saveTask` credits such tasks to the first active administrator, as the workflow *Create a task* action always has (`tasks.created_by_id` is NOT NULL).
 
+### Text written into other modules
+
+The parent task's title and description and the custody note on issued kit are saved text that everybody reads, so they are written once in the **case's** language - `writeLocale()`: the owner's saved `interface_language`, else the acting analyst's, else English - through `I18n::tFor()` and the `starters.written.*` strings. A workflow or portal opening has no language of its own. The date uses `IntlDateFormatter` where `intl` is installed and an ISO date where it is not.
+
 ### Done never closes anybody's work
 
 `setStatus()` changes the case only. A step still open is someone's job; closing it silently would hide that. The UI says how many are open before **Done**.
