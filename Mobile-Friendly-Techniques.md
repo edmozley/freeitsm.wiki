@@ -161,6 +161,23 @@ That single decision — feed, not table — is also what defuses the [reflow tr
 
 ---
 
+### ⭐ A page's sidebar as a sheet - one helper (2026-10-30)
+
+Domains (41), Checklists (40) and Projects (44a) each hand-built the same thing: the page's real sidebar moves into a full-screen sheet behind a **Filters** bar pinned to the bottom. It now exists once, as `window.MobileSidebarSheet(opts)` (mobile.js LAYER 47, CSS `.m-fbar` / `.m-fsheet`):
+
+```js
+window.MobileSidebarSheet({
+    page: 'tasks-board',          // body[data-mobile-page]
+    key: 'tasks',                 // body[data-m-sheet-tasks], --m-bar-h-tasks
+    sidebar: document.querySelector('.tasks-container--views > .tasks-sidebar'),
+    summary: () => 'Board · My Tasks',   // beside Filters on the bar
+    badge:   () => 2,                    // narrowing filters in force
+    closeOn: '#domViews button'          // optional: a tap that is an ARRIVAL closes it
+});
+```
+
+Keep the page's last row clear with `padding-bottom: var(--m-bar-h-<key>)`. Tasks (25h) is the first user; the three older copies still work and can move onto it when next touched.
+
 ## 5. The sticky day‑heading
 
 The audit feed groups entries by day with a **sticky** date bar. Two non‑obvious tricks made it behave.

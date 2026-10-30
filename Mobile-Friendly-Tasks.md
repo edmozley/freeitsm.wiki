@@ -129,6 +129,17 @@ Two scopes were needed, not one: **`.detail-panel` is a sibling of `.tasks-conta
 
 ---
 
+## 25h — the whole sidebar in a sheet (Ed, 2026-10-30)
+
+25g brought back only the switches - Board / List, Status / Analyst, Manual / Due date, All / Open / None - as a strip above the board. On a phone that was three segmented controls squeezed into one line (Ed's screenshot: *"StatusAnalys'Manual"*), and search, My / All, Hide done, team, analyst, project, contractor and tag were still unreachable.
+
+Now the board page uses [Domains' pattern](Mobile-Friendly-Domains): the **real** `.tasks-sidebar` node moves into a full-screen sheet opened from a **Filters** bar pinned to the bottom, and moves home again above 768px. Every `onclick` / `onchange` the page wired keeps working because nothing is cloned.
+
+- The bar says what the board is showing - *Filter · Board · My Tasks* - harvested from the active buttons, and a badge counts the narrowing filters in force (search, team, analyst, project, contractor, tag).
+- Nothing closes the sheet but **Close** (top corner, and a full-width one at the foot where the thumb is): these are choices you set several of at once.
+- Built on the shared helper `window.MobileSidebarSheet()` ([Techniques §4](Mobile-Friendly-Techniques#4-section-sheets)) - the first module to use it. Tasks marks the page with `data-mobile-page="tasks-board"` (not in embedded mode, which never loads mobile.js).
+- Desktop checked: no bar, sidebar in place.
+
 ## Verification
 
 | Check | Result |
@@ -146,7 +157,7 @@ Two scopes were needed, not one: **`.detail-panel` is a sibling of `.tasks-conta
 
 ## Known rough edges
 
-- **The sidebar is `display: none` under 600px** (`tasks.css`, pre‑existing). So on a phone there is **no way to search or filter tasks** — the board's status columns are the only filter. That is a real gap, not a mobile‑layout one, and it is why 25f still styles the sidebar fields: they are reachable in the 601–768px band.
+- ~~The sidebar is `display: none` under 600px, so there is no way to search or filter on a phone.~~ **Fixed in 25h** - the whole sidebar is in a sheet.
 - **Dragging cards between columns** remains desktop‑only.
 - **The task title truncates** with an ellipsis in the panel rather than wrapping; the full title is on the card and on focus.
 
