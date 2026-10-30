@@ -109,8 +109,10 @@ Every endpoint starts with `includes/starters/api_bootstrap.php` (signed in, `re
 | `link_user.php` | POST - link a starter's case to their Users record |
 | `kit.php` | POST - `issue` / `recover` (needs Assets too) |
 | `mark_left.php` | POST - switch a leaver off |
-| `lookups.php` | GET - templates, teams, analysts, checklist templates, asset statuses; `?people=` searches people |
+| `lookups.php` | GET - templates, teams, analysts, checklist templates, asset statuses, forms; `?people=` searches people |
 | `templates.php` | GET - templates with steps; POST save/delete (needs `starters.templates`) |
+| `form_questions.php` | GET `?form_id=` - the answerable questions of the newest version of a form (label, type, options), for the rule and wording editors |
+| `use_template.php` | POST - apply a template to a case opened without one, or where no rule matched |
 
 ## 4. Every place a module is registered
 
@@ -151,4 +153,4 @@ Plain JS, no build. `assets/js/starters.js` is shared (`Jml.api`, the renderers,
 
 - The REST API (`/api/v1`) - cases are not exposed there yet.
 - A Watchtower card and Report Pack blocks.
-- de/es and the other locales - the strings arrive through the i18n pipeline before the release.
+- The other locales - German and Spanish arrived with 4.6.0; the rest follow through the i18n pipeline.
