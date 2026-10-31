@@ -10,6 +10,12 @@ Starters & leavers is built from the modules you already use. The work is **task
 
 ---
 
+## Try it with demo data
+
+**System → Demo data → Starters & leavers** fills the module with a worked example: a **New starter request** form on the portal (who is joining, mailbox, private mailbox, DMS and PMS access, equipment), four templates - **Legal starter** (chosen when the department is one of the legal ones), **Standard starter**, **Role change** and **Leaver** - and nine cases at every stage. Priya Shah, joining Dispute Resolution next week, needs DMS access but not the PMS, and a laptop and a phone but no monitor, so her case has no PMS or monitor step. There is a starter waiting for answers, one who started three days ago with the walkthrough overdue, a finished one, a cancelled one, a leaver whose laptop is still to come back, and a mover.
+
+Import **Core, Assets, Checklists, Forms and Tasks** first: a case's steps are tasks and its answers are a form submission, so they come with those modules' demo data. Re-import Starters & leavers after re-importing Tasks or Forms, to link the cases up again. Like all demo data, it is marked as such and removed without touching your own cases.
+
 ## The pages
 
 | Page | What it shows |

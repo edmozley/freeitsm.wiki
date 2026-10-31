@@ -149,11 +149,26 @@ Two tests catch a missed one: `tests/analyst-lifecycle.php` fails for an analyst
 
 Plain JS, no build. `assets/js/starters.js` is shared (`Jml.api`, the renderers, a type-ahead `searchBox`, the New case dialog `JmlNew`); `starters-list.js`, `starters-view.js` and `starters-settings.js` are one per page. The dialogs are the shared `.modal` from inbox.css; the confirmations are `showConfirm()`; the documents panel is `FreeITSMDocuments.mount(el, {parentType: 'jml_case', ...})`. CSRF is added to every request by `csrf.js`, which the waffle menu injects.
 
-## 6. Tests
+## 6. Demo data
+
+The demo (`database/demo-data/starters.json`) follows the same rule as the module: it owns only its own tables. A demo import clears **every** `is_demo` row of each table it writes, so two demo modules must never write the same table - Starters writing `tasks` would delete the Tasks demo on every re-import, and the other way round. So:
+
+| Data | Lives in |
+|---|---|
+| The case tasks and their steps (with checklists) | `tasks.json` |
+| The New starter request form and its 5 submissions | `forms.json` (form `form1`) |
+| Templates, steps, cases, history | `starters.json` (`jml_template_steps` and `jml_audit` carry `is_demo` for this) |
+| People and kit for the leavers and the mover | Core and Assets, matched by email / hostname |
+
+Another file's refs are not visible to an import, so `demoAfterStarters()` in `includes/demo_data.php` joins them up afterwards: each case finds its parent task by `": <name>"` in the title (any language - a re-import finds it already rewritten), its answers by the submission whose **Full name** is the person, and the starter templates are pointed at the demo form by id (an older install's untagged "New Starter Request" would win a case-insensitive title match). Then `StartersService::refreshTaskText()` writes the title and description opening the case would have written, with the date of the import.
+
+The steps in the demo were produced by evaluating each template's "only if" rules against that case's answers, so a demo case never has a step its answers would not have made.
+
+## 7. Tests
 
 `tests/starters.php` (45 checks) - writes, so it needs both `FREEITSM_TEST_DATABASE` and `FREEITSM_BASE_URL` pointing at a throwaway install, and removes everything it makes. It checks that steps become subtasks due on the right days, that progress follows a step closed in Tasks, that kit goes through Assets custody and a Retired status retires it, that Left switches the person off (and is refused for a directory-managed one), that the People page lists the cases, that a form's answers choose the template, skip the steps whose "only if" fails and fill `{Question}`, that a template with questions waits for answers given on the task, and that a GET cannot change a case.
 
-## 7. Not built yet
+## 8. Not built yet
 
 - The REST API (`/api/v1`) - cases are not exposed there yet.
 - A Watchtower card and Report Pack blocks.
