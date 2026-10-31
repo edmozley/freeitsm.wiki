@@ -360,6 +360,7 @@
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
     - [↳ 📐 Catalogue group approvals — design (#220)](Catalogue-Group-Approvals-Design)
+    - [↳ 📐 Financial approvals - design (#160)](Financial-Approvals-Design)
 - [People](People)
   - [↳ 🛠️ People — Developer Guide](People-Developer-Guide)
 - [Starters & leavers](Starters-and-Leavers)
