@@ -26,6 +26,7 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🖥️ | `forms/help.php` | the analyst-facing explanation, including the portal warning |
 | 🌍 | `lang/en/forms.php` **+** `lang/pt-BR/forms.php` | `fieldtypes.lookup`, `field.lookup_*`, `fill.lookup_*`, `help.lookup_*` — same commit, 480 keys each |
 | 🧪 | `tests/forms-lookup/run.php` | 27 assertions — sources, scoping, tampering, portal gates, and the type-list drift check |
+| 🧪 | `tests/forms-lookup-portal-submit.php` | 15 checks — a portal post through the real `submitForm()`: company, portal gates, stored label |
 | 📄 | `CHANGELOG.local.md`, this wiki | #962–#963 |
 
 🔑 **There is no schema change at all.** A lookup is a `form_fields` row of `field_type = 'lookup'` with its source in the existing `config` JSON — so neither `database/freeitsm.sql` nor `includes/db_verify_schema.php` needed touching, and no Database Verification is required to use the feature. Adding a field type is a code change, not a migration.
@@ -97,7 +98,9 @@ A lookup is a search box over records we already hold, offered on a page **custo
 | Caller | Scope |
 |---|---|
 | analyst | `getAccessibleTenantIds($conn, $analystId)` |
-| portal user | `[their own company]`, and only that |
+| portal user | `FormsService::lookupPortalScope()`: `[their own company]`, and only that |
+
+> **TRAP:** a portal context's `companyScope` is `null`, which means every company. Never pass `$ctx->companyScope` for a requester. `submitForm()` did until 4.6.1: [A lookup answer could name any record](A-Lookup-Answer-Could-Name-Any-Record).
 
 Three values, three meanings — get these confused and the bug is silent:
 
@@ -139,7 +142,7 @@ On a single-company install **every** row is NULL, so that second line is not an
 1. the source is `portal_safe` — the staff directory never is, whatever a form builder ticks;
 2. the field has `config.portal_lookup` — **off by default**, so nothing is exposed by accident.
 
-Both are re-checked in the endpoint. Markup appearing is not permission, and the builder's tickbox is a convenience, not the enforcement. The AI generator may set the source but is **never** allowed to set `portal_lookup`: exposing records to customers is the form owner's decision.
+Both are re-checked in the endpoint, and again in `submitForm()`, because a crafted post never goes through the search. The stored label is read from the record, never taken from the post. Markup appearing is not permission, and the builder's tickbox is a convenience, not the enforcement. The AI generator may set the source but is **never** allowed to set `portal_lookup`: exposing records to customers is the form owner's decision.
 
 ### Gate 3 — the submit-time anti-tamper check
 

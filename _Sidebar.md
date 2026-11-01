@@ -490,6 +490,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 A lookup answer could name any record](A-Lookup-Answer-Could-Name-Any-Record)
   - [↳ 🎫 #227 A mailbox could not be deleted](Issue-227-Mailbox-Could-Not-Be-Deleted)
   - [↳ 🎫 #226 A picture on a note could not be closed](Issue-226-Note-Image-Could-Not-Be-Closed)
   - [↳ 💻 #222 The Assets page never loaded in 4.3.0](Issue-222-Assets-Page-Never-Loaded)

@@ -1,6 +1,6 @@
 # 🧪 Developer Tests — Forms
 
-Part of [Developer Tests](Developer-Tests). Seven suites covering the Forms
+Part of [Developer Tests](Developer-Tests). Eight suites covering the Forms
 module: how a question keeps its identity when a form is edited, how conditions
 are evaluated in two languages at once, how a form is laid out, and the three
 things a lookup field made newly possible.
@@ -14,6 +14,7 @@ things a lookup field made newly possible.
 | [`form-drafts.php`](#testsform-draftsphp) | Database |
 | [`form-audiences.php`](#testsform-audiencesphp) | Database |
 | [`forms-lookup/run.php`](#testsforms-lookuprunphp) | Database (read-only) |
+| [`forms-lookup-portal-submit.php`](#testsforms-lookup-portal-submitphp) | A disposable database |
 
 ---
 
@@ -347,6 +348,18 @@ php tests/forms-lookup/run.php
   the feature is broken, even though the "it refused" assertions look green.
 - **A drift failure** names the two sources that disagree. The AI prompt is the
   one that falls behind silently — check it first.
+
+---
+
+## `tests/forms-lookup-portal-submit.php`
+
+**4.6.1.** `forms-lookup/run.php` proves `lookupValueAllowed()` is right when it is given the right companies. This proves `FormsService::submitForm()` gives it the right companies when a requester submits. A crafted portal post naming another company's record, a field not opened to customers or the staff directory is refused, and the stored label is the record's own. The controls: a requester's own record is accepted and a member of staff keeps every company they can reach. 15 checks. See [A lookup answer could name any record](A-Lookup-Answer-Could-Name-Any-Record).
+
+⚠️ **Writes real rows through the real submit path**, named `zz-` and removed at the end, including a temporary company. It skips unless `FREEITSM_TEST_DATABASE` names the database `config.php` points at. Run it against a disposable install, never your live one.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/forms-lookup-portal-submit.php
+```
 
 ---
 
