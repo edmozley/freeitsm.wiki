@@ -3,6 +3,8 @@
 > **Status: built (19 Oct 2026), in the next release.** This page sets out what I am building for [issue #182](https://github.com/edmozley/freeitsm/issues/182), and why. It was written before any code so the approach could be checked first. It is designed alongside [#181](Recurring-Task-Evidence-Design), and section 4 says how the two fit. The user guide is [Background jobs](Background-Jobs).
 >
 > **Updated 19 Oct 2026:** @Dr4inder agreed all six recommendations in [section 7](#7-decisions), and asked for two health rules and one wording to be made explicit - see [section 9](#9-three-clarifications-19-oct-2026). In short: only a **scheduled** run keeps a job fresh, so page loads and *Run now* can never keep the health address green; and a skipped, refused or dry run can never clear a failure.
+>
+> **Since then (4.8.0, [#233](https://github.com/edmozley/freeitsm/issues/233)):** FreeITSM now has a built-in scheduler - one scheduled task, `cron/run.php`, starts every job, and the Docker image runs it itself - so the Docker remarks below describe the time before it. The health rules here are unchanged: scheduler runs count as `cron`, the optional fallback's runs count as `page` and never keep a job healthy. A job's schedule on the tab is now also what health expects of it. See [Scheduled tasks](Scheduled-Tasks) and the [developer guide](Background-Jobs-Developer-Guide#5-the-built-in-scheduler-233).
 
 **The request**, from [issue #182](https://github.com/edmozley/freeitsm/issues/182) (raised by @Dr4inder):
 
