@@ -126,13 +126,75 @@ Now only a **missing table** (SQLSTATE `42S02` - the feature has never been set 
 > 🔴 **TRAP: never catch-and-default in a `needed` or `sources` callable.** Use `jobNeedOne()`, `jobSourceKeys()` and `jobSettingStrict()`; they draw the missing-table line for you. `jobSetting()` (lenient) is for display only.
 ## 4. Adding a background job
 
-1. **Registry** - add it to `jobRegistry()` with its command, interval, grace, `max_runtime` and a `needed` callable that survives a missing table (use `jobNeedOne()`). Add `sources` if it works through several things.
-2. **Strings** - `reporting.jobs.name_<key>` and `reporting.jobs.affects_<key>` in `lang/en/reporting.php`.
-3. **Record** - `refused` on a token refusal, `JobRun::lock()` before any minimum-interval check, `skipped` for interval / switched off / dry run, `start` / `source` / `finish` around the work, `fail` in the catch. Exit non-zero on failure. Use `JobRun::scheduledTrigger()`, never a literal `'cron'`, or a fallback run is recorded as a scheduled one.
-4. **Page and Run now paths** - `JobRun::tryLock()` first, then record them as `page` / `manual`. If you skip the recording the history is incomplete, but freshness is unaffected.
-5. **The scheduler needs nothing.** `cron/run.php` gives a new registry job its `job_schedules` row the first time it runs, with the registry's interval. The command must be `php cron/<file>.php` or `php scripts/<file>.php` with `--flag` arguments only, or the scheduler will not start it (`tests/job-scheduler.php` checks every registry job).
-6. **Docs** - [Scheduled tasks](Scheduled-Tasks) (all four tables: the list, Windows, Linux, Docker).
-7. **Test** - `php tests/job-health.php` and `tests/job-scheduler.php`; run the job once by hand and check the tab.
+**Anything that must happen on a timer is a background job, and every background job runs through the built-in scheduler.** Add it to the registry and write its script; `cron/run.php` then starts it on every install - from a scheduled task, inside Docker, or from the fallback - with nothing for anybody to set up on their server. There is no other way to run work on a timer, and nothing else should be built.
+
+> 🔴 **Do not build your own timer.** No page-load "tick", no `setInterval` that POSTs to start work, no "run it when somebody opens the page" for a new feature, no separate cron line in the docs. That is what the scheduler and its fallback are for, and a second mechanism gets none of the locking, recording, health or scheduling. (#239 added its own `background_tick.php` for exactly this reason, before the scheduler existed; it is being folded into it.)
+
+### The steps
+
+1. **Registry** - add it to `jobRegistry()` in `includes/job_registry.php`:
+   - `command` - `php cron/<file>.php`, plus `--flag` arguments if it needs them. Nothing else is accepted: the scheduler parses this with `jobSchedulerCommand()` and refuses anything that is not that shape. New jobs go in `cron/`.
+   - `web` - `true` only if it also has a token web address (step 3). Most new jobs: `false`.
+   - `interval` - the default minutes between runs. It becomes the job's schedule on every install the first time the scheduler sees it, and what health expects. An administrator can change it, or set a daily time, on the tab.
+   - `grace`, `max_runtime` - minutes of slack before late counts as overdue; minutes after which a run still going counts as stuck.
+   - `needed` - `fn(PDO $c): bool`, the **same** test the feature itself uses. **This is also what decides whether the scheduler starts the job**: while it says no, the job is never started, and health shows *Not needed*. Use `jobNeedOne()` / `jobSettingStrict()` so a missing table means "no" and any other failure means "unknown" (see the TRAP above).
+   - `sources` - optional, `fn(PDO $c): array` of source keys, if it works through several things (connections, servers) that fail separately.
+   - If it belongs to a module that can be switched off, add it to `$jobModules` at the end of `jobRegistry()`, so it is not needed (and not started) while the module is off.
+2. **Strings** - `reporting.jobs.name_<key>` and `reporting.jobs.affects_<key>` in `lang/en/reporting.php`, then German and Spanish before the release.
+3. **The script** - `cron/<file>.php`, following the skeleton below. In order: the command-line guard (or the token check, if `web`), the module check, **`JobRun::lock()`**, then `start` / `source` / `finish` around the work and `fail` in the catch. Exit non-zero on failure.
+4. **Page and Run now paths**, if the feature has a button that runs the same work - `JobRun::tryLock()` first (and `unlock()` in a `finally`, because the request carries on), then record it as `manual`.
+5. **Docs** - add a row to *The thirteen jobs* table on [Scheduled tasks](Scheduled-Tasks) (and the count in its heading): what it does, what breaks without it, its default interval. The per-job Windows and Linux lists under *One task per job (the older way)* can have a line too, for installs still set up that way - but nobody has to add anything for the job to run.
+6. **Test** - `FREEITSM_TEST_DATABASE=<throwaway> php tests/job-scheduler.php` (it fails if any registry command cannot be started), `php tests/job-health.php`, then on a test install `php cron/run.php --dry-run` (your job should say `due`, or `not needed` until the feature is set up) and run the script once by hand. Check it on the Background jobs tab.
+
+### A job's script - the skeleton
+
+```php
+<?php
+/**
+ * My job (#123) - what it does, in a sentence.
+ *
+ *   php cron/my_job.php
+ *
+ * Started by the built-in scheduler (cron/run.php) - see the Background jobs developer guide.
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit("Run from the command line.\n");
+}
+
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/job_runs.php';
+
+$conn = connectToDatabase();
+$trigger = JobRun::scheduledTrigger();   // 'cron', or 'page' when the fallback started it - never a literal
+if (cronModuleSwitchedOff($conn, 'mymodule', 'my_job', $trigger)) exit(0);
+if (!JobRun::lock($conn, 'my_job', $trigger)) exit(0);   // another run is going: recorded as skipped
+
+$runId = JobRun::start($conn, 'my_job', $trigger);
+try {
+    $failed = 0;
+    foreach ($things as $t) {
+        // ... the work ...
+        JobRun::source($conn, $runId, 'my_job', 'thing:' . $t['id'], $t['name'], $ok, $message);
+        if (!$ok) $failed++;
+    }
+    JobRun::finish($conn, $runId, null, ['things' => count($things), 'failed' => $failed], count($things) . " things, {$failed} failed.");
+} catch (Throwable $e) {
+    JobRun::fail($conn, $runId, $e);
+    echo 'My job failed: ' . $e->getMessage() . "\n";
+    exit(1);
+}
+exit($failed > 0 ? 1 : 0);
+```
+
+### What the scheduler does for you, and what it does not
+
+- **It starts the script as its own process and throws its output away.** Anything printed is only seen when somebody runs the script by hand. **What happened must go into `JobRun`** - the summary, the counts, each source's message - or nobody will ever see it.
+- **It does not wait for the job.** A slow job never holds up the others. That is also why the lock matters: if a run takes longer than the interval, the next start must stand down, not run alongside.
+- **It runs as the web server's user**, with the same PHP and the same `config.php`, so a job can use everything a page can, except a session: there is nobody signed in. Anything that needs "who did this" uses the system's identity, as `projectAlertsAsSystem()` does.
+- **Times of day are the install's timezone.** Store and compare in UTC as everywhere else; only the administrator's daily time is local, and the scheduler converts it.
+- **It never starts a job whose `needed` test says no**, so a job does not need its own "is this feature set up?" early exit - but keep one anyway if the script can also be run by hand or from an old per-job task.
 
 ---
 
