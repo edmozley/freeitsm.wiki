@@ -67,15 +67,19 @@ This is a known limit: FreeITSM has no way yet to separate the two from the scre
 
 ## Running it on a schedule
 
-Nothing imports by itself. Schedule the same command that runs LDAP and CardDAV imports:
+**From 4.8.0**, the import is one of the jobs FreeITSM's built-in scheduler runs: once FreeITSM's one scheduled task (`cron/run.php`, every minute) is set up - or on Docker, with nothing to set up - the people import runs once a day by itself, together with LDAP and CardDAV. **Reporting → System logs → Background jobs** shows it, and **Edit** there changes when it runs. See [Scheduled tasks](Scheduled-Tasks).
+
+**Before 4.8.0**, nothing imported by itself: schedule the same command that runs LDAP and CardDAV imports, once or twice a day:
 
 ```
 php scripts/directory_sync.php --all
 ```
 
-Once or twice a day is plenty. See [Scheduled tasks](Scheduled-Tasks).
-
 Only one import of a source runs at a time. A second one stops and says so, and changes nothing.
+
+## Laptops from Intune
+
+*(4.8.0, [PR #236](https://github.com/edmozley/freeitsm/pull/236).)* Every person imported from Entra carries their Entra object id, and so does every device Intune reports. Switch on **Assign assets to their primary user in Intune** under **Assets → Settings → Intune**, and at the next Intune sync each asset nobody holds is given to its device's primary user - matched exactly by that id, never by name. An asset that already has a holder is never changed. More on the [Assets page](Assets#intune-integration).
 
 ## If something is not right
 

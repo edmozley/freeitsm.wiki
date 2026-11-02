@@ -35,6 +35,8 @@ Graph and sign-in know one person by two different names.
 
 That is why `entraMapUser()` returns `guid = ''`: it keeps `dsyncLinkIdentity()`, which writes `subject`, out of it.
 
+> **TRAP: `source_ref` is read outside this import.** From 4.8.0, `intuneAssignPrimaryUsers()` joins Intune's device `userId` to it to give an unheld laptop to its primary user ([Asset reconciliation - Developer Guide §6b](Asset-Reconciliation-Developer-Guide#6b-%EF%B8%8F-holders-from-intune--intuneassignprimaryusers)). Keep it the bare object id; store anything else there and assets silently stop being assigned.
+
 ## 🔴 Matching
 
 `entraFindExisting()` looks in this order:

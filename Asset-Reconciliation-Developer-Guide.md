@@ -85,6 +85,43 @@ On the install this was developed against, **65 of 582** linked devices had been
 
 So it's a switch on the Intune tab. `freeitsm.sql` seeds it `'1'` (a new install has nothing to rename) and Database Verification seeds `'0'`; `INSERT IGNORE` means a new install keeps its `'1'` and an upgraded one gets `'0'`.
 
+## 6b. ☁️ Holders from Intune — `intuneAssignPrimaryUsers()`
+
+*(4.8.0, [PR #236](https://github.com/edmozley/freeitsm/pull/236) by [vsc55](https://github.com/vsc55); review: [Assets from their Intune primary user - PR review](Intune-Primary-User-PR-Review).)*
+
+Called by `intuneRunSync()` straight after `intuneLinkDevicesToAssets()`, only when `intune_assign_primary_user` is `'1'`. It gives each linked asset **nobody holds** to its device's primary user, through `AssetsService::assignUser()` with `ActorContext::system('Intune')` - so the assignment, the custody row, the asset's history and the `asset.assigned` workflows are exactly a manual assignment's.
+
+**🔑 Matched by object id, never by name.** A managed device's `user_id` (Graph `userId`) is the primary user's Entra object id. The Entra import stores the same id per person in `user_sso_identities.source_ref` ([Entra directory sync - developer guide](Entra-Directory-Sync-Developer-Guide)). One query joins them:
+
+```
+intune_devices d → assets a → user_sso_identities i (source_ref = d.user_id)
+                 → auth_providers p (protocol = 'oidc') → users u (is_active = 1)
+  where nobody holds the asset, the person's company is the asset's (NULL = Default),
+        the asset is not retired
+  group by asset having COUNT(DISTINCT u.id) = 1
+```
+
+| Rule | Where | Why |
+|---|---|---|
+| Only an asset with no holder | `NOT EXISTS (… users_assets …)` | Who has a laptop is a fact a person may have corrected; Intune's primary user is often whoever enrolled it |
+| Never unassign | - | It only fills gaps |
+| Not a leaver | `u.is_active = 1` | |
+| Not a retired asset | `assetNotRetiredSql()` | Retired kit keeps its last holder |
+| Same company | `COALESCE(u.tenant_id, default) = COALESCE(a.tenant_id, default)` | The rule a company move enforces |
+| One person per asset | `HAVING COUNT(DISTINCT u.id) = 1` | Two linked devices naming two people is a question for a person, not a coin toss |
+
+Each asset is assigned in its own `try`: one failure is counted and logged (`[intune] assign primary user to asset N`) and the rest carry on; the sync's message adds how many were assigned to their primary user and, if any, how many could not be.
+
+**Setting.** `intune_assign_primary_user` is `'0'` in `freeitsm.sql` **and** in Database Verification - unlike `intune_sync_hostnames`, a new install is off too, because this writes people's custody records. It is in the Intune tab's `setting_keys` in `asset-management/settings/manifest.php`, so the tab's permission covers it.
+
+> **TRAP: an actor id of 0 is "nobody", never a foreign key.** `AssetsService::assignUser()` used to write `$ctx->actorId` into `users_assets.assigned_by_analyst_id` and `asset_checkout_log.analyst_id`. The system actor's id is 0, which `fk_users_assets_analyst` refuses, so every automatic assignment failed (#2690, found by this PR). It now stores `NULL`, as `auditWrite()` already did. Any service method a system actor can call must do the same.
+>
+> **TRAP: `source_ref` has two readers.** The Entra import writes it; this reads it. Change what the import stores there and assets silently stop being assigned - `tests/intune-primary-user.php` would catch it.
+
+**When it runs.** Only inside the Intune sync, which `api/intune/sync.php` starts (the **Sync** button). The Intune sync is not one of the scheduler's jobs.
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-primary-user.php` - 10 checks in a transaction that is always rolled back, with `asset.assigned` workflows paused for the run, pinning each rule above: an existing holder kept, a leaver skipped, two devices disagreeing skipped, an object id nobody imported skipped, another company's person skipped - and the assignment itself, stored with a NULL actor.
+
 ## 7. 🏢 Companies
 
 - **The agents** match only within their key's company (`tenant_id <=> ?`, NULL-safe so a Default-company key matches NULL rows). Unchanged from before.

@@ -4,6 +4,8 @@ User guide: **[People](People)** · Issue: [#153](https://github.com/edmozley/fr
 
 A read-only module that assembles one person (a `users` row) or one company (a `tenants` row) from every module that already holds data about them. **No tables of its own** — nothing is stored, copied or synchronised.
 
+The **Organisation** tab (4.8.0, PR #242) has its own guide: [Organisation chart — Developer Guide](Organisation-Chart-Developer-Guide). It applies this page's visibility rule (`peopleScope()`) to every node, count and gap.
+
 ---
 
 ## Files
