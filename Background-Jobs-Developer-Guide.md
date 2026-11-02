@@ -175,7 +175,16 @@ The tab's **Edit** on a scheduled job offers *every so many minutes*, *once a da
 
 The old form (`interval`, `not_used`, no `mode`) is still what a **pushed** Hyper-V source gets, because FreeITSM does not run it. A daily time that is not `HH:MM` is refused with `reporting.jobs.time_invalid`.
 
-Still to come, in slices: the Docker image running the scheduler, the optional fallback from analyst activity (off by default, a System setting), and the setup guide.
+### Docker runs it itself
+
+`docker/entrypoint.sh` starts a loop before Apache: `runuser -u www-data -- php cron/run.php --quiet`, then sleep to the top of the next minute. `FREEITSM_SCHEDULER=0` (or false/no/off) turns it off, for an install that drives `cron/run.php` from the host.
+
+- **A loop, not the cron daemon** (agreed with vsc55 on #233): cron starts jobs with an almost empty environment, and `docker/config.php` reads `DB_*` and `TZ` with `getenv()`.
+- **`tini` is process 1** (`ENTRYPOINT ["tini", "--", "entrypoint.sh"]`). A detached job whose parent has gone is handed to process 1 to collect; Apache is not written for that, so without tini finished jobs could linger as zombies. Tested: a job runs and leaves no process behind.
+- **Deprecation notices are off for the loop** (`-d "error_reporting=E_ALL & ~E_DEPRECATED"`): `docker/php.ini`'s `session.sid_*` lines raise two at every PHP start on 8.4, which would be 2,880 lines a day in `docker logs`. Errors still reach the log.
+- **The tab knows it is in a container** (`storagePersistenceInContainer()`): it never shows a crontab line there, says to check `docker logs` if the heartbeat stops, and warns when `TZ` is unset, because daily times would then be UTC.
+
+Still to come, in slices: the optional fallback from analyst activity (off by default, a System setting), and the setup guide.
 
 ---
 
