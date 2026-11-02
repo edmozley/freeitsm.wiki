@@ -1,6 +1,6 @@
 # Internal monitoring in Domains - design (#203)
 
-> **Status: agreed - slices 0 (4.0) and 1 (4.5.0) are built; slice 2 is next.** Slice 1 for users: [Domains - Internal domains](Domains#internal-domains-450); for developers: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203). This page sets out how I am building [issue #203](https://github.com/edmozley/freeitsm/issues/203). It was written before the code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 26 October 2026. Their answers and clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 10](#10-decisions).
+> **Status: agreed - slices 0 (4.0), 1 (4.5.0) and 2 (4.8.0) are built; slice 3 moves to its own issue.** For users: [Domains - Internal domains](Domains#internal-domains-450) and [Internal websites](Domains#internal-websites-https-endpoints-480); for developers: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203). This page sets out how I am building [issue #203](https://github.com/edmozley/freeitsm/issues/203). It was written before the code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 26 October 2026. Their answers and clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 10](#10-decisions).
 
 **The request**, from [issue #203](https://github.com/edmozley/freeitsm/issues/203) (raised by @Dr4inder):
 
@@ -17,7 +17,7 @@ This design adds an **Internal** setting to a domain. An internal domain:
 3. **Is checked for what matters inside:** does each name resolve (slice 1), and - on the endpoints you switch it on for - is the HTTPS certificate on that port valid, trusted and in date (slice 2).
 4. **Gets a health status, not a grade.** Healthy, a problem, not checked, or stale - never a pass made up from checks that did not run.
 
-It is built in slices. **Slice 0 shipped in 4.0.** Slice 1 is next.
+It is built in slices. **Slice 0 shipped in 4.0, slice 1 in 4.5.0 and slice 2 in 4.8.0.** Slice 3 is its own issue.
 
 ## Where we landed
 
@@ -130,6 +130,14 @@ A check that confirms a problem is a *fresh* observation, so a broken name is sh
 - **Permitted networks** (CIDR ranges, IPv4 and IPv6) and **permitted ports**, set under Settings, are checked against the **resolved address**, not the typed name, at every connection, and a name that resolves somewhere else is refused.
 - **No redirects** are followed by the certificate check. The slice 3 HTTP check follows none either, unless the target is also permitted.
 
+**As built (4.8.0).** Three choices were left open after slice 1, and went this way:
+
+1. **No network is permitted out of the box.** The private ranges are tick boxes under **Settings → Internal monitoring**, none ticked, plus a box for other ranges. Until somebody ticks one, nothing is connected to, and the domain's Health tab says so. An upgrade never starts connecting anywhere on its own.
+2. **A new permission**, *Internal monitoring* (`domains.internal`), its own settings tab and marked sensitive. It gates endpoints, the limits and trust profiles, and whether **Check now** reconnects to endpoints. Everybody who can see the domain sees the results.
+3. **Ports are configurable: 443 out of the box**, 8443 a tick box away, and any other port can be added.
+
+Also as built: **every** address a name resolves to must be permitted (one outside refuses the endpoint, rather than probing at whichever address was allowed); the endpoint's host must be the domain or a name under it, and a name rather than an address; changing an endpoint's host, port or trust clears its old results, which described a different target. **REST** reports the `expiring` health state; endpoints and trust profiles in the REST API move to slice 3's issue with the rest. Developer detail: [Domains - Developer Guide § 18.1](Domains-Developer-Guide#181-https-endpoints-and-internal-trust-slice-2-480).
+
 ## 6. Slice 3 - expected records, split DNS, and an HTTP check
 
 **Expected records.** For each name, the record types expected - A / AAAA and CNAME to start, NS / SOA where the name *is* a zone - each with optional expected values. Sets are compared sorted and normalised, so order alone is never a change. A different address is reported only when the domain asks for it (many internal addresses are dynamic).
@@ -174,7 +182,7 @@ All four went the proposed way on review:
 
 1. ✅ **Slice 0** - *This server only* (4.0).
 2. ✅ **Slice 1** - Scope, the gate on every outbound path, DNS-only checks, health with its two dates, the screens (4.5.0). The core, and useful on its own. **No HTTPS.**
-3. **Slice 2** - every internal HTTPS check, all together from the first probe: endpoints with ports, switched on per target; trust profiles; administrator-only targets; the network and port limits; resolved-address connections.
+3. ✅ **Slice 2** (4.8.0) - every internal HTTPS check, all together from the first probe: endpoints with ports, switched on per target; trust profiles; administrator-only targets; the network and port limits; resolved-address connections.
 4. **Slice 3** - expected records, split DNS, then the HTTP check.
 
 Each slice ships with its own tests, and a write-up for the issue.

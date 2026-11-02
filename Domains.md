@@ -105,15 +105,16 @@ DNS questions are asked by the FreeITSM server or - on Windows, and as a second 
 
 *([#203](https://github.com/edmozley/freeitsm/issues/203), slice 1 of [the design](Domains-Internal-Monitoring-Design).)* An intranet or an internal application is not a public domain, and grading it on public things gives it an F it never deserved. Set its **Scope** to **Internal** - when adding it (Add, Paste list, Import CSV with a `scope` column), under **Edit**, or for several at once with bulk edit.
 
-**An internal domain never leaves the network.** No public DNS, no registry lookup, no Certificate Transparency watch, no look-alike scan, and no connection to its hosts - not on add, not on **Check now**, not in the scheduled run, not as a fallback when something fails. Registration, renewal, purpose, locks and email security do not apply, so they are shown as a dash, not as failures; **Refresh** and the Look-alikes tab are not offered.
+**An internal domain never leaves the network.** No public DNS, no registry lookup, no Certificate Transparency watch, no look-alike scan - not on add, not on **Check now**, not in the scheduled run, not as a fallback when something fails. The only connections it makes are to the **HTTPS endpoints** you list (below), inside the networks and ports you permit. Registration, renewal, purpose, locks and email security do not apply, so they are shown as a dash, not as failures; **Refresh** and the Look-alikes tab are not offered.
 
-**It gets a health, not a grade.** Each name - the domain and its **Extra hosts to check** - is asked for its address of this server's DNS resolver only:
+**It gets a health, not a grade.** Each name - the domain and its **Extra hosts to check** - is asked for its address of this server's DNS resolver only, and each HTTPS endpoint's certificate is checked:
 
 | Health | Means |
 |---|---|
-| ✅ **Healthy** | Every name resolved |
-| ❌ **Problem** | A name has no address. On Windows a name that does not exist comes back as *no IPv4 address; IPv6 could not be checked*, and the finding says so |
-| ❓ **Not checked** | The check could not run - this server could not ask its resolver. That says nothing about the name |
+| ✅ **Healthy** | Every name resolved, and every endpoint's certificate is valid |
+| ⚠️ **Expiring** | An endpoint's certificate is valid but inside its warning window (21 days unless you change it) |
+| ❌ **Problem** | A name has no address, or an endpoint's certificate is expired, for a different name or not trusted, or nothing answers on its port. On Windows a name that does not exist comes back as *no IPv4 address; IPv6 could not be checked*, and the finding says so |
+| ❓ **Not checked** | The check could not run - this server could not ask its resolver, or an endpoint is outside the permitted networks or ports. That says nothing about the name |
 | 🕒 **Stale** | No check has completed for twice the interval. Worked out when you look, so a stopped scheduled job shows up |
 
 Two dates are kept: the **last completed check** (a check that found a problem counts - it is a current result) and when it was **last healthy**. When later checks cannot complete, the last known state stays on screen with a note - *Problem, last confirmed ... - the checks since have not completed* - so a known problem never turns into "unknown".
@@ -122,7 +123,21 @@ Two dates are kept: the **last completed check** (a check that found a problem c
 
 **How often.** Every hour by default: **Domains → Settings → Monitoring → Check internal domains every** (15 minutes to a day). The scheduled job has to run at least that often for a short interval to happen - for every 15 minutes, run `cron/domains.php` every 15 minutes.
 
-**Not yet.** Certificates on internal hosts are not checked: connecting to internal addresses needs the protections in the next slice - administrator-only targets, permitted networks and ports, and connecting to the address DNS returned - and all of them arrive together, with the first probe. An internal domain added now simply has no certificate result.
+#### Internal websites: HTTPS endpoints (4.8.0)
+
+*(Slice 2 of [the design](Domains-Internal-Monitoring-Design).)* An internal domain's **Health** tab lists its **HTTPS endpoints**: a host and a port whose certificate is checked, such as `intranet.example.local` on 443 or `apps.example.local` on 8443. **Only what is listed is checked** - never the domain itself or www unless you add them, so a name that only has to resolve is never failed for having no website.
+
+**How each is checked.** The host is looked up through this server's DNS, and FreeITSM connects to **that address**, sending the host name so the right certificate comes back and checking the certificate against it. DNS and the certificate therefore always describe the same machine. Then the certificate is read and judged: **expired**, **for a different name** and **not trusted** are each a problem, said as itself; a certificate inside its warning window is **expiring**. A certificate is never accepted just because the site is internal - validation is never switched off. Only a TLS handshake is made: nothing is fetched, and no redirect is followed.
+
+**The limits - set first.** FreeITSM only connects within limits an administrator sets under **Domains → Settings → Internal monitoring**:
+
+- **Networks.** Every address the host resolves to must be inside a permitted network, or the endpoint is **not checked** - a name that also resolves somewhere else is refused, not probed at whichever address is allowed. The private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7) are tick boxes, **none ticked until you choose**, and other ranges can be added. Until then nothing is connected to, and the Health tab says so.
+- **Ports.** 443 out of the box; 8443 is a tick box, and other ports can be added.
+- **Trust profiles.** For certificates from your own certificate authority: a name and the CA's certificate (and any intermediates), pasted as PEM - never a private key. Choose the profile on the endpoint. A profile changes **which** authorities are trusted, never **whether** the chain and the name are checked. A profile in use cannot be deleted.
+
+**Who can do what.** Adding endpoints, the networks, the ports and trust profiles need the **Internal monitoring** permission (System → Roles; administrators have it, and it is marked sensitive because it decides which internal addresses the server connects to). Everybody who can see the domain sees the results. **Check now** reconnects to the endpoints only for somebody who holds the permission; for anybody else it re-runs the DNS check and keeps the endpoints' last results. The scheduled run checks them on the internal interval.
+
+**What you see.** Each endpoint shows its address, the trust it is checked against, its result with the reason, the certificate's expiry, and its **last completed** and **last healthy** dates - an endpoint that cannot be checked keeps its last known result beside the reason. The **Certificates** tab lists the endpoint certificates by host:port. The earliest one's expiry feeds the existing **certificate alerts**, Calendar and Watchtower count, and changes of health are in the domain's **History**, labelled by host:port. The dashboard's Internal tile counts domains with a certificate expiring.
 
 How it is built: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203).
 

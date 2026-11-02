@@ -298,7 +298,7 @@ Not wired: Service Status trouble (still the checked certificate only) and the R
 | Public checks (DS over DoH, TLS connections) | `DomainsService::runChecks()` branches to `runInternalChecks()`; `domainRunChecks()` **throws** for an internal row, so a new caller cannot leak |
 | CT watch (crt.sh) and look-alike scan | inside `domainCtScan()` / `domainLookalikeScan()` themselves, in `api/domains/watch.php`, and in the scheduler's SQL |
 
-`tests/domains-internal-scope.php` traces every route: `$GLOBALS['DOMAIN_HTTP_TRACE']` now records WHOIS (`whois://`), TLS (`tls://host:port`) and this server's resolver (`dns-system://name/type`) as well as HTTP. An internal domain may only appear as `dns-system://`. Controls prove the trace sees a TLS connection and a registry lookup for a public domain. Part 2 writes domains and settings, so it runs only when `FREEITSM_TEST_DATABASE` names the database `config.php` points at.
+`tests/domains-internal-scope.php` traces every route: `$GLOBALS['DOMAIN_HTTP_TRACE']` now records WHOIS (`whois://`), TLS (`tls://host:port`, or `tls://host:port@address` when connecting to a resolved address - slice 2) and this server's resolver (`dns-system://name/type`) as well as HTTP. An internal domain with no HTTPS endpoints may only appear as `dns-system://`; its endpoints are connected to only as § 18.1 describes. Controls prove the trace sees a TLS connection and a registry lookup for a public domain. Part 2 writes domains and settings, so it runs only when `FREEITSM_TEST_DATABASE` names the database `config.php` points at.
 
 **The check.** `domainRunInternalChecks()`: A and AAAA for the domain and its `ssl_hosts`, always with `'system_only'` whatever the install-wide resolver (`system` falls back to Google; `auto` *is* Google on Windows). No `www` assumption, no TLS.
 
@@ -313,3 +313,38 @@ Not wired: Service Status trouble (still the checked certificate only) and the R
 **Scheduling.** Public checks stay daily; internal ones are due after `domain_internal_interval` minutes (15, 30, 60, 240 or 1440, default 60), in the same run, lock and time budget.
 
 **REST.** `scope` and a `health` object (`state`, `known`, `last_completed_at`, `last_healthy_at`, `since_incomplete`, `interval_minutes`) on the domain resource, in all three schemas; `?scope=` on the list; `POST /domains/{id}/lookup` on an internal domain is **409 internal_domain**, not a 502 failure.
+
+### 18.1 HTTPS endpoints and internal trust (slice 2, 4.8.0)
+
+The first time FreeITSM connects to addresses somebody types in, so every protection the review asked for ships with the first probe. Code: `includes/domains/endpoints.php` (the check and the rules), `DomainsService::saveEndpoint()` / `deleteEndpoint()` / `saveTrustProfile()` / `deleteTrustProfile()` / `runInternalChecks()` / `storeEndpointResult()`, `api/domains/endpoints.php` (the screen's adapter), `domains/settings/index.php` (the Internal monitoring tab), `assets/js/domains-view.js` (`endpointsHtml()`).
+
+| Table | |
+|---|---|
+| `domain_endpoints` | `domain_id`, `host`, `port`, `warn_days`, `trust_profile_id` (NULL = the server's bundle), `status` (healthy / expiring / problem - the last COMPLETED result), `incomplete`, `detail_key` + `detail_params` (why), `address` (last connected to), `cert_json`, `last_attempt` / `last_completed` / `last_healthy_datetime`. Unique on (domain, host, port). Deleted with the domain |
+| `domain_trust_profiles` | `name`, `ca_pem` (certificates only), `summary` (each CA's name and expiry, worked out on save) |
+
+**`domainCheckEndpoint()`, in order** - each refusal returns before anything is connected to, and `tests/domains-internal-endpoints.php` proves it from the trace:
+
+1. **The host belongs to the domain** (`domainHostBelongsTo`) and is a name, never an address - re-checked at check time, not only on save.
+2. **The port is permitted** (`domain_internal_ports`, `443` by default; an emptied list is no ports, not "back to 443").
+3. **Some network is permitted** (`domain_internal_networks`, **empty by default**).
+4. **DNS through this server only** (`system_only`), with slice 1's Windows rule (an empty A answer is an answer).
+5. **Every resolved address is in a permitted network** (`domainIpInCidr`, IPv4 and IPv6). One outside refuses the endpoint - it is never probed at whichever address happened to be allowed.
+6. **Connect to the address**, IPv4 first: `domainTlsCertificate($host, $port, 8, $address, $cafile)` connects to `ssl://<address>:<port>` with `peer_name` = the host, so SNI and the certificate's name check use the host. The trace records `tls://host:port@address`.
+7. **Judge**: no answer → problem `no_answer`; expired → `expired`; name → `wrong_name`; chain → `untrusted`; inside `warn_days` → expiring; else healthy. A trust profile's PEM is written to a temp file for the second handshake and deleted.
+
+Refusals and a resolver error are **not completed**: the endpoint's known status stays, `incomplete` is set, and the domain's latest attempt is incomplete too. A confirmed problem anywhere makes the domain `problem` (a fresh observation); otherwise any `expiring` makes it `expiring`. `domainHealth()` accepts `expiring` as a known state.
+
+**Who probes.** `runChecks()` probes endpoints for `$ctx === null` (the scheduled run) or an actor holding `Cap::DOMAINS_INTERNAL`; anyone else's Check now re-runs DNS and re-uses the stored endpoint results (`runInternalChecks(..., $probe = false)`).
+
+**Feeding what exists.** The endpoint certificates go into `check_results.certificates` (labelled `host:port`), the earliest `valid_to` into `domains.ssl_expiry_date` / `ssl_issuer` - so `domainAlertsRun()`'s certificate alerts, the calendar and Watchtower's certificate count work unchanged - and `domainNeedsAttention()` flags an internal domain that is `expiring` or whose `ssl_days_left` is 14 or less. History: `endpoint` (added / changed / removed) and `endpoint_status` ("host:port: status"). Changing an endpoint's host, port or trust profile clears its results: they described a different target.
+
+**Permission.** `Cap::DOMAINS_INTERNAL` (`domains.internal`), a settings tab of its own (`internal`) and sensitive. It gates endpoint writes, trust profiles (list and write) and the two settings. Reading an endpoint's results needs only the domain.
+
+> 🔴 **TRAP: `$GLOBALS['DOMAIN_ENDPOINT_RESOLVER']` is a test hook** - a pretend DNS answer, because a Windows server's resolver does not answer for `localhost`. `domainCheckEndpoint()` honours it **from the command line only** (`PHP_SAPI === 'cli'`), so nothing a web request reaches can change where a name resolves. Never read it anywhere else.
+>
+> **TRAP: a deleted trust profile is never quietly swapped for the server's bundle.** `deleteTrustProfile()` refuses while an endpoint uses it, and an endpoint whose profile is somehow gone is `profile_missing`, not checked against something else.
+
+**REST (slice 2):** the health `state` and `known` enums gain `expiring`. Endpoints and trust profiles are not in the REST API yet - see the slice 3 issue.
+
+**Tests:** `php tests/domains-internal-endpoints.php` - part 1 the rules; part 2 real TLS against throwaway local servers signed by a throwaway CA (healthy, untrusted with the server's bundle, expiring, wrong name, nothing listening, and every refusal with an empty trace); part 3 (with `FREEITSM_TEST_DATABASE`) through `DomainsService`.
