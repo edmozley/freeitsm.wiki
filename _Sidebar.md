@@ -310,6 +310,7 @@
     - [↳ 📐 Asset type profiles - design (#200)](Asset-Type-Profiles-Design)
   - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
     - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)
+    - [↳ 📐 Asset label designer - design (#229)](Asset-Label-Designer-Design)
     - [↳ 📷 Asset scanning — Developer Guide](Asset-Scanning-Developer-Guide)
     - [↳ 🛠️ Asset tag numbering — Developer Guide](Asset-Tag-Numbering-Developer-Guide)
     - [↳ 🛠️ Asset reconciliation — Developer Guide](Asset-Reconciliation-Developer-Guide)
