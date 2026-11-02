@@ -167,9 +167,9 @@ Once Database Verification has made `asset_label_designs` and `asset_label_fonts
 | `api/assets/label_designs.php` | List, create, update (versioned), set default, delete; upload and delete fonts. Reads need the Assets module; writes need `Cap::ASSETS_LABELS` |
 | `api/assets/label_font.php` | Serves an uploaded font to the browser, company-scoped. `system/uploads/label-fonts` is not web-servable |
 | `assets/fonts/noto-sans/` | Noto Sans, four styles, with `OFL.txt` |
-| `tests/asset-label-designs.php` | Sizes, layouts inside the label on every size, font checks; with `FREEITSM_TEST_DATABASE`, designs and defaults |
+| `tests/asset-label-designs.php` | Sizes, layouts inside the label on every size, font checks, what the designer may save; with `FREEITSM_TEST_DATABASE`, designs and defaults |
 
-**A design is a stock and a layout.** `stock_json` is a tape (`kind: tape`, `w`, `h` - one label per page) or a sheet (page, `cols`, `rows`, `left`, `top`, `h_pitch`, `v_pitch`, and the printer `offset_x` / `offset_y`, held to ±10 mm). `design_json` is `{v, template, font}`. In this slice a design's items are **worked out at print time** from its template, its size and the company's label settings, so changing the header or fields changes every design, as it always changed the label. The designer (slice 2) will save its own items with `template: 'custom'`.
+**A design is a stock and a layout.** `stock_json` is a tape (`kind: tape`, `w`, `h` - one label per page) or a sheet (page, `cols`, `rows`, `left`, `top`, `h_pitch`, `v_pitch`, and the printer `offset_x` / `offset_y`, held to ±10 mm). `design_json` is `{v, template, font}`. In this slice a design's items are **worked out at print time** from its template, its size and the company's label settings, so changing the header or fields changes every design, as it always changed the label. A design saved in the designer (§6c) is `{v, template: 'custom', font, items}` and keeps its own items; `assetLabelItemsFor()` is the one place that tells the two apart - use it, never `assetLabelTemplateItems()` directly, wherever a design is drawn.
 
 **Items** are in millimetres, font sizes in points: `text` (`{field}` tokens are filled in), `field`, `fields` (a list, the tag first and larger, empty values skipped - today's label), `qr` (`logo` inside or not), `image` (`src: 'logo'`), `line`, `box`. Text-like items carry `size`, `min`, `bold`, `align`, `valign` and `fit` (`shrink` | `wrap` | `clip`). Every item may have `rot` 0 / 90 / 180 / 270.
 
@@ -182,6 +182,33 @@ Once Database Verification has made `asset_label_designs` and `asset_label_fonts
 > **TRAP: a font is checked by its first bytes** (`00 01 00 00` / `true` for TTF, `OTTO` for OTF, `wOFF`, `wOF2`), never by fileinfo, which names fonts differently on different servers and does not know WOFF2 on older ones. A `.ttc` collection is refused: a browser cannot load one.
 
 **How it was checked.** The PDF was captured from the real page in headless Chrome (by replacing jsPDF's `save()`), and checked for page count and page size (six 73 x 24 mm pages for a 24 mm tape; A4 for a sheet). Its pages were redrawn from the PDF's own drawing instructions, and the QR on the page was decoded with the bundled `jsQR` to the asset's own address. A label with an Arabic, Chinese and Hindi header was previewed to show the shaping.
+
+## 6c. 🎨 The label designer (#229 slice 2, 4.8.0)
+
+`asset-management/label-designer.php?id=<design>` is a thin shell: it checks `Cap::ASSETS_LABELS` and that the design is the active company's (otherwise back to the settings tab), and hands everything over as `window.LD` - the design with its items already worked out by `assetLabelItemsFor()` (so a template design opens looking as it prints), the sizes, the fields offered (`assetLabelAvailableFields()`), the captions, the fonts, the logo, and up to 40 real assets' **values** plus a made-up one with long values. The QR in the designer shows a sample address: **opening the designer must never mint a code for an asset**, so it reads values only and never calls the token code.
+
+| File | What it does |
+|---|---|
+| `asset-management/label-designer.php` | The shell and `window.LD` |
+| `assets/js/asset-labels/designer.js` | The whole designer: frame, ribbon, toolbox, stage, selection, snapping, properties, undo, save |
+| `assets/css/label-designer.css` | The Office-style frame, the Report Pack designer's look; the label itself stays white in dark mode |
+| `api/assets/label_designs.php` `save_items` | `{id, version, name, stock, font, items}` -> `assetLabelSanitiseItems()` -> `design_json {v, template: 'custom', font, items}`; 409 on a stale version; returns the new version and the cleaned items |
+
+**Drawing.** The label is a `<canvas>` drawn by `LabelRender.drawLabel()` - the print code - at zoom x `devicePixelRatio`, with the grid under it; rulers are two more canvases. Selection boxes, the eight handles, the hover outline, the pink guides and the marquee are an HTML layer (`.ld-overlay`) over it, rebuilt on each draw. Everything is in millimetres; `zoom` is pixels per millimetre (100% = 96 / 25.4).
+
+**State has one way in: `commit(fn, mergeKey)`.** It pushes a JSON snapshot onto the undo stack, runs `fn`, marks the design unsaved and schedules one redraw per frame. Changes with the same `mergeKey` within 800 ms (typing, nudging, a size spinner) merge into one undo step. A drag snapshots once when it starts moving and then changes the items directly. Commands live in one table `C` (`run`, `on`, `pressed`) that the ribbon, the keyboard and the right-click menu share, so a button's enabled and pressed state can never disagree with its shortcut.
+
+**Snapping.** While moving, the selection's left / centre / right (and top / middle / bottom) are compared with the label's edges and centre and every other item's edges and centres; the nearest within 6 screen pixels wins and draws a guide, otherwise the position goes to the 0.5 mm grid. Resizing snaps only the edges being dragged. Alt turns snapping off. A QR keeps itself square; Shift on a corner keeps proportions.
+
+**Copy and paste** go through `localStorage` (`freeitsm.labelClipboard`), so items paste into another design; where storage is blocked (some private windows) a copy kept in the page still lets copy, paste and Duplicate work within the one design.
+
+**Saving cleans everything.** `assetLabelSanitiseItems()` keeps only the seven item types and the properties each understands, holds every number to a range around the label, falls back on any choice outside its list (alignment, fit, caption, rotation, a colour that is not `#rrggbb`), keeps only fields the company offers, replaces odd or repeated ids, makes every picture the label-settings logo (never an address), and keeps at most 100 items. What the designer gets back is what was saved.
+
+> **TRAP: a line only runs right and down.** A `line` goes from (x, y) to (x + w, y + h) with w and h >= 0 (either may be 0 - level or upright). The designer clamps it while dragging and the sanitiser keeps it so; hit-testing and the selection box assume it. A line going up to the right would need a direction flag first.
+>
+> **TRAP: under headless Chrome's virtual time, `requestAnimationFrame` barely fires**, so a harness that drives the designer sees every change one step late. Replace it in the frame first: `w.requestAnimationFrame = cb => w.setTimeout(cb, 0)`.
+
+**How it was checked.** `tests/asset-label-designs.php` part 1b: what the sanitiser keeps and drops, and that a designed label prints its own items while a template design still follows the settings. In a browser, a harness page drove the real designer on a test install with pointer and key events: click to select, a 5 mm drag, undo and redo, a QR resize staying square, Insert, typing a `{field}`, nudges merging into one undo step, Bold, Delete, Ctrl+A, the marquee, the right-click menu, a level line, Save (the banner goes, the design comes back as `custom` with its items through the real API), and a stale save refused with 409. The print page and the settings previews were then checked to draw the saved items.
 
 ## 7. 🔁 assign-tags.php — the reverse flow
 

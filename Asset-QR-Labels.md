@@ -58,11 +58,27 @@ Either way you get the print page, showing every label exactly as it will print:
 | **Small** | The QR code and the asset tag - for 12 mm tape and small kit |
 | **Large** | For tall labels: your logo across the top, the header, the QR code, then the fields |
 
-Every layout draws from the header, footer, fields, field names and logo set further down the same tab, so changing those changes every design. Long values shrink to fit their line, down to a smallest size, and are then cut off with "...", so nothing ever prints outside the label.
+Every layout draws from the header, footer, fields, field names and logo set further down the same tab, so changing those changes every design - until you save it in [the label designer](#the-label-designer-480). Long values shrink to fit their line, down to a smallest size, and are then cut off with "...", so nothing ever prints outside the label.
 
 **The first time** labels are printed after upgrading, each company's **Standard** design is made from its current settings on the 65-per-sheet size and becomes its default - so nothing changes until you choose.
 
-> A visual designer, where you drag the logo, the QR and any field anywhere on the label, is the next part of [#229](Asset-Label-Designer-Design).
+### The label designer (4.8.0)
+
+**Design**, beside each design in the list, opens it in the label designer: a full-screen editor that works like PowerPoint, with a ribbon along the top, a toolbox on the left, the label in the middle with rulers in millimetres, and the selected item's properties on the right.
+
+- **Add things** by dragging them from the toolbox onto the label, or by clicking one (or using the **Insert** tab) to drop it in the middle: **Text** (your own words, which can include fields such as `{hostname}`), a **Field** (one value from the asset, with or without its name), a **Field list** (several values, one per line, the tag first and larger - the classic label), the **QR code**, your **Logo**, a **Line** and a **Box**. Each field also has its own entry under *Fields* in the toolbox.
+- **Move and resize** with the mouse. Items snap to the label's edges and centre and to each other's edges and centres, with pink guide lines while you drag, and to a half-millimetre grid. Hold **Alt** to place freely, **Shift** while resizing a corner to keep proportions, and **Shift** while dragging to move in a straight line. A QR code is always square.
+- **Select** by clicking, add to the selection with **Shift**+click, or drag across empty label to pick several. **Arrange** aligns one item to the label, or several to each other, spaces three or more out evenly, changes which is in front, and rotates a quarter turn.
+- **The keyboard**: arrow keys nudge by 0.5 mm (Shift: 2 mm), Delete, Ctrl+Z / Ctrl+Y undo and redo everything, Ctrl+C / X / V / D copy, cut, paste and duplicate - also from one design to another - Ctrl+A selects all, Ctrl+S saves. Right-click for a menu.
+- **The properties pane** has the exact position and size in mm, and for text the size, bold and italic, alignment across and down, colour, and what happens when a value is **too long**: *shrink to fit* (down to the smallest size you set, then cut off), *wrap onto more lines*, or *cut off with ...*.
+- **Preview with** (on the **Label** tab, or in the pane when nothing is selected) draws the label with a real asset's values, or with **Sample with long values** - a made-up asset with very long names - so you see whether a long model name fits before printing 200 labels. The label is drawn by the same code that prints it. Choosing an asset here never creates a code for it.
+- **Label** tab: the label size (or your own size), the font, the grid and snapping, zoom (also Ctrl+mouse wheel).
+
+**Saving** keeps exactly what you laid out. A design made from a ready-made layout follows the header, footer and fields further down the tab until you save it in the designer; from then on it is **your own design** and those settings no longer change it. Its size is changed in the designer, so the print page shows it fixed. If somebody else saved the same design while you had it open, Save says so instead of overwriting their work.
+
+On a narrow screen the toolbox is hidden (the Insert tab does the same) and the properties sit under the label; the designer is best used on a computer.
+
+> Barcodes (Code 128) for hand scanners that read only barcodes are the next part of [#229](Asset-Label-Designer-Design).
 
 ### Label sizes
 

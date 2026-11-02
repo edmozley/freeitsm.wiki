@@ -1,6 +1,6 @@
 # Asset label designer - design (#229)
 
-> **Status: slice 1 is built (4.8.0) - label designs, sizes, fonts and the exact-size PDF; the designer (slice 2) is next.** For users: [QR asset labels - Label designs](Asset-QR-Labels#label-designs-480); for developers: [QR asset labels - Developer Guide §6b](Asset-QR-Labels-Developer-Guide#6b-%EF%B8%8F-label-designs-and-the-exact-size-pdf-229-480). This page sets out how I plan to build [issue #229](https://github.com/edmozley/freeitsm/issues/229), raised by @zemega. It is written before the code so the approach can be checked first. The open questions are in [section 11](#11-questions).
+> **Status: slices 1 and 2 are built (4.8.0) - label designs, sizes, fonts, the exact-size PDF, and the designer; barcodes (slice 3) are next.** Two things in section 2 were left out of the designer for now: a *Print preview* button (the label is already drawn as it prints, with a real asset) and a label *background*. For users: [QR asset labels - Label designs](Asset-QR-Labels#label-designs-480) and [The label designer](Asset-QR-Labels#the-label-designer-480); for developers: [QR asset labels - Developer Guide §6b and §6c](Asset-QR-Labels-Developer-Guide#6b-%EF%B8%8F-label-designs-and-the-exact-size-pdf-229-480). This page sets out how I plan to build [issue #229](https://github.com/edmozley/freeitsm/issues/229), raised by @zemega. It is written before the code so the approach can be checked first. The open questions are in [section 11](#11-questions).
 
 **The request**, from the issue:
 
