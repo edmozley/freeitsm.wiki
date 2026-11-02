@@ -1,6 +1,6 @@
 # ⏱️ Background jobs
 
-**Reporting → System logs → Background jobs** shows every scheduled job FreeITSM relies on, whether each one is doing its work, and every run it has made. It answers one question that nothing else in FreeITSM could: *has anything quietly stopped?*
+**Reporting → System logs → Background jobs** shows every scheduled job FreeITSM relies on, whether each one is doing its work, and every run it has made. It answers one question that nothing else in FreeITSM could: *has anything quietly stopped?* From 4.8.0 it is also where you set **when** each job runs, for the built-in scheduler (§6).
 
 > **Why this exists.** A background job that stops does not announce itself. Nothing errors and nothing appears in a log - SLA warnings just stop arriving, webhooks sit in a queue, repeating tasks stop appearing. The first sign is usually somebody asking why. This page, a card on Watchtower and a notice on the System page make that visible, and a health address lets an outside monitoring tool raise the alarm on its own. Requested in [#182](https://github.com/edmozley/freeitsm/issues/182); the design is [Background job health - design](Background-Job-Health-Design).
 
@@ -11,7 +11,17 @@
 
 ## 1. The health of every job
 
-The top half of the tab lists the jobs, the ones that need attention first. Each shows what stops without it, its **health**, the last time its **schedule** ran it successfully, its last run of any kind, and how often it is expected to run.
+**At the top**, a box says whether the built-in scheduler is running:
+
+| The box says | Means |
+|---|---|
+| **The built-in scheduler is running** (green) | One scheduled task, or the Docker container, starts every job below |
+| **...last ran at ... and has stopped** (amber) | It was running and has not for a few minutes: check the scheduled task still runs every minute. The line to schedule is shown |
+| **Each job below needs its own scheduled task** | No built-in scheduler yet: the line to schedule is shown, with the fallback switch below it ([Scheduled tasks](Scheduled-Tasks#no-scheduled-task-at-all)) |
+| **This container runs the built-in scheduler itself, but it has not run** | Docker only: check `docker logs`, and that `FREEITSM_SCHEDULER` is not set to 0 |
+| **No timezone is set for this container** | Docker only: daily times are in UTC until you set `TZ` |
+
+The table below it lists the jobs, the ones that need attention first. Each shows what stops without it, its **health**, the last time its **schedule** ran it successfully, its last run of any kind, and how often it is expected to run.
 
 | Health | Means | What to do |
 |---|---|---|
@@ -21,7 +31,7 @@ The top half of the tab lists the jobs, the ones that need attention first. Each
 | **Partial** | Part of its work failed and has not succeeded since - one tracker connection, one directory, one server, one calendar. It is **named** | Fix that source; the job recovers when that source next works |
 | **Stuck** | A run started longer ago than any normal run takes, and never finished | Look for a hung process; the next finished run records the stuck one as failed |
 | **Unknown** | FreeITSM could not read something it needs to judge the job - whether it is needed, its settings, its run history or how its sources last ran. Usually the database being unavailable. Shown as a problem, and the strict health address answers 503, rather than assumed fine | Check the server's error log |
-| **Never seen** | The job is needed here, but no scheduled run has ever been recorded | Schedule it. The tab shows the command to schedule |
+| **Never seen** | The job is needed here, but no scheduled run has ever been recorded | Set up the built-in scheduler (the box at the top shows the line), or schedule the job on its own |
 | **Not needed** | The feature it serves is not in use on this install - no fixed-schedule repeats, no tracker connections, LMS reminders switched off | Nothing |
 | **Not used here** | Somebody has said this install does not run it, on purpose | Nothing - who said so, and when, is shown |
 
@@ -51,9 +61,9 @@ The bottom half lists every run, newest first, filtered by job, outcome, what st
 
 | Started by | Means |
 |---|---|
-| **Schedule (command line)** | cron or Windows Task Scheduler running the script |
+| **Schedule (command line)** | the built-in scheduler, or cron or Windows Task Scheduler running the script |
 | **Schedule (web address)** | a scheduler or monitoring tool calling the job's token address |
-| **Page load** | the job ran in passing when somebody opened its page |
+| **Page load** | the job ran in passing when somebody opened its page, or the fallback started it from somebody's open page |
 | **Run now** | somebody pressed Run now (or Sync now, or ran one directory by hand) |
 
 | Outcome | Means |
@@ -61,7 +71,7 @@ The bottom half lists every run, newest first, filtered by job, outcome, what st
 | **OK** | It worked. A run that found nothing to do is OK |
 | **Partial** | Some sources worked and some did not |
 | **Failed** | It did not do its work |
-| **Skipped** | It did no work: its lock or minimum interval turned it away, the feature is off, or it was a dry run |
+| **Skipped** | It did no work: another run of it was still going, its minimum interval turned it away, the feature is off, or it was a dry run |
 | **Running** | It is running now |
 
 **Kept for 13 months**, so a yearly audit can still read it - [repeating task evidence](Repeating-Task-Evidence) uses it to explain missing occurrences. Skipped runs, which can arrive every minute, are kept for 30 days.
@@ -107,12 +117,17 @@ The full reference is on [REST API](REST-API).
 
 ---
 
-## 6. Telling it what to expect
+## 6. When each job runs
 
-**Edit** on a job (with the permission below) does two things:
+**Edit** on a job (with the permission below) sets its schedule, which is also what its health expects - one setting, so the two can never disagree:
 
-- **Expected to run every** - how often your scheduler actually runs it. The default comes from [Scheduled tasks](Scheduled-Tasks): the SLA check every 5 minutes, repeating tasks daily, and so on. If you run the SLA check every 15 minutes, say so, or it will show overdue between runs. The slack before it turns overdue grows with the interval.
-- **Not used here** - for a job this install deliberately does not run. Its health is no longer checked, and the tab records who marked it and when, because it silences that job's alarm.
+- **Every so many minutes** - leave it empty for the default from [Scheduled tasks](Scheduled-Tasks): the SLA check every 5 minutes, repeating tasks daily, and so on. The slack before it turns overdue grows with the interval.
+- **Once a day, at a set time** - in the install's timezone, shown beside the time. A job has nobody signed in, so nobody's own timezone applies. Its health expects it once a day.
+- **Off - not used here** - for a job this install deliberately does not run. The scheduler never starts it, its health is no longer checked, and the tab records who marked it and when, because it silences that job's alarm.
+
+With the built-in scheduler, the **Expected** column also shows each job's schedule and its next start. Without it - each job on its own scheduled task - set this to match how often that task runs, or the job will show overdue between runs.
+
+**The fallback switch** sits under the scheduler box when no scheduler is running: *Start due jobs while somebody has FreeITSM open*. Off by default. See [Scheduled tasks](Scheduled-Tasks#no-scheduled-task-at-all) for what it does and does not do. **Hyper-V reports** keep the older form - an expected interval and *not used here* - because FreeITSM does not run them.
 
 ---
 
@@ -121,7 +136,7 @@ The full reference is on [REST API](REST-API).
 | Permission (System → Roles) | Lets someone | Notes |
 |---|---|---|
 | **View background job health** | Open the tab, see the Watchtower card | Also needs Reporting module access and access to **every company** - job messages name directories, servers and tracker connections that belong to all of them |
-| **Change what background jobs are expected to do** | Edit intervals and mark jobs not used here | Sensitive: it can silence an alarm |
+| **Change what background jobs are expected to do** | Set each job's schedule, mark jobs not used here, switch the fallback on or off | Sensitive: it can silence an alarm |
 
 Administrators hold both. Nobody else sees the tab until a role grants it, so upgrading changes nothing for them.
 
@@ -129,7 +144,7 @@ Administrators hold both. Nobody else sees the tab until a role grants it, so up
 
 ## 8. Docker
 
-The FreeITSM image runs no scheduler of its own, so on a Docker install every job shows **Never seen** until the host runs them. Schedule them from the host with `docker exec` - see the Docker section of [Scheduled tasks](Scheduled-Tasks).
+From 4.8.0 the image runs the built-in scheduler itself, so the box at the top should be green within a minute of the container starting. Set `TZ` for daily times in your own timezone. Before 4.8.0 the image ran no scheduler, and each job had to be scheduled from the host - see the Docker section of [Scheduled tasks](Scheduled-Tasks).
 
 ---
 

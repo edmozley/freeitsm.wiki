@@ -197,7 +197,7 @@ The PHP it starts is `intuneFindPhpExe()`'s, with the Intune PHP setting as the 
 
 > **TRAP: `intuneFindPhpExe()` used to pick the OLDEST PHP on a WAMP box** - `glob()` lists `php8.0.30` before `php8.4.0` - so a worker started from a page ran on 8.0 and died on 8.1 code. It now prefers the web server's own `PHP_VERSION`, then the newest, and on Linux tries `PHP_BINDIR` (`/usr/local/bin` in the Docker image). Found building this; it affected the Intune workers too.
 
-Still to come: the setup guide and the in-app help.
+User docs: [Scheduled tasks](Scheduled-Tasks) (the one line, Docker, the fallback) and [Background jobs](Background-Jobs) (the scheduler box, editing a schedule). In-app help: Reporting help, Background jobs section (`reporting.help.s3_jobs_scheduler`, `s3_jobs_fallback`). Feature Bingo: `reporting.job_scheduler`, `reporting.job_schedule_set`.
 
 ---
 

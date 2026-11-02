@@ -152,7 +152,7 @@ The mailbox row's warnings: **Never checked for mail** (signed in but no check y
 
 ## 8. Traps
 
-- **TRAP: no scheduled task collects mail.** Some older text said otherwise. Until section 9 ships, an install with nobody signed in collects nothing - including **Docker**, which runs no scheduler at all.
+- **TRAP: no scheduled task collects mail.** Some older text said otherwise. Until section 9 ships, an install with nobody signed in collects nothing - including **Docker**, whose built-in scheduler (4.8.0) runs only the background jobs on [Scheduled tasks](Scheduled-Tasks), and mail collection is not one of them.
 - **TRAP: `emails.exchange_message_id` has no unique index.** The de-dup is a `SELECT` before the `INSERT`, so only the per-mailbox lock stops two checks importing the same email twice. Anything new that imports mail **must go through `check_mailbox_email.php`** or take the same lock.
 - **TRAP: `success: true` does not mean mail was collected.** A stand-down is a success, and so is a check whose individual emails failed. Read `skipped`, `details.emails_saved` and `details.errors`, or the mailbox's `last_error`.
 - **TRAP: the last-checked time is written by failed checks too.** It means "last tried", not "last worked". The stand-down relies on that, so a broken mailbox is not hammered once per open inbox.

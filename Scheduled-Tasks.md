@@ -2,11 +2,46 @@
 
 Some things in FreeITSM cannot happen while somebody is looking at a screen. An SLA breaches at 3am. A contract expires in 30 days. A developer comments on a Jira issue and nobody is watching. For those, FreeITSM needs a small job that wakes up on a timer.
 
-**None of them are set up for you.** A fresh install has no scheduled tasks at all, and the features that depend on them fail silently — nothing errors, nothing appears in a log, the feature simply never happens. This page lists every one, what breaks without it, and how to set it up on Windows and Linux.
+**On a server you run yourself, you set up one scheduled task, once.** It runs every minute and starts each job when it is due. Jobs added by later releases are picked up with nothing to change. **The Docker image needs nothing at all** - it runs them itself. Without a scheduled task the features that depend on these jobs fail silently: nothing errors, nothing appears in a log, the feature simply never happens.
 
 > ⚠️ **Silent is the important word.** A tracker whose status never changes looks exactly like a tracker where nothing has happened. An SLA that never breaches looks like good service. If a time-based feature "doesn't seem to work", check this page first.
 
-> ✅ **And now check [Background jobs](Background-Jobs).** **Reporting → System logs → Background jobs** shows, for every job below, whether this install needs it, when its schedule last ran it successfully, and whether it is overdue, failing or stuck - and Watchtower shows a card while any of them needs attention. That page tells you *whether* a job is running; this one tells you *how to make it run*.
+> ✅ **And now check [Background jobs](Background-Jobs).** **Reporting → System logs → Background jobs** says whether the scheduler is running, shows every job below with its schedule, whether this install needs it and whether it is overdue, failing or stuck - and Watchtower shows a card while any of them needs attention. That page tells you *whether* a job is running and *when* it runs; this one tells you *how to make it run*.
+
+---
+
+## One scheduled task for everything
+
+The built-in scheduler (from 4.8.0, proposed by vsc55 on [#233](https://github.com/edmozley/freeitsm/issues/233)) is one script, `cron/run.php`, run **every minute**. Each time, it starts the jobs that are due, each on its own, and returns in well under a second. How often each job runs is set in FreeITSM, not in the scheduled task: **Reporting → System logs → Background jobs → Edit** - every so many minutes, once a day at a set time, or off.
+
+**Windows** - in a Command Prompt opened as Administrator, adjusting the two paths:
+
+```
+schtasks /create /tn "FreeITSM scheduler" /tr "C:\wamp64\bin\php\php8.4.0\php.exe C:\wamp64\www\freeitsm-app\cron\run.php --quiet" /sc minute /mo 1 /ru SYSTEM
+```
+
+**Linux** - in the web server user's crontab (`sudo crontab -u www-data -e`):
+
+```
+* * * * * /usr/bin/php /var/www/freeitsm-app/cron/run.php --quiet
+```
+
+Use the **same PHP the web server uses** - WAMP keeps several under `bin\php\`, and an older one cannot run FreeITSM. The Background jobs tab shows the exact line for your server when no scheduler is running yet.
+
+**Docker** - nothing to do. The container runs the scheduler itself. Set `TZ` in `docker-compose.yml` (for example `TZ=Europe/London`), or a job set to run daily at 06:00 runs at 06:00 UTC; the tab warns when it is not set. See [Docker](#docker) below.
+
+- **Daily times are in the install's timezone** - the one `config.php` sets, or `TZ` on Docker - because a job has nobody signed in, so nobody's own timezone applies. The tab shows the zone next to the time.
+- **Already have one task per job?** Keep them, or not: adding `cron/run.php` alongside them is safe, because a job started twice runs once. Remove the old tasks whenever suits you.
+- **A job that is not needed is not started** - one for a module that is switched off, or a feature nobody has set up. It starts the minute it is needed.
+- `php cron/run.php --dry-run` lists what is due and starts nothing.
+
+### No scheduled task at all?
+
+Some hosts allow no scheduled tasks. For those, **Background jobs** has a switch, **off by default**: *Start due jobs while somebody has FreeITSM open*. Each open analyst page checks once a minute and starts the scheduler if nothing else has. It is a fallback, not a schedule:
+
+- **nothing runs while nobody has FreeITSM open** - a job due at 06:00 runs at the first page load after it;
+- PHP must be allowed to start a process, as the Intune sync needs (if FreeITSM cannot find PHP, set it under **Assets → Settings → Intune**);
+- its runs are recorded as **page** runs, so Background jobs still says no scheduled task runs these jobs - which is true, and worth fixing when you can.
 
 ---
 
@@ -48,11 +83,15 @@ The first four each have a detailed setup document in the `docs/` folder of the 
 
 ### Which do I actually need?
 
-Only the ones matching the features you use. If you have no issue tracker connected, the tracker poll does nothing useful. If you have never written a workflow, the scheduled-workflow job has nothing to fire. **If in doubt, set them all up** — an unused job costs a second of CPU and prints one line saying it had nothing to do.
+With the one scheduled task above, you need not decide: the scheduler starts only the jobs this install needs. If you schedule jobs one by one instead, only the ones matching the features you use. If you have no issue tracker connected, the tracker poll does nothing useful. If you have never written a workflow, the scheduled-workflow job has nothing to fire. **If in doubt, set them all up** — an unused job costs a second of CPU and prints one line saying it had nothing to do.
 
 ---
 
-## Windows (Task Scheduler)
+## One task per job (the older way)
+
+Before 4.8.0 every job needed its own scheduled task, and this still works. A job added by a later release then needs a new task, which is why the one task above is easier.
+
+### Windows (Task Scheduler)
 
 Run these in a **Command Prompt opened as Administrator**. Adjust the two paths if your PHP or FreeITSM lives elsewhere.
 
@@ -86,14 +125,14 @@ schtasks /create /tn "FreeITSM vCloud Sync" /tr "C:\wamp64\bin\php\php8.4.0\php.
 
 Only schedule the last four if you use Domains, LMS reminders, Proxmox or vCloud - the [Background jobs](Background-Jobs) tab shows each one as **Not needed** until you do.
 
-### Things that catch people out on Windows
+#### Things that catch people out on Windows
 
 - **If either path contains a space**, the command above will fail. Put the whole thing in a `.bat` file and point the task at that instead — far easier than fighting `schtasks` quoting.
 - **`/ru SYSTEM` tasks are invisible to a normal user.** Task Scheduler run without elevation will not list them, and neither will PowerShell's `Get-ScheduledTask`. Open Task Scheduler **as administrator** to see them. A task you cannot see is not necessarily a task that does not exist.
 - **`Last Run Result` of `0x41303`** means "has not run yet" — normal for a task you have just created. It should become `0x0` after its first run.
 - **Check the task is Enabled**, not merely present. A disabled task sits in the list looking perfectly healthy.
 
-## Linux (cron)
+### Linux (cron)
 
 ```
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/integration_poll.php    >/dev/null 2>&1
@@ -115,18 +154,18 @@ Drop the `>/dev/null` while you are testing, so cron emails you the output. Ever
 
 ## Docker
 
-**The FreeITSM image runs no scheduler.** A container is one process, and FreeITSM's is the web server - so on a Docker install nothing runs these jobs until the **host** does, and [Background jobs](Background-Jobs) shows each needed job as **Never seen** until then.
+**From 4.8.0 the image runs the scheduler itself.** When the container starts, it runs `cron/run.php` once a minute as the web server user, so every needed job runs with nothing set up on the host. Its messages, if any, are in `docker logs`.
 
-Schedule them in the host's crontab with `docker compose exec -T` (the `-T` stops it asking for a terminal, which cron does not have). From the folder holding your `docker-compose.yml`:
+- **Set `TZ`** in `docker-compose.yml`, for example `TZ=Europe/London`, and recreate the container. Without it the container's timezone is UTC, so a job set to run daily at 06:00 runs at 06:00 UTC. Background jobs warns while it is unset.
+- **Already scheduling jobs from the host's crontab?** They still work alongside it (a job started twice runs once), so remove them when it suits you. Or keep driving everything from the host and set `FREEITSM_SCHEDULER=0` to stop the container doing it too - then run `cron/run.php` from the host:
 
 ```
-*/5 * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/sla_breach_check.php    >/dev/null 2>&1
-*   * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/webhook_deliveries.php  >/dev/null 2>&1
-*/5 * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/workflow_scheduled.php  >/dev/null 2>&1
-0   1 * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/task_recurrence.php     >/dev/null 2>&1
+* * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/run.php --quiet
 ```
 
-...and the same pattern for any of the others you need. On a Windows host running Docker Desktop, a Task Scheduler task running `docker compose exec -T app php /var/www/html/cron/<job>.php` does the same. A scheduler *inside* the container may come later, as its own change.
+(The `-T` stops it asking for a terminal, which cron does not have.)
+
+Before 4.8.0 the image ran no scheduler, and each job had to be scheduled from the host like the line above, one per job.
 
 ## Calling a job by its web address
 
@@ -167,7 +206,7 @@ To be sure beyond that, the most reliable test is not "does the task exist" but 
 - **Documents** — attach a file to anything, then search for a word that is only inside it. Before the job has run the file is found by its name only; afterwards, by its contents.
 - **Recurring tasks** — set a task to repeat on a fixed schedule with a date that has already passed, run the job by hand, and the next occurrence should appear. Running it twice must not produce two: creating an occurrence is idempotent on the series and the date. To check the start-date rule, give the task a start date a week before its due date and a repeat due a week from now — it should be created straight away, dated in the future.
 
-> 💡 Each job refuses to run more often than a minimum interval, and each connection has its own interval too. So running a job twice in quick succession may print **"No connections due"** or **"Rate limited"**. That is the job protecting itself, not a fault — wait and run it again.
+> 💡 Each job refuses to run more often than a minimum interval, and each connection has its own interval too. So running a job twice in quick succession may print **"No connections due"** or **"Rate limited"**. That is the job protecting itself, not a fault — wait and run it again. A job also never runs twice at once: started while it is still running, it prints **"Skipped: another run of this job is still going"** and the run history shows it as skipped.
 
 ---
 
