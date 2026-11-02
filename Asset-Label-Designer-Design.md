@@ -104,12 +104,40 @@ Browser printing is what makes custom sizes unreliable: the browser adds margins
 
 The same drawing code draws the designer's canvas and the PDF, from one list of positioned items in millimetres - the Report Packs approach, which is why its screen and its PDF match. Nothing is sent outside the install: the QR codes and the PDF are made in the browser, as the codes are today.
 
-> **Text in PDFs.** Report Packs use the three standard PDF fonts, which cannot show characters outside Western European languages - a Chinese or Arabic name prints as "?". On a label that is not good enough: asset names, locations and company names are often not in English. **Decision 4** below.
+### Every character prints (decided)
+
+Report Packs use the three standard PDF fonts, which hold drawings only for Western European characters - a Chinese or Arabic name prints as "?". **On a label every character must print** (decided on review). Two things are needed for that, and the design does both:
+
+- **A font that has the characters.** Unicode numbers every character; a font holds drawings for some of them, and no single font holds them all. FreeITSM bundles one free font, **Noto Sans** (Latin, Cyrillic, Greek, Vietnamese), and **you can upload your own** (section 6a) - one for Chinese, Arabic or Hindi names, or your company's brand font.
+- **Something that lays the text out correctly.** Arabic letters join; Hindi, Bengali, Tamil and the other Indic scripts combine letters. jsPDF does not do that; the browser does. So **text is drawn by the browser**, exactly as the designer shows it, and placed in the PDF as an image at **600 dots per inch** - twice what most label printers print. The QR code, lines and boxes stay vector. What prints is exactly what the designer showed, in any language and any font.
+
+Each text item can also name a **fallback font**: a character the chosen font lacks is drawn from the fallback rather than missed, so a brand font for English and a Noto font for Chinese can share one label.
+
+## 6a. Uploading fonts (decided)
+
+Under the designer's **Fonts** list, somebody with the Asset labels permission uploads a font file - **.ttf, .otf, .woff or .woff2**, up to 20 MB (a full Chinese font is about 15). It is checked to be a real font (its header and tables are read, and anything else is refused), stored with the existing upload rules, and offered in every design for that company. The designer and the PDF both load it with the browser's own font loading, so it looks identical in both.
+
+- **Licences.** Some commercial fonts may not be embedded in documents. The upload screen says so, and the person uploading confirms they may use it. Noto Sans is under the SIL Open Font License, which allows this.
+- **Deleting a font** in use by a design is refused, naming the designs, so no label silently changes its look.
 
 ## 7. Upgrading: nothing changes until you choose
 
 - Database Verification creates the table. The **first time** labels are printed or the designer is opened, each company's current settings - fields, order, header, footer, field names, logo - become a design called **"Standard"** on today's sheet sizes, drawn to look as today's label does. It is that company's default.
-- The six settings stay readable for one release, then the settings tab points to the designer.
+- The six settings stay readable for one release, then the settings tab points to the designer (decided). **Nothing the tab does today is lost** - each part has its place:
+
+| Today's tab | In the designer |
+|---|---|
+| Which fields, and their order | Field items, placed anywhere |
+| Custom fields (`cf_<key>`) | The same, in the field list |
+| Header and footer | Text items |
+| Field names on or off | A caption option on each field |
+| Logo upload (branding rules, 2 MB) | The logo item, same upload rules |
+| Logo in the middle of the QR, error correction H | An option on the QR item, with the same rule |
+| Asset tag always printed; "no tag" when blank | Kept in the Standard design, same wording |
+| Live preview | Preview with a real asset |
+| Per company (`tenant_settings`, then `system_settings`) | Designs per company, and designs for every company |
+| The four A4 sheets | Sheet presets, same pitches and QR sizes |
+| CSV for a print house | Unchanged, on the print screen |
 - The scan side does not change at all: the QR encodes the same address, and every label already on a laptop keeps working.
 
 ## 8. Ready-made designs
@@ -125,7 +153,7 @@ So nobody starts from a blank label:
 
 Each slice is useful on its own, and comes with its tests and write-up.
 
-1. **Designs, sizes and printing** - the table, the stock presets (tape and sheet), the PDF printer, today's layout as "Standard", the ready-made designs including **logo left, QR right on 24 mm tape**, and the design picker on Print label. This alone answers the issue's minimum request (the logo separate from the QR, prominent), and gets tape printers working.
+1. **Designs, sizes and printing** - the table, the stock presets (tape and sheet), the PDF printer with browser-drawn text, Noto Sans and uploaded fonts, today's layout as "Standard", the ready-made designs including **logo left, QR right on 24 mm tape**, and the design picker on Print label. This alone answers the issue's minimum request (the logo separate from the QR, prominent), and gets tape printers working.
 2. **The designer** - the ribbon, canvas, rulers, snapping and guides, properties, undo, preview with a real asset, as section 2 describes.
 3. **More to place** - 1D barcodes (Code 128, which every hand scanner reads; drawn by a small generator written for FreeITSM, as nothing in the install draws barcodes yet), and Data Matrix if anybody asks for it.
 
@@ -143,10 +171,10 @@ For @zemega:
 2. **Do you need a 1D barcode** on the label, or is the QR enough? (Your settings screenshot had *1D Barcode* unticked.)
 3. **Rotation**: on your 24 mm tape, is the label read along the tape (as in your screenshot), or do you also print labels turned across it?
 
-For me to decide before building:
+Decided on review (2 November 2026):
 
-4. **Fonts.** Either keep the standard PDF fonts (smaller PDFs, but no characters outside Western European languages), or **bundle one free Unicode font** (Noto Sans or DejaVu Sans, about 300-700 KB, loaded only when printing labels) so every language prints. I recommend bundling a font: a label that prints "?" for the asset's name is a broken label.
-5. **The old settings tab.** Point it at the designer after one release (my recommendation), or keep both.
+4. **Fonts:** every character must print. A free Unicode font is bundled, fonts can be uploaded, and text is laid out by the browser so every script is drawn correctly ([section 6](#every-character-prints-decided), [6a](#6a-uploading-fonts-decided)).
+5. **The old settings tab** points to the designer after one release, and nothing it does is lost ([section 7](#7-upgrading-nothing-changes-until-you-choose)).
 
 ## Related pages
 
