@@ -1,6 +1,6 @@
 # Asset label designer - design (#229)
 
-> **Status: proposed, for review - nothing is built yet.** This page sets out how I plan to build [issue #229](https://github.com/edmozley/freeitsm/issues/229), raised by @zemega. It is written before the code so the approach can be checked first. The open questions are in [section 11](#11-questions).
+> **Status: slice 1 is built (4.8.0) - label designs, sizes, fonts and the exact-size PDF; the designer (slice 2) is next.** For users: [QR asset labels - Label designs](Asset-QR-Labels#label-designs-480); for developers: [QR asset labels - Developer Guide §6b](Asset-QR-Labels-Developer-Guide#6b-%EF%B8%8F-label-designs-and-the-exact-size-pdf-229-480). This page sets out how I plan to build [issue #229](https://github.com/edmozley/freeitsm/issues/229), raised by @zemega. It is written before the code so the approach can be checked first. The open questions are in [section 11](#11-questions).
 
 **The request**, from the issue:
 

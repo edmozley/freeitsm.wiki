@@ -155,6 +155,34 @@ There's no ITAM standard for handing labels to a print house, but there is a sta
 
 ---
 
+## 6b. 🏷️ Label designs and the exact-size PDF (#229, 4.8.0)
+
+Once Database Verification has made `asset_label_designs` and `asset_label_fonts`, `labels.php` hands over to `asset-management/includes/labels_designs_view.php` after loading the assets, and the sheet above is only the fallback for an install that has not run it. Design: [Asset label designer - design](Asset-Label-Designer-Design).
+
+| File | What it does |
+|---|---|
+| `includes/asset_label_designs.php` | The sizes (`assetLabelStocks()`, `assetLabelStockFrom()`), the four layouts (`assetLabelTemplateItems()`), designs (`assetLabelDesignsFor()`, `assetLabelDesignCreate()`), fonts (`assetLabelFontsFor()`, `assetLabelFontRef()`, `assetLabelFontLooksValid()`), and one asset's values (`assetLabelValues()`) |
+| `assets/js/asset-labels/render.js` | `LabelRender`: `loadFonts()`, `drawLabel()` for the preview, `pdf()` for the download - the same code both ways |
+| `assets/js/asset-labels/designs-admin.js` | The Label designs and Label fonts sections of the Asset labels & QR tab |
+| `api/assets/label_designs.php` | List, create, update (versioned), set default, delete; upload and delete fonts. Reads need the Assets module; writes need `Cap::ASSETS_LABELS` |
+| `api/assets/label_font.php` | Serves an uploaded font to the browser, company-scoped. `system/uploads/label-fonts` is not web-servable |
+| `assets/fonts/noto-sans/` | Noto Sans, four styles, with `OFL.txt` |
+| `tests/asset-label-designs.php` | Sizes, layouts inside the label on every size, font checks; with `FREEITSM_TEST_DATABASE`, designs and defaults |
+
+**A design is a stock and a layout.** `stock_json` is a tape (`kind: tape`, `w`, `h` - one label per page) or a sheet (page, `cols`, `rows`, `left`, `top`, `h_pitch`, `v_pitch`, and the printer `offset_x` / `offset_y`, held to ±10 mm). `design_json` is `{v, template, font}`. In this slice a design's items are **worked out at print time** from its template, its size and the company's label settings, so changing the header or fields changes every design, as it always changed the label. The designer (slice 2) will save its own items with `template: 'custom'`.
+
+**Items** are in millimetres, font sizes in points: `text` (`{field}` tokens are filled in), `field`, `fields` (a list, the tag first and larger, empty values skipped - today's label), `qr` (`logo` inside or not), `image` (`src: 'logo'`), `line`, `box`. Text-like items carry `size`, `min`, `bold`, `align`, `valign` and `fit` (`shrink` | `wrap` | `clip`). Every item may have `rot` 0 / 90 / 180 / 270.
+
+**Fitting long values.** The height is shared - every line of an item shrinks together until they fit the box's height - but the width is each line's own: a long value shrinks only its own line, down to `min`, then is cut with "...". So one long model name does not make one label's text smaller than its neighbours'. Nothing is drawn outside an item's box.
+
+**🔑 Text is drawn by the browser.** `pdf()` draws every text item on a canvas at **600 dpi** (`renderToCanvas()`) and places it as a PNG; the QR is vector rectangles (one per run of dark squares), lines and boxes are vector. jsPDF's own text uses the standard PDF fonts (Western European only) and cannot shape Arabic or combine Indic scripts; the browser can, with Noto Sans, any uploaded font, and the system's fonts behind them (`familyFor()` gives the list, and the browser falls back character by character). Text with no `{field}` in it is the same on every label, so it is drawn once and reused through jsPDF's image alias.
+
+> **TRAP: the sheet layout comes from the stock's published positions**, not from today's CSS grid. Today's sheet started at the browser's own page margin; the PDF puts each label where Avery's figures say it is. Test on plain paper; the offset is for the last millimetre.
+>
+> **TRAP: a font is checked by its first bytes** (`00 01 00 00` / `true` for TTF, `OTTO` for OTF, `wOFF`, `wOF2`), never by fileinfo, which names fonts differently on different servers and does not know WOFF2 on older ones. A `.ttc` collection is refused: a browser cannot load one.
+
+**How it was checked.** The PDF was captured from the real page in headless Chrome (by replacing jsPDF's `save()`), and checked for page count and page size (six 73 x 24 mm pages for a 24 mm tape; A4 for a sheet). Its pages were redrawn from the PDF's own drawing instructions, and the QR on the page was decoded with the bundled `jsQR` to the asset's own address. A label with an Arabic, Chinese and Hindi header was previewed to show the shaping.
+
 ## 7. 🔁 assign-tags.php — the reverse flow
 
 Printing assumes FreeITSM picks the numbers. Companies that buy pre-printed sequential tags need the opposite: the sticker exists, and the database must agree with it.
@@ -206,7 +234,7 @@ Picking several assets mirrors the ticket inbox (#910) rather than inventing an 
 
 - ~~**Auto-numbering**~~ — built in 3.1.0: [Asset tag numbering — Developer Guide](Asset-Tag-Numbering-Developer-Guide).
 - **Print from the table view** — `labels.php` takes `?ids=`, so it's a selection UI on `table.php`, nothing more.
-- **Custom label sizes** — deliberately left out of v1 rather than half-done; the pitch table is the place.
+- ~~**Custom label sizes**~~ — built in 4.8.0 as label designs: §6b.
 - **Portal scanning** (a requester scanning a label to report a fault) — would need a decision about what a non-analyst may see, and is a genuinely different feature.
 
 ## See also

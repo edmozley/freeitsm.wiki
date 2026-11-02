@@ -39,13 +39,45 @@ It's off until you switch it on.
 
 **A batch:** in the asset list, **Ctrl+click** or **Shift+click** to pick several — exactly as you'd select files — then **Print labels** on the bar that appears. A plain click still just opens an asset, so nothing changes if you never use it.
 
-Either way you get a print sheet:
+Either way you get the print page, showing every label exactly as it will print:
 
-- Pick your **label stock** — 65, 40, 24 or 12 labels per A4 sheet.
-- Each label carries the **QR and the asset tag**, plus the fields you choose under **Assets → Settings → Asset labels & QR** — hostname, serial, model, location, a finance ID from your custom fields — in the order you choose, with an optional header, footer and your logo in the middle of the QR. The tag is printed as text as well as encoded, because a scuffed or dirty code still has to be readable by a person — which is why asset tags survived the invention of the barcode.
-- **Print** goes through your browser's normal print dialog. There's no PDF step and nothing to install.
+- Pick the **design** - your default is already chosen - and, if you like, a different **label size** for this print.
+- Each label carries the **QR and the asset tag**, plus the fields you choose under **Assets → Settings → Asset labels & QR** — hostname, serial, model, location, a finance ID from your custom fields — in the order you choose, with an optional header, footer and your logo. The tag is printed as text as well as encoded, because a scuffed or dirty code still has to be readable by a person — which is why asset tags survived the invention of the barcode.
+- **Download** makes a **PDF at the label's exact size**. Print it at **Actual size** - never "Fit to page".
 
-> **Check the alignment on plain paper first.** Printers vary by a millimetre or two, and label stock is expensive to waste. The dashed guides you see on screen don't print.
+> **Check the alignment on plain paper first.** Printers vary by a millimetre or two, and label stock is expensive to waste. If a sheet prints a little out of line, set the design's **printer offset** (below).
+
+### Label designs (4.8.0)
+
+*([#229](https://github.com/edmozley/freeitsm/issues/229), the first part of [the label designer](Asset-Label-Designer-Design).)* **Assets → Settings → Asset labels & QR → Label designs** keeps several designs. Each is a **layout** on a **label size**, with a font. **Print label** uses the one marked **Default**; you can pick another on the print page.
+
+| Layout | Looks like |
+|---|---|
+| **Standard** | The label as it has always looked: header, QR (with your logo in the middle if you have one), the tag and fields beside it, footer |
+| **Logo left, details middle, QR right** | For tape: your logo large on the left, the header and fields in the middle with their names above them, the QR code on the right |
+| **Small** | The QR code and the asset tag - for 12 mm tape and small kit |
+| **Large** | For tall labels: your logo across the top, the header, the QR code, then the fields |
+
+Every layout draws from the header, footer, fields, field names and logo set further down the same tab, so changing those changes every design. Long values shrink to fit their line, down to a smallest size, and are then cut off with "...", so nothing ever prints outside the label.
+
+**The first time** labels are printed after upgrading, each company's **Standard** design is made from its current settings on the 65-per-sheet size and becomes its default - so nothing changes until you choose.
+
+> A visual designer, where you drag the logo, the QR and any field anywhere on the label, is the next part of [#229](Asset-Label-Designer-Design).
+
+### Label sizes
+
+| Kind | Sizes | How it prints |
+|---|---|---|
+| **Tape or roll** | Brother TZe 12, 18, 24, 36 mm; Brother DK 62 x 29 and 90 x 29 mm; Dymo 89 x 36 and 54 x 25 mm; or **your own size** | **One label per page**, each page exactly the label's size. Print the PDF through the label printer's own driver at **Actual size**, with the matching tape or label chosen in the driver |
+| **Sheet** | The four A4 sheets FreeITSM has always offered (65, 40, 24 and 12 per sheet), laid out to Avery's published positions | Labels in rows and columns on A4 pages. A **printer offset** of up to 10 mm right and down moves every label if your printer prints a little out of line |
+
+### Fonts, and names in any language
+
+Labels use **Noto Sans**, a free font bundled with FreeITSM that covers Western and Eastern European languages, Greek, Cyrillic and Vietnamese. Any character it does not have - Chinese, Arabic, Hindi - is drawn by the computer's own fonts, so a name in any language prints, with Arabic joined and right to left and Indian scripts combined correctly.
+
+**Label fonts** on the same tab uploads a font - TTF, OTF, WOFF or WOFF2, up to 20 MB - for your brand, or so a language looks the same on every computer. Choose it on a design. You confirm you may use the font in documents you print, because some commercial fonts do not allow it. A font a design uses cannot be deleted until no design uses it.
+
+The text on a label is drawn by your browser, exactly as the print page shows it, and put into the PDF at 600 dots per inch - twice what most label printers print. The QR code is drawn as sharp vector squares. What prints is what you saw.
 
 The codes are generated **inside your own install** — nothing about your estate is sent to an outside QR service.
 
