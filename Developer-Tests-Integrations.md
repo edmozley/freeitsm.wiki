@@ -12,6 +12,8 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | Test | Needs |
 |---|---|
 | [`integrations/run.php`](#testsintegrationsrunphp) | Nothing |
+| [`entra-sync-mapping.php`](#testsentra-sync-mappingphp) | Nothing |
+| [`entra-sync-identity.php`](#testsentra-sync-identityphp) | A disposable database |
 | [`integrations/templates_check.php`](#testsintegrationstemplates_checkphp) | Database |
 | [`azure-openai/run.php`](#testsazure-openairunphp) | Nothing (starts its own server) |
 | [`ai-compatible/run.php`](#testsai-compatiblerunphp) | Database for section 6 (starts its own server) |
@@ -437,3 +439,27 @@ docker compose -f tests/zabbix/docker-compose.yml down -v
 ### If it fails
 
 When nothing arrives, the test prints Zabbix's own view of the item, the problem and the alert, including the error — *Media type disabled*, a refused token, an unreachable address. See the [Zabbix — Developer Guide](Zabbix-Integration-Developer-Guide#testing) for the two traps it found.
+
+---
+
+## `tests/entra-sync-mapping.php`
+
+A Graph user becomes the right person array: field mapping, the email and name fallbacks, attribute name validation, and what an endpoint may show of an error. 69 checks, no database. It calls no Graph.
+
+```
+php tests/entra-sync-mapping.php
+```
+
+---
+
+## `tests/entra-sync-identity.php`
+
+**4.7.0, PR [#235](https://github.com/edmozley/freeitsm/pull/235).** Whose record is it? Through the real `entraImportPerson()` and `oidcLinkRequester()`: a different account on a reused sign-in name or email is a conflict and the old record keeps its name and link; a different object id never overwrites a link; a real sign-in link is never replaced; and a second connection cannot take the import lock. The controls: a new person is created, a rename finds the same record, and an import's placeholder is replaced. 17 checks. See [Entra directory sync - developer guide](Entra-Directory-Sync-Developer-Guide).
+
+⚠️ **Writes real rows**, named `zz-` and removed at the end. It skips unless `FREEITSM_TEST_DATABASE` names the database `config.php` points at. Run it against a disposable install, never your live one.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/entra-sync-identity.php
+```
+
+**A green run does not prove Graph still answers the same way.** After a change to a query, run an import against a real directory.

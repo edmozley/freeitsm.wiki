@@ -61,6 +61,8 @@ Optionally `dsyncFieldLabel()` (so the run log says "Office" and not `office`) a
 
 ## 2. Supporting another kind of directory
 
+A different transport is a separate job: Microsoft Entra ID is the worked example, a third transport that reuses this policy layer. See [Entra directory sync - developer guide](Entra-Directory-Sync-Developer-Guide). This section is about a different kind of LDAP directory.
+
 `dsyncFlavour()` decides between `ad` and `openldap`, and it does so by **inference, not configuration**:
 
 ```php
