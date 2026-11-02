@@ -163,7 +163,19 @@ Proposed by vsc55 on [#233](https://github.com/edmozley/freeitsm/issues/233). On
 
 > **TRAP: an install that keeps its old per-job cron lines and adds `cron/run.php` is safe**, because of the run lock (§2). Removing a job's own line is never required.
 
-Still to come, in slices: editing schedules on the tab (and health reading its expectation from the schedule), the Docker image running the scheduler, the optional fallback from analyst activity (off by default, a System setting), and the setup guide.
+### Editing a schedule - one setting, not two
+
+The tab's **Edit** on a scheduled job offers *every so many minutes*, *once a day at a set time* or *off*. `POST action=config` with `mode` (and `interval` / `at_time`) writes **both** stores in one transaction, so health and the scheduler can never disagree:
+
+| Chosen | `job_schedules` (`jobScheduleSave()`) | `job_health_config` (what health expects) |
+|---|---|---|
+| Every N minutes | `interval`, N (empty = the registry's); next start = last start + N, or now | `interval` = N, or removed when it is the default |
+| Once a day at HH:MM | `daily`, HH:MM; next start = the next HH:MM in the install's timezone | `interval` = 1440 |
+| Off | `off`, no next start | `not_used`, with who and when |
+
+The old form (`interval`, `not_used`, no `mode`) is still what a **pushed** Hyper-V source gets, because FreeITSM does not run it. A daily time that is not `HH:MM` is refused with `reporting.jobs.time_invalid`.
+
+Still to come, in slices: the Docker image running the scheduler, the optional fallback from analyst activity (off by default, a System setting), and the setup guide.
 
 ---
 
