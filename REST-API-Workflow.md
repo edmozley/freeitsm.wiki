@@ -120,7 +120,7 @@ Every trigger event with its condition fields — each field's dotted payload pa
 
 ### 🟢 `GET /workflow-actions` &nbsp; `🔑 reference.read`
 
-Every action type with its full args spec — labels, required flags, defaults, lookup sources and whether an arg supports `{{template}}` variables. Sixteen today, among them `assign_ticket_team`, `set_ticket_department` and `set_ticket_category` (4.1.0).
+Every action type with its full args spec — labels, required flags, defaults, lookup sources and whether an arg supports `{{template}}` variables. Eighteen today, among them `assign_ticket_team`, `set_ticket_department` and `set_ticket_category` (4.1.0) and `set_ticket_type` (4.8.0).
 
 ---
 

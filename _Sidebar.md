@@ -178,6 +178,8 @@
     - [↳ 🛠️ Custom ticket fields — Developer Guide](Custom-Ticket-Fields-Developer-Guide)
   - [↳ 🏷️ Ticket categories](Ticket-Categories)
     - [↳ 🛠️ Ticket categories — Developer Guide](Ticket-Categories-Developer-Guide)
+  - [↳ 🧾 A type for every new ticket](Ticket-Types-For-New-Tickets)
+    - [↳ 🛠️ A type for every new ticket — Developer Guide](Ticket-Types-For-New-Tickets-Developer-Guide)
   - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)

@@ -133,6 +133,7 @@ Sixteen handlers ship today - the thirteen below, plus `attach_checklist`, `esca
 | `assign_ticket_team` *(4.1.0)* | Puts the ticket in a team's queue (`assigned_team_id`); the assigned analyst is left alone. Goes through `TicketsService::updateTicket()`, so it is audited and fires `ticket.team_assigned` like a change on screen. | `ticket_id`, `team_id` |
 | `set_ticket_department` *(4.1.0)* | Changes the department - through the same service, so a confidential department makes the ticket confidential. | `ticket_id`, `department_id` |
 | `set_ticket_category` *(4.1.0)* | Changes the category - only to one the ticket's company uses and, when the category belongs to a ticket type, one for the ticket's type. Anything else fails the step and says why. | `ticket_id`, `category_id` |
+| `set_ticket_type` *(4.8.0)* | Changes the type - only to one the ticket's company uses. For a type that changes later in a ticket's life; the type a new ticket **starts** with is set under **Tickets → Settings → Ticket types** ([A type for every new ticket](Ticket-Types-For-New-Tickets)). The ticket number stays as it is, and a category belonging to another type is cleared, as on screen. | `ticket_id`, `ticket_type_id` |
 
 Action lookups (status / priority / analyst / department / ticket_type / task_status / task_priority) reuse `FIELD_LOOKUP_TABLES` via the `ACTION_ARG_LOOKUPS` map and `availableActionLookup($key)` so action dropdowns and condition value dropdowns share one source of truth.
 
