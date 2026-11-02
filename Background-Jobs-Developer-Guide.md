@@ -2,7 +2,7 @@
 
 How FreeITSM records every run of every background job, and how it decides whether each job is healthy. Built for [#182](https://github.com/edmozley/freeitsm/issues/182); the user guide is [Background jobs](Background-Jobs) and the design, with the rules as agreed on the issue, is [Background job health - design](Background-Job-Health-Design).
 
-**The one-line version:** every job calls `JobRun::start()` / `source()` / `finish()` from `includes/job_runs.php`; `includes/job_health.php` reads `job_runs` and `job_run_sources` on demand and applies four rules; the registry in `includes/job_registry.php` says what each job is expected to do. Nothing here schedules anything.
+**The one-line version:** every job takes its run lock with `JobRun::lock()` and calls `JobRun::start()` / `source()` / `finish()` from `includes/job_runs.php`; `includes/job_health.php` reads `job_runs` and `job_run_sources` on demand and applies four rules; the registry in `includes/job_registry.php` says what each job is expected to do. The built-in scheduler, `cron/run.php` ([#233](https://github.com/edmozley/freeitsm/issues/233), §5), starts the jobs that are due from one cron line.
 
 ---
 
@@ -15,7 +15,8 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `database/freeitsm.sql`, `includes/db_verify_schema.php` | 🗄️ | `job_runs`, `job_run_sources`. Indexes are generated into `includes/db_verify_indexes.php` - run `php scripts/gen_db_verify_indexes.php`, never hand-edit |
 | `api/system/db_verify.php` | 🗄️ | Seeds `job_runs_recording_since`, `job_runs_retention_months` (13) and `lms_reminder_cron_token` |
 | `includes/job_registry.php` | 📖 | **The list of jobs.** Per job: command, web address or not, interval, grace, longest normal run, `needed` and `sources` callables. Also `jobHealthConfig()` (the admin's changes, one JSON setting `job_health_config`) and `jobHealthRetentionMonths()` |
-| `includes/job_runs.php` | ✏️ | `JobRun` - the recorder: `start`, `source`, `finish`, `fail`, `skipped`, `wrap`, `refused`, `clean`, `prune`, `current` |
+| `includes/job_runs.php` | ✏️ | `JobRun` - the recorder: `start`, `source`, `finish`, `fail`, `skipped`, `wrap`, `refused`, `clean`, `prune`, `current`; and the run lock: `lock`, `tryLock`, `unlock`, `lockName` |
+| `includes/job_scheduler.php`, `cron/run.php` | ✏️ | The built-in scheduler (#233): `job_schedules`, the claim, starting jobs, the heartbeat `scheduler_last_beat` - §5 |
 | `includes/job_health.php` | 📖 | `jobHealthOne()` / `jobHealthAll()` / `jobHealthSummary()` - the rules; `jobHealthMayView()` / `jobHealthMayConfigure()` - the gates |
 | `cron/*.php`, `scripts/documents_maintenance.php`, `scripts/directory_sync.php` | ✏️ | The 13 jobs, each recording its own runs |
 | `includes/domains/scheduler.php`, `includes/lms_reminders.php`, `includes/projects/alerts.php` | ✏️ | The **page-load** runs (trigger `page`), and `domainJobFinish()` / `lmsRemindersJobFinish()` shared with the cron |
@@ -30,6 +31,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `reporting/help.php`, `system/help/roles.php` | 🖥️ | In-app help |
 | `includes/feature_bingo/cards/reporting.php` | 🖥️ | Three cards |
 | `tests/job-health.php` | 🧪 | The rules and the recorder, plus REST with a base URL |
+| `tests/job-scheduler.php` | 🧪 | Due times, the claim race, run locks, which commands may run, starting a process |
 
 **What you do not touch** to add a job: the tab, the API, Watchtower or the REST address. They read the registry.
 
@@ -43,6 +45,9 @@ $trigger = JobRun::scheduledTrigger();            // 'cron' from the CLI, 'web' 
 
 // Turned away at the door - NOT a run:
 JobRun::refused($conn, 'my_job', 'wrong token');
+
+// One run at a time, whatever started it. Turned away, it records the skip itself:
+if (!JobRun::lock($conn, 'my_job', $trigger)) exit;
 
 // Did no work - recorded, but never read when deciding whether a job is failing:
 JobRun::skipped($conn, 'my_job', $trigger, 'Minimum interval: last run 12s ago.');
@@ -61,13 +66,26 @@ JobRun::finish($conn, $runId, null, ['done' => $n], "Did {$n} things.");   // nu
 - **A run that dies** stays `running`. A shutdown handler marks it failed where PHP gets the chance, and the next finished run of the same job marks any older running row past `max_runtime` as failed ("Never finished") - so a crash becomes a recorded failure, and **stuck** only shows while nothing has finished since.
 - `JobRun::current()` is the newest run started in the request. `TaskHistory::record()` stores it on events written by the system, so an occurrence the scheduler creates says which run made it (#181).
 
+### The run lock (#233)
+
+Every job takes **one** lock, whatever started it: its cron line, its token address, `cron/run.php`, a page load or Run now. That is what makes it safe to have the built-in scheduler **and** an old per-job cron line at once - a job started twice runs once.
+
+- `JobRun::lock($conn, $job, $trigger)` - for the job's own script. Turned away, it records a `skipped` run ("Another run is still going."), answers 429 over HTTP, prints a line and returns false.
+- `JobRun::tryLock($conn, $job)` / `JobRun::unlock($conn, $job)` - for Run now and page-load runs, which answer in their own words and must give the lock back because the request carries on serving a page.
+- Take it **before** a minimum-interval check. Those read a "last run" setting and then write it, so on their own two callers can both pass.
+- A directory **Import now** is not job-locked: each source has its own lock (`dsyncLock()`), which is finer. `scripts/directory_sync.php --all` takes the job lock as well.
+
+> 🔴 **TRAP: the lock belongs to the database connection** and goes when it closes - the end of the process or request. Never open the connection with `PDO::ATTR_PERSISTENT`, or a finished request keeps the lock and the job never runs again.
+>
+> 🔴 **TRAP: `GET_LOCK` names are shared by every database on the MySQL server**, so `JobRun::lockName()` includes this database (`freeitsm.job.<16 hex of md5(database)>.<job>`). Two installs on one server must not lock each other out. The old fixed names (`freeitsm_domains_cron`, `freeitsm_proxmox_sync`, ...) are gone.
+
 ### Triggers
 
 | `trigger_kind` | Set by | Counts for freshness? |
 |---|---|---|
-| `cron` | `JobRun::scheduledTrigger()` under CLI | ✅ |
+| `cron` | `JobRun::scheduledTrigger()` under CLI - a job's own cron line, or `cron/run.php` | ✅ |
 | `web` | `JobRun::scheduledTrigger()` over HTTP (the token address) | ✅ |
-| `page` | the opportunistic page-load runs | ❌ |
+| `page` | the opportunistic page-load runs; and a job started by the scheduler's fallback, which passes `FREEITSM_JOB_TRIGGER=page` so `scheduledTrigger()` says `page` | ❌ |
 | `manual` | Run now, Sync now, one directory run by hand | ❌ |
 
 ---
@@ -110,14 +128,46 @@ Now only a **missing table** (SQLSTATE `42S02` - the feature has never been set 
 
 1. **Registry** - add it to `jobRegistry()` with its command, interval, grace, `max_runtime` and a `needed` callable that survives a missing table (use `jobNeedOne()`). Add `sources` if it works through several things.
 2. **Strings** - `reporting.jobs.name_<key>` and `reporting.jobs.affects_<key>` in `lang/en/reporting.php`.
-3. **Record** - `refused` on a token refusal, `skipped` for lock / interval / switched off / dry run, `start` / `source` / `finish` around the work, `fail` in the catch. Exit non-zero on failure.
-4. **Page and Run now paths** - record them too, as `page` / `manual`. If you skip this the history is incomplete, but freshness is unaffected.
-5. **Docs** - [Scheduled tasks](Scheduled-Tasks) (all four tables: the list, Windows, Linux, Docker).
-6. **Test** - `php tests/job-health.php`; run the job once by hand and check the tab.
+3. **Record** - `refused` on a token refusal, `JobRun::lock()` before any minimum-interval check, `skipped` for interval / switched off / dry run, `start` / `source` / `finish` around the work, `fail` in the catch. Exit non-zero on failure. Use `JobRun::scheduledTrigger()`, never a literal `'cron'`, or a fallback run is recorded as a scheduled one.
+4. **Page and Run now paths** - `JobRun::tryLock()` first, then record them as `page` / `manual`. If you skip the recording the history is incomplete, but freshness is unaffected.
+5. **The scheduler needs nothing.** `cron/run.php` gives a new registry job its `job_schedules` row the first time it runs, with the registry's interval. The command must be `php cron/<file>.php` or `php scripts/<file>.php` with `--flag` arguments only, or the scheduler will not start it (`tests/job-scheduler.php` checks every registry job).
+6. **Docs** - [Scheduled tasks](Scheduled-Tasks) (all four tables: the list, Windows, Linux, Docker).
+7. **Test** - `php tests/job-health.php` and `tests/job-scheduler.php`; run the job once by hand and check the tab.
 
 ---
 
-## 5. The REST address
+## 5. The built-in scheduler (#233)
+
+Proposed by vsc55 on [#233](https://github.com/edmozley/freeitsm/issues/233). One scheduled task runs `php cron/run.php --quiet` every minute. Each run (`jobSchedulerTick()`):
+
+1. writes the heartbeat `scheduler_last_beat` (UTC) - how the Background jobs tab knows a real schedule exists;
+2. gives every registry job without one a `job_schedules` row (`jobSchedulerSeed()`), following what the administrator already told health: their interval, and *not used here* as `off`;
+3. for each job that is due, **needed** and not `off`, claims it and starts it as its own process (`jobSchedulerSpawn()`, detached), so one slow job never holds up the others. `run.php` returns in well under a second.
+
+| `job_schedules` column | |
+|---|---|
+| `job_key` | PK, a key of `jobRegistry()` |
+| `mode` | `interval` \| `daily` \| `off` |
+| `interval_minutes` | for `interval` |
+| `at_time` | `HH:MM` in the install's timezone, for `daily` |
+| `next_due_at` | UTC; what the claim compares against |
+| `last_claimed_at`, `updated_by`, `updated_datetime` | |
+
+- **The claim is one atomic UPDATE** that moves `next_due_at` on (`jobSchedulerClaim()`). Only the caller whose UPDATE changed the row starts the job, so two dispatchers in the same minute cannot both start it. Never a SELECT then an UPDATE.
+- **An interval counts from the start of the minute it was claimed**, so a dispatcher a few seconds late one minute and early the next still finds the job due on time.
+- **Daily times are in the install's timezone** (`date_default_timezone_get()`, from `config.php`, or `TZ` in Docker), because a job has no signed-in analyst. `next_due_at` is stored in UTC, so a clock change moves the UTC time and keeps the local one.
+- **Not needed is not started, and not claimed** - it starts the minute it becomes needed. A `needed` test that throws starts the job anyway: the job knows how to say no for itself.
+- **What runs comes only from the registry's `command`**, parsed by `jobSchedulerCommand()`: `php cron|scripts/<name>.php` plus `--flag` arguments. Nothing from the database reaches a shell.
+- **The PHP** is `PHP_BINARY` - the PHP the scheduled task itself runs, with its extensions.
+- `php cron/run.php --dry-run` says what is due and writes nothing.
+
+> **TRAP: an install that keeps its old per-job cron lines and adds `cron/run.php` is safe**, because of the run lock (§2). Removing a job's own line is never required.
+
+Still to come, in slices: editing schedules on the tab (and health reading its expectation from the schedule), the Docker image running the scheduler, the optional fallback from analyst activity (off by default, a System setting), and the setup guide.
+
+---
+
+## 6. The REST address
 
 `apiJobsHealth()` returns `status`, `checked_at`, `unhealthy` (keys) and `jobs` (`apiJobHealthRow()`: no command lines, no internal ids). `?strict=1` makes it `apiRespond($data, 503)` while unhealthy.
 
@@ -125,7 +175,7 @@ Now only a **missing table** (SQLSTATE `42S02` - the feature has never been set 
 
 ---
 
-## 6. Traps
+## 7. Traps
 
 - **TRAP: the old "last run" settings are not health.** `webhook_cron_last_run`, `workflow_cron_last_run` and friends are written **before** the work, for the minimum-interval guard. A crash after that line looks like success. They are kept for the guards; health reads `job_runs` only.
 - **TRAP: `trigger` is a reserved word in MySQL.** The column is `trigger_kind`.
@@ -137,7 +187,7 @@ Now only a **missing table** (SQLSTATE `42S02` - the feature has never been set 
 
 ---
 
-## 7. Tests
+## 8. Tests
 
 `php tests/job-health.php [base-url]` - uses a made-up job key, `zz_test_job`, with its own definition, so it never touches a real job's health:
 
@@ -150,6 +200,15 @@ Now only a **missing table** (SQLSTATE `42S02` - the feature has never been set 
 ---
 
 - **Failed lookups** (`tests/job-health.php`, last section): Dr4inder's reproduction (every read throws: now unhealthy, 13 unknown), and a `SelectiveFailPDO` that fails only chosen reads on the real database - a requirement lookup, the source-health read, the source list, the job settings, the run history - each unknown, with controls that a missing table (42S02) still reads as *not needed* and that nothing failing means nothing unknown.
+
+`FREEITSM_TEST_DATABASE=<throwaway> php tests/job-scheduler.php` - writes `job_schedules` rows, so it runs only against a throwaway database, and never starts a real job:
+
+- due times: an interval from the start of the minute; daily across midnight and the clocks going forward (06:00 London stays 06:00 local);
+- the claim: two connections race for one due job and exactly one wins; an `off` job is never claimed;
+- the run lock: a second connection is refused while the first holds it; the name carries the database;
+- `FREEITSM_JOB_TRIGGER=page` makes `scheduledTrigger()` say `page`;
+- `jobSchedulerCommand()` refuses shell tricks, `../`, other interpreters and missing files, and resolves every registry job;
+- a job with no row gets one; a dry run writes nothing; a started process really runs, with its flags and trigger, without the start waiting for it.
 
 ## Related pages
 
