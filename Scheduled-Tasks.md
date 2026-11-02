@@ -31,9 +31,30 @@ Use the **same PHP the web server uses** - WAMP keeps several under `bin\php\`, 
 **Docker** - nothing to do. The container runs the scheduler itself. Set `TZ` in `docker-compose.yml` (for example `TZ=Europe/London`), or a job set to run daily at 06:00 runs at 06:00 UTC; the tab warns when it is not set. See [Docker](#docker) below.
 
 - **Daily times are in the install's timezone** - the one `config.php` sets, or `TZ` on Docker - because a job has nobody signed in, so nobody's own timezone applies. The tab shows the zone next to the time.
-- **Already have one task per job?** Keep them, or not: adding `cron/run.php` alongside them is safe, because a job started twice runs once. Remove the old tasks whenever suits you.
+- **Already have one task per job?** See [the next section](#already-have-one-task-per-job) - nothing breaks, and there is no rush.
 - **A job that is not needed is not started** - one for a module that is switched off, or a feature nobody has set up. It starts the minute it is needed.
 - `php cron/run.php --dry-run` lists what is due and starts nothing.
+
+### Already have one task per job?
+
+If you set FreeITSM up before 4.8.0, you probably have a scheduled task for each job. **You do not have to remove them, and nothing breaks whatever you do:**
+
+- **Do nothing, and nothing changes.** Your tasks keep running the jobs exactly as before. The built-in scheduler only runs if you add it.
+- **Add `cron/run.php` and keep the old tasks, and that is safe too.** A job is never run twice at once: when one start finds the job already running, it stands down, and the run history shows it as **Skipped**. Skipped runs are cleared away after 30 days.
+
+**The one catch: your schedules in FreeITSM only take full control once the old tasks are gone.** An old task keeps starting its job on its own timing, whatever **Background jobs** says. Set the people import to *once a day at 06:00* while an old task still runs it every two hours, and it still runs every two hours. A schedule in FreeITSM can make a job run more often than its old task does, but never less often.
+
+**To move over:**
+
+1. Add the one scheduled task for `cron/run.php` (above).
+2. Open **Reporting → System logs → Background jobs** and check the box at the top is green - *The built-in scheduler is running*. Give it a couple of minutes.
+3. Remove the old per-job tasks, whenever suits you:
+   - **Windows:** open Task Scheduler **as administrator** (tasks set to run as SYSTEM are hidden otherwise), and delete the ones named *FreeITSM ...* - but not the new *FreeITSM scheduler*. Or from an administrator Command Prompt, one at a time: `schtasks /delete /tn "FreeITSM SLA Breach Check" /f`.
+   - **Linux:** `sudo crontab -u www-data -e` (or the user that holds them), and delete every line naming a script in `cron/` or `scripts/` - except the `cron/run.php` line.
+   - **Docker:** delete the `docker compose exec ... cron/...` lines from the host's crontab. From 4.8.0 the container runs the scheduler itself, so you need nothing on the host at all.
+4. Back on **Background jobs**, set any job whose old task ran at a particular time - a nightly people import, say - to *once a day at a set time*.
+
+> **A monitoring tool or remote scheduler calling a job's web address** (`?token=`) works the same way: safe to leave alongside, and it keeps that job running on its own timing until you stop it.
 
 ### No scheduled task at all?
 
@@ -89,7 +110,7 @@ With the one scheduled task above, you need not decide: the scheduler starts onl
 
 ## One task per job (the older way)
 
-Before 4.8.0 every job needed its own scheduled task, and this still works. A job added by a later release then needs a new task, which is why the one task above is easier.
+Before 4.8.0 every job needed its own scheduled task, and this still works. A job added by a later release then needs a new task, which is why the one task above is easier. The lists below are kept for anybody who stays on this way, and to help you recognise the old tasks when you [move over](#already-have-one-task-per-job).
 
 ### Windows (Task Scheduler)
 
@@ -157,7 +178,7 @@ Drop the `>/dev/null` while you are testing, so cron emails you the output. Ever
 **From 4.8.0 the image runs the scheduler itself.** When the container starts, it runs `cron/run.php` once a minute as the web server user, so every needed job runs with nothing set up on the host. Its messages, if any, are in `docker logs`.
 
 - **Set `TZ`** in `docker-compose.yml`, for example `TZ=Europe/London`, and recreate the container. Without it the container's timezone is UTC, so a job set to run daily at 06:00 runs at 06:00 UTC. Background jobs warns while it is unset.
-- **Already scheduling jobs from the host's crontab?** They still work alongside it (a job started twice runs once), so remove them when it suits you. Or keep driving everything from the host and set `FREEITSM_SCHEDULER=0` to stop the container doing it too - then run `cron/run.php` from the host:
+- **Already scheduling jobs from the host's crontab?** They still work alongside it (a job started twice runs once), so remove them when it suits you - see [Already have one task per job?](#already-have-one-task-per-job), including the catch about timing. Or keep driving everything from the host and set `FREEITSM_SCHEDULER=0` to stop the container doing it too - then run `cron/run.php` from the host:
 
 ```
 * * * * * cd /opt/freeitsm && docker compose exec -T app php /var/www/html/cron/run.php --quiet
