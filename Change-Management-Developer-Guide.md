@@ -84,7 +84,7 @@ Each UI endpoint and each REST handler turns its caller into an `ActorContext` p
 - **Events after commit.** The `apply*()` methods return closures; `afterCommit()` fires them. A rolled-back save never sends its email.
 - **Company scope in one place.** `loadJoined()` 404s a change outside the actor's company scope, the same as one that does not exist. NULL `tenant_id` counts as the Default company. See [Multi-Tenancy Developer Guide](Multi-Tenancy-Developer-Guide).
 - **Read only is refused in the service too.** `assertCanWrite()` refuses an actor whose module level is `read`, so an API key acting as a read-only analyst cannot write either. It is deliberately **not** called by `voteCab()` or `decideApproval()`: approving is identity, not a write, so a read-only approver can still approve.
-- **Risk.** `riskLevel()` bands `likelihood x impact`: up to 4 Low, 9 Medium, 15 High, 20 Very High, else Critical. Each input must be 1-5 (`riskInput()`).
+- **Risk.** `riskLevel()` bands `likelihood x impact`: up to 4 Low, 9 Medium, 15 High, 20 Very High, else Critical. Each input must be 1-5 (`riskInput()`). `risk_level` is stored as that **English word** - it is also the CSS class (`risk-very-high`) and what reports and the API return. The front end translates it only for display (below); never store a translated level.
 - **Dates** go through `parseDate()` to UTC `Y-m-d H:i:s`; an unparseable one is a 400.
 - **People** must exist and be active (`resolveAnalyst()`); the audit trail names them, not their ids.
 
@@ -158,7 +158,7 @@ The file list in [Part 1 §15](Approvals-and-Evidence-1-Change-Approvals#15-the-
 | Data Loading | `loadStatuses()`, `loadChanges()` (`list.php`), `updateCounts()` |
 | View Change Detail | `viewChange()` (`get.php`), `renderChangeDetail()` |
 | Linked incidents | `renderLinkedIncidents()`, `linkChangeIncident()`, `unlinkChangeIncident()` |
-| Risk Matrix / PIR | `renderRiskMatrix()`, `renderPirDetail()`, `updateRiskScore()`, `updatePirVisibility()` |
+| Risk Matrix / PIR | `renderRiskMatrix()`, `renderPirDetail()`, `updateRiskScore()`, `updatePirVisibility()`. The bands in the browser are `riskLevelForScore()` - a copy of `riskLevel()`, kept in step by hand; the matrix colours every cell from it rather than a hand-written table. `riskLevelLabel()` shows a stored level in the reader's language (`change-management.risk.*`), `riskLevelClass()` gives its CSS class. `change-table.js` maps the level the same way for the Risk column. 4.8.0, #231: the rating guide (`#riskGuide`, opened by the `.cm-risk-help-btn` buttons) is static markup in `index.php`, toggled by a small block beside `updateRiskScore()`; Escape is caught in the capture phase so it closes the guide without closing the editor |
 | Activity Timeline | `loadActivityTimeline()` - fetches `get_audit.php` and `get_comments.php` in parallel and merges them newest first; `renderActivityTimeline()`, `postComment()` |
 | Create / Edit | `openCreateChange()`, `editCurrentChange()`, `loadChangeTemplatePicker()`, `applyChangeTemplate()`, `applyApprovalEditorRules()` (disables statuses and locks the approval set-up), `savingWithdrawsApproval()` (warns before a material edit) |
 | Save / Delete | `saveChange()` (saves, then the CAB roster when CAB is on), `deleteCurrentChange()`, `confirmDelete()` |

@@ -57,7 +57,20 @@ Multi-member approval workflow:
 5x5 colour-coded matrix:
 - **Likelihood** (1–5) × **Impact** (1–5) → risk score (1–25) → risk level (Low / Medium / High / Very High / Critical)
 - Auto-calculated as soon as both axes are set
-- Threshold colours tuned to standard ITIL palettes
+- Threshold colours tuned to standard ITIL palettes; each cell of the matrix is coloured by its score's level (4.8.0 - before, the two cells scoring 4 were coloured Medium although 4 is Low)
+- The level is shown in the reader's language on the list, the table, the change and the matrix (4.8.0); it is still stored as the English word, so reports and the API are unchanged
+
+### How to rate the risk (4.8.0)
+
+*([#231](https://github.com/edmozley/freeitsm/issues/231), suggested by @Dr4inder.)* A **?** beside **Risk likelihood** and **Risk impact** in the change form opens a short guide under the two fields, with the field you asked about marked:
+
+- **Likelihood** - how likely the change is to cause an unwanted disruption or another bad outcome, judged from similar changes, test results, complexity and dependencies.
+- **Impact** - if that happens, how serious it would be: the processes and people affected, how long, whether there is a workaround, and any data or security consequences.
+- Both describe **the same thing going wrong**. A planned restart inside a maintenance window is intended, not a risk; the service failing to start afterwards is the risk.
+- A table of what 1 to 5 might look like for each, and a worked example (a tested update: likelihood 2, impact 4, score 8).
+- A reminder that these are examples, not a policy, that the score is not an approval, and that assumptions and safeguards belong under **Risk evaluation**.
+
+It is closed until asked for, so the form stays compact. It works the same with a mouse, the keyboard (Tab to the **?**, Enter to open, Escape to close) and touch, and on a phone it sits under the fields. Nothing about the ratings, the score, the levels or approvals changed.
 
 ## Post-Implementation Review
 
