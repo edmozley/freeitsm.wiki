@@ -184,7 +184,20 @@ The old form (`interval`, `not_used`, no `mode`) is still what a **pushed** Hype
 - **Deprecation notices are off for the loop** (`-d "error_reporting=E_ALL & ~E_DEPRECATED"`): `docker/php.ini`'s `session.sid_*` lines raise two at every PHP start on 8.4, which would be 2,880 lines a day in `docker logs`. Errors still reach the log.
 - **The tab knows it is in a container** (`storagePersistenceInContainer()`): it never shows a crontab line there, says to check `docker logs` if the heartbeat stops, and warns when `TZ` is unset, because daily times would then be UTC.
 
-Still to come, in slices: the optional fallback from analyst activity (off by default, a System setting), and the setup guide.
+### The fallback - no scheduled task at all
+
+For an install that cannot have a scheduled task. **Off by default**: the switch is on the Background jobs tab (`POST action=fallback`, the "Change what background jobs are expected to do" permission), setting `scheduler_fallback` = `1`.
+
+1. The bell's once-a-minute poll (`get_notifications.php?count_only=1`, analyst bell only) answers `scheduler_due` from `jobSchedulerFallbackDue()`: switched on, no real heartbeat for 3 minutes (`JOB_SCHEDULER_STALE`), and `scheduler_fallback_next` has come round. Read-only - one `system_settings` read per poll.
+2. When it is due, the bell POSTs `api/reporting/scheduler_fallback.php`, which claims the minute with one atomic UPDATE of `scheduler_fallback_next` (ten tabs start it once) and starts `php cron/run.php --fallback --quiet` detached.
+3. `--fallback` sets `FREEITSM_JOB_TRIGGER=page`, which every job it starts inherits, so each run is recorded as `page` and health never counts it as the schedule working. It writes `scheduler_fallback_beat`, never `scheduler_last_beat`, so the tab keeps saying no scheduled task runs. It does nothing if a real scheduler has started meanwhile.
+4. If PHP may not start a process, `scheduler_fallback_error` is set (shown on the tab), the PHP error log says so, and the next try waits 15 minutes.
+
+The PHP it starts is `intuneFindPhpExe()`'s, with the Intune PHP setting as the override.
+
+> **TRAP: `intuneFindPhpExe()` used to pick the OLDEST PHP on a WAMP box** - `glob()` lists `php8.0.30` before `php8.4.0` - so a worker started from a page ran on 8.0 and died on 8.1 code. It now prefers the web server's own `PHP_VERSION`, then the newest, and on Linux tries `PHP_BINDIR` (`/usr/local/bin` in the Docker image). Found building this; it affected the Intune workers too.
+
+Still to come: the setup guide and the in-app help.
 
 ---
 
