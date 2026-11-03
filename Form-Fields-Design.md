@@ -1,6 +1,6 @@
 # Simpler ticket and task forms - design (#218)
 
-> **Status: agreed - ready to build.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
+> **Status: agreed - Part B built (4.8.1), C next.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
 
 **The request**, from [issue #218](https://github.com/edmozley/freeitsm/issues/218) (raised by @Dr4inder):
 
@@ -12,7 +12,7 @@ The issue asks for three things, in the post and two follow-up comments. I added
 
 | Part | What it does | Size | Status |
 |---|---|---|---|
-| **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Build first** |
+| **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Built** (4.8.1) |
 | **C. Portal questions in the main form** (comment 2) | On the portal's New ticket page, the custom field questions move out of the side panel and into the main form, between the subject and the description | Small | **Build second** |
 | **A. Built-in fields** (the post) | Hide the ticket **Department** field, or fill it in from a default. Ask for the ticket **Company** only when the answer is not obvious. One switch hides the task's *Contractor* and *Contact there* pair | Large | **Build third** |
 | **D. Custom fields for chosen departments** (addition) | A custom field can be limited to some departments, the same way it can already be limited to some ticket types | Medium | **Deferred** - a separate follow-up |
@@ -151,7 +151,7 @@ When a task's Work view opens, each of **Checklists**, **Forms** and **Follow-up
 
 | State | Shown as |
 |---|---|
-| **Loading** | The heading with a small spinner. Never "(0)" |
+| **Loading** | Not shown yet, as today. Never "(0)". *(Changed while building: the plan was a heading with a spinner, but a section only knows whether it is switched on once it has loaded, so a spinner would flash headings for sections that then disappear.)* |
 | **Could not load** | The heading, **open**, with *"Could not load checklists"* and a **Retry** button. Never "(0)", never hidden |
 | **Loaded** | Has records: open, as today. None: *Checklists (0)*, collapsed |
 
@@ -167,6 +167,16 @@ Today, a section that fails to load simply disappears, which hides the failure. 
 - **Adding the first item keeps it open**, so you can see what you added.
 - **Follow up from a failed checklist step** (or a form) opens Follow-ups, scrolls to it and puts the cursor in the title box, as it does now - but now also when the section was collapsed.
 - **Half-typed text survives.** Some redraws today rebuild the follow-up and checklist-note boxes, which loses what you were typing. Those redraws will carry the typed text across.
+
+### 3.2a How it was built (4.8.1)
+
+- `workSectionHead()` in `assets/js/tasks.js` draws each section's heading: the plain label, or the fold button when the preference is on and the section is empty. The three render functions share it.
+- The open/closed state (`workFold`) and typed drafts (`workDrafts`) are kept **outside the panel's markup**, keyed by task, because `openDetailPanel()` rebuilds the whole panel after many actions. A section seen with records counts as opened, so removing its last record does not fold it.
+- Drafts are recorded on `input` for the follow-up title and reference, step values and Fail notes, put back after each redraw, and dropped once sent. `followUpFrom()` opens Follow-ups and drops a stale title draft.
+- A failed load calls `workSectionFailed()`: the heading, the error and **Retry**, reported to the Work view as switched on so the block does not vanish.
+- Preference key `tasks_collapse_empty_work` (`'on'` or empty), read by `tasks/index.php` into `window.TASK_COLLAPSE_EMPTY_WORK` - so a task opened inside a ticket, which is the same page, follows it too.
+
+Checked in a browser on a test install, through the real Tasks page: first load folded; open keeps focus on the heading; open state and a typed title survive a full panel redraw; *Follow up* opens a folded Follow-ups; a failed load shows Retry and recovers; attaching a checklist shows it in full and removing it leaves it open; the next task starts folded; preference off looks as before.
 
 ### 3.3 Who decides
 
