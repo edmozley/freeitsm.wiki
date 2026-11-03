@@ -1,6 +1,6 @@
 # Simpler ticket and task forms - design (#218)
 
-> **Status: agreed - ready to build.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-new) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
+> **Status: agreed - ready to build.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
 
 **The request**, from [issue #218](https://github.com/edmozley/freeitsm/issues/218) (raised by @Dr4inder):
 
