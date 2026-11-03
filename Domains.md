@@ -139,6 +139,15 @@ Two dates are kept: the **last completed check** (a check that found a problem c
 
 **What you see.** Each endpoint shows its address, the trust it is checked against, its result with the reason, the certificate's expiry, and its **last completed** and **last healthy** dates - an endpoint that cannot be checked keeps its last known result beside the reason. The **Certificates** tab lists the endpoint certificates by host:port. The earliest one's expiry feeds the existing **certificate alerts**, Calendar and Watchtower count, and changes of health are in the domain's **History**, labelled by host:port. The dashboard's Internal tile counts domains with a certificate expiring.
 
+#### Expected records (4.9.0)
+
+*(Slice 3 of [the design](Domains-Internal-Monitoring-Design), [#243](https://github.com/edmozley/freeitsm/issues/243).)* Under the endpoints, the **Health** tab lists **expected records**: what a name should hold, not only that it resolves. Each is a name (the domain or a name under it), a record type - **A**, **AAAA**, **CNAME**, or **NS** and **SOA** for a name that is a zone - and, optionally, the values you expect, one per line.
+
+- **No values:** the record only has to exist. Use this for an address that changes.
+- **Values:** the record must hold exactly those. They are compared tidied and sorted, so order, capitals, a trailing dot or a differently written IPv6 address are never a change. An SOA is compared by its primary name server.
+
+A missing record, or different values, is a **problem** that says what it found (*"app.example.local A is 10.0.0.9, not 10.0.0.5"*); a resolver that could not be asked is **not checked**, never a pass. They are asked through this server's DNS only, like the rest of an internal domain, and need the same **Internal monitoring** permission as endpoints. Changes are in the domain's **History**.
+
 How it is built: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203).
 
 ## Alerts

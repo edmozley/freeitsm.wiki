@@ -348,3 +348,11 @@ Refusals and a resolver error are **not completed**: the endpoint's known status
 **REST (slice 2):** the health `state` and `known` enums gain `expiring`. Endpoints and trust profiles are not in the REST API yet - see the slice 3 issue.
 
 **Tests:** `php tests/domains-internal-endpoints.php` - part 1 the rules; part 2 real TLS against throwaway local servers signed by a throwaway CA (healthy, untrusted with the server's bundle, expiring, wrong name, nothing listening, and every refusal with an empty trace); part 3 (with `FREEITSM_TEST_DATABASE`) through `DomainsService`.
+
+### 18.2 Expected records (slice 3, 4.9.0, #243)
+
+- **Table** `domain_expected_records` (`domain_id`, `host`, `record_type`, `expected_values` one per line or NULL, `created_by` in the analyst lifecycle map), unique per domain, host and type. `DomainsService::expectedReady()` / `expectedRecords()` / `saveExpectedRecord()` / `deleteExpectedRecord()`; the screens reach them through `api/domains/endpoints.php` (`save_expected`, `delete_expected`), under `Cap::DOMAINS_INTERNAL` like endpoints.
+- **The check** is in `domainRunInternalChecks($d, $expected, ?callable $resolve)`. TRAP: the resolver parameter exists for tests only - production passes nothing and gets `domainDns(..., 'system_only')`, so an internal name never leaves the network.
+- **Comparison:** `domainRecordValues(DomainRecordType, $values)` trims, lower-cases, strips the trailing dot, writes IPv6 canonically, de-duplicates and sorts, and drops anything invalid for the type. No expected values = the type only has to exist. Outcomes reuse the slice 1 rules: a match is a pass, an empty answer or a different set is a confirmed problem, a failed query is "not checked" and leaves the run incomplete.
+- **SOA** was added to `domainDnsSystem()` and the DoH parser, normalised to the primary name server.
+- **Tests:** `tests/domains-expected-records.php` - part 1 with a stub resolver, part 2 through the service on a throwaway database.
