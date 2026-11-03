@@ -71,13 +71,13 @@ A ticket that already has a department keeps it. The value stays in the database
 
 | Department drives | With the field hidden |
 |---|---|
-| Which tickets each **team** sees | Unchanged. A ticket with no department is visible to **every** team, as today - hiding the field only means more tickets have none |
+| Which **folder** a ticket sits in | Unchanged. Departments do **not** decide who may open a ticket - company access does that, and the ticket list has no department filter. A team's departments only decide which department folders (and dropdown choices) its analysts see (`get_my_departments.php`). A ticket with no department sits in the *no department* folder and the general views, not in a department's folder - so an analyst who only watches their department folder could miss it, but can always find and open it. *(Corrected 2026-11-03: this row first said a ticket with no department is "visible to every team", which wrongly suggested departments restrict who can see a ticket.)* |
 | **SLA notification rules** per department | Unchanged. A ticket with no department matches only the default rules, as today |
 | **Notify department teams** | A ticket with no department notifies no department teams, as today |
 | **Confidential** departments | Unchanged. A workflow or the default department can still put a ticket in one |
 | **Workflows** (`set_ticket_department`, conditions) | Unchanged. A workflow may still set or test the department |
 
-So the settings screen says plainly, when Department is hidden with no default: *"Hiding Department only removes the field from the screen. Tickets with no department are seen by every team. To keep team visibility working, choose a department for new tickets, or let a workflow set it."* Hidden with no default is allowed - it is the right setting when departments are genuinely unused.
+So the settings screen says plainly, when Department is hidden with no default: *"Hiding Department only removes the field from the screen - nobody loses access to any ticket. New tickets will have no department, so they will not appear in any department's folder, and department SLA and notification rules will not apply to them. To keep those working, choose a department for new tickets, or let a workflow set it."* Hidden with no default is allowed - it is the right setting when departments are genuinely unused.
 
 #### The default department
 
@@ -89,13 +89,13 @@ Applied **once, at creation, when nothing else has given the ticket a department
 - **Workflows that run after creation may still change it**, as they can today.
 - **Never on edit, never on existing tickets.** A ticket that already exists without a department keeps having none until somebody gives it one.
 
-**Checked again at creation.** If the default is no longer an active department when a ticket is created (which the guard below should prevent, but a database edit could cause), the ticket is created **without** one - and **not silently**: the ticket's history says *"Default department 'HR' is inactive, so it was not applied"*, and the Built-in fields panel shows a red warning for that company until the default is fixed. A stale setting must not quietly widen who can see tickets.
+**Checked again at creation.** If the default is no longer an active department when a ticket is created (which the guard below should prevent, but a database edit could cause), the ticket is created **without** one - and **not silently**: the ticket's history says *"Default department 'HR' is inactive, so it was not applied"*, and the Built-in fields panel shows a red warning for that company until the default is fixed. A stale setting must not quietly drop new tickets out of every department's folder and rules.
 
 #### Guards when the setting, or a department, changes
 
 1. **Hidden while required at closure: refused.** If **Mandatory fields** requires Department at closure for a company, Department cannot be hidden for that company: *"Department is required at closure for Acme. Untick it on Mandatory fields, or keep Department shown."* The same check runs the other way: ticking Department on Mandatory fields while it is hidden for some companies is refused, naming them. The closure rule is never quietly switched off by a presentation setting, and no ticket - including an old one with no department - can be trapped behind a field nobody can fill. (A hidden Department that must be filled in makes no sense anyway: hiding it says departments are not used.)
 2. **The default must be an active department.** An inactive one cannot be chosen.
-3. **Deactivating or deleting a department that is a default is refused** on the Departments tab, naming where it is used: *"HR is the default department for new tickets for Acme and the install. Choose a replacement first."* The dialog offers, per place, a replacement department or *No default* - and choosing *No default* for a company where Department is hidden shows the team-visibility warning above before it is saved. The default is never cleared behind the administrator's back.
+3. **Deactivating or deleting a department that is a default is refused** on the Departments tab, naming where it is used: *"HR is the default department for new tickets for Acme and the install. Choose a replacement first."* The dialog offers, per place, a replacement department or *No default* - and choosing *No default* for a company where Department is hidden shows the warning above before it is saved. The default is never cleared behind the administrator's back.
 
 **Mandatory fields stays as it is.** `MandatoryFieldsService::fieldAvailable()` gains **no** Department case. Guard 1 makes "required and hidden" impossible, so the existing behaviour - a ticket with no department cannot close cleanly when Department is required, and the analyst can fill it in because the field is shown - holds unchanged.
 
