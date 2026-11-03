@@ -364,3 +364,13 @@ Refusals and a resolver error are **not completed**: the endpoint's known status
 - **Order:** inside `domainCheckEndpoint()`, after expired, wrong name and untrusted - so a certificate problem is always reported as itself and the page is never asked. The CA temp file now lives until the HTTP check has used it.
 - **Saving** refuses a path that does not start with `/` or has spaces or control characters, and a code outside 100-599; codes are stored tidied (`domainHttpExpect()`). Codes without a path store nothing. A changed path or codes clears the old results.
 - **Tests:** `tests/domains-internal-endpoints.php` part 2b runs against the throwaway local TLS server, which now answers `/ok` (200), `/moved` (301 to an outside address) and anything else (404).
+
+### 18.4 REST for internal monitoring (slice 3, 4.9.0, #243)
+
+`api/v1/resources/domain_monitoring.php`: `GET|POST /domains/{id}/endpoints`, `PATCH|DELETE /domains/{id}/endpoints/{endpoint_id}`, the same four for `/domains/{id}/expected-records`, and `GET|POST /domain-trust-profiles`, `PATCH|DELETE /domain-trust-profiles/{id}`. Every write goes through `DomainsService`, so the validation, company check and history rows are the screens'.
+
+- **Permissions.** Reading a domain's endpoints and expected records needs `domains.read`. Everything else needs the new `domains.internal` action **and** `Cap::DOMAINS_INTERNAL` on the key's analyst (`apiDomainRequireInternal()`) - the first API resource to check an analyst capability, because endpoints decide which internal addresses the server connects to and a key must never reach further than its analyst. Trust profiles serve every company, so changing them also needs a key with no company limit.
+- **PATCH is partial:** the stored row is merged with the body, then the full save rules run. `expected_values` is a list in and out (text one per line is accepted too).
+- **Trust profiles never return the PEM** - only the CA summary and how many endpoints use one.
+- **Contract:** 12 entries in `spec.json` (inserted as text: the file mixes escaped and unescaped slashes, so re-encoding it rewrites every line), schemas `DomainEndpoint`, `DomainExpectedRecord`, `DomainTrustProfile` in `openapi_schemas.php`. `openapi_check.php` passes and the document validates against the OAS 3.0 meta-schema.
+- **Tests:** `tests/api-domain-monitoring.php` - real HTTP; needs `FREEITSM_TEST_DATABASE` **and** `FREEITSM_BASE_URL` for the same install.
