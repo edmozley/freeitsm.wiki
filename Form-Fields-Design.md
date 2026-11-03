@@ -44,7 +44,7 @@ So this is three small extensions of existing parts, not a new system.
 ### 2.1 Where the settings live
 
 - **Tickets -> Settings -> Fields** - the existing *Custom fields* tab, renamed, with a new **Built-in fields** panel above the custom field list. One place for "what this form asks".
-- **Tasks -> Settings -> General** - the **Contractor fields on tasks** switch.
+- **Tasks -> Settings -> Involved** - the **Contractor fields on tasks** switch. *(Changed while building: Tasks settings has no General tab. Involved is the tab about who works on a task, which is what a contractor is.)*
 
 Both use the *install-wide default + per-company override* pattern from the Categories tab: a default row of switches, then a table with one row per company (*Follow default / On / Off*). On a single-company install the table is not shown, so it is just a switch.
 
@@ -121,6 +121,8 @@ The name says what it does - it tidies the task screen. The help text says what 
 - The same applies to the task opened inside a ticket and on a phone, which share the same code.
 - The sidebar *Contractor* filter is hidden.
 - A task that **already has** a contractor still shows it, **read-only**, with a note: *"Contractor fields are hidden. This one stays recorded."* Saving anything else on the task never touches it.
+
+**Built (4.9.0).** Key `tasks_contractor_fields` through `taskContractorFieldsOn()` (per company over the install default, default on); `api/tasks/contractor_fields.php` reads and saves the default and the per-company table under the Involved tab's permission; `api/tasks/get.php` sends `contractor_fields` with each task, resolved for the task's company (no company = the Default company); `window.TASK_CONTRACTOR_FIELDS` (the active company, or the install default in the all-companies view) hides the sidebar filter. Checked on a test install: shown, the dropdowns; hidden, a contractor already on the task shows read-only with the note and no dropdowns.
 
 **Not changed:**
 

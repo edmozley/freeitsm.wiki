@@ -210,6 +210,8 @@ A [project](Projects)'s work items are ordinary tasks, so they stay on this boar
 
 When an outside firm does the work, give the task to a **contractor**: in the task window, **Contractor** is a supplier from [Contracts](Contracts) and **Contact there** is a person at that supplier (optional). The **Assignee** stays the person here who owns the task and chases them. Choosing a contractor needs access to Contracts; anyone who can see the task sees the firm's name.
 
+**Hiding the contractor fields** *(4.9.0)*. Under **Tasks -> Settings -> Involved -> Contractor fields on tasks**, choose *Hide* - for the whole install, or per company. The Contractor and Contact there fields and the sidebar Contractor filter disappear from the task screen; the assignee stays. A task that already has a contractor still shows it, read-only, with a note, and saving anything else on the task never touches it. This only tidies the task screen: Projects and the REST API can still assign contractors. To switch contractors off entirely, turn off the Contracts module.
+
 The card shows the firm (and person), and a **Contractor** filter appears in the left panel once any task has one: one firm, **With a contractor** or **Not with a contractor**. Projects can email the person at the firm when they are given a task and when it is due - off unless someone turns it on. See [Projects - Contractors](Projects#contractors-330).
 
 ## Settings
