@@ -67,7 +67,7 @@ When at least one asked field is on **particular types only**, the portal's New 
 
 Required answers are checked again on the server, and a requester can never answer a field they were not asked, whatever they send.
 
-### Where the questions are asked *(4.8.1, [#218](https://github.com/edmozley/freeitsm/issues/218))*
+### Where the questions are asked *(4.9.0, [#218](https://github.com/edmozley/freeitsm/issues/218))*
 
 **Tickets -> Settings -> Custom fields -> Where the portal asks these questions**:
 

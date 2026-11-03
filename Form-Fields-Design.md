@@ -1,6 +1,6 @@
 # Simpler ticket and task forms - design (#218)
 
-> **Status: agreed - Parts B and C built (4.8.1), A next.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
+> **Status: agreed - Parts B and C built (4.9.0), A next.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
 
 **The request**, from [issue #218](https://github.com/edmozley/freeitsm/issues/218) (raised by @Dr4inder):
 
@@ -12,8 +12,8 @@ The issue asks for three things, in the post and two follow-up comments. I added
 
 | Part | What it does | Size | Status |
 |---|---|---|---|
-| **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Built** (4.8.1) |
-| **C. Portal questions in the main form** (comment 2) | On the portal's New ticket page, the custom field questions move out of the side panel and into the main form, between the subject and the description | Small | **Built** (4.8.1) |
+| **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Built** (4.9.0) |
+| **C. Portal questions in the main form** (comment 2) | On the portal's New ticket page, the custom field questions move out of the side panel and into the main form, between the subject and the description | Small | **Built** (4.9.0) |
 | **A. Built-in fields** (the post) | Hide the ticket **Department** field, or fill it in from a default. Ask for the ticket **Company** only when the answer is not obvious. One switch hides the task's *Contractor* and *Contact there* pair | Large | **Build third** |
 | **D. Custom fields for chosen departments** (addition) | A custom field can be limited to some departments, the same way it can already be limited to some ticket types | Medium | **Deferred** - a separate follow-up |
 
@@ -168,7 +168,7 @@ Today, a section that fails to load simply disappears, which hides the failure. 
 - **Follow up from a failed checklist step** (or a form) opens Follow-ups, scrolls to it and puts the cursor in the title box, as it does now - but now also when the section was collapsed.
 - **Half-typed text survives.** Some redraws today rebuild the follow-up and checklist-note boxes, which loses what you were typing. Those redraws will carry the typed text across.
 
-### 3.2a How it was built (4.8.1)
+### 3.2a How it was built (4.9.0)
 
 - `workSectionHead()` in `assets/js/tasks.js` draws each section's heading: the plain label, or the fold button when the preference is on and the section is empty. The three render functions share it.
 - The open/closed state (`workFold`) and typed drafts (`workDrafts`) are kept **outside the panel's markup**, keyed by task, because `openDetailPanel()` rebuilds the whole panel after many actions. A section seen with records counts as opened, so removing its last record does not fold it.
@@ -211,7 +211,7 @@ With **Main form**, the main column scrolls instead. The description editor gets
 
 With **Side panel**, the page is exactly as it is today.
 
-### 4.3 How it was built (4.8.1)
+### 4.3 How it was built (4.9.0)
 
 - Setting `ticket_portal_field_ask` (`side` - never saved - or `main`), read by `TicketFieldsService::portalAskPlace()`, saved through the Custom fields tab like `ticket_portal_field_answers` and listed beside it in the settings manifest.
 - `self-service/new-ticket.php` reads it **before** the portal header, because it decides the body class (`ss-ask-main`). The type picker and the question box are printed by one function in either place, with the **same ids**, so the script that loads, keeps and submits the answers is untouched.

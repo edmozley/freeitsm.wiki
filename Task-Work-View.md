@@ -18,7 +18,7 @@ It appears when at least one of **Checklists on tasks**, **Forms on tasks** or *
 
 **Open here** on the Work tab decides whether tasks with work in them open on that tab. It is your own preference; untick it and tasks open on Details as usual.
 
-**Fold empty sections** (4.8.1). Under **System -> Preferences -> Empty work sections on a task**, choose *Fold empty ones to a heading*, and a Checklist, Forms or Follow-ups section with nothing in it shows only a heading such as *Forms (0)*. Click it (or press Enter) to open it with its usual attach and create controls. It is your own preference and starts off.
+**Fold empty sections** (4.9.0). Under **System -> Preferences -> Empty work sections on a task**, choose *Fold empty ones to a heading*, and a Checklist, Forms or Follow-ups section with nothing in it shows only a heading such as *Forms (0)*. Click it (or press Enter) to open it with its usual attach and create controls. It is your own preference and starts off.
 
 - A section with anything in it - even a completed checklist, a submitted form or a closed follow-up - is shown in full.
 - Once you open a section it stays open while that task is open, through every refresh. Adding the first item, or removing the last, leaves it open.
