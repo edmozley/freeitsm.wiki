@@ -356,3 +356,11 @@ Refusals and a resolver error are **not completed**: the endpoint's known status
 - **Comparison:** `domainRecordValues(DomainRecordType, $values)` trims, lower-cases, strips the trailing dot, writes IPv6 canonically, de-duplicates and sorts, and drops anything invalid for the type. No expected values = the type only has to exist. Outcomes reuse the slice 1 rules: a match is a pass, an empty answer or a different set is a confirmed problem, a failed query is "not checked" and leaves the run incomplete.
 - **SOA** was added to `domainDnsSystem()` and the DoH parser, normalised to the primary name server.
 - **Tests:** `tests/domains-expected-records.php` - part 1 with a stub resolver, part 2 through the service on a throwaway database.
+
+### 18.3 The optional HTTP check (slice 3, 4.9.0, #243)
+
+- **Columns** `http_path` (NULL = no HTTP check) and `http_expect` (status codes, e.g. `200, 204`; NULL = 200) on `domain_endpoints`. `DomainsService::httpCheckReady()` guards every read and write until Database Verification has added them, so saving an endpoint keeps working on an install that has not run it yet.
+- **The request:** `domainHttpStatus($host, $port, $address, $path, $cafile)` - TLS to the resolved address, `peer_name` and `Host` set to the host, `verify_peer` on with the endpoint's trust. One GET; only the status line is read. TRAP: no redirect is ever followed - a 3xx is the result, which an endpoint may list as expected. It is in the `DOMAIN_HTTP_TRACE` as `https://host:port/path@address`.
+- **Order:** inside `domainCheckEndpoint()`, after expired, wrong name and untrusted - so a certificate problem is always reported as itself and the page is never asked. The CA temp file now lives until the HTTP check has used it.
+- **Saving** refuses a path that does not start with `/` or has spaces or control characters, and a code outside 100-599; codes are stored tidied (`domainHttpExpect()`). Codes without a path store nothing. A changed path or codes clears the old results.
+- **Tests:** `tests/domains-internal-endpoints.php` part 2b runs against the throwaway local TLS server, which now answers `/ok` (200), `/moved` (301 to an outside address) and anything else (404).

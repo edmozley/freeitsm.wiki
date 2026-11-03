@@ -146,6 +146,8 @@ Also as built: **every** address a name resolves to must be permitted (one outsi
 
 **Expected records - as built (4.9.0).** Table `domain_expected_records` (host, `record_type` from the `DomainRecordType` enum, `expected_values` one per line or NULL). `domainRunInternalChecks()` takes them and an optional resolver (tests pass a stub; production is always `system_only`); `domainRecordValues()` normalises - trim, lower case, no trailing dot, canonical IPv6, unique, sorted - and drops anything invalid for the type, so a typo can never make a comparison pass. Saving refuses each invalid value by name, a second CNAME or SOA value, a name outside the domain and a public domain. SOA was added to the DNS helper and is compared by its primary name server. Findings `int_expected_ok / _missing / _mismatch / _not_checked` feed the existing health, so no new state was needed.
 
+**HTTP check - as built (4.9.0).** Columns `http_path` and `http_expect` on `domain_endpoints`. `domainHttpStatus()` makes one GET over TLS to the resolved, permitted address with `verify_peer` on and the trust profile's CA file, reads only the status line, and never follows a redirect (the strictest reading of "unless the target is also permitted"). It runs only after the certificate checks pass, so an untrusted certificate is reported as itself and the page is never asked. Outcomes `http_status` and `http_no_answer` are problems; a changed path or codes clears the endpoint's old results, like a changed host.
+
 **HTTP check (optional).** For an endpoint, a path and the expected status codes: *"the web application answers"*, beyond *"the TLS handshake works"*. No logins, no page-content scripting. The reporter suggests it can ship separately, and it can.
 
 ## 7. Scheduling, history and alerts
@@ -185,7 +187,7 @@ All four went the proposed way on review:
 1. ✅ **Slice 0** - *This server only* (4.0).
 2. ✅ **Slice 1** - Scope, the gate on every outbound path, DNS-only checks, health with its two dates, the screens (4.5.0). The core, and useful on its own. **No HTTPS.**
 3. ✅ **Slice 2** (4.8.0) - every internal HTTPS check, all together from the first probe: endpoints with ports, switched on per target; trust profiles; administrator-only targets; the network and port limits; resolved-address connections.
-4. **Slice 3** ([#243](https://github.com/edmozley/freeitsm/issues/243)) - expected records ✅ (4.9.0), the HTTP check, REST for endpoints and trust profiles, then split DNS.
+4. **Slice 3** ([#243](https://github.com/edmozley/freeitsm/issues/243)) - expected records ✅ (4.9.0), the HTTP check ✅ (4.9.0), REST for endpoints and trust profiles, then split DNS.
 
 Each slice ships with its own tests, and a write-up for the issue.
 
