@@ -113,6 +113,15 @@ Report Packs use the three standard PDF fonts, which hold drawings only for West
 
 Each text item can also name a **fallback font**: a character the chosen font lacks is drawn from the fallback rather than missed, so a brand font for English and a Noto font for Chinese can share one label.
 
+### Black-only printers (4.8.1, decided)
+
+The first real print (#229, a Brother D610BT on silver tape, the PDF printed from Firefox) showed the QR code sharp, the values readable, the field captions unreadable and the logo speckled. Cause: the captions were drawn at 55% of the field size in grey `#444444`, and the logo was dark grey. A thermal printer has no grey, so its driver halftones it into dots.
+
+- **Captions**, universal: the item's own colour, 70% of the value's size, never below 5 pt (or the value's size, if smaller). `linesFor()` in `render.js`.
+- **`mono`**, per design, in `design_json`: text, lines and boxes are drawn black, and the logo goes through `monoImage()` - enlarged to 1200 px, laid on white, black where darker than 160/255, clear elsewhere. Preview and PDF both honour it. **Unset follows the stock** (`assetLabelMono()` in PHP, `monoFor()` in JS): tape and roll on, sheets off - so every design made before 4.8.1 on a tape got the fix without anyone touching it. The settings modal only sends `mono` once the box has been touched; `save_items` keeps whatever was there.
+- **Considered and dropped: removing the soft edges from the 600 dpi text.** The PDF is resampled before the printer sees it - Firefox's pdf.js prints at 150 dpi, then the driver resamples again - so grey edges come back whatever the PDF holds. The real lever there is the viewer: the user wiki says to print from a desktop reader or Chrome.
+- **Asked for, not built: one long strip of labels** for chain printing, so a printer like the D610BT does not waste its fixed margin on every label. Waiting on how the reporter's driver handles a long custom page.
+
 ## 6a. Uploading fonts (decided)
 
 Under the designer's **Fonts** list, somebody with the Asset labels permission uploads a font file - **.ttf, .otf, .woff or .woff2**, up to 20 MB (a full Chinese font is about 15). It is checked to be a real font (its header and tables are read, and anything else is refused), stored with the existing upload rules, and offered in every design for that company. The designer and the PDF both load it with the browser's own font loading, so it looks identical in both.

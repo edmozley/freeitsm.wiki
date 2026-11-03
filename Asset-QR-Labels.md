@@ -87,6 +87,19 @@ On a narrow screen the toolbox is hidden (the Insert tab does the same) and the 
 | **Tape or roll** | Brother TZe 12, 18, 24, 36 mm; Brother DK 62 x 29 and 90 x 29 mm; Dymo 89 x 36 and 54 x 25 mm; or **your own size** | **One label per page**, each page exactly the label's size. Print the PDF through the label printer's own driver at **Actual size**, with the matching tape or label chosen in the driver |
 | **Sheet** | The four A4 sheets FreeITSM has always offered (65, 40, 24 and 12 per sheet), laid out to Avery's published positions | Labels in rows and columns on A4 pages. A **printer offset** of up to 10 mm right and down moves every label if your printer prints a little out of line |
 
+### Tape printers print in solid black (4.8.1)
+
+A tape or roll printer cannot print grey. Its driver turns grey into a pattern of dots, and at label sizes that is hard to read: grey field names come out as smudges and a grey logo comes out speckled. So a design has a **Black-only printer** tick box (**Edit** on the design):
+
+- **Ticked**, every piece of text, line and box prints in solid black, and the logo is cut to pure black and white. The preview shows it that way too, so you see what will print.
+- **Unticked**, colours and the logo print as they are - for A4 sheets on a colour printer.
+
+A design starts ticked on a tape or roll size and unticked on an A4 sheet. Designs made before 4.8.1 follow the same rule until you change the tick box.
+
+Field names printed above their values are now in the text's own colour and never smaller than 5 pt.
+
+**If text still looks rough:** print the PDF from a desktop PDF reader (Adobe Acrobat Reader, SumatraPDF) or Chrome rather than Firefox. Firefox's built-in PDF viewer prints at about 150 dots per inch, which softens small text before it reaches the printer.
+
 ### Fonts, and names in any language
 
 Labels use **Noto Sans**, a free font bundled with FreeITSM that covers Western and Eastern European languages, Greek, Cyrillic and Vietnamese. Any character it does not have - Chinese, Arabic, Hindi - is drawn by the computer's own fonts, so a name in any language prints, with Arabic joined and right to left and Indian scripts combined correctly.
