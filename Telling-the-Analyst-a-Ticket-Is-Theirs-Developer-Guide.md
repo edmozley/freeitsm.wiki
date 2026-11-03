@@ -41,6 +41,10 @@ One function answers "who is this template written for", and the settings screen
 
 ---
 
+## Kept out of the conversation (4.9.0, #244)
+
+`sendTemplateEmail()` saves a sent template to `emails` only when `templateEventAudience()` says the requester; an analyst-addressed one gets a `ticket_audit` row instead (`templateNoteAnalystEmail()`, field *Assignment email*, no analyst). TRAP: stored as an Outbound message to the analyst, it was the thread's newest message, and `correspondentAddress()` in inbox.js addressed Reply to its `to_recipients` - the analyst. For tickets from before the fix, `correspondentAddress()` also treats an outbound message whose every recipient is an analyst (`analystEmails`, leavers included, from get_analysts.php) as not the conversation and falls back to the requester.
+
 ## See also
 
 - [Email template sender rules](Email-Template-Sender-Rules-Developer-Guide) · [Email send log](Email-Send-Log)

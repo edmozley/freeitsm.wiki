@@ -33,6 +33,12 @@ A template addressed to an analyst almost always wants **`[assigned_analyst_name
 
 ---
 
+## Where the analyst's email is recorded *(4.9.0, [#244](https://github.com/edmozley/freeitsm/issues/244))*
+
+The analyst's email is **not** added to the ticket's conversation - the conversation is what was said with the requester. It is listed in the **email send log**, and the ticket's **History** shows *Assignment email - Sent to Sam <sam@example.com>*.
+
+Before 4.9.0 it was saved into the conversation, which had two side effects: it became the newest message, so **Reply** was addressed to the analyst instead of the requester (only after somebody else assigned the ticket - assigning it to yourself sends no email), and a portal set to show third-party messages showed it to the requester. Reply now also ignores any older message that went only to your own analysts, so tickets from before the change reply to the requester too. The To box can always be edited, as it always could.
+
 ## See also
 
 - [Email templates](Email-Template-Sender-Rules) · [Tickets](Tickets)
