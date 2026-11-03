@@ -90,6 +90,25 @@ They are the answers **as they are now**, so if your team corrects one, the requ
 
 ---
 
+## 🏷️ The Department field *(4.9.0, [#218](https://github.com/edmozley/freeitsm/issues/218))*
+
+**Tickets -> Settings -> Custom fields -> Department field** has two choices, for the whole install and, on a multi-company install, per company (*Follow the default* hands a company back to the install-wide answer):
+
+| Choice | What it does |
+|---|---|
+| **Department field: Show / Hide** | Hide removes the field everywhere a ticket shows it: the ticket panel and workspace, the *Dept* line in the summary, **New ticket**, the bulk **Department** button and the right-click **Set department**. When every company on your board hides it, the **Department** folder grouping and the Department table column go too, and the folders show the **Analyst** grouping instead. |
+| **Department for new tickets** | The department a new ticket starts in when nothing else gives it one - on every channel: New ticket, the portal, email, chat, web chat, the REST API, catalogue requests and workflows. A department chosen on the form, sent by the API or set by a catalogue item always wins. |
+
+**Hiding only removes the field from the screen.** A ticket keeps its department, nobody loses access to any ticket (departments decide folders and rules, not who may open a ticket), and workflows, SLA notification rules, department notifications and confidential departments all still use it. Switch the field back on and everything is as it was.
+
+If Department is hidden **with no default**, new tickets have no department: they do not appear in any department's folder, and department SLA and notification rules do not apply to them. The settings panel warns you when that is the case.
+
+**Kept consistent for you:**
+
+- Department cannot be hidden for a company while [Mandatory fields](Mandatory-Fields) requires it at closure - and it cannot be made mandatory while it is hidden. Either way you are told which company and how to fix it.
+- The default must be an active department, and a department that is somebody's default cannot be deactivated or deleted until you choose another default (or *No default*) here.
+- If a default stops being active anyway, new tickets are created without it, the ticket's history says why, and this panel shows a red warning until you choose another.
+
 ## 🧹 Retiring a field
 
 The bin icon **retires** a field: it stops appearing on tickets and forms. **Every answer already given is kept** - nothing is deleted.

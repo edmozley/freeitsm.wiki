@@ -1,6 +1,6 @@
 # Simpler ticket and task forms - design (#218)
 
-> **Status: agreed - Parts B and C built (4.9.0), A next.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
+> **Status: built - Parts A, B and C are in 4.9.0.** Part D stays deferred. @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
 
 **The request**, from [issue #218](https://github.com/edmozley/freeitsm/issues/218) (raised by @Dr4inder):
 
@@ -14,7 +14,7 @@ The issue asks for three things, in the post and two follow-up comments. I added
 |---|---|---|---|
 | **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Built** (4.9.0) |
 | **C. Portal questions in the main form** (comment 2) | On the portal's New ticket page, the custom field questions move out of the side panel and into the main form, between the subject and the description | Small | **Built** (4.9.0) |
-| **A. Built-in fields** (the post) | Hide the ticket **Department** field, or fill it in from a default. Ask for the ticket **Company** only when the answer is not obvious. One switch hides the task's *Contractor* and *Contact there* pair | Large | **Build third** |
+| **A. Built-in fields** (the post) | Hide the ticket **Department** field, or fill it in from a default. Ask for the ticket **Company** only when the answer is not obvious. One switch hides the task's *Contractor* and *Contact there* pair | Large | **Built** (4.9.0) |
 | **D. Custom fields for chosen departments** (addition) | A custom field can be limited to some departments, the same way it can already be limited to some ticket types | Medium | **Deferred** - a separate follow-up |
 
 Each part is useful on its own and ships on its own.
@@ -96,6 +96,8 @@ Applied **once, at creation, when nothing else has given the ticket a department
 1. **Hidden while required at closure: refused.** If **Mandatory fields** requires Department at closure for a company, Department cannot be hidden for that company: *"Department is required at closure for Acme. Untick it on Mandatory fields, or keep Department shown."* The same check runs the other way: ticking Department on Mandatory fields while it is hidden for some companies is refused, naming them. The closure rule is never quietly switched off by a presentation setting, and no ticket - including an old one with no department - can be trapped behind a field nobody can fill. (A hidden Department that must be filled in makes no sense anyway: hiding it says departments are not used.)
 2. **The default must be an active department.** An inactive one cannot be chosen.
 3. **Deactivating or deleting a department that is a default is refused** on the Departments tab, naming where it is used: *"HR is the default department for new tickets for Acme and the install. Choose a replacement first."* The dialog offers, per place, a replacement department or *No default* - and choosing *No default* for a company where Department is hidden shows the warning above before it is saved. The default is never cleared behind the administrator's back.
+
+**Built (4.9.0).** As designed, with two simplifications: the Departments tab refuses a deactivate or delete with a message pointing at the Department field panel, rather than offering a replacement in its own dialog; and the Custom fields tab keeps its name (renaming it to Fields would have touched every translation for little gain). When no company on the board shows Department, the Department folder grouping and table column go as well, and the folders show the Analyst grouping (in memory only). Checked on a test install made multi-company: one company hiding it (that company's tickets lose the field, the right-click item and the New ticket box; the others keep them), every company hiding it (grouping falls back, bulk button and column go), and the control with it shown (everything back, the saved grouping returns).
 
 **Mandatory fields stays as it is.** `MandatoryFieldsService::fieldAvailable()` gains **no** Department case. Guard 1 makes "required and hidden" impossible, so the existing behaviour - a ticket with no department cannot close cleanly when Department is required, and the analyst can fill it in because the field is shown - holds unchanged.
 

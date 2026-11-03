@@ -183,3 +183,11 @@ There are no `TRAP:` comments in this file. These are the warnings its comments 
 - [Module Access - Developer Guide](Module-Access-Developer-Guide) - the `requireModuleAccess('tickets')` layer
 - [Preferences - Developer Guide](Preferences-Developer-Guide) - the per-analyst settings page, which has no manifest
 - [Tickets](Tickets) - the module, for users
+
+## The Department field (4.9.0, #218)
+
+- **Settings:** `ticket_department_shown` and `ticket_department_default` per company over the install-wide value (`tenant_settings.php`: `ticketDepartmentShown()`, `ticketDefaultDepartmentId()`). A stored default of `0` is an explicit *No default*, distinct from no row (follow the install). Read and saved by `api/tickets/department_field_settings.php` under the Custom fields permission; the manifest lists both keys on that tab.
+- **New tickets:** every channel calls `ticketDepartmentForNewTicket($conn, $tenantId, $explicit)` before its insert (and before the type rules, which can match on the department), then `ticketDepartmentNote()` after it. An explicit department wins; an inactive default is skipped and noted on the ticket. Channels: `TicketsService::createTicket` (analyst form, REST API), portal, email intake, messaging, web chat, catalogue approvals, the workflow create action. Merge and split carry a ticket forward and do not take a default.
+- **Guards:** `includes/ticket_department_rules.php` - `ticketDepartmentConflicts()` (hidden where Mandatory fields requires it; checked by the settings endpoint AND `save_mandatory_fields_settings.php`), `ticketDepartmentDefaultUses()` (refuses deactivating or deleting a default in `save_department.php` / `delete_department.php`).
+- **Inbox:** `ticketClassificationSettings()` carries `department`, so it travels per company with the category switches. `deptShownFor(email)` for one ticket, `deptShownAnywhere()` for controls over many; `applyDeptFolderRule()` hides the Department grouping (in memory, the saved preference untouched) when no company shows it; `syncNewTicketDepartment()` follows the company chosen on New ticket and re-counts its grid. `tickets-table.js` drops the column the same way.
+- **Departments are not access control** - `ticket_list.php` has no department filter; see [Form-Fields-Design](Form-Fields-Design).
