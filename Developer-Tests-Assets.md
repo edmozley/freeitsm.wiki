@@ -1,11 +1,12 @@
 # 🧪 Developer Tests — Assets & CMDB
 
-Part of [Developer Tests](Developer-Tests). Fourteen suites covering the asset
+Part of [Developer Tests](Developer-Tests). Seventeen suites covering the asset
 estate: importing it, extending it with custom fields, what the inventory agent
-reports, recognising a renamed machine, numbering and labelling it, and the
-CMDB's typed properties, and the Proxmox and Cloud Director syncs.
+reports, recognising a renamed machine, numbering and labelling it (label designs
+from 4.8.0), the CMDB's typed properties, the Proxmox and Cloud Director syncs,
+and holders from Intune.
 
-**All fourteen touch the database.** The older suites create only rows with their own
+**Almost all touch the database** (`asset-label-designs.php` only from its part 2). The older suites create only rows with their own
 prefix and sweep them before *and* after, including on failure, because the
 services they drive open their own transactions. The three added in 3.1.0 can
 do better: the reconciliation and tag services **join** a transaction the caller
@@ -30,6 +31,8 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`leases.php`](#testsleasesphp) | `ZZLEASE` | Database (rolled back) |
 | [`contract-customer-party.php`](#testscontract-customer-partyphp) | `ZZ` | Database (rolled back) |
 | [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
+| [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
+| [`intune-primary-user.php`](#testsintune-primary-userphp) | `ZZ` | Database (rolled back) |
 
 ---
 
@@ -367,3 +370,34 @@ php tests/contract-customer-party.php
 ```
 php tests/rfp-companies.php
 ```
+
+---
+
+## `tests/asset-label-designs.php`
+
+**4.8.0, [#229](https://github.com/edmozley/freeitsm/issues/229).** Label designs, sizes, fonts and the label designer's saves. 45 checks.
+
+- **Part 1 (no database):** every A4 sheet fits its page at Avery's positions; a size out of range is refused; every ready-made layout keeps every item inside the label on every size, with and without a logo; a font is recognised by its first bytes (a PNG renamed `.ttf`, a WOFF named `.woff2` and a `.ttc` collection are refused).
+- **Part 1b (no database):** what the designer may save - `assetLabelSanitiseItems()` drops unknown item types and properties, holds every number to a range, falls back on any choice outside its list, keeps only offered fields, makes every picture the settings logo, replaces odd or repeated ids, keeps at most 100 items; a designed label prints its own items while a template design still follows the settings.
+- **Part 2 (`FREEITSM_TEST_DATABASE`):** on test company `987654`, which no install uses - Standard is made once and is the default, one default per company, a stale version saves nothing, an unknown layout is refused, another company's font falls back to Noto Sans. Its rows are deleted at the end.
+
+```
+php tests/asset-label-designs.php
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/asset-label-designs.php
+```
+
+The drawing and the PDF are checked in a browser - see [QR asset labels - Developer Guide §6b-6c](Asset-QR-Labels-Developer-Guide).
+
+---
+
+## `tests/intune-primary-user.php`
+
+**4.8.0, [PR #236](https://github.com/edmozley/freeitsm/pull/236) by vsc55.** `intuneAssignPrimaryUsers()` gives an unheld asset to its Intune device's primary user, matched by Entra object id. 10 checks pinning every way it could pick the wrong person or overwrite a person's decision: an existing holder kept, a leaver skipped, two devices naming two people skipped, an object id nobody imported skipped, another company's person skipped - and the assignment itself, stored with a `NULL` actor (it **fails without #2690**, the fix for actor id 0).
+
+Runs in a transaction that is **always rolled back**, with `asset.assigned` workflows paused for the run and switched back on in `finally` - they dispatch on their own connection, outside the transaction. The function reads every Intune device on the install, so real unheld assets are assigned too, inside the same transaction, and rolled back with it.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-primary-user.php
+```
+
+See [Asset reconciliation - Developer Guide §6b](Asset-Reconciliation-Developer-Guide#6b-%EF%B8%8F-holders-from-intune--intuneassignprimaryusers).

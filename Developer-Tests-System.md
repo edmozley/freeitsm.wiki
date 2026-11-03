@@ -33,6 +33,8 @@ purpose.
 | [`job-health.php`](#testsjob-healthphp) | Database (a made-up job key, removed) |
 | [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
+| [`job-scheduler.php`](#testsjob-schedulerphp) | Database (job_schedules rows; never starts a real job) |
+| [`domains-internal-endpoints.php`](#testsdomains-internal-endpointsphp) | Nothing for parts 1-2 (local TLS servers it starts); part 3 the database (zz- rows, removed) |
 
 ---
 
@@ -519,3 +521,34 @@ php tests/ticket-link-relation.php
 ```
 
 Uses three real tickets inside one transaction that is always rolled back - no link or audit row survives, and the last check proves it.
+
+---
+
+## `tests/job-scheduler.php`
+
+**4.8.0, [#233](https://github.com/edmozley/freeitsm/issues/233).** The built-in scheduler - when a job is due, who gets to start it, and run locks. 38 checks, each with a positive control: interval and daily times across midnight and a clock change; two dispatchers racing for one job, exactly one claiming it; a job started twice running once (`JobRun::lock`), and two databases never sharing a lock; a runner started by the fallback recording itself as a page run; only `php cron/x.php --flag` commands ever being run; a job with no schedule row getting one with the registry's interval; a started job really starting, without the dispatcher waiting for it.
+
+Writes `job_schedules` rows, so it runs only when `FREEITSM_TEST_DATABASE` names the database `config.php` points at. It never starts a real job.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/job-scheduler.php
+```
+
+See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
+
+---
+
+## `tests/domains-internal-endpoints.php`
+
+**4.8.0, [#203](https://github.com/edmozley/freeitsm/issues/203) slice 2.** Certificates on internal HTTPS endpoints. 47 checks.
+
+- **Part 1:** the rules with no connection - network ranges, ports, trust profiles.
+- **Part 2:** real TLS. It makes a throwaway certificate authority and four small TLS servers on `127.0.0.1` (a good certificate, one inside its warning window, one for the wrong name, a closed port) and checks endpoints against them. A pretend DNS answer points the test names at `127.0.0.1`, because a Windows server's resolver does not answer for `localhost`. **Every refusal is proved to make no connection**, from the trace.
+- **Part 3 (`FREEITSM_TEST_DATABASE`):** through `DomainsService` - saving endpoints and what is refused, the check storing results and the domain's health, the expiry feeding the existing certificate alerts, a person without the permission not probing. Rows named `zz-...`, removed at the end.
+
+Controls throughout: the good endpoint really is healthy and really is connected to, so a refusal means "refused", not "broken".
+
+```
+php tests/domains-internal-endpoints.php
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/domains-internal-endpoints.php
+```

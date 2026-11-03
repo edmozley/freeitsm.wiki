@@ -29,6 +29,7 @@ half failed before deciding how worried to be.
 | [`sso-claim-mapping.php`](#testssso-claim-mappingphp) | Database (rolled back) |
 | [`workflow-company-scope.php`](#testsworkflow-company-scopephp) | A scratch database it creates and drops; the mysql client |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
+| [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
 
 ---
 
@@ -487,3 +488,19 @@ php tests/workflow-company-scope.php
 ```
 php tests/project-member-companies.php
 ```
+
+---
+
+## `tests/people-org.php` and `tests/people-org-api.php`
+
+**4.8.0, [PR #242](https://github.com/edmozley/freeitsm/pull/242) by vsc55.** The organisation chart's visibility rule, from both sides.
+
+- **`people-org.php`** - 89 checks on the functions in `includes/people.php`, inside a transaction that is always rolled back. Two companies and a small organisation: a manager in the other company, leavers with and without reports, a reporting line that loops, a long chain, a manager of 160 people. A restricted analyst never sees, counts or is told about somebody out of reach; a manager in another company is never named; a leaver who still manages people is shown, one nobody reports to is not; walks end on a loop; the limits hold.
+- **`people-org-api.php`** - 43 checks on `api/people/org.php` over HTTP: what it makes of a URL - levels padded, in hex, as a list, past the limit; an id as a list; an unknown action; who may ask at all. It cannot use a transaction (the web server must see its rows), so it tags every row with one random tag, deletes them in `finally`, and stops first if the server cannot see them.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/people-org.php
+FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_TEST_DATABASE=<its db> php tests/people-org-api.php
+```
+
+See [Organisation chart - Developer Guide §8](Organisation-Chart-Developer-Guide#8--tests).

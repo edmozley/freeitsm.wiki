@@ -21,6 +21,7 @@ a calendar.
 | [`task-evidence-atomic.php`](Repeating-Task-Evidence-Developer-Guide#8-tests) | Database (ZZ-ATOM tasks; a temporary trigger with a base URL, dropped) |
 | [`case-report.php`](Case-Report-Developer-Guide#7--the-test) | Database (ZZ ticket, task and analyst, in a rolled-back transaction) |
 | [The workspace and table suites](#the-ticket-workspace-and-ticket-table-suites-211-213) (nine files) | Nothing / Chrome / a **disposable** install - see the section |
+| [`ticket-type-rules.php`](#teststicket-type-rulesphp) | Database (ZZ230 types, rules, tickets and a second company, removed) |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
@@ -402,3 +403,21 @@ path. See [Test suite exposure](Developer-Tests-Web-Exposure).
 It is recorded here so nobody goes looking for it, and so nobody mistakes its
 former existence for coverage of email threading. **There is none** — email
 threading has no automated test.
+
+---
+
+## `tests/ticket-type-rules.php`
+
+**4.8.0, [#230](https://github.com/edmozley/freeitsm/issues/230).** The type a new ticket gets when nobody chose one. 33 checks.
+
+- **Part 1 (no database):** what a rule's criteria keep - unknown channels and keys dropped, ids cleaned, words lower-cased once each, a domain typed with `@` or a trailing dot cleaned - and when they match: every part filled in, any of several ticks, an unknown fact (no department yet) not matching, subject words in any case, a domain and its subdomains but not a look-alike.
+- **Part 2 (one company):** the first matching rule decides, the next when it does not match; a rule that is off or names a retired type is passed over; the default; a ticket made through the real `TicketsService::createTicket()` gets the rule's type and its history names the rule; a type the caller chose always wins; an API ticket counts as REST API; Workflow's `set_ticket_type` changes a type and refuses one the company cannot use.
+- **Part 3 (two companies, in a child process - the company count is cached per process):** a company's own rules before the shared ones; a shared rule naming a type the company hid is passed over for it; another company's type is never given; a triage ticket only gets shared types; a company's own default, "none", and the shared one.
+
+Needs a **single-company** test database; it makes the second company itself and removes it, with every ZZ230 type, rule, ticket and setting, in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/ticket-type-rules.php
+```
+
+See [A type for every new ticket - Developer Guide](Ticket-Types-For-New-Tickets-Developer-Guide).
