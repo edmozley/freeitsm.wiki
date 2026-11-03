@@ -1,6 +1,6 @@
 # Simpler ticket and task forms - design (#218)
 
-> **Status: agreed - Part B built (4.8.1), C next.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
+> **Status: agreed - Parts B and C built (4.8.1), A next.** @Dr4inder reviewed this page on [issue #218](https://github.com/edmozley/freeitsm/issues/218#issuecomment-6507856445) on 2026-10-29 and approved Parts A to C, with changes to how Part A treats Department, which are now written in below. **Build order: B, then C, then A.** Part D is **deferred** to a separate follow-up and is not part of this request. The reviewer's answers, and what each changed, are in [section 8](#8-the-reviewers-answers-and-what-they-changed).
 
 **The request**, from [issue #218](https://github.com/edmozley/freeitsm/issues/218) (raised by @Dr4inder):
 
@@ -13,7 +13,7 @@ The issue asks for three things, in the post and two follow-up comments. I added
 | Part | What it does | Size | Status |
 |---|---|---|---|
 | **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Built** (4.8.1) |
-| **C. Portal questions in the main form** (comment 2) | On the portal's New ticket page, the custom field questions move out of the side panel and into the main form, between the subject and the description | Small | **Build second** |
+| **C. Portal questions in the main form** (comment 2) | On the portal's New ticket page, the custom field questions move out of the side panel and into the main form, between the subject and the description | Small | **Built** (4.8.1) |
 | **A. Built-in fields** (the post) | Hide the ticket **Department** field, or fill it in from a default. Ask for the ticket **Company** only when the answer is not obvious. One switch hides the task's *Contractor* and *Contact there* pair | Large | **Build third** |
 | **D. Custom fields for chosen departments** (addition) | A custom field can be limited to some departments, the same way it can already be limited to some ticket types | Medium | **Deferred** - a separate follow-up |
 
@@ -210,6 +210,15 @@ With **Main form**, the main column scrolls instead. The description editor gets
 **On a narrow screen, Submit stays reachable.** On a phone the side panel stacks under the main form; the questions, the description and **Submit** must all be reachable by scrolling, with nothing pinned over them. Checked at 390px with several required questions and a validation error showing.
 
 With **Side panel**, the page is exactly as it is today.
+
+### 4.3 How it was built (4.8.1)
+
+- Setting `ticket_portal_field_ask` (`side` - never saved - or `main`), read by `TicketFieldsService::portalAskPlace()`, saved through the Custom fields tab like `ticket_portal_field_answers` and listed beside it in the settings manifest.
+- `self-service/new-ticket.php` reads it **before** the portal header, because it decides the body class (`ss-ask-main`). The type picker and the question box are printed by one function in either place, with the **same ids**, so the script that loads, keeps and submits the answers is untouched.
+- With `main`, the questions are the first row of the left column; the page scrolls instead of the app shell; the editor is 320px; below 900px everything stacks in DOM order.
+- **Found while testing:** with the page scrolling, an error from Submit appeared above the form, out of sight of someone who had scrolled down to Submit. Both error paths now scroll it into view (harmless with the side panel).
+
+Checked in a browser on a test install with four sample questions: both placements at 1400px and 520px; a refused submit keeps the subject and every answer and shows the error in view; Side panel is pixel-identical to the page before the change.
 
 ---
 

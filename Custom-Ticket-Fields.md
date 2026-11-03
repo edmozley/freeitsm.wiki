@@ -67,6 +67,17 @@ When at least one asked field is on **particular types only**, the portal's New 
 
 Required answers are checked again on the server, and a requester can never answer a field they were not asked, whatever they send.
 
+### Where the questions are asked *(4.8.1, [#218](https://github.com/edmozley/freeitsm/issues/218))*
+
+**Tickets -> Settings -> Custom fields -> Where the portal asks these questions**:
+
+| Choice | The New ticket page |
+|---|---|
+| **In the side panel** *(the default)* | As it has always been: the questions sit in the panel beside the description, with priority, attachments and Submit |
+| **In the main form** | Subject, then the request type (when it matters), then the questions, then the description - the order someone explains a request in. The description box gets a fixed height and the page scrolls, so several questions and their error messages have room. On a phone everything stacks in that order, with Submit at the bottom |
+
+Either way the questions, their order, hints and required markers are the same, answers survive a change of request type and a refused submit, and the server checks them as before.
+
 ### Their answers on their ticket *(3.13.0, [discussion #193](https://github.com/edmozley/freeitsm/discussions/193))*
 
 Once the ticket is logged, the requester sees what they gave under **Your details** in **My Tickets**. **Tickets → Settings → Custom fields → Show requesters the answers they gave** chooses where:
