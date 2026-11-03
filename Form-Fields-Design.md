@@ -109,6 +109,8 @@ FreeITSM already gets most of this right. The Company row on New ticket appears 
 
 **A personal preference:** *My company for new tickets*, under **System -> Preferences**. In the all-companies view it **pre-selects** that company, and the row stays visible so you can see where the ticket is going. It is a convenience, not an authority: each time the form opens it is checked against the companies you can reach **now**, and if you no longer can, nothing is pre-selected and you choose. The server checks the submitted company as it would any other.
 
+**Built (4.9.0).** All three gaps closed (create refuses a missing company, or uses the only reachable one; mailboxes take `?tenant_id=`, custom fields already did), and the `tickets_new_ticket_company` preference pre-selects, re-checked against the reachable list on every opening. Checked on a test install made multi-company for the purpose: refused with no company; mailboxes follow the chosen company and ignore an unreachable one; the preference pre-selects and an unreachable one pre-selects nothing. See [All companies ticket view](All-Companies-Ticket-View).
+
 ### 2.4 Contractor fields on tasks
 
 **Setting:** *Contractor fields on tasks: Show / Hide*, **Tasks -> Settings -> General**, per company, default **Show**.

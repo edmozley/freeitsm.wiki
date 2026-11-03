@@ -140,6 +140,8 @@ if (isActiveTenantAll($conn) && !empty($input['tenant_id'])) {
 
 🔴 **A dropdown is not a check.** `tenant_id` arrives in a JSON body and can be any integer. Without this an analyst scoped to one school could file a ticket into another's queue — and it would look entirely legitimate once it landed. The same reasoning as the requester guard directly above it in that file.
 
+**No company sent (4.9.0, #218).** Before, a create from the all-companies view with no `tenant_id` fell back to `getActiveTenantId()` - the session's company or the first reachable one - and only the browser prevented it. Now the `elseif (isActiveTenantAll($conn))` branch uses the one reachable company if there is exactly one, and otherwise refuses: *"Choose which company this ticket is for."* `get_sendable_mailboxes.php` takes `?tenant_id=` (honoured only when `analystCanAccessTenant()`), so the mailbox list follows the chosen company. The `tickets_new_ticket_company` preference only pre-selects, and only a company still in `moveCompanies` (the reachable list).
+
 ---
 
 ## 7. 📚 Knowledge and Ask AI

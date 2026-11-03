@@ -68,7 +68,11 @@ That is not bureaucracy. The company decides:
 
 None of those can be quietly re-decided afterwards, and there is no active company to fall back on that would not be a guess.
 
-The ticket type list stays disabled until you have chosen a company, then fills in with that company's own types.
+The ticket type list stays disabled until you have chosen a company, then fills in with that company's own types. The **mailbox** list and the custom field questions follow the company you choose too *(4.9.0)*.
+
+**Your usual company** *(4.9.0)*. Under **System -> Preferences -> My company for new tickets**, choose the company you raise most tickets for, and New ticket picks it for you. The Company row stays on screen so you can see where the ticket is going, and you can change it. If you can no longer reach that company, nothing is picked and you choose.
+
+The server checks this as well as the form *(4.9.0)*: a new ticket sent from the combined board with no company is refused, unless you can reach only one company, in which case it goes there.
 
 ---
 
