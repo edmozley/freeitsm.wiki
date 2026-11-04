@@ -189,7 +189,7 @@ All four went the proposed way on review:
 1. ✅ **Slice 0** - *This server only* (4.0).
 2. ✅ **Slice 1** - Scope, the gate on every outbound path, DNS-only checks, health with its two dates, the screens (4.5.0). The core, and useful on its own. **No HTTPS.**
 3. ✅ **Slice 2** (4.8.0) - every internal HTTPS check, all together from the first probe: endpoints with ports, switched on per target; trust profiles; administrator-only targets; the network and port limits; resolved-address connections.
-4. **Slice 3** ([#243](https://github.com/edmozley/freeitsm/issues/243)) - expected records ✅ (4.9.0), the HTTP check ✅ (4.9.0), REST for endpoints, expected records and trust profiles ✅ (4.9.0), then split DNS.
+4. **Slice 3** ([#243](https://github.com/edmozley/freeitsm/issues/243)) - expected records ✅ (4.9.0), the HTTP check ✅ (4.9.0), REST for endpoints, expected records and trust profiles ✅ (4.9.0), then split DNS ([#249](https://github.com/edmozley/freeitsm/issues/249), needs design).
 
 Each slice ships with its own tests, and a write-up for the issue.
 
