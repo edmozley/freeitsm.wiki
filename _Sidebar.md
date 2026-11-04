@@ -504,6 +504,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 A directory account could be matched to someone else](Directory-Accounts-Could-Be-Matched-To-Someone-Else)
   - [↳ 🎫 #244 Reply went to the assigned analyst](Issue-244-Reply-Went-To-The-Assigned-Analyst)
   - [↳ 🔒 A lookup answer could name any record](A-Lookup-Answer-Could-Name-Any-Record)
   - [↳ 🎫 #227 A mailbox could not be deleted](Issue-227-Mailbox-Could-Not-Be-Deleted)

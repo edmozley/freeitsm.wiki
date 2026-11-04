@@ -14,6 +14,7 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`integrations/run.php`](#testsintegrationsrunphp) | Nothing |
 | [`entra-sync-mapping.php`](#testsentra-sync-mappingphp) | Nothing |
 | [`entra-sync-identity.php`](#testsentra-sync-identityphp) | A disposable database |
+| [`directory-identity-reuse.php`](#testsdirectory-identity-reusephp) | A disposable database |
 | [`integrations/templates_check.php`](#testsintegrationstemplates_checkphp) | Database |
 | [`azure-openai/run.php`](#testsazure-openairunphp) | Nothing (starts its own server) |
 | [`ai-compatible/run.php`](#testsai-compatiblerunphp) | Database for section 6 (starts its own server) |
@@ -463,3 +464,15 @@ FREEITSM_TEST_DATABASE=<a throwaway database> php tests/entra-sync-identity.php
 ```
 
 **A green run does not prove Graph still answers the same way.** After a change to a query, run an import against a real directory.
+
+---
+
+## `tests/directory-identity-reuse.php`
+
+**4.9.0, security fix [GHSA-gwgh-rphf-wjcq](https://github.com/edmozley/freeitsm/security/advisories/GHSA-gwgh-rphf-wjcq).** A reused email address or sign-in name must never hand one person another's record. Through the real functions: LDAP sign-in, for analysts and portal users, refuses an email match on an account already linked to a different directory identity (`ldapLinkedToOther()`); the shared LDAP and CardDAV import matcher calls a name match on a record linked to a different identity `taken`, and one belonging to another sign-in source `other_directory` (`dsyncNameMatchRefused()`); Entra reports the same case as a conflict. The controls: the same identity signs in again, a genuinely new person is created, and an unlinked record is still adopted by email - so a refusal means refused, not broken. 14 checks; on 4.8.0, 7 of them fail. Write-up: [a directory account could be matched to someone else](Directory-Accounts-Could-Be-Matched-To-Someone-Else).
+
+⚠️ **Writes real rows**, named `zz-` and removed at the end. It skips unless `FREEITSM_TEST_DATABASE` names the database `config.php` points at. Run it against a disposable install, never your live one.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/directory-identity-reuse.php
+```
