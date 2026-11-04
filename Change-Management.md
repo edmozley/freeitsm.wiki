@@ -81,6 +81,16 @@ For changes in a *Done*-stage status (Completed, Failed), fields capture:
 
 They are optional: nothing stops a change closing without them.
 
+## Linked Tickets
+
+The **Linked tickets** section of a change lists the tickets connected to it. These might be the incidents it caused or fixes, or the requests it delivers. Any type of ticket can be linked. Each ticket shows its type beside its number, so you can tell an incident from a request at a glance (4.9.0, [#245](https://github.com/edmozley/freeitsm/issues/245)).
+
+- **Link ticket** searches the open tickets by number or subject. On a multi-company install it only offers tickets from the change's own company.
+- The **&#9432;** beside each ticket shows a read-only summary card. **Open** opens the ticket itself, and **Unlink** removes the link without deleting the ticket.
+- Linking and unlinking both appear in the change's activity timeline.
+
+Before 4.9.0 this section was called *Linked incidents*. It always accepted any ticket, so only the wording changed. The data, the API and the history are untouched.
+
 ## Activity Timeline
 
 Single timeline in the detail view combining:

@@ -49,7 +49,7 @@ All in `includes/db_verify_schema.php` and `database/freeitsm.sql`.
 | `change_audit` | the audit trail - `action_type`, `field_name`, `old_value`, `new_value` |
 | `change_comments` | comments on the timeline |
 | `change_attachments` | files, with `sha256` and `client_reference` (REST idempotency) |
-| `change_tickets` | incidents (tickets) linked to a change |
+| `change_tickets` | tickets of any type linked to a change (the screen said "incidents" until 4.9.0, #245) |
 | `change_templates`, `change_template_versions`, `change_template_teams` | standard-change templates: the working draft, its versions, who may use it |
 | `change_relations` | a change's link to a problem - written from Problem Management, not from this module |
 
@@ -74,7 +74,7 @@ Each UI endpoint and each REST handler turns its caller into an `ActorContext` p
 | `createComment()`, `deleteComment()` | A comment is always internal. Deleting copies the text, author and date into `change_text_revisions` (source `deleted`) first, then audits the deletion. |
 | `saveCab($conn, $ctx, $changeId, $members)` | Replaces the CAB roster by diff (add / remove / required-optional), one audit row each. Fixed once submitted in Enforce mode. |
 | `voteCab($conn, $ctx, $changeId, $in)` | The acting analyst votes `Approve`, `Reject` or `Abstain`. Needs an open round and a roster place, and refuses a second vote. Writes the member row and a `change_approval_votes` row, then counts the round. |
-| `linkTicket()`, `unlinkTicket()` | Link / unlink an incident in `change_tickets`; same company required on a multi-company install; audited. |
+| `linkTicket()`, `unlinkTicket()` | Link / unlink a ticket (any type) in `change_tickets`; same company required on a multi-company install; audited. |
 | `uploadAttachment($conn, $ctx, $changeId, $file, $reference)` | Stores the file through `uploadStoreFile()` (`includes/uploads.php`), hashes it, and inserts the row - in its **own** transaction (it throws if one is already open, because a rollback cannot undo a file move). A repeated `client_reference` with the same name and bytes returns the existing id with `replayed: true`. |
 | `auditAttachment()` | The audit row for a file added or removed, with the start of its sha256. `delete_attachment.php` calls it. |
 
@@ -157,7 +157,7 @@ The file list in [Part 1 §15](Approvals-and-Evidence-1-Change-Approvals#15-the-
 | Form Layout | `loadFormLayout()`, `isFieldVisible()`, `refreshFormLayout()` - places the fixed fields into the configured sections |
 | Data Loading | `loadStatuses()`, `loadChanges()` (`list.php`), `updateCounts()` |
 | View Change Detail | `viewChange()` (`get.php`), `renderChangeDetail()` |
-| Linked incidents | `renderLinkedIncidents()`, `linkChangeIncident()`, `unlinkChangeIncident()` |
+| Linked tickets (function names kept from when it said "incidents") | `renderLinkedIncidents()`, `linkChangeIncident()`, `unlinkChangeIncident()` |
 | Risk Matrix / PIR | `renderRiskMatrix()`, `renderPirDetail()`, `updateRiskScore()`, `updatePirVisibility()`. The bands in the browser are `riskLevelForScore()` - a copy of `riskLevel()`, kept in step by hand; the matrix colours every cell from it rather than a hand-written table. `riskLevelLabel()` shows a stored level in the reader's language (`change-management.risk.*`), `riskLevelClass()` gives its CSS class. `change-table.js` maps the level the same way for the Risk column. 4.8.0, #231: the rating guide (`#riskGuide`, opened by the `.cm-risk-help-btn` buttons) is static markup in `index.php`, toggled by a small block beside `updateRiskScore()`; Escape is caught in the capture phase so it closes the guide without closing the editor |
 | Activity Timeline | `loadActivityTimeline()` - fetches `get_audit.php` and `get_comments.php` in parallel and merges them newest first; `renderActivityTimeline()`, `postComment()` |
 | Create / Edit | `openCreateChange()`, `editCurrentChange()`, `loadChangeTemplatePicker()`, `applyChangeTemplate()`, `applyApprovalEditorRules()` (disables statuses and locks the approval set-up), `savingWithdrawsApproval()` (warns before a material edit) |
