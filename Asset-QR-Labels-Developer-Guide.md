@@ -210,6 +210,180 @@ Once Database Verification has made `asset_label_designs` and `asset_label_fonts
 
 **How it was checked.** `tests/asset-label-designs.php` part 1b: what the sanitiser keeps and drops, and that a designed label prints its own items while a template design still follows the settings. In a browser, a harness page drove the real designer on a test install with pointer and key events: click to select, a 5 mm drag, undo and redo, a QR resize staying square, Insert, typing a `{field}`, nudges merging into one undo step, Bold, Delete, Ctrl+A, the marquee, the right-click menu, a level line, Save (the banner goes, the design comes back as `custom` with its items through the real API), and a stale save refused with 409. The print page and the settings previews were then checked to draw the saved items.
 
+## 6d. 🖨️ Readable captions and the black-only printer setting (#229, 4.9.0)
+
+Changelog #2717 and #2718. The first real print of a 4.8.0 design, on a Brother tape printer, came out with a sharp QR code and readable values - and field captions that were a row of dots, and a logo that was speckles. Two changes came out of it: one to every label, one per design.
+
+### Why grey turns into dots
+
+A tape or roll label printer is **thermal**: each dot on the print head is either heated or not, so it prints black or nothing. It has no grey. When the page it is sent contains grey, the printer driver fakes it by **dithering** - a grey area becomes a scattered pattern of black dots whose density stands for the shade. On a photo at A4 that reads as grey. On a caption 4 pt tall, a few dots high, the pattern is coarser than the letters, so the letters dissolve. The same happens to anything anti-aliased or tinted in a logo.
+
+Before 4.9.0 a caption was drawn at **55%** of its value's size in **`#444444`**: small *and* grey, the worst case on both counts.
+
+### 1. Captions: the item's own colour, 70%, never below 5 pt
+
+`linesFor()` in `assets/js/asset-labels/render.js` turns a field item into the lines it draws. Every line starts from `base`, which carries the item's own colour:
+
+```js
+const base = { size: it.size || 8, bold: !!it.bold, italic: !!it.italic, color: it.color || '#000000' };
+```
+
+and a caption above its value is now built from `base` with only the text, size and weight changed - no colour of its own:
+
+```js
+// TRAP: the caption is in the item's own colour and never below 5 pt (or the value's
+// size, if that is smaller). Grey at 55% printed as dots on a tape printer (GH #229).
+if (it.caption === 'above' && cap) return [Object.assign({}, base, { text: cap, size: Math.max(size * 0.7, Math.min(size, 5)), bold: false }),
+                                           Object.assign({}, base, { text: val, size, bold })];
+```
+
+The size rule reads in two halves. `size * 0.7` is the normal answer. `Math.min(size, 5)` is a floor of 5 pt, except that a floor bigger than the value itself would print the caption larger than what it captions, so the floor is capped at the value's size. Worked through:
+
+| Value size | `size * 0.7` | floor `min(size, 5)` | Caption |
+|---|---|---|---|
+| 10 pt | 7 | 5 | **7 pt** |
+| 6 pt | 4.2 | 5 | **5 pt** |
+| 4 pt | 2.8 | 4 | **4 pt** (same as the value) |
+
+This applies to every label, mono or not, in the preview and the PDF, because both draw text through the same `drawText()`. A larger caption takes more of the item's height, and the shared-height fit described in §6b shrinks the whole item to suit - so a design laid out tightly before 4.9.0 may print its values slightly smaller now. Nothing is drawn outside the box.
+
+Inline captions (`Serial: ABC123`) were never grey - they are part of the value's own line - and are unchanged. The *no tag* placeholder keeps its `#888888`: it is a "this asset has no tag yet" warning on screen, and on a mono design it prints black anyway (below).
+
+### 2. `mono`: one flag, three kinds of ink
+
+A design's `design_json` can carry `mono: true | false`. With it on, every text line, line and box is drawn in solid black whatever colour the designer gave it, and the logo is cut to pure black and white.
+
+**Where the default comes from.** A design made before 4.9.0 has no `mono` key at all, and nobody should have to edit every tape design to fix their labels. So **unset follows the size** the design is printed on: tape and roll yes, A4 sheets no. The PHP side is `assetLabelMono()` in `includes/asset_label_designs.php`:
+
+```php
+function assetLabelMono(array $design, array $stock): bool
+{
+    $m = $design['design']['mono'] ?? null;
+    return is_bool($m) ? $m : ($stock['kind'] ?? 'sheet') !== 'sheet';
+}
+```
+
+and the browser has a copy, `monoFor()` in `render.js`, used by the settings tab's previews:
+
+```js
+function monoFor(design, stock) {
+    return typeof (design || {}).mono === 'boolean' ? design.mono : (stock || {}).kind !== 'sheet';
+}
+```
+
+"Tape or roll" is simply "not a sheet". The stock list builds every Brother TZe / DK and Dymo size with `'kind' => 'tape'`, and a size of your own is a tape too - `assetLabelStockFrom()` makes it `['kind' => 'tape', 'name' => '', 'w' => $w, 'h' => $h]` - so a custom size is treated as a roll and gets mono by default. Only the four A4 sheets are `'kind' => 'sheet'`.
+
+> **TRAP: only a real boolean counts as a setting.** `is_bool()` / `typeof === 'boolean'`, never truthiness. `'1'`, `1` or `null` in `design_json` all mean "unset, follow the size". The test pins this, because a loose check would turn a stray string into a forced setting nobody chose.
+
+**Where the setting is saved.** The tick box is **Black-only printer** (`#ldMono`) in the design's Edit dialog on the Asset labels & QR tab. `assets/js/asset-labels/designs-admin.js` only sends it once somebody has touched it, so an untouched design keeps following its size:
+
+```js
+// Sent only once somebody has ticked or unticked it, so an untouched design keeps following its size.
+const monoEl = document.getElementById('ldMono');
+const mono = monoEl.dataset.touched ? { mono: monoEl.checked } : {};
+```
+
+`data-touched` is set by the box's `change` listener, and set on opening a design that already has a boolean. Until then, changing the size in the dialog moves the tick with it (`stockChanged()`: `if (!mono.dataset.touched) mono.checked = !st || st.kind !== 'sheet';`), so the box always shows what would print.
+
+On the server, `api/assets/label_designs.php` writes the key only when it was sent - `create` passes it to `assetLabelDesignCreate()` through `$options`, which does `if (isset($options['mono'])) $design['mono'] = (bool)$options['mono'];`, and `update` does `if (isset($in['mono'])) $design['mono'] = !empty($in['mono']);`. The designer's `save_items` rebuilds `design_json` from scratch, so it copies the old value across rather than dropping it:
+
+```php
+// The black-only setting is made on the settings screen, not here: keep it.
+$was = json_decode((string)$row['design_json'], true) ?: [];
+if (isset($was['mono'])) $design['mono'] = (bool)$was['mono'];
+```
+
+> **TRAP: any new code path that rebuilds `design_json` must carry `mono` over the same way**, or saving in that path silently returns a design to "follow the size".
+
+### 3. One rule, worked out once, used by the preview and the PDF
+
+The print page does not ask the browser to decide. `asset-management/includes/labels_designs_view.php` works it out in PHP against the stock **actually being printed** (the page lets you pick another size for a template design) and puts it in the job:
+
+```php
+    'mono'     => assetLabelMono($design, $stock),
+```
+
+That one `JOB.mono` goes to both halves of the page: the on-screen preview (`LabelRender.drawLabel(g, { ..., logo, mono: JOB.mono }, px)`) and the download (`LabelRender.pdf(Object.assign({}, JOB, { onProgress: ... }))`). The designer gets it the same way, in `window.LD.design.mono` from `asset-management/label-designer.php` (`'mono' => assetLabelMono($design, $design['stock'])`). The settings tab, which draws many designs on one page, calls `window.LabelRender.monoFor(d.design, d.stock)` per design.
+
+Inside `render.js` the flag is honoured at each place ink is chosen:
+
+| What | Preview (`drawLabel()` / `drawText()`) | PDF (`pdf()`) |
+|---|---|---|
+| Text | `g.fillStyle = ctx.mono ? '#000000' : (l.color \|\| '#000000');` | the same `drawText()`, through `renderToCanvas()`, with `ctx.mono` set from `!!job.mono` |
+| Lines and boxes | `const ink = ctx.mono ? '#000000' : (it.color \|\| '#000000');` | `const c = job.mono ? [0, 0, 0] : hexRgb(it.color);` |
+| Logo (picture item, and inside the QR) | `if (ctx.mono && ctx.logo) ctx = Object.assign({}, ctx, { logo: monoImage(ctx.logo) });` | `const logo = job.mono ? monoImage(job.logo) : job.logo;` |
+
+Because PDF text is drawn by the same canvas function as the preview (§6b), there is no second text renderer to forget. The QR itself needed nothing: it was always solid black rectangles.
+
+### `monoImage()`: the logo cut to black and white
+
+```js
+const monoCache = new WeakMap();
+function monoImage(img) {
+    if (!img) return null;
+    if (monoCache.has(img)) return monoCache.get(img);
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+    if (!nw || !nh) return img;
+    const r = 1200 / Math.max(nw, nh);
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(nw * r)); cv.height = Math.max(1, Math.round(nh * r));
+    const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0, cv.width, cv.height);
+    let out = cv;
+    try {
+        const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+            const a = p[i + 3] / 255;
+            const lum = (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) * a + 255 * (1 - a);
+            p[i] = p[i + 1] = p[i + 2] = 0;
+            p[i + 3] = lum < 160 ? 255 : 0;
+        }
+        g.putImageData(d, 0, 0);
+        cv.naturalWidth = cv.width; cv.naturalHeight = cv.height;
+    } catch (e) {
+        out = img;   // a logo from another site cannot be read back: print it as it is
+    }
+    monoCache.set(img, out);
+    return out;
+}
+```
+
+Line by line:
+
+- **Enlarge first, to 1200 px on the long side.** Thresholding a small logo gives jagged steps; drawing it big first lets the browser's smoothing put the edge in the right place before the cut. 1200 px matches what `pdf()` asks of `imageData(logo, 1200)` anyway.
+- **Luminance laid on white.** `0.299 R + 0.587 G + 0.114 B` is the usual perceived brightness. A transparent pixel is blended with white (`* a + 255 * (1 - a)`), because the label is white - so a half-transparent dark edge counts as mid grey, not as black.
+- **The cut at 160 / 255** (about 60% grey): darker becomes opaque black, lighter becomes **transparent**, not white. Transparent keeps the logo's shape against whatever is under it - inside the QR that is the white backing square `pdf()` draws first.
+- **`naturalWidth` / `naturalHeight` are set on the canvas** by hand. `containRect()` and `imageData()` read those to keep proportions; a canvas does not have them, and without them the logo would be sized from `undefined`.
+- **The `catch`.** `getImageData()` throws on a tainted canvas - a logo served from another origin without CORS. The logo is then printed as it is rather than not at all. The label settings logo is uploaded into the install and served from it, so in practice this is the fallback for a case that should not occur.
+- **The `WeakMap`.** The preview redraws on every change, and the print page draws one canvas per asset; the conversion runs once per `Image` and is dropped with it.
+
+### What was considered and left out
+
+Removing the soft (anti-aliased) edges from the 600 dpi text was considered and dropped: the PDF is resampled before the printer sees it (a browser's PDF viewer prints at its own resolution, then the driver resamples again), so grey edges come back whatever the PDF holds. The design note is [Asset label designer - design](Asset-Label-Designer-Design), "Black-only printers".
+
+### Tests
+
+`tests/asset-label-designs.php`, **PART 1c - black-only printers** (no database needed):
+
+```php
+ok('a design with no setting prints black-only on tape', assetLabelMono(['design' => ['template' => 'standard']], $tz) === true);
+ok('...and on a size of your own (a roll)', assetLabelMono(['design' => []], $own) === true);
+ok('control: ...but not on an A4 sheet', assetLabelMono(['design' => ['template' => 'standard']], $a4) === false);
+ok('a setting wins over the size, both ways', assetLabelMono(['design' => ['mono' => false]], $tz) === false && assetLabelMono(['design' => ['mono' => true]], $a4) === true);
+ok('anything but true or false is treated as unset', assetLabelMono(['design' => ['mono' => '1']], $a4) === false);
+```
+
+and in PART 2, which runs only with `FREEITSM_TEST_DATABASE` set to a throwaway database, two round trips through `assetLabelDesignCreate()` and `assetLabelDesignDecode()`: a design made with `mono => false` stores `false` and prints colour on a tape; a design made with nothing stores **no key at all** and follows the size.
+
+```
+php tests/asset-label-designs.php
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/asset-label-designs.php
+```
+
+**Not covered by a test:** the caption size and colour and `monoImage()` are browser code, and there is no automated test of `render.js`. Check them by eye: a field with *caption above* at 6 pt should show a 5 pt caption in the field's colour; a coloured line and a colour logo on a tape design should preview black and pure black and white, and come out the same in the downloaded PDF; untick **Black-only printer** and both should return to colour.
+
+---
+
 ## 7. 🔁 assign-tags.php — the reverse flow
 
 Printing assumes FreeITSM picks the numbers. Companies that buy pre-printed sequential tags need the opposite: the sticker exists, and the database must agree with it.

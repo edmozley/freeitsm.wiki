@@ -22,7 +22,9 @@ Colour key: 🗄️ schema · ⚙️ engine · ✏️ write · 📖 read · 🔗
 | ⚙️ | `includes/domains/watch.php` | crt.sh Certificate Transparency and the look-alike generator/scanner |
 | ⚙️ | `includes/domains/alerts.php` | due alerts, digests, fire-once ledger, renewal task/ticket |
 | ⚙️ | `includes/domains/subdomains.php` | subdomains (parents both ways, candidates, the one-off link of an upgraded register) and recorded certificates (reads, types) - §16, §17 |
-| ⚙️ | `includes/domains/scope.php` | internal scope (GH #203): `DomainScope`, the gate `domainMayLeaveNetwork()`, the DNS-only check, health and its interval - §18 |
+| ⚙️ | `includes/domains/scope.php` | internal scope (GH #203): `DomainScope`, the gate `domainMayLeaveNetwork()`, the DNS-only check, health and its interval - §18; expected records (`DomainRecordType`, `domainRecordValues()`) - [Internal Domain Monitoring](Internal-Domain-Monitoring-Developer-Guide) |
+| ⚙️ | `includes/domains/endpoints.php` | HTTPS endpoints on internal domains: networks, ports, `domainCheckEndpoint()`, trust profiles - §18.1; the HTTP check (`domainHttpStatus()`) - [Internal Domain Monitoring](Internal-Domain-Monitoring-Developer-Guide) |
+| 🔌 | `api/v1/resources/domain_monitoring.php` | REST for endpoints, expected records and trust profiles (`domains.internal`) - [Internal Domain Monitoring](Internal-Domain-Monitoring-Developer-Guide) |
 | ✏️ | `api/domains/certificates.php`, `api/domains/cert_types.php` | recorded certificates; their types (`Cap::DOMAINS_CERT_TYPES`) |
 | ⚙️ | `includes/domains/calendar.php` | two kinds into the Calendar - domain and certificate renewals - each with its own marker, setting and category (reuses the warranty helpers, §13) |
 | ⚙️ | `includes/domains/links.php` | **every connection rule** - CMDB, Service Status, tickets, knowledge, contract (§11) |
@@ -345,32 +347,10 @@ Refusals and a resolver error are **not completed**: the endpoint's known status
 >
 > **TRAP: a deleted trust profile is never quietly swapped for the server's bundle.** `deleteTrustProfile()` refuses while an endpoint uses it, and an endpoint whose profile is somehow gone is `profile_missing`, not checked against something else.
 
-**REST (slice 2):** the health `state` and `known` enums gain `expiring`. Endpoints and trust profiles are not in the REST API yet - see the slice 3 issue.
+**REST (slice 2):** the health `state` and `known` enums gain `expiring`. Endpoints and trust profiles reached the REST API in slice 3 (4.9.0) - see [Internal Domain Monitoring - Developer Guide § 4](Internal-Domain-Monitoring-Developer-Guide#4-the-rest-api-3c-2728).
 
-**Tests:** `php tests/domains-internal-endpoints.php` - part 1 the rules; part 2 real TLS against throwaway local servers signed by a throwaway CA (healthy, untrusted with the server's bundle, expiring, wrong name, nothing listening, and every refusal with an empty trace); part 3 (with `FREEITSM_TEST_DATABASE`) through `DomainsService`.
+**Tests:** `php tests/domains-internal-endpoints.php` - part 1 the rules; part 2 real TLS against throwaway local servers signed by a throwaway CA (healthy, untrusted with the server's bundle, expiring, wrong name, nothing listening, and every refusal with an empty trace); part 2b the optional HTTP check (slice 3); part 3 (with `FREEITSM_TEST_DATABASE`) through `DomainsService`.
 
-### 18.2 Expected records (slice 3, 4.9.0, #243)
+### 18.2 Slice 3: expected records, the HTTP check and REST (4.9.0, #243)
 
-- **Table** `domain_expected_records` (`domain_id`, `host`, `record_type`, `expected_values` one per line or NULL, `created_by` in the analyst lifecycle map), unique per domain, host and type. `DomainsService::expectedReady()` / `expectedRecords()` / `saveExpectedRecord()` / `deleteExpectedRecord()`; the screens reach them through `api/domains/endpoints.php` (`save_expected`, `delete_expected`), under `Cap::DOMAINS_INTERNAL` like endpoints.
-- **The check** is in `domainRunInternalChecks($d, $expected, ?callable $resolve)`. TRAP: the resolver parameter exists for tests only - production passes nothing and gets `domainDns(..., 'system_only')`, so an internal name never leaves the network.
-- **Comparison:** `domainRecordValues(DomainRecordType, $values)` trims, lower-cases, strips the trailing dot, writes IPv6 canonically, de-duplicates and sorts, and drops anything invalid for the type. No expected values = the type only has to exist. Outcomes reuse the slice 1 rules: a match is a pass, an empty answer or a different set is a confirmed problem, a failed query is "not checked" and leaves the run incomplete.
-- **SOA** was added to `domainDnsSystem()` and the DoH parser, normalised to the primary name server.
-- **Tests:** `tests/domains-expected-records.php` - part 1 with a stub resolver, part 2 through the service on a throwaway database.
-
-### 18.3 The optional HTTP check (slice 3, 4.9.0, #243)
-
-- **Columns** `http_path` (NULL = no HTTP check) and `http_expect` (status codes, e.g. `200, 204`; NULL = 200) on `domain_endpoints`. `DomainsService::httpCheckReady()` guards every read and write until Database Verification has added them, so saving an endpoint keeps working on an install that has not run it yet.
-- **The request:** `domainHttpStatus($host, $port, $address, $path, $cafile)` - TLS to the resolved address, `peer_name` and `Host` set to the host, `verify_peer` on with the endpoint's trust. One GET; only the status line is read. TRAP: no redirect is ever followed - a 3xx is the result, which an endpoint may list as expected. It is in the `DOMAIN_HTTP_TRACE` as `https://host:port/path@address`.
-- **Order:** inside `domainCheckEndpoint()`, after expired, wrong name and untrusted - so a certificate problem is always reported as itself and the page is never asked. The CA temp file now lives until the HTTP check has used it.
-- **Saving** refuses a path that does not start with `/` or has spaces or control characters, and a code outside 100-599; codes are stored tidied (`domainHttpExpect()`). Codes without a path store nothing. A changed path or codes clears the old results.
-- **Tests:** `tests/domains-internal-endpoints.php` part 2b runs against the throwaway local TLS server, which now answers `/ok` (200), `/moved` (301 to an outside address) and anything else (404).
-
-### 18.4 REST for internal monitoring (slice 3, 4.9.0, #243)
-
-`api/v1/resources/domain_monitoring.php`: `GET|POST /domains/{id}/endpoints`, `PATCH|DELETE /domains/{id}/endpoints/{endpoint_id}`, the same four for `/domains/{id}/expected-records`, and `GET|POST /domain-trust-profiles`, `PATCH|DELETE /domain-trust-profiles/{id}`. Every write goes through `DomainsService`, so the validation, company check and history rows are the screens'.
-
-- **Permissions.** Reading a domain's endpoints and expected records needs `domains.read`. Everything else needs the new `domains.internal` action **and** `Cap::DOMAINS_INTERNAL` on the key's analyst (`apiDomainRequireInternal()`) - the first API resource to check an analyst capability, because endpoints decide which internal addresses the server connects to and a key must never reach further than its analyst. Trust profiles serve every company, so changing them also needs a key with no company limit.
-- **PATCH is partial:** the stored row is merged with the body, then the full save rules run. `expected_values` is a list in and out (text one per line is accepted too).
-- **Trust profiles never return the PEM** - only the CA summary and how many endpoints use one.
-- **Contract:** 12 entries in `spec.json` (inserted as text: the file mixes escaped and unescaped slashes, so re-encoding it rewrites every line), schemas `DomainEndpoint`, `DomainExpectedRecord`, `DomainTrustProfile` in `openapi_schemas.php`. `openapi_check.php` passes and the document validates against the OAS 3.0 meta-schema.
-- **Tests:** `tests/api-domain-monitoring.php` - real HTTP; needs `FREEITSM_TEST_DATABASE` **and** `FREEITSM_BASE_URL` for the same install.
+Expected DNS records (`domain_expected_records`, `DomainRecordType`, `domainRecordValues()`), the optional HTTP check on an endpoint (`http_path`, `http_expect`, `domainHttpStatus()`) and the 12 REST routes for endpoints, expected records and trust profiles (`api/v1/resources/domain_monitoring.php`, permission `domains.internal` plus `Cap::DOMAINS_INTERNAL` on the key's analyst) have their own page: [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide). In short: every new DNS question goes through this server's resolver only, the HTTP check runs only after the certificate passes, to the address already permitted, and never follows a redirect, and every REST write goes through the same `DomainsService` methods as the screens.

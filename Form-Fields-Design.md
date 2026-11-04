@@ -43,7 +43,7 @@ So this is three small extensions of existing parts, not a new system.
 
 ### 2.1 Where the settings live
 
-- **Tickets -> Settings -> Fields** - the existing *Custom fields* tab, renamed, with a new **Built-in fields** panel above the custom field list. One place for "what this form asks".
+- **Tickets -> Settings -> Fields** - the existing *Custom fields* tab, renamed, with a new **Built-in fields** panel above the custom field list. One place for "what this form asks". *As built (4.9.0): the tab kept its name, **Custom fields**, and the panel is **Department field**.*
 - **Tasks -> Settings -> Involved** - the **Contractor fields on tasks** switch. *(Changed while building: Tasks settings has no General tab. Involved is the tab about who works on a task, which is what a contractor is.)*
 
 Both use the *install-wide default + per-company override* pattern from the Categories tab: a default row of switches, then a table with one row per company (*Follow default / On / Off*). On a single-company install the table is not shown, so it is just a switch.
@@ -115,7 +115,7 @@ FreeITSM already gets most of this right. The Company row on New ticket appears 
 
 ### 2.4 Contractor fields on tasks
 
-**Setting:** *Contractor fields on tasks: Show / Hide*, **Tasks -> Settings -> General**, per company, default **Show**.
+**Setting:** *Contractor fields on tasks: Show / Hide*, **Tasks -> Settings -> General**, per company, default **Show**. *As built (4.9.0): on **Tasks -> Settings -> Involved**, beside the other people on a task.*
 
 The name says what it does - it tidies the task screen. The help text says what it does **not** do: *"This only hides the Contractor and Contact there fields on the task screen. Projects and the REST API can still assign contractors. To switch contractors off entirely, turn off the Contracts module."* (The request called it *Use external contractors*; the reviewer asked that the label make the screen-only scope clear, so it is not read as switching external work off across the install.)
 
@@ -186,7 +186,7 @@ Checked in a browser on a test install, through the real Tasks page: first load 
 
 ### 3.3 Who decides
 
-A **user preference**: *Collapse empty work sections*, under **System -> Preferences -> Tasks**, default **off**, so the Work view looks as it does today until you choose otherwise. No install-wide default (agreed).
+A **user preference**: *Collapse empty work sections*, under **System -> Preferences -> Tasks**, default **off**, so the Work view looks as it does today until you choose otherwise. No install-wide default (agreed). *As built (4.9.0): the preference is headed **Empty work sections on a task**.*
 
 It applies everywhere the Work view is drawn: the Work tab, the wide column, the side panel, and a task opened inside a ticket.
 
@@ -196,7 +196,7 @@ It applies everywhere the Work view is drawn: the Work tab, the wide column, the
 
 ### 4.1 What changes
 
-A new setting, **Where the portal asks custom field questions: Side panel / Main form**, default **Side panel**. It goes on **Tickets -> Settings -> Fields**, beside the existing *Where requesters see their answers* setting. It is install-wide, like every other portal setting (agreed).
+A new setting, **Where the portal asks custom field questions: Side panel / Main form**, default **Side panel**. It goes on **Tickets -> Settings -> Fields**, beside the existing *Where requesters see their answers* setting. It is install-wide, like every other portal setting (agreed). *As built (4.9.0): on the **Custom fields** tab.*
 
 With **Main form**, the New ticket page reads top to bottom:
 

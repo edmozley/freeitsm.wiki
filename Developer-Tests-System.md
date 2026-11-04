@@ -35,6 +35,8 @@ purpose.
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
 | [`job-scheduler.php`](#testsjob-schedulerphp) | Database (job_schedules rows; never starts a real job) |
 | [`domains-internal-endpoints.php`](#testsdomains-internal-endpointsphp) | Nothing for parts 1-2 (local TLS servers it starts); part 3 the database (zz- rows, removed) |
+| [`domains-expected-records.php`](#testsdomains-expected-recordsphp) | Nothing for part 1 (a stub resolver); part 2 the database (zz- rows, removed) |
+| [`api-domain-monitoring.php`](#testsapi-domain-monitoringphp) | Database **and** the install's URL (zz- domain and API keys, removed) |
 
 ---
 
@@ -540,11 +542,12 @@ See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
 
 ## `tests/domains-internal-endpoints.php`
 
-**4.8.0, [#203](https://github.com/edmozley/freeitsm/issues/203) slice 2.** Certificates on internal HTTPS endpoints. 47 checks.
+**4.8.0, [#203](https://github.com/edmozley/freeitsm/issues/203) slice 2; part 2b 4.9.0, [#243](https://github.com/edmozley/freeitsm/issues/243).** Certificates on internal HTTPS endpoints, and the optional HTTP check. 38 checks without a database, 60 with one.
 
 - **Part 1:** the rules with no connection - network ranges, ports, trust profiles.
 - **Part 2:** real TLS. It makes a throwaway certificate authority and four small TLS servers on `127.0.0.1` (a good certificate, one inside its warning window, one for the wrong name, a closed port) and checks endpoints against them. A pretend DNS answer points the test names at `127.0.0.1`, because a Windows server's resolver does not answer for `localhost`. **Every refusal is proved to make no connection**, from the trace.
-- **Part 3 (`FREEITSM_TEST_DATABASE`):** through `DomainsService` - saving endpoints and what is refused, the check storing results and the domain's health, the expiry feeding the existing certificate alerts, a person without the permission not probing. Rows named `zz-...`, removed at the end.
+- **Part 2b:** the HTTP check. The test servers answer `/ok` with 200, `/moved` with a 301 to an outside address and anything else with 404. It proves the page is asked once, at the resolved address, after the certificate; a wrong status is a problem naming it; an expected redirect is healthy and **never followed** (nothing else in the trace); an untrusted certificate stops the check before the page is asked.
+- **Part 3 (`FREEITSM_TEST_DATABASE`):** through `DomainsService` - saving endpoints and what is refused (including a bad HTTP path or status code, once Database Verification has added the columns), the check storing results and the domain's health, the expiry feeding the existing certificate alerts, a person without the permission not probing. Rows named `zz-...`, removed at the end.
 
 Controls throughout: the good endpoint really is healthy and really is connected to, so a refusal means "refused", not "broken".
 
@@ -552,3 +555,37 @@ Controls throughout: the good endpoint really is healthy and really is connected
 php tests/domains-internal-endpoints.php
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/domains-internal-endpoints.php
 ```
+
+---
+
+## `tests/domains-expected-records.php`
+
+**4.9.0, [#243](https://github.com/edmozley/freeitsm/issues/243) (#203 slice 3).** Expected DNS records on an internal domain. 12 checks without a database, 23 with one.
+
+- **Part 1:** the comparison, with a **stub resolver** - never real DNS. Values are compared normalised and sorted (order, case, a trailing dot and IPv6 spelling are never a change); an invalid value is dropped, never compared; no values means the type only has to exist; an SOA is compared by its primary name server; a missing record and different values are problems, the mismatch naming what was found; a resolver that could not be asked is "not checked" - **never a pass or a problem** - and leaves the run incomplete.
+- **Part 2 (`FREEITSM_TEST_DATABASE`):** through `DomainsService` on a throwaway internal domain and a public one - a valid record saved normalised, empty values stored as "only has to exist", both in the domain's history; then refused: a name outside the domain, an invalid value (named in the message), an unknown type, two CNAMEs, the same name and type twice, a public domain. Rows named `zz-...`, removed at the end.
+
+Control: a domain with no expected records produces exactly the findings it did before slice 3.
+
+```
+php tests/domains-expected-records.php
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/domains-expected-records.php
+```
+
+See [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide#5-tests).
+
+---
+
+## `tests/api-domain-monitoring.php`
+
+**4.9.0, [#243](https://github.com/edmozley/freeitsm/issues/243).** The REST routes for endpoints, expected records and trust profiles, through **real HTTP**. 17 checks.
+
+It proves: reading needs only `domains.read`; changing needs `domains.internal` **and** the key's analyst holding Internal monitoring (a key with both permissions acting as an analyst without it gets a 403 naming it); trust profiles need `domains.internal` even to list; a company-limited key cannot change trust profiles; PATCH is partial (a changed warning window keeps the HTTP path; emptied values keep the host); the screens' validation applies as 422s; a deleted endpoint is then a 404; every change is in the domain's history with source `api`. The analyst and company checks skip, saying so, when the install has no analyst without the permission or only one company.
+
+It writes API keys into the database and calls the install at the URL, so **both variables are required and must be the same install**. Without `FREEITSM_BASE_URL` it refuses to run rather than call another install with keys that exist only here. Its domain, keys and their rate-limit rows are removed at the end.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_BASE_URL=http://localhost/<that install> php tests/api-domain-monitoring.php
+```
+
+See [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide#5-tests).

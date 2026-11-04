@@ -171,6 +171,189 @@ The file list in [Part 1 §15](Approvals-and-Evidence-1-Change-Approvals#15-the-
 
 The table view's inline edit (`change-table.js`) posts one field to `update_field.php`; status is not editable there.
 
+## Linked tickets (4.9.0, [#245](https://github.com/edmozley/freeitsm/issues/245))
+
+Changelog #2730, commit `41fa6fd43`. Any ticket - an incident, a request, a problem report, whatever types the install has - could always be linked to a change; nothing in the code ever filtered by type. The screen just called them all "incidents". 4.9.0 changed the wording to "tickets" in every locale and shows each linked ticket's type. The table, the API field and the stored audit marker were deliberately left alone, and that is most of what a developer needs to know here.
+
+### The table
+
+`change_tickets` in `database/freeitsm.sql`:
+
+```sql
+CREATE TABLE IF NOT EXISTS `change_tickets` (
+    `id`               INT NOT NULL AUTO_INCREMENT,
+    `change_id`        INT NOT NULL,
+    `ticket_id`        INT NOT NULL,
+    `created_by_id`    INT NULL,
+    `created_datetime` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_change_ticket` (`change_id`, `ticket_id`),
+    KEY `ix_ctickets_ticket` (`ticket_id`),
+    CONSTRAINT `fk_ctickets_change` FOREIGN KEY (`change_id`) REFERENCES `changes` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_ctickets_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE
+```
+
+A plain many-to-many: a ticket can be linked to several changes and a change to several tickets, once each (`uq_change_ticket`). There is no type column, and none is needed - the type is the ticket's own `ticket_type_id`, read through a join when it is shown. The link goes with either side when that side is deleted.
+
+### Choosing a ticket: `list_linkable_tickets.php`
+
+`api/change-management/list_linkable_tickets.php?change_id=&q=` feeds the **Link ticket** picker. It builds its `WHERE` in steps:
+
+```php
+// Scope to the change's own company (matches the same-company rule in link_ticket).
+$where = " WHERE t.deleted_datetime IS NULL AND t.closed_datetime IS NULL";
+$params = [];
+if (isMultiTenant($conn)) {
+    $ct = $conn->prepare("SELECT tenant_id FROM changes WHERE id = ?");
+    $ct->execute([$changeId]);
+    $cten = $ct->fetchColumn();
+    $eff = ($cten === null || $cten === false) ? getDefaultTenantId($conn) : (int) $cten;
+    if ($eff === getDefaultTenantId($conn)) {
+        $where .= " AND (t.tenant_id = ? OR t.tenant_id IS NULL)";
+        $params[] = $eff;
+    } else {
+        $where .= " AND t.tenant_id = ?";
+        $params[] = $eff;
+    }
+}
+
+// Exclude already-linked.
+$where .= " AND t.id NOT IN (SELECT ticket_id FROM change_tickets WHERE change_id = ?)";
+$params[] = $changeId;
+```
+
+- **Open, not trashed.** `deleted_datetime IS NULL` drops the ticket trash; `closed_datetime IS NULL` drops closed tickets. A status that is not `is_closed` (such as a *Resolved* status set up that way) is still offered.
+- **The change's company, not the analyst's.** On a multi-company install the picker lists only tickets in the same company as the **change**, because the service would refuse anything else (below). A change with a NULL `tenant_id` belongs to the Default company, and Default-company tickets can have NULL too, hence the `OR t.tenant_id IS NULL` branch. A single-company install skips the block entirely.
+- **Not already linked**, through the `NOT IN` subquery on this change's own links.
+- An optional `?q=` adds `t.ticket_number LIKE ? OR t.subject LIKE ?`.
+
+The select is where #245 added the type:
+
+```php
+$sql = "SELECT t.id, t.ticket_number, t.subject, t.created_datetime,
+               ts.name AS status, tt.name AS ticket_type, COALESCE(NULLIF(TRIM(u.display_name),''), u.email) AS requester
+        FROM tickets t
+        LEFT JOIN ticket_statuses ts ON ts.id = t.status_id
+        LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id
+        LEFT JOIN users u ON u.id = t.user_id
+        $where
+        ORDER BY t.created_datetime DESC
+        LIMIT 200";
+```
+
+`LEFT JOIN`, not `JOIN`: `tickets.ticket_type_id` is nullable, and a ticket with no type (or a type since deleted) must still be offered, just without a pill. The requester falls back from a blank display name to the email address.
+
+### Showing the links: `get.php`
+
+`api/change-management/get.php` returns the links inside the change:
+
+```php
+// Linked tickets - any type, not only incidents (GH #245); the key stays 'incidents'
+// because the screen and older callers read it. Degrades to [] if the table isn't present yet.
+$change['incidents'] = [];
+try {
+    $incSql = "SELECT t.id, t.ticket_number, t.subject, ts.name AS status, tt.name AS ticket_type
+               FROM change_tickets ct
+               JOIN tickets t ON t.id = ct.ticket_id
+               LEFT JOIN ticket_statuses ts ON ts.id = t.status_id
+               LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id
+               WHERE ct.change_id = ? AND t.deleted_datetime IS NULL
+               ORDER BY t.created_datetime DESC";
+```
+
+Unlike the picker, closed tickets **are** shown - a link made while a ticket was open stays visible after it closes. Trashed tickets are hidden but the link row survives, so restoring the ticket from the trash brings the link back.
+
+> **TRAP: the response key is `incidents` and stays `incidents`.** `renderLinkedIncidents()` reads `c.incidents`, and anything outside the screen that reads `get.php` may too. The field was not renamed with the wording; it now holds tickets of every type.
+
+### Writing the links: `ChangesService::linkTicket()` / `unlinkTicket()`
+
+`api/change-management/link_ticket.php` and `unlink_ticket.php` are thin adapters (they also accept a `ticket_number`, looked up to an id). The rules are in `includes/services/changes.php`:
+
+```php
+// Same-company rule: NULL normalises to Default.
+if (isMultiTenant($conn)) {
+    $default = getDefaultTenantId($conn);
+    $cTid = $change['tenant_id'] === null ? $default : (int)$change['tenant_id'];
+    $tTid = $ticket['tenant_id'] === null ? $default : (int)$ticket['tenant_id'];
+    if ($cTid !== $tTid) {
+        throw new ServiceError('validation', 'invalid_field', 'That ticket belongs to a different company than this change.');
+    }
+}
+```
+
+Before that, `linkTicket()` calls `assertCanWrite()`, loads the change through `loadJoined()` (a change outside the actor's company scope is a 404), and checks the actor can see the ticket too (`canAccessTenantRow($conn, $ctx, 'tickets', $ticketId)`). The same-company rule is a separate, stricter check: an analyst who can see both companies still cannot link a ticket in one to a change in the other. A duplicate is refused with a `conflict` before the insert, so the unique key is never the thing that answers.
+
+Then the link and its audit row:
+
+```php
+$conn->prepare("INSERT INTO change_tickets (change_id, ticket_id, created_by_id, created_datetime) VALUES (?, ?, ?, UTC_TIMESTAMP())")
+     ->execute([$changeId, $ticketId, $actorId]);
+// TRAP: 'Linked incident' is a stored marker, not wording - the timeline matches it
+// (change-management.js) and shows the translated "linked ticket". Renaming it would
+// orphan every existing history row; the screen went neutral in GH #245, this stays.
+self::auditWrite($conn, $changeId, $actorId, 'field_change', 'Linked incident', null, $ticket['ticket_number']);
+```
+
+`unlinkTicket()` reads the ticket number first (falling back to `#<id>`), deletes the row (404 `Link not found.` when nothing was deleted), and writes the mirror image: the same `field_name`, with the number in `old_value` and `new_value` NULL:
+
+```php
+self::auditWrite($conn, $changeId, $ctx->actorId, 'field_change', 'Linked incident', $ticketNumber, null);
+```
+
+Both touch `changes.modified_datetime`.
+
+### TRAP: `'Linked incident'` is a marker, not a label
+
+The audit trail stores `field_name = 'Linked incident'` for both directions. The activity timeline in `assets/js/change-management.js` (`renderActivityTimeline()`) recognises the rows by that exact string and draws them in the reader's language:
+
+```js
+} else if (entry.field_name === 'Linked incident') {
+    description = entry.new_value
+        ? `${window.t('change-management.detail.linked_incident')} <span class="new-val">${escapeHtml(entry.new_value)}</span>`
+        : `${window.t('change-management.detail.unlinked_incident')} <span class="old-val">${escapeHtml(entry.old_value)}</span>`;
+```
+
+`new_value` set means linked, `old_value` set means unlinked. The keys kept their old names too; their English is now `'linked_incident' => 'linked ticket'` and `'unlinked_incident' => 'unlinked ticket'` in `lang/en/change-management.php`.
+
+**Do not rename the stored string.** Every change on every install already has rows saying `Linked incident`. Change the service to write `Linked ticket` and the old rows stop matching, falling through to the generic `changed <strong>Linked incident</strong> to ...` line, while new rows show differently from old ones. To change the wording, change the translation, never the marker. The same reasoning kept the JS function names (`renderLinkedIncidents()`, `linkChangeIncident()`, `unlinkChangeIncident()`) and the CSS classes (`.linked-incidents-table` and friends).
+
+### The screen: `renderLinkedIncidents()` and the type pill
+
+Each linked ticket's row now carries its type beside the number, only when there is one:
+
+```js
+<td><a href="../tickets/index.php?ticket_id=${i.id}" target="_blank" rel="noopener">${escapeHtml(i.ticket_number || ('#' + i.id))}</a>${i.ticket_type ? ` <span class="linked-ticket-type">${escapeHtml(i.ticket_type)}</span>` : ''}</td>
+```
+
+The type name is set by an administrator, so it is escaped like everything else in the row. The picker (`loadLinkableIncidents()`) shows it in the meta line between the number and the status: `${t.ticket_type ? ' &middot; ' + escapeHtml(t.ticket_type) : ''}`.
+
+The pill, in `assets/css/change-management.css`, uses theme variables with light fallbacks so it follows dark mode:
+
+```css
+.linked-ticket-type {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--surface-2, #f3f4f6);
+    border: 1px solid var(--border, #e5e7eb);
+    color: var(--text-muted, #6b7280);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+```
+
+### Testing it
+
+No test in `tests/` covers linked tickets. By hand, on a test install:
+
+1. Link a ticket of a non-incident type to a change: the picker shows its type in the meta line, the row shows the pill, and the timeline says *linked ticket*. Unlink it: *unlinked ticket*.
+2. A change whose history has links from before 4.9.0 still shows them as *linked ticket* lines, not as `changed Linked incident` - the marker check.
+3. A ticket with no type links and shows with no pill.
+4. Multi-company: a change in company A lists only company A's tickets; posting another company's ticket id to `link_ticket.php` is refused.
+5. Switch to dark mode and check the pill is readable.
+
 ## REST API
 
 `api/v1/resources/changes.php` registers its routes in `api/v1/lib/routes.php` and calls the same `ChangesService` methods with `ActorContext::fromApiKey($apiKey)`, so every rule above applies to the API too. Changes are company-scoped there as well (`changes.tenant_id`). Usage: [REST API: Changes](REST-API-Changes).

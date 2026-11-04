@@ -4,6 +4,8 @@ How more-than-one-person-on-a-task is built: one table that deliberately does *n
 
 The user-facing page is **[People on a task — "Involved"](People-on-a-Task)**.
 
+Section 8 covers the other switch on the same Involved settings tab: **Contractor fields on tasks: Show / Hide** (4.9.0).
+
 ---
 
 ## 0. 🈯 A naming rule you need before you read the code
@@ -383,7 +385,213 @@ box.disabled = false;
 
 ---
 
-## 8. 🧪 Tests
+## 8. 🏗️ Contractor fields on tasks: Show / Hide (4.9.0)
+
+The Involved tab also holds the second "who is on this task" switch: whether the task screen offers the **Contractor** and **Contact there** pair. Built for [#218](https://github.com/edmozley/freeitsm/issues/218) part A slice 1 (changelog #2721); the agreed spec is [Simpler ticket and task forms - design, 2.4](Form-Fields-Design#24-contractor-fields-on-tasks), and the user wording is in [Tasks - Contractors](Tasks#contractors-330). How contractors themselves are stored, chosen and emailed is [Projects internals 10 - Contractors](Projects-Internals-10-Contractors).
+
+🔑 **It is presentation only.** Nothing is refused, nothing is cleared. The service layer, the REST API and Projects never read it. Switching contractors off for real is switching the Contracts module off, because contractors are Contracts suppliers.
+
+### The files
+
+| 🎨 | File | What it does |
+|---|---|---|
+| ⚙️ | `includes/tenant_settings.php` | `SETTING_TASK_CONTRACTOR_FIELDS` and `taskContractorFieldsOn()` |
+| 🔌 | `api/tasks/contractor_fields.php` | **new.** GET the install default and each company's answer; POST either |
+| 🔌 | `api/tasks/get.php` | sends `contractor_fields` with each task, resolved for **that task's** company |
+| 🖥️ | `tasks/index.php` | `window.TASK_CONTRACTOR_FIELDS`, for the **active** company - only the sidebar filter reads it |
+| 🖥️ | `assets/js/tasks.js` | `contractorFieldHtml()` (the read-only branch), `refreshContractorFilter()` |
+| 🖥️ | `assets/css/tasks.css` | `.detail-field .detail-hint` - the note under the read-only contractor |
+| 🖥️ | `tasks/settings/index.php` · `tasks/settings/manifest.php` | the Show / Hide select and the per-company table; the key under the Involved tab |
+
+No schema change: the install default is a `system_settings` row and each company's answer a `tenant_settings` row, both of which already exist.
+
+### The setting: per company, over the install default
+
+```php
+const SETTING_TASK_CONTRACTOR_FIELDS = 'tasks_contractor_fields';
+
+/** Should the task screen offer the Contractor and Contact there fields for this company? */
+function taskContractorFieldsOn(PDO $conn, ?int $tenantId): bool
+{
+    return tenantSettingOn($conn, $tenantId, SETTING_TASK_CONTRACTOR_FIELDS, true);
+}
+```
+
+`tenantSettingOn()` is the shared per-company yes/no reader. In SQL terms it asks, in order, and stops at the first answer:
+
+```sql
+-- 1. the company's own answer (only when a company id is given)
+SELECT setting_value FROM tenant_settings WHERE tenant_id = ? AND setting_key = 'tasks_contractor_fields';
+-- 2. the install-wide default
+SELECT setting_value FROM system_settings WHERE setting_key = 'tasks_contractor_fields';
+-- 3. neither: the caller's default, true
+```
+
+and anything but `'0'` is on. So **an install that has never touched it shows the fields**, and a company with no row of its own follows the install default rather than being "off". `$tenantId = null` skips step 1 and asks the install default only - which is what the settings screen's *default* select and the all-companies view use.
+
+### The API: the default and the companies are different writes
+
+`api/tasks/contractor_fields.php` sits behind the same two gates as the rest of the tab:
+
+```php
+requireModuleAccessJson('tasks');
+requireCapabilityJson(Cap::TASKS_INVOLVED);
+```
+
+The write keeps the two levels apart:
+
+```php
+        if (array_key_exists('default', $in)) {
+            $conn->prepare("INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?)
+                            ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)")
+                 ->execute([SETTING_TASK_CONTRACTOR_FIELDS, !empty($in['default']) ? '1' : '0']);
+        }
+        foreach ((array) ($in['companies'] ?? []) as $c) {
+            $tid = (int) ($c['id'] ?? 0);
+            // Only companies this analyst may administer.
+            if ($tid <= 0 || !array_key_exists('value', (array) $c) || !analystCanAccessTenant($conn, $analystId, $tid)) continue;
+            setTenantSetting($conn, $tid, SETTING_TASK_CONTRACTOR_FIELDS, $c['value'] === null ? null : (!empty($c['value']) ? '1' : '0'));
+        }
+```
+
+- ⚠️ **`null` for a company is not `false`.** `setTenantSetting()` turns a `null` into a `DELETE` of that company's row, which hands the company back to the install default. `false` stores `'0'` - "this company hides them, whatever the default says". The screen's *Follow the default* option sends `null`.
+- **`array_key_exists`, not `isset`**, both for `default` and for each company's `value` - because `null` is a meaningful value, and `isset()` would treat it as absent and skip it.
+- **Companies are filtered on the way out as well as in.** The GET lists only companies the analyst can reach (`analystCanAccessTenant()`), and the POST silently skips any other id. A crafted request cannot set another company's answer.
+- **`tenantSettingForget()` after the commit** empties the per-request cache, so anything later in the same request reads the new value.
+- The GET's `value` is `true`, `false` or `null`, where `null` means "no row - follows the default":
+
+```php
+                $companies[] = ['id' => $tid, 'name' => $t['name'],
+                                'value' => array_key_exists($tid, $overrides) ? $overrides[$tid] !== '0' : null];
+```
+
+### Two answers on the task screen, for two different questions
+
+**The task window asks about the task's own company.** `api/tasks/get.php` resolves it per task:
+
+```php
+    // A task with no company belongs to the Default company, which can have its own answer.
+    $task['contractor_fields'] = taskContractorFieldsOn($conn, isset($task['tenant_id']) ? (int)$task['tenant_id'] : getDefaultTenantId($conn));
+```
+
+So in the all-companies view, a task from a company that hides the pair shows it hidden, and the task beside it from a company that shows it shows the dropdowns. A task with no company is not asked about the install default; it belongs to the Default company, which can have its own row.
+
+**The sidebar filter asks about the active company.** It is built from the whole loaded list, not one task, so it cannot use a per-task answer. `tasks/index.php` works out one answer for the page:
+
+```php
+$taskContractorFields = true;
+try {
+    require_once __DIR__ . '/../includes/tenant_settings.php';
+    $__c = connectToDatabase();
+    $__t = getActiveTenantId($__c, (int) ($_SESSION['analyst_id'] ?? 0));
+    $taskContractorFields = taskContractorFieldsOn($__c, isActiveTenantAll($__c) ? null : $__t);
+} catch (Throwable) { /* keep them shown */ }
+```
+
+```php
+    window.TASK_CONTRACTOR_FIELDS = <?php echo json_encode($taskContractorFields); ?>;
+```
+
+In one company it is that company's answer. In the all-companies view there is no one company, so it is the **install default** - which can disagree with individual companies in the list. A failure keeps the fields shown, the behaviour before 4.9.0.
+
+### The browser: three branches in `contractorFieldHtml()`
+
+```js
+function contractorFieldHtml(task) {
+    const label = `<label>${esc(window.t('tasks.detail.contractor'))}</label>`;
+    // GH #218: the company hides the pair. Nothing to choose - but a contractor already
+    // on the task stays on show, read-only, rather than counting where nobody can see it.
+    if (task.contractor_fields === false) {
+        if (!task.supplier_id) return '';
+        return `<div class="detail-field">${label}<div class="detail-project-readonly">${esc(task.supplier_name)}${task.contact_name ? ' &middot; ' + esc(task.contact_name) : ''}</div>
+            <div class="detail-hint">${esc(window.t('tasks.detail.contractor_hidden_note'))}</div></div>`;
+    }
+    if (!contractorChoices) {
+        if (!task.supplier_id) return '';
+        return `<div class="detail-field">${label}<div class="detail-project-readonly">${esc(task.supplier_name)}${task.contact_name ? ' &middot; ' + esc(task.contact_name) : ''}</div></div>`;
+    }
+```
+
+1. **Hidden, no contractor**: an empty string. The pair is one `.detail-row` in the panel, so returning nothing removes both fields together with no gap left behind.
+2. **Hidden, with a contractor**: the firm (and person) as read-only text in the same `.detail-project-readonly` style the Project field uses, plus the note *"Contractor fields are hidden for this company. This one stays recorded."* Hiding it completely would leave a task assigned to an outside firm with nobody on screen able to see that.
+3. **Shown** - as before 4.9.0: read-only for someone who cannot choose a contractor (no Contracts access, `contractorChoices === false`), otherwise the two dropdowns.
+
+**`=== false`, strictly.** A task object without the key - built by anything other than `get.php` - gives `undefined` and falls through to the old behaviour. Only an explicit "hidden" hides anything.
+
+The note's style is new and small:
+
+```css
+/* GH #218: a note under a read-only field, e.g. a contractor kept while contractor fields are hidden. */
+.detail-field .detail-hint { margin-top: 4px; font-size: 12px; color: var(--text-muted, #666); }
+```
+
+**Why saves never touch the hidden contractor.** The only thing in the task screen that writes a contractor is `setTaskContractor()`, called from the two dropdowns' `onchange`. With the pair hidden there are no dropdowns, so nothing sends `assigned_supplier_id` or `assigned_contact_id`. And the update in `includes/services/tasks.php` is patch-style - it only looks at the contractor when one of those keys is present:
+
+```php
+        if ((array_key_exists('assigned_supplier_id', $in) || array_key_exists('assigned_contact_id', $in)) && array_key_exists('assigned_supplier_id', $current)) {
+```
+
+So changing the status, the title or anything else on a task with a hidden contractor leaves `tasks.assigned_supplier_id` and `assigned_contact_id` exactly as they were. Switching the fields back on shows the dropdowns with the same firm selected.
+
+**The sidebar filter** is emptied rather than removed:
+
+```js
+    const seen = new Map();
+    // GH #218: the company hides contractor fields, so the filter goes with them.
+    if (window.TASK_CONTRACTOR_FIELDS !== false) {
+        tasks.forEach(t => { if (t.supplier_id && !seen.has(t.supplier_id)) seen.set(t.supplier_id, t.supplier_name); });
+    }
+    section.style.display = seen.size ? '' : 'none';
+    if (!seen.size && currentContractorFilter) currentContractorFilter = '';
+```
+
+With nothing in `seen`, the existing "no task has a contractor" path does the rest: the section hides, and a contractor filter that was already chosen is cleared - so the board is not left filtered by a control nobody can see.
+
+The same code draws the task opened inside a ticket and the task on a phone, so both follow the setting with nothing extra.
+
+### What it does not change
+
+| Place | With the fields hidden |
+|---|---|
+| The board card | Still shows the contractor chip (`task-card-contractor` in `tasks.js`) for a task that has one - the switch hides the fields and the filter, not the record |
+| `includes/services/tasks.php` | Never reads the setting: create and update still accept a contractor from any caller |
+| The REST API | Still reads and writes `assigned_supplier_id` / `assigned_contact_id` |
+| Projects | A contractor can still be a project member, and the Projects AI assistant can still assign one to a task |
+| Contractor emails | Still sent to the contact, if Projects -> Settings has them on |
+
+### The settings screen
+
+```html
+            <select id="contractorFieldsDefault" class="settings-table-select" style="max-width: 320px;" disabled>
+```
+
+The *default* select starts `disabled` and is only enabled once the GET succeeds - the same rule as [the unloaded-checkbox trap](#the-unloaded-checkbox-trap) above. A select that failed to load still shows its first option, *Show*, and a change would save that guess as a decision. The per-company table (`#contractorFieldsCompanies`) is only filled and un-`hidden` when the install has more than one company; each row has *Follow the default* (`''`, sent as `null`), *Show* and *Hide*, and saves on change with just that company in the body. A single-company install sees one select and no table.
+
+The key is listed in the manifest beside `tasks_collaborator_completion`, so the tab's capability owns it:
+
+```php
+            'setting_keys' => ['tasks_collaborator_completion', 'tasks_contractor_fields'],
+```
+
+### Checking it by hand
+
+There is no automated test: nothing under `tests/` refers to `tasks_contractor_fields`, `taskContractorFieldsOn()` or `contractor_fields`. It was checked on a test install. To check it again:
+
+1. Give a task a contractor and a contact. On another task leave it empty.
+2. Tasks -> Settings -> Involved -> **Contractor fields on tasks**: *Hide*. Reload Tasks.
+3. The empty task has no Contractor or Contact there fields and no gap where they were. The task with a contractor shows it read-only with the note. The sidebar Contractor filter is gone.
+4. On the task with a contractor, change its status and its title. Then set the switch back to *Show* and reload: the same firm and person are selected.
+5. On a multi-company install, set the default to *Show* and one company to *Hide*. In that company the fields are hidden; in another they show; in the all-companies view each task follows its own company, and the filter follows the default. Set the company to *Follow the default* and check its `tenant_settings` row is gone:
+
+```sql
+SELECT tenant_id, setting_value FROM tenant_settings WHERE setting_key = 'tasks_contractor_fields';
+```
+
+6. With the fields hidden, give the task a contractor through the REST API: it is saved, and the task shows it read-only.
+
+---
+
+## 9. 🧪 Tests
 
 `php tests/task-collaborators/run.php` — 43 assertions, and two habits worth copying.
 

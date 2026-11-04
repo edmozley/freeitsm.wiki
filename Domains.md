@@ -127,7 +127,7 @@ Two dates are kept: the **last completed check** (a check that found a problem c
 
 *(Slice 2 of [the design](Domains-Internal-Monitoring-Design).)* An internal domain's **Health** tab lists its **HTTPS endpoints**: a host and a port whose certificate is checked, such as `intranet.example.local` on 443 or `apps.example.local` on 8443. **Only what is listed is checked** - never the domain itself or www unless you add them, so a name that only has to resolve is never failed for having no website.
 
-**How each is checked.** The host is looked up through this server's DNS, and FreeITSM connects to **that address**, sending the host name so the right certificate comes back and checking the certificate against it. DNS and the certificate therefore always describe the same machine. Then the certificate is read and judged: **expired**, **for a different name** and **not trusted** are each a problem, said as itself; a certificate inside its warning window is **expiring**. A certificate is never accepted just because the site is internal - validation is never switched off. Only a TLS handshake is made: nothing is fetched, and no redirect is followed.
+**How each is checked.** The host is looked up through this server's DNS, and FreeITSM connects to **that address**, sending the host name so the right certificate comes back and checking the certificate against it. DNS and the certificate therefore always describe the same machine. Then the certificate is read and judged: **expired**, **for a different name** and **not trusted** are each a problem, said as itself; a certificate inside its warning window is **expiring**. A certificate is never accepted just because the site is internal - validation is never switched off. Unless the endpoint also checks a page (below), only a TLS handshake is made: nothing is fetched, and no redirect is followed.
 
 **Checking a page (4.9.0).** An endpoint can also check that the application answers, not only that the certificate is good: give a **path**, such as `/health`, and the **status codes** it should answer with - 200 when left empty, or several, such as `200, 204`. It is asked only once the certificate has passed, over a fully verified connection to the same permitted address. Only the status line is read: nothing is signed in to, nothing else is fetched, and **a redirect is never followed** - a 301 or 302 is the answer, so list it if that is the right one. A different status, or no HTTP answer, is a problem that says which.
 
@@ -150,7 +150,7 @@ Two dates are kept: the **last completed check** (a check that found a problem c
 
 A missing record, or different values, is a **problem** that says what it found (*"app.example.local A is 10.0.0.9, not 10.0.0.5"*); a resolver that could not be asked is **not checked**, never a pass. They are asked through this server's DNS only, like the rest of an internal domain, and need the same **Internal monitoring** permission as endpoints. Changes are in the domain's **History**.
 
-How it is built: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203).
+How it is built: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203), and for expected records, the page check and the REST API, [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide). API users: [REST API: Domains - Internal monitoring](REST-API-Domains#internal-monitoring-490).
 
 ## Alerts
 

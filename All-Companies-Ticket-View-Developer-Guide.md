@@ -140,7 +140,161 @@ if (isActiveTenantAll($conn) && !empty($input['tenant_id'])) {
 
 🔴 **A dropdown is not a check.** `tenant_id` arrives in a JSON body and can be any integer. Without this an analyst scoped to one school could file a ticket into another's queue — and it would look entirely legitimate once it landed. The same reasoning as the requester guard directly above it in that file.
 
-**No company sent (4.9.0, #218).** Before, a create from the all-companies view with no `tenant_id` fell back to `getActiveTenantId()` - the session's company or the first reachable one - and only the browser prevented it. Now the `elseif (isActiveTenantAll($conn))` branch uses the one reachable company if there is exactly one, and otherwise refuses: *"Choose which company this ticket is for."* `get_sendable_mailboxes.php` takes `?tenant_id=` (honoured only when `analystCanAccessTenant()`), so the mailbox list follows the chosen company. The `tickets_new_ticket_company` preference only pre-selects, and only a company still in `moveCompanies` (the reachable list).
+### 6.1 No company sent - refused, or the only one (4.9.0, #218)
+
+Shipped as changelog #2722 and #2723 (GitHub [#218](https://github.com/edmozley/freeitsm/issues/218) Part A slice 2). The spec is [Form fields design](Form-Fields-Design) section 2: *ask for the ticket Company only when the answer is not obvious*.
+
+Before 4.9.0, a create from the all-companies view with **no** `tenant_id` kept `$tenantId = getActiveTenantId($conn, $analystId)` - the session's last company, or the first reachable one. The browser refused to send the form without a company, but that was the only thing in the way: any other caller of the endpoint got a ticket filed into whichever company the session happened to name. A guess, made silently, on a value that decides the ticket number, the mailbox and the SLA.
+
+Now the branch after the `tenant_id` check handles the empty case:
+
+```php
+    } elseif (isActiveTenantAll($conn)) {
+        // GH #218: none chosen in the all-companies view. Before, this fell back to
+        // the active or first company - a guess the form alone was preventing. One
+        // reachable company is not ambiguous and is used, said in so many words;
+        // with several, the server refuses rather than guess.
+        $reachable = array_map('intval', getAccessibleTenantIds($conn, $analystId));
+        if (count($reachable) !== 1) {
+            echo json_encode(['success' => false, 'error' => 'Choose which company this ticket is for.']);
+            exit;
+        }
+        $tenantId = $reachable[0];
+    }
+```
+
+| View | `tenant_id` in the body | Result |
+|---|---|---|
+| One company (not "All") | ignored | the active company, as always |
+| All companies | a company the analyst can reach | that company |
+| All companies | a company they cannot reach | *"You do not have access to that company"* |
+| All companies | none, and they can reach exactly one | that one |
+| All companies | none, and they can reach several (or none) | *"Choose which company this ticket is for."* |
+
+`isActiveTenantAll()` is `false` on a single-company install, so none of this runs there. `count($reachable) !== 1` also covers an analyst who can reach **no** company - refused rather than given index `0` of an empty array.
+
+The browser matches it. `openNewTicketModal()` only shows the company row when there is something to choose:
+
+```js
+        if (allCompaniesView && moveCompanies.length > 1) {
+```
+
+`moveCompanies` is the reachable list (`get_tenants.php?accessible=1`, loaded by `loadMoveCompanies()`). With one reachable company the row stays hidden, no `tenant_id` is sent, and the server uses that company. `createNewTicket()` still refuses to send when the row is shown and empty - but that only saves a round trip now; the server is the check.
+
+### 6.2 The mailbox list follows the chosen company
+
+The *Send replies from* picker used to list the **active** company's mailboxes whatever the form said, so a ticket filed for School B could be paired with School A's mailbox. `get_sendable_mailboxes.php` now takes the chosen company:
+
+```php
+    $tenantId  = getActiveTenantId($conn, $analystId);
+    // GH #218: ?tenant_id= - the company chosen on New ticket in the all-companies
+    // view, so the list follows the ticket's company, not the board's. Only a company
+    // this analyst can reach; anything else keeps the active one.
+    if (!empty($_GET['tenant_id']) && analystCanAccessTenant($conn, $analystId, (int)$_GET['tenant_id'])) {
+        $tenantId = (int)$_GET['tenant_id'];
+    }
+```
+
+An unreachable id is not an error - it falls back to the active company, so the parameter can never widen what the list shows. The query itself is unchanged: active, able to send, and either pinned to that company or shared intake (`tenant_id IS NULL`), pinned first.
+
+```php
+        $sql = "SELECT id, name, tenant_id
+                  FROM target_mailboxes
+                 WHERE is_active = 1 AND $canSend
+                   AND (tenant_id = ? OR tenant_id IS NULL)
+                 ORDER BY (tenant_id IS NULL), name";
+```
+
+In `inbox.js`, `loadNewTicketMailboxes()` sends the company only while the company row is shown, and drops a reply that has been overtaken:
+
+```js
+    const coRow = document.getElementById('newTicketCompanyRow');
+    const coId = coRow && !coRow.hidden ? (document.getElementById('newTicketCompany').value || '') : '';
+```
+
+```js
+        const r = await fetch(API_BASE + 'get_sendable_mailboxes.php' + (coId ? '?tenant_id=' + encodeURIComponent(coId) : ''), { credentials: 'same-origin' });
+        if (coRow && !coRow.hidden && (document.getElementById('newTicketCompany').value || '') !== coId) return;   // the choice moved on meanwhile
+```
+
+The stale-reply check matters because the modal fires `loadNewTicketMailboxes()` as it opens and again when a company is chosen (including the pre-selection below, a moment later). Without it, a slow first reply could overwrite the second one's list.
+
+`onNewTicketCompanyChange()` now refreshes everything that depends on the company - the types, the custom fields, the mailboxes and whether Department is asked:
+
+```js
+    loadNewTicketCustomFields();
+    loadNewTicketMailboxes();   // GH #218: the mailboxes follow the chosen company too
+    syncNewTicketDepartment();   // ...and whether Department is asked
+```
+
+The picker is not the check. `TicketsService::createTicket` refuses a mailbox that is pinned to another company, against the company the ticket is being created in:
+
+```php
+        if ($mailboxId !== null) {
+            $mbStmt = $conn->prepare("SELECT tenant_id FROM target_mailboxes WHERE id = ? AND is_active = 1");
+            $mbStmt->execute([$mailboxId]);
+            $mb = $mbStmt->fetch(PDO::FETCH_ASSOC);
+            $mbOk = (bool)$mb;
+            if ($mb && isMultiTenant($conn)) {
+                $mbOk = ($mb['tenant_id'] === null) || ((int)$mb['tenant_id'] === $tenantId);
+            }
+            if (!$mbOk) {
+                throw new ServiceError('validation', 'invalid_field', 'The selected mailbox is not available for this company.');
+            }
+        }
+```
+
+So before this change, choosing School B with School A's mailbox still selected was refused at Create - correct, but the analyst had no way to pick a right one. Now the list offers only mailboxes that pass.
+
+### 6.3 "My company for new tickets"
+
+A per-analyst preference, `tickets_new_ticket_company`: a tenant id, or `''` for none. Default in `system/preferences/index.php`:
+
+```php
+    'tickets_new_ticket_company' => '',
+```
+
+The Preferences page only offers it to someone who can reach more than one company - nobody else would ever see the company row:
+
+```php
+                if (isset($_SESSION['analyst_id']) && isMultiTenant($conn)) {
+                    $__reach = array_map('intval', getAccessibleTenantIds($conn, (int)$_SESSION['analyst_id']));
+                    if (count($__reach) > 1) {
+                        foreach (getAllTenants($conn, true) as $__t) if (in_array((int)$__t['id'], $__reach, true)) $ntCompanies[] = $__t;
+                    }
+                }
+```
+
+It saves on change through the page's `savePref()`, which posts to `api/system/set_user_preference.php`.
+
+On New ticket, `openNewTicketModal()` calls `preselectNewTicketCompany(coSel)` after drawing the company row:
+
+```js
+async function preselectNewTicketCompany(coSel) {
+    try {
+        const d = await (await fetch(sharedApiBase() + 'system/get_user_preference.php?key=tickets_new_ticket_company')).json();
+        const id = d && d.success ? String(d.value || '') : '';
+        if (!id || coSel.value || !moveCompanies.some(c => String(c.id) === id)) return;
+        coSel.value = id;
+        onNewTicketCompanyChange();
+    } catch (e) { /* nothing pre-selected - the analyst chooses */ }
+}
+```
+
+- **A convenience, never an authority.** It pre-selects only a company still in `moveCompanies`, the analyst's reachable list. An analyst who has lost access to their saved company gets nothing chosen and picks - the stored value is not cleared, and if access comes back so does the pre-selection. Whatever ends up chosen, `create_ticket.php` checks it with `analystCanAccessTenant()`.
+- **`coSel.value` already set wins.** The fetch is async; if the analyst picked a company before it returned, their choice stands.
+- **Read on every opening**, not once at page load, so a change made in Preferences in another tab applies without a reload.
+- The row stays on show either way, so the analyst can always change it.
+- It goes through `onNewTicketCompanyChange()`, so the types, custom fields, mailboxes and Department box all follow, exactly as for a choice by hand.
+
+### 6.4 Checking it
+
+There are no automated tests for this slice; `tests/` has nothing that calls `create_ticket.php` without a company, `get_sendable_mailboxes.php?tenant_id=` or the preference. By hand, on a multi-company test install:
+
+1. As an analyst who can reach several companies, in the all-companies view, POST to `api/tickets/create_ticket.php` with no `tenant_id`: *"Choose which company this ticket is for."*
+2. Give an analyst exactly one company, switch them to the all-companies view, open New ticket: no company row, and the ticket lands in that company.
+3. On New ticket, choose a company: the mailbox list and the company name beside *Send replies from* change to that company's. Call `get_sendable_mailboxes.php?tenant_id=` with a company the analyst cannot reach: the active company's list comes back.
+4. Set *My company for new tickets* in System -> Preferences, open New ticket: it is chosen, with that company's types and mailboxes. Remove the analyst's access to it and reopen: nothing is chosen.
 
 ---
 
@@ -209,3 +363,4 @@ The lookup-list fix was proved by giving **one** company a ticket type of its ow
 - [One board across every company](All-Companies-Ticket-View) — the user-facing page
 - [Multi-Tenancy — Scope](Multi-Tenancy-Scope) · [Isolation](Multi-Tenancy-Isolation) · [Pitfalls](Multi-Tenancy-Pitfalls)
 - [Ticket categories — Developer Guide](Ticket-Categories-Developer-Guide)
+- [Department field settings - Developer Guide](Department-Field-Settings-Developer-Guide) - the per-company Department switch, which travels in `settings_by_company`

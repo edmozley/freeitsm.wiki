@@ -209,6 +209,16 @@ Pre-auth pages (`login`, `register`, `verify-email`) are **light-only by necessi
 
 **Specificity beats intent.** The base rule is `body.portal-app .portal-layout`. A page overriding with bare `.portal-layout` loses, and the symptom is subtle — padding quietly returning — rather than obvious.
 
+### Letting an app-shell page scroll: the New ticket "Main form"
+
+`new-ticket.php` is an app shell - it fills the viewport and the editor takes the slack - but with **Tickets -> Settings -> Custom fields -> Where the portal asks these questions** set to *In the main form* (`ticket_portal_field_ask = main`, 4.9.0, #218 part C) it has to scroll instead. Three things from that work apply to any portal page that wants the same:
+
+- **A body class has to be decided before `header.php` is included**, because the header prints `<body class="...">` from `$bodyClass`. `new-ticket.php` reads the setting at the top, starting the session and loading `config.php` itself in the same order the header does.
+- **There are two height locks, not one.** `self-service.css` has `body.portal-app { height: 100vh; overflow: hidden; }`, and the page has its own `body.portal-app .portal-layout { height: calc(...); overflow: hidden; }`. Releasing only the layout let it grow while the body clipped it, so nothing below the fold could be reached.
+- **Check it in a window shorter than the page.** Every screenshot of that bug was taken in a window tall enough to hold the whole form, so none of them showed it.
+
+The full write-up - the setting, the shared question markup, the `auto auto 1fr` grid, the editor's `min-height` and `align-self: stretch`, two questions to a row, and the 900px reset - is [Portal questions in the main form - Developer Guide](Portal-Questions-In-Main-Form-Developer-Guide).
+
 ### Untrusted HTML
 
 Anything a customer can see that someone else wrote goes through **`safeHtmlFragment()`** (`assets/js/safe-html.js`) — email bodies and knowledge articles alike.
@@ -261,5 +271,6 @@ And always pair a *"cannot do X"* assertion with a **positive control** — prov
 ## See also
 
 - [Self-Service Portal](Self-Service-Portal) · [Portal Help Centre](Portal-Help-Centre) · [Portal Request Catalogue](Portal-Request-Catalogue) · [Portal privacy](Portal-Privacy)
+- [Portal questions in the main form - Developer Guide](Portal-Questions-In-Main-Form-Developer-Guide) - the New ticket page's scrolling *Main form* layout
 - [Multi-Tenancy Developer Guide](Multi-Tenancy-Developer-Guide) — the company-scoping recipe
 - [Database Verification Developer Guide](Database-Verification-Developer-Guide) — schema changes

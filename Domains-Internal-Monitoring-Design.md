@@ -148,6 +148,8 @@ Also as built: **every** address a name resolves to must be permitted (one outsi
 
 **HTTP check - as built (4.9.0).** Columns `http_path` and `http_expect` on `domain_endpoints`. `domainHttpStatus()` makes one GET over TLS to the resolved, permitted address with `verify_peer` on and the trust profile's CA file, reads only the status line, and never follows a redirect (the strictest reading of "unless the target is also permitted"). It runs only after the certificate checks pass, so an untrusted certificate is reported as itself and the page is never asked. Outcomes `http_status` and `http_no_answer` are problems; a changed path or codes clears the endpoint's old results, like a changed host.
 
+**REST - as built (4.9.0).** Endpoints, expected records and trust profiles have 12 routes; changing any of them needs the `domains.internal` key permission and the Internal monitoring permission on the key's analyst, and trust profiles need a key with no company limit. Developer detail for all of slice 3 so far: [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide).
+
 **HTTP check (optional).** For an endpoint, a path and the expected status codes: *"the web application answers"*, beyond *"the TLS handshake works"*. No logins, no page-content scripting. The reporter suggests it can ship separately, and it can.
 
 ## 7. Scheduling, history and alerts

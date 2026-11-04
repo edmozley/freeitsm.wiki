@@ -14,7 +14,7 @@ The usage guide for the **Domains module** of the [REST API](REST-API): the doma
 | 🔎 **Lookups and checks on demand** | `POST /domains/{id}/lookup` asks the registry now; `POST /domains/{id}/check` re-grades now. Both return the domain with what changed. |
 | 📜 **Findings in English** | `GET /domains/{id}/findings` returns each finding's title and advice filled in, for a consumer with no language file. |
 
-Give a key the **Domains** permissions (read / create / update / delete) under **System → API**.
+Give a key the **Domains** permissions (read / create / update / delete, and **internal** for [internal monitoring](#internal-monitoring-490)) under **System → API**.
 
 ---
 
@@ -51,6 +51,20 @@ curl -s -H "$K" "$B/domains/42/findings" | jq '.data[] | select(.level=="fail" o
 | GET | `/domains/{id}/history` | domains.read | Every change, newest first |
 | GET | `/domain-statuses` | domains.read | Statuses (`alerts_enabled` marks the ones that stop reminders) |
 | GET | `/domain-registrar-accounts` | domains.read | Registrar accounts (company-scoped; no passwords exist to return) |
+| GET | `/domains/{id}/endpoints` | domains.read | An internal domain's HTTPS endpoints and their last results |
+| POST | `/domains/{id}/endpoints` | domains.internal | Add an endpoint |
+| PATCH | `/domains/{id}/endpoints/{endpoint_id}` | domains.internal | Change an endpoint (partial) |
+| DELETE | `/domains/{id}/endpoints/{endpoint_id}` | domains.internal | Remove an endpoint |
+| GET | `/domains/{id}/expected-records` | domains.read | An internal domain's expected DNS records |
+| POST | `/domains/{id}/expected-records` | domains.internal | Add an expected record |
+| PATCH | `/domains/{id}/expected-records/{record_id}` | domains.internal | Change an expected record (partial) |
+| DELETE | `/domains/{id}/expected-records/{record_id}` | domains.internal | Remove an expected record |
+| GET | `/domain-trust-profiles` | domains.internal | Trust profiles, with each CA's name and expiry (never the certificates) |
+| POST | `/domain-trust-profiles` | domains.internal | Add a trust profile |
+| PATCH | `/domain-trust-profiles/{id}` | domains.internal | Rename it, or replace its certificates |
+| DELETE | `/domain-trust-profiles/{id}` | domains.internal | Delete it (refused while an endpoint uses it) |
+
+The last twelve are [internal monitoring](#internal-monitoring-490); every `domains.internal` route also needs the key's analyst to hold the **Internal monitoring** permission.
 
 ### List filters
 
@@ -75,5 +89,33 @@ Every write goes through the same service as the screens: the same validation, a
 | 409 | conflict | the name is already in the register for that company |
 | 422 | invalid_field / missing_field | bad value, unknown id, empty PATCH - or `auth_code` in the body |
 | 502 | lookup_failed | the registry did not answer, rate-limited, or has no such registration |
+
+---
+
+## Internal monitoring (4.9.0)
+
+For an **internal** domain ([Domains - Internal domains](Domains#internal-domains-450)): the HTTPS endpoints whose certificates (and, optionally, one page) are checked, the DNS records each name is expected to hold, and the trust profiles - your own certificate authorities - that endpoints are checked against.
+
+**Who may do what.** Reading a domain's endpoints and expected records needs only `domains.read`: everybody who can see the domain sees the results. Everything else needs `domains.internal` **and** the analyst the key acts as must hold the **Internal monitoring** permission (System → Roles) - endpoints decide which internal addresses the server connects to, so a key can never do here what its analyst could not do on screen. Trust profiles serve every company, so on a multi-company install only a key with **no company limit** may change them.
+
+**Endpoints.** Body fields: `host` (the domain or a name under it - a name, never an address), `port` (default 443; checked against the permitted ports when the check runs), `warn_days` (1-120, default 21), `trust_profile_id` (`null` for the server's normal CA bundle), and the optional HTTP check: `http_path` (starts with `/`, no spaces) and `http_expect` (status codes such as `"200, 204"`, 200 when empty; stored tidied). The page is asked only after the certificate passes, only its status is read, and a redirect is never followed - list a 3xx if that is the right answer. Responses carry `status` (`healthy`, `expiring`, `problem` or `null` - the last completed result), `not_checked_since` (the latest attempt could not run), `detail` (why, e.g. `untrusted`, `http_status`, `network_refused`), `address`, `certificate` and the `last_attempt_at` / `last_completed_at` / `last_healthy_at` dates. Changing the host, port, trust profile or HTTP check clears the old results: they described a different target.
+
+**Expected records.** `host`, `record_type` (`A`, `AAAA`, `CNAME`, `NS`, `SOA`) and `expected_values` - a list (text one per line is accepted too). An empty list means the record only has to exist. Values are stored normalised and sorted; an invalid value is a 422 naming it; CNAME and SOA take one value. The result of each is a finding in `GET /domains/{id}/findings` (`int_expected_ok`, `_missing`, `_mismatch`, `_not_checked`).
+
+**Trust profiles.** `name` and `ca_pem` (one or more `-----BEGIN CERTIFICATE-----` blocks; a private key is refused). Responses return `summary` (each CA's name and expiry) and `used_by`, never the certificates. A PATCH without `ca_pem` renames the profile and keeps its certificates.
+
+**PATCH is partial** on all three: omitted fields keep their stored values, then the same rules as the screen run. Send `null` to clear `http_path`.
+
+| HTTP | code | When |
+|---|---|---|
+| 403 | forbidden | no `domains.internal`; the key's analyst lacks Internal monitoring; a company-limited key changing a trust profile |
+| 404 | not_found | no such domain (or outside the key's companies), endpoint, expected record or trust profile |
+| 422 | not_ready | Database Verification has not been run since upgrading |
+| 422 | not_internal | an endpoint or expected record on a public domain |
+| 422 | duplicate | the same host and port, or the same name and type, twice |
+| 422 | in_use | deleting a trust profile an endpoint uses |
+| 422 | the field's name | a value the screen would refuse, with the same message |
+
+How it is built: [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide).
 
 *See also: [Domains](Domains) · [Domains developer guide](Domains-Developer-Guide) · [REST API](REST-API)*
