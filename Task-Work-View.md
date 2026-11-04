@@ -18,12 +18,12 @@ It appears when at least one of **Checklists on tasks**, **Forms on tasks** or *
 
 **Open here** on the Work tab decides whether tasks with work in them open on that tab. It is your own preference; untick it and tasks open on Details as usual.
 
-**Fold empty sections** (4.9.0). Under **System -> Preferences -> Empty work sections on a task**, choose *Fold empty ones to a heading*, and a Checklist, Forms or Follow-ups section with nothing in it shows only a heading such as *Forms (0)*. Click it (or press Enter) to open it with its usual attach and create controls. It is your own preference and starts off.
+**Fold empty sections** (4.9.0). Under **System -> Preferences -> Empty work sections on a task**, choose *Fold empty ones to a heading*, and a Checklists, Forms, Procedures or Follow-ups section with nothing in it shows only a heading such as *Forms (0)*. (Procedures joined the other three after 4.9.0.) Click it (or press Enter) to open it with its usual attach and create controls. It is your own preference and starts off.
 
 - A section with anything in it - even a completed checklist, a submitted form or a closed follow-up - is shown in full.
 - Once you open a section it stays open while that task is open, through every refresh. Adding the first item, or removing the last, leaves it open.
 - **Follow up** from a failed step opens Follow-ups for you.
-- Text you have typed but not sent - a follow-up title, a step value, a Fail note - survives a refresh of the task window.
+- Text you have typed but not sent - a follow-up title, a step value, a Fail note, a search for a procedure - survives a refresh of the task window. Adding the procedure you searched for clears the search.
 - A section that could not load says so, with **Retry**. It is never shown as *(0)*.
 
 ---

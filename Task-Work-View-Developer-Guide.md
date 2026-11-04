@@ -1,6 +1,6 @@
 # Folding empty Work sections - Developer Guide
 
-How a task's Work view folds an empty Checklists, Forms or Follow-ups section to a heading such as *Forms (0)*, how an opened section and half-typed text survive the task panel being redrawn, and why a section that fails to load now says so instead of vanishing. Built for [#218](https://github.com/edmozley/freeitsm/issues/218) part B (changelog #2719, 4.9.0).
+How a task's Work view folds an empty Checklists, Forms, Procedures or Follow-ups section to a heading such as *Forms (0)*, how an opened section and half-typed text survive the task panel being redrawn, and why a section that fails to load now says so instead of vanishing. Built for [#218](https://github.com/edmozley/freeitsm/issues/218) part B (changelog #2719, 4.9.0); Procedures joined in [PR #247](Procedures-Fold-PR-Review) (changelog #2734-#2735, after 4.9.0).
 
 For what it does from a user's point of view, see [The Work view](Task-Work-View). The agreed spec is [Simpler ticket and task forms - design](Form-Fields-Design#3-part-b---a-calmer-task-work-view). How the Work view itself is assembled (the head, progress, Complete, the Work tab) is in [Forms on tasks and the Work view - Developer Guide](Task-Forms-Developer-Guide#10-the-work-view-phase-2), and the original design is [Task work view - design](Task-Work-View-Design).
 
@@ -14,11 +14,11 @@ No new tables, no new endpoints. It is one personal preference and a block of sc
 |---|---|
 | `system/preferences/index.php` | The preference `tasks_collapse_empty_work` - its default, the *Empty work sections on a task* dropdown, and the save |
 | `tasks/index.php` | Reads the preference into `window.TASK_COLLAPSE_EMPTY_WORK` |
-| `assets/js/tasks.js` | **The whole feature.** `workSectionHead()`, `toggleWorkFold()`, `workSectionFailed()`, the drafts (`workDrafts`, `restoreWorkDrafts()`, `dropWorkDrafts()`), and the three render functions that use them |
+| `assets/js/tasks.js` | **The whole feature.** `workSectionHead()`, `toggleWorkFold()`, `workSectionFailed()`, the drafts (`workDrafts`, `restoreWorkDrafts()`, `dropWorkDrafts()`), and the four render functions that use them |
 | `assets/css/tasks.css` | `.work-fold` (the heading button and its chevron) and `.work-load-error` |
 | `lang/*/system.php`, `lang/*/tasks.php` | `system.preferences.work_fold_*`, `tasks.work.section_count`, `tasks.work.load_failed` |
 
-**Everything goes through `workSectionHead()`.** The three render functions - `renderTaskChecklists()`, `renderTaskForms()`, `renderTaskFollowUps()` - each ask it for their heading and whether to draw a body at all. If you add a fourth foldable section, call it too; do not write a second fold.
+**Everything goes through `workSectionHead()`.** The four render functions - `renderTaskChecklists()`, `renderTaskForms()`, `renderTaskProcedures()`, `renderTaskFollowUps()` - each ask it for their heading and whether to draw a body at all. If you add a fifth foldable section, call it too, and add it to `workRenderPart()`; do not write a second fold. (4.9.0 shipped with three; Procedures was left showing in full until [PR #247](Procedures-Fold-PR-Review) made it the fourth caller.)
 
 ---
 
@@ -27,7 +27,7 @@ No new tables, no new endpoints. It is one personal preference and a block of sc
 A personal preference, off by default, with no install-wide default (agreed in the spec). It is stored in `user_preferences` like every other one. The default list in `system/preferences/index.php`:
 
 ```php
-    // GH #218 part B: 'on' folds an empty Checklists / Forms / Follow-ups section to
+    // GH #218 part B: 'on' folds an empty Checklists / Forms / Procedures / Follow-ups section to
     // a heading in a task's Work view. '' shows them in full, as before.
     'tasks_collapse_empty_work'  => '',
 ```
@@ -76,7 +76,7 @@ A section is drawn in one of three states, and only one of them ever shows *(0)*
 
 There is no "loading" spinner on purpose. A section only learns whether its feature is switched on (`data.enabled`) when its fetch returns, so a heading drawn before that would flash up for a section that then disappears.
 
-**"Empty" means no records at all.** The count passed in is the length of the section's list - `checklistState.checklists.length`, `formState.forms.length`, `followState.items.length` - so a completed checklist, a submitted form or a closed follow-up still counts and keeps its section open.
+**"Empty" means no records at all.** The count passed in is the length of the section's list - `checklistState.checklists.length`, `formState.forms.length`, `procState.procedures.length`, `followState.items.length` - so a completed checklist, a submitted form, a procedure the viewer may not read, or a closed follow-up still counts and keeps its section open.
 
 ---
 
@@ -134,6 +134,19 @@ Follow-ups returns early instead, because the rest of that function builds the c
     if (folded) { host.innerHTML = head; return; }
 ```
 
+<a id="procedures"></a>Procedures ([PR #247](Procedures-Fold-PR-Review)) draws only the head when folded, like Checklists, then does one thing the others do not - it re-runs the Knowledge search:
+
+```js
+    const { head, folded } = workSectionHead('procedures', T('procedures'), procState.procedures.length);
+    host.innerHTML = folded ? head : `${head}${cards || `<div class="tf-empty">${esc(T('no_procedures'))}</div>`}${add}`;
+    restoreWorkDrafts(host);
+    if (!folded && host.querySelector('#tpSearch')?.value) searchTaskProcedures(host.querySelector('#tpSearch').value);
+```
+
+- `cards` is one `.tp-card` per procedure; `add` is the search box `#tpSearch` with its results list `#tpResults` when the viewer may read Knowledge (`procState.mayAdd`), or a *need Knowledge* note when not. Both are only drawn when open.
+- **Why the search is re-run.** `restoreWorkDrafts()` puts back the *text* of the search box, but the results under it were drawn by an earlier `searchTaskProcedures()` call into a `#tpResults` that the redraw has just replaced with an empty one. Restoring the text alone would leave a filled box with nothing under it. Calling `searchTaskProcedures()` again draws them; it is the same debounced GET the box sends as you type (`procedures.php?task_id=N&search=...`), so it reads Knowledge as the viewer and writes nothing.
+- `searchTaskProcedures()` itself ignores fewer than two characters, so a one-letter draft redraws an empty results list, as typing it would.
+
 When the section is opened, the body is exactly what it always was - the attach picker, *Add a form*, the create and link row - with the same permission checks, because it is the same code path.
 
 ### Opening and closing
@@ -154,11 +167,13 @@ function workOpenPart(part) { workFoldState().open[part] = true; }
 function workRenderPart(part) {
     if (part === 'checklists') renderTaskChecklists();
     else if (part === 'forms') renderTaskForms();
+    else if (part === 'procedures') renderTaskProcedures();
     else if (part === 'followups') renderTaskFollowUps();
 }
 ```
 
-- **A toggle never fetches.** `workRenderPart()` redraws from `checklistState`, `formState` or `followState`, which the loader already filled. Opening a folded section is instant and cannot fail.
+- **A toggle never fetches.** `workRenderPart()` redraws from `checklistState`, `formState`, `procState` or `followState`, which the loader already filled. Opening a folded section is instant and cannot fail. (Opening Procedures with a search draft in its box re-runs that search, as above - the section's own records still come from `procState`.)
+- **A part missing from `workRenderPart()` folds but never opens.** The heading would toggle `f.open[part]` and redraw nothing, so the button looks dead. A new foldable section needs its line here.
 - **The re-focus is needed** because `innerHTML` replaced the button the user just pressed. Without it, a keyboard user pressing Enter would find focus dropped back to the document body.
 - **`workOpenPart()` is for actions that send you somewhere.** *Follow up* on a failed step or a submitted form calls `followUpFrom()`, which now opens Follow-ups before drawing it, so the prefilled title box it focuses actually exists:
 
@@ -213,9 +228,9 @@ So a `data-open` attribute, an `.is-open` class or the text in an `<input>` all 
 ## Drafts: what is captured, and how it comes back
 
 ```js
-// Typed but not yet sent: the follow-up boxes, a step's value and its Fail note.
+// Typed but not yet sent: the follow-up boxes, procedure search, a step's value and its Fail note.
 // Kept as they are typed, put back after any redraw, dropped once sent.
-const WORK_DRAFT_ID = /^(fuTitle|fuRef|chkValue\d+|chkNote\d+)$/;
+const WORK_DRAFT_ID = /^(fuTitle|fuRef|tpSearch|chkValue\d+|chkNote\d+)$/;
 document.addEventListener('input', e => {
     const el = e.target;
     if (!el || !el.id || !WORK_DRAFT_ID.test(el.id) || !el.closest('#taskWorkSection')) return;
@@ -225,8 +240,8 @@ document.addEventListener('input', e => {
 ```
 
 - **One delegated listener on `document`**, not one per box. The boxes are recreated on every redraw, so a listener attached to a box would be thrown away with it; the document is never replaced.
-- **Keyed by element id, inside a task.** The ids already identified the thing being typed for: `fuTitle` and `fuRef` are the follow-up *create* and *link* boxes, `chkValue<itemId>` is a checklist step's value, and `chkNote<itemId>` is a step's Fail note. Because the step's id is in the element id, two steps' drafts can never collide.
-- **The allow-list regex is the boundary.** Only those four shapes are captured, and only inside `#taskWorkSection`. A new draftable box needs its id added here, or it will not survive a redraw.
+- **Keyed by element id, inside a task.** The ids already identified the thing being typed for: `fuTitle` and `fuRef` are the follow-up *create* and *link* boxes, `tpSearch` is the Procedures search box, `chkValue<itemId>` is a checklist step's value, and `chkNote<itemId>` is a step's Fail note. Because the step's id is in the element id, two steps' drafts can never collide.
+- **The allow-list regex is the boundary.** Only those five shapes are captured, and only inside `#taskWorkSection`. A new draftable box needs its id added here, or it will not survive a redraw.
 
 Putting them back:
 
@@ -246,7 +261,7 @@ function restoreWorkDrafts(host) {
 }
 ```
 
-- **Scoped to the host just drawn.** `renderTaskChecklists()` and `renderTaskFollowUps()` each pass their own host, so a checklist redraw never writes into the follow-up boxes and the other way round. `renderTaskForms()` does not call it, because no form box is in the allow-list.
+- **Scoped to the host just drawn.** `renderTaskChecklists()`, `renderTaskProcedures()` and `renderTaskFollowUps()` each pass their own host, so a checklist redraw never writes into the follow-up boxes and the other way round. `renderTaskForms()` does not call it, because no form box is in the allow-list.
 - **`el.disabled` is skipped.** A completed step's value box is drawn `disabled` with the saved `response_value` in it; a stale draft must not overwrite the recorded answer.
 - **`v === ''` is skipped**, so a box someone emptied falls back to whatever the redraw drew (for `fuTitle`, the prefilled title).
 - **A Fail note reopens its box.** The note's `<textarea>` lives in `#chkException<itemId>`, drawn `display:none` and only shown after *Fail* is pressed. Restoring the text into a hidden box would keep the words and hide them, so the box is shown again. `id.slice(7)` strips the seven characters of `chkNote` to get the item id.
@@ -258,13 +273,25 @@ Forgetting them once they are sent:
 function dropWorkDrafts(...ids) { ids.forEach(id => delete workDrafts.values[id]); }
 ```
 
-It is called in three places: after a successful checklist post for a step (`dropWorkDrafts('chkValue' + payload.item_id, 'chkNote' + payload.item_id)` in `postTaskChecklist()`), after a successful follow-up create or link (`if (payload.action !== 'unlink') dropWorkDrafts('fuTitle', 'fuRef');` in `postTaskFollowUp()` - an unlink sends neither box), and in `followUpFrom()` above. A failed post keeps the draft, which is the point.
+It is called in four places: after a successful checklist post for a step (`dropWorkDrafts('chkValue' + payload.item_id, 'chkNote' + payload.item_id)` in `postTaskChecklist()`), after a successful follow-up create or link (`if (payload.action !== 'unlink') dropWorkDrafts('fuTitle', 'fuRef');` in `postTaskFollowUp()` - an unlink sends neither box), after a successful procedure add, and in `followUpFrom()` above. A failed post keeps the draft, which is the point.
+
+The procedure one, in `postTaskProcedure()`:
+
+```js
+        procState.procedures = d.procedures || [];
+        // The search was for the article just added: drop it, or the redraw puts the
+        // text back and offers the same article again.
+        if (payload.action === 'add') dropWorkDrafts('tpSearch');
+        renderTaskProcedures();
+```
+
+PR #247 shipped without this line, and it is the clearest example of the trap below: the search text came back after an add, `renderTaskProcedures()` re-ran the search, and the article just added was offered again - pressing it gets *That procedure is already on this task* from `TaskProcedures::add()`. A **remove** keeps the draft, because a search you were halfway through has nothing to do with the procedure you took off.
 
 ---
 
 ## A section that fails to load
 
-Before #218 each loader treated "the request failed" the same as "the feature is off": it emptied the host and hid it. A broken Forms endpoint looked exactly like Forms on tasks being switched off. Now the two are told apart:
+Before #218 each loader treated "the request failed" the same as "the feature is off": it emptied the host and hid it. A broken Forms endpoint looked exactly like Forms on tasks being switched off. 4.9.0 changed the Checklists, Forms and Follow-ups loaders; `loadTaskProcedures()` still hid the section on a failure until [PR #247](Procedures-Fold-PR-Review). Now all four tell the two apart:
 
 ```js
         const data = await fetch(API_BASE + 'forms.php?answers=1&task_id=' + taskId).then(r => r.json());
@@ -295,8 +322,27 @@ function workSectionFailed(host, taskId, part, label, retry) {
 
 - **`taskId !== selectedTaskId`**: a slow failure for a task the user has already left must not paint an error into the next task's panel.
 - **Always the plain heading, never the fold button**, so a failure can never read as *(0)*.
-- **Retry calls the loader by name** (`loadTaskChecklists`, `loadTaskForms`, `loadTaskFollowUps`) with the current task. The name comes from the caller as a fixed string, never from data.
+- **Retry calls the loader by name** (`loadTaskChecklists`, `loadTaskForms`, `loadTaskProcedures`, `loadTaskFollowUps`) with the current task. The name comes from the caller as a fixed string, never from data.
 - **`workLoaded(taskId, part, true, 0)`** reports the section as switched on with nothing in it. `renderWorkHead()` shows the whole Work block only when one of checklists, forms or procedures says `enabled`, so without this a failure in the only switched-on section would hide the block - and the error with it. Follow-ups are not one of the parts `renderWorkHead()` counts, so it does not report.
+
+The Procedures loader, as PR #247 left it:
+
+```js
+        const data = await fetch(API_BASE + 'procedures.php?task_id=' + taskId).then(r => r.json());
+        if (taskId !== selectedTaskId) return;
+        if (!data.success) throw new Error(data.error || 'procedures');
+        if (!data.enabled) { host.innerHTML = ''; host.style.display = 'none'; workLoaded(taskId, 'procedures', false, 0); return; }
+        procState = { taskId, procedures: data.procedures || [], mayAdd: !!data.may_add };
+        renderTaskProcedures();
+        workLoaded(taskId, 'procedures', true, procState.procedures.length);
+    } catch (e) {
+        console.error(e);
+        workSectionFailed(host, taskId, 'procedures', window.t('tasks.work.procedures'), 'loadTaskProcedures');
+    }
+```
+
+- **`if (taskId !== selectedTaskId) return;` comes first**, before anything touches `procState` or the host. Only this loader has it. The checklist and forms loaders write their state for the old task and rely on the render function's own `taskId` check to draw nothing; that is safe too, but the early return also stops a slow *switched off* answer for the previous task from hiding the section of the one now open.
+- **What `success: false` can mean here.** `api/tasks/procedures.php` answers `success: false` for *Not authenticated*, for no Tasks access (`requireModuleAccessJson`), for a task the analyst cannot reach (*Task not found.*, from `procedureTaskGate()`), and for an unexpected error. All of them are now a visible error with Retry. *Procedures on tasks* switched off, or its tables not yet created by Database Verification, is `success: true, enabled: false` - still hidden.
 
 ---
 
@@ -327,7 +373,7 @@ function workSectionFailed(host, taskId, part, label, retry) {
 
 `flex-wrap` keeps Retry on the screen in the narrow side panel and on a phone, where the message and the button do not fit on one line.
 
-> Editing `assets/css/tasks.css` means bumping its `?v=NN` on every page that loads it: `tasks/index.php`, `tasks/settings/`, `tasks/table/`, `tasks/timeline/`, `tasks/calendar/`, `tasks/evidence/index.php` and `tasks/evidence/report.php`. `assets/js/tasks.js` is loaded only by `tasks/index.php` (and so by `tasks/embedded.php`). Part B moved them from `tasks.css?v=56` / `tasks.js?v=71` to 57 / 72.
+> Editing `assets/css/tasks.css` means bumping its `?v=NN` on every page that loads it: `tasks/index.php`, `tasks/settings/`, `tasks/table/`, `tasks/timeline/`, `tasks/calendar/`, `tasks/evidence/index.php` and `tasks/evidence/report.php`. `assets/js/tasks.js` is loaded only by `tasks/index.php` (and so by `tasks/embedded.php`). Part B moved them from `tasks.css?v=56` / `tasks.js?v=71` to 57 / 72; PR #247 moved `tasks.js` to 74 (the CSS was untouched - Procedures reuses `.work-fold` and `.work-load-error`).
 
 `margin-bottom: 5px` on the button matches the `5px` under `.detail-field label`, so nothing below the heading moves either.
 
@@ -336,7 +382,8 @@ function workSectionFailed(host, taskId, part, label, retry) {
 ## Traps
 
 - **Do not keep Work view state in the DOM.** Anything a user does to a section that should outlast a redraw goes in `workFold` or `workDrafts` (or a state object like them, keyed by task), never on an element. See [Why the state lives outside the markup](#why-the-state-lives-outside-the-markup).
-- **A new box with half-typed text needs its id in `WORK_DRAFT_ID`**, a `restoreWorkDrafts(host)` call at the end of its render function, and a `dropWorkDrafts()` once its text has been sent. Miss the last one and the old text comes back into the empty box after a successful send.
+- **A new box with half-typed text needs its id in `WORK_DRAFT_ID`**, a `restoreWorkDrafts(host)` call at the end of its render function, and a `dropWorkDrafts()` once its text has been sent. Miss the last one and the old text comes back into the empty box after a successful send - which is exactly what PR #247's procedure search did until `dropWorkDrafts('tpSearch')` was added.
+- **Restoring a search box restores only its text.** Anything drawn *from* the text - search results, a preview - is gone after a redraw and has to be drawn again, as `renderTaskProcedures()` does by re-running `searchTaskProcedures()`.
 - **Do not hide a section in the `catch`.** That was the old behaviour and it made a broken endpoint indistinguishable from a switched-off feature. Use `workSectionFailed()`.
 - **Never show a count you did not load.** The heading's count is the length of the list the loader returned. A section that failed or is still loading has no count, which is why neither state can draw the fold button.
 
@@ -344,10 +391,10 @@ function workSectionFailed(host, taskId, part, label, retry) {
 
 ## Testing it
 
-There is no automated test for this: nothing under `tests/` covers `workSectionHead()`, the drafts or `workSectionFailed()`. It was checked by hand in a browser on a test install through the real Tasks page. To check it again:
+There is no automated test for this: nothing under `tests/` covers `workSectionHead()`, the drafts or `workSectionFailed()`. It was checked by hand in a browser on a test install through the real Tasks page, and the Procedures part (PR #247) by a throwaway headless-browser harness doing steps 2, 12 and 13 below. To check it again:
 
-1. Switch on **Checklists on tasks** and **Forms on tasks** (Tasks -> Settings -> Checklists). Set **System -> Preferences -> Empty work sections on a task** to *Fold empty ones to a heading* and reload Tasks.
-2. Open a task with no checklist, no form and no follow-up. Expect *Checklists (0)*, *Forms (0)* and *Follow-ups (0)*, each a heading with a chevron.
+1. Switch on **Checklists on tasks**, **Forms on tasks** and **Procedures on tasks** (Tasks -> Settings -> Checklists), and make sure there is at least one Knowledge article you can read. Set **System -> Preferences -> Empty work sections on a task** to *Fold empty ones to a heading* and reload Tasks.
+2. Open a task with no checklist, no form, no procedure and no follow-up. Expect *Checklists (0)*, *Forms (0)*, *Procedures (0)* and *Follow-ups (0)*, each a heading with a chevron.
 3. Tab to one and press Enter, then Space: it opens and folds, and focus stays on the heading.
 4. Open Follow-ups, type a title, then change the task's project (or anything else that calls `openDetailPanel()`). Follow-ups is still open and the title is still there.
 5. Attach a checklist: it shows in full. Remove it: the section stays open with its picker.
@@ -357,12 +404,15 @@ There is no automated test for this: nothing under `tests/` covers `workSectionH
 9. Make a loader fail (for example block `api/tasks/forms.php` in the browser's dev tools). The section shows its heading, *Could not load Forms.* and **Retry**, never *(0)*; unblock it and Retry recovers.
 10. Do steps 2 and 4 on a task opened inside a ticket.
 11. Set the preference back to *Show them in full* and reload: the Work view looks exactly as it did before 4.9.0.
+12. With the preference on again, open Procedures and type two or more letters of an article's title: results appear. Trigger a redraw: Procedures is still open, the text is back and so are the results. Pick one: it shows as a card under a plain *Procedures* heading, and **the search box is empty**. Remove it: the section stays open.
+13. Block `api/tasks/procedures.php`: *Could not load Procedures.* and **Retry**, never *Procedures (0)* and never a vanished section; unblock it and Retry recovers.
 
 ---
 
 ## Related
 
 - [The Work view](Task-Work-View) - the user page
+- [Empty Procedures fold - PR #247 review](Procedures-Fold-PR-Review) - how Procedures joined, and the search draft fix
 - [Forms on tasks and the Work view - Developer Guide](Task-Forms-Developer-Guide) - how the Work view is assembled
 - [Checklists on tasks - Developer Guide](Checklists-on-Tasks-Developer-Guide) - the checklist steps, values and Fail notes whose drafts are kept
 - [Simpler ticket and task forms - design](Form-Fields-Design) - #218, parts A to D

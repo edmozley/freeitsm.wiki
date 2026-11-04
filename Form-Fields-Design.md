@@ -12,7 +12,7 @@ The issue asks for three things, in the post and two follow-up comments. I added
 
 | Part | What it does | Size | Status |
 |---|---|---|---|
-| **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Built** (4.9.0) |
+| **B. Calmer task Work view** (comment 1) | Checklists, Forms and Follow-ups with nothing in them shrink to a heading such as *Checklists (0)*, and open with one click | Small | **Built** (4.9.0); Procedures added by [PR #247](Procedures-Fold-PR-Review) |
 | **C. Portal questions in the main form** (comment 2) | On the portal's New ticket page, the custom field questions move out of the side panel and into the main form, between the subject and the description | Small | **Built** (4.9.0) |
 | **A. Built-in fields** (the post) | Hide the ticket **Department** field, or fill it in from a default. Ask for the ticket **Company** only when the answer is not obvious. One switch hides the task's *Contractor* and *Contact there* pair | Large | **Built** (4.9.0) |
 | **D. Custom fields for chosen departments** (addition) | A custom field can be limited to some departments, the same way it can already be limited to some ticket types | Medium | **Deferred** - a separate follow-up |
@@ -183,6 +183,10 @@ Today, a section that fails to load simply disappears, which hides the failure. 
 - Preference key `tasks_collapse_empty_work` (`'on'` or empty), read by `tasks/index.php` into `window.TASK_COLLAPSE_EMPTY_WORK` - so a task opened inside a ticket, which is the same page, follows it too.
 
 Checked in a browser on a test install, through the real Tasks page: first load folded; open keeps focus on the heading; open state and a typed title survive a full panel redraw; *Follow up* opens a folded Follow-ups; a failed load shows Retry and recovers; attaching a checklist shows it in full and removing it leaves it open; the next task starts folded; preference off looks as before.
+
+### 3.2b Procedures joins (PR #247, after 4.9.0)
+
+This section named three sections, so 4.9.0 left **Procedures** - the fourth section in the Work view - showing in full, and its loader still hid the section when it failed. [PR #247](Procedures-Fold-PR-Review) by Dr4inder made Procedures the fourth caller of `workSectionHead()` and `workSectionFailed()`, and kept a half-typed procedure search across a redraw. One fix followed the merge: adding a procedure now clears that search, as every other draft is cleared once sent. No new setting; the same preference covers all four.
 
 ### 3.3 Who decides
 
