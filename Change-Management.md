@@ -54,8 +54,12 @@ Multi-member approval workflow:
 
 ## Risk Assessment
 
-5x5 colour-coded matrix:
+A colour-coded likelihood × impact matrix. Out of the box it is the built-in 5 × 5:
 - **Likelihood** (1–5) × **Impact** (1–5) → risk score (1–25) → risk level (Low / Medium / High / Very High / Critical)
+
+**Your own risk policy** (after 4.9.0, [#246](https://github.com/edmozley/freeitsm/issues/246)): **Settings → Risk policy** sets your own likelihood and impact levels with what each means, your own results and colours, and the result for every combination - four levels, five, or whatever your policy says. Each save is a new version, and a change keeps the version it was rated under; **Re-assess** moves an older change onto the current one. See [Change risk policies](Change-Risk-Policies).
+
+On the built-in 5 × 5:
 - Auto-calculated as soon as both axes are set
 - Threshold colours tuned to standard ITIL palettes; each cell of the matrix is coloured by its score's level (4.8.0 - before, the two cells scoring 4 were coloured Medium although 4 is Low)
 - The level is shown in the reader's language on the list, the table, the change and the matrix (4.8.0); it is still stored as the English word, so reports and the API are unchanged
@@ -146,7 +150,8 @@ Tabs:
 - **Statuses** — workflow states the change can be in, each with its **stage**; *Closed* follows the stage; exactly one is the default for new changes
 - **Priorities** — priority bands shown on change records
 - **Types** — categories of change request (typically Standard, Normal, Emergency), each with **How it is approved**: *Needs review* or *Emergency - approve afterwards*. A type never pre-approves a change; only an approved template does
-- **Impacts** — impact bands describing how widely a change affects the business; combines with priority to drive risk scoring
+- **Impacts** — impact bands describing how widely a change affects the business. A classification of its own: it does not feed the risk score, which comes from the risk ratings
+- **Risk policy** — the likelihood and impact levels, results and matrix changes are rated on; see [Change risk policies](Change-Risk-Policies)
 - **Templates** (3.8.0, `changes.templates`) — standard-change templates and their versions; visible to template approvers too
 - **Approvals** (3.8.0, `changes.approvals`, sensitive) — the approval rules
 

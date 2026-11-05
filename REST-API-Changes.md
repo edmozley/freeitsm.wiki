@@ -10,7 +10,7 @@ The complete usage guide for the **Change Management module** of the [REST API](
 | | |
 |---|---|
 | 🏢 **Company-scoped** | Every change belongs to a company (`changes.tenant_id`; none recorded means Default), and a key's company scope restricts every list and every read and write by id - a change outside it is a 404. Matches the UI. |
-| 🎲 **Risk is computed** | Send `risk_likelihood` and `risk_impact_score` (1–5 each); the API computes `score = likelihood × impact` and bands the level exactly like the UI: ≤4 Low · ≤9 Medium · ≤15 High · ≤20 Very High · else Critical. |
+| 🎲 **Risk is computed** | Send `risk_likelihood` and `risk_impact_score`; the API computes `score = likelihood × impact` and the level from the install's **risk policy**, exactly like the UI. On the built-in 5 × 5 (1–5 each): ≤4 Low · ≤9 Medium · ≤15 High · ≤20 Very High · else Critical. A saved policy has its own levels, words and matrix - `GET /change-risk-policy` returns it, and each change's `risk.policy` says which one it was rated under ([#246](https://github.com/edmozley/freeitsm/issues/246), [Change risk policies](Change-Risk-Policies)). |
 | 🗳️ **CAB voting works over the API** | The key's acts-as analyst can vote, and the auto-transition mechanics are the UI's own: any required *Reject* sends the change back to Draft; the all/majority threshold of required members flips it to Approved. |
 | 🧾 **Strict where it matters** | Unknown status/type/priority/impact names are a `422` (the UI silently falls back to defaults — machines deserve an error). |
 
@@ -61,7 +61,7 @@ Every step lands in the change's audit trail exactly as if it happened in the UI
 | `priority` / `priority_id` · `impact` / `impact_id` | By name or id |
 | `category_id` · `requester_id` · `assigned_to_id` · `approver_id` | More id filters |
 | `cab_required` | `true` / `false` |
-| `risk_level` | `Low`, `Medium`, `High`, `Very High`, `Critical` |
+| `risk_level` | The stored word: on the built-in policy `Low`, `Medium`, `High`, `Very High`, `Critical`; on a saved policy its own words |
 | `q` | Search title — `CHG-0042` (or `chg42`) finds a change by its reference |
 | `work_start_from` / `work_start_to` | 📅 Scheduled-work window (ISO 8601) — the calendar shape |
 | `created_since` / `modified_since` | ISO 8601 date-time bounds |
@@ -81,7 +81,8 @@ The change shape (lists; detail adds bodies, PIR, attachments, linked problems):
   "requester": null, "assigned_to": { "id": 1, "name": "Administrator" }, "approver": null,
   "approval_at": "2026-07-02T23:30:32Z",
   "cab":  { "required": true, "approval_type": "all" },
-  "risk": { "likelihood": 2, "impact": 4, "score": 8, "level": "Medium" },
+  "risk": { "likelihood": 2, "impact": 4, "score": 8, "level": "Medium",
+            "policy": { "version_id": null, "builtin": true, "name": "Built-in 5 x 5", "levels": { "likelihood": 5, "impact": 5 } } },
   "schedule": { "work_start_at": "2026-07-05T06:00:00Z", "work_end_at": "2026-07-05T08:00:00Z",
                 "outage_start_at": null, "outage_end_at": null },
   "created_by": { "id": 1, "name": "Administrator" },
@@ -98,7 +99,7 @@ Only `title` is required. Omitted lookups get the module defaults (**Normal / Dr
 | **People** (analyst ids) | `requester_id` · `assigned_to_id` · `approver_id` |
 | **Schedule** (ISO 8601) | `work_start_at` · `work_end_at` · `outage_start_at` · `outage_end_at` |
 | **Plans** (long text) | `description` · `reason_for_change` · `risk_evaluation` · `test_plan` · `rollback_plan` |
-| **Risk** (1–5 each) | `risk_likelihood` · `risk_impact_score` → score + level computed |
+| **Risk** | `risk_likelihood` · `risk_impact_score` (1 to the policy's levels; 1–5 on the built-in) → score + level computed. On a change rated under an earlier policy, unchanged ratings leave it there; different ratings - or `risk_reassess: true` - re-assess it under the current policy, and then **both** are required (else `422`) |
 | **CAB** | `cab_required` (bool) · `cab_approval_type` (`all` \| `majority`) |
 
 ### 🟢 `GET /changes/{id}` — get one &nbsp; `🔑 changes.read`
@@ -244,6 +245,7 @@ Under the shared `🔑 reference.read` permission:
 | 🟢 `GET /change-priorities` | Low, Medium, High, Critical |
 | 🟢 `GET /change-impacts` | Low, Medium, High |
 | 🟢 `GET /change-categories` | Your configured categories (empty until set up) |
+| 🟢 `GET /change-risk-policy` | The risk policy new ratings use: `likelihood` and `impact` levels (`value`, `label`, `criteria`), `results` (`label`, `colour`), and `matrix` - `matrix[likelihood - 1][impact - 1]` is an index into `results`. `builtin: true` for the built-in 5 × 5. Needs `reference.read` (#246) |
 
 ---
 
