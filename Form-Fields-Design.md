@@ -184,7 +184,7 @@ Today, a section that fails to load simply disappears, which hides the failure. 
 
 Checked in a browser on a test install, through the real Tasks page: first load folded; open keeps focus on the heading; open state and a typed title survive a full panel redraw; *Follow up* opens a folded Follow-ups; a failed load shows Retry and recovers; attaching a checklist shows it in full and removing it leaves it open; the next task starts folded; preference off looks as before.
 
-### 3.2b Procedures joins (PR #247, after 4.9.0)
+### 3.2b Procedures joins (PR #247, 4.10.0)
 
 This section named three sections, so 4.9.0 left **Procedures** - the fourth section in the Work view - showing in full, and its loader still hid the section when it failed. [PR #247](Procedures-Fold-PR-Review) by Dr4inder made Procedures the fourth caller of `workSectionHead()` and `workSectionFailed()`, and kept a half-typed procedure search across a redraw. One fix followed the merge: adding a procedure now clears that search, as every other draft is cleared once sent. No new setting; the same preference covers all four.
 

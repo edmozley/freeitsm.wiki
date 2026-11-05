@@ -1,6 +1,6 @@
 # Change risk policies
 
-**Change Management → Settings → Risk policy** · Added after 4.9.0 ([#246](https://github.com/edmozley/freeitsm/issues/246), requested by [Dr4inder](https://github.com/Dr4inder))
+**Change Management → Settings → Risk policy** · Added in 4.10.0 ([#246](https://github.com/edmozley/freeitsm/issues/246), requested by [Dr4inder](https://github.com/Dr4inder))
 
 Rate changes on **your organisation's own risk scale**: its likelihood and impact levels, what each level means, its results and the result every combination gives. If your information security policy uses four levels - *gering / mittel / hoch / sehr hoch* - FreeITSM can use exactly those, with your criteria shown beside the fields.
 

@@ -1,6 +1,6 @@
 # Change risk policies - design
 
-**Issue [#246](https://github.com/edmozley/freeitsm/issues/246), requested by [Dr4inder](https://github.com/Dr4inder) · Status: built (changelog #2736), for the next release**
+**Issue [#246](https://github.com/edmozley/freeitsm/issues/246), requested by [Dr4inder](https://github.com/Dr4inder) · Status: built, released in 4.10.0 (changelog #2736)**
 
 As built: [Change risk policies](Change-Risk-Policies) (user page) · [Change risk policies - Developer Guide](Change-Risk-Policy-Developer-Guide). Where the build differs from the plan below, it is marked *As built*.
 

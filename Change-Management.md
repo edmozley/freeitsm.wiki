@@ -57,7 +57,7 @@ Multi-member approval workflow:
 A colour-coded likelihood × impact matrix. Out of the box it is the built-in 5 × 5:
 - **Likelihood** (1–5) × **Impact** (1–5) → risk score (1–25) → risk level (Low / Medium / High / Very High / Critical)
 
-**Your own risk policy** (after 4.9.0, [#246](https://github.com/edmozley/freeitsm/issues/246)): **Settings → Risk policy** sets your own likelihood and impact levels with what each means, your own results and colours, and the result for every combination - four levels, five, or whatever your policy says. Each save is a new version, and a change keeps the version it was rated under; **Re-assess** moves an older change onto the current one. See [Change risk policies](Change-Risk-Policies).
+**Your own risk policy** (4.10.0, [#246](https://github.com/edmozley/freeitsm/issues/246)): **Settings → Risk policy** sets your own likelihood and impact levels with what each means, your own results and colours, and the result for every combination - four levels, five, or whatever your policy says. Each save is a new version, and a change keeps the version it was rated under; **Re-assess** moves an older change onto the current one. See [Change risk policies](Change-Risk-Policies).
 
 On the built-in 5 × 5:
 - Auto-calculated as soon as both axes are set

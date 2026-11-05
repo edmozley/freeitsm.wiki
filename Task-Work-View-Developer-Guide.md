@@ -1,6 +1,6 @@
 # Folding empty Work sections - Developer Guide
 
-How a task's Work view folds an empty Checklists, Forms, Procedures or Follow-ups section to a heading such as *Forms (0)*, how an opened section and half-typed text survive the task panel being redrawn, and why a section that fails to load now says so instead of vanishing. Built for [#218](https://github.com/edmozley/freeitsm/issues/218) part B (changelog #2719, 4.9.0); Procedures joined in [PR #247](Procedures-Fold-PR-Review) (changelog #2734-#2735, after 4.9.0).
+How a task's Work view folds an empty Checklists, Forms, Procedures or Follow-ups section to a heading such as *Forms (0)*, how an opened section and half-typed text survive the task panel being redrawn, and why a section that fails to load now says so instead of vanishing. Built for [#218](https://github.com/edmozley/freeitsm/issues/218) part B (changelog #2719, 4.9.0); Procedures joined in [PR #247](Procedures-Fold-PR-Review) (changelog #2734-#2735, 4.10.0).
 
 For what it does from a user's point of view, see [The Work view](Task-Work-View). The agreed spec is [Simpler ticket and task forms - design](Form-Fields-Design#3-part-b---a-calmer-task-work-view). How the Work view itself is assembled (the head, progress, Complete, the Work tab) is in [Forms on tasks and the Work view - Developer Guide](Task-Forms-Developer-Guide#10-the-work-view-phase-2), and the original design is [Task work view - design](Task-Work-View-Design).
 
