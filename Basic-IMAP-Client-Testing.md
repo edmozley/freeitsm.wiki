@@ -16,6 +16,7 @@ How the extension-free IMAP client is tested, what each test proves, and how to 
 | Both, **inside the FreeITSM Docker image** | the image + the test servers | It works where it never could before: Debian 13, PHP 8.4, **no `imap` extension** | **44 + 86 passed** |
 | `php tests/docker-php-extensions.php` | nothing | No `imap_*()` call can creep back in | passes; **fails** when one is added (checked) |
 | `php tests/outbound-email-mime.php` | nothing | Sending is unchanged after the shared TLS change | **32 passed** |
+| `php tests/mailbox-send-test.php` | nothing | The port rules, the **!** warnings, the Test button's password rule, and the "never said hello" error | **36 passed** |
 
 Every one of these was also run against a deliberately broken input or the old code, so a pass means something - see [Controls](#controls---proving-the-tests-can-fail).
 
@@ -117,6 +118,26 @@ docker run --rm --add-host=host.docker.internal:host-gateway \
 
 Result: `imap extension loaded: no` - and 44 + 86 passed, round trip included.
 
+## The Test button and port rules - `tests/mailbox-send-test.php`
+
+```
+php tests/mailbox-send-test.php
+```
+
+1. **Ports** - every judged pair, both ways; 25 and 2525 not judged; plain on 587 not flagged.
+2. **The "!" warnings** - the Zoho case (465 + STARTTLS) is flagged as a dismissible warning; fixed, it goes; IMAP 993 + STARTTLS separately; no SMTP server, no port warning; a Microsoft mailbox never judged; a dismissed one stays listed.
+3. **The password rule** - unsaved settings are what get tested; blank or `********` reuses the saved password only for the same server and username; a changed server or username is **refused** (both for the IMAP login and a separate SMTP login); a typed password with a new server is allowed; Microsoft tested as saved; Google never saved asks to save first.
+4. **A server that never says hello** - a local server accepts and hangs up; the error says *never said hello* and gives the port advice, not `expected 220, got ""`.
+
+Checked against the real Zoho mailbox, saved as 465 + STARTTLS (stops at the greeting - no sign-in, nothing sent):
+
+```
+smtp.zoho.eu:465 accepted the connection but never said hello (no SMTP greeting).
+Port 465 expects SSL, not STARTTLS - set SMTP encryption to SSL (or use port 587 with STARTTLS).
+```
+
+And in the real settings page, in headless Chrome: the button shows for the IMAP mailbox, the click reaches the server, no script errors.
+
 ## Controls - proving the tests can fail
 
 A test that cannot fail proves nothing. Each of these was checked by making it fail on purpose:
@@ -128,6 +149,7 @@ A test that cannot fail proves nothing. Each of these was checked by making it f
 | Injection | a password containing CRLF and a second command | sign-in fails as one value; the next command still gets a sensible reply |
 | Parser - filenames | the ASCII-fallback-plus-RFC-2231 case against the code before the fix | fails ("f__r") |
 | Older servers | hide `MOVE` and `UIDPLUS` | the fallback commands are sent, and the outcome is the same |
+| Test button password rule | a copy of `mailboxTestResolve()` with the rule removed | the stored password goes to `smtp.attacker.example` - so section 3 would fail |
 
 ---
 
@@ -144,6 +166,7 @@ The automated tests use test servers. Before a release - or if you want to see i
 
 What to check:
 
+- [ ] **Test** (under *Test sending*) - the email arrives in your own inbox
 - [ ] **Verify folder** shows the folder and its counts
 - [ ] **Check emails** creates a ticket; subject, sender and body are right
 - [ ] an attachment with an accented name arrives with that name and opens

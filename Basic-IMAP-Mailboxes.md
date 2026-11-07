@@ -41,7 +41,28 @@ Inbound mail is fetched with a *peek* (messages aren't marked read until your co
    - **SMTP server / port / encryption** — e.g. `smtp.yourhost.com`, `587`, **STARTTLS** (implicit SSL on `465` also supported)
    - **Use the IMAP login for sending** — on by default. Turn it off if your provider issues a *different* username and password for SMTP, and a second pair of fields appears (see below)
    - The usual shared settings: **folder** (default `INBOX`), **max emails per check**, and the **post-import / rejected-email actions**
-4. **Save.** There's no sign-in step — click the **Check emails** (envelope) icon to pull mail immediately, or leave it to the ticket inbox, which checks every minute while somebody has it open. The mailbox shows a **Connected** badge and reads straight from the target inbox.
+4. Click **Test**, under *Test sending*. FreeITSM sends a short email **to you** through this mailbox, the same way a reply goes - using what is typed, so you can check before saving. If it fails it says which step and what to change.
+5. **Save.** There's no sign-in step — click the **Check emails** (envelope) icon to pull mail immediately, or leave it to the ticket inbox, which checks every minute while somebody has it open. The mailbox shows a **Connected** badge and reads straight from the target inbox.
+
+### Test sending
+
+The **Test** button sends a short email to **you** - the address on your analyst account, nobody else - through this mailbox, exactly as a reply would go. It is recorded in the mailbox's send log as *Mailbox test*.
+
+- **Basic IMAP is tested with what is typed**, saved or not, so you can try a setting before committing to it.
+- **Leave the password blank to use the saved one** - but only while the SMTP server and username are the ones it was saved with. Change either and you need to type the password: the saved one is never sent to a server it was not saved for.
+- **Microsoft 365 and Google** mailboxes are tested as saved, because they send with their sign-in, and the result says so.
+- When it fails, the message names the step - no greeting, STARTTLS refused, sign-in refused, sender refused - and, when the port and encryption do not belong together, what to change.
+
+### Port and encryption go together
+
+| Port | Encryption |
+|---|---|
+| SMTP **465** | **SSL** |
+| SMTP **587** | **STARTTLS** |
+| IMAP **993** | **SSL** |
+| IMAP **143** | **STARTTLS** |
+
+A mailbox whose settings break this gets a **!** warning on its row - *"Sending will fail: the SMTP port and encryption do not match"* - before anybody tries to reply. The classic is STARTTLS on 465: the mailbox collects mail perfectly, and every reply fails. It is a warning you can dismiss, because a provider can run something unusual on a port. Other ports (25, 2525, a provider's own) are not judged.
 
 ### Separate SMTP credentials
 
@@ -87,7 +108,10 @@ Why and how:
 | *"…certificate could not be verified"* | The server's certificate is self-signed or for another name | Fix the certificate, or turn off verification for the whole install with `SSL_VERIFY_PEER` in `config.php` |
 | *"…will not accept a password on an unencrypted connection"* | Encryption is **None**, and the server rightly refuses | Choose **SSL** or **STARTTLS** |
 | *"…does not offer STARTTLS on port …"* | STARTTLS chosen on a port that only does SSL | Choose **SSL** on 993 |
-| Replies fail: *"SMTP connection … failed"* / *"SMTP error"* | Wrong SMTP host/port/encryption, or the provider blocks the submission port | Check the SMTP server/port (587 = STARTTLS, 465 = SSL); some hosts require the "authenticated SMTP" / submission service to be enabled |
+| Replies fail: *"…accepted the connection but never said hello (no SMTP greeting)"* | The port and encryption do not match - usually STARTTLS on 465 | Do what the message says: 465 = **SSL**, 587 = **STARTTLS**. Then **Test** |
+| Replies fail: *"SMTP sign-in failed: …"* | Wrong username or password for sending | Try an **app password**; if your provider gives a separate sending login, turn off *Use the IMAP login for sending* |
+| Replies fail: *"The SMTP server will not send as …"* | The provider refuses that From address | Make *Target mailbox* the address the login owns |
+| Replies fail: *"SMTP connection … failed"* | Wrong SMTP host or port, or the provider blocks the submission port | Check the SMTP server/port; some hosts require the "authenticated SMTP" / submission service to be enabled |
 | Mail read but never leaves the inbox | Post-import action is *mark read* | Expected — set the imported-email action to delete or move-to-folder if you'd rather it left the inbox |
 
 ---

@@ -81,7 +81,7 @@ So every mailbox now carries an **!** beside its name, listing what is quietly w
 | Severity | Examples |
 |---|---|
 | **Error** | Reading the wrong inbox · credentials that no longer decrypt · the chosen origin has been deleted |
-| **Warning** | No ticket origin set · never signed in · not checked for mail in days · set to file imported mail into a folder that was never named · an IMAP mailbox with no outgoing server |
+| **Warning** | No ticket origin set · never signed in · not checked for mail in days · set to file imported mail into a folder that was never named · an IMAP mailbox with no outgoing server · *(4.11.0)* an IMAP mailbox whose SMTP or IMAP port and encryption do not match, e.g. STARTTLS on 465 |
 
 A mailbox with nothing wrong has no mark at all.
 

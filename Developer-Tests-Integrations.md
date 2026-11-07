@@ -21,6 +21,7 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`caldav-provider.php`](#testscaldav-providerphp) | A running Baikal fixture |
 | [`mailbox-folder-resolve.php`](#testsmailbox-folder-resolvephp) | Nothing |
 | [`imap-client-parse.php`](Basic-IMAP-Client-Testing#1-the-parser-test---no-server-needed) | Nothing |
+| [`mailbox-send-test.php`](Basic-IMAP-Client-Testing#the-test-button-and-port-rules---testsmailbox-send-testphp) | Nothing |
 | [`imap-client-live.php`](Basic-IMAP-Client-Testing#2-the-live-test---real-imap-servers-in-docker) | Dovecot and/or GreenMail in Docker - skipped, and named, if neither runs |
 | [`agent-empty-report-guard.php`](#testsagent-empty-report-guardphp) | Database |
 | [`zabbix-integration.php`](#testszabbix-integrationphp) | Database; the web server |

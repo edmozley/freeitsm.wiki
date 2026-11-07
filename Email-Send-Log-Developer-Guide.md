@@ -24,6 +24,7 @@ Colour key: 🗄️ schema · ⚙️ shared logic · 🔌 API · 🖥️ UI · �
 | 🔌 | `api/auth/request_password_reset.php` | route `password_reset` — both the Graph and Gmail branches |
 | 🔌 | `api/knowledge/send_share_email.php` | route `share_kb` — logged at the **call site**, so the SMTP method is covered too |
 | 🔌 | `api/change-management/send_share_email.php` | route `share_change` — same shape |
+| 🔌 | `api/tickets/test_mailbox_send.php` | route `mailbox_test` — the mailbox **Test** button (4.11.0), via `mailboxSendSimple()`; always to the analyst who clicked |
 | 🔌 | `api/tickets/get_mailbox_outbound.php` | reads the log; mirrors `api/tickets/get_mailbox_activity.php`'s response shape |
 | 🖥️ | `tickets/settings/index.php` | the Inbound/Outbound tabs, the failure badge, `.mbx-*` CSS |
 | 🌍 | `lang/en/tickets.php` | `modals.activity.tab_*` / `status_*`, `columns.to` / `sent_by` / `result` |

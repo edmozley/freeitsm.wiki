@@ -320,6 +320,24 @@ Error messages keep their old prefixes (`IMAP connection failed`, `IMAP move to 
 
 ---
 
+## 9b. Sending: errors by step, port rules, and the Test button (4.11.0)
+
+Added after a real Zoho mailbox was set to STARTTLS on port 465: it collected mail, and every reply failed with `SMTP error: expected 220, got ""`.
+
+| File | What |
+|---|---|
+| `includes/mail_ports.php` | **New.** `mailPortExpectedEncryption()` and `mailPortMismatch()` - SMTP 465 = SSL, 587 = STARTTLS; IMAP 993 = SSL, 143 = STARTTLS. Nothing else is judged. `none` on a STARTTLS port is allowed; `none` on an SSL port is not |
+| `includes/mailbox_imap.php` | `imapSmtpSend()` names the failing step - no greeting, STARTTLS refused, `SMTP sign-in failed`, `will not send as`, `refused the recipient` - and appends the port hint. `imapSmtpExpect()` throws `SmtpReplyException`, whose `->reply` is the server's own words (`''` for silence) |
+| `includes/imap_client.php` | `connect()` does the same for IMAP: no greeting, or a failed TLS handshake, gets the port hint |
+| `includes/mailbox_health.php` | Two dismissible warnings on Basic IMAP mailboxes: `smtp_port_encryption`, `imap_port_encryption` |
+| `includes/mailbox_send.php` | `mailboxTestResolve()` - which settings and which password the Test button uses |
+| `api/tickets/test_mailbox_send.php` | **New.** The Test button. Same gate as Save and Verify (`TICKETS_MAILBOXES`). Sends through `mailboxSendSimple()` - the provider routes replies use - to **the analyst who clicked**, route `mailbox_test` in the send log |
+| `tests/mailbox-send-test.php` | **New.** 36 checks - see [Testing](Basic-IMAP-Client-Testing) |
+
+**Why the test goes to the analyst, and only them:** an address field would turn the button into a way to send email as the company to anyone.
+
+> **TRAP: the stored password is only reused for the server and username it was saved for.** Basic IMAP is tested with the form's unsaved values, and a blank password means "use the saved one" - exactly as Save treats it. But Test *sends* that password to whatever SMTP server is typed. Reusing it for a changed server would let anybody with mailbox settings type a server of their own, click Test, and collect a password they are not allowed to see. So `mailboxTestResolve()` reuses it only when the SMTP server (case and spaces ignored) and the username are unchanged; otherwise it asks for the password to be typed. The same rule covers a separate SMTP login. `tests/mailbox-send-test.php` section 3 checks it, and was proved able to fail by running it against a copy with the rule removed - the stored password then went to `smtp.attacker.example`.
+
 ## 10. Traps
 
 - **`BODY.PEEK` is echoed back as `BODY`.** Look up `BODY[1.2]`, not `BODY.PEEK[1.2]`.
@@ -328,6 +346,7 @@ Error messages keep their old prefixes (`IMAP connection failed`, `IMAP move to 
 - **`EXPUNGE` without `UIDPLUS` is folder-wide.**
 - **An open folder only learns of new mail when it next talks to the server** (`NOOP` is "anything new?"). The poll never meets this, because it opens a fresh connection each time.
 - **Docker's port forwarder accepts connections before the server inside is ready.** A test against a just-started container can get an empty greeting; wait for the container's log.
+- **Port and encryption go together** (`includes/mail_ports.php`). STARTTLS on 465 opens a plain connection to a server waiting for TLS; neither speaks, and it looks like a dead server.
 - **Do not reintroduce an `imap_*()` call.** `tests/docker-php-extensions.php` fails if one appears, because `imap` is neither installed in nor excluded from the image.
 
 ## Related
