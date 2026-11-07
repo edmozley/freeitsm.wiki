@@ -297,6 +297,7 @@ Provider-specific concepts (Entra tenant + app registration, Keycloak realm, Okt
 
 ## Related
 
+- **[Microsoft Entra ID](Microsoft-Entra-ID)** — signing in, importing people, Intune and the organisation chart, on one page
 - **[↳ Setting up SSO with Keycloak (Docker)](Setting-up-SSO-with-Keycloak)** — full worked example
 - **[Security](Security)** — the wider authentication, encryption and brute-force defences
 - **[System](System)** — other system-administration settings

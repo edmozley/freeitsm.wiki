@@ -87,6 +87,7 @@ The in-app help covers the error messages: **System → Authentication → Help 
 
 ## See also
 
+- [Microsoft Entra ID](Microsoft-Entra-ID): everything FreeITSM does with Entra, and the order to set it up in
 - [Importing people from a directory](Importing-People-from-a-Directory) (Active Directory and LDAP)
 - [Entra directory sync - developer guide](Entra-Directory-Sync-Developer-Guide)
 - [Single Sign-On](Single-Sign-On)
