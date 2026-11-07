@@ -85,7 +85,7 @@ Applied **once, at creation, when nothing else has given the ticket a department
 
 - **An explicit department wins.** One set on the New ticket form, by a REST API caller or by a catalogue item is kept. (Mailboxes cannot set a department today, so there is no mailbox mapping to preserve.)
 - **An invalid explicit department is refused, not replaced.** A REST call naming a department that does not exist or is inactive gets an error, exactly as today. The default is for "none given", never a quiet correction of a wrong answer.
-- **It is resolved before anything that depends on the department** - create-time validation, and anything that decides which questions a ticket has - so they all see the department the ticket will be created with.
+- **It is resolved before anything that depends on the department** - create-time validation, and anything that decides which questions a ticket has - so they all see the department the ticket will be created with. *(Built: the portal, email, messaging and web chat missed this for the ticket type rules until [#248](Issue-248-Department-Rules-Never-Matched-On-Four-Routes).)*
 - **Workflows that run after creation may still change it**, as they can today.
 - **Never on edit, never on existing tickets.** A ticket that already exists without a department keeps having none until somebody gives it one.
 

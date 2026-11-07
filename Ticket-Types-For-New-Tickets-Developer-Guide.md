@@ -33,16 +33,18 @@ So the decision is a plain function every creation path calls before `TicketNumb
 | Path | File | channel | Notes |
 |---|---|---|---|
 | New ticket form, REST API, alerts, 3CX, projects, tasks | `includes/services/tickets.php` `createTicket(..., ?string $channel)` | `form` from the UI, `api` otherwise, or what the caller passes: `monitoring` (Zabbix, Domains renewal), `phone` (3CX), `internal` (project RAID issue, task follow-up) | A **parameter**, never a key in `$in`, so an API caller cannot claim to be email |
-| Email | `api/tickets/check_mailbox_email.php` | `email` | Mailbox, the mailbox's origin, subject, sender; `generateTicketNumber()` now takes the type |
-| Portal | `api/self-service/create_ticket.php` | `portal` | The chosen mailbox, subject, requester |
-| Messaging | `includes/messaging/ingest.php` | `messaging` | Origin and the built subject; `messagingGenerateTicketNumber()` now takes the type |
-| Web chat | `includes/webchat/webchat.php` | `webchat` | |
+| Email | `api/tickets/check_mailbox_email.php` | `email` | Mailbox, the mailbox's origin, subject, sender, the default department; `generateTicketNumber()` now takes the type |
+| Portal | `api/self-service/create_ticket.php` | `portal` | The chosen mailbox, subject, requester, the default department |
+| Messaging | `includes/messaging/ingest.php` | `messaging` | Origin, the built subject, the default department; `messagingGenerateTicketNumber()` now takes the type |
+| Web chat | `includes/webchat/webchat.php` | `webchat` | Origin, subject, requester, the default department |
 | Catalogue | `includes/catalogue_approvals.php` `catalogueCreateTicketFromSubmission()` | `catalogue`, or `workflow` when a workflow raises from a form (`_channel` in the overrides) | Only when the form / rule configured no type |
 | Workflow "Create a ticket" | `workflow/includes/engine.php` | `workflow` | Only when the step names no type |
 
 Merge and split copy the type from the tickets they came from, so they do not ask.
 
 > **TRAP: in `createTicket()` the pick comes AFTER the custom-field and category checks.** Those were made against the type the caller sent (none) - which is what the form showed. Picking first would make a required-at-logging field of the rule's type required, and refuse an analyst for a field they were never shown.
+>
+> **TRAP: resolve the department BEFORE the pick, and pass it.** Every path calls `ticketDepartmentForNewTicket()` first and puts the result in `department_id`. The four outside routes used to pick first, so a Department rule never matched there ([#248](Issue-248-Department-Rules-Never-Matched-On-Four-Routes)). `tests/ticket-type-rules.php` part 1b checks every path, and fails for a new caller of `ticketTypeAutoPick()` it does not know about.
 >
 > **TRAP: `ticketTypeAutoPick()` never throws.** A missing table, a bad row, anything: it logs and returns null, and the ticket is raised as before. Ticket creation must never depend on this feature working.
 

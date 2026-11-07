@@ -51,7 +51,7 @@ Use the arrows to put the rules in order; a rule can be switched **Off** without
 
 ### Good to know
 
-- **Emailed tickets usually have no department when they arrive** - that is set later during triage. So for email, use Arrived by, Mailbox, Origin, Subject and Requester's domain; Department helps portal and analyst-created tickets.
+- **Portal, email, messaging and web chat tickets arrive with the company's default department, if one is set**, and no other - the requester or sender never chooses one. So on those routes a **Department** condition means "the default department". To tell those tickets apart, use Arrived by, Mailbox, Origin, Subject and Requester's domain. *(Before the fix for [#248](Issue-248-Department-Rules-Never-Matched-On-Four-Routes), a Department condition never matched on those four routes at all.)*
 - **A portal ticket has no origin**, and an analyst's ticket only has one when it is picked. **Arrived by** is the reliable way to tell channels apart.
 - **A rule whose type a company cannot use** - a type it has hidden, or that has been made inactive - is passed over, and the next rule or the default decides.
 

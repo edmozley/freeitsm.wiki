@@ -512,6 +512,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎫 #248 A department rule never matched on four routes](Issue-248-Department-Rules-Never-Matched-On-Four-Routes)
   - [↳ 🔒 A directory account could be matched to someone else](Directory-Accounts-Could-Be-Matched-To-Someone-Else)
   - [↳ 🎫 #244 Reply went to the assigned analyst](Issue-244-Reply-Went-To-The-Assigned-Analyst)
   - [↳ 🔒 A lookup answer could name any record](A-Lookup-Answer-Could-Name-Any-Record)
