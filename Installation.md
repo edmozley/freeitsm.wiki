@@ -20,7 +20,7 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 
 **What the image includes.** Since 4.0.0 the image has every PHP extension FreeITSM uses: `ldap` (LDAP / Active Directory), `zip` (LMS course upload, Word files in the RFP Builder, searching inside .docx and .xlsx) and `intl` (international domain names), on top of the ones PHP builds in. Before 4.0.0 it had none of the three ([#207](https://github.com/edmozley/freeitsm/issues/207)), so if you built your own image to add `ldap`, you can go back to the official one. The build refuses to finish if any of them fails to load.
 
-The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work in the container** - Microsoft 365 and Gmail mailboxes are not affected. See [Basic IMAP mailboxes](Basic-IMAP-Mailboxes#php-84--every-platform-not-just-windows) for why.
+**Basic IMAP mailboxes work in the container** from the release after 4.10.0 - they no longer need PHP's `imap` extension, which the image cannot include. On 4.10.0 and earlier they did not work there. See [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension).
 
 ---
 
@@ -36,7 +36,7 @@ The one it does **not** include is `imap`, so **Basic IMAP mailboxes do not work
   - `ldap` - LDAP / Active Directory sign-in and directory sync
   - `zip` - LMS course upload (SCORM), Word files in the RFP Builder, searching inside .docx and .xlsx attachments
   - `intl` - international domain names (such as münchen.de) in Domains
-  - `imap` - only needed for basic IMAP/SMTP mailboxes. Note that **PHP 8.4 no longer bundles `imap`**; on 8.4 you must install it from PECL, or that mailbox type will silently collect no mail. The setup page reports whether it's present
+  - ~~`imap`~~ - **no longer needed** from the release after 4.10.0: Basic IMAP mailboxes read through FreeITSM's own client ([why](Basic-IMAP-Without-The-Extension)). On 4.10.0 and earlier it was needed for basic IMAP/SMTP mailboxes, and PHP 8.4 no longer bundles it
 - **Database credentials file**: A `db_config.php` file stored **outside your web root** (e.g. `C:\wamp64\db_config.php`) — the path is configured in `config.php` (see step 2 below)
 
 > **⚠️ Note for early adopters**: If you downloaded FreeITSM before 18 February 2026, the project required Microsoft SQL Server Express and ODBC drivers. FreeITSM now runs on **MySQL** with no extra drivers needed. Existing SQL Server installs will need a data migration, plus an update to `db_config.php` for MySQL.

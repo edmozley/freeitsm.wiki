@@ -8,7 +8,7 @@
 
 The official Docker image installed only one PHP extension beyond the ones PHP builds in: `pdo_mysql`, for the database. So **LDAP / Active Directory sign-in could not work in the container**. That was the report. Two more were missing as well. Without **`zip`**, uploading an LMS course and reading Word files in the RFP Builder failed. Without **`intl`**, Domains refused international domain names such as `münchen.de`.
 
-From 4.0.0 the image includes all three. The build also **checks they load and refuses to finish if one does not**, so an image without them cannot be published again. Basic IMAP mailboxes are still not supported in the container, for a reason explained [below](#the-one-still-missing-imap).
+From 4.0.0 the image includes all three. The build also **checks they load and refuses to finish if one does not**, so an image without them cannot be published again. Basic IMAP mailboxes were still not supported in the container then - since resolved, [below](#the-one-that-was-still-missing-imap---resolved).
 
 ## What you saw
 
@@ -41,7 +41,7 @@ A sweep of the code for every extension the base image does not include found:
 | `ldap` | LDAP / Active Directory sign-in, directory sync | Could not be used. The SSO page said why. |
 | `zip` | LMS course upload (SCORM), RFP Builder .docx text, search inside .docx and .xlsx attachments | Course upload and .docx extraction **crashed**: `new ZipArchive()` without the extension is a PHP `Error`, which the code's `catch (Exception)` does not catch. Attachment search already checked first and skipped them. |
 | `intl` | International domain names (`münchen.de` → `xn--mnchen-3ya.de`) in Domains | Handled, but refused: the code checks first and says the server cannot handle international domain names. Plain ASCII names were unaffected. |
-| `imap` | Basic IMAP mailboxes | Missing - and still missing on purpose, [see below](#the-one-still-missing-imap). |
+| `imap` | Basic IMAP mailboxes | Missing on purpose - and **no longer needed** after 4.10.0, [see below](#the-one-that-was-still-missing-imap---resolved). |
 
 Spreadsheet import and export (Cost Centres) did not have the problem. When it was written, the missing `zip` extension in the image was spotted, and it reads and writes .xlsx without it. The same knowledge was not applied anywhere else.
 
@@ -85,7 +85,7 @@ This is written into the list under *NOT IN THE IMAGE*, so the guard test knows 
 
 - **If you run FreeITSM in Docker and built your own image to add `ldap`:** from 4.0.0 you can go back to the official image.
 - **If you use LDAP or Active Directory in Docker:** it works from 4.0.0 with no extra steps. Set it up as in [LDAP and Active Directory](LDAP-and-Active-Directory).
-- **If you use Basic IMAP mailboxes in Docker:** they still do not work there. Use Microsoft 365 or Gmail, or run FreeITSM outside Docker until [#50](https://github.com/edmozley/freeitsm/issues/50) is done.
+- **If you use Basic IMAP mailboxes in Docker:** they work from the release after 4.10.0, with nothing to add to the image - see [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension). (On 4.0.0 to 4.10.0 they did not.)
 - **If you run FreeITSM without Docker:** nothing changes. The setup page now tells you which of these extensions you have.
 
 ## Related pages
