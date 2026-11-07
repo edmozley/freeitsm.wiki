@@ -55,7 +55,9 @@ Spreadsheet import and export (Cost Centres) did not have the problem. When it w
 6. **No more crashes without zip.** On any server without `zip`, LMS course upload and the RFP Builder now say plainly that the extension is needed.
 7. **The setup page reports them.** `ldap`, `zip` and `intl` appear as optional extensions, each saying what it is needed for.
 
-## The one still missing: imap
+## The one that was still missing: imap - resolved
+
+> ✅ **Resolved after 4.10.0** ([#257](https://github.com/edmozley/freeitsm/issues/257)): Basic IMAP no longer needs the extension at all - FreeITSM now speaks IMAP itself. `imap` has been taken off the *NOT IN THE IMAGE* list, so the guard test now **fails** if an `imap_*()` call ever comes back. See [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension). The original explanation is kept below.
 
 PHP 8.4 removed the `imap` extension from PHP itself and moved it to PECL, a separate add-on. Building it needs a C library called `c-client`, and current Debian - which the official PHP image is based on - no longer packages it. So **Basic IMAP mailboxes do not work in the container**. Microsoft 365 and Gmail mailboxes do not need the extension and are not affected.
 

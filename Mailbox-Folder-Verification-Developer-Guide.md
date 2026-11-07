@@ -164,66 +164,47 @@ $res = $get('https://graph.microsoft.com/v1.0' . mailboxGraphBase()
 
 ---
 
-## 5. Basic IMAP: the connection string *is* the API
+## 5. Basic IMAP: sign in, then open the folder
 
-IMAP has no REST surface here. PHP's `imap_*` extension takes a reference string that encodes host, port, encryption **and folder** in one:
+> **Changed after 4.10.0.** This section used to describe PHP's `imap_*` extension. Basic IMAP now reads through FreeITSM's own client, `includes/imap_client.php`, which needs no extension ([#257](https://github.com/edmozley/freeitsm/issues/257), [#259](https://github.com/edmozley/freeitsm/issues/259)). The *reasons* below are unchanged; the code is simpler. Full detail: [Basic IMAP client - Developer Guide](Basic-IMAP-Client-Developer-Guide).
 
-```php
-function imapMailboxRef(array $mailbox, ?string $folder = null): string {
-    $host = $mailbox['imap_server'] ?? '';
-    $port = (int) ($mailbox['imap_port'] ?? 993);
-    $enc  = strtolower($mailbox['imap_encryption'] ?? 'ssl');
-    $folder = $folder ?? ($mailbox['email_folder'] ?: 'INBOX');
+`imapStreamFor($mailbox, $folder)` returns a signed-in `ImapClient` with that folder already selected - the same function the inbound poll uses, so Verify cannot pass a folder that reading then rejects. On the wire that is three steps:
 
-    $flags = '/imap';
-    if ($enc === 'ssl')      { $flags .= '/ssl'; }    // implicit TLS
-    elseif ($enc === 'tls')  { $flags .= '/tls'; }    // STARTTLS
-    else                     { $flags .= '/notls'; }
-
-    return '{' . $host . ':' . $port . $flags . '}' . $folder;
-}
+```
+C: A0001 LOGIN "support@example.com" "********"
+S: A0001 OK ...
+C: A0002 CAPABILITY
+...
+C: A0003 SELECT "INBOX.Support"
+S: * 12 EXISTS
+S: A0003 OK [READ-WRITE] ...
 ```
 
-which produces `{mail.example.com:993/imap/ssl}INBOX`.
-
-Because the folder is part of the connection string, "open the folder" and "connect to the server" are the *same call* — so a naive verifier cannot tell a wrong password from a wrong folder name. Both surface as `imap_open()` returning `false`. That is why verification connects to `INBOX` first, which always exists:
+The old extension folded the folder into its connection string (`{mail.example.com:993/imap/ssl}INBOX`), so "connect" and "open the folder" were one call and a wrong password looked the same as a wrong folder name. Over the wire they are separate commands, but verification still opens **`INBOX` first** - it always exists - so that anything going wrong at that point is unambiguously credentials or TLS, and is reported as such:
 
 ```php
 // Connect against INBOX, which always exists, so a failure here is
-// unambiguously credentials/TLS/extension rather than a bad folder name.
-$stream = imapStreamFor($mailbox, 'INBOX');
+// unambiguously credentials or TLS rather than a bad folder name.
+$client = imapStreamFor($mailbox, 'INBOX');
 
-$folders = imapListFolders($stream, $mailbox);
+$folders = imapListFolders($client, $mailbox);
 ```
 
-Anything that goes wrong at that point is a real connection problem, and is reported as one. Only then is the folder name matched against the server's own list.
+Only then is the folder name matched against the server's own list.
 
-### Listing folders is fiddlier than it looks
+### Listing folders
 
-```php
-$boxes = @imap_getmailboxes($stream, imapMailboxRef($mailbox, ''), '*');
-imap_errors();  // drain the error stack so it can't leak into later output
+`imapListFolders()` sends `LIST "" "*"`, which answers one line per folder:
 
-foreach ($boxes as $box) {
-    $name = (string) ($box->name ?? '');
-    $brace = strpos($name, '}');
-    if ($brace !== false) {
-        $name = substr($name, $brace + 1);        // strip the {host:port/flags} prefix
-    }
-    if (function_exists('mb_convert_encoding')) {
-        $decoded = @mb_convert_encoding($name, 'UTF-8', 'UTF7-IMAP');
-        if (is_string($decoded) && $decoded !== '') {
-            $name = $decoded;                     // IMAP's own modified UTF-7
-        }
-    }
-    $out[] = ['name' => $name, 'delimiter' => (string) ($box->delimiter ?? '')];
-}
+```
+S: * LIST (\HasNoChildren) "." INBOX.Support
+S: * LIST (\Noselect \HasChildren) "." Archive
 ```
 
 Three things to know:
 
-- **Every entry repeats the full `{host:port/flags}` prefix.** It has to come off.
-- **Names are in modified UTF-7**, IMAP's own encoding. Skip the decode and a folder called `Anfragen` or `Übergabe` comes back mangled — in the one message whose entire job is to be readable.
+- **Names are in modified UTF-7**, IMAP's own encoding. `ImapClient::listFolders()` decodes them, so a folder called `Übergabe` is reported as `Übergabe` and not `&ANw-bergabe` - in the one message whose entire job is to be readable. (The reverse, `imapFolderEncode()`, is applied when a name is *sent* - SELECT and the move-to folder - which the extension never did.)
+- **`\Noselect` entries are placeholders**, not folders you can open; they are left out of the list.
 - **The hierarchy delimiter is per-server**, `.` on many, `/` on others. So `Inbox/Support` is accepted for a server that names it `INBOX.Support`:
 
 ```php
@@ -240,15 +221,18 @@ Folder "Support" was not found in this mailbox.
 Folders on the server: INBOX, INBOX.Support, Drafts, Sent, Spam, Trash, Archive.
 ```
 
-Counts come from the folder that was actually selected, not a separate `STATUS`:
+Counts come from the folder that was actually selected, not a separate `STATUS`: the total is `SELECT`'s `* n EXISTS`, the unread count is `UID SEARCH UNSEEN`:
 
 ```php
-$folderStream = imapStreamFor($mailbox, $match['name']);
-$total  = @imap_num_msg($folderStream);
-$unseen = @imap_search($folderStream, 'UNSEEN', SE_UID);
+$folderClient = imapStreamFor($mailbox, $match['name']);
+return [
+    'displayName'     => $match['name'],
+    'totalItemCount'  => $folderClient->messageCount(),
+    'unreadItemCount' => count($folderClient->uidSearch('UNSEEN')),
+];
 ```
 
-> ⚠️ **`ext/imap` is not bundled with PHP 8.4.** `imapStreamFor()` raises a specific message when `imap_open()` is missing, rather than letting it read as a connection failure. Self-hosters must enable it.
+`tests/imap-client-live.php` verifies a non-English folder with its counts, a folder in different capitals, a missing folder, and a wrong password - against real Dovecot and GreenMail servers.
 
 ---
 

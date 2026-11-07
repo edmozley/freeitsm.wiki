@@ -20,6 +20,8 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`ai-compatible/run.php`](#testsai-compatiblerunphp) | Database for section 6 (starts its own server) |
 | [`caldav-provider.php`](#testscaldav-providerphp) | A running Baikal fixture |
 | [`mailbox-folder-resolve.php`](#testsmailbox-folder-resolvephp) | Nothing |
+| [`imap-client-parse.php`](Basic-IMAP-Client-Testing#1-the-parser-test---no-server-needed) | Nothing |
+| [`imap-client-live.php`](Basic-IMAP-Client-Testing#2-the-live-test---real-imap-servers-in-docker) | Dovecot and/or GreenMail in Docker - skipped, and named, if neither runs |
 | [`agent-empty-report-guard.php`](#testsagent-empty-report-guardphp) | Database |
 | [`zabbix-integration.php`](#testszabbix-integrationphp) | Database; the web server |
 | [`zabbix/run.php`](#testszabbixrunphp) | A real Zabbix 7.0 in Docker (`tests/zabbix/docker-compose.yml`) |

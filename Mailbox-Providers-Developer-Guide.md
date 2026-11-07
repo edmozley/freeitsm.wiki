@@ -21,7 +21,7 @@ The value is what `target_mailboxes.provider` stores, so **a case's value must n
 $provider = MailboxProvider::fromMailbox($mailbox);   // a target_mailboxes row
 
 if ($provider === MailboxProvider::Imap) {
-    // username and password - imap_* / SMTP
+    // username and password - includes/imap_client.php / SMTP (no extension)
 } elseif ($provider === MailboxProvider::Google) {
     // Gmail API
 } else {

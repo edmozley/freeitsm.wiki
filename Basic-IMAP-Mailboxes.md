@@ -23,7 +23,7 @@ Once connected, a basic IMAP mailbox behaves like every other one — inbound em
 | Concern | Microsoft / Google | Basic IMAP |
 |---|---|---|
 | **Auth** | OAuth 2.0 — app registration, client ID/secret, sign-in or client-credentials | **Username + password**, per connection. No app registration, no sign-in |
-| **Reading mail** | Graph API / Gmail API over HTTPS | PHP **`imap_*`** functions (search UNSEEN, fetch, flag) |
+| **Reading mail** | Graph API / Gmail API over HTTPS | FreeITSM's **own IMAP client** (search unread, fetch, flag) - nothing to install |
 | **Sending replies** | Graph / Gmail send endpoints | **SMTP** with auth (SSL or STARTTLS) |
 | **Credentials stored** | Client secret + OAuth tokens (encrypted) | Password (encrypted at rest, same as the client secret) |
 | **"Right inbox" safeguards** | Alias/identity checks (Graph `/me`) — see auth page | Not applicable — the login *is* the mailbox |
@@ -60,42 +60,15 @@ Added in #1411, from a contribution by [Kraleemil](https://github.com/edmozley/f
 
 ## Server requirement
 
-Basic IMAP needs PHP's **`imap` extension** enabled — neither current provider requires it (both are pure HTTPS/cURL). On most hosts this is a one-line change:
+**Nothing to install.** From the release after 4.10.0, FreeITSM talks IMAP itself, in plain PHP, so Basic IMAP works the same in the **Docker image**, on **Windows (WAMP/XAMPP)**, on **Debian 13**, on shared hosting - anywhere FreeITSM runs.
 
-- **cPanel / WHM** → *MultiPHP INI Editor* → enable `imap`
-- **Debian/Ubuntu** → `sudo apt install php-imap && sudo phpenmod imap`, then restart PHP-FPM/Apache — **but see the PHP 8.4 note below if you are on Debian 13 or later**
-- **WAMP/XAMPP** → uncomment `extension=imap` in `php.ini` and restart
+> **Upgrading from 4.10.0 or earlier?** Earlier versions needed PHP's `imap` extension, which PHP 8.4 removed and Debian 13 cannot provide - so Basic IMAP did not work in Docker, and on Windows meant downloading a DLL. That is all gone. If you installed the extension for FreeITSM, it is no longer used; you can leave it or remove it. No mailbox settings change.
 
-> 🐳 **Not in the Docker image.** The official image does not include `imap`, so Basic IMAP mailboxes do not work there. It is not an oversight: the image is built on current Debian, which no longer packages the C library (`c-client`) the extension is built on. Use Microsoft 365 or Gmail in the container - neither needs it - or run FreeITSM outside Docker. The lasting fix is an IMAP client that needs no extension at all ([#50](https://github.com/edmozley/freeitsm/issues/50)).
+Why and how:
 
-### PHP 8.4+ — every platform, not just Windows
-
-The `imap` extension was **removed from PHP core in [PHP 8.4.0](https://www.php.net/manual/en/imap.installation.php)** (it wrapped an abandoned C library) and moved to PECL. That is a change to PHP itself, so it affects **every operating system** — it is not a Windows quirk. Where you feel it depends on when your distribution moved to 8.4:
-
-| Platform | PHP | Status |
-|---|---|---|
-| Debian 12 (bookworm) | 8.2 | ✅ `apt install php-imap` |
-| **Debian 13 (trixie) and later** | 8.4 | 🔴 **No `php-imap` package** — not in trixie, not in trixie-backports. Only an `experimental` PECL rebuild |
-| Ubuntu 24.04 LTS (noble) | 8.3 | ✅ `apt install php-imap` |
-| Ubuntu 25.10 (questing) and later | 8.4 | ✅ `apt install php8.4-imap` (universe — Ubuntu packages the PECL build) |
-| Windows / WAMP / XAMPP on 8.4 | 8.4 | ⚠️ Manual DLL, see below |
-| Any platform, any PHP | — | `sudo pecl install imap` then add `extension=imap` |
-
-> 🔴 **Debian 13 is the one that has no clean answer.** `sudo apt install php-imap` — the command in the list above — simply fails there; the package does not exist. Build it with `pecl install imap` (you will need `libc-client-dev` and `libkrb5-dev`), pull the `experimental` package, or use one of the two OAuth providers instead, neither of which needs the extension at all.
-
-#### Windows (WAMP / XAMPP) on PHP 8.4
-
-There's no `php_imap.dll` in your PHP `ext\` folder and nothing to uncomment. You have to add it manually:
-
-1. Download the extension from PECL: **https://pecl.php.net/package/imap/1.0.3/windows**
-2. **Pick the build that matches your PHP** exactly. Check yours with `php -i | findstr /C:"Thread Safety" /C:"Architecture" /C:"Zend Extension Build"`. **WAMP and XAMPP run Apache, which on Windows is always the Thread Safe (TS) build** — so choose the **TS**, **x64**, **VS17** DLL (e.g. `php_imap-1.0.3-8.4-ts-vs17-x64`). The Non-Thread-Safe (NTS) build will *not* load under Apache.
-3. Copy `php_imap.dll` into your PHP `ext\` folder (e.g. `C:\wamp64\bin\php\php8.4.0\ext\`).
-4. Add `extension=imap` to the **Apache** `php.ini`. On WAMP that's `phpForApache.ini` in the PHP version folder (the `bin\php.ini` under Apache is a symlink to it).
-5. Restart Apache (WAMP tray → *Restart All Services*).
-
-> ⚠️ **Know what you're accepting on Windows.** php.net states plainly: *"The IMAP extension is not thread-safe; it should not be used with ZTS builds."* Apache on Windows **is** a ZTS (thread-safe) build, so the TS DLL above is the only one that will load — and it's the one php.net advises against. In practice it works, and it's what everyone running IMAP on WAMP does, but it is a known-unsupported combination rather than a supported one. For a **production** Windows install, prefer one of the two OAuth providers (neither needs the extension) or run PHP-FPM/NTS behind IIS or nginx.
-
-If the extension is missing, the mailbox reports a clear error on the first check rather than failing silently.
+- **[Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension)** - what changed and why ([#257](https://github.com/edmozley/freeitsm/issues/257), [#259](https://github.com/edmozley/freeitsm/issues/259))
+- **[Basic IMAP client - Developer Guide](Basic-IMAP-Client-Developer-Guide)** - how it works, command by command
+- **[Basic IMAP client - Testing](Basic-IMAP-Client-Testing)** - how it is tested, and a checklist for trying it on a real mailbox
 
 ## Things to be aware of
 
@@ -108,8 +81,12 @@ If the extension is missing, the mailbox reports a clear error on the first chec
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| *"The PHP IMAP extension is not enabled…"* | `imap` extension missing | Enable it (see **Server requirement** above) and re-check |
-| *"IMAP connection failed…"* | Wrong host/port/encryption, or bad credentials | Verify the IMAP server/port, try an **app password**, confirm SSL vs STARTTLS matches the port (993 = SSL, 143 = STARTTLS) |
+| *"The PHP IMAP extension is not enabled…"* | You are on 4.10.0 or earlier | Upgrade - no extension is needed any more |
+| *"IMAP connection to host:port failed…"* | Wrong host or port, or a firewall | Verify the IMAP server/port; confirm SSL vs STARTTLS matches the port (993 = SSL, 143 = STARTTLS) |
+| *"IMAP sign-in failed: …"* | Wrong username or password - the server's own reason follows | Use the full email address; try an **app password** |
+| *"…certificate could not be verified"* | The server's certificate is self-signed or for another name | Fix the certificate, or turn off verification for the whole install with `SSL_VERIFY_PEER` in `config.php` |
+| *"…will not accept a password on an unencrypted connection"* | Encryption is **None**, and the server rightly refuses | Choose **SSL** or **STARTTLS** |
+| *"…does not offer STARTTLS on port …"* | STARTTLS chosen on a port that only does SSL | Choose **SSL** on 993 |
 | Replies fail: *"SMTP connection … failed"* / *"SMTP error"* | Wrong SMTP host/port/encryption, or the provider blocks the submission port | Check the SMTP server/port (587 = STARTTLS, 465 = SSL); some hosts require the "authenticated SMTP" / submission service to be enabled |
 | Mail read but never leaves the inbox | Post-import action is *mark read* | Expected — set the imported-email action to delete or move-to-folder if you'd rather it left the inbox |
 
@@ -117,6 +94,7 @@ If the extension is missing, the mailbox reports a clear error on the first chec
 
 ## Related pages
 
+- **[Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension)** · **[Developer Guide](Basic-IMAP-Client-Developer-Guide)** · **[Testing](Basic-IMAP-Client-Testing)**
 - **[Mailbox Authentication](Mailbox-Authentication)** — the Microsoft 365 & Google Workspace OAuth connection modes
 - **[Tickets](Tickets)** — the module these mailboxes feed
 - **[Security](Security)** — how mailbox credentials are encrypted at rest
