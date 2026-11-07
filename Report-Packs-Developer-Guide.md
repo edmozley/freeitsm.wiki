@@ -29,14 +29,14 @@ So there is exactly **one** place that decides layout: `assets/js/report-packs/e
                  ┌───────────┴────────────┐
                  ▼                        ▼
          render-svg.js              render-pdf.js
-       (the designer's pages)       (jsPDF: the file)
+       (the designer's pages)    (FitsmPdf/PDFKit: the file)
 ```
 
 ### Text is measured with the PDF's own font metrics
 
-The engine measures text with **jsPDF's** metrics for the PDF standard fonts (Helvetica, Times, Courier) — `getStringUnitWidth`, cached per character — and does its own line breaking. The screen then draws each run at the x the engine chose, with SVG `textLength` pinning it to the measured width. A browser whose Arial is a hair wider than Helvetica nudges the glyphs; it never wraps differently.
+The PDF is made by FreeITSM's shared PDF writer (`assets/js/pdf-writer.js`, `window.FitsmPdf`, on PDFKit) in bundled Noto fonts; the pack fonts `helvetica`, `times` and `courier` map to Noto Sans, Noto Serif and Noto Sans Mono. The engine measures text with **`FitsmPdf.measure()`** - whole strings, after shaping, cached per font, style and text - and does its own line breaking. Until the writer's fonts have loaded on the designer page it uses the browser canvas's measure, and the designer lays out again when they arrive (`rt.prepareFonts()`). The screen then draws each run at the x the engine chose, with SVG `textLength` pinning it to the measured width. A browser whose Arial is a hair wider than the PDF's font nudges the glyphs; it never wraps differently.
 
-The standard fonts are WinAnsi: English and Western European text, including Spanish accents and ñ. `RPEngine.hasUnsupported()` detects anything else, the designer warns in its status bar, and `render-pdf.js` writes `?` rather than garbage. Embedding Unicode fonts (Noto) is the way to lift this, at a cost of several hundred KB per face per pack.
+Every language FreeITSM ships prints, Hindi, Tamil and Polish included. `RPEngine.hasUnsupported()` flags only text no bundled font covers - Chinese, Japanese and Korean - and the designer warns in its status bar. Arabic and Hebrew letters join, but punctuation and spacing in mixed right-to-left and left-to-right lines can be out of order. `RPRenderPdf.build()` is async. See [PDF exports moved to PDFKit (#254)](PDF-Exports-Move-To-PDFKit) and [PDF writer - Developer Guide](PDF-Writer-Developer-Guide).
 
 ### Charts: one layout, two resolutions
 

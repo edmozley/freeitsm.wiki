@@ -29,7 +29,7 @@ Files: `assets/js/report-packs/engine.js` (layout), `charts.js` (Chart.js at a f
 
 ## 1. The one idea
 
-Every report designer has to answer *where does this line break, and where does this page end?*, and it has to answer **identically** on screen and in the file. Lay the screen out with the browser and the PDF with a PDF library, and they will disagree. A table that ends on page 2 on screen will spill onto page 3 in the PDF, because the browser's Arial is a fraction wider than the PDF's Helvetica and one cell wraps.
+Every report designer has to answer *where does this line break, and where does this page end?*, and it has to answer **identically** on screen and in the file. Lay the screen out with the browser and the PDF with a PDF library, and they will disagree. A table that ends on page 2 on screen will spill onto page 3 in the PDF, because the browser's Arial is a fraction wider than the font in the PDF and one cell wraps.
 
 So exactly **one** function decides layout:
 
@@ -46,13 +46,13 @@ So exactly **one** function decides layout:
                     ┌─────────────┴──────────────┐
                     ▼                            ▼
             render-svg.js                  render-pdf.js
-         (pages on screen, as SVG)       (jsPDF: the file)
+         (pages on screen, as SVG)   (FitsmPdf/PDFKit: the file)
            decides nothing                 decides nothing
 ```
 
 The renderers are deliberately boring. They walk the same primitives in the same order, draw each at the coordinates given, and never measure or break anything. Any decision added to one renderer would be a place for the two to disagree.
 
-`paginate()` is a **pure function**: no network, no DOM, no state beyond two caches (character widths, section 3). That purity is what lets the designer re-run it on every change (part 1, section 5), and lets the toolbox preview lay out a one-block copy of the design with the same code.
+`paginate()` is a **pure function**: no network, no DOM (beyond a scratch canvas for measuring before the PDF fonts load, section 3), no state beyond two caches (text widths, section 3). That purity is what lets the designer re-run it on every change (part 1, section 5), and lets the toolbox preview lay out a one-block copy of the design with the same code.
 
 ---
 
@@ -90,55 +90,49 @@ On A4 portrait with the default 16mm side margins, the content width is 178mm, a
 
 ## 3. Measuring text with the PDF's own fonts
 
-The PDF uses the three **standard PDF fonts** (Helvetica, Times, Courier). They need no embedding and are present in every PDF reader. The engine measures with **their** metrics, through jsPDF, never with the browser's fonts:
+The PDF is printed by FreeITSM's shared PDF writer (`assets/js/pdf-writer.js`, `window.FitsmPdf`, on PDFKit) in **bundled Noto fonts**, embedded in the file. The pack's font names `helvetica`, `times` and `courier` still work: the writer maps them to Noto Sans, Noto Serif and Noto Sans Mono, and splits text into runs so each piece is set in the font that has its letters (the Noto script fonts in `assets/fonts/noto-sans-scripts` for Devanagari, Tamil, Arabic and the rest, fetched only when the text needs them). The engine measures with **those** fonts, through the writer, never with the browser's:
 
 ```js
-let M = null;                         // a jsPDF used only for its font metrics
-const widthCache = new Map();         // "font|style" -> Map(char -> units)
-
-function charUnits(font, style, ch) {
-    const key = font + '|' + style;
-    let m = widthCache.get(key);
-    if (!m) { m = new Map(); widthCache.set(key, m); }
-    let w = m.get(ch);
-    if (w === undefined) {
-        if (!M) M = new window.jspdf.jsPDF({ unit: 'pt' });
-        M.setFont(font, style);
-        w = M.getStringUnitWidth(ch);
-        if (!w && ch !== '​') w = M.getStringUnitWidth('n');   // no glyph: keep layout sane
-        m.set(ch, w);
-    }
-    return w;
-}
+const widthCache = new Map();         // "font|style|text" -> width in points at size 1
+let probe = null;                     // a canvas, for widths before the writer is ready
 
 function textWidth(str, st) {
     const style = styleKey(st.b, st.i);                  // normal | bold | italic | bolditalic
-    let u = 0;
-    for (const ch of str) u += charUnits(st.font, style, ch);
-    return u * st.size * PT;                             // units are per 1pt of font size
+    const W = window.FitsmPdf;
+    if (W && W.isReady()) {
+        const key = st.font + '|' + style + '|' + str;
+        let u = widthCache.get(key);
+        if (u === undefined) {
+            u = W.measure(str, st.font, style, 1);       // the whole string, shaped
+            if (widthCache.size > 20000) widthCache.clear();
+            widthCache.set(key, u);
+        }
+        return u * st.size * PT;                         // width scales with size
+    }
+    // Not ready yet: the browser's measure, replaced on the next layout
+    probe = probe || document.createElement('canvas').getContext('2d');
+    probe.font = (st.i ? 'italic ' : '') + (st.b ? 'bold ' : '') + st.size + 'pt ' + (FONT_CSS[st.font] || FONT_CSS.helvetica);
+    return probe.measureText(str).width * 25.4 / 96;
 }
 ```
 
-- **Per character, cached for ever.** Measuring a word is a loop of `Map` lookups after the first sight of each character. `for...of` iterates by code point, so a character outside the Basic Multilingual Plane is one character.
-- **No kerning on either side.** `getStringUnitWidth` sums each character's advance width, and jsPDF places standard-font text the same way, so the measurement matches what the PDF draws.
-- **A missing glyph measures as an `n`.** A character the font can't draw would otherwise measure as zero width and collapse on screen. Giving it a nominal width keeps the line sane; the designer flags it anyway.
+- **Whole strings, after shaping.** `FitsmPdf.measure()` asks PDFKit's shaping engine (fontkit) for the width of the string as it will print: joined letters, reordered vowel signs and all. In Hindi क्ष is narrower than क + ् + ष, so adding up single characters, as the engine did when the PDF used jsPDF's standard fonts, is wrong for any script whose letters join. Never go back to it.
+- **Cached per font, style and text** at size 1, so a word seen once is a `Map` lookup after that. The cache is emptied if it passes 20,000 entries, so a very long pack can't grow it without limit.
+- **Before the fonts arrive, the canvas measures.** The writer loads PDFKit and the fonts asynchronously. For the first moment on the designer page they aren't there, so widths come from the browser's canvas in the matching family. `rt.prepareFonts()` (in `runtime.js`) waits for `FitsmPdf.ready()` with all of the pack's text, and the designer lays out again when the fonts arrive, this time with the real widths. Export always calls `prepareFonts()` before its last layout, so a PDF is never laid out with canvas widths.
 
 ### What the fonts can't do
 
-The standard fonts are **WinAnsi**: Latin-1 plus 27 extra characters (€, curly quotes, dashes, Š, Œ...). That covers English and Western European languages, including Spanish accents and ñ, but not Greek, Cyrillic, CJK or emoji.
+Every language FreeITSM ships prints. The bundled fonts have **no Chinese, Japanese or Korean** characters, which would print as empty boxes, so `hasUnsupported()` now flags only text no bundled font covers:
 
 ```js
-const WINANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
 function hasUnsupported(str) {
-    for (const ch of String(str)) {
-        const c = ch.codePointAt(0);
-        if (c > 0xff && WINANSI_EXTRA.indexOf(ch) < 0) return true;
-    }
-    return false;
+    return window.FitsmPdf ? !window.FitsmPdf.supported(str) : false;
 }
 ```
 
-The designer shows a warning in its status bar when any pack text fails this check (`rt.checkUnsupported()`), and `render-pdf.js` writes `?` instead of garbage (section 10). Embedding a Unicode font (Noto) is the way to lift the limit, at a cost of several hundred KB per face per pack, plus its own metrics for the engine to measure with.
+Arabic and Hebrew letters join, but punctuation and spacing in a line that mixes right-to-left and left-to-right text can come out in the wrong order. For the why and how of the writer, see [PDF exports moved to PDFKit (#254)](PDF-Exports-Move-To-PDFKit) and [PDF writer - Developer Guide](PDF-Writer-Developer-Guide).
+
+The designer shows a warning in its status bar when any pack text fails this check (`rt.checkUnsupported()`). Until #254 the PDF used the standard WinAnsi fonts, which held Western European text only, and `render-pdf.js` printed `?` for everything else; it now writes the text as it is (section 10).
 
 ---
 
@@ -161,7 +155,7 @@ p.t === 'img'   → the logo: width p.w mm (capped at the box), height from the 
                   aspect ratio, aligned left/centre/right. y += h + 1.5
 headings        → size × 1.8 / 1.45 / 1.2, bold, the theme's heading colour,
                   and space above (0.6 × the size) unless it is the first paragraph
-list items      → indent lv × 6mm; marker "1." "2." for ol, • and ◦ alternating by level for ul;
+list items      → indent lv × 6mm; marker "1." "2." for ol, • and ◦ alternating by level for ul (Noto Sans has no ◦ - the PDF writer takes it from Noto Sans Mono);
                   text starts 5mm after the marker; numbering restarts when the list
                   does, and deeper counters reset when a shallower item comes
 everything      → tokenise → break into lines → align → justify → merge runs
@@ -201,11 +195,11 @@ for (const t of tokens) {
     if (cur.width + t.w <= avail + 0.01) { cur.items.push(t); cur.width += t.w; continue; }
     if (cur.items.length) push(false);                         // the word goes to the next line
     if (t.w <= avail) { cur.items.push(t); cur.width += t.w; continue; }
-    // a single word longer than the line: break it by characters
+    // a single word longer than the line: break it between whole graphemes
 }
 ```
 
-`push()` strips trailing spaces before it ends a line, so a line's width is its ink, which matters for right alignment and justification. A word wider than the whole box (a long URL) is split by characters rather than overflowing. The `+ 0.01` is a hundredth of a millimetre of tolerance, so that floating-point dust can never push a word that exactly fits onto the next line.
+`push()` strips trailing spaces before it ends a line, so a line's width is its ink, which matters for right alignment and justification. A word wider than the whole box (a long URL) is split rather than overflowing - between whole **graphemes** (the characters people see, from `Intl.Segmenter`, falling back to code points where a browser has none), never inside a joined letter, and each growing piece is measured as a whole string. The `+ 0.01` is a hundredth of a millimetre of tolerance, so that floating-point dust can never push a word that exactly fits onto the next line.
 
 ### Aligning and justifying
 
@@ -444,7 +438,7 @@ function drawText(g, x, y, text, st, w) {
 }
 ```
 
-- **`textLength` pins each run to the width the engine measured** with the PDF font's metrics. On screen the browser draws with Arial (or Liberation Sans, or whatever `FONT_CSS` resolves to). If that font is a hair wider or narrower than Helvetica, `lengthAdjust="spacingAndGlyphs"` stretches or squeezes the run by that hair. The line can never wrap differently, because the engine has already broken it; the renderer just fits it to the box. Between metric-compatible fonts the adjustment is very small.
+- **`textLength` pins each run to the width the engine measured** with the PDF font. On screen the browser draws with Arial (or Liberation Sans, or whatever `FONT_CSS` resolves to). If that font is a hair wider or narrower than the Noto font in the PDF, `lengthAdjust="spacingAndGlyphs"` stretches or squeezes the run by that hair. The line can never wrap differently, because the engine has already broken it; the renderer just fits it to the box. Between metric-compatible fonts the adjustment is very small.
 - **`xml:space="preserve"`** keeps internal spaces in merged runs.
 - **`textContent` only.** Nothing from a pack is parsed as markup.
 - **Underline, strike-through and highlight are drawn as shapes**, at the same offsets from the baseline that `render-pdf.js` uses. CSS `text-decoration` would place them differently from the PDF.
@@ -456,22 +450,23 @@ The drawing order is header, footer, cover, contents, then the items. Each block
 
 ## 10. Rendering to PDF
 
-`RPRenderPdf.build(layout, opts)` is the twin of the SVG renderer: the same primitives, coordinates and order, through jsPDF in `unit: 'mm'`.
+`RPRenderPdf.build(layout, opts)` is the twin of the SVG renderer: the same primitives, coordinates and order, through the shared PDF writer (`window.FitsmPdf`, on PDFKit) in `unit: 'mm'`. It is **async**: the writer loads PDFKit and the fonts the text needs before it hands back a document.
 
 ```js
-const doc = new window.jspdf.jsPDF({ unit: 'mm', format: [G.pw, G.ph],
-                                     orientation: G.pw > G.ph ? 'landscape' : 'portrait', compress: true });
+const doc = await window.FitsmPdf.create({
+    unit: 'mm', format: [G.pw, G.ph], orientation: G.pw > G.ph ? 'landscape' : 'portrait',
+}, textOf(layout));                       // every string the PDF will hold, so the right fonts are fetched
 doc.setProperties({ title: opts.title || 'Report', creator: 'FreeITSM' });
 ```
 
-- **Text is real PDF text** in the standard fonts: searchable, selectable, copyable and sharp at any zoom. The same `styleKey()` maps bold and italic to jsPDF's font styles, and `baseline: 'alphabetic'` matches the engine's baseline.
-- **`safe()`** turns any character outside WinAnsi into `?`, and the ◦ list marker into `-`. Writing an unencodable character would otherwise produce garbage or break the text object.
+- **Text is real PDF text** in the embedded Noto fonts: searchable, selectable, copyable and sharp at any zoom. The same `styleKey()` maps bold and italic to the writer's font styles, and each run is drawn at the baseline the engine measured.
+- **`safe()`** is kept for callers but returns the text unchanged. Until #254 it turned every character outside WinAnsi into `?`; the writer's fonts print it now.
 - **Rectangles:** fill, stroke or both (`'F'`, `'S'`, `'FD'`), rounded if `r` is set, dashed if `dash`, and the dash pattern is reset afterwards so it doesn't leak into the next shape.
 - **Dot leaders** are drawn as real dots: tiny filled circles every 1.4mm. (The SVG draws the same leader as a round-capped dashed line.)
 - **The logo is embedded once.** `addImage(logo.dataUrl, 'PNG', x, y, w, h, 'rp-logo', 'FAST')` gives it an alias, so the header's logo on 40 pages is one image object referenced 40 times. (`assets/js/form-pdf.js` explains what happens to file size without one.)
-- **Charts** are PNGs at about 300 dpi (section 11), with `'FAST'` compression.
+- **Charts** are PNGs at about 300 dpi (section 11). The `'FAST'` argument is left over from jsPDF - the PDF writer ignores it, because PDFKit always stores pictures compressed.
 
-Export is `rt.exportPdf()`: load the context and anything not yet fetched, lay out once more, `build`, then `doc.save()` with a filename made from the pack name and the period, cleaned of characters Windows won't accept in a filename (`rt.fileName()`).
+Export is `rt.exportPdf()`: load the context and anything not yet fetched, wait for the PDF fonts (`rt.prepareFonts()`), lay out once more, `await build`, then `await doc.save()` (async in the writer) with a filename made from the pack name and the period, cleaned of characters Windows won't accept in a filename (`rt.fileName()`).
 
 ---
 
@@ -543,7 +538,7 @@ c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
 try { dataUrl = c.toDataURL('image/png'); } catch (e) { /* tainted: no logo in the PDF */ }
 ```
 
-The install's logo may be an SVG, which jsPDF can't embed. It is drawn once onto a canvas at print resolution, keeping its aspect ratio, and kept as a PNG data URL. The screen uses the original URL, which is crisp at any zoom; the PDF uses the PNG. If the logo is served from another origin without CORS, the canvas is tainted, so the PDF goes without a logo rather than failing.
+The install's logo may be an SVG, which the PDF writer can't embed (PDFKit takes PNG and JPEG). It is drawn once onto a canvas at print resolution, keeping its aspect ratio, and kept as a PNG data URL. The screen uses the original URL, which is crisp at any zoom; the PDF uses the PNG. If the logo is served from another origin without CORS, the canvas is tainted, so the PDF goes without a logo rather than failing.
 
 ---
 
@@ -568,8 +563,8 @@ The install's logo may be an SVG, which jsPDF can't embed. It is drawn once onto
 - **Chart.js with `responsive: false` reads `canvas.width` as its CSS size.** Hand it the backing size (`wPx × scale`) and every chart lays out `scale` times bigger with the same fonts: legible on screen at 1×, a third of the size in the 3× PDF. Give it the layout size and let `devicePixelRatio` do the scaling.
 - **Never let a renderer measure.** It is tempting to fix a slightly long line in `render-svg.js` with the browser's `getComputedTextLength()`. Doing so makes the screen and the PDF two layouts again.
 - **Header and footer are measured with `888 of 888`.** A field that could be wider than three digits (a very long company name in the footer) still fits, because it is measured the same way at both ends. A field whose width depends on the page in some other way would need adding to that probe.
-- **Zero-width characters are real characters** to jsPDF: the editor's zero-width space measured as nothing on screen and printed as `?`. Strip them before layout (the server and `editor.js` both do).
-- **`for...of`, not `str.length`, for anything per character.** Indexing a string by `[i]` splits characters outside the Basic Multilingual Plane into halves of a surrogate pair, which would measure as two missing glyphs.
+- **Zero-width characters are real characters** to the PDF: with the old jsPDF standard fonts the editor's zero-width space measured as nothing on screen and printed as `?`. Strip them before layout (the server and `editor.js` both do).
+- **Never measure a character at a time.** Measure the whole string through `textWidth()`: a joined letter in Hindi or Tamil is not the sum of its parts. Where text must be cut (a word longer than the line), cut it between graphemes (`graphemes()`, `Intl.Segmenter`), never by `str[i]`, which splits surrogate pairs, or by code point, which splits a letter from its vowel sign.
 - **pdf.js under headless Chrome:** when checking a real PDF by rasterising it in a headless browser, pdf.js's worker doesn't run under virtual time. Load `pdf.worker.min.js` into the page itself.
 
 ---

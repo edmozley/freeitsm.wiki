@@ -143,7 +143,7 @@ The cost is honest and worth stating: an asset assigned to a deleted requester i
 
 **Server-side**, because this is the one page in the module somebody signs and files. It must not depend on JavaScript having run, a fetch having succeeded, or a library being present. What the printer puts on paper is what the server sent.
 
-**The browser's print dialogue**, because it produces a true PDF via *Save as PDF* on every platform, keeps the text selectable and searchable, and inherits the fonts and logo already on the page. A jsPDF re-implementation would be a second layout to keep in step with this one — and the moment they drift, the PDF and the printout disagree.
+**The browser's print dialogue**, because it produces a true PDF via *Save as PDF* on every platform, keeps the text selectable and searchable, and inherits the fonts and logo already on the page. A re-implementation in the client-side PDF writer (jsPDF then, `FitsmPdf` on PDFKit since #254) would be a second layout to keep in step with this one — and the moment they drift, the PDF and the printout disagree.
 
 Print CSS keeps signature blocks, the declaration and table rows from splitting across pages. ⚠️ **A signature alone on page two is not a signed document.**
 

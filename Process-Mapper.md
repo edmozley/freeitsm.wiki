@@ -192,7 +192,7 @@ Captures the canvas at **2× resolution** via vendored `html2canvas` (`assets/js
 
 ### PDF document
 
-Same capture wrapped onto an **A4 page** via vendored `jsPDF` (`assets/js/vendor/jspdf.umd.min.js`, 2.5.2). Portrait or landscape is auto-picked from the diagram's aspect ratio; proportional fit-to-page with a 24pt margin so big diagrams aren't stretched. Print-ready.
+Same capture wrapped onto an **A4 page** by FreeITSM's shared PDF writer (`assets/js/pdf-writer.js`, on the vendored PDFKit 0.20.2, since #254). Portrait or landscape is auto-picked from the diagram's aspect ratio; proportional fit-to-page with a 24pt margin so big diagrams aren't stretched. Print-ready.
 
 ### Mermaid markup
 

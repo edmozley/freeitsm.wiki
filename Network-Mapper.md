@@ -168,7 +168,7 @@ One-click button that recentres every node so the diagram's bounding box sits ce
 
 **PNG** and **PDF** buttons in the toolbar produce WYSIWYG snapshots. Capture clips exactly to the page rectangle if a paper size is set, otherwise crops to the bounding box of placed nodes plus 40px padding. Branding header / footer, page outline, connectors, node icons, and labels all render in the output exactly as they appear on screen.
 
-- html2canvas 1.4.1 (~200 KB) for rasterisation + jsPDF 2.5.2 (~360 KB) for PDF wrapping — both vendored locally at `assets/js/vendor/` so the feature works offline
+- html2canvas 1.4.1 (~200 KB) for rasterisation; the picture is placed in the PDF by FreeITSM's shared PDF writer (`assets/js/pdf-writer.js`, on PDFKit 0.20.2, since #254) - all vendored locally so the feature works offline
 - 2× scale for crisp output on retina screens and during presentations
 - PDFs use the actual paper size + orientation so the file opens at the right physical dimensions for printing
 - Filename slugifies the diagram title + version label (e.g. *Production Network v2* → `production-network-v2.png`)

@@ -24,6 +24,9 @@
   - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
 - [🤝 Contributing (read before a pull request)](Contributing)
 - [🧪 Developer tests](Developer-Tests)
+- [📄 PDF exports moved to PDFKit (#254)](PDF-Exports-Move-To-PDFKit)
+  - [↳ 🛠️ PDF writer — Developer Guide](PDF-Writer-Developer-Guide)
+  - [↳ 📦 JavaScript modules and vendoring explained](JavaScript-Modules-And-Vendoring-Explained)
 - [AI Providers](AI-Providers)
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
@@ -517,6 +520,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📄 #254 PDFs could not print Polish](Issue-254-PDFs-Could-Not-Print-Polish)
   - [↳ 📚 #250 Clicking a folder left the open article on screen](Issue-250-Folder-Click-Left-Article-Open)
   - [↳ 🎫 #260 The dashboard cog did nothing](Issue-260-Dashboard-Widget-Cog-Did-Nothing)
   - [↳ 🎫 #248 A department rule never matched on four routes](Issue-248-Department-Rules-Never-Matched-On-Four-Routes)

@@ -14,13 +14,16 @@ Everything is now served from `assets/js/vendor/` and `assets/css/vendor/`:
 
 | Library | Used by |
 |---|---|
-| jsPDF (+ AutoTable) | PDF export — Morning Checks, Knowledge, form submissions, asset labels |
-| html2canvas | page-to-PDF export (with jsPDF; html2pdf was removed in 4.1.0) |
+| PDFKit 0.20.2 (`assets/js/vendor/pdfkit/pdfkit.bundle.js`, through the shared writer `assets/js/pdf-writer.js`) | every PDF export - Report Packs, Morning Checks, Knowledge, form submissions, asset labels, and the diagram and page exports. Replaced jsPDF and AutoTable in #254 |
+| Noto fonts (`assets/fonts/noto-sans`, `noto-serif`, `noto-sans-mono`, `noto-sans-scripts`) | the fonts embedded in those PDFs, including Devanagari, Tamil, Arabic, Hebrew, Thai and the other scripts FreeITSM ships |
+| html2canvas | page-to-PDF export (the picture the writer places in the PDF; html2pdf was removed in 4.1.0) |
 | Chart.js | dashboards and trend charts |
 | jsQR | scanning asset QR labels with a camera |
 | Prism (+ 9 language components, 2 stylesheets) | syntax highlighting in the System Wiki |
 
 TinyMCE, the rich-text editor, was already local.
+
+**PDF export works fully offline.** PDFKit and every Noto font are bundled and served by FreeITSM itself; nothing is fetched from the internet when a PDF is made. The writer loads PDFKit with `import()` and fetches a script font (Tamil, say) from the install only when the text needs it. `tests/pdf-writer.php` includes an air-gap check. See [PDF exports moved to PDFKit (#254)](PDF-Exports-Move-To-PDFKit) and [JavaScript modules and vendoring explained](JavaScript-Modules-And-Vendoring-Explained).
 
 ## Checking it yourself
 
@@ -40,9 +43,9 @@ The bundled TinyMCE includes an **emoticons** plugin whose default configuration
 
 ## Licensing
 
-Redistributing these libraries is permitted, but only if each one's copyright and permission notice travels with the code. Where a library's notice is not already inside its minified file, it ships beside it as a `.LICENSE` file in the same folder — `jsQR.LICENSE`, `prism.LICENSE`, `html2pdf.LICENSE`, `jspdf.plugin.autotable.LICENSE`.
+Redistributing these libraries is permitted, but only if each one's copyright and permission notice travels with the code. Where a library's notice is not already inside its minified file, it ships beside it as a `.LICENSE` file in the same folder — `jsQR.LICENSE`, `prism.LICENSE` - or as a licence file in the library's own folder: `assets/js/vendor/pdfkit/LICENSE.txt` for PDFKit and the packages it is built from, and `OFL.txt` in each `assets/fonts/noto-*` folder.
 
-Most are MIT; jsQR is Apache 2.0. FreeITSM itself is MIT.
+Most are MIT; jsQR is Apache 2.0; the Noto fonts are under the SIL Open Font License 1.1. FreeITSM itself is MIT.
 
 ## Still needs network access
 

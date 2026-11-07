@@ -8,7 +8,7 @@ The operator's own logo, the form title, the submission number, who submitted it
 
 The approval block is the point of the document. A list of answers with no decision on it is a form, not a record.
 
-Generated client-side with **jsPDF**, vendored at `assets/js/vendor/jspdf.umd.min.js`. Nothing is uploaded and no server-side PDF tooling is required — see [Offline and Air-Gapped Installs](Offline-and-Air-Gapped-Installs).
+Generated client-side by FreeITSM's shared PDF writer (`assets/js/pdf-writer.js`, `window.FitsmPdf`), which runs on the vendored **PDFKit** with bundled Noto fonts, so answers in any language FreeITSM ships print (since #254; before that it was jsPDF). The document is made with `await FitsmPdf.create(opts, text)` and `save()` is async - see [PDF writer - Developer Guide](PDF-Writer-Developer-Guide). Nothing is uploaded and no server-side PDF tooling is required — see [Offline and Air-Gapped Installs](Offline-and-Air-Gapped-Installs).
 
 ## One implementation, three entry points
 
@@ -31,7 +31,7 @@ doc.addImage(logo, 'PNG', margin, y, w, h, 'brandlogo', 'FAST');
 //                                        ^alias      ^deflate
 ```
 
-Both parts are load-bearing. An uncompressed branding PNG took a **one-page** document to **1.45 MB**. The **alias** is what makes bundles affordable — without it jsPDF re-embeds the same picture per record. Measured: **59 KB for one submission, 68 KB for four**, about 3 KB per extra record instead of 56 KB. `loadBrandLogo()` also caches the `Image` promise so eighty records do not fetch it eighty times.
+The alias is load-bearing. (`'FAST'` is jsPDF's compression flag; the PDF writer ignores it, because PDFKit always stores pictures compressed. With jsPDF, leaving it out took a **one-page** document to **1.45 MB**.) The **alias** is what makes bundles affordable - the writer stores an aliased picture in the file once, however many records use it. Measured (with jsPDF, before #254): **59 KB for one submission, 68 KB for four**, about 3 KB per extra record instead of 56 KB. `loadBrandLogo()` also caches the `Image` promise so eighty records do not fetch it eighty times.
 
 A logo that fails to load resolves to `null` and is skipped. A missing logo must never cost somebody their record.
 

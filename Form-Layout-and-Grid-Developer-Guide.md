@@ -173,7 +173,7 @@ This is where the remaining work is. `forms/fill.php` has **no `default:` branch
 | `api/self-service/get_catalogue_form.php` + `self-service/catalogue.php` | the same, in the portal |
 | `forms/submissions.php` | the list column, the detail panel, **and the CSV** |
 | `forms/collection.php` | the same, across forms |
-| `assets/js/form-pdf.js` | draw a real table — autoTable is already vendored |
+| `assets/js/form-pdf.js` | draw a real table - the shared PDF writer's `doc.autoTable()` (a subset of AutoTable's options, since #254) |
 | `api/v1/resources/forms.php`, `openapi_schemas.php` | the REST shape |
 | `includes/catalogue_approvals.php` | an approver reading a submission |
 | `api/forms/ai_generate.php` | must not invent a type it cannot configure |

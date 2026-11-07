@@ -100,6 +100,10 @@ Articles can be flagged for periodic review (e.g. *"check this once a year"*). T
 
 Articles can be emailed externally via the configured mail provider — handy for sharing a how-to with a user when closing a ticket.
 
+## PDF
+
+**Share → PDF** downloads the article as a searchable PDF, and an emailed article can carry one. It prints every language FreeITSM ships — Polish, Hindi, Tamil and the rest — wraps within the margins, prints the article's tables as tables, and carries your organisation's logo (**System → Branding**), or none if you have not set one. Chinese, Japanese and Korean are not covered yet. Since [#254](Issue-254-PDFs-Could-Not-Print-Polish); how PDFs are made: [PDF exports moved to PDFKit](PDF-Exports-Move-To-PDFKit).
+
 ## Settings
 
 - **Email settings**: SMTP / Graph configuration for outbound article emails

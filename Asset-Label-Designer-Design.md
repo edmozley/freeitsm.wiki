@@ -97,7 +97,7 @@ Uploaded pictures are stored with the existing upload rules (`uploadStoreFile()`
 
 ## 6. Printing: a PDF at the label's exact size
 
-Browser printing is what makes custom sizes unreliable: the browser adds margins, scales to fit, and picks the paper itself. A tape printer's driver expects a page **exactly** the size of the label. So printing becomes a **PDF**, made in the browser by **jsPDF** (already bundled for Report Packs), at the stock's exact size:
+Browser printing is what makes custom sizes unreliable: the browser adds margins, scales to fit, and picks the paper itself. A tape printer's driver expects a page **exactly** the size of the label. So printing becomes a **PDF**, made in the browser by **jsPDF** (already bundled for Report Packs), at the stock's exact size. (Since #254 every PDF in FreeITSM is made by the shared PDF writer on PDFKit instead - see [PDF exports moved to PDFKit (#254)](PDF-Exports-Move-To-PDFKit).)
 
 - **Tape**: one page per label, each page the label's size. Printed through the label printer's own driver at **actual size**.
 - **Sheet**: pages of the sheet's size, labels placed at the sheet's pitch and offset.
@@ -106,10 +106,10 @@ The same drawing code draws the designer's canvas and the PDF, from one list of 
 
 ### Every character prints (decided)
 
-Report Packs use the three standard PDF fonts, which hold drawings only for Western European characters - a Chinese or Arabic name prints as "?". **On a label every character must print** (decided on review). Two things are needed for that, and the design does both:
+Report Packs used the three standard PDF fonts, which hold drawings only for Western European characters - a Chinese or Arabic name printed as "?" (until #254, which moved them to bundled Noto fonts). **On a label every character must print** (decided on review). Two things are needed for that, and the design does both:
 
 - **A font that has the characters.** Unicode numbers every character; a font holds drawings for some of them, and no single font holds them all. FreeITSM bundles one free font, **Noto Sans** (Latin, Cyrillic, Greek, Vietnamese), and **you can upload your own** (section 6a) - one for Chinese, Arabic or Hindi names, or your company's brand font.
-- **Something that lays the text out correctly.** Arabic letters join; Hindi, Bengali, Tamil and the other Indic scripts combine letters. jsPDF does not do that; the browser does. So **text is drawn by the browser**, exactly as the designer shows it, and placed in the PDF as an image at **600 dots per inch** - twice what most label printers print. The QR code, lines and boxes stay vector. What prints is exactly what the designer showed, in any language and any font.
+- **Something that lays the text out correctly.** Arabic letters join; Hindi, Bengali, Tamil and the other Indic scripts combine letters. jsPDF did not do that; the browser does. (PDFKit, used since #254, does shape these scripts, but labels still draw text in the browser on purpose: uploaded label fonts and the system's fonts, and the preview is the print.) So **text is drawn by the browser**, exactly as the designer shows it, and placed in the PDF as an image at **600 dots per inch** - twice what most label printers print. The QR code, lines and boxes stay vector. What prints is exactly what the designer showed, in any language and any font.
 
 Each text item can also name a **fallback font**: a character the chosen font lacks is drawn from the fallback rather than missed, so a brand font for English and a Noto font for Chinese can share one label.
 

@@ -18,7 +18,7 @@ The user page already covers every feature. This page is about how the code is p
 | `network-mapper/includes/header.php` | Module header (waffle menu, one nav tab: Diagrams) |
 | `assets/js/network-mapper.js` | The editor - everything live. One IIFE, public surface on `window.NM` |
 | `assets/js/network-mapper-icons.js` | `window.NM_ICONS`, `NM_ICON_META`, `NM_ICON_CATEGORIES` and `nmRenderIcon(key, size, extra)` |
-| `assets/js/vendor/html2canvas.min.js`, `jspdf.umd.min.js` | PNG / PDF export, vendored |
+| `assets/js/vendor/html2canvas.min.js`, `assets/js/pdf-writer.js` | PNG / PDF export: html2canvas takes the picture, the shared PDF writer (PDFKit, vendored) places it in the PDF - see [PDF writer - Developer Guide](PDF-Writer-Developer-Guide) |
 | `includes/services/network_mapper.php` | `NetworkMapperService` - the write rules, shared by the UI endpoints, the REST API and the CMDB blast-radius handoff |
 | `api/network-mapper/*.php` | Eight UI endpoints (below) |
 | `api/v1/resources/network_mapper.php` | The REST resource, including the API-only incremental node / connector endpoints |

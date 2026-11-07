@@ -39,7 +39,7 @@ The one-sentence version: **the designer never decides where anything goes.** It
     window.RP_API  = '../../api/reporting/packs/';
     window.RP_LOGO = <?php echo json_encode(brandingLogoUrl()); ?>;
 </script>
-<script src="../../assets/js/vendor/jspdf.umd.min.js"></script>
+<script src="../../assets/js/pdf-writer.js"></script>               <!-- window.FitsmPdf: PDFKit + bundled fonts -->
 <script src="../../assets/js/chart.min.js"></script>
 <script src="../../assets/js/report-packs/engine.js"></script>      <!-- window.RPEngine   -->
 <script src="../../assets/js/report-packs/charts.js"></script>      <!-- window.RPCharts   -->
@@ -226,9 +226,9 @@ function keyFor(b) { return JSON.stringify([b.handler, b.opts || {}, rt.design.c
 
 So moving a chart, resizing it, changing its title, or undoing any of those **never refetches**. Changing *Group by* refetches only that block. Two blocks with identical settings even share one fetch.
 
-### 5.3 Text measurement is cached per character
+### 5.3 Text measurement is cached per string
 
-Layout measures every word (part 2), but each character's width in each font and style is looked up in jsPDF once, then cached in a `Map`. After the first render, measuring is additions.
+Layout measures every word (part 2) as a whole string, shaped, through the PDF writer (`FitsmPdf.measure()`), and caches each width per font, style and text in a `Map`. After the first render, measuring is mostly lookups. Until the writer's fonts have loaded, the engine measures with the browser's canvas; `rt.prepareFonts()` waits for them and the designer lays out again when they arrive.
 
 ### 5.4 Chart pictures are cached, and their resolution is snapped
 

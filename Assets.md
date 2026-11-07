@@ -74,7 +74,7 @@ The available hidden-by-default columns include Feature release, Build, Service 
 **Export**
 
 - **CSV** — UTF-8 with a byte-order mark so Excel opens it cleanly; embedded commas, quotes and newlines properly escaped. Exports the current view (visible columns, after filters / search / sort).
-- **PDF** — landscape A4, blue header band, company logo on the top left, "{visible} of {total} — {timestamp}" subhead. Text is selectable (not a rasterised screenshot) because it's generated with jsPDF + autotable, the same library and approach the morning-checks module uses.
+- **PDF** — landscape A4, blue header band, company logo on the top left, "{visible} of {total} — {timestamp}" subhead. Text is selectable (not a rasterised screenshot) because it's generated with FreeITSM's shared PDF writer (PDFKit and bundled Noto fonts since #254, with the same `autoTable` tables jsPDF gave before), the same approach the morning-checks module uses.
 
 **Click-through** — click any row to jump to that asset's detail in the split-pane view.
 

@@ -61,7 +61,7 @@ Reporting lines come from directories and from hand edits, so they can be wrong:
 
 - **Tree**: one `level` request per branch opened. The open branches survive F5 in `sessionStorage` (`people.org.open` - a new tab starts closed); the layouts (Cards / Compact / Columns, chart direction, levels...) are remembered in `localStorage` (`people.org.*`). Both are wrapped in try/catch, so a browser that blocks storage simply forgets.
 - **Chart**: `branch` (their part) or `context` (in the organisation), drawn as HTML boxes and lines.
-- **Export**: the images are drawn **from the data**, as an SVG built for the purpose, not captured from the screen. The first version used the bundled html2canvas 1.4.1, which cannot parse modern CSS colour functions. PNG comes from that SVG through a canvas; PDF puts it in the bundled jsPDF (`assets/js/vendor/jspdf.umd.min.js`) as a JPEG, because jsPDF stores a PNG almost uncompressed. CSV, JSON and XML are the same people as data.
+- **Export**: the images are drawn **from the data**, as an SVG built for the purpose, not captured from the screen. The first version used the bundled html2canvas 1.4.1, which cannot parse modern CSS colour functions. PNG comes from that SVG through a canvas; PDF places it, as a picture, through FreeITSM's shared PDF writer (`assets/js/pdf-writer.js`, `FitsmPdf.create()`, on PDFKit since #254) as a JPEG, because a high-quality JPEG of a chart on a white ground looks the same and is far smaller. The browser drew the picture, so every language in it is already right. CSV, JSON and XML are the same people as data.
 - **Escaping**: every value goes through `esc()` (which escapes quotes too) before it reaches `innerHTML`; ids are numbers from the server.
 
 ## 7. ➕ Adding to it

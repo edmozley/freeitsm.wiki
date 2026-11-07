@@ -26,7 +26,9 @@ The page URL is handed to the JavaScript as `window.CASE_REPORT_URL`, built from
 
 ## 2. 🔑 Why a printed page and not Report Packs
 
-Report Packs already makes PDFs, so it was the obvious thing to reuse. It is the wrong tool here, for a reason that is easy to miss: `assets/js/report-packs/render-pdf.js` draws text in the **PDF standard fonts**, which hold Western European Latin only. Its `safe()` turns every other character into `?` - a Polish ł, Ukrainian, every Indian script. Adding a font would not fix it either: jsPDF does not shape Indic or Arabic text.
+Report Packs already makes PDFs, so it was the obvious thing to reuse. When the case report was built it was the wrong tool here, for a reason that is easy to miss: `assets/js/report-packs/render-pdf.js` drew text in the **PDF standard fonts**, which hold Western European Latin only. Its `safe()` turned every other character into `?` - a Polish ł, Ukrainian, every Indian script. Adding a font would not have fixed it either: jsPDF does not shape Indic or Arabic text.
+
+> Since #254 that reason has gone: every PDF in FreeITSM is made by the shared PDF writer on PDFKit, with bundled Noto fonts and text shaping, so Report Packs print every language FreeITSM ships (Chinese, Japanese and Korean excepted). See [PDF exports moved to PDFKit (#254)](PDF-Exports-Move-To-PDFKit). The case report is still a printed page, built as described below.
 
 A case report reprints people's own words. Turning a name or an error message into `?` is rewriting the record, which is the one thing it must not do. So it follows the evidence exports already in the product (`change-management/evidence.php`, `tasks/evidence/report.php`): the server builds the page, and the browser's **Print -> Save as PDF** makes the file. The browser prints every script the screen can show, keeps the text selectable, and runs long sections on across pages.
 
