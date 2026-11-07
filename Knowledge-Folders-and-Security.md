@@ -51,6 +51,8 @@ Documents are listed **alphabetically**, with folders above them. Names containi
 
 Your choice of view is remembered **per person**. It is not shared with anyone else.
 
+> **Clicking a folder while you are reading an article** takes you to that folder's list. While you are **editing**, you stay in the editor - the folder is selected, but nothing you have typed is hidden. *(Before [#250](Issue-250-Folder-Click-Left-Article-Open), the article stayed on screen.)*
+
 > ⚠️ **The tree never filters itself.** Clicking a folder in the tree *selects* it — it highlights, the trail names it, and a new folder or article goes there. It does not prune the tree, because showing the whole shape at once is the entire point of that view. Searching and tag filters still prune it, because those are questions about the whole knowledge base.
 
 ---

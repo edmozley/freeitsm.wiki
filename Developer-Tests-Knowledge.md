@@ -19,6 +19,7 @@ still can"*. Without the second half the first proves nothing.
 | [`document-permissions.php`](#testsdocument-permissionsphp) | Database (rolled back) |
 | [`document-search-permissions.php`](#testsdocument-search-permissionsphp) | Database |
 | [`knowledge-help-centre-documents.php`](#testsknowledge-help-centre-documentsphp) | Database |
+| [`knowledge-folder-navigation.php`](#testsknowledge-folder-navigationphp) | Chrome or Edge, no database |
 
 ---
 
@@ -298,3 +299,14 @@ php tests/knowledge-help-centre-documents.php
 ### If it fails
 
 A **refused** check going red is a leak: customers can download something they should not. Treat it as blocking a release. A **positive control** going red means the feature has stopped working, usually because "may this requester read this article" no longer comes from `portalCanReadArticle()`.
+---
+
+## `tests/knowledge-folder-navigation.php`
+
+### What it tests
+
+That clicking a folder takes you from an open article to that folder's list, that **Home** does the same and clears the address bar, and that a folder click while editing leaves the editor and its draft on screen ([#250](Issue-250-Folder-Click-Left-Article-Open), PR #251).
+
+It cuts the real `selectFolder()`, `syncArticleUrl()` and `showView()` out of `assets/js/knowledge.js`, runs them on a bare page in headless Chrome through `tests/support/ticket-workspace-browser.php`, and fails if it cannot find any of the three - so renaming one does not quietly pass.
+
+Run: `php tests/knowledge-folder-navigation.php` - 6 checks. On the old code the first two fail.

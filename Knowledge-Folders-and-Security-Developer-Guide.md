@@ -276,6 +276,20 @@ Ctrl onto **Home** (`folderId === null`) is always a move — a shortcut needs a
 
 ---
 
+### 🔴 A folder click changes the screen only from an article
+
+Every folder link - left panel, trail, folder cards and rows, the folder row in an article's details - calls `selectFolder()`. It decides the screen from the one that is showing:
+
+| Showing | After a folder click |
+|---|---|
+| An article | `showView('list')` - the folder's list |
+| The editor | stays in the editor; `syncArticleUrl('list')` keeps the address bar on the folder |
+| The list | stays; the list reloads |
+
+> **TRAP: never `showView('list')` from the editor here.** It would hide an unsaved draft behind a folder's list. And never drop the `showView()` from the article branch - the new list loads into a hidden view and the old article stays on screen, which was [#250](Issue-250-Folder-Click-Left-Article-Open).
+
+`tests/knowledge-folder-navigation.php` runs the real three functions in a headless browser and covers all three cases.
+
 ## 6. 🧪 Testing this
 
 Drive the **real page** in a same-origin iframe; do not unit-test the functions. Everything in §4 and §5 above was found that way and would have been missed otherwise.

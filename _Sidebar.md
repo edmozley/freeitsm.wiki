@@ -513,6 +513,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📚 #250 Clicking a folder left the open article on screen](Issue-250-Folder-Click-Left-Article-Open)
   - [↳ 🎫 #260 The dashboard cog did nothing](Issue-260-Dashboard-Widget-Cog-Did-Nothing)
   - [↳ 🎫 #248 A department rule never matched on four routes](Issue-248-Department-Rules-Never-Matched-On-Four-Routes)
   - [↳ 🔒 A directory account could be matched to someone else](Directory-Accounts-Could-Be-Matched-To-Someone-Else)
