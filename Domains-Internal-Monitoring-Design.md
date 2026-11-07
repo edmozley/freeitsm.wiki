@@ -1,6 +1,6 @@
 # Internal monitoring in Domains - design (#203)
 
-> **Status: agreed - slices 0 (4.0), 1 (4.5.0) and 2 (4.8.0) are built; slice 3 moves to its own issue.** For users: [Domains - Internal domains](Domains#internal-domains-450) and [Internal websites](Domains#internal-websites-https-endpoints-480); for developers: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203). This page sets out how I am building [issue #203](https://github.com/edmozley/freeitsm/issues/203). It was written before the code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 26 October 2026. Their answers and clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 10](#10-decisions).
+> **Status: complete.** Slices 0 (4.0), 1 (4.5.0) and 2 (4.8.0) are built, and slice 3 - expected records, the HTTP check and REST (4.9.0), then split DNS ([#249](https://github.com/edmozley/freeitsm/issues/249), after 4.10.0). **Split DNS was built differently from section 6** - as two linked records rather than one record with two perspectives; why is in [Split DNS - Developer Guide § 3](Split-DNS-Developer-Guide#3-the-decision-two-linked-records-not-one-record-with-two-views). For users: [Domains - Internal domains](Domains#internal-domains-450) and [Internal websites](Domains#internal-websites-https-endpoints-480); for developers: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203). This page sets out how I am building [issue #203](https://github.com/edmozley/freeitsm/issues/203). It was written before the code so the approach could be checked first, and @Dr4inder reviewed it on the issue on 26 October 2026. Their answers and clarifications are folded in below and summarised in [Where we landed](#where-we-landed). The decisions are in [section 10](#10-decisions).
 
 **The request**, from [issue #203](https://github.com/edmozley/freeitsm/issues/203) (raised by @Dr4inder):
 
@@ -150,6 +150,8 @@ Also as built: **every** address a name resolves to must be permitted (one outsi
 
 **REST - as built (4.9.0).** Endpoints, expected records and trust profiles have 12 routes; changing any of them needs the `domains.internal` key permission and the Internal monitoring permission on the key's analyst, and trust profiles need a key with no company limit. Developer detail for all of slice 3 so far: [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide).
 
+**Split DNS - as built (#249).** Not as above. One name may be in the register **twice** - one Public record, one Internal - linked by being the same name in the same company. Each record already keeps its own findings, history, certificates, grade or health and permission, so the two perspectives are separate with no change to storage, nothing to relabel on upgrade, and nothing inherited between them (`domainMayLeaveNetwork()` answers per record). The rule is one record per name, per company, per scope. Public -> Internal is one click (**Add an internal view**); the reverse never is, as it would leak an internal name. The reasoning, the rule and every place it is enforced: [Split DNS in Domains - Developer Guide](Split-DNS-Developer-Guide).
+
 **HTTP check (optional).** For an endpoint, a path and the expected status codes: *"the web application answers"*, beyond *"the TLS handshake works"*. No logins, no page-content scripting. The reporter suggests it can ship separately, and it can.
 
 ## 7. Scheduling, history and alerts
@@ -189,7 +191,7 @@ All four went the proposed way on review:
 1. ✅ **Slice 0** - *This server only* (4.0).
 2. ✅ **Slice 1** - Scope, the gate on every outbound path, DNS-only checks, health with its two dates, the screens (4.5.0). The core, and useful on its own. **No HTTPS.**
 3. ✅ **Slice 2** (4.8.0) - every internal HTTPS check, all together from the first probe: endpoints with ports, switched on per target; trust profiles; administrator-only targets; the network and port limits; resolved-address connections.
-4. **Slice 3** ([#243](https://github.com/edmozley/freeitsm/issues/243)) - expected records ✅ (4.9.0), the HTTP check ✅ (4.9.0), REST for endpoints, expected records and trust profiles ✅ (4.9.0), then split DNS ([#249](https://github.com/edmozley/freeitsm/issues/249), needs design).
+4. **Slice 3** ([#243](https://github.com/edmozley/freeitsm/issues/243)) - expected records ✅ (4.9.0), the HTTP check ✅ (4.9.0), REST for endpoints, expected records and trust profiles ✅ (4.9.0), then split DNS ✅ ([#249](https://github.com/edmozley/freeitsm/issues/249), as two linked records - [developer guide](Split-DNS-Developer-Guide)).
 
 Each slice ships with its own tests, and a write-up for the issue.
 

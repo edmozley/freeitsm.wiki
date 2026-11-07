@@ -667,6 +667,10 @@ Its `finally` removes the domain's expected records and endpoints by hand, the d
 
 ---
 
+## 5b. Split DNS (#249)
+
+The last part of slice 3 is on its own page, written from the beginning for anyone who has not met split DNS: [Split DNS in Domains - Developer Guide](Split-DNS-Developer-Guide). In one line: a name may be in the register once as Public and once as Internal, as two linked records, never twice in the same scope.
+
 ## 6. Traps in one place
 
 | Trap | Why it matters |

@@ -36,6 +36,7 @@ purpose.
 | [`job-scheduler.php`](#testsjob-schedulerphp) | Database (job_schedules rows; never starts a real job) |
 | [`domains-internal-endpoints.php`](#testsdomains-internal-endpointsphp) | Nothing for parts 1-2 (local TLS servers it starts); part 3 the database (zz- rows, removed) |
 | [`domains-expected-records.php`](#testsdomains-expected-recordsphp) | Nothing for part 1 (a stub resolver); part 2 the database (zz- rows, removed) |
+| [`domains-split-dns.php`](Split-DNS-Developer-Guide#9-tests---testsdomains-split-dnsphp) | Database - one transaction, always rolled back |
 | [`api-domain-monitoring.php`](#testsapi-domain-monitoringphp) | Database **and** the install's URL (zz- domain and API keys, removed) |
 
 ---

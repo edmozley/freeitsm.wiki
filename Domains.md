@@ -152,6 +152,23 @@ A missing record, or different values, is a **problem** that says what it found 
 
 How it is built: [Domains - Developer Guide § 18](Domains-Developer-Guide#18-internal-scope-gh-203), and for expected records, the page check and the REST API, [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide). API users: [REST API: Domains - Internal monitoring](REST-API-Domains#internal-monitoring-490).
 
+#### Split DNS: one name, watched from outside and inside
+
+*([#249](https://github.com/edmozley/freeitsm/issues/249), the last part of slice 3.)* Some names answer **differently inside your network than outside it**. A customer asking for `portal.example.com` gets your public website; a member of staff in the office gets an internal server, under the same name. That is called **split DNS**, and the two sides can break independently - the website fine, the internal server's certificate expired, or the other way round.
+
+To watch both, open the **public** domain and choose **Add an internal view**, under its name. FreeITSM asks first, then adds a **second record of the same name, set to Internal** - in the same company, starting with the same owner - checks it straight away, and opens it.
+
+- **Each is its own record.** The public one keeps its grade, registration and email checks; the internal one its health, endpoints and expected records. Neither changes the other.
+- **Each links to the other**, under the name: *"Split DNS - also watched from inside the network: the internal view"*, and back.
+- **The internal one never leaves the network**, whatever its public twin does.
+- **A name can be in the register once as Public and once as Internal** - never twice in the same scope. Adding a third, or switching one twin to the other's scope, is refused and says why.
+- **Paste list and Import CSV** can add the internal one too: a list with the name and Scope = Internal adds it alongside the public record.
+- **Subdomains link to the parent of their own scope** - an internal `intra.example.com` to the internal `example.com`. If the internal view is added after its subdomains, they move to it, and each move is in its history.
+
+There is no *Add a public view* on an internal domain, on purpose: making a public record of an internal name would send that name to public DNS and the registries. If a name really is public too, add it with **New**.
+
+How and why it is built this way: [Split DNS in Domains - Developer Guide](Split-DNS-Developer-Guide).
+
 ## Alerts
 
 Email alerts are **off until you switch them on** in **Domains → Settings → Alerts** - press **Preview** first to see who would be emailed today.
