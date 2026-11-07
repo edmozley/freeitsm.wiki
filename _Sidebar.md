@@ -190,6 +190,7 @@
   - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)
+  - [↳ 📊 Ticket dashboard — Developer Guide](Ticket-Dashboard-Developer-Guide)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
     - [↳ 🛠️ Mail collection: polling, timing, import — Developer Guide](Mail-Collection-Developer-Guide)
     - [↳ 🛠️ App-only sending (issue #67)](Issue-67-App-Only-Email-Sending)
@@ -512,6 +513,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎫 #260 The dashboard cog did nothing](Issue-260-Dashboard-Widget-Cog-Did-Nothing)
   - [↳ 🎫 #248 A department rule never matched on four routes](Issue-248-Department-Rules-Never-Matched-On-Four-Routes)
   - [↳ 🔒 A directory account could be matched to someone else](Directory-Accounts-Could-Be-Matched-To-Someone-Else)
   - [↳ 🎫 #244 Reply went to the assigned analyst](Issue-244-Reply-Went-To-The-Assigned-Analyst)

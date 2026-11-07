@@ -429,8 +429,10 @@ Per-analyst customisable dashboard with Chart.js widgets.
 - **Department filter**: scope any widget to specific departments
 - Each analyst picks widgets for their own dashboard
 - Status filtering on supported widgets
-- Inline editing: cog icon on each widget opens a modal to edit properties without leaving the dashboard
+- Inline editing: cog icon on each widget opens a modal to edit properties without leaving the dashboard. The widget library is shared, so an edit changes that widget for everyone who has it - **Duplicate** it in the library to change a copy just for you
 - Drag-and-drop reordering
+
+Under the hood: [Ticket dashboard - Developer Guide](Ticket-Dashboard-Developer-Guide).
 
 ## Staff Rota
 
