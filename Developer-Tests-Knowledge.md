@@ -309,4 +309,4 @@ That clicking a folder takes you from an open article to that folder's list, tha
 
 It cuts the real `selectFolder()`, `syncArticleUrl()` and `showView()` out of `assets/js/knowledge.js`, runs them on a bare page in headless Chrome through `tests/support/ticket-workspace-browser.php`, and fails if it cannot find any of the three - so renaming one does not quietly pass.
 
-Run: `php tests/knowledge-folder-navigation.php` - 6 checks. On the old code the first two fail.
+Run: `php tests/knowledge-folder-navigation.php` - 6 checks; the PR reports the first two fail on the old code. ⚠️ On some Windows machines the browser helper never finishes - see [#250](Issue-250-Folder-Click-Left-Article-Open).
