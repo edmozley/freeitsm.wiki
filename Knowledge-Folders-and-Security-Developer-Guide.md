@@ -407,3 +407,5 @@ The pop-out (the ⤢ button on **Edit article**) lays the editor out as `[editor
 > **TRAP: anything new in the editor form goes INSIDE `.kb-editor-side` or the editor content, never loose in `.editor-form`.** The documents block was added loose after the pop-out was designed, and in the pop-out's flex row it became an unsized third column that squeezed the editor into the middle of the screen (changelog #2750).
 >
 > **TRAP: scope the rules to `.knowledge-container`.** `.editor-form` is shared with Change Management, which keeps its block layout.
+
+**One level of box (#2751).** In the pop-out the editor form has no card of its own, and the side column has no panels: the properties and the Domains and Projects blocks are plain sections, divided from the editor by the column's single `border-left`. Keep that line - without it Title and Tags read as part of the article, worst in dark mode where every surface is the same shade. The flattening overrides `.dl-card` and `.pl-card` from `domain-links.css` and `project-links.css` only inside `.editor-popout .editor-documents`, so those cards look unchanged everywhere else.
