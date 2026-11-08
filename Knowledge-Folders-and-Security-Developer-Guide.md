@@ -317,6 +317,44 @@ if (kbArticlesLoaded && kbFoldersSettled) {
 
 `tests/knowledge-article-links.php` covers all four layouts, the hidden folder and the list click.
 
+### 🟢 Back to list never reloads the page
+
+From May 2026 the button was a plain `<a href="./">`, so the address bar would stop naming the article. Every press then reloaded the whole module. Timed in a real browser on a local install:
+
+| Step | Time |
+|---|---|
+| The page itself (350 KB of HTML, mostly the embedded translations) | ~350 ms |
+| ~25 scripts, TinyMCE (487 KB + plugins) and `mobile.js` (319 KB) among them | ~330 ms |
+| Only then: folders, articles and tags, fetched in parallel | ~100 ms each |
+
+That is about a second on an idle machine and a couple on a busy one, and it threw away the folder, search and tag filters. The server calls were never the slow part, so a database index would not have helped.
+
+`syncArticleUrl()` keeps the address bar right on every view change now, so the button only needs to show the list that is already behind the article:
+
+```html
+<a class="btn btn-secondary" href="./" onclick="return kbBackToList(event)">Back to list</a>
+```
+
+```js
+function kbBackToList(e) {
+    if (e && (e.ctrlKey || e.metaKey || e.shiftKey)) return true;   // new tab/window: let the link work
+    if (e) e.preventDefault();
+    currentArticle = null;
+    showView('list');
+    if (kbListNeedsReload || !kbArticlesLoaded) {
+        kbListNeedsReload = false;
+        loadArticles(document.getElementById('articleSearch').value, activeTagFilters);
+    }
+    return false;
+}
+```
+
+> **TRAP: keep it a real link.** Middle-click never fires `click`, and Ctrl/Cmd/Shift-click return `true`, so opening the list in a new tab still works.
+>
+> **TRAP: the list behind is not always the list.** An article reached while the recycle bin is open (an AI chat link, say) leaves the **bin's rows** behind it. `showView()` switches the bin off and sets `kbListNeedsReload`, so Back fetches the real list once. A link that opened before the first list arrived has nothing behind it, and `!kbArticlesLoaded` covers that.
+
+Measured on the real page: Back showed the list in 1 ms with no fetch, kept folder, tag filter and `?folder=` in the address bar, and from the recycle-bin case made exactly one list fetch. `tests/knowledge-back-to-list.php` covers the same ground on a bare page.
+
 ## 6. 🧪 Testing this
 
 Drive the **real page** in a same-origin iframe; do not unit-test the functions. Everything in §4 and §5 above was found that way and would have been missed otherwise.

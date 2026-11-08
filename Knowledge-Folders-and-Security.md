@@ -53,6 +53,8 @@ Your choice of view is remembered **per person**. It is not shared with anyone e
 
 > **Clicking a folder while you are reading an article** takes you to that folder's list. While you are **editing**, you stay in the editor - the folder is selected, but nothing you have typed is hidden. *(Before [#250](Issue-250-Folder-Click-Left-Article-Open), the article stayed on screen.)*
 
+> **Back to list is instant** and returns you to exactly the list you left - the same folder, search and tag filters. It no longer reloads the page. Ctrl-click or middle-click it to open the list in a new tab.
+
 > **Opening a link to an article** - a shared link, or a link from one article to another - opens the article with **its own folder selected** and that folder's list behind it, so **Back to list** shows what is filed beside it. If the folder is one you cannot see (the article was shared with you on its own), the selection stays where it was. Opening an article from the list or from search results never moves you. *(Before [PR #252](Issue-252-Article-Links-Did-Not-Open), a link did not open at all when the top level held only folders, or in any language other than English.)*
 
 > ⚠️ **The tree never filters itself.** Clicking a folder in the tree *selects* it — it highlights, the trail names it, and a new folder or article goes there. It does not prune the tree, because showing the whole shape at once is the entire point of that view. Searching and tag filters still prune it, because those are questions about the whole knowledge base.

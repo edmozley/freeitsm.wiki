@@ -21,6 +21,7 @@ still can"*. Without the second half the first proves nothing.
 | [`knowledge-help-centre-documents.php`](#testsknowledge-help-centre-documentsphp) | Database |
 | [`knowledge-folder-navigation.php`](#testsknowledge-folder-navigationphp) | Chrome or Edge, no database |
 | [`knowledge-article-links.php`](#testsknowledge-article-linksphp) | Chrome or Edge, no database |
+| [`knowledge-back-to-list.php`](#testsknowledge-back-to-listphp) | Chrome or Edge, no database |
 
 ---
 
@@ -328,3 +329,15 @@ Two cases added in the review:
 It cuts the real `loadFolders()`, `renderFolderTree()`, `loadArticles()`, `viewArticle()`, `syncArticleUrl()`, `showView()` and the link handler out of `assets/js/knowledge.js`, stubs `fetch` with a fake server, and runs six pages in headless Chrome through `tests/support/ticket-workspace-browser.php`. The fake list's empty state says `Keine Artikel`, so a wait on English text cannot pass.
 
 Run: `php tests/knowledge-article-links.php` - 10 checks. Controls: the PR's original `knowledge.js` passes 8 and fails the 2 review cases; the code before the PR fails all 8 layout checks.
+
+---
+
+## `tests/knowledge-back-to-list.php`
+
+### What it tests
+
+That **Back to list** shows the list already in the page instead of reloading the module: a plain click stays on the page, shows the list, fetches nothing and leaves `?folder=` in the address bar; Ctrl-click is left to the browser; after an article reached from the recycle bin it fetches the real list exactly once, with the search and tags; and a list that never loaded is fetched.
+
+It cuts the real `kbBackToList()`, `syncArticleUrl()` and `showView()` out of `assets/js/knowledge.js` and the real link out of `knowledge/index.php` (pointing its `href` at `./?zz=reloaded`, so a reload shows), and runs them in headless Chrome through `tests/support/ticket-workspace-browser.php`.
+
+Run: `php tests/knowledge-back-to-list.php` - 8 checks. On the old plain link the first fails. ⚠️ On 2026-11-08 the browser helper hung on the maintainer's machine, with Chrome's network service crashing in its log, so the 8 were confirmed by loading the generated page straight into headless Chrome, and the same behaviour live on the real page.
