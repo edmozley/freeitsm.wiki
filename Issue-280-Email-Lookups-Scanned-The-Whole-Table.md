@@ -65,5 +65,5 @@ On a throwaway install, before and after Database Verify:
 
 ## Related
 
-- [Mail collection - Developer Guide](Mail-Collection-Developer-Guide) · [Database verification](Database-Verification)
+- [Mail collection - Developer Guide](Mail-Collection-Developer-Guide) · [Database verification - Developer Guide](Database-Verification-Developer-Guide)
 - [Response to #262](Response-To-Issue-262) · [Bugs resolved](Bugs-Resolved)
