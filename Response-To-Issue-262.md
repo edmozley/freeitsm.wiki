@@ -10,10 +10,10 @@ This page is the full answer: what each item turned out to be, which ones are go
 
 | # | Item | Verdict | Issue |
 |---|---|---|---|
-| 1 | Dragging a task on the board sends no notifications | ✅ **Bug, confirmed** | [#266](https://github.com/edmozley/freeitsm/issues/266) |
+| 1 | Dragging a task on the board sends no notifications | ✅ **Bug, confirmed - fixed** ([write-up](Issue-266-Dragging-A-Task-Told-Nobody)) | [#266](https://github.com/edmozley/freeitsm/issues/266) |
 | 2 | Pages do not refresh when somebody else changes something | ✅ **Real gap** | [#267](https://github.com/edmozley/freeitsm/issues/267) |
 | 3 | Workflow "Add a note" only shows in the history | ✅ **Works as designed, but misleading - changing it** | [#268](https://github.com/edmozley/freeitsm/issues/268) |
-| 4 | Mail: mark as read and leave it in the folder | ✅ Going in | [#269](https://github.com/edmozley/freeitsm/issues/269) |
+| 4 | Mail: mark as read and leave it in the folder | ✅ **Built** | [#269](https://github.com/edmozley/freeitsm/issues/269) |
 | 5 | Mail: copy sent mail to the Sent folder | ✅ Going in (Basic IMAP) | [#270](https://github.com/edmozley/freeitsm/issues/270) |
 | 6 | Checklists: the same step types on tickets as on tasks | ✅ Going in | [#271](https://github.com/edmozley/freeitsm/issues/271) |
 | 7 | Forms on tickets | ✅ Going in | [#272](https://github.com/edmozley/freeitsm/issues/272) |
@@ -23,7 +23,7 @@ This page is the full answer: what each item turned out to be, which ones are go
 | 11 | Watch / get involved from the right-click menu | ✅ Tasks now, tickets designed | [#276](https://github.com/edmozley/freeitsm/issues/276), [#277](https://github.com/edmozley/freeitsm/issues/277) |
 | 12 | A customer / business entity | 🔶 **Yes, on Companies** - not a separate record | [#279](https://github.com/edmozley/freeitsm/issues/279) |
 | 13 | Calculated fields | 🔶 **Partly** - a "set a field" action yes, live outside lookups no | [#278](https://github.com/edmozley/freeitsm/issues/278) |
-| - | *Found while answering:* the duplicate-email check scans every email | ✅ Performance fix | [#280](https://github.com/edmozley/freeitsm/issues/280) |
+| - | *Found while answering:* the duplicate-email check scans every email | ✅ **Fixed** ([write-up](Issue-280-Email-Lookups-Scanned-The-Whole-Table)) | [#280](https://github.com/edmozley/freeitsm/issues/280) |
 
 ---
 
