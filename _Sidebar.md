@@ -507,6 +507,10 @@
   - [↳ 🗄️ Case study: CMDB (a linked graph)](Multi-Tenancy-CMDB-Case-Study)
   - [↳ 🧪 Test harness (prove it's isolated)](Multi-Tenancy-Test-Harness)
 
+### Responses to feedback
+
+- [📬 Response to #262 - a support provider's list](Response-To-Issue-262)
+
 ### Blue sky thinking
 
 - [What this is](Blue-Sky-Thinking)
