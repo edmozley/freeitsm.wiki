@@ -22,7 +22,7 @@ This page is the full answer: what each item turned out to be, which ones are go
 | 10 | API fields as workflow variables | ✅ **Built** - works in every action now | [#275](https://github.com/edmozley/freeitsm/issues/275) |
 | 11 | Watch / get involved from the right-click menu | ✅ **Tasks: built** - tickets designed next | [#276](https://github.com/edmozley/freeitsm/issues/276), [#277](https://github.com/edmozley/freeitsm/issues/277) |
 | 12 | A customer / business entity | 🔶 **Yes, on Companies** - not a separate record | [#279](https://github.com/edmozley/freeitsm/issues/279) |
-| 13 | Calculated fields | 🔶 **Partly** - a "set a field" action yes, live outside lookups no | [#278](https://github.com/edmozley/freeitsm/issues/278) |
+| 13 | Calculated fields | 🔶 **Partly** - the "set a field" action is **built**; live outside lookups no | [#278](https://github.com/edmozley/freeitsm/issues/278) |
 | - | *Found while answering:* the duplicate-email check scans every email | ✅ **Fixed** ([write-up](Issue-280-Email-Lookups-Scanned-The-Whole-Table)) | [#280](https://github.com/edmozley/freeitsm/issues/280) |
 
 ---

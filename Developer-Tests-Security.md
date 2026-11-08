@@ -29,6 +29,7 @@ half failed before deciding how worried to be.
 | [`sso-claim-mapping.php`](#testssso-claim-mappingphp) | Database (rolled back) |
 | [`workflow-company-scope.php`](#testsworkflow-company-scopephp) | A scratch database it creates and drops; the mysql client |
 | [`workflow-full-record.php`](#testsworkflow-full-recordphp) | The throwaway database config.php uses (a ZZ task, removed) |
+| [`workflow-set-ticket-field.php`](#testsworkflow-set-ticket-fieldphp) | The throwaway database config.php uses (two ZZ fields, removed) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
 
@@ -519,3 +520,17 @@ FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-ful
 ```
 
 4 checks. Control: the engine before #275 renders the first two blank. The ticket's sensitivity is put back, and the ZZ task and the runs are deleted, in `finally`.
+
+---
+
+## `tests/workflow-set-ticket-field.php`
+
+### What it tests
+
+The **Set a ticket field** workflow action ([#278](https://github.com/edmozley/freeitsm/issues/278)). It makes two ZZ custom fields (text and number) and runs real action lists through `WorkflowEngine::runActionList()` against an existing ticket: the editor's lookup offers the fields; a text field is set from a merge code (`T-{{ticket.id}}`); the change is in `ticket_audit` with no analyst; a number field is set; a value the type refuses fails the step and leaves the old value; an empty value clears; a field the ticket does not have fails.
+
+```
+FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-set-ticket-field.php
+```
+
+7 checks. The fields, their values, their history rows and the runs are deleted in `finally`.
