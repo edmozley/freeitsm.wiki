@@ -20,6 +20,7 @@ still can"*. Without the second half the first proves nothing.
 | [`document-search-permissions.php`](#testsdocument-search-permissionsphp) | Database |
 | [`knowledge-help-centre-documents.php`](#testsknowledge-help-centre-documentsphp) | Database |
 | [`knowledge-folder-navigation.php`](#testsknowledge-folder-navigationphp) | Chrome or Edge, no database |
+| [`knowledge-article-links.php`](#testsknowledge-article-linksphp) | Chrome or Edge, no database |
 
 ---
 
@@ -309,4 +310,21 @@ That clicking a folder takes you from an open article to that folder's list, tha
 
 It cuts the real `selectFolder()`, `syncArticleUrl()` and `showView()` out of `assets/js/knowledge.js`, runs them on a bare page in headless Chrome through `tests/support/ticket-workspace-browser.php`, and fails if it cannot find any of the three - so renaming one does not quietly pass.
 
-Run: `php tests/knowledge-folder-navigation.php` - 6 checks; the PR reports the first two fail on the old code. ⚠️ On some Windows machines the browser helper never finishes - see [#250](Issue-250-Folder-Click-Left-Article-Open).
+Run: `php tests/knowledge-folder-navigation.php` - 6 checks; the PR reports the first two fail on the old code. ⚠️ If it hangs on Windows, close any headless `chrome.exe` left running with a profile in `%TEMP%\freeitsm_embed_*` and run it again - it passes 6 of 6 from a clean start (see [PR #252](Issue-252-Article-Links-Did-Not-Open)).
+
+---
+
+## `tests/knowledge-article-links.php`
+
+### What it tests
+
+That a link to an article (`?article=N`) opens it with its folder selected and that folder's list behind it, in all four layouts (List, Cards, Tree, Details), on a knowledge base whose top level holds only folders - and that a link inside that article does the same for an article in another folder ([PR #252](Issue-252-Article-Links-Did-Not-Open)).
+
+Two cases added in the review:
+
+- a link to an article whose folder is **not in the analyst's tree** opens it and leaves the selection on **All articles**
+- opening an article from the list (`viewArticle()` directly, as a row click or search result does) **does not move the folder**
+
+It cuts the real `loadFolders()`, `renderFolderTree()`, `loadArticles()`, `viewArticle()`, `syncArticleUrl()`, `showView()` and the link handler out of `assets/js/knowledge.js`, stubs `fetch` with a fake server, and runs six pages in headless Chrome through `tests/support/ticket-workspace-browser.php`. The fake list's empty state says `Keine Artikel`, so a wait on English text cannot pass.
+
+Run: `php tests/knowledge-article-links.php` - 10 checks. Controls: the PR's original `knowledge.js` passes 8 and fails the 2 review cases; the code before the PR fails all 8 layout checks.

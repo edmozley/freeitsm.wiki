@@ -290,6 +290,33 @@ Every folder link - left panel, trail, folder cards and rows, the folder row in 
 
 `tests/knowledge-folder-navigation.php` runs the real three functions in a headless browser and covers all three cases.
 
+### 🔴 An article link waits for two flags, and only a link moves the folder
+
+`?article=N` is handled by the IIFE at the bottom of `assets/js/knowledge.js`. It cannot open the article until the first article list and the folder list are back, and it asks **the flags the fetches set**, never the screen:
+
+| Flag | Set by | Means |
+|---|---|---|
+| `kbArticlesLoaded` | `loadArticles()`, on success | the first list arrived - an empty one counts |
+| `kbFoldersSettled` | `loadFolders()`, in `finally` | the folder list arrived **or failed** |
+
+```js
+if (kbArticlesLoaded && kbFoldersSettled) {
+    clearInterval(checkAndLoad);
+    Promise.resolve(viewArticle(articleId)).then(() => {
+        if (!currentArticle || String(currentArticle.id) !== String(articleId)) { showView('list'); return; }
+        kbHomeLinkedArticle();   // select the article's folder, load its list behind
+```
+
+`kbHomeLinkedArticle()` moves `activeFolder` to the article's `folder_id` (`null` → `''`, **All articles**), repaints the tree with `kbRootArticleCount` and reloads the list. It does nothing if the folder is not in `kbFolders`.
+
+> **TRAP: never move the folder from `viewArticle()`.** Row clicks, search results, keyboard Enter, the right-click Edit and the AI chat links all open articles through it, and there the list behind is already the one being used - moving it turns a search into one folder's list. That is what PR #252 first did; see [the review](Issue-252-Article-Links-Did-Not-Open).
+>
+> **TRAP: never wait on the screen's text.** The old wait matched `'No articles'`, which is English only and is never drawn when the top level holds folders. And never wait on `articles.length > 0` - an empty top level is a complete answer.
+>
+> **TRAP: only into a folder in `kbFolders`.** An article with `inherit_permissions = 0` is judged on its own access list, so an analyst can read it while its folder is hidden from them.
+
+`tests/knowledge-article-links.php` covers all four layouts, the hidden folder and the list click.
+
 ## 6. 🧪 Testing this
 
 Drive the **real page** in a same-origin iframe; do not unit-test the functions. Everything in §4 and §5 above was found that way and would have been missed otherwise.

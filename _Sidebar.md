@@ -523,6 +523,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📚 #252 A link to a Knowledge article did not open](Issue-252-Article-Links-Did-Not-Open)
   - [↳ 📄 #254 PDFs could not print Polish](Issue-254-PDFs-Could-Not-Print-Polish)
   - [↳ 📚 #250 Clicking a folder left the open article on screen](Issue-250-Folder-Click-Left-Article-Open)
   - [↳ 🎫 #260 The dashboard cog did nothing](Issue-260-Dashboard-Widget-Cog-Did-Nothing)
