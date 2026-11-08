@@ -28,6 +28,7 @@ half failed before deciding how worried to be.
 | [`analysts-provisioning.php`](#testsanalysts-provisioningphp) | Database (rolled back) |
 | [`sso-claim-mapping.php`](#testssso-claim-mappingphp) | Database (rolled back) |
 | [`workflow-company-scope.php`](#testsworkflow-company-scopephp) | A scratch database it creates and drops; the mysql client |
+| [`workflow-full-record.php`](#testsworkflow-full-recordphp) | The throwaway database config.php uses (a ZZ task, removed) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
 
@@ -504,3 +505,17 @@ FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_TEST_DATABASE=<its db> php
 ```
 
 See [Organisation chart - Developer Guide §8](Organisation-Chart-Developer-Guide#8--tests).
+
+---
+
+## `tests/workflow-full-record.php`
+
+### What it tests
+
+That `{{<record>.full...}}` works in an ordinary workflow action, not only a webhook ([#275](https://github.com/edmozley/freeitsm/issues/275)), and never for a confidential ticket. It runs real action lists through `WorkflowEngine::runActionList()` with a `log_message` action, whose result is the rendered text: a task's `{{task.full.ticket_id}}` and `{{task.full.title}}`; a ticket's `{{ticket.full.ticket_number}}`; a plain `{{task.id}}` unchanged; and, with the ticket set confidential, `{{ticket.full.subject}}` rendering blank.
+
+```
+FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-full-record.php
+```
+
+4 checks. Control: the engine before #275 renders the first two blank. The ticket's sensitivity is put back, and the ZZ task and the runs are deleted, in `finally`.

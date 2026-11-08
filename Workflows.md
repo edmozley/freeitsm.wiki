@@ -313,7 +313,7 @@ It also offers:
 
 - **`{{event}}`** — the name of the trigger that fired.
 - **`{{link}}`** — the page the event is about, as a full address: the ticket when there is one, otherwise FreeITSM's front page. Never empty, so it is safe as a chat card's button. Also **`{{ticket.url}}`** (that ticket) and **`{{app.url}}`** (the front page). Built from the public base URL by `enrichWithLinks()`.
-- **`{{<object>.full}}`** — e.g. `{{ticket.full}}`, the entire record as JSON, in the exact shape the REST API returns it (for objects the engine can hydrate whole).
+- **`{{<object>.full}}`** — e.g. `{{ticket.full}}`, the entire record as JSON, in the exact shape the REST API returns it (for objects the engine can hydrate whole). **Any field of it works by path, in every action** ([#275](https://github.com/edmozley/freeitsm/issues/275)): `{{task.full.ticket_id}}` is the ticket a task is linked to, `{{ticket.full.requester.email}}` the requester's address. Before #275 `.full` was only loaded for **Send webhook**, so these were blank anywhere else. It is loaded only when an action uses `.full`, and **never for a confidential ticket** - the same rule the webhook follows.
 - **`{{submission.fields.<your form's label>}}`** — an open-ended shape for form answers, which can't be enumerated because they're keyed by whatever the form author called them.
 
 Labels are **derived from the path** (`ticket.requester_email` → *"Ticket · Requester email"*) rather than hand-mapped, so they can't rot as the 138-trigger catalogue grows.

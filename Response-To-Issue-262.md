@@ -19,7 +19,7 @@ This page is the full answer: what each item turned out to be, which ones are go
 | 7 | Forms on tickets | ✅ Going in | [#272](https://github.com/edmozley/freeitsm/issues/272) |
 | 8 | Checklists in the API | ✅ Going in | [#273](https://github.com/edmozley/freeitsm/issues/273) |
 | 9 | Workflows for tasks (e.g. task done → note on its ticket) | ✅ Going in | [#274](https://github.com/edmozley/freeitsm/issues/274) |
-| 10 | API fields as workflow variables | ✅ Mostly there already - widening it | [#275](https://github.com/edmozley/freeitsm/issues/275) |
+| 10 | API fields as workflow variables | ✅ **Built** - works in every action now | [#275](https://github.com/edmozley/freeitsm/issues/275) |
 | 11 | Watch / get involved from the right-click menu | ✅ **Tasks: built** - tickets designed next | [#276](https://github.com/edmozley/freeitsm/issues/276), [#277](https://github.com/edmozley/freeitsm/issues/277) |
 | 12 | A customer / business entity | 🔶 **Yes, on Companies** - not a separate record | [#279](https://github.com/edmozley/freeitsm/issues/279) |
 | 13 | Calculated fields | 🔶 **Partly** - a "set a field" action yes, live outside lookups no | [#278](https://github.com/edmozley/freeitsm/issues/278) |

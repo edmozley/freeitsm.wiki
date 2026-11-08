@@ -156,6 +156,24 @@ Args are read through `argString()` (renders merge codes, trims), `argInt()` (nu
 
 `renderTemplate()` is one `preg_replace_callback` over `{{ path }}`: `dotGet()` the path, JSON-encode an array, empty string for anything missing. It never errors, which is why the editor's picker is scoped per trigger by `availableVariables()` and `variablePrefixes()` ([Variable substitution](Workflows#variable-substitution-merge-codes)).
 
+**`.full` in any action ([#275](https://github.com/edmozley/freeitsm/issues/275)).** `executeActionList()` calls `fullForTemplates($args, $payload)` before every action except `send_webhook` (which has its own path below), and in the dry run too:
+
+```php
+private static function fullForTemplates(array $args, array $payload): array
+{
+    $mentions = false;
+    array_walk_recursive($args, function ($v) use (&$mentions) {
+        if (is_string($v) && str_contains($v, '.full')) $mentions = true;
+    });
+    if (!$mentions) return $payload;                                   // no query for a plain action
+    $tid = (int)($payload['ticket']['id'] ?? ($payload['ticket_id'] ?? 0));
+    if ($tid > 0 && ticketIsConfidential($conn, $tid)) return $payload; // never a confidential ticket
+    return self::enrichWithFullObjects($conn, $payload);              // skips a record already loaded
+}
+```
+
+> **TRAP: `.full` must never reach an action for a confidential ticket.** The webhook redacts a confidential ticket with `ticketRedactForOutbound()` *before* it enriches. Without the same check here, an email action could get round that with `{{ticket.full.subject}}`. A confidential ticket simply has no `.full`, so the code renders blank.
+
 ## Dry run
 
 A dry run is `manualFire(..., true)`. It goes through the same `runInner()`: the payload is enriched, the row is written with `is_dry_run = 1`, and conditions are evaluated for real. The difference is one branch at the top of the loop in `executeActionList()`: instead of `executeAction()` it logs `{status: 'dry_run', would_run: describeAction($type), would_args: previewArgs($args, $payload)}` and moves on. `previewArgs()` renders every string arg and replaces a non-empty `secret` with a "(set, redacted)" marker. Nothing is merged into `steps` / `last`, and `run_count` is untouched. What the user sees: [Dry run](Workflows#dry-run).
