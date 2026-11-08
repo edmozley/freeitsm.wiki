@@ -29,6 +29,9 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`threecx-integration.php`](#teststhreecx-integrationphp) | Database; the web server |
 | [`msteams-alerts.php`](#testsmsteams-alertsphp) | Database; the web server |
 | [`webhook-delivery-settings.php`](#testswebhook-delivery-settingsphp) | Database |
+| [`people-groups-scope.php`](#testspeople-groups-scopephp) | A disposable database, two companies besides Default |
+| [`directory-managed-users.php`](#testsdirectory-managed-usersphp) | A disposable database |
+| [`directory-sync-schedule.php`](#testsdirectory-sync-schedulephp) | A disposable database |
 
 ---
 
@@ -469,6 +472,30 @@ FREEITSM_TEST_DATABASE=<a throwaway database> php tests/entra-sync-identity.php
 **A green run does not prove Graph still answers the same way.** After a change to a query, run an import against a real directory.
 
 ---
+
+## `tests/people-groups-scope.php`
+
+Directory groups in People ([PR #237](https://github.com/edmozley/freeitsm/pull/237)): a client company's provider shows its groups only to analysts with that company; a group out of reach filters the People list to nobody, never everybody; members are limited to the reader's companies; inactive groups only on the Groups tab. 18 checks in a transaction that is always rolled back. Skips unless there are two companies besides Default.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/people-groups-scope.php
+```
+
+## `tests/directory-managed-users.php`
+
+[PR #238](https://github.com/edmozley/freeitsm/pull/238): `userDeleteBlockedByDirectory()` refuses a person an import keeps up to date while the source exists - switched off too - and allows them once it is deleted; `entraLogMembershipChanges()` writes one join / leave entry per person. 15 checks, rolled back.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/directory-managed-users.php
+```
+
+## `tests/directory-sync-schedule.php`
+
+[PR #239](https://github.com/edmozley/freeitsm/pull/239): the line under Run on each directory page, from `jobScheduleSummary()` - daily and interval schedules, fallback only, nothing running it, switched off, a source switched off, no schedule row yet. 19 checks, rolled back; it changes the schedule and the heartbeat inside the transaction.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/directory-sync-schedule.php
+```
 
 ## `tests/directory-identity-reuse.php`
 

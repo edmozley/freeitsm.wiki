@@ -54,7 +54,7 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🌍 i1
 | 🔌 | `api/system/save_sso_provider.php` | the third protocol branch |
 | 🖥️ | `system/sso/carddav.php` | the config page — Connection / Contacts / History |
 | 🖥️ | `system/sso/index.php` | the provider list, and the `carddav` type option |
-| ⚙️ | `scripts/directory_sync.php` | `--all` filters `protocol IN ('ldap','carddav')` and routes |
+| ⚙️ | `cron/directory_sync.php` | `--all` filters `protocol IN ('ldap','carddav')` and routes |
 | 🌍 | `lang/en/system.php` | `field_carddav_*`, `carddav_*`, and the `sso_keywords` that make it findable |
 | ⚙️ | `includes/carddav_write.php` | **the write half**: editing an existing card, and the portal and analyst pushes - see [write-back internals](CardDAV-Write-Back-Internals) |
 | ⚙️ | `includes/carddav_create.php` | **adding a new contact** and linking the person - [write-back internals](CardDAV-Write-Back-Internals) §17 |

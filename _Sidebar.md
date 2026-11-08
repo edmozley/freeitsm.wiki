@@ -117,6 +117,7 @@
   - [↳ 🏢 Organisation chart](Organisation-Chart)
   - [↳ 🛠️ Entra directory sync — Developer Guide](Entra-Directory-Sync-Developer-Guide)
   - [↳ 🛠️ Entra import - review (#235)](Entra-Directory-Sync-PR-Review)
+  - [↳ 🛠️ Entra follow-ups - review (#237-#240)](Entra-Follow-Ups-PR-Review)
   - [↳ 🛠️ Intune primary user - review (#236)](Intune-Primary-User-PR-Review)
   - [↳ 🛠️ Organisation chart - review (#242)](Organisation-Chart-PR-Review)
 - [📇 CardDAV contact sync](CardDAV-Contact-Sync)

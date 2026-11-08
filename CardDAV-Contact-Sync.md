@@ -127,7 +127,7 @@ A first import is never braked — there is nothing to compare against yet.
 **Nothing imports on its own.** You either press **Run** on the Connection tab, or you set up a scheduled task — the same one that runs an LDAP import:
 
 ```
-php scripts/directory_sync.php --all
+php cron/directory_sync.php --all
 ```
 
 That picks up every enabled source with importing switched on — address books and directories alike — and sends each through the right engine. Nightly is a sensible starting point. It sets a proper exit code, so a monitored task tells you when an import failed rather than quietly doing nothing for six months.

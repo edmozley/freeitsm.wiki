@@ -73,6 +73,60 @@ This code runs for every OpenID Connect provider, not only Entra.
 - **`ConsistencyLevel: eventual` is sent on every request.** Microsoft's documentation says advanced queries do not support `$expand`, yet `$expand=manager` alongside this header worked against a real directory, as did the `transitiveMembers/microsoft.graph.user` cast without `$count`. Both were checked on one small tenant, so look here first if a Graph update breaks an import.
 - **The stored secret only goes to Microsoft.** The test and search endpoints refuse a provider whose issuer is not Entra.
 
+## Groups in People (PR #237)
+
+Read-only, in `includes/people.php`. 🔑 **A group is seen through its provider's company**: `peopleGroupScope()` adds `AND (p.tenant_id IS NULL OR p.tenant_id IN (accessible))` on `auth_providers`, because a group's *name* can say a lot about a client. Members are limited separately by `peopleScope()` on `users.tenant_id`.
+
+```php
+// The People list's group filter - a group the analyst may not see filters to NOBODY:
+[$gs, $gArgs] = peopleGroupScope($conn, $analystId, 'p');
+$where .= " AND EXISTS (SELECT 1 FROM directory_group_members m
+                          JOIN directory_groups g ON g.id = m.group_id
+                          JOIN auth_providers p ON p.id = g.provider_id
+                         WHERE m.user_id = u.id AND g.id = ? $gs)";
+```
+
+| Function | For |
+|---|---|
+| `peopleHasGroups()` | The tab, on every People page - one `LIMIT 1` row |
+| `peopleGroups()` | The filter: active groups with a member count each |
+| `peopleGroupRows()`, `peopleGroupDetail()` | The Groups tab and a group's page (inactive included, flagged) |
+| `peoplePersonGroups()` | A person's page |
+| `peopleCompanyGroups()` | A company's card - by **membership**, not by the provider's company: with one global Entra shared by several companies, every group belongs to the global provider |
+
+> **TRAP:** `peopleGroups()` counts the members of every group. Use `peopleHasGroups()` wherever the question is only "is there one?" - an Entra tenant can hold thousands of groups, and the People header is drawn on every page.
+
+Every reader catches SQLSTATE `42S02` (`peopleGroupTablesMissing()`) and answers "no groups" before Database Verification.
+
+## Deleting an imported person (PR #238)
+
+`userDeleteBlockedByDirectory()` in `includes/users.php` is **the rule for deleting one person by hand**, asked by `api/tickets/delete_user.php` after its company check:
+
+```php
+// Not imported, or imported by a source that no longer exists: nothing would bring them back.
+if (!$row || (int)$row['is_managed'] !== 1 || $row['provider_id'] === null) return null;
+```
+
+- Refused while the source **exists**, even switched off - switching it on would recreate them.
+- Once the source is deleted, `fk_users_auth_provider` (`ON DELETE SET NULL`) clears `auth_provider_id`, and they are deletable. That also mends people a deleted source left with `is_managed = 1`.
+- 🔴 A tool that undoes an import on purpose (the planned *Remove imported people*) must **not** ask it.
+- Tickets → Users greys the button from `is_managed` + `source_id`, which `get_users.php` already returns.
+
+**Group moves:** `entraLogMembershipChanges()` writes one `group_join` / `group_leave` entry per person into `directory_sync_entries` (`action` is `VARCHAR(16)`), only for a group imported before - a first import would "join" every member.
+
+## The schedule line (PR #239) and `cron/` (PR #240)
+
+There is **no per-source schedule**: the import is the scheduler's `directory_sync` job (`--all`). `system/includes/directory_schedule.php` → `dsyncScheduleNotice()` renders one line under Run from `jobScheduleSummary()` in `includes/job_scheduler.php`:
+
+```php
+return ['mode' => ..., 'interval' => ..., 'at' => 'HH:MM install time', 'next_due' => 'UTC',
+        'runner' => 'scheduler' | 'fallback' | 'none'];
+```
+
+A source that is off, or has importing off, says it is not imported automatically, because `--all` skips it. The job registry entry names its own `affects_key` (`affects_directory_sync_entra`), since the English of an existing key never changes.
+
+The script is `cron/directory_sync.php`. 🔴 **Never delete `scripts/directory_sync.php`**: release 1.8.0 told administrators to schedule that path, and it is a guarded one-line `require` of the new one.
+
 ## Adding a mapped field
 
 Follow `ESYNC_ATTR_DEFAULTS`, then the steps in [Extending directory sync](Extending-Directory-Sync). A mapped name reaches a `$select`, so `entraAttrNameValid()` refuses anything that is not plainly a name.
@@ -83,5 +137,8 @@ Follow `ESYNC_ATTR_DEFAULTS`, then the steps in [Extending directory sync](Exten
 |---|---|
 | `tests/entra-sync-mapping.php` | Nothing. Graph user to person array |
 | `tests/entra-sync-identity.php` | A disposable database. Matching, linking, first sign-in, the lock |
+| `tests/people-groups-scope.php` | A disposable database with two companies besides Default. Who sees which groups and members |
+| `tests/directory-managed-users.php` | A disposable database. The delete rule (source on, off, deleted) and group-move entries |
+| `tests/directory-sync-schedule.php` | A disposable database. The schedule line in every state |
 
 See [Developer tests - integrations](Developer-Tests-Integrations). Neither calls Graph: a change to a query needs a run against a real directory. The review that found these rules is in [Entra directory sync - PR review](Entra-Directory-Sync-PR-Review).

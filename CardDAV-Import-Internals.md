@@ -168,7 +168,7 @@ if ($how === 'email') {
 
 Two things broke silently, and **neither was visible from the screen**:
 
-- `scripts/directory_sync.php` prints the flat column names — `$run['seen_count']` and friends — so **every number the CLI reported was `0`** while the message printed beside it said *"Contacts read: 2. Created: 2."* A scheduled task's own output contradicting itself.
+- `cron/directory_sync.php` prints the flat column names — `$run['seen_count']` and friends — so **every number the CLI reported was `0`** while the message printed beside it said *"Contacts read: 2. Created: 2."* A scheduled task's own output contradicting itself.
 - Worse: the script sets its **exit code** from those two words. With `'error'` and `'refused'` it matched neither, so **a CardDAV import that failed exited 0** — and anything monitoring that task would have reported a healthy nightly import of nobody.
 
 ```php
@@ -190,7 +190,7 @@ One shape and one vocabulary means the CLI, the web endpoint, the page and the H
 `auth_providers.protocol` is `'oidc' | 'ldap' | 'carddav'`. Only two of the three import people, and **every place that assumed a binary had to be found**:
 
 ```php
-// scripts/directory_sync.php --all
+// cron/directory_sync.php --all
 AND protocol IN ('ldap','carddav')
 ```
 
@@ -205,7 +205,7 @@ AND protocol IN ('ldap','carddav')
 There is no internal scheduler. The operator sets up a task:
 
 ```
-php scripts/directory_sync.php --all
+php cron/directory_sync.php --all
 ```
 
 It picks up every enabled source with importing switched on, address books and directories alike, and routes each by protocol. Documented on [Scheduled tasks](Scheduled-Tasks) — where, until 1.8.0, **the LDAP job had never been listed either**, so no operator could learn from the documentation that any of this could be automated.

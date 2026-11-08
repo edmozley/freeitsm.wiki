@@ -55,6 +55,20 @@ Then press **Import now**.
 
 **Nobody is ever deleted.** They keep their tickets, assets and history.
 
+**You can't delete them by hand either** *(after 4.11.0)*. In **Tickets → Users**, Delete is greyed out for anyone an import keeps up to date, with the reason: deleting them would lose their history, and the next import would only create them again as somebody new. Remove or disable them in Entra, and they are marked as left. Once the source itself is deleted, nothing can bring them back, and they can be deleted like anybody else.
+
+## Groups in People
+
+*After 4.11.0.* Once groups have been imported:
+
+- the **People** list has a **Group** filter - the members of one group, members of groups nested inside it included - remembered in your browser like Show and Company;
+- a **Groups** tab lists every group, with a page per group showing its members;
+- a person's page lists their groups, and a company's page shows the groups its people are in.
+
+You only see groups from a source you can see: a source that belongs to a client company shows its groups only to analysts with access to that company, and a group's members are limited to the companies you can access - so a group page can list fewer people than Entra counts.
+
+The **run history** says who joined and who left each group, one line per person, with filters for both. A group's first import writes one summary line rather than a line for every member.
+
 ⚠️ **Linking someone by email ends their portal password.** From then on they sign in with Microsoft.
 
 ## When a sign-in name or email is reused
@@ -72,10 +86,12 @@ This is a known limit: FreeITSM has no way yet to separate the two from the scre
 **Before 4.8.0**, nothing imported by itself: schedule the same command that runs LDAP and CardDAV imports, once or twice a day:
 
 ```
-php scripts/directory_sync.php --all
+php cron/directory_sync.php --all
 ```
 
 Only one import of a source runs at a time. A second one stops and says so, and changes nothing.
+
+**On the Entra page itself** *(after 4.11.0)*, a line under **Run** says what the scheduler will do with this source: how often and when the next import is, that imports start from open pages when only the fallback runs them, or a warning when the import is switched off or nothing will run it - with a link to Background jobs, the one place to change it. Every source is imported on the same schedule, because the import is one job. The command moved to `cron/directory_sync.php`; a task still running `scripts/directory_sync.php` keeps working.
 
 ## Laptops from Intune
 

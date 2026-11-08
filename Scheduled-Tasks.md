@@ -78,7 +78,7 @@ Some hosts allow no scheduled tasks. For those, **Background jobs** has a switch
 | **`cron/calendar_sync_pull.php`** | Reads changes back out of analysts' calendars - Microsoft 365 and CalDAV servers alike | Moving or deleting a synced appointment in a calendar never reaches FreeITSM. The outbound half still works — see [Ticket calendar sync](Ticket-Calendar-Sync) | every 5 minutes |
 | **`cron/attachment_extract.php`** | Reads the text out of PDFs and scanned documents so they can be searched | Nothing immediately — see the note below | every 5 minutes |
 | **`scripts/documents_maintenance.php`** | Reads the text out of files attached through **Documents**, and collects documents whose record has been deleted | Nothing immediately — see the note below | every 5 minutes |
-| **`scripts/directory_sync.php --all`** | Imports people from every enabled **directory** (LDAP / Active Directory) and **address book** (CardDAV) — see [Directory sync](Directory-Sync) and [Contact details](Contact-Details) | Nothing immediately, and nothing loudly. People are imported only when somebody presses **Run** on the source's own page, so a new starter added to your directory on Monday does not exist in FreeITSM until a human remembers | once or twice a day |
+| **`cron/directory_sync.php --all`** | Imports people from every enabled **directory** (LDAP / Active Directory) and **address book** (CardDAV) — see [Directory sync](Directory-Sync) and [Contact details](Contact-Details) | Nothing immediately, and nothing loudly. People are imported only when somebody presses **Run** on the source's own page, so a new starter added to your directory on Monday does not exist in FreeITSM until a human remembers | once or twice a day |
 | **`cron/domains.php`** | Domain registry lookups, DNS and certificate checks, expiry alerts - see [Domains](Domains) | Lookups and alerts happen only when somebody opens Domains (at most hourly), so an expiry alert can be days late | every hour |
 | **`cron/lms_reminders.php`** | Training reminder emails, when **LMS → Settings → Reminders** is switched on | Reminders go only when a manager opens the LMS console | once a day |
 | **`cron/proxmox_sync.php`** | Syncs Proxmox VE servers into Assets, each on its own interval | Proxmox virtual machines are only updated when somebody presses **Sync now** | every 15 minutes |
@@ -86,7 +86,7 @@ Some hosts allow no scheduled tasks. For those, **Background jobs** has a switch
 
 > **Four of these were missing from this page until #182** (Domains, LMS reminders, Proxmox and vCloud), and the page said there were nine. The [Background jobs](Background-Jobs) tab lists them from one registry in the code (`includes/job_registry.php`), so when the two disagree, the tab is right.
 
-> **Two of these are not in `cron/`.** `scripts/documents_maintenance.php` and `scripts/directory_sync.php` live with the other command-line scripts, so listing the `cron/` folder will not show them. They are scheduled jobs in every other respect.
+> **One of these is not in `cron/`.** `scripts/documents_maintenance.php` lives with the other command-line scripts, so listing the `cron/` folder will not show it. It is a scheduled job in every other respect. The directory import moved to `cron/directory_sync.php` in the release after 4.11.0 ([PR #240](https://github.com/edmozley/freeitsm/pull/240)); a task that still runs `scripts/directory_sync.php` keeps working, because the old file is a one-line pointer to the new one.
 
 > **The people import was missing from this page until 1.8.0**, which is worth saying plainly: it has been schedulable since directory sync shipped, and anyone running a directory had no way to find that out from the documentation. If you use LDAP or Active Directory today and have been pressing **Run** by hand, this is the job you wanted.
 
@@ -164,7 +164,7 @@ Only schedule the last four if you use Domains, LMS reminders, Proxmox or vCloud
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/calendar_sync_pull.php  >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/cron/attachment_extract.php  >/dev/null 2>&1
 */5 * * * * /usr/bin/php /var/www/freeitsm-app/scripts/documents_maintenance.php --quiet >/dev/null 2>&1
-0   2 * * * /usr/bin/php /var/www/freeitsm-app/scripts/directory_sync.php --all --quiet >/dev/null 2>&1
+0   2 * * * /usr/bin/php /var/www/freeitsm-app/cron/directory_sync.php --all --quiet >/dev/null 2>&1
 0   * * * * /usr/bin/php /var/www/freeitsm-app/cron/domains.php             >/dev/null 2>&1
 0   7 * * * /usr/bin/php /var/www/freeitsm-app/cron/lms_reminders.php       >/dev/null 2>&1
 */15 * * * * /usr/bin/php /var/www/freeitsm-app/cron/proxmox_sync.php       >/dev/null 2>&1

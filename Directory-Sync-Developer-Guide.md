@@ -19,7 +19,7 @@ Asked for by email, quoted in full on the design page. Engine in `9f6f2b`-era sl
 | `includes/directory_sync.php` | **Everything.** Scope arithmetic, paged fetch, matching, apply, managers, deactivation, the brake, the run log |
 | `includes/ldap.php` | Reused, not duplicated: `ldapOpen()`, `ldapBindService()`, `ldapStringifyId()` |
 | `includes/users.php` | `USER_PERSON_FIELDS`, `USER_DIRECTORY_OWNED`, `userManagerIsSafe()` |
-| `scripts/directory_sync.php` | CLI: `--provider=N`, `--all`, `--preview`, `--quiet` |
+| `cron/directory_sync.php` | CLI: `--provider=N`, `--all`, `--preview`, `--quiet` |
 
 ### 🟠 The APIs
 

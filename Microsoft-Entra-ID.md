@@ -18,6 +18,10 @@ The whole Entra integration is tracked in issue [#234](https://github.com/edmozl
 | 💻 **Intune primary user** | An asset nobody holds is given to its device's primary user in Intune, matched by Entra object id, never by name | 4.8.0 | [Assets - Intune integration](Assets#intune-integration) |
 | 🏢 **Organisation chart** | Who reports to whom, from the managers the import brings in | 4.8.0 | [Organisation chart](Organisation-Chart) |
 | ⏱️ **Importing on a schedule** | The import runs once a day by itself, with LDAP and CardDAV | 4.8.0 | [Scheduled tasks](Scheduled-Tasks) |
+| 👥 **Groups in People** | A Group filter on the People list, a Groups tab with a page per group, and groups on a person's and a company's page | after 4.11.0 | [Groups in People](Importing-People-from-Entra-ID#groups-in-people) |
+| 🛡️ **Imported people can't be deleted by hand** | Deleting one lost their history and the next import created them again as somebody new. Tickets → Users now greys out Delete and says why | after 4.11.0 | [What happens to people](Importing-People-from-Entra-ID#what-happens-to-people) |
+| 📜 **Group moves in the history** | The run history says who joined and left each group, not just how many | after 4.11.0 | [Importing people](Importing-People-from-Entra-ID#groups-in-people) |
+| 🗓️ **Each source says when it is imported** | A line under Run on the Entra, LDAP and CardDAV pages reads the scheduler: how often, when next, or a warning that nothing will | after 4.11.0 | [Running it on a schedule](Importing-People-from-Entra-ID#running-it-on-a-schedule) |
 
 ## Set it up in this order
 
@@ -30,14 +34,7 @@ The order matters less than it looks, with one catch. People the import creates 
 
 ## Not built yet
 
-These are part of [#234](https://github.com/edmozley/freeitsm/issues/234) but aren't in a release yet. Each is in its own pull request.
-
-| Part | What it will do | Where |
-|---|---|---|
-| 👥 **Groups in People** | A group filter on the People list, a Groups tab with a page per group, and groups on a person's and a company's page | [PR #237](https://github.com/edmozley/freeitsm/pull/237) |
-| 🛡️ **Imported people can't be deleted** | Today, deleting an imported person loses their history, and the next import creates them again as somebody new. This will refuse the delete and say why | [PR #238](https://github.com/edmozley/freeitsm/pull/238) |
-| 📜 **Group moves in the history** | The run history will say who joined and left each group, not just how many | [PR #238](https://github.com/edmozley/freeitsm/pull/238) |
-| ⏱️ **A schedule per source** | Choose hourly to daily for each source, rather than once a day for all | [PR #239](https://github.com/edmozley/freeitsm/pull/239) |
+The four follow-ups to [#234](https://github.com/edmozley/freeitsm/issues/234) (PRs #237-#240) are merged and listed above - see the [review](Entra-Follow-Ups-PR-Review). A separate schedule per source was dropped: the import is one job in the built-in scheduler, and two overlapping schedules were not worth it.
 
 One known limit has no pull request yet: when a leaver's email or sign-in name goes to a new starter, the import shows a conflict and leaves the new starter out. There's no screen to separate the two. See [When a sign-in name or email is reused](Importing-People-from-Entra-ID#when-a-sign-in-name-or-email-is-reused).
 
@@ -51,6 +48,7 @@ One known limit has no pull request yet: when a leaver's email or sign-in name g
 **Pull request reviews**, each saying what was checked and what was changed:
 
 - [Microsoft Entra ID import (#235)](Entra-Directory-Sync-PR-Review)
+- [Entra follow-ups: groups in People, delete rule, schedule line, cron/ (#237-#240)](Entra-Follow-Ups-PR-Review)
 - [Assets from their Intune primary user (#236)](Intune-Primary-User-PR-Review)
 - [Organisation chart (#242)](Organisation-Chart-PR-Review)
 

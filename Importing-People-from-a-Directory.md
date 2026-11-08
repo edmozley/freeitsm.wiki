@@ -129,9 +129,9 @@ Importing is manual today: you press the button. Scheduling is the one part of t
 In the meantime, the command line works and can be put on a scheduled task or cron job:
 
 ```bash
-php scripts/directory_sync.php --provider=1            # import
-php scripts/directory_sync.php --provider=1 --preview  # dry run, changes nothing
-php scripts/directory_sync.php --all                   # every directory with importing enabled
+php cron/directory_sync.php --provider=1            # import
+php cron/directory_sync.php --provider=1 --preview  # dry run, changes nothing
+php cron/directory_sync.php --all                   # every directory with importing enabled
 ```
 
 ---

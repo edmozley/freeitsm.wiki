@@ -18,7 +18,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `includes/job_runs.php` | ✏️ | `JobRun` - the recorder: `start`, `source`, `finish`, `fail`, `skipped`, `wrap`, `refused`, `clean`, `prune`, `current`; and the run lock: `lock`, `tryLock`, `unlock`, `lockName` |
 | `includes/job_scheduler.php`, `cron/run.php` | ✏️ | The built-in scheduler (#233): `job_schedules`, the claim, starting jobs, the heartbeat `scheduler_last_beat` - §5 |
 | `includes/job_health.php` | 📖 | `jobHealthOne()` / `jobHealthAll()` / `jobHealthSummary()` - the rules; `jobHealthMayView()` / `jobHealthMayConfigure()` - the gates |
-| `cron/*.php`, `scripts/documents_maintenance.php`, `scripts/directory_sync.php` | ✏️ | The 13 jobs, each recording its own runs |
+| `cron/*.php` (the directory import since [PR #240](https://github.com/edmozley/freeitsm/pull/240); `scripts/directory_sync.php` is a pointer to it), `scripts/documents_maintenance.php` | ✏️ | The 13 jobs, each recording its own runs |
 | `includes/domains/scheduler.php`, `includes/lms_reminders.php`, `includes/projects/alerts.php` | ✏️ | The **page-load** runs (trigger `page`), and `domainJobFinish()` / `lmsRemindersJobFinish()` shared with the cron |
 | `api/domains/settings.php`, `api/lms/reminder_settings.php`, `api/assets/proxmox_sync.php`, `api/assets/vcloud_sync.php`, `api/system/run_directory_sync.php` | ✏️ | The **Run now** paths (trigger `manual`) |
 | `includes/workflow_scheduled.php` | ✏️ | `workflowScheduledRun()` now reports its three parts, which become the job's sources |
@@ -73,7 +73,7 @@ Every job takes **one** lock, whatever started it: its cron line, its token addr
 - `JobRun::lock($conn, $job, $trigger)` - for the job's own script. Turned away, it records a `skipped` run ("Another run is still going."), answers 429 over HTTP, prints a line and returns false.
 - `JobRun::tryLock($conn, $job)` / `JobRun::unlock($conn, $job)` - for Run now and page-load runs, which answer in their own words and must give the lock back because the request carries on serving a page.
 - Take it **before** a minimum-interval check. Those read a "last run" setting and then write it, so on their own two callers can both pass.
-- A directory **Import now** is not job-locked: each source has its own lock (`dsyncLock()`), which is finer. `scripts/directory_sync.php --all` takes the job lock as well.
+- A directory **Import now** is not job-locked: each source has its own lock (`dsyncLock()`), which is finer. `cron/directory_sync.php --all` takes the job lock as well.
 
 > 🔴 **TRAP: the lock belongs to the database connection** and goes when it closes - the end of the process or request. Never open the connection with `PDO::ATTR_PERSISTENT`, or a finished request keeps the lock and the job never runs again.
 >
