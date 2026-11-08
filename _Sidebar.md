@@ -527,6 +527,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🎫 #280 Email lookups scanned the whole table](Issue-280-Email-Lookups-Scanned-The-Whole-Table)
   - [↳ ✅ #266 Dragging a task told nobody](Issue-266-Dragging-A-Task-Told-Nobody)
   - [↳ 📚 #255 Article previews showed HTML codes](Issue-255-Article-Previews-Showed-HTML-Codes)
   - [↳ 📚 #252 A link to a Knowledge article did not open](Issue-252-Article-Links-Did-Not-Open)

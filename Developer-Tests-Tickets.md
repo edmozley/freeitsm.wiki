@@ -24,6 +24,7 @@ a calendar.
 | [`ticket-type-rules.php`](#teststicket-type-rulesphp) | Database (ZZ230 types, rules, tickets and a second company, removed) |
 | [`ticket-reply-to.php`](#teststicket-reply-tophp) | Chrome or Edge, no database |
 | [`task-drag-notifies.php`](#teststask-drag-notifiesphp) | A running install over HTTP (tagged rows, removed) |
+| [`emails-lookup-indexes.php`](#testsemails-lookup-indexesphp) | Nothing; the database for the EXPLAIN checks |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
@@ -447,3 +448,16 @@ FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_TEST_DATABASE=<its db> php
 ```
 
 7 checks. Control: the old `reorder.php` fails 4. Everything it makes is tagged `zz-drag-...` and removed in `finally`.
+
+---
+
+## `tests/emails-lookup-indexes.php`
+
+### What it tests
+
+That the two lookups every install makes on `emails` all day are indexed ([#280](Issue-280-Email-Lookups-Scanned-The-Whole-Table)): the duplicate check by `exchange_message_id` and the conversation by `ticket_id`. Statically, that both indexes are in `freeitsm.sql` and in Database Verify's list; with `FREEITSM_TEST_DATABASE` set to the database `config.php` uses, that `EXPLAIN` shows MySQL using them rather than scanning (run Database Verify first).
+
+```
+php tests/emails-lookup-indexes.php                                   # 4 static checks
+FREEITSM_TEST_DATABASE=<its db> php tests/emails-lookup-indexes.php   # 6
+```
