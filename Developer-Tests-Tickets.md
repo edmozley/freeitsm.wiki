@@ -23,6 +23,7 @@ a calendar.
 | [The workspace and table suites](#the-ticket-workspace-and-ticket-table-suites-211-213) (nine files) | Nothing / Chrome / a **disposable** install - see the section |
 | [`ticket-type-rules.php`](#teststicket-type-rulesphp) | Database (ZZ230 types, rules, tickets and a second company, removed) |
 | [`ticket-reply-to.php`](#teststicket-reply-tophp) | Chrome or Edge, no database |
+| [`task-drag-notifies.php`](#teststask-drag-notifiesphp) | A running install over HTTP (tagged rows, removed) |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
@@ -432,3 +433,17 @@ See [A type for every new ticket - Developer Guide](Ticket-Types-For-New-Tickets
 Tickets -> Settings -> General -> **Reply goes to** ([#120](https://github.com/edmozley/freeitsm/issues/120)). In PHP: the setting belongs to the General tab, only `message` and `requester` exist, the save endpoint validates it, and the inbox is told the choice. In headless Chrome, the shipped `replyAddress()` and `correspondentAddress()` from `assets/js/inbox.js`: with requester A and B's message open, *Message* answers B and *Requester* answers A; an unknown or missing setting behaves as *Message*; our own outbound message answers the requester in both; a requester with no address falls back to the message's person; a message sent only to an analyst still answers the requester (#244).
 
 Run: `php tests/ticket-reply-to.php` - 12 checks, no database.
+
+---
+
+## `tests/task-drag-notifies.php`
+
+### What it tests
+
+That moving a task to another status by dragging it on the board tells the people on it ([#266](Issue-266-Dragging-A-Task-Told-Nobody)). Two synthetic analysts sign in for real; one drags the other's task through the real `api/tasks/reorder.php`. Checks: both the drag and the REST move call `announceStatusMove()`; To Do -> In Progress notifies the owner; a reorder within the column notifies nobody; -> Done notifies again; the person who dragged it is not notified about their own move.
+
+```
+FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_TEST_DATABASE=<its db> php tests/task-drag-notifies.php
+```
+
+7 checks. Control: the old `reorder.php` fails 4. Everything it makes is tagged `zz-drag-...` and removed in `finally`.

@@ -123,7 +123,7 @@ The kanban drag as an API call:
 The whole column is re-packed transactionally, so positions stay dense and ordered.
 
 > [!NOTE]
-> **Parity quirk, preserved deliberately:** like the UI's drag, `/move` does **not** fire the `task.completed` workflow event when a card lands in Done — only a status change via `PATCH` does. That's exactly how the product behaves (drag = `reorder.php`, edit = `save.php`); the API mirrors it rather than silently diverging.
+> **A move is announced like any status change** ([#266](Issue-266-Dragging-A-Task-Told-Nobody)): when `/move` changes the status it fires `task.status_changed`, and `task.completed` when it lands in a closed status - so the people on the task are notified and workflows run, exactly as for `PATCH`. A move within the same column changes no status and fires nothing. (Before #266 neither `/move` nor the board's drag fired any event, and this page called that a deliberate parity quirk - it was a gap in both.)
 
 ### 🔴 `DELETE /tasks/{id}` — delete &nbsp; `🔑 tasks.delete`
 

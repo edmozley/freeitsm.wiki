@@ -48,7 +48,7 @@ Drag a **column header** left or right to reorder the columns — this rewrites 
 
 ### Cards
 
-- **Drag** a card to another column to change its status, or up/down within a column to reorder. Dropping into a *Closed* status stamps the completion time.
+- **Drag** a card to another column to change its status, or up/down within a column to reorder. Dropping into a *Closed* status stamps the completion time. A drag to another status tells the people on the task and runs workflows, exactly as changing the status from its menu does; reordering within a column tells nobody. *(Before [#266](Issue-266-Dragging-A-Task-Told-Nobody), dragging told nobody.)*
 - **New** *(3.13.0, [#185](https://github.com/edmozley/freeitsm/discussions/185))* — at the right of the action row under the module header, on every Tasks view (Board, List, Calendar, Timeline, Table). It asks for a title, creates the task in the default status assigned to you, and opens it. Hidden for Read only access.
 - **Quick create** — the `+` on a column header opens an inline box; type a title, press Enter, and the task is created in that column's status, assigned to you.
 - **Right-click** any card for a context menu — assign analyst, assign team, change status, change priority, or create a subtask — without opening the card.
