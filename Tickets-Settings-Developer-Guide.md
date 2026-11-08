@@ -102,7 +102,7 @@ The owners come from `setting_keys` on each manifest tab, gathered by `settingKe
 | `indexing` | `attachment_extract_cron`, `attachment_extract_opportunistic` |
 | `rota` | `rota_include_weekends` |
 | `numbering` | `ticket_number_style`, `ticket_number_format`, `ticket_number_start`, `ticket_number_scope`, `ticket_number_reset`, `ticket_number_renumber` |
-| `general` | `reopen_on_customer_reply`, `snooze_wake_hour`, `ticket_workspace_mode`, `ticket_list_export`, `ticket_collapse_*` (5), `ticket_group_older`, `ticket_group_show`, `ticket_flag_duplicates`, `ticket_team_folders`, `ticket_ai_summary_*` (4), `ticket_ai_read_enabled`, `ticket_ai_confidential` |
+| `general` | `reopen_on_customer_reply`, `snooze_wake_hour`, `ticket_workspace_mode`, `ticket_list_export`, `ticket_reply_to`, `ticket_collapse_*` (5), `ticket_group_older`, `ticket_group_show`, `ticket_flag_duplicates`, `ticket_team_folders`, `ticket_ai_summary_*` (4), `ticket_ai_read_enabled`, `ticket_ai_confidential` |
 | `privacy` | `portal_third_party_visibility` |
 | `reply-cleanup` | `tickets_reply_cleanup_provider`, `_model`, `_api_key`, `_verify_ssl`, `_tone` |
 
@@ -172,7 +172,7 @@ There are no `TRAP:` comments in this file. These are the warnings its comments 
 - **An unloaded checkbox looks like OFF.** The Categories block stays locked until its load succeeds, because its three switches are drawn unticked and a failed load would otherwise save "all off" as fact. The AI summary and AI reading switches on General default to `false` on purpose: for those, OFF is the safe way to be wrong.
 - **A saved `0` is not "not set".** `ticket_ai_summary_auto_after` is read with `Number.isInteger()`, not `|| N`, because `0` means "never refresh by itself".
 - **Defaults on screen must match the engine's.** `loadGeneralSettings()`, `loadMergeSettings()` and `loadPrivacySettings()` each name the PHP function whose default they mirror (`customerReplyReopensTickets()`, `mergeSettings()`, `portalThirdPartyPolicy()` and others). Change one, change both. The workspace (Off) and export (Administrators only) dropdowns fall back the same way as `ticketWorkspaceMode()` and `ticketListCanExport()` when a value is missing or unknown.
-- **An enum setting is checked before it is stored.** `ticket_workspace_mode` and `ticket_list_export` must be a case of `TicketWorkspaceMode` / `TicketListExport`; `api/settings/save_system_settings.php` refuses the whole save otherwise (its `$enumKeys` table - add a row there for the next one). Their dropdowns are built from `::cases()`, so a new case appears without touching the page.
+- **An enum setting is checked before it is stored.** `ticket_workspace_mode`, `ticket_list_export` and `ticket_reply_to` must be a case of `TicketWorkspaceMode` / `TicketListExport` / `TicketReplyTo`; `api/settings/save_system_settings.php` refuses the whole save otherwise (its `$enumKeys` table - add a row there for the next one). Their dropdowns are built from `::cases()`, so a new case appears without touching the page.
 - **Click handlers on icon buttons use `closest()`.** The buttons hold an inline `<svg>`, so a click lands on the svg or its `<path>`; testing `e.target.classList` silently does nothing.
 - **The Row display preview is a second renderer.** It emits the real inbox class names against the real `inbox.css`, but it is not `inbox.js`. Rename a class in one and rename it in the other.
 - **A mailbox field hidden for one provider must lose `required`.** A hidden `required` input still blocks the form; `toggleProviderFields()` and `toggleAuthModeFields()` switch `required` to match.
@@ -189,3 +189,35 @@ There are no `TRAP:` comments in this file. These are the warnings its comments 
 The **Department field** panel on the Custom fields tab (`#deptFieldPanel`) hides the ticket Department field and sets the department new tickets start in, install-wide and per company. It reads and saves through `api/tickets/department_field_settings.php` (under `TICKETS_CUSTOM_FIELDS`), not the generic writer, because that endpoint runs the guards: Department cannot be hidden where Mandatory fields requires it at closure, and a default must be an active department. Two other tabs carry guards for it - Mandatory fields (`save_mandatory_fields_settings.php`) refuses ticking Department where it is hidden, and Departments (`save_department.php`, `delete_department.php`) refuses deactivating or deleting a department that is a default. Hiding is presentation only; departments decide folders, rules and routing, not who may open a ticket.
 
 The full write-up - storage, the default on every channel, the guards, the panel and the inbox code - is **[Department field settings - Developer Guide](Department-Field-Settings-Developer-Guide)**.
+
+## Reply goes to (`ticket_reply_to`, #120)
+
+Who the Reply box is addressed to. `includes/ticket_reply_to.php`:
+
+```php
+enum TicketReplyTo: string
+{
+    case Message   = 'message';     // the person on the message being read - the default
+    case Requester = 'requester';   // always the ticket's requester
+}
+function ticketReplyTo(PDO $conn): TicketReplyTo   // Message when never saved or unknown
+```
+
+`tickets/index.php` hands the value to the inbox as `window.TICKET_REPLY_TO`, and `openReplyModal()` asks `replyAddress()` in `assets/js/inbox.js`:
+
+```js
+function replyAddress(email, mode) {
+    if (!email) return '';
+    if (mode === 'requester' && email.requester_email) return email.requester_email;
+    return correspondentAddress(email);
+}
+```
+
+- **Message** is `correspondentAddress()`, unchanged: the person on the message open - and on our own outbound message, its recipient, never our mailbox.
+- **Requester** is `requester_email`, whichever message is open. Anybody else is added by hand.
+
+> **TRAP: a requester with no address falls back to `correspondentAddress()`**, not to an empty box - and that function already refuses our own mailbox, so neither path can address the service desk to itself (the loop the comment above `correspondentAddress()` describes).
+>
+> **It only pre-fills the box.** The analyst can always change the address before sending, so the setting decides a default, never who may be emailed.
+
+`tests/ticket-reply-to.php` checks the setting's owner, its two values and the save endpoint's validation, then runs the real `replyAddress()` / `correspondentAddress()` in headless Chrome.

@@ -22,6 +22,7 @@ a calendar.
 | [`case-report.php`](Case-Report-Developer-Guide#7--the-test) | Database (ZZ ticket, task and analyst, in a rolled-back transaction) |
 | [The workspace and table suites](#the-ticket-workspace-and-ticket-table-suites-211-213) (nine files) | Nothing / Chrome / a **disposable** install - see the section |
 | [`ticket-type-rules.php`](#teststicket-type-rulesphp) | Database (ZZ230 types, rules, tickets and a second company, removed) |
+| [`ticket-reply-to.php`](#teststicket-reply-tophp) | Chrome or Edge, no database |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
@@ -421,3 +422,13 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/ticket-type-rules.php
 ```
 
 See [A type for every new ticket - Developer Guide](Ticket-Types-For-New-Tickets-Developer-Guide).
+
+---
+
+## `tests/ticket-reply-to.php`
+
+### What it tests
+
+Tickets -> Settings -> General -> **Reply goes to** ([#120](https://github.com/edmozley/freeitsm/issues/120)). In PHP: the setting belongs to the General tab, only `message` and `requester` exist, the save endpoint validates it, and the inbox is told the choice. In headless Chrome, the shipped `replyAddress()` and `correspondentAddress()` from `assets/js/inbox.js`: with requester A and B's message open, *Message* answers B and *Requester* answers A; an unknown or missing setting behaves as *Message*; our own outbound message answers the requester in both; a requester with no address falls back to the message's person; a message sent only to an analyst still answers the requester (#244).
+
+Run: `php tests/ticket-reply-to.php` - 12 checks, no database.
