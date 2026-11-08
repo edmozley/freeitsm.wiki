@@ -31,6 +31,7 @@ Every install starts with a single, silent **Default company** that quietly owns
 | [Settings: global vs per-company](Multi-Tenancy-Settings) | Which settings are shared, which are per-company, and the "no mode switches" principle |
 | [Users & self-service](Multi-Tenancy-Users-and-Self-Service) | One login that spans companies, who sees what, knowledge-base visibility |
 | [Staff cross-company access](Multi-Tenancy-Staff-Access) | The company switcher, "all companies" search, and assigning staff to clients |
+| [One company supporting another](One-Company-Supporting-Another) | When one company gives IT support to another: "Don't warn" and the portal's Raise with choice, without putting a person in two companies |
 | [Worked examples](Multi-Tenancy-Worked-Examples) | Real-world organisations, from a one-person IT team to a multi-client MSP |
 | [Pitfalls & gotchas](Multi-Tenancy-Pitfalls) | The traps to avoid and how the design protects you |
 | [Data isolation & the audit](Multi-Tenancy-Isolation) | How one company's data is walled off from another — the mechanism, and the three-sweep audit that hardened it |

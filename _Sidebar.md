@@ -495,6 +495,8 @@
   - [↳ Settings: global vs per-company](Multi-Tenancy-Settings)
   - [↳ Users & self-service](Multi-Tenancy-Users-and-Self-Service)
   - [↳ Staff cross-company access](Multi-Tenancy-Staff-Access)
+  - [↳ One company supporting another](One-Company-Supporting-Another)
+    - [↳ Developer guide](Company-Support-Links-Developer-Guide)
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)
   - [↳ Worked examples](Multi-Tenancy-Worked-Examples)

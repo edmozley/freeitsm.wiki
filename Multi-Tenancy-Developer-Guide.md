@@ -223,6 +223,8 @@ A single shared connection that pulls rows for *several* companies (a shared vCe
 
 **Intune since 3.1.0** ([PR #164](Asset-Reconciliation-Developer-Guide)): **Settings → Intune** can name the company new devices are matched and created in (one-company-per-connection, optional). An **existing** device-to-asset link is trusted wherever the asset has since been moved, so "land in Default, then move to the client" still works — the next sync neither clears the link nor makes a duplicate. Unset, Intune matches across all companies, as it always did.
 
+**Company support links** ([#228](https://github.com/edmozley/freeitsm/issues/228)): a requester keeps ONE company, but a company may say it supports another, and the portal may then file a ticket in the supporter. Anything that decides a portal ticket's company must go through `selfServiceTicketTenant()` - see [Company support links - Developer Guide](Company-Support-Links-Developer-Guide).
+
 ---
 
 ## 7. Verify — the two tests that matter

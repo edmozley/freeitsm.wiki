@@ -164,6 +164,8 @@ Editor HTML is passed through **`sanitiseUserHtml()`** (`includes/html_sanitise.
 
 The ticket is filed against the requester's company; if they have none it goes to triage.
 
+**Raise with** ([#228](https://github.com/edmozley/freeitsm/issues/228)). When another company supports the requester's company from the portal (System → Companies → *Supports other companies*), a **Raise with** picker heads the settings panel: their own company first, then each supporter. The choice decides the ticket's company - and so its mailboxes, categories, types and questions, which reload on change. It is re-checked on submit through `selfServiceTicketTenant()`; a company not offered becomes their own. Nobody else sees a picker. See [One company supporting another](One-Company-Supporting-Another) and the [developer guide](Company-Support-Links-Developer-Guide).
+
 **Which mailboxes the picker offers** ([#172](https://github.com/edmozley/freeitsm/issues/172)). On a multi-company install: the mailboxes **pinned to the requester's company, then shared intake** (a mailbox with no company) — the same rule as the analyst side's *Send replies from* picker (`api/tickets/get_sendable_mailboxes.php`). A requester with **no company** sees **only shared intake**, matching where their ticket goes. On a single-company install every active mailbox is offered, as before.
 
 - **Re-checked on submit.** `create_ticket.php` drops a `mailbox_id` the picker would not have offered (the ticket is still raised, with no mailbox), so a hand-posted id cannot put one client's ticket on another client's support address — which is where the analyst's replies would then have come from.

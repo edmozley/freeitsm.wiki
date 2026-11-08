@@ -38,6 +38,7 @@ purpose.
 | [`domains-expected-records.php`](#testsdomains-expected-recordsphp) | Nothing for part 1 (a stub resolver); part 2 the database (zz- rows, removed) |
 | [`pdf-writer.php`](PDF-Writer-Developer-Guide#9-testing) | The web server and Chrome or Edge - no database |
 | [`domains-split-dns.php`](Split-DNS-Developer-Guide#9-tests---testsdomains-split-dnsphp) | Database - one transaction, always rolled back |
+| [`tenant-support.php`](#teststenant-supportphp) | Database - one transaction, always rolled back |
 | [`api-domain-monitoring.php`](#testsapi-domain-monitoringphp) | Database **and** the install's URL (zz- domain and API keys, removed) |
 
 ---
@@ -407,6 +408,16 @@ A domain's cost centre from System → Cost centres ([#188](https://github.com/e
 
 ```
 php tests/domain-cost-centre.php
+```
+
+---
+
+## `tests/tenant-support.php`
+
+"Company B supports company A" ([#228](https://github.com/edmozley/freeitsm/issues/228)): with no links nothing changes; *Don't warn* is one way; *Portal* offers the requester's own company first then B, and only then accepts B as the ticket's company - any other id falls back; an inactive supporter is neither offered nor accepted; no company = no picker; a company cannot support itself; both ticks off deletes the link; the mailboxes offered follow the choice; a manager's ticket companies include supporters; deleting a company cascades. 27 checks in one transaction, always rolled back. Negative control: a resolver that accepts any company fails three. See [Company support links - Developer Guide](Company-Support-Links-Developer-Guide#tests).
+
+```
+php tests/tenant-support.php
 ```
 
 ---

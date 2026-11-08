@@ -1,6 +1,6 @@
 # Multi-tenancy: users & self-service
 
-> Part of the [Multi-tenancy](Multi-Tenancy) section. **Historical design note — what shipped differs.** The shipped model gives each portal user a single company via `users.tenant_id` (tickets they raise are filed there; no company falls to triage) rather than the one-global-person model sketched below. See [Self-Service Portal](Self-Service-Portal) for the shipped behaviour; this page is kept for the design discussion.
+> Part of the [Multi-tenancy](Multi-Tenancy) section. **Historical design note — what shipped differs.** The shipped model gives each portal user a single company via `users.tenant_id` (tickets they raise are filed there; no company falls to triage) rather than the one-global-person model sketched below. See [Self-Service Portal](Self-Service-Portal) for the shipped behaviour; this page is kept for the design discussion. The "which company is this for?" prompt came back in a narrower form with [#228](https://github.com/edmozley/freeitsm/issues/228): a person still has one company, but may raise a ticket with a company that supports theirs - see [One company supporting another](One-Company-Supporting-Another).
 
 End users are where multi-tenancy gets genuinely interesting, because it touches *identity* — who someone is when they log in or email in.
 
