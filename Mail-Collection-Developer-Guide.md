@@ -131,7 +131,11 @@ Per mailbox, separately for imported and rejected mail:
 | Mark as read | mark read | mark read | flag `\Seen` |
 | Move to folder | move to that folder | ⚠️ **mark read** (no arbitrary folders) | move + expunge |
 
-Every fetch asks only for **unread** mail, so each action takes the email out of the next check's view. **If the action fails, the email stays unread and is fetched again next time.** The de-dup then catches it, logs it as *Already imported*, and tries the action again. The failure itself is in the log's `post_action` step and in the mailbox's last error.
+Which actions each list offers (`api/tickets/save_mailbox.php`): **rejected** mail - delete, move to Deleted Items, mark as read; **imported** mail - delete, move to folder, and **mark as read** (since [#269](https://github.com/edmozley/freeitsm/issues/269); `handleEmailAfterProcessing()` always handled it for every provider, but the save endpoint's list left it out for imported mail and quietly stored anything not on its list as **delete**).
+
+> **TRAP: the allowed-values lists in `save_mailbox.php` fail to *delete*.** A value that is not on the list is not refused - it is saved as `delete`. Add a new action to the list, the dropdown and `handleEmailAfterProcessing()` together, or a mailbox set to it will start deleting mail.
+
+Every fetch asks only for **unread** mail, so each action takes the email out of the next check's view. That is also why *mark as read* for imported mail carries a warning on the screen: a message somebody opens in their own mail program before FreeITSM checks is already read, so it is never imported; and one marked unread again is fetched again (the de-dup stops a second ticket, and the action marks it read again). **If the action fails, the email stays unread and is fetched again next time.** The de-dup then catches it, logs it as *Already imported*, and tries the action again. The failure itself is in the log's `post_action` step and in the mailbox's last error.
 
 ---
 

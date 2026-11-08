@@ -112,7 +112,8 @@ Why and how:
 | Replies fail: *"SMTP sign-in failed: …"* | Wrong username or password for sending | Try an **app password**; if your provider gives a separate sending login, turn off *Use the IMAP login for sending* |
 | Replies fail: *"The SMTP server will not send as …"* | The provider refuses that From address | Make *Target mailbox* the address the login owns |
 | Replies fail: *"SMTP connection … failed"* | Wrong SMTP host or port, or the provider blocks the submission port | Check the SMTP server/port; some hosts require the "authenticated SMTP" / submission service to be enabled |
-| Mail read but never leaves the inbox | Post-import action is *mark read* | Expected — set the imported-email action to delete or move-to-folder if you'd rather it left the inbox |
+| Mail read but never leaves the inbox | Imported-email action is *Mark as read and leave it in the folder* | Expected - it is for mailboxes people also read in Thunderbird or Outlook. Set it to delete or move to folder if you'd rather it left the inbox |
+| A message in the inbox was never turned into a ticket | Somebody read it in their mail program before FreeITSM checked | FreeITSM collects unread mail only. Mark it unread and the next check imports it |
 
 ---
 
