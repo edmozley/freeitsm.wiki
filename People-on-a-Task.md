@@ -14,6 +14,10 @@ Open a task. Under **Assignee** there is an **Involved** section: a row of names
 - Click the **×** on a name to take them off.
 - The picker only offers people who can actually be added: it leaves out the owner, anybody already on the task, and — if you run more than one company — analysts who cannot reach the company this task belongs to.
 
+### Involving yourself from the board
+
+To follow a task without owning it, **right-click its card** on the board and choose **Involve me**. You are added straight away, and the task appears in your own list and tells you when it changes. Right-click it again and the same item reads **Stop being involved**. It is not offered on your own tasks - you own them already - or on a subtask, because people are involved in the piece of work rather than a step inside it. *([#276](https://github.com/edmozley/freeitsm/issues/276))*
+
 **Adding somebody needs no special permission.** It is everyday work, like putting a tag on a task. Nobody has to be an administrator to say who is helping.
 
 ---

@@ -133,6 +133,7 @@ Most of the panel is reachable without opening the task:
 |---|---|
 | **Open** | Opens the task in whichever view you prefer |
 | **Assign to me** | One click, no submenu |
+| **Involve me** / **Stop being involved** | Follow a task without owning it ([People on a task](People-on-a-Task)); not shown on your own tasks |
 | **Assign analyst / team**, **Change status / priority** | Submenus built from the configured lookups |
 | **Due date** | Today, tomorrow, next Monday, or clear it |
 | **Mark complete** / **Reopen** | Decided by the status's *Closed* flag, so it still works if you rename *Done* |

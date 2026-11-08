@@ -285,6 +285,21 @@ The detail panel posts the due date on every save of that field, so "it was in t
 
 ## 6. 🖥️ The browser side
 
+### Involve me, from the board's right-click menu (#276)
+
+The board's menu (`assets/js/tasks-ctx-menu.js`, markup in `tasks/index.php`) has an item that puts the current analyst on the task or takes them off. It calls the **same endpoint** the panel does, so every rule stays in `TasksService`:
+
+```js
+fetch(cfg.apiBase + 'collaborators.php', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ task_id: id, analyst_id: me, action }) })   // action: 'add' | 'remove'
+```
+
+- **Which way it goes** comes from the card's own task object: `list.php` already sends `collaborators` with every task, so `buildSubmenus()` checks whether `cfg.currentAnalystId` is among them and sets the label and `data-involved`.
+- **Hidden, not refused**, where the service would say no: on a task you own (`assigned_analyst_id === me`) and on a subtask (`parent_task_id`).
+- Only the board passes `currentAnalystId` to `TasksCtxMenu.init()`; the table and timeline menus show neither *Assign to me* nor *Involve me*.
+
+> **TRAP: a menu item that acts on "me" needs `currentAnalystId` in the page's `init()` config.** Without it `setField('assigned_analyst_id', null)` would unassign rather than assign - which is why the personal items exist only in the board's markup.
+
 The panel section is fetched separately from the task, because the same call answers a **different** question — *who could be added* depends on who is already on it:
 
 ```js
