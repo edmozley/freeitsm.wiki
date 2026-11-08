@@ -23,6 +23,7 @@ still can"*. Without the second half the first proves nothing.
 | [`knowledge-article-links.php`](#testsknowledge-article-linksphp) | Chrome or Edge, no database |
 | [`knowledge-back-to-list.php`](#testsknowledge-back-to-listphp) | Chrome or Edge, no database |
 | [`knowledge-article-preview.php`](#testsknowledge-article-previewphp) | Nothing |
+| [`knowledge-link-picker-editor.php`](#testsknowledge-link-picker-editorphp) | Chrome or Edge, no database |
 
 ---
 
@@ -351,3 +352,13 @@ Run: `php tests/knowledge-back-to-list.php` - 8 checks. On the old plain link th
 `knowledgeArticlePreview()`, the one plain-text preview of an article body ([PR #255](Issue-255-Article-Previews-Showed-HTML-Codes)): named, numeric and hex entities decoded; escaped markup (`&lt;b&gt;`) becoming the text `<b>`; words kept apart across tags; `<script>` and `<style>` contents dropped; a body cut inside an entity losing the stub; whole-word cuts with an ellipsis; `null` giving `''`. Then that all four callers - the analyst list, the record preview panel, the REST API and the portal's `portalArticlePreview()` - use it, and that the analyst list passes `preview_cut`.
 
 Run: `php tests/knowledge-article-preview.php` - 13 checks, no database. Control: the old `strip_tags()`-only behaviour fails 7.
+
+---
+
+## `tests/knowledge-link-picker-editor.php`
+
+### What it tests
+
+The article picker in the editor's Link dialog (PR #253, by Dr4inder). It loads the bundled TinyMCE and the real `initTinyMCE()` and picker functions from `assets/js/knowledge.js` in headless Chrome, with a fake article list, and checks: the Link dialog has a browse button; it opens a nested, searchable dialog with focus in the search box; the search asks for `limit=40`; article titles render as text (a title containing `<img>` stays text); searching filters; choosing an article fills the URL with `?article=N`; Cancel leaves the URL alone; Save writes a relative `?article=N` link; and choosing another article keeps display text the author edited.
+
+Run: `php tests/knowledge-link-picker-editor.php` - 12 checks.
