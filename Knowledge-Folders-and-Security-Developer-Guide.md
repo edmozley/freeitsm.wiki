@@ -399,3 +399,11 @@ Run: `php tests/knowledge-visibility/run.php` — 88 checks, dev installs only.
 - **[Folders and permissions](Knowledge-Folders-and-Permissions)** — design reasoning, and what was ruled out
 - **[Knowledge](Knowledge)** — the module overall
 - **[Mobile: Knowledge](Mobile-Friendly-Knowledge)** — the phone layer
+
+### 🟢 The editor pop-out has two columns, and everything on the right lives in `.kb-editor-side`
+
+The pop-out (the ⤢ button on **Edit article**) lays the editor out as `[editor | 340px side column]`. The side column is `.kb-editor-side`, which holds the properties (`.editor-properties`) and the Documents, Domains and Projects block (`.editor-documents`) and scrolls as one. Outside the pop-out the wrapper is `display: contents`, and `order` keeps the normal page as properties, then the editor, then documents.
+
+> **TRAP: anything new in the editor form goes INSIDE `.kb-editor-side` or the editor content, never loose in `.editor-form`.** The documents block was added loose after the pop-out was designed, and in the pop-out's flex row it became an unsized third column that squeezed the editor into the middle of the screen (changelog #2750).
+>
+> **TRAP: scope the rules to `.knowledge-container`.** `.editor-form` is shared with Change Management, which keeps its block layout.
