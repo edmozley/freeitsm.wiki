@@ -22,6 +22,7 @@ still can"*. Without the second half the first proves nothing.
 | [`knowledge-folder-navigation.php`](#testsknowledge-folder-navigationphp) | Chrome or Edge, no database |
 | [`knowledge-article-links.php`](#testsknowledge-article-linksphp) | Chrome or Edge, no database |
 | [`knowledge-back-to-list.php`](#testsknowledge-back-to-listphp) | Chrome or Edge, no database |
+| [`knowledge-article-preview.php`](#testsknowledge-article-previewphp) | Nothing |
 
 ---
 
@@ -341,3 +342,12 @@ That **Back to list** shows the list already in the page instead of reloading th
 It cuts the real `kbBackToList()`, `syncArticleUrl()` and `showView()` out of `assets/js/knowledge.js` and the real link out of `knowledge/index.php` (pointing its `href` at `./?zz=reloaded`, so a reload shows), and runs them in headless Chrome through `tests/support/ticket-workspace-browser.php`.
 
 Run: `php tests/knowledge-back-to-list.php` - 8 checks. On the old plain link the first fails. ⚠️ On 2026-11-08 the browser helper hung on the maintainer's machine, with Chrome's network service crashing in its log, so the 8 were confirmed by loading the generated page straight into headless Chrome, and the same behaviour live on the real page.
+---
+
+## `tests/knowledge-article-preview.php`
+
+### What it tests
+
+`knowledgeArticlePreview()`, the one plain-text preview of an article body ([PR #255](Issue-255-Article-Previews-Showed-HTML-Codes)): named, numeric and hex entities decoded; escaped markup (`&lt;b&gt;`) becoming the text `<b>`; words kept apart across tags; `<script>` and `<style>` contents dropped; a body cut inside an entity losing the stub; whole-word cuts with an ellipsis; `null` giving `''`. Then that all four callers - the analyst list, the record preview panel, the REST API and the portal's `portalArticlePreview()` - use it, and that the analyst list passes `preview_cut`.
+
+Run: `php tests/knowledge-article-preview.php` - 13 checks, no database. Control: the old `strip_tags()`-only behaviour fails 7.

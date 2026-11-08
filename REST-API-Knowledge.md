@@ -43,7 +43,7 @@ Published immediately, tagged, embedded for AI search, and on the review calenda
 
 ### 🟢 `GET /knowledge/articles` — list / search &nbsp; `🔑 knowledge.read`
 
-Published articles (or the recycle bin with `archived=true`). Each list item carries a 300-character plain-text `preview` instead of the full body.
+Published articles (or the recycle bin with `archived=true`). Each list item carries a 300-character plain-text `preview` instead of the full body. It is **plain text with HTML entities decoded** (`&auml;` arrives as `ä`, `&lt;` as `<`), words kept apart where tags were, and an ellipsis when it was cut - so escape it if you show it in a web page ([PR #255](Issue-255-Article-Previews-Showed-HTML-Codes)).
 
 | Parameter | Description |
 |-----------|-------------|
