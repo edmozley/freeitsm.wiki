@@ -93,7 +93,7 @@ The general one wins where both are set. If you only ever configured the messagi
 
 `publicBaseUrlSetting()` and `publicBaseUrl()` answer different questions and the difference is load-bearing: the second always returns *something*, which is what makes it safe to build a link with and useless for deciding whether to warn. Only the first can tell you nothing was configured.
 
-`includes/csat.php` and `includes/self_service_email.php` still build their own addresses. They only ever run in request context, so they are not wrong today; folding them in is a separate job.
+`includes/self_service_email.php` still builds its own addresses. It only runs in request context, so it is not wrong today; folding it in is a separate job. `includes/csat.php` was folded in by [#301](Issue-301-CSAT-Delay-Was-Never-Applied), when surveys started being sent from a background job: the configured address first, and for a queued survey with none configured, the address the ticket was closed from.
 
 ---
 

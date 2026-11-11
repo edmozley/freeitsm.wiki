@@ -536,6 +536,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔁 #301 CSAT delay was never applied](Issue-301-CSAT-Delay-Was-Never-Applied)
   - [↳ 🔁 #281 Comments imported from Jira never arrived](Issue-281-Imported-Comments-Never-Arrived)
   - [↳ 🔁 #288 A change failed to open with Enforce approvals on](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)
   - [↳ 📚 Long non-Latin articles never got an embedding](Embeddings-Developer-Guide#2770-long-articles-in-accented-or-non-latin-text-never-got-an-embedding)
