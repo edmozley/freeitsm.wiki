@@ -28,6 +28,7 @@
   - [↳ 🛠️ PDF writer — Developer Guide](PDF-Writer-Developer-Guide)
   - [↳ 📦 JavaScript modules and vendoring explained](JavaScript-Modules-And-Vendoring-Explained)
 - [AI Providers](AI-Providers)
+  - [↳ 📐 The help assistant - design](Help-Assistant-Design)
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
