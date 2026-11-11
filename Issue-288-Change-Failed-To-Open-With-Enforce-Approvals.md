@@ -1,6 +1,6 @@
 # A change failed to open with Enforce approvals on
 
-**Reported:** [#288](https://github.com/edmozley/freeitsm/issues/288) by tudang85, November 2026, with the diagnosis and a working fix · **Module:** Change Management · **Fixed in:** 4.12.1 (changelog #2766)
+**Reported:** [#288](https://github.com/edmozley/freeitsm/issues/288) by tudang85, November 2026, with the diagnosis and a working fix · **Module:** Change Management · **Fixed in:** 5.0.0 (changelog #2766)
 
 ---
 
@@ -68,7 +68,7 @@ No database change.
 
 ## What this means for you
 
-- If you use **Enforce approvals**, upgrade to 4.12.1 - changes open again.
+- If you use **Enforce approvals**, upgrade to 5.0.0 - changes open again.
 - Nothing to run after upgrading beyond the usual.
 
 ## Related
