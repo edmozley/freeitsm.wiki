@@ -191,26 +191,7 @@ Two routes in `api/v1/lib/routes.php`, handlers `apiTaskFormsList()` / `apiTaskF
 > ⚠️ `spec.json` has one older entry that escapes its Unicode (`\u2192`) where the rest of the file does not, so re-encoding the whole file is never byte-identical. Add entries **as text**, or with `api/v1/dev/openapi_stub.php`, and **never** run `openapi_fix.php` in place.
 ## 12b. Forms on tickets (#272)
 
-The same engine with a ticket as the host. **`TicketForms extends TaskForms`** in the same file, and every query in `TaskForms` names its host through late static binding:
-
-| Constant | `TaskForms` | `TicketForms` |
-|---|---|---|
-| `TABLE` | `task_forms` | `ticket_forms` |
-| `FK` | `task_id` | `ticket_id` |
-| `SUB_COL` (the link on `form_submissions`) | `task_id` | `for_ticket_id` |
-| `SETTING` | `tasks_forms_enabled` | `tickets_forms_enabled` |
-| `NOUN` (`forFill()['host']`) | `task` | `ticket` |
-
-Hooks a host overrides: `answersCap()` (`Cap::TICKETS_FORM_ANSWERS`), `hostTenant()`, `hostSummary()`, `record()` (history: `ticket_audit` rows *Form added / removed / submitted / resubmitted* instead of `task_events`), `afterSubmit()`, `guardWrite()` (Tickets write access and an existing, reachable ticket). `forTask()` / `deleteForTasks()` are kept as aliases of `forHost()` / `deleteForHosts()`; `forTicket()` is the ticket name.
-
-- **Schema:** `ticket_forms` is a column-for-column twin of `task_forms` (`UNIQUE (ticket_id, form_id)`); `form_submissions.for_ticket_id` with `uq_form_submissions_ticket_ref (for_ticket_id, client_reference)` - its own retry key, so a task and a ticket can never collide on a reference. Named `for_ticket_id` because `form_submissions` already has a `ticket_id` (the ticket a form *raised*), which means something else.
-- **The close:** `ChecklistsService::assertClosureAllowed()` checks `TicketForms::outstanding()` **first**, independent of the Checklists module switch (forms have their own), with the company's *block all* floor via `effectiveClosureMode()`. Error code `forms_outstanding`. `recordClosureOverride()` records warn-mode forms closed anyway.
-- **Endpoint:** `api/tickets/forms.php`, the twin of `api/tasks/forms.php`. Every action resolves to its ticket and runs `ticketFormsGate()` - it checks the ticket **exists** as well as `analystCanAccessTicket()`, because that is a company check that is true for any id on a single-company install (found in #277).
-- **Fill page:** `forms/fill.php?ticket_form=N` - the same page; only `FILL_API` changes. It still sends `task_form_id` to both endpoints; the ticket endpoint accepts `ticket_form_id` too.
-- **Forms guard:** `assertNotTaskEvidence()` also refuses deleting a submission or form a ticket relies on (`ticket_evidence`). `submissionScopeSql()` scopes both kinds of linked submission by company.
-- **Elsewhere:** `MERGE_MOVE_DEDUPE['ticket_forms'] = 'form_id'`; `permanently_delete_ticket.php`, `empty_trash.php` and D002 delete the requirements (never the submissions); `analyst_lifecycle.php` maps `ticket_forms.added_by_id` as history; the case report reads `forTicket(..., true)` into `$r['ticket_forms']`; REST in `api/v1/resources/tickets.php` (`apiTicketFormsList` / `apiTicketFormSubmit`, permission `ticket_forms`, module map `['tickets', 'forms']`).
-- **UI:** `assets/js/ticket-forms.js` - the toolbar button (inserted after Watch), the panel (`formsHtml()` + `wire()`, shared with the workspace Work tab's `#twTicketForms` via `drawInline()`; `ticket-workspace.js` counts it for the "nothing here yet" note), right-click **Add form ▸** (`populateContextFormsSubmenu()` from `inbox.js`, inline `onclick` rows so the phone sheet copy works), and the fill window listening for the fill page's `tf-saved` / `tf-height` messages. `inbox.js` calls `loadTicketForms()` when a ticket opens.
-- **Tests:** `tests/ticket-forms.php` (30), on a disposable install; `tests/task-forms.php` (103) still passes after the host refactor.
+The same engine serves tickets: every host-specific piece of `TaskForms` is a constant (`TABLE`, `FK`, `SUB_COL`, `SETTING`, `NOUN`) or a protected static hook, every method uses `static::`, and `TicketForms extends TaskForms` overrides only those. **Change a method here, for both hosts - never copy it into `TicketForms`.** The full guide, with the schema, the hooks, the close gate, the endpoints, the screens and the REST API: **[Forms on tickets - Developer Guide](Forms-on-Tickets-Developer-Guide)** (two pages).
 
 ## 13. Tests
 

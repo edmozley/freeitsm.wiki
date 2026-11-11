@@ -182,6 +182,8 @@
   - [↳ 📐 Simpler ticket and task forms - design (#218)](Form-Fields-Design)
   - [↳ 🗂️ The ticket workspace](Ticket-Workspace)
   - [↳ 📋 Forms on tickets](Forms-on-Tickets)
+    - [↳ 🛠️ Forms on tickets - Developer Guide (1 of 2)](Forms-on-Tickets-Developer-Guide)
+    - [↳ 🛠️ Forms on tickets - Developer Guide (2 of 2)](Forms-on-Tickets-Developer-Guide-2)
     - [↳ 🛠️ Ticket workspace — Developer Guide](Ticket-Workspace-Developer-Guide)
     - [↳ 📐 Ticket workspace - design (PR #206)](Ticket-Workspace-Design)
     - [↳ 🔍 Review of PRs #211-#213](Ticket-Workspace-PR-Review)

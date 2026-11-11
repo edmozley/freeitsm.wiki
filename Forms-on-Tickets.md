@@ -74,4 +74,4 @@ Anyone else who can see the ticket sees **who** submitted a form and **when**, b
 ## Related
 
 - [Forms on tasks](Forms-on-Tasks) · [Forms](Forms) · [Checklist closure gating](Checklist-Closure-Gating)
-- Developers: [Task forms - Developer Guide §12b](Task-Forms-Developer-Guide#12b-forms-on-tickets-272)
+- Developers: [Forms on tickets - Developer Guide](Forms-on-Tickets-Developer-Guide) (two pages)
