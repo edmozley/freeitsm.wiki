@@ -26,6 +26,9 @@ Before this, the form lived in the Forms module and somebody pasted a submission
 
 A **Forms** button appears on each ticket's toolbar. Once forms are added it shows a count, such as **Forms · 1/2** (one of two submitted).
 
+- **In a [workspace](Ticket-Workspace)** the same forms also appear on the **Work** tab, beside the checklists and tasks, once the ticket has at least one.
+- **Right-click** a ticket, or a selection, and choose **Add form ▸** to add one without opening it. Forms already on the ticket are ticked. On a selection, a ticket that already has the form is skipped and counted.
+
 | In the panel | What it does |
 |---|---|
 | **Add** | Adds a form. It is always the form's newest version. A form can be on a ticket only once. |
