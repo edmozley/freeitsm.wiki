@@ -39,7 +39,32 @@ Two separate keys are involved, and the assistant uses whatever the install has:
 
 Same icon, same window, same saved conversation at every level - only the label (*Search help* / *Ask*) and what comes back differ. An admin sees which level is active and why ("Ask is off - no AI provider is set up") with a link to fix it.
 
-The no-AI level is worth having on its own: a question in plain words lands the reader on the exact paragraph, instead of a long page to scroll.
+The no-AI level is worth having on its own: a question in plain words lands the reader on the exact paragraph, instead of a long page to scroll. Measured on the question set: a right section in the top 5 for **91%** of plain questions and **100%** of exact names, with no AI at all.
+
+### Say so on the settings screen
+
+Most admins will assume an "AI assistant" does nothing without a key. System → Help assistant opens with a panel that says the opposite, **before** the key fields:
+
+> ✅ **The help assistant works without any AI.** With nothing set up it searches every help page and takes your analysts straight to the right section - free, instant, and nothing leaves your server.
+> An **embedding key** makes it better at loosely worded questions. A **chat AI** makes it write the answer in a sentence or two, in the asker's own language.
+
+with a live line under it: *"Right now: Search help (no AI set up)."*
+
+### It still feels like a chat
+
+At every level the window is a conversation: the question as a bubble on the right, the reply on the left, kept until **Reset**. Without AI, the reply is a short line followed by the results as cards - section title, a line of preview, **Open**.
+
+The line is one of a few **canned phrases, chosen by how good the match is** - so it never sounds sure about a weak result - and picked at random so it does not sound robotic:
+
+| Situation | For example |
+|---|---|
+| **One clear winner** - the top result well ahead of the rest | "This looks like exactly what you need:" · "Good news - the help covers this:" · "I think this is the one:" |
+| **Several decent matches** | "Here's what I found in the help:" · "These look like the closest matches:" · "You might find these helpful:" · "I had a look through the help and found these:" |
+| **Weak matches only** | "I couldn't find an exact match, but these might be close:" · "Not a perfect match, but worth a look:" |
+| **Nothing** | "I couldn't find anything for that - try different words, or name the module you're in?" · "Nothing in the help matches that. Maybe try a shorter question?" |
+| **The top result is from the module the asker is in** | "Here's what the Workflows help says:" |
+
+Two rules: the phrases **never pretend an AI read anything** ("I found these in the help" - not "I think the answer is..."), and they live in the language files like all other text. Where *clear winner* ends and *weak* begins is set from the question set's real scores, not guessed.
 
 ---
 
