@@ -222,7 +222,7 @@ One row per section **per language**, unique on (`section_key`, `locale`).
 
 **`help_assistant_messages`** - the saved conversation: analyst, role (question / answer), text, the sections used, when. Visible only to that analyst; **Reset** deletes their rows.
 
-**`help_assistant_unanswered`** - questions the assistant could not answer (see [Unanswered questions](#unanswered-questions)): the question, its language, the module the asker was in, the best search score, when, and whether an admin has dealt with it. Kept separately from the conversation, so **Reset** does not remove it.
+**`help_assistant_unanswered`** - questions the assistant could not answer (see [Unanswered questions](#unanswered-questions)): the question, its language, the module the asker was in, the best search score, when, whether an admin has dealt with it, and the asker - only where *Record who asked* is on for them, otherwise empty. Kept separately from the conversation, so **Reset** does not remove it.
 
 ### The embedding code: one copy, shared - not a fifth
 
@@ -257,8 +257,23 @@ One page for admins. On most installs nobody needs a button on it: the word-sear
 | **AI provider** | The assistant's **own** provider, model and key - Anthropic, OpenAI, Azure OpenAI, OpenRouter, a local model - through the shared [AI Providers](AI-Providers) panel, like every other AI feature. Its own key means its own bill |
 | **Embedding key** | The assistant's **own**, separate from the Knowledge module's - again so its cost can be seen on its own |
 | **Search index** | Per language: sections, how many have vectors, whether they came **with the release** or were **built here**, how many are out of date. *Rebuild changed*, *Rebuild all*, *Build German*... with progress, or left to the scheduler |
+| **Out-of-date warning** | See [When the vectors are out of date](#when-the-vectors-are-out-of-date) |
 | **Try it** | Type a question, see the top 5 sections with their scores - for understanding why an answer was poor |
 | **Unanswered questions** | The list below |
+
+### When the vectors are out of date
+
+The page warns when help text has changed since its vectors were built.
+
+**Compared by the text, not by file dates.** Dates give false alarms both ways: `git pull`, FTP or unzipping a release can put a new date on a file whose help did not change (a warning about nothing), and restoring a backup can put an old date on text that did change (no warning when it matters). Each section's row already holds `text_hash`, a fingerprint of the text its vector was built from; the page fingerprints the current text and compares. A different fingerprint is an out-of-date section - exact, and countable.
+
+File dates are still used as the **cheap first check**: fingerprints are only recalculated when a help page or language file is newer than the last check, so the page stays quick.
+
+> ⚠️ **12 English sections have changed since their vectors were built** (Tickets 9, Workflows 3). Answers about those parts may miss the new text. **[Rebuild changed]**
+
+- **With the assistant's embedding key**, the scheduler rebuilds changed sections by itself; the warning stays only if that fails, with the reason (*"the OpenAI key was refused"*).
+- **Without a key**, it says those sections are searched by words only until they are rebuilt.
+- **Shipped vectors carry the version they were built for**, so the index shows *"from the 5.1.0 release"* or *"built here 2026-11-12"*, and an upgrade whose help changed is spotted at once.
 
 ---
 
@@ -269,6 +284,7 @@ When the assistant cannot answer from the help - the search finds nothing good e
 - **Admins see the list** on System → Help assistant: the question, its language, the module, when. Each can be marked **dealt with** once the help is written.
 - **A bell notification goes to the admins** - *"The help assistant could not answer a question"*, linking to the list.
 - **Never to the person who asked.** They have already been told the help does not cover it; a notification about their own question would only be noise.
+- **The asker's name is recorded only where an admin chooses** - a *Record who asked* setting, turned on per analyst. For anyone it is on for, their chat window says so in small print (*"If the help can't answer a question, it's shared with your admins with your name"*). Recording names silently would cost the trust that makes people willing to ask "basic" questions. Where it is off, the question is kept without a name.
 
 This is the most useful output of the whole feature: a running list, in users' own words, of the help that is missing - like the department question in the worked example, where the help has one line and no steps.
 
@@ -298,11 +314,9 @@ Made 2026-11-11:
 5. **The 35 System help pages stay English for now.** Searching them works in any language; the only cost is that a non-English answer about a System screen relies on the AI to translate menu names itself, which it can occasionally get slightly wrong. It goes away when those pages move into the language files.
 6. **No portal for now.** This is for analysts and admins learning the system.
 7. **Roles and permissions are respected** - modules hidden, permission-marked sections answered with *who* can do it. See [Respecting roles and permissions](#respecting-roles-and-permissions).
-
-Still open:
-
-- **Ship the English vectors in each release?** Suggested yes - see [Shipping the vectors](#shipping-the-vectors-with-each-release).
-- **Name the asker on an unanswered question?** Suggested no: the list exists to improve the help, not to watch who asked. A name only helps if an admin wants to follow up personally.
+8. **The English vectors ship in each release** - and other languages may follow. See [Shipping the vectors](#shipping-the-vectors-with-each-release).
+9. **The page warns when vectors are out of date**, by comparing text fingerprints. See [When the vectors are out of date](#when-the-vectors-are-out-of-date).
+10. **Naming the asker is an admin setting, per analyst**, and the analyst is told when it is on. See [Unanswered questions](#unanswered-questions).
 
 ---
 
