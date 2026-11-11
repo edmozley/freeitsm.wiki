@@ -172,6 +172,7 @@
     - [↳ 🛠️ Watchtower settings — Developer Guide](Watchtower-Settings-Developer-Guide)
   - [↳ 🏷️ Never identify a lookup row by its name](Configurable-Lookups-Developer-Guide)
 - [Tickets](Tickets)
+  - [↳ 🔄 Live updates](Live-Updates)
   - [↳ 🛠️ Inbox.js map — Developer Guide](Inbox-JS-Developer-Guide)
   - [↳ 🛠️ Floating windows & the file viewer — Developer Guide](Floating-Windows-Developer-Guide)
   - [↳ 🛠️ Tickets settings — Developer Guide](Tickets-Settings-Developer-Guide)

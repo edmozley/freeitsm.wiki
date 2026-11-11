@@ -16,6 +16,7 @@ a calendar.
 | [`task-collaborators/run.php`](#teststask-collaboratorsrunphp) | Database |
 | [`calendar-sync-tasks.php`](#testscalendar-sync-tasksphp) | Database |
 | [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
+| [`live-pulse.php`](#testslive-pulsephp) | A disposable install: signatures through the service, then the real endpoint (forged session); a ZZ analyst, task, note, history row and notification, removed; the ticket's updated time put back |
 | [`ticket-forms.php`](#teststicket-formsphp) | A disposable install: the service, the browser endpoint (forged session), the case report and the REST API (real keys); ZZ form, analyst, keys and history rows removed |
 | [`ticket-watchers.php`](#teststicket-watchersphp) | A disposable install: service, notifications, the browser endpoint (forged sessions) and the REST API (real keys); ZZ analysts, keys, watches and notifications removed |
 | [`checklists-api.php`](#testschecklists-apiphp) | A disposable install, through `/api/v1` with real keys (ZZ analyst, keys, template, task and notes, removed) |
@@ -511,6 +512,16 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 20 checks. Runs Database Verify first; puts the tasks-checklists setting back.
 
 ---
+
+## `tests/live-pulse.php`
+
+Live updates ([#267](https://github.com/edmozley/freeitsm/issues/267)). Two looks in a row agree; every topic answers a hash. A ticket's updated time moves the list and that ticket but not the board; a note moves both; a history row moves the ticket. A new task moves the board, a comment moves the open task, deleting it moves the board and the task answers null. A notification moves the bell. Nonexistent ticket and task are null, unknown topics are dropped, at most 12 topics a request; the heartbeat preference is 15 by default and 0 when switched off. The endpoint returns hashes only (no dates, ids or counts) and refuses a signed-out caller. See [Live updates](Live-Updates) for the browser checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/live-pulse.php
+```
+
+20 checks. Runs Database Verify first.
 
 ## `tests/ticket-forms.php`
 

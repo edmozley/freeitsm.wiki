@@ -11,7 +11,7 @@ This page is the full answer: what each item turned out to be, which ones are go
 | # | Item | Verdict | Issue |
 |---|---|---|---|
 | 1 | Dragging a task on the board sends no notifications | ✅ **Bug, confirmed - fixed** ([write-up](Issue-266-Dragging-A-Task-Told-Nobody)) | [#266](https://github.com/edmozley/freeitsm/issues/266) |
-| 2 | Pages do not refresh when somebody else changes something | ✅ **Real gap** | [#267](https://github.com/edmozley/freeitsm/issues/267) |
+| 2 | Pages do not refresh when somebody else changes something | ✅ **Done (5.0.0)** - [guide](Live-Updates) | [#267](https://github.com/edmozley/freeitsm/issues/267) |
 | 3 | Workflow "Add a note" only shows in the history | ✅ **Done (5.0.0)** - a real note by System, or history only | [#268](https://github.com/edmozley/freeitsm/issues/268) |
 | 4 | Mail: mark as read and leave it in the folder | ✅ **Built** | [#269](https://github.com/edmozley/freeitsm/issues/269) |
 | 5 | Mail: copy sent mail to the Sent folder | ✅ Going in (Basic IMAP) | [#270](https://github.com/edmozley/freeitsm/issues/270) |

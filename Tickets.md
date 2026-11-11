@@ -145,6 +145,10 @@ Getting this backwards is how a bulk action hits the wrong set, so it's worth kn
 
 The popover closes on outside-click, Escape, window blur, or scroll. If the ticket it acted on happens to be the one open in the reading pane, the relevant section there refreshes itself.
 
+## Live updates
+
+*([#267](https://github.com/edmozley/freeitsm/issues/267), 5.0.0)* The ticket list and the open ticket catch up with everybody else's changes within about 15 seconds - status, priority, owner, team, replies, notes - without wiping a reply, note or field you are in the middle of. **Preferences → Live updates** sets how often. Full guide: **[Live updates](Live-Updates)**.
+
 ## Watching a ticket
 
 *([#277](https://github.com/edmozley/freeitsm/issues/277), 5.0.0)* Follow a ticket you don't own - a team lead keeping an eye on a major incident, or the analyst who handed it on.

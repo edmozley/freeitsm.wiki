@@ -140,6 +140,10 @@ Most of the panel is reachable without opening the task:
 | **Log time** | Opens the task with the cursor in the minutes box. Absent where Settings → Time excludes that kind of task |
 | **Create subtask**, **Copy link**, **Delete** | Delete names the task and asks first |
 
+### Live updates *([#267](https://github.com/edmozley/freeitsm/issues/267))*
+
+The board and the open task catch up with other people's changes within about 15 seconds; a card being dragged, an open menu or a field being typed in is never redrawn from under you. See [Live updates](Live-Updates).
+
 ### Changed by a workflow *([#274](https://github.com/edmozley/freeitsm/issues/274))*
 
 A [workflow](Workflows#task-workflows-and-their-ticket-274) can set a task's status, give it an owner or add a comment. A comment from a workflow shows as written by **System**, and the task's **History** says a workflow made the change, naming it. Completing a task from a workflow follows the same rules as completing it yourself: required checklist steps or forms set to block stop it.
