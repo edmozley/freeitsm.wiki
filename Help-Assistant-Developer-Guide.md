@@ -9,7 +9,7 @@ How the help assistant works under the hood. The plan, the decisions and the rea
 | 3 | System → Help assistant and the window (no-AI level) | ✅ [section 7](#7-step-3-the-window-and-system--help-assistant) |
 | 4 | Vectors - matching by meaning | ✅ [section 8](#8-step-4-matching-by-meaning) |
 | 5 | Ask - the written answer | not yet |
-| 6 | Unanswered questions | not yet |
+| 6 | Unanswered questions | ✅ [section 9](#9-step-6-unanswered-questions) |
 
 For users: **[The help assistant](Help-Assistant)**.
 
@@ -38,6 +38,7 @@ For users: **[The help assistant](Help-Assistant)**.
 | `data/help-vectors/openai-text-embedding-3-small-512.json.gz` | The ready-made English vectors, refreshed each release |
 | `scripts/help_vectors_export.php` | Writes them (RELEASING step 3b) |
 | `tests/help-vectors.php` | Step 4's tests, against the stand-in server `tests/ai-compatible/mock.php` |
+| `help_assistant_unanswered`, `analysts.help_assistant_named` | Questions the help could not answer; whose name an admin chose to record |
 
 ```
 php scripts/help_index_build.php                   # English
@@ -420,6 +421,71 @@ A **Matching by meaning** panel: the switch, the provider, the key (or the Azure
 ### Tests
 
 `tests/help-vectors.php` - 20 checks with no network (storing a vector; model identities; the URL, headers and body for OpenAI, Azure deployment and v1, and a compatible server; a provider that cannot embed refused; the merge; the reply kinds with vectors) and 14 against the stand-in OpenAI-compatible server `tests/ai-compatible/mock.php` (which serves `/v1/embeddings` and `/v1/models` too), started with PHP's built-in server - deterministic vectors, two models that disagree, one that fails: building in batches, the model in use, a rebuild that changes nothing, a merged reply, **the old model answering while a new one is chosen**, the switch, a failed build changing nothing, the server going away (words, no error), switched off. The vectors and settings are put back in `finally`.
+
+---
+
+## 9. Step 6: unanswered questions
+
+The questions the help could not answer, in people's own words - the most useful thing the assistant produces for whoever writes the help.
+
+### What is kept, and when
+
+`api/help_assistant/ask.php` calls `helpAssistantRecordUnanswered()` after every reply. It keeps the question when the reply kind is `none` or `weak` (`helpAssistantShouldRecord()`), with its language, the module the asker was in and the closest section found:
+
+```sql
+CREATE TABLE help_assistant_unanswered (
+    question         VARCHAR(500) NOT NULL,
+    locale           VARCHAR(10) NOT NULL,
+    module           VARCHAR(50) NULL,
+    kind             VARCHAR(10) NOT NULL,      -- 'none' or 'weak'
+    best_title       VARCHAR(255) NULL,         -- the closest section, if any
+    analyst_id       INT NULL,                  -- ONLY when Record who asked is on for them
+    dealt_by         INT NULL,
+    dealt_datetime   DATETIME NULL,             -- NULL = waiting
+    created_datetime DATETIME NOT NULL
+);
+```
+
+> **TRAP: missing for them is not missing.** A non-admin asking *"reset an analyst password"* gets nothing - System help is admins-only - but the help covers it. Recording that would put help that exists on the list of help to write. So before keeping a question, it is asked again as an all-modules administrator (`helpIndexRenderAnalyst()`); if that finds a good answer, it is not kept. That only runs on a miss, so it costs nothing usually. The test's non-admin landing on the list is how this was found.
+
+A failure here is logged and swallowed: it must never cost the asker their answer.
+
+### The bell: administrators, never the asker
+
+```php
+NotificationsService::notify($conn, [
+    'analyst_id'  => $adminId,              // every active administrator
+    'event_type'  => 'help.unanswered',
+    'entity_type' => 'help_unanswered',
+    'entity_id'   => 1,                     // ONE entity for all of them - so they coalesce
+    'actor_id'    => $analystId,            // the asker - rule 1: never notify the actor
+    'actor_name'  => $named ? $fullName : null,
+    ...
+]);
+```
+
+- **One row with a count.** `notify()` merges unread notifications about the same entity within its window, and every question uses entity 1 - so twenty questions in an afternoon are one bell entry saying 20, not twenty.
+- **Never the asker** - including an administrator asking: they are the actor, and rule 1 drops it. No special case was needed.
+- **`admin_only`.** The type is registered with `'admin_only' => true`; `effectivePreferences()` now leaves such a type out for anyone who is not an administrator, so Preferences never offers a switch for a notification someone can never get.
+- The link: `entityLink('help_unanswered', 1)` → `system/help-assistant/#unanswered`.
+
+### Record who asked
+
+`analysts.help_assistant_named` - a second tick per analyst under **Who has it**, saved with the rest (only meaningful for someone who has the assistant). `helpAssistantNamed()` decides whether `analyst_id` and the bell's `actor_name` are filled in. The window is told (`window.HELP_ASSISTANT.named`) and shows *"If the help can't answer a question, it's shared with your admins with your name"* under its header - never recorded silently.
+
+Both `analyst_id` and `dealt_by` are registered in `analystReferenceRegistry()` as **history**: the question outlives the name, and an anonymised analyst shows as *Former analyst #N*, like every other "created by".
+
+### The list
+
+`api/system/help_assistant.php`: `unanswered` (status `new` / `done` / `all`, newest first, names joined in where kept) and `mark` (`dealt` true or false). The page draws everything with `textContent` - the questions are whatever people typed - and shows the waiting count beside the heading.
+
+### Readiness
+
+> **TRAP: check every table, not the first ones.** Step 4's code arriving on an install before Database Verify had created `help_section_vectors` made System → Help assistant fail with *"Something went wrong"*. `helpAssistantReady()` now checks every table and column the assistant uses; until they exist the page says to run Database Verification and the header shows no icon.
+
+### Tests
+
+`tests/help-assistant.php` gained 17 checks (now 49): a question nothing answers is kept as asked, without a name by default; the administrators' bell rings and later questions join the same row with a growing count; the asker's never rings, nor an administrator's for their own question; an answered question is not kept, nor one answered in a module the asker cannot open; with Record who asked on, their window says so (and nobody else's) and their name is kept; the list is admin-only, newest first, names only where recorded; Done and Reopen move the waiting count; Preferences offers the type to administrators only. Everything the run records is removed in `finally`.
 
 ---
 

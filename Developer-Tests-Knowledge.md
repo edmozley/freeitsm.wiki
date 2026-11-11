@@ -402,7 +402,7 @@ php tests/help-assistant.php
 FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_TEST_DATABASE=<its db> php tests/help-assistant.php
 ```
 
-32 checks; about 30 seconds with the rebuild. Sessions are forged in `FREEITSM_SESS_DIR` (default `C:/wamp64/tmp`). The ZZ analysts, their conversation, the switch and every analyst's flag are put back in `finally`.
+49 checks (17 for the unanswered questions of step 6); about 40 seconds with the rebuild. Sessions are forged in `FREEITSM_SESS_DIR` (default `C:/wamp64/tmp`). The ZZ analysts, their conversation, the switch and every analyst's flag are put back in `finally`.
 ---
 
 ## `tests/help-vectors.php`

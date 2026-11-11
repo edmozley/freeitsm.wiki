@@ -63,6 +63,17 @@ The last two are what [matching by meaning](#matching-by-meaning-optional) impro
 
 ---
 
+## Unanswered questions
+
+When the assistant cannot answer a question - nothing found, or only weak matches - it keeps it on **System → Help assistant → Unanswered questions**, in the words the person used. It is the best list there is of help worth writing.
+
+- **Administrators get a bell notification** - one entry with a count, however many come in. **The person who asked never does.**
+- **It is only kept when the help is really missing.** A question the help answers in a module the asker cannot open is not kept.
+- **Done** marks a question handled once the help covers it; **Reopen** puts it back.
+- **Names are not kept by default.** To follow up with someone, tick **Record who asked** beside them under **Who has it** - their name is then kept with their unanswered questions, and their window tells them so.
+
+---
+
 ## Matching by meaning (optional)
 
 Word search finds help that uses the same words as your question. Give the assistant an **embedding model** and it also understands what you *mean* - so *"my boss wants a weekly PDF of how we are doing"* finds **Report packs**.

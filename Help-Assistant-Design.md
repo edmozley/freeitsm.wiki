@@ -352,7 +352,7 @@ Made 2026-11-11:
 3. ✅ **System → Help assistant and the window, at the no-AI level** - the switch and per-analyst access, the icon, dragging, the saved conversation, *Search help*. *Done 2026-11-11 (#2773) - [for users](Help-Assistant), [under the hood](Help-Assistant-Developer-Guide#7-step-3-the-window-and-system--help-assistant).*
 4. ✅ **Vectors** - English first, with the assistant's own embedding key; the question set shows the gain; then shipping them in the release. *Done 2026-11-11 (#2775): vague questions 2/6 → 6/6, plain 43 → 46 of 47 - [under the hood](Help-Assistant-Developer-Guide#8-step-4-matching-by-meaning). Model changes warn and offer Rebuild, with the old model answering meanwhile.*
 5. **Ask** - its own AI provider, the written answer, `search_help`, permission-aware answers, reading sections in the user's language, the translation step.
-6. **Unanswered questions** - the list and the admins' bell notification.
+6. ✅ **Unanswered questions** - the list and the admins' bell notification. *Done 2026-11-11 (#2776) - [under the hood](Help-Assistant-Developer-Guide#9-step-6-unanswered-questions). Questions answered in a module the asker cannot open are not kept.*
 7. **Optional:** vectors for other languages.
 
 ---
