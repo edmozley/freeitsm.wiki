@@ -1,6 +1,6 @@
 # 📐 The help assistant - design
 
-**Status: proposal - nothing built.** An assistant on every page that answers "how do I...?" from FreeITSM's own in-app help, in the user's language. It works on every install - with an AI provider it writes an answer, without one it still finds the right help section.
+**Status: proposal - nothing built.** An assistant on every page that answers "how do I...?" from FreeITSM's own in-app help, in the user's language. It works on every install - with an AI provider it writes an answer, without one it still finds the right help section. It is for **analysts and admins** learning the system. The main decisions are made - see [Decisions](#decisions).
 
 ---
 
@@ -14,7 +14,7 @@ People learning the system do not think in modules. They think *"how do I create
 
 ## What the user sees
 
-- **An icon on every page**, in the shared header, in every module.
+- **An icon on every page**, in the shared header, in every module - for analysts who have the assistant turned on (see [Turning it on](#turning-it-on)).
 - Clicking it opens a **chat window that can be dragged** anywhere on the screen. Where it sits and whether it is open are remembered.
 - **The conversation is kept across pages.** Every module is a separate page load, so the conversation is stored on the server for that analyst and reloaded on each page. It is cleared only when the user clicks **Reset**.
 - **Every answer links to the help it came from** - *📖 Tickets help → Settings* - so it can always be checked, and so the reader learns where things are.
@@ -170,9 +170,24 @@ Building vectors for all the English help costs well under a penny with OpenAI's
 
 ---
 
-## Who sees what
+## Turning it on
 
-The search only covers help for **modules the user can open** - someone without Asset Management never gets Asset Management answers, and nobody learns about modules hidden from them. FreeITSM already knows each analyst's module access; it is a filter on the search, applied before anything reaches the AI.
+- **Off until an admin turns it on**, on System → Help assistant.
+- **Then per analyst** - an admin chooses who has it, so a team can start with a few people.
+- Without it, an analyst sees no icon, and the endpoints behind the window refuse them.
+
+## Respecting roles and permissions
+
+Two layers, both applied on the server **before anything reaches the AI**:
+
+1. **Modules the analyst cannot open are never searched.** Someone without Asset Management never gets Asset Management answers, and nobody learns about modules hidden from them.
+2. **A section that needs a permission says which.** Help pages mark a section with the capability it describes - for example the Tickets settings section with the permission to change Tickets settings (a `data-cap` on the section, read by the section builder; capabilities are the `Cap` enum, checked with `analystHasCapability()` in `includes/rbac.php`). The analyst's own capabilities go to the AI with the sections, and the rules say: when the analyst lacks the permission a section needs, **tell them who can do it rather than how**:
+
+   > An administrator does this, in **Tickets → Settings → Departments**. You don't have access to that, so ask your admin.
+
+   That is more useful than silence ("I don't know"), and nothing is given away - the help is documentation, already public on this wiki. Hiding is reserved for whole modules, where the reader cannot reach anything at all.
+
+Sections with no mark are open to anyone who can open the module.
 
 ---
 
@@ -207,11 +222,55 @@ One row per section **per language**, unique on (`section_key`, `locale`).
 
 **`help_assistant_messages`** - the saved conversation: analyst, role (question / answer), text, the sections used, when. Visible only to that analyst; **Reset** deletes their rows.
 
+**`help_assistant_unanswered`** - questions the assistant could not answer (see [Unanswered questions](#unanswered-questions)): the question, its language, the module the asker was in, the best search score, when, and whether an admin has dealt with it. Kept separately from the conversation, so **Reset** does not remove it.
+
 ### The embedding code: one copy, shared - not a fifth
 
 FreeITSM already calls OpenAI's embedding API from **four** places (`includes/knowledge/kb_ai.php`, `api/knowledge/ai_chat.php`, `api/knowledge/generate_embedding.php`, `includes/services/knowledge.php`) and has **two** copies of the vector comparison (`kbCosineSimilarity()`, `cosineSimilarity()`). `kb_ai.php`'s own header notes that the copy in `ai_chat.php` should be switched over "when it's next touched". The general pieces also sit in a Knowledge file that loads Knowledge-only rules (audience, visibility, tenancy) with them.
 
 So the **first step** is to move them into one small shared file - `includes/ai_embeddings.php`, with `aiEmbed()` and `aiCosineSimilarity()` - point all four existing callers at it, delete the copies, and prove with the Knowledge tests that nothing changed. The help assistant then uses the same file. A bonus: adding another embedding provider later (Azure OpenAI, a local model through Ollama) becomes a change in **one** place, which Knowledge, web chat and help all get at once.
+
+---
+
+## Shipping the vectors with each release
+
+The help text is identical on every install of a version, so its vectors are too. They can be **built once, when the release is cut** - a step in [RELEASING](https://github.com/edmozley/freeitsm/blob/main/RELEASING.md), beside the notes - and shipped in the release (`data/help-vectors/en.bin`). On upgrade, or when Database Verify runs, the install loads them into `help_sections`: no cost, no wait, and every install has the same, tested index.
+
+What it does **not** remove:
+
+- **The question still needs an embedding key.** A question only exists when someone asks it, so it is turned into a vector there and then - with **the same model** the shipped vectors were built with (`text-embedding-3-small`). An install with that key gets vector search immediately; one without uses word search, and the shipped vectors simply wait.
+- **A different embedding provider means a local build.** Vectors from different models cannot be compared, so an install using another provider (once there is one) builds its own.
+- **A changed section is rebuilt locally.** If an install has edited a language file, that section's fingerprint no longer matches the shipped one; it alone is rebuilt here (with a key) or searched by words.
+
+**Size:** a full-size vector is about 6 KB, and there are several hundred sections - a few MB per language, too much to rewrite in git every release. The model can return **shorter vectors** (512 numbers instead of 1,536) for little loss, bringing English to roughly 1-2 MB. The question set (below) checks the shorter size before it is adopted.
+
+---
+
+## System → Help assistant
+
+One page for admins. On most installs nobody needs a button on it: the word-search index builds itself and the English vectors arrive with the release. It is there to see what is going on, and for the unusual cases.
+
+| Part | What it does |
+|---|---|
+| **On / off, and who** | The master switch, and the analysts who have the assistant |
+| **Status** | Which level is active and why - *"Ask is off - no AI provider set up"* - with a link to fix it |
+| **AI provider** | The assistant's **own** provider, model and key - Anthropic, OpenAI, Azure OpenAI, OpenRouter, a local model - through the shared [AI Providers](AI-Providers) panel, like every other AI feature. Its own key means its own bill |
+| **Embedding key** | The assistant's **own**, separate from the Knowledge module's - again so its cost can be seen on its own |
+| **Search index** | Per language: sections, how many have vectors, whether they came **with the release** or were **built here**, how many are out of date. *Rebuild changed*, *Rebuild all*, *Build German*... with progress, or left to the scheduler |
+| **Try it** | Type a question, see the top 5 sections with their scores - for understanding why an answer was poor |
+| **Unanswered questions** | The list below |
+
+---
+
+## Unanswered questions
+
+When the assistant cannot answer from the help - the search finds nothing good enough, or the AI reports the help does not cover it - the question is recorded in `help_assistant_unanswered`.
+
+- **Admins see the list** on System → Help assistant: the question, its language, the module, when. Each can be marked **dealt with** once the help is written.
+- **A bell notification goes to the admins** - *"The help assistant could not answer a question"*, linking to the list.
+- **Never to the person who asked.** They have already been told the help does not cover it; a notification about their own question would only be noise.
+
+This is the most useful output of the whole feature: a running list, in users' own words, of the help that is missing - like the department question in the worked example, where the help has one line and no steps.
 
 ---
 
@@ -228,25 +287,34 @@ Each search is run **word search only, vectors only, and both**, counting how of
 
 ---
 
-## Open questions
+## Decisions
 
-1. **Who gets it?** Every analyst whenever AI is configured, or a switch an admin turns on? *(Suggested: a switch, on by default for the no-AI search level, off for Ask until an admin enables it.)*
-2. **Keep the questions people ask?** A list of questions it could not answer is the best guide to what help to write next - but some teams will not want questions logged. *(Suggested: off by default; when on, only questions with no good match, without the asker's name.)*
-3. **Which AI settings does it use?** Its own entry in the AI settings (as Knowledge, CMDB and others have) so it can use a small, fast model, or share another module's.
-4. **Which embedding key?** Today the only one is the Knowledge module's (`knowledge_openai_api_key`). Reuse it, or move it to one system-wide embedding setting that Knowledge and help both use.
-5. **The 35 System help pages** are hard-coded English, not in the language files. They can be searched and answered from, but are only ever read in English until they move into the language files.
-6. **The self-service portal.** The same engine could answer requesters from the portal's own help - a separate decision, after it proves itself for analysts.
+Made 2026-11-11:
+
+1. **Who gets it** - off until an admin turns it on, then **per analyst**. See [Turning it on](#turning-it-on).
+2. **Unanswered questions are kept** and shown to admins on System → Help assistant, with a **bell notification to admins - never to the asker**. See [Unanswered questions](#unanswered-questions).
+3. **Its own AI provider and model**, any FreeITSM supports - Azure, OpenAI, Anthropic, OpenRouter.
+4. **Its own keys** - chat and embedding - so its cost shows separately on the bill.
+5. **The 35 System help pages stay English for now.** Searching them works in any language; the only cost is that a non-English answer about a System screen relies on the AI to translate menu names itself, which it can occasionally get slightly wrong. It goes away when those pages move into the language files.
+6. **No portal for now.** This is for analysts and admins learning the system.
+7. **Roles and permissions are respected** - modules hidden, permission-marked sections answered with *who* can do it. See [Respecting roles and permissions](#respecting-roles-and-permissions).
+
+Still open:
+
+- **Ship the English vectors in each release?** Suggested yes - see [Shipping the vectors](#shipping-the-vectors-with-each-release).
+- **Name the asker on an unanswered question?** Suggested no: the list exists to improve the help, not to watch who asked. A name only helps if an admin wants to follow up personally.
 
 ---
 
 ## Build order (each useful on its own)
 
 1. **One shared embedding file** - the four copies become one; Knowledge behaves exactly as before.
-2. **The section builder, the `help_sections` cache and word search**, with the question set measuring it.
-3. **The window, at the no-AI level** - the icon, dragging, the saved conversation, *Search help*. Every install benefits from day one.
-4. **Vectors** - English first, for installs with an embedding key; the question set shows the gain.
-5. **Ask** - the written answer, `search_help`, reading sections in the user's language, the translation step.
-6. **Optional:** vectors for other languages; the portal.
+2. **The section builder, the `help_sections` cache and word search** - with `data-cap` marks on help sections and the module-access filter - and the question set measuring it.
+3. **System → Help assistant and the window, at the no-AI level** - the switch and per-analyst access, the icon, dragging, the saved conversation, *Search help*.
+4. **Vectors** - English first, with the assistant's own embedding key; the question set shows the gain; then shipping them in the release.
+5. **Ask** - its own AI provider, the written answer, `search_help`, permission-aware answers, reading sections in the user's language, the translation step.
+6. **Unanswered questions** - the list and the admins' bell notification.
+7. **Optional:** vectors for other languages.
 
 ---
 
