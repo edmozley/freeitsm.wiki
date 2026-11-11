@@ -57,7 +57,7 @@ Removing a step asks first and names it. Deleting a template removes its steps w
 
 Open a ticket and find the **Checklist** panel.
 
-1. **Attach a checklist** — search by name or keyword and press **Attach**. More than one can be attached to the same ticket.
+1. **Attach a checklist** — search by name or keyword and press **Attach**. More than one can be attached to the same ticket. *Without opening the ticket:* right-click it in the inbox and choose **Attach checklist…** — the same picker, for that ticket.
 2. **Best match** — if a template's keywords match the ticket, FreeITSM offers it at the top without being asked. *This is what keywords are for*, and it is the difference between a library people use and one they forget exists.
 3. **Tick steps off** as you do them. Each tick records who and when; a step set to ask for a value prompts for it.
 4. **The ticket history records it.** A note is added each time a step is completed or reopened, so the ticket tells the story on its own — useful months later, and to anybody auditing the work.
