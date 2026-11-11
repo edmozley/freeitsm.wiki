@@ -16,6 +16,7 @@ a calendar.
 | [`task-collaborators/run.php`](#teststask-collaboratorsrunphp) | Database |
 | [`calendar-sync-tasks.php`](#testscalendar-sync-tasksphp) | Database |
 | [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
+| [`ticket-checklists.php`](#teststicket-checklistsphp) | A disposable install, through its real endpoint (a ZZ analyst, template and notes, removed) |
 | [`task-read-only.php`](#teststask-read-onlyphp) | Database (a Read only grant, removed) |
 | [`task-forms.php`](#teststask-formsphp) | Database (ZZ-TF form and tasks, removed) |
 | [`task-evidence-atomic.php`](Repeating-Task-Evidence-Developer-Guide#8-tests) | Database (ZZ-ATOM tasks; a temporary trigger with a base URL, dropped) |
@@ -481,3 +482,15 @@ That the two lookups every install makes on `emails` all day are indexed ([#280]
 php tests/emails-lookup-indexes.php                                   # 4 static checks
 FREEITSM_TEST_DATABASE=<its db> php tests/emails-lookup-indexes.php   # 6
 ```
+
+---
+
+## `tests/ticket-checklists.php`
+
+Ticket checklists on the shared engine ([#271](https://github.com/edmozley/freeitsm/issues/271)), through the real `api/tickets/ticket_checklists.php` as a ZZ analyst with a forged session: attaching copies steps in order with their description and result mode and records who attached it; the server refuses a required value left empty and a result step being just ticked; an unanswered mandatory result step is outstanding at closure; Fail needs a note, ticks the step and does **not** hold up closing; a plain step refuses a result and an unknown result is refused; Clear removes the result; Not applicable needs no note; each change writes its note on the ticket naming the analyst (and a refused tick writes none - the control). At service level, a workflow skips a template already attached, attaches naming no analyst, and its tick is noted as System.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/ticket-checklists.php
+```
+
+26 checks. Runs Database Verify first. Everything it makes - template, checklists, notes, the analyst and their session file - is removed in `finally`.

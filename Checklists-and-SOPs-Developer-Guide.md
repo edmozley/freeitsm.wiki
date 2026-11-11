@@ -80,6 +80,8 @@ Three routes, all landing in the same place:
 | Suggested by relevance | `suggest_template` scores templates against the ticket's subject and first five notes |
 | A workflow action | `attach_checklist`, dispatched by the workflow engine |
 
+All three copy the template through **one** method, `ChecklistsService::attachTemplateToTicket()` ([#271](https://github.com/edmozley/freeitsm/issues/271)) - the same engine tasks use. Before that there were three copies (the panel's endpoint, the workflow action, tasks), and only the task one carried step descriptions and results; the workflow's copy also stamped analyst **#1** as the creator of every checklist it attached. A workflow now records no analyst (`created_by_id` NULL) and skips a template already on the ticket.
+
 ### The relevance scoring
 
 `api/tickets/ticket_checklists.php`, `case "suggest_template"`. Deliberately simple and readable rather than clever:
@@ -105,7 +107,11 @@ UPDATE ticket_checklist_items
 
 > 🔴 **`UTC_TIMESTAMP()`, never `NOW()` and never PHP's `date()`.** FreeITSM stores UTC at rest ([#126](https://github.com/edmozley/freeitsm/issues/126)) and renders in the viewer's zone. PHP and MySQL do not necessarily agree on the local zone — on the reference dev box PHP runs `Europe/London` while MySQL runs UTC, so `date('Y-m-d H:i:s')` stored timestamps **an hour in the future** during BST. See [Date and time formats](Date-and-Time-Formats-Developer-Guide).
 
-**Steps that ask for a value.** `requires_input` makes the tick prompt for something — an asset tag, a serial number, a note — stored in `response_value`. This is the feature that turns a checklist into a record: "laptop issued" is an assertion, "laptop issued, asset tag A-4471" is evidence.
+**Steps that ask for a value.** `requires_input` makes the tick prompt for something — an asset tag, a serial number, a note — stored in `response_value`. This is the feature that turns a checklist into a record: "laptop issued" is an assertion, "laptop issued, asset tag A-4471" is evidence. The **server** refuses a tick with an empty value (`toggleTicketItem()`); before #271 only the browser did.
+
+**Steps that ask for a result** ([#271](https://github.com/edmozley/freeitsm/issues/271), as tasks since #181). `result_mode = 'pass_fail'` (copied from the template step) replaces the tick with **Pass / Fail / Not applicable** - `set_result` → `setTicketItemResult()`. Fail needs an `exception_note`. A result ticks the step, so for the closure rule a **Fail counts as answered**: the ticket can close, and the failure is recorded rather than blocking. Clear (untick) removes the result and its note.
+
+**The step's note is written by the server.** Every tick, untick and result adds an internal note - `✅ Checklist step completed: [Checklist] "Step" — Response: …`, `❌ Checklist step failed: … — Exception: …`, `➖ … not applicable`, `↩️ … reopened`. Until #271 the **browser** posted it after a successful tick, so a tick from anywhere else left no trace. Now `writeStepNote()` writes it: for a person through `TicketsService::createNote()` - exactly the route the browser used, so `ticket.note_added` still fires - and for automation as a **System** note (`analyst_id` NULL, possible since [#281](Issue-281-Imported-Comments-Never-Arrived)) with no event, so a workflow cannot loop on its own notes.
 
 ---
 
@@ -153,8 +159,8 @@ checklists/settings/index.php   categories, suggested roles, left-panel preferen
 checklists/api.php              template get / save / delete
 checklists/ticket_view.js       the SOP panel inside a ticket
 api/checklists/*.php            category + role CRUD, over the service
-api/tickets/ticket_checklists.php   attach, suggest, toggle, remove
-includes/services/checklists.php    the closure rule and the lookup rules
+api/tickets/ticket_checklists.php   suggest, and a thin adapter for attach, toggle, set_result, remove
+includes/services/checklists.php    the closure rule, the lookup rules, and ticket AND task checklists (#271)
 database/demo-data/checklists.json  five worked SOPs for evaluation
 ```
 
@@ -175,13 +181,11 @@ database/demo-data/checklists.json  five worked SOPs for evaluation
 
 ## 7. What is not built yet
 
-Declared honestly in the proposal and still true:
+Declared honestly in the proposal and still true. (Since built: checklists on tasks - [Checklists on tasks](Checklists-on-Tasks-Developer-Guide); template versions, #181; the same step types on tickets, #271.)
 
-- **the Tasks half of `scope`** — the column accepts `task` and `both`; nothing consumes it
 - per-step approval by a watcher or manager
 - enforced sequential dependencies (the panel shows the next step but does not prevent ticking a later one)
 - per-step routing, sub-SLAs, branching checklists, CMDB links at step level
-- version history for templates
 
 ---
 
