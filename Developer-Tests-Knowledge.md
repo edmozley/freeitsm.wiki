@@ -25,6 +25,7 @@ still can"*. Without the second half the first proves nothing.
 | [`knowledge-article-preview.php`](#testsknowledge-article-previewphp) | Nothing |
 | [`knowledge-link-picker-editor.php`](#testsknowledge-link-picker-editorphp) | Chrome or Edge, no database |
 | [`ai-embeddings.php`](#testsai-embeddingsphp) | Nothing |
+| [`help-search.php`](#testshelp-searchphp) | Nothing; a throwaway database for the build, the access check and the question set |
 
 ---
 
@@ -372,3 +373,17 @@ Run: `php tests/knowledge-link-picker-editor.php` - 12 checks.
 The shared embedding code, `includes/ai_embeddings.php` ([developer guide](Embeddings-Developer-Guide)): the vector comparison (same, opposite, unrelated, all zeros, unequal lengths); the text an article is embedded as; the request body for a long multi-byte text - cut on a character boundary and still encodable, with the **control** that the old `substr()` cut made `json_encode()` return false (#2770); and a **guard** that no other file calls the embeddings API or defines a vector comparison (control: four files did before #2769).
 
 Run: `php tests/ai-embeddings.php` - 13 checks, no database, no network.
+---
+
+## `tests/help-search.php`
+
+### What it tests
+
+The help assistant's index and word search ([developer guide](Help-Assistant-Developer-Guide)). Without a database: reading sections from rendered help HTML, the search words and stemmer, passages, and BM25 - including one card in a very long section winning. With `FREEITSM_TEST_DATABASE`: building the index in English, German and Spanish through the real renderer; every help page gives sections; German rows only where the text is German; an unchanged rebuild changes nothing; a ZZ analyst with only Tickets gets only Tickets help (control: an administrator gets every module); and **a 65-question set** scored as *a right section in the top 5* - plain and exact-name questions must reach 80%, vague and other-language questions are reported as the baseline for vectors and the AI.
+
+```
+php tests/help-search.php
+FREEITSM_TEST_DATABASE=<the throwaway db> php tests/help-search.php
+```
+
+The database part takes about 80 seconds (it renders 74 pages in three languages). The ZZ analyst is removed in `finally`; the index is a cache, so building it on the throwaway database is harmless.

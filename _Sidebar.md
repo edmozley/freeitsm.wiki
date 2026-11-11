@@ -30,6 +30,7 @@
 - [AI Providers](AI-Providers)
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)
+    - [↳ 🛠️ The help assistant - Developer Guide](Help-Assistant-Developer-Guide)
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)

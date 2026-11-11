@@ -304,6 +304,20 @@ Two things to know when doing this locally:
 
 ---
 
+## 7. The help assistant reads your sections
+
+The [help assistant](Help-Assistant-Design) indexes every help page by rendering it and reading its sections. Nothing new is needed - it reads the markup above - but it relies on it:
+
+- **A section is `<div class="help-section" id="...">`.** Without an `id` it is not indexed (an answer has nothing to link to).
+- **Its title is its first `<h3>`.** Keep the number out of the heading - the badge is left out, a typed number would not be.
+- **Text is read as blocks** - paragraphs, cards, steps, notes, list items, table rows - so keep a card's title and body inside one `help-card`.
+- **Optional `data-cap="SOME_CAP"`** - the capability (the `Cap` enum) the section describes, so the assistant can tell someone without it *who* can do it rather than *how*.
+- **Optional `data-help-search="off"`** - a section the assistant should never answer from.
+
+`tests/help-search.php` fails if a help page gives no sections. How it all works: [The help assistant - Developer Guide](Help-Assistant-Developer-Guide).
+
+---
+
 ## Related
 
 - [Theming & Dark Mode](Theming-and-Dark-Mode) — where the `--accent` / `--surface` / semantic tokens come from
