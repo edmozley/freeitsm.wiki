@@ -503,6 +503,7 @@ The two main ones below; the engine also uses `workflow_scheduled_emissions` (ti
 
 ## See also
 
+- [🛠️ Workflow notes on a ticket - Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
 - **[Time-Based Triggers](Time-Based-Triggers)** — SLA, contract and warranty triggers: the crons they need, the fire-once ledger, and how to add one of your own.
 - **[Webhooks](Webhooks)** — the outbound-webhook deep dive (formats, signing, delivery engine, data protection).
 - **[HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)** — why `unable to get local issuer certificate` is almost never your webhook's fault.

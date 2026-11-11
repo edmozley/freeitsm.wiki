@@ -396,3 +396,7 @@ curl -s -X PATCH "$B/tickets/$TICKET" -H "$K" -H "Content-Type: application/json
 ---
 
 *Under the hood: **[REST API — How It Works](REST-API)**. Keys & permissions: **System → API** in the product ([System](System) module). Live tester: **System → API → Documentation**.*
+
+## Related
+
+- [🛠️ Checklists in the REST API - Developer Guide](Checklists-REST-API-Developer-Guide)

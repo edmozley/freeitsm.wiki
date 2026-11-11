@@ -435,6 +435,8 @@ On a **throwaway copy** - a git worktree served by WAMP, a new database from `fr
 
 ## Related
 
+- [🛠️ The same step types on tickets as on tasks - Developer Guide](Ticket-Checklist-Step-Types-Developer-Guide)
+- [🛠️ Checklists in the REST API - Developer Guide](Checklists-REST-API-Developer-Guide)
 - [Checklists & SOPs](Checklists-and-SOPs) · [Stopping a ticket closing with a checklist outstanding](Checklist-Closure-Gating)
 - [Checklists module - house style](Checklists-Module-House-Style) (round one) · [Closure gating - Developer Guide](Checklist-Closure-Gating-Developer-Guide) (round two)
 - [Tasks](Tasks)

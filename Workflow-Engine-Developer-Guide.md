@@ -340,6 +340,7 @@ And the warnings in the code worth knowing before changing it:
 
 ## Related pages
 
+- [🛠️ Workflow notes on a ticket - Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
 - [Workflows](Workflows) - the concepts this page assumes · [Webhooks](Webhooks) · [Webhook message formats](Webhook-Message-Formats) · [Time-Based Triggers](Time-Based-Triggers)
 - [Workflow & Webhook Pitfalls](Workflow-and-Webhook-Pitfalls) · [The "Add a note" action that could never work](Issue-120-Workflow-Notes-Could-Never-Be-Written) · [Code traps](Code-Traps)
 - [Form submission actions](Form-Submission-Actions-Developer-Guide) · [Catalogue request approvals](Catalogue-Request-Approvals-Developer-Guide) · [Service layer](Service-Layer-Architecture) · [REST API: Workflow](REST-API-Workflow)

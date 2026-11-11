@@ -728,4 +728,6 @@ SLA-related tables (`sla_calendars`, `sla_calendar_hours`, `sla_calendar_holiday
 
 ## See also
 
+- [🛠️ CSAT delay and reminder - Developer Guide](CSAT-Delay-and-Reminder-Developer-Guide)
+- [🛠️ Watching a ticket - Developer Guide](Ticket-Watchers-Developer-Guide)
 - [Record previews](Record-Previews) — the **ⓘ** beside every linked record, and what each card shows

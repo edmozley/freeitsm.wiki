@@ -429,6 +429,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 
 ## Related
 
+- [🛠️ Right-click Attach checklist - Developer Guide](Right-Click-Attach-Checklist-Developer-Guide)
 - [Page 1: the data and the engine](Forms-on-Tickets-Developer-Guide) · [Forms on tickets (user guide)](Forms-on-Tickets)
 - [Forms on tasks - Developer Guide](Task-Forms-Developer-Guide), the engine's original host · [Checklist closure gating - Developer Guide](Checklist-Closure-Gating-Developer-Guide)
 - [REST API - Tickets](REST-API-Tickets#-forms-272) · [Live updates - Developer Guide](Live-Updates-Developer-Guide)

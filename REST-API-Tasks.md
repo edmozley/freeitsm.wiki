@@ -255,3 +255,7 @@ done
 ---
 
 *Under the hood: **[REST API — How It Works](REST-API)** · Other modules: **[Tickets](REST-API-Tickets)** · **[Assets](REST-API-Assets)** · **[Problems](REST-API-Problems)** · **[Changes](REST-API-Changes)** · **[Knowledge](REST-API-Knowledge)** · Keys & permissions: **System → API** ([System](System) module) · Module docs: [Tasks](Tasks).*
+
+## Related
+
+- [🛠️ Checklists in the REST API - Developer Guide](Checklists-REST-API-Developer-Guide)

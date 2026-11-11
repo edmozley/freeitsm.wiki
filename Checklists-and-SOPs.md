@@ -131,3 +131,8 @@ Categories and Roles both tell you how many templates or steps use an entry befo
 - **In-app help:** the **Help** button in the Checklists header.
 - **Developers:** [Checklists & SOPs — Developer Guide](Checklists-and-SOPs-Developer-Guide) and [Checklists module — house style](Checklists-Module-House-Style).
 - **Tickets:** [the Tickets module](Tickets).
+
+## Related
+
+- [🛠️ Right-click Attach checklist - Developer Guide](Right-Click-Attach-Checklist-Developer-Guide)
+- [🛠️ The same step types on tickets as on tasks - Developer Guide](Ticket-Checklist-Step-Types-Developer-Guide)

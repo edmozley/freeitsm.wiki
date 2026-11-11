@@ -199,3 +199,9 @@ Declared honestly in the proposal and still true. (Since built: checklists on ta
 - ⬜ An administrator-facing page for this module is still to be written
 - [Service layer](Service-Layer-Architecture) · [Database Integrity](Database-Integrity) · [Database Verification](Database-Verification-Developer-Guide)
 - [Workflows](Workflows) — the `attach_checklist` action
+
+## Related
+
+- [🛠️ Right-click Attach checklist - Developer Guide](Right-Click-Attach-Checklist-Developer-Guide)
+- [🛠️ The same step types on tickets as on tasks - Developer Guide](Ticket-Checklist-Step-Types-Developer-Guide)
+- [🛠️ Checklists in the REST API - Developer Guide](Checklists-REST-API-Developer-Guide)

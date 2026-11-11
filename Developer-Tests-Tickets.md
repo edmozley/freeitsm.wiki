@@ -542,3 +542,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ```
 
 26 checks. It found that `analystCanAccessTicket()` is a company check that is true for **any** id on a single-company install - so `TicketWatchers::canSee()` also checks the ticket exists.
+
+## Related
+
+- [🛠️ Watching a ticket - Developer Guide](Ticket-Watchers-Developer-Guide)

@@ -56,6 +56,7 @@ The analyst-lifecycle and Database Verify index suites still pass.
 
 ## Related
 
+- [🛠️ Workflow notes on a ticket - Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
 - [External issue trackers - Developer Guide](External-Issue-Trackers-Developer-Guide)
 - [#120 Error with workflow](https://github.com/edmozley/freeitsm/issues/120) - the same "no author = NULL" rule, for ticket history
 - [#268 Workflow notes](https://github.com/edmozley/freeitsm/issues/268)

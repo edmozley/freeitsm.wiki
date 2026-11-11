@@ -606,6 +606,7 @@ Also run after it: `workflow-ticket-note`, `workflow-company-scope`, `workflow-s
 
 ## Related
 
+- [🛠️ Workflow notes on a ticket - Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
 - [Workflows (user guide)](Workflows#task-workflows-and-their-ticket-274) · [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide)
 - [Tasks](Tasks#changed-by-a-workflow-274) · [Case report - Developer Guide](Case-Report-Developer-Guide)
 - [Response to #262](Response-To-Issue-262)

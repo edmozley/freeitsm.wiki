@@ -309,6 +309,7 @@ On a throwaway database (never Ed's real data), through the real endpoints: an o
 
 ## Related pages
 
+- [🛠️ Watching a ticket - Developer Guide](Ticket-Watchers-Developer-Guide)
 - [Notifications](Notifications) — the plain-language version
 - [Workflows](Workflows) · [Workflow and Webhook Pitfalls](Workflow-and-Webhook-Pitfalls)
 - [War Room — Developer Guide](War-Room-Developer-Guide)

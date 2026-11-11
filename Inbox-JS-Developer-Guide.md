@@ -281,3 +281,7 @@ Each page below documents one feature that lives (at least partly) in `inbox.js`
 
 **Bugs fixed in inbox.js**
 [The folder said 99 and the list showed 96](Folder-Counts-Did-Not-Match-The-List) · [Escaped text could leave its attribute](Escaped-Text-Could-Leave-Its-Attribute) · [Share with Requester reached nobody (#103)](Issue-103-Share-With-Requester-Reached-Nobody) · [Time logged from the right-click menu was two hours out (#116)](Issue-116-Time-Logged-From-The-Right-Click-Menu) · [Workflow notes could never be written (#120)](Issue-120-Workflow-Notes-Could-Never-Be-Written) · [Notes stamped with the server's clock (#126)](Issue-126-Notes-Stamped-With-The-Servers-Clock) · [A new ticket arrived with no status (#79)](Issue-79-Ticket-Status-Not-Set) · [Asset deep link selected nothing (#84)](Issue-84-Asset-Deep-Link-Selected-Nothing)
+
+## Related
+
+- [🛠️ Right-click Attach checklist - Developer Guide](Right-Click-Attach-Checklist-Developer-Guide)
