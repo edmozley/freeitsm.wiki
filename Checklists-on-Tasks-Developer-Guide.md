@@ -425,9 +425,9 @@ On a **throwaway copy** - a git worktree served by WAMP, a new database from `fr
 
 ## Known gaps
 
-- **The ticket side doesn't require a value** for a step that asks for one; the task side does. Worth aligning.
-- **No REST endpoints for checklists** on either side - the gate applies to the API, but attaching and ticking are UI-only.
-- **No workflow trigger** for a task checklist step being ticked (the ticket side has one).
+- ~~The ticket side doesn't require a value~~ - it does since [#271](https://github.com/edmozley/freeitsm/issues/271), which put tickets on this engine.
+- **REST endpoints** ([#273](https://github.com/edmozley/freeitsm/issues/273)): reading checklists and answering steps, on tasks and tickets alike - [REST API: Tasks](REST-API-Tasks#-checklists-273). Attaching and removing a checklist are still UI-only.
+- **No workflow trigger** for a checklist step being ticked, on either side.
 - **The *no checklist at all* rule is tickets-only** by design.
 - **Strings owed:** the new English strings for tasks and the editor hint, to the other locales.
 

@@ -220,6 +220,47 @@ The **live SLA computation** — the same engine the UI uses: response/resolutio
 
 ---
 
+## ✅ Checklists *(#273)*
+
+The checklists on a ticket, and answering their steps. **The same shape as on tasks** - since [#271](https://github.com/edmozley/freeitsm/issues/271) tickets and tasks share one checklist engine, so an integration reads and answers a step the same way on either. Writes go through the same rules as the app: a step that asks for a value needs one, a step that asks for a result is answered rather than ticked, and a fail needs a note.
+
+Each change writes the step's note on the ticket - `✅ Checklist step completed: [New starter] "Asset tag" — Response: AT-4471 (via the API)` - as the key's analyst, exactly as a tick in the ticket's panel does (and it fires `ticket.note_added` the same way).
+
+### 🟢 `GET /tickets/{id}/checklists` &nbsp; `🔑 ticket_checklists.read`
+
+```json
+{ "data": [ {
+    "id": 31, "title": "New starter", "template_id": 4, "template_version": 3,
+    "closure": "block", "steps_done": 1, "steps_total": 3,
+    "steps": [
+      { "id": 318, "title": "Asset tag", "description": null, "mandatory": true, "suggested_role": "Desktop",
+        "asks_for": "value", "value_prompt": "The laptop's tag", "completed": true, "value": "AT-4471",
+        "result": null, "note": null, "completed_by": "Sam Patel", "completed_at": "2026-11-11T10:02:00Z" },
+      { "id": 319, "title": "Backups verified", "description": "Check last night's job.", "mandatory": true,
+        "suggested_role": null, "asks_for": "result", "value_prompt": null, "completed": false, "value": null,
+        "result": null, "note": null, "completed_by": null, "completed_at": null }
+    ] } ] }
+```
+
+- `asks_for` is how the step is answered: `tick`, `value` (a tick with a text answer) or `result` (`pass`, `fail` or `na`).
+- `closure` is what closing / completing does with **mandatory** steps still outstanding, after the company setting: `warn` (allowed, and recorded) or `block` (refused). A step with a result - **including a fail** - is not outstanding.
+
+### 🟠 `PATCH /tickets/{id}/checklists/steps/{step_id}` &nbsp; `🔑 ticket_checklists.update`
+
+Send **either** `completed` **or** `result`:
+
+| Body | Does |
+|---|---|
+| `{ "completed": true }` | Tick a `tick` step |
+| `{ "completed": true, "value": "AT-4471" }` | Tick a `value` step with its answer |
+| `{ "completed": false }` | Untick - clears the value and any result |
+| `{ "result": "pass" }` / `{ "result": "na" }` | Answer a `result` step |
+| `{ "result": "fail", "note": "Job 42 failed overnight" }` | A fail, with what went wrong (required) |
+
+Returns the step as it now stands. Errors: `404` - the ticket or step does not exist, is outside the key's companies, or the step is on another ticket; `422 missing_field` - a value or a fail's note is missing, or a `result` step was sent `completed`; `422 invalid_field` - neither or both of `completed` and `result`, a `completed` that is not `true` / `false`, or an unknown result.
+
+---
+
 ## ⏱️ Time tracking
 
 ### 🟢 `GET /tickets/{id}/time-entries` &nbsp; `🔑 ticket_time_entries.read`

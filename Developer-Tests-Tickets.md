@@ -16,6 +16,7 @@ a calendar.
 | [`task-collaborators/run.php`](#teststask-collaboratorsrunphp) | Database |
 | [`calendar-sync-tasks.php`](#testscalendar-sync-tasksphp) | Database |
 | [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
+| [`checklists-api.php`](#testschecklists-apiphp) | A disposable install, through `/api/v1` with real keys (ZZ analyst, keys, template, task and notes, removed) |
 | [`ticket-checklists.php`](#teststicket-checklistsphp) | A disposable install, through its real endpoint (a ZZ analyst, template and notes, removed) |
 | [`task-read-only.php`](#teststask-read-onlyphp) | Database (a Read only grant, removed) |
 | [`task-forms.php`](#teststask-formsphp) | Database (ZZ-TF form and tasks, removed) |
@@ -494,3 +495,15 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ```
 
 26 checks. Runs Database Verify first. Everything it makes - template, checklists, notes, the analyst and their session file - is removed in `finally`.
+
+---
+
+## `tests/checklists-api.php`
+
+The REST API's checklists ([#273](https://github.com/edmozley/freeitsm/issues/273)) through the real front controller with three real keys (read + update, read only, none): both `GET`s answer and in **exactly the same shape**; steps say what they ask for, with the prompt, description and closure; a key without the resource is 403 and a read-only key cannot write; a step addressed through another ticket - or a ticket's step through a task - is 404; a missing value, both `completed` and `result`, a non-boolean `completed` and a fail without a note are 422; answers come back as the step; the ticket's note is the key's analyst's and ends *(via the API)*, and the task step history records `via: api`; with checklists on tasks off, `GET` is empty and `PATCH` is `422 disabled`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/checklists-api.php
+```
+
+20 checks. Runs Database Verify first; puts the tasks-checklists setting back.

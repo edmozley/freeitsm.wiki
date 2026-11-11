@@ -170,6 +170,47 @@ Each form the task needs: `id` (the requirement - use it to submit), `form_id` (
 Required forms are part of the task's completion check, so after this, completing the task over the API (`PATCH` its status, or `/move` to a closed column) is allowed.
 
 ---
+## ✅ Checklists *(#273)*
+
+The checklists on a task, and answering their steps. **The same shape as on tickets** - since [#271](https://github.com/edmozley/freeitsm/issues/271) tickets and tasks share one checklist engine, so an integration reads and answers a step the same way on either. Writes go through the same rules as the app: a step that asks for a value needs one, a step that asks for a result is answered rather than ticked, and a fail needs a note.
+
+Empty while checklists on tasks are switched off (Tasks → Settings → Checklists), and a `PATCH` is then `422 disabled`. Where Tasks → Settings → Evidence refuses changes to a completed task's checklist, a `PATCH` on a completed task is `422 checklist_locked`. The change goes on the step's history, marked *(via the API)*.
+
+### 🟢 `GET /tasks/{id}/checklists` &nbsp; `🔑 task_checklists.read`
+
+```json
+{ "data": [ {
+    "id": 31, "title": "New starter", "template_id": 4, "template_version": 3,
+    "closure": "block", "steps_done": 1, "steps_total": 3,
+    "steps": [
+      { "id": 318, "title": "Asset tag", "description": null, "mandatory": true, "suggested_role": "Desktop",
+        "asks_for": "value", "value_prompt": "The laptop's tag", "completed": true, "value": "AT-4471",
+        "result": null, "note": null, "completed_by": "Sam Patel", "completed_at": "2026-11-11T10:02:00Z" },
+      { "id": 319, "title": "Backups verified", "description": "Check last night's job.", "mandatory": true,
+        "suggested_role": null, "asks_for": "result", "value_prompt": null, "completed": false, "value": null,
+        "result": null, "note": null, "completed_by": null, "completed_at": null }
+    ] } ] }
+```
+
+- `asks_for` is how the step is answered: `tick`, `value` (a tick with a text answer) or `result` (`pass`, `fail` or `na`).
+- `closure` is what closing / completing does with **mandatory** steps still outstanding, after the company setting: `warn` (allowed, and recorded) or `block` (refused). A step with a result - **including a fail** - is not outstanding.
+
+### 🟠 `PATCH /tasks/{id}/checklists/steps/{step_id}` &nbsp; `🔑 task_checklists.update`
+
+Send **either** `completed` **or** `result`:
+
+| Body | Does |
+|---|---|
+| `{ "completed": true }` | Tick a `tick` step |
+| `{ "completed": true, "value": "AT-4471" }` | Tick a `value` step with its answer |
+| `{ "completed": false }` | Untick - clears the value and any result |
+| `{ "result": "pass" }` / `{ "result": "na" }` | Answer a `result` step |
+| `{ "result": "fail", "note": "Job 42 failed overnight" }` | A fail, with what went wrong (required) |
+
+Returns the step as it now stands. Errors: `404` - the task or step does not exist, is outside the key's companies, or the step is on another task; `422 missing_field` - a value or a fail's note is missing, or a `result` step was sent `completed`; `422 invalid_field` - neither or both of `completed` and `result`, a `completed` that is not `true` / `false`, or an unknown result.
+
+---
+
 ## 📚 Reference data
 
 Under the shared `🔑 reference.read` permission:
