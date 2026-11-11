@@ -8,7 +8,7 @@ How the help assistant works under the hood. The plan, the decisions and the rea
 | 2 | The help index and word search | ✅ this page |
 | 3 | System → Help assistant and the window (no-AI level) | ✅ [section 7](#7-step-3-the-window-and-system--help-assistant) |
 | 4 | Vectors - matching by meaning | ✅ [section 8](#8-step-4-matching-by-meaning) |
-| 5 | Ask - the written answer | not yet |
+| 5 | Ask - the written answer | ✅ [section 10](#10-step-5-written-answers) |
 | 6 | Unanswered questions | ✅ [section 9](#9-step-6-unanswered-questions) |
 
 For users: **[The help assistant](Help-Assistant)**.
@@ -39,6 +39,8 @@ For users: **[The help assistant](Help-Assistant)**.
 | `scripts/help_vectors_export.php` | Writes them (RELEASING step 3b) |
 | `tests/help-vectors.php` | Step 4's tests, against the stand-in server `tests/ai-compatible/mock.php` |
 | `help_assistant_unanswered`, `analysts.help_assistant_named` | Questions the help could not answer; whose name an admin chose to record |
+| `includes/help_ask.php` | Written answers: the rules, the `search_help` tool, reading the reply, permission marks |
+| `tests/help-ask.php` | Step 5's tests (the stand-in server's help-answer / help-none / help-search models) |
 
 ```
 php scripts/help_index_build.php                   # English
@@ -486,6 +488,74 @@ Both `analyst_id` and `dealt_by` are registered in `analystReferenceRegistry()` 
 ### Tests
 
 `tests/help-assistant.php` gained 17 checks (now 49): a question nothing answers is kept as asked, without a name by default; the administrators' bell rings and later questions join the same row with a growing count; the asker's never rings, nor an administrator's for their own question; an answered question is not kept, nor one answered in a module the asker cannot open; with Record who asked on, their window says so (and nobody else's) and their name is kept; the list is admin-only, newest first, names only where recorded; Done and Reopen move the waiting count; Preferences offers the type to administrators only. Everything the run records is removed in `finally`.
+
+---
+
+## 10. Step 5: written answers
+
+**Optional.** A chat AI - namespace `help_ai`, set up with the same shared AI panel as every other AI feature, key encrypted, administrators only - reads the sections the search found and answers in a sentence or two, in the asker's language. Switched on by `help_ask_enabled`; `helpAskReady()` is that switch plus a configured provider. With either missing the assistant replies exactly as in steps 3-4.
+
+### What the AI is given
+
+`helpAssistantAnswer()` runs the search as before, then `helpAskAnswer()` numbers the best four sections and sends them with the question. A long section is given from the passage the search matched (`helpAskSectionText()`, up to 3,000 characters) - `helpRank()` now returns each result's best `passage` for this. A section marked with a permission the asker lacks is labelled `[needs permission the user does not have]`.
+
+The rules (`helpAskSystemPrompt()`), in short:
+
+1. Only the numbered sections (and any fetched with `search_help`) - never other products or general IT knowledge.
+2. Never invent a menu, button, field or page; write names exactly as the sections do - they are the words on the screen.
+3. The user's language by name (or the question's, if clearly different) - with screen names kept as written.
+4. Brief; start with the answer - never "Based on the help sections".
+5. Check the sections really are about the question (*analysts are not requesters*); if not, or the question is not in English, `search_help` in English first - up to twice; then `NOT_COVERED`, never a guess.
+6. Without the permission: say who can do it, not how.
+7. A `SOURCES:` line.
+
+> **TRAP: the end of the question beats the system rules.** Haiku kept opening with "Based on the help sections…" and narrating ("I'm checking the sections…") despite rule 4 - 9 of 65 answers. The user message now ends by repeating the format ("Reply with the answer only - no description of what you are doing…"), and it fell to 1.
+
+### The tool, and when it ends badly
+
+`search_help(words)` runs `helpRank()` over the analyst's sections and returns new numbered sections, continuing the numbering, so the SOURCES line can name them. It is how a language with no help files gets answered: the AI searches in English itself. **Nothing found at first still goes to the AI** for that reason - before that change, Hungarian and Polish questions never reached it.
+
+> **TRAP: a model that searches every round ends with no text.** With three rounds and a keen model, the last reply can be another tool call - so `content` is empty. One last call without tools, with every section gathered, makes it answer or say NOT_COVERED.
+
+> **TRAP: a model sometimes WRITES a tool call.** Claude Haiku once replied with a sentence of narration, then `<function_calls><invoke name="search_help">…</invoke></function_calls>` as plain text, then the answer. `helpAskParse()` keeps only what follows the last such block, and takes off a forbidden opening if one slipped through.
+
+### Reading the reply
+
+`helpAskParse()`: `NOT_COVERED` - alone, or followed by an explanation, as models do - means not covered; otherwise the `SOURCES:` line becomes the sections it names (numbers it was never given are ignored), and is removed with any inline `[1]` markers. The reply is then:
+
+| AI said | Reply kind | The window shows |
+|---|---|---|
+| an answer | `answer` | the text (line breaks and **bold**, built from text nodes - it is model output) and "From the help" cards for the cited sections |
+| NOT_COVERED | `not_covered` | an honest line (*"The help doesn't seem to cover that. These are the closest sections:"*) and three cards; the question joins the unanswered list |
+| nothing usable / an error | the search kinds | exactly the step 3-4 reply |
+
+The unanswered check now asks again *search only* as an all-modules administrator, and skips recording only when that finds a good answer in a module the asker **cannot** open - a `not_covered` from an AI that could see the right module is recorded.
+
+### Permission marks
+
+The settings help of eleven modules carries `data-cap` with the module's umbrella permission (`tickets.manage`, `tasks.manage`, ... - see [Help page house style](Help-Page-House-Style#7-the-help-assistant-reads-your-sections)). `helpAskCapHeld()` counts an umbrella as held when the analyst has **any** permission of that module - the section covers all of them. Checklists (open to its module) and Reporting's dashboard filters are not marked.
+
+### Measured
+
+Claude Haiku (`claude-haiku-4-5-20251001`, the default), the 65-question set on prtest, answered **from a right section**:
+
+| Plain (47) | Exact (6) | Vague (6) | Other language (6) |
+|---|---|---|---|
+| 46 | 6 | 5 | 3 (and 1 honestly not covered) |
+
+About 2.7 seconds, ~3,000 tokens in and ~150 out a question - around a third of a penny. Polish and Hungarian come back in Polish and Hungarian with the English menu names kept. **Known miss:** a Spanish question about resetting an *analyst's* password is answered from Tickets → Users - System help is English only, so a Spanish question does not match it by words, and the model did not search in English. It goes when the System help pages move into the language files.
+
+The first full run ended part-way with Anthropic's *"Your credit balance is too low"* - and every remaining question fell back to the search reply, as designed.
+
+### Try it
+
+System → Help assistant → **Try it** (`action: try`): the reply as the admin would get it, plus what the AI was given (`[1] …`), any searches it made, the model, time and tokens. Nothing is saved and nothing goes on the unanswered list.
+
+### Tests
+
+`tests/help-ask.php` - 21 checks with no AI (reading replies: SOURCES, inline markers, NOT_COVERED in its forms, unknown numbers, the written-out tool call, a forbidden opening; the rules; a long section's text; the permission label) and 15 against the stand-in server `tests/ai-compatible/mock.php`, which gained three models: `help-answer` quotes the first section it was given (proof the sections arrived), `help-none` says NOT_COVERED, `help-search` calls `search_help` once and cites what it found - plus `missing` for the AI failing. `help-assistant.php` and `help-vectors.php` now switch written answers off for their runs: on an install with them on, those tests began calling the real AI.
+
+> **Found in a real browser:** the patch that added `answerText()` turned the `\n` in its regex into a real line break - a syntax error that stopped `help-assistant.js` loading at all, so the **whole** window vanished, not just answers. Every PHP test passed. A headless Chrome check of the real widget found it before it was committed.
 
 ---
 

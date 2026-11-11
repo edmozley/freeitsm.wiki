@@ -63,6 +63,23 @@ The last two are what [matching by meaning](#matching-by-meaning-optional) impro
 
 ---
 
+## Written answers (optional)
+
+Give the assistant a **chat AI** and it writes the answer in a sentence or two, in your language, from FreeITSM's own help alone - still linking to the sections it used, so you can check.
+
+1. On **System → Help assistant**, under **Written answers**, choose a provider, model and key in the AI panel - any provider FreeITSM supports, including your own model server. A small, fast model is plenty.
+2. Tick **Write answers with AI**.
+3. **Try it** asks a question as you and shows the answer, what the AI was given and how long it took. Nothing is saved.
+
+- **It only uses FreeITSM's help** - it is told never to invent a menu or button, and to write menu names exactly as they appear on your screen.
+- **When the help does not cover something, it says so**, shows the closest sections, and the question joins Unanswered questions.
+- **It respects permissions** - asked about a setting you cannot change, it tells you who can.
+- **Measured:** 46 of 47 plain questions and every exact feature name answered from the right section, in about three seconds and a third of a penny each (Claude Haiku).
+- **Its own key**, stored encrypted. Each question and the help found for it go to that provider - choose your own model server to keep everything on your network.
+- **It never makes things worse** - if the AI cannot be reached, you get the search results instead.
+
+---
+
 ## Unanswered questions
 
 When the assistant cannot answer a question - nothing found, or only weak matches - it keeps it on **System → Help assistant → Unanswered questions**, in the words the person used. It is the best list there is of help worth writing.
@@ -110,7 +127,7 @@ The same window, getting better as you give it more - and never worse without it
 |---|---|
 | **Nothing** (today) | The right help sections, instantly and free |
 | **An embedding key** (available now) | Matching by meaning, so loosely worded questions find their answer - see [above](#matching-by-meaning-optional) |
-| **A chat AI** - any provider FreeITSM supports | A written answer in a sentence or two, in the asker's own language, still linking to the help it used |
+| **A chat AI** (available now) | A written answer in a sentence or two, in the asker's own language, still linking to the help it used - see [above](#written-answers-optional) |
 
 ---
 

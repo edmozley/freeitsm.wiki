@@ -28,6 +28,7 @@ still can"*. Without the second half the first proves nothing.
 | [`help-search.php`](#testshelp-searchphp) | Nothing; a throwaway database for the build, the access check and the question set |
 | [`help-assistant.php`](#testshelp-assistantphp) | Nothing; a throwaway install over HTTP for the rest (ZZ analysts, removed) |
 | [`help-vectors.php`](#testshelp-vectorsphp) | Nothing; a throwaway database; it starts the stand-in server `tests/ai-compatible/mock.php` itself |
+| [`help-ask.php`](#testshelp-askphp) | Nothing; a throwaway database; it starts the stand-in server itself |
 
 ---
 
@@ -417,3 +418,17 @@ FREEITSM_TEST_DATABASE=<the throwaway db> php tests/help-vectors.php
 ```
 
 34 checks. Needs the help index built. The vectors and every setting it touches are copied aside and put back in `finally`.
+---
+
+## `tests/help-ask.php`
+
+### What it tests
+
+The help assistant's written answers ([developer guide](Help-Assistant-Developer-Guide#10-step-5-written-answers)). With no AI: reading the AI's reply (the SOURCES line, inline markers, NOT_COVERED alone or explained, numbers it was never given, a tool call written out as text, a forbidden opening), the rules it is given, a long section's text, the permission label. With `FREEITSM_TEST_DATABASE`, against the stand-in server `tests/ai-compatible/mock.php`: off gives the search reply; on gives an answer built from the sections it was given and citing them; not covered gives an honest line and joins the unanswered list; the AI searching again itself; the AI failing falls back to search; permission marks.
+
+```
+php tests/help-ask.php
+FREEITSM_TEST_DATABASE=<the throwaway db> php tests/help-ask.php
+```
+
+36 checks. Nothing paid; the settings it touches, the unanswered rows and notifications it makes are put back in `finally`.
