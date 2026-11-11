@@ -37,7 +37,7 @@ For users: **[The help assistant](Help-Assistant)**.
 | `help_section_vectors` | One vector per help section per model |
 | `data/help-vectors/openai-text-embedding-3-small-512.json.gz` | The ready-made English vectors, refreshed each release |
 | `scripts/help_vectors_export.php` | Writes them (RELEASING step 3b) |
-| `tests/help-vectors.php`, `tests/support/fake-embedding-server.php` | Step 4's tests, against a fake server they start |
+| `tests/help-vectors.php` | Step 4's tests, against the stand-in server `tests/ai-compatible/mock.php` |
 
 ```
 php scripts/help_index_build.php                   # English
@@ -419,7 +419,7 @@ A **Matching by meaning** panel: the switch, the provider, the key (or the Azure
 
 ### Tests
 
-`tests/help-vectors.php` - 20 checks with no network (storing a vector; model identities; the URL, headers and body for OpenAI, Azure deployment and v1, and a compatible server; a provider that cannot embed refused; the merge; the reply kinds with vectors) and 14 against `tests/support/fake-embedding-server.php`, an OpenAI-compatible server the test starts with PHP's built-in server - deterministic vectors, two models that disagree, one that fails: building in batches, the model in use, a rebuild that changes nothing, a merged reply, **the old model answering while a new one is chosen**, the switch, a failed build changing nothing, the server going away (words, no error), switched off. The vectors and settings are put back in `finally`.
+`tests/help-vectors.php` - 20 checks with no network (storing a vector; model identities; the URL, headers and body for OpenAI, Azure deployment and v1, and a compatible server; a provider that cannot embed refused; the merge; the reply kinds with vectors) and 14 against the stand-in OpenAI-compatible server `tests/ai-compatible/mock.php` (which serves `/v1/embeddings` and `/v1/models` too), started with PHP's built-in server - deterministic vectors, two models that disagree, one that fails: building in batches, the model in use, a rebuild that changes nothing, a merged reply, **the old model answering while a new one is chosen**, the switch, a failed build changing nothing, the server going away (words, no error), switched off. The vectors and settings are put back in `finally`.
 
 ---
 
