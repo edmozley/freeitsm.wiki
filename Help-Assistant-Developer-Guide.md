@@ -57,7 +57,9 @@ Every help page already marks its sections the same way, so that markup **is** t
 | `data-cap` *(optional)* | the capability (`Cap` enum) the section describes - for permission-aware answers in step 5 |
 | `data-help-search="off"` *(optional)* | never indexed |
 
-The number badge, `<script>` and `<style>` are left out. A section without an `id` is ignored. This is written into [Help page house style](Help-Page-House-Style#7-the-help-assistant-reads-your-sections), and `tests/help-search.php` fails if any help page gives no sections.
+The number badge, `<script>` and `<style>` are left out. A section without an `id` is ignored.
+
+**Plus one entry for the page's introduction** - its `.help-hero` banner and any `.help-lede` paragraph outside the sections, titled by the hero's (or the page's) `<h2>`. It has no anchor (`section_key` is the page itself), so it links to the top of the page, and it is often the best answer to *"what is X?"*. An audit of all 74 pages (November 2026) found no section without an `id` and no help text outside a section other than these introductions. This is written into [Help page house style](Help-Page-House-Style#7-the-help-assistant-reads-your-sections), and `tests/help-search.php` fails if any help page gives no sections.
 
 `data-cap` is read and stored now; the marks themselves go onto the pages with step 5, when answers start using them.
 
@@ -111,7 +113,7 @@ require "$root/$page";
 
 ### Which pages
 
-`helpIndexPages()`: every `*/help*.php` and `*/*/help*.php` that calls `requireModuleAccess('...')` (its module), every `system/help/*.php` except `_*.php` and `index.php` (module `system`), plus `HELP_INDEX_EXTRA` - the integrations guide, **one page per `?provider=`**, which the folder scan cannot find. Left out on purpose (`HELP_INDEX_EXCLUDE`): the self-service portal's guide and Help Centre, which are for requesters. Today: **74 pages, 639 sections**.
+`helpIndexPages()`: every `*/help*.php` and `*/*/help*.php` that calls `requireModuleAccess('...')` (its module), every `system/help/*.php` except `_*.php` and `index.php` (module `system`), plus `HELP_INDEX_EXTRA` - the integrations guide, **one page per `?provider=`**, which the folder scan cannot find. Left out on purpose (`HELP_INDEX_EXCLUDE`): the self-service portal's guide and Help Centre, which are for requesters. Today: **74 pages, 712 entries** - 639 sections plus 73 page introductions.
 
 ---
 
@@ -200,7 +202,7 @@ foreach ($sections as $i => $s) {
 if ($currentModule !== null && $s['module'] === $currentModule) $score *= HELP_MODULE_BOOST;   // 1.15 - a tie-breaker
 ```
 
-About 80 ms over 639 sections on a laptop, all in PHP.
+About 80 ms over 712 entries on a laptop, all in PHP.
 
 ---
 
@@ -228,7 +230,7 @@ Plain and exact questions must stay above their floor. **Vague questions and oth
 
 `tests/help-search.php`:
 
-- **No database (18 checks):** reading sections from rendered HTML (only sections with an id, the h3 title without the number badge, a card's title not glued to its body, scripts left out, `data-cap`, `data-help-search="off"`); search words and the stemmer; passages made of whole blocks of at most 700 characters; one card in a very long section winning, with that card as the snippet; the module tie-breaker.
+- **No database (19 checks):** reading sections from rendered HTML (only sections with an id, the page's introduction, the h3 title without the number badge, a card's title not glued to its body, scripts left out, `data-cap`, `data-help-search="off"`); search words and the stemmer; passages made of whole blocks of at most 700 characters; one card in a very long section winning, with that card as the snippet; the module tie-breaker.
 - **With `FREEITSM_TEST_DATABASE`:** builds English, German and Spanish through the real renderer; every help page gives sections; every section has a title; German rows only where the text is German (none for System help); an unchanged rebuild changes nothing; a ZZ analyst with only Tickets is searched over Tickets help only (control: an administrator gets every module); then the question set.
 
 ```

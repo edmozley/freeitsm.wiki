@@ -313,6 +313,7 @@ The [help assistant](Help-Assistant-Design) indexes every help page by rendering
 - **Text is read as blocks** - paragraphs, cards, steps, notes, list items, table rows - so keep a card's title and body inside one `help-card`.
 - **Optional `data-cap="SOME_CAP"`** - the capability (the `Cap` enum) the section describes, so the assistant can tell someone without it *who* can do it rather than *how*.
 - **Optional `data-help-search="off"`** - a section the assistant should never answer from.
+- **The introduction counts too** - the `.help-hero` banner and a `.help-lede` above the first section are indexed as one entry linking to the top of the page. Keep real content in sections, though: the introduction is one or two sentences.
 
 `tests/help-search.php` fails if a help page gives no sections. How it all works: [The help assistant - Developer Guide](Help-Assistant-Developer-Guide).
 
