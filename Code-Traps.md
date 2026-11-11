@@ -21,6 +21,10 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 **Before changing a file, read its `TRAP:` lines.** They are written for people and for AI coding assistants alike: a trap is the thing a confident edit is most likely to undo.
 
+## A trap that applies everywhere
+
+- **A file that throws `ServiceError` loads `includes/service_context.php` itself** - never relies on its caller. A missing class is a fatal error, not an exception, so the one caller that hadn't loaded it took a whole page down ([#288](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)). `tests/service-error-loaded.php` enforces it.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

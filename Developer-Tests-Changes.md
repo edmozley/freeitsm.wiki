@@ -4,6 +4,20 @@ Part of [Developer Tests](Developer-Tests).
 
 ---
 
+## `tests/service-error-loaded.php`
+
+### What it tests
+
+That every PHP file that throws `ServiceError` loads `includes/service_context.php` itself ([#288](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)). It walks the codebase (not `vendor/`, `tests/`, `local/`), finds every file containing `new ServiceError`, and fails any that never mentions `service_context.php`. Not Change Management only - it covers the whole app - but #288 was a change that could not be opened.
+
+```
+php tests/service-error-loaded.php
+```
+
+No database. Control: the `approvals.php` from before #288 fails it.
+
+---
+
 ## `tests/change-risk-policy.php`
 
 ### What it tests

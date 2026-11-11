@@ -528,6 +528,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔁 #288 A change failed to open with Enforce approvals on](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)
   - [↳ 🎫 #280 Email lookups scanned the whole table](Issue-280-Email-Lookups-Scanned-The-Whole-Table)
   - [↳ ✅ #266 Dragging a task told nobody](Issue-266-Dragging-A-Task-Told-Nobody)
   - [↳ 📚 #255 Article previews showed HTML codes](Issue-255-Article-Previews-Showed-HTML-Codes)
