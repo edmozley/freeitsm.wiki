@@ -1,42 +1,37 @@
-# 🛠️ Live updates - Developer Guide
+# 🛠️ Live updates - Developer Guide (1 of 2): the design and the server
 
-How a FreeITSM page keeps up with changes other people make: one heartbeat per page, a hash per thing on screen, and the rules that stop a refresh from wiping somebody's work. Built for [#267](https://github.com/edmozley/freeitsm/issues/267) (5.0.0). User guide: [Live updates](Live-Updates).
+How a FreeITSM page keeps up with changes other people make. Built for [#267](https://github.com/edmozley/freeitsm/issues/267) (5.0.0). User guide: [Live updates](Live-Updates).
 
-**The one-line version:** every analyst page loads `assets/js/live-pulse.js`. Parts of the page `watch()` the topics they show. Every 15 seconds, while the tab is visible, the page sends **one** `GET api/system/pulse.php?topics=…`. The server answers with a hash per topic, built from a few "newest change" values (each one an indexed query). When a hash moves, that part's callback runs, and the callback decides whether it may redraw now or must show the "Updated · Refresh" prompt.
+- **Page 1 (this page):** why it is built this way, the files, one beat end to end, the endpoint, every signature with its PHP and SQL, the indexes, cost, server-side traps, the PHP test.
+- **[Page 2](Live-Updates-Developer-Guide-2):** `live-pulse.js`, the fetch wrapper and "mine", each screen's wiring and busy rules in JavaScript, the browser checks, and adding live updates to another screen.
+
+**The one-line version:** every analyst page loads `assets/js/live-pulse.js`. Parts of the page `watch()` the topics they show. Every 15 seconds, while the tab is visible, the page sends **one** `GET api/system/pulse.php?topics=…`. The server answers with an md5 per topic, built from a few "newest change" values (each one an indexed query). When a hash moves, that part's callback runs, and the callback decides whether it may redraw now or must show the "Updated · Refresh" prompt.
 
 ---
 
 ## 1. Why it is built this way
 
-Before 5.0.0 every part of the app kept itself current in its own way, or not at all:
+Before 5.0.0 each part of the app kept itself current in its own way, or not at all:
 
 | Part | Before | Problem |
 |---|---|---|
-| Ticket list | 60 s loop; refreshed only when the newest **message id** moved | a colleague changing status, priority, owner or team never moved it |
+| Ticket list | 60 s loop in `tickets/index.php`; refreshed when `get_inbox_activity.php`'s newest **message id** moved | a colleague changing status, priority, owner or team never moved it |
 | Open email ticket | nothing | stale until you clicked away and back |
-| Open chat ticket | its own 15 s thread timer | a second loop, thread only |
+| Open chat ticket | its own 15 s `setInterval` in `inbox.js` | a second loop, thread only |
 | Tasks board, open task | nothing | stale until reload |
 | Bell | its own 60 s loop | up to a minute late |
 
-Adding one more loop per screen would have made it worse: more requests, more timers, more places for the "don't wipe the composer" rule to be forgotten. So instead there is **one mechanism** that:
+One more loop per screen would have made it worse. So instead there is **one mechanism** that sends one request per page per beat, stops entirely in a background tab, and leaves the "never wipe work in progress" decision with the part that owns the screen, using one shared prompt.
 
-- sends **one request per page per beat**, whatever the page shows;
-- **stops entirely** in a background tab;
-- keeps the **"never wipe work in progress" decision in the part that owns the screen**, with one shared prompt.
+**Why polling, not websockets.** FreeITSM installs are plain PHP + MySQL behind Apache or nginx, often on shared or locked-down hosting. A socket server is a second long-running process to install, secure, keep alive and proxy. Short polling needs nothing new. At 15 seconds and one cheap request per visible tab, the load is negligible (section 7).
 
-### Why polling, not websockets
+**Why hashes of "newest change" values, not a change log.** A log table written from `WorkflowEngine::dispatch()` would say exactly what changed. It was rejected because:
 
-FreeITSM installs are plain PHP + MySQL behind Apache or nginx, often on shared or locked-down hosting. A socket server is a second long-running process to install, secure, keep alive and proxy. Short polling needs nothing new. At 15 seconds and one cheap request per visible tab, the load is negligible (section 6), and the user-visible delay is short enough for a service desk. The bell, Watchtower and War Room already polled; this unifies them rather than adding a new kind of infrastructure.
+- **Not every write dispatches an event.** 24 files update `tickets` and 13 update `tasks`, and some paths announce nothing (#266 was exactly that).
+- **The values already exist.** Almost every write stamps `updated_datetime` or adds a message, note or history row. Reading the newest of those catches writes from any path, including ones written before this feature existed.
+- **Nothing to grow, prune or index**, and nothing extra on the write path.
 
-### Why hashes of "newest change" values, not a change log
-
-A change-log table written from `WorkflowEngine::dispatch()` would say exactly what changed and who changed it. It was rejected because:
-
-- **Not every write dispatches an event.** 24 files update `tickets` and 13 update `tasks`, and some write paths announce nothing (#266 was exactly that). A log fed by events would silently miss them.
-- **The values already exist.** Almost every write bumps `updated_datetime`, or adds a message, note or history row. Reading the newest of those catches writes from any path, including ones written before this feature existed.
-- **No new table to grow, prune and index**, and nothing extra on the write path.
-
-The cost of this choice is section 8's first trap: a writer that touches none of those values is invisible.
+The cost of this choice is the first trap in section 8.
 
 ---
 
@@ -44,22 +39,20 @@ The cost of this choice is section 8's first trap: a writer that touches none of
 
 | File | 🎨 | Role |
 |---|---|---|
-| `includes/live_pulse.php` | ⚙️ | `livePulseSignatures()` plus one function per topic; `livePulseSeconds()`; `LIVE_PULSE_MAX_TOPICS` (12) |
-| `api/system/pulse.php` | 🔌 | `GET ?topics=a,b,c` → `{success, sig: {topic: hash \| null}}`. Read-only, `Cache-Control: no-store`, 401 when signed out |
-| `assets/js/live-pulse.js` | 🖥️ | `window.LivePulse`: the timer, `watch()`, the fetch wrapper, the cross-tab poke, `busyChip()` |
-| `includes/waffle-menu.php` `renderNotificationBell()` | 🖥️ | prints `window.FREEITSM_LIVE = {seconds, url}` and loads `live-pulse.js` **before** the bell, on every analyst page |
-| `tickets/index.php` | 🖥️ | watches `tickets`; the 60 s mailbox check drops its marker when live updates are on |
-| `assets/js/inbox.js` | 🖥️ | the open ticket: `liveWatchOpenTicket()`, `liveTicketBusy()`, `liveOpenTicketChanged()`, `liveReloadTicket()`; the chat-thread timer only when live updates are off |
-| `assets/js/ticket-workspace.js` | 🖥️ | exports `hasUnsavedWork()` for the busy check |
-| `assets/js/tasks.js` | 🖥️ | `liveBoardChanged()`, `taskBoardBusy()`, `liveWatchTask()`, `taskPanelBusy()`, `liveTaskChanged()`, `liveRedrawTask()` |
-| `assets/js/notification-bell.js` | 🖥️ | watches `notifications` and calls its own `poll()` |
-| `system/preferences/index.php`, `includes/preference_templates.php` | 🖥️ | the `live_updates` preference (`15`, `30`, `60`, `0`) and its template section |
-| `database/freeitsm.sql`, `includes/db_verify_indexes.php` (generated) | 🗄️ | `ix_tickets_updated_datetime`, `ix_tasks_updated_datetime` |
+| `includes/live_pulse.php` | ⚙️ | `livePulseSignatures()`, one function per topic, `livePulseOne()`, `livePulseSeconds()`, `LIVE_PULSE_MAX_TOPICS` |
+| `api/system/pulse.php` | 🔌 | the endpoint (section 4) |
+| `includes/waffle-menu.php` `renderNotificationBell()` | 🖥️ | prints `window.FREEITSM_LIVE` and loads `live-pulse.js` before the bell, on every analyst page |
+| `assets/js/live-pulse.js` | 🖥️ | `window.LivePulse` - [page 2](Live-Updates-Developer-Guide-2) |
+| `tickets/index.php`, `assets/js/inbox.js`, `assets/js/ticket-workspace.js` | 🖥️ | the ticket list and the open ticket - page 2 |
+| `assets/js/tasks.js` | 🖥️ | the board and the open task - page 2 |
+| `assets/js/notification-bell.js` | 🖥️ | the bell - page 2 |
+| `system/preferences/index.php`, `includes/preference_templates.php` | 🖥️ | the `live_updates` preference |
+| `database/freeitsm.sql`, `includes/db_verify_indexes.php` (generated) | 🗄️ | two new indexes (section 6) |
 | `tests/live-pulse.php` | 🧪 | section 9 |
 
 ---
 
-## 3. A beat, end to end
+## 3. One beat, end to end
 
 ```
  tickets page (visible tab)                           server
@@ -79,191 +72,317 @@ The cost of this choice is section 8's first trap: a writer that touches none of
    null              → stored, nothing runs (gone / not allowed)
 ```
 
-1. **Watching.** `LivePulse.watch(topic, cb)` adds the callback. A topic seen for the first time is baselined within 300 ms (`soon(300)`), so a change made just after the part was drawn is not missed. `watch()` returns a stop function. The open ticket and open task call it when they change or close.
-2. **The timer.** `setInterval(pulse, seconds * 1000)` starts on the first `watch()`. `pulse()` returns at once when live updates are off (`seconds <= 0`), nothing is watched, or `document.hidden` is true. So a background tab sends nothing.
-3. **Catching up.** Becoming visible (`visibilitychange`) or the window regaining focus checks within 150 ms.
-4. **One request in flight.** A beat that arrives while one is running sets `again`, and a single follow-up runs 400 ms after it finishes.
-5. **Debouncing.** Every "check soon" goes through `soon(ms)`, which cancels the previous one, so a burst of reasons (a new topic, a poke, a save) becomes one request.
-6. **Comparing.** The hash is stored and the callbacks run only when it moved from a non-baseline value to a non-null value. A thrown callback is logged and does not stop the others.
+The page side - when beats happen, the debounce, "mine", other tabs - is [page 2 §1](Live-Updates-Developer-Guide-2#1-livepulse-the-heartbeat).
+
+### How the page learns its settings
+
+`renderNotificationBell()` runs on every analyst page (the portal has its own bell and no live updates). It reads the analyst's preference and prints it before loading the script, so the bell that follows can watch:
+
+```php
+// includes/waffle-menu.php - renderNotificationBell()
+$url = defined('BASE_URL') ? BASE_URL : $path_prefix;
+require_once __DIR__ . '/live_pulse.php';
+$liveSeconds = 15;
+try { $liveSeconds = livePulseSeconds(connectToDatabase(), (int)$_SESSION['analyst_id']); } catch (Throwable $e) { /* the default */ }
+echo '<script>window.FREEITSM_LIVE = ' . json_encode(['seconds' => $liveSeconds, 'url' => $url], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';</script>'
+   . '<script src="' . htmlspecialchars($url) . 'assets/js/live-pulse.js?v=3"></script>';
+notificationBellRender($url, [ /* … */ ]);
+```
+
+```php
+// includes/live_pulse.php - 15 (default), 30, 60 or 0 = off. Anything else reads as the default.
+function livePulseSeconds(PDO $conn, int $analystId): int
+{
+    try {
+        $st = $conn->prepare("SELECT preference_value FROM user_preferences WHERE analyst_id = ? AND preference_key = 'live_updates'");
+        $st->execute([$analystId]);
+        $v = $st->fetchColumn();
+    } catch (Throwable) {
+        $v = false;
+    }
+    return in_array((string)$v, ['15', '30', '60', '0'], true) ? (int)$v : 15;
+}
+```
+
+`BASE_URL`, not `$path_prefix`: on a pretty URL served deeper than its file, the filesystem prefix points one folder too high (the same lesson the bell learned).
 
 ---
 
-## 4. Topics and their signatures
+## 4. The endpoint
 
-All in `includes/live_pulse.php`. Each value is one query that walks an index from the newest row and stops at the first one the analyst may see (`ORDER BY … DESC LIMIT 1`), or a `MAX()` / `COUNT()` on an indexed column. The values are joined and `md5`'d. **Only the hash leaves the server.**
+```
+GET api/system/pulse.php?topics=tickets,ticket:42,tasks,task:7,notifications
+→ 200 { "success": true, "sig": { "tickets": "9f3a…", "ticket:42": "c2d1…", "tasks": "…", "task:7": null, "notifications": "…" } }
+→ 401 { "success": false, "error": "Not authenticated" }
+```
 
-| Topic | Gate | Values hashed |
-|---|---|---|
-| `tickets` | `analystCanAccessModule('tickets')`; `ticketTenantFilter()` on every value | newest `tickets.updated_datetime` (deleted rows included); newest ticket id; newest `emails.id`, `ticket_notes.id`, `ticket_audit.id` on a visible ticket; **number of tickets in the trash** |
-| `ticket:N` | module, then the row must **exist** and `analystCanAccessTicket()` must pass | its `updated_datetime`, `deleted_datetime`, and the newest `emails`, `ticket_notes`, `ticket_audit` id for it |
-| `tasks` | `analystCanAccessModule('tasks')`; `activeTenantReadFilter()`, the board's own scope | newest `tasks.updated_datetime`; task count (catches a delete); newest `task_events.id` |
-| `task:N` | module, row exists, `analystCanAccessTask()` | its `updated_datetime`; newest `task_comments`, `task_events`, `task_audit` id; its subtask count |
-| `notifications` | the analyst's own rows | unread count; newest unread `updated_datetime` (a coalesced notification bumps it) |
+```php
+// api/system/pulse.php
+session_start(['read_and_close' => true]);   // a beat never holds the session lock against the page's real requests
+require_once '../../config.php';
+require_once '../../includes/functions.php';
+require_once '../../includes/tenancy.php';
+require_once '../../includes/live_pulse.php';
 
-**Why each value is there:**
+header('Content-Type: application/json');
+header('Cache-Control: no-store');            // no proxy may answer with an old hash
 
-- **`updated_datetime`** covers status, priority, assignee, team, subject and every write that stamps the row. That includes workflow actions that write the row directly, such as `set_ticket_status`.
-- **Newest ticket id** covers a new ticket.
-- **Message, note and history ids** cover replies, chat messages, notes, and changes that are recorded but don't stamp the row. Ids also break ties when two writes land in the same second, which `updated_datetime` alone can't distinguish.
-- **The trash count** covers binning or restoring through the REST API, which (with `writeAudit: false`) writes no history row and does not stamp the row (section 8).
-- **The task count** covers a deleted task: the newest `updated_datetime` would not move.
-- **The subtask count** covers a subtask added or removed.
+if (!isset($_SESSION['analyst_id'])) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'error' => 'Not authenticated']);
+    exit;
+}
+try {
+    $topics = array_filter(array_map('trim', explode(',', (string)($_GET['topics'] ?? ''))));
+    $conn = connectToDatabase();
+    echo json_encode(['success' => true, 'sig' => (object)livePulseSignatures($conn, (int)$_SESSION['analyst_id'], $topics)]);
+} catch (Throwable $e) {
+    error_log('[api/system/pulse] ' . $e->getMessage());
+    echo json_encode(['success' => false, 'error' => 'Could not check for changes.']);
+}
+```
 
-**Null means "say nothing".** A ticket or task that does not exist, or that the analyst cannot open, answers `null`. The two cases are deliberately indistinguishable. `analystCanAccessTicket()` is a company check that is true for any id on a single-company install, so the row is read first (the #277 lesson).
+It is a GET and writes nothing, so `tests/get-must-not-write.php` passes it as it is. `(object)` keeps an empty answer as `{}` rather than `[]`.
 
-**Limits:** at most 12 topics a request (`LIVE_PULSE_MAX_TOPICS`); unknown topics are dropped; an exception in one topic logs and answers `null` for that topic only, so a part-upgraded install simply doesn't refresh that part.
+### The dispatcher
+
+```php
+// includes/live_pulse.php
+const LIVE_PULSE_MAX_TOPICS = 12;
+
+function livePulseSignatures(PDO $conn, int $analystId, array $topics): array
+{
+    $out = [];
+    foreach (array_slice(array_values(array_unique($topics)), 0, LIVE_PULSE_MAX_TOPICS) as $topic) {
+        $topic = (string)$topic;
+        try {
+            if ($topic === 'tickets')            $out[$topic] = livePulseTickets($conn, $analystId);
+            elseif ($topic === 'tasks')          $out[$topic] = livePulseTasks($conn, $analystId);
+            elseif ($topic === 'notifications')  $out[$topic] = livePulseNotifications($conn, $analystId);
+            elseif (preg_match('/^ticket:(\d+)$/', $topic, $m)) $out[$topic] = livePulseTicket($conn, $analystId, (int)$m[1]);
+            elseif (preg_match('/^task:(\d+)$/', $topic, $m))   $out[$topic] = livePulseTask($conn, $analystId, (int)$m[1]);
+        } catch (Throwable $e) {
+            error_log('[live_pulse] ' . $topic . ': ' . $e->getMessage());
+            $out[$topic] = null;   // a part-upgraded install: that part simply does not refresh
+        }
+    }
+    return $out;
+}
+
+/** One value: the first column of the first row, or ''. */
+function livePulseOne(PDO $conn, string $sql, array $params): string
+{
+    $st = $conn->prepare($sql);
+    $st->execute($params);
+    $v = $st->fetchColumn();
+    return $v === false || $v === null ? '' : (string)$v;
+}
+```
+
+- **Unknown topics are left out**, not answered, so a typo in a page's topic is visible as "never fires".
+- **At most 12 topics** a request. A page shows a handful, so this only matters against a crafted request.
+- **An exception answers null for that topic only**, so one missing table doesn't take every part of the page down with it.
 
 ---
 
-## 5. The page side: who redraws, and when it must not
+## 5. The signatures, with their SQL
 
-The rule is: **nothing the analyst is doing is ever thrown away.** `LivePulse` doesn't know what "busy" means on a given screen, so each part decides for itself and uses the shared prompt.
+Every value is one query that walks an index from the newest row and stops at the first row the analyst may see (`ORDER BY … DESC LIMIT 1`), or a `MAX()` / `COUNT()` on an indexed column. The values are joined with `|` and md5'd with the topic name. **Only the hash leaves the server.**
 
-### `LivePulse.busyChip(host, onRefresh)`
+### `tickets` - the ticket list
 
-Prepends one pill to `host`: *Updated by someone else just now · Refresh* (`common.live.updated`, `common.live.refresh`). It has `role="status"` and is only added once per host. Clicking Refresh removes the pill and calls `onRefresh`. A redraw of `host` removes the pill with everything else.
+```php
+function livePulseTickets(PDO $conn, int $analystId): ?string
+{
+    if (!analystCanAccessModule($conn, $analystId, 'tickets')) return null;
+    [$f, $p] = ticketTenantFilter($conn, $analystId, 't');
+    $parts = [
+        livePulseOne($conn, "SELECT t.updated_datetime FROM tickets t WHERE 1 = 1{$f} ORDER BY t.updated_datetime DESC LIMIT 1", $p),
+        livePulseOne($conn, "SELECT t.id FROM tickets t WHERE 1 = 1{$f} ORDER BY t.id DESC LIMIT 1", $p),
+        livePulseOne($conn, "SELECT e.id FROM emails e JOIN tickets t ON t.id = e.ticket_id WHERE 1 = 1{$f} ORDER BY e.id DESC LIMIT 1", $p),
+        livePulseOne($conn, "SELECT n.id FROM ticket_notes n JOIN tickets t ON t.id = n.ticket_id WHERE 1 = 1{$f} ORDER BY n.id DESC LIMIT 1", $p),
+        livePulseOne($conn, "SELECT a.id FROM ticket_audit a JOIN tickets t ON t.id = a.ticket_id WHERE 1 = 1{$f} ORDER BY a.id DESC LIMIT 1", $p),
+        livePulseOne($conn, "SELECT COUNT(*) FROM tickets t WHERE t.deleted_datetime IS NOT NULL{$f}", $p),
+    ];
+    return md5('tickets|' . implode('|', $parts));
+}
+```
 
-### The ticket list (`tickets/index.php`)
-
-- **Changed** → `refreshCurrentView()`, the same as the ↻ button (folder counts plus `loadEmails()`, which keeps the selection and is "last response wins").
-- **Busy** if the ticket context menu or the phone menu sheet is open, or a row is being dragged. It retries every 2.5 s until free, so a row never jumps out from under the pointer.
-- It redraws even when the change was `mine`: the list is cheap and safe to redraw.
-
-### The open ticket (`inbox.js`)
-
-`displayEmail()` calls `liveWatchOpenTicket(email.ticket_id)` on every draw. It is a no-op for the same ticket, and switches topic for a new one. `stopPresence()` (the pane emptied) calls it with 0.
-
-`liveTicketBusy()` is true when any of these hold:
-
-- an open reply or note, or text or an attachment in the chat composer (`ticketHasUnsavedInput()`);
-- a write still in flight (`ticketPendingWrites > 0`, counted by the workspace's fetch wrapper);
-- unsaved workspace property edits (`TicketWorkspace.hasUnsavedWork()`);
-- any `.modal.active`, or the ticket context menu;
-- focus in an input, textarea, select or contenteditable inside `#readingPane`.
-
-`liveOpenTicketChanged()` then does one of three things:
-
-| Situation | What happens |
+| Value | Catches |
 |---|---|
-| not busy, not mine | `liveReloadTicket()`: fetch `get_email_detail.php`, re-check busy, then `displayEmail()` with no spinner, restoring the scroll of `#readingPane`, `.tw-main` and `.tw-properties` |
-| busy (someone else's change) | the conversation catches up (`loadCorrespondenceThread(id, true)` + attachments) **and** the prompt appears on `#readingPane` |
-| mine | only the conversation catches up: the part that saved has already redrawn |
+| newest `updated_datetime` | status, priority, owner, team, subject - every write that stamps the row, including workflow actions that write it directly (`set_ticket_status`) |
+| newest ticket id | a new ticket |
+| newest `emails.id` | a reply, a chat message, a collected email |
+| newest `ticket_notes.id` | a note |
+| newest `ticket_audit.id` | a change that is recorded but doesn't stamp the row; also breaks ties between two writes in the same second |
+| trash count | binning or restoring through the REST API, which writes no history row and doesn't stamp the row (section 8) |
 
-The conversation always catches up because it's append-only and never touches what is being typed: a customer's new WhatsApp message must appear while you are writing your reply. This is also why the old 15-second chat-thread timer now arms only when live updates are off.
+`ticketTenantFilter()` is the inbox's own company scope, including the "All companies" view, so the hash moves for exactly the tickets the list would show. **Deleted rows are not filtered out of the `updated_datetime` read**, so binning a ticket also moves it. On a single-company install `$f` is `''` and `WHERE 1 = 1` keeps the SQL valid.
 
-### The tasks board and the open task (`tasks.js`)
+### `ticket:N` - the open ticket
 
-- **The board:** `liveBoardChanged()` → `loadTasks()`, unless `taskBoardBusy()`. It is busy when a card, column or subtask is being dragged (`dragState`, `.col-dragging`, `.subtask-item.dragging`), or the card menu `#ctxMenu` is showing; then it retries every 2.5 s. An embedded editor (`TASK_EMBED_CONTEXT`, a task inside a ticket's Work tab) has no board and skips this.
-- **The open task:** `openDetailPanel()` calls `liveWatchTask(taskId)` once drawn, and `closeDetailPanel()` calls `liveWatchTask(0)`. `liveTaskChanged()` ignores `mine` (fields auto-save on change, so without this the panel would answer every one of your own saves with "Updated by someone else"). `taskPanelBusy()` is true when any of these hold:
-  - focus in a field;
-  - text in `#newCommentInput`;
-  - the description's debounced save is pending (`descSaveTimer`), or TinyMCE has focus;
-  - a form frame (`.tf-frame`) or a modal is open;
-  - the board is busy.
+```php
+function livePulseTicket(PDO $conn, int $analystId, int $ticketId): ?string
+{
+    if ($ticketId <= 0 || !analystCanAccessModule($conn, $analystId, 'tickets')) return null;
+    $row = $conn->prepare("SELECT updated_datetime, deleted_datetime FROM tickets WHERE id = ?");
+    $row->execute([$ticketId]);
+    $t = $row->fetch(PDO::FETCH_ASSOC);
+    // analystCanAccessTicket() is a company check, true for any id on a single-company
+    // install - so the row is read first (found in #277).
+    if (!$t || !analystCanAccessTicket($conn, $analystId, $ticketId)) return null;
+    $parts = [
+        (string)$t['updated_datetime'], (string)$t['deleted_datetime'],
+        livePulseOne($conn, "SELECT MAX(id) FROM emails WHERE ticket_id = ?", [$ticketId]),
+        livePulseOne($conn, "SELECT MAX(id) FROM ticket_notes WHERE ticket_id = ?", [$ticketId]),
+        livePulseOne($conn, "SELECT MAX(id) FROM ticket_audit WHERE ticket_id = ?", [$ticketId]),
+    ];
+    return md5("ticket:$ticketId|" . implode('|', $parts));
+}
+```
 
-  Busy shows the prompt in `.detail-panel-body`. Otherwise `liveRedrawTask()` calls `openDetailPanel()` again and puts the panel's scroll position back, because `openDetailPanel()` scrolls to the top.
+A ticket that doesn't exist and a ticket the analyst can't open both answer `null`. The two cases are deliberately indistinguishable, so the endpoint can't be used to probe for ids.
 
-### The bell (`notification-bell.js`)
+### `tasks` and `task:N`
 
-It watches `notifications` and calls its existing `poll()`, so a notification shows within one beat. The bell's own minute `setInterval(poll, 60000)` **stays**: that poll is also how the scheduler fallback is started (#233), and it must keep running even when live updates are off.
+```php
+function livePulseTasks(PDO $conn, int $analystId): ?string
+{
+    if (!analystCanAccessModule($conn, $analystId, 'tasks')) return null;
+    [$f, $p] = activeTenantReadFilter($conn, $analystId, 't');   // the board's own scope (api/tasks/list.php)
+    $parts = [
+        livePulseOne($conn, "SELECT t.updated_datetime FROM tasks t WHERE 1 = 1{$f} ORDER BY t.updated_datetime DESC LIMIT 1", $p),
+        livePulseOne($conn, "SELECT COUNT(*) FROM tasks t WHERE 1 = 1{$f}", $p),   // a delete moves nothing else
+        livePulseOne($conn, "SELECT e.id FROM task_events e JOIN tasks t ON t.id = e.task_id WHERE 1 = 1{$f} ORDER BY e.id DESC LIMIT 1", $p),
+    ];
+    return md5('tasks|' . implode('|', $parts));
+}
+
+function livePulseTask(PDO $conn, int $analystId, int $taskId): ?string
+{
+    if ($taskId <= 0 || !analystCanAccessModule($conn, $analystId, 'tasks')) return null;
+    $row = $conn->prepare("SELECT updated_datetime FROM tasks WHERE id = ?");
+    $row->execute([$taskId]);
+    $updated = $row->fetchColumn();
+    if ($updated === false || !analystCanAccessTask($conn, $analystId, $taskId)) return null;
+    $parts = [
+        (string)$updated,
+        livePulseOne($conn, "SELECT MAX(id) FROM task_comments WHERE task_id = ?", [$taskId]),
+        livePulseOne($conn, "SELECT MAX(id) FROM task_events WHERE task_id = ?", [$taskId]),
+        livePulseOne($conn, "SELECT MAX(id) FROM task_audit WHERE task_id = ?", [$taskId]),
+        livePulseOne($conn, "SELECT COUNT(*) FROM tasks WHERE parent_task_id = ?", [$taskId]),   // a subtask added or removed
+    ];
+    return md5("task:$taskId|" . implode('|', $parts));
+}
+```
+
+- **The task count** is there because deleting a task leaves the newest `updated_datetime` where it was.
+- **The board's drag** (`api/tasks/reorder.php`) stamps `updated_datetime`, and since #266 it also writes `task_events`.
+
+### `notifications` - the bell
+
+```php
+function livePulseNotifications(PDO $conn, int $analystId): ?string
+{
+    $parts = [
+        livePulseOne($conn, "SELECT COUNT(*) FROM notifications WHERE analyst_id = ? AND read_datetime IS NULL", [$analystId]),
+        livePulseOne($conn, "SELECT MAX(updated_datetime) FROM notifications WHERE analyst_id = ? AND read_datetime IS NULL", [$analystId]),
+    ];
+    return md5("notifications|$analystId|" . implode('|', $parts));
+}
+```
+
+Both reads use `ix_notif_unread (analyst_id, read_datetime, updated_datetime)`. `updated_datetime` is there because the router coalesces a burst of events on one record into one unread row and bumps its time, rather than adding a row (the unread count wouldn't move).
 
 ---
 
-## 6. "Mine", other tabs, and the fetch wrapper
+## 6. The indexes
 
-`live-pulse.js` wraps `window.fetch` once. For a **same-origin write** (any method other than GET or HEAD) to a path containing `/api/` that succeeds:
+Two "newest `updated_datetime`" walks had no index to walk, so they would have been scans:
 
-1. `wroteSince = true`. The next beat captures it as `info.mine` and resets it.
-2. `BroadcastChannel('freeitsm-live').postMessage('poke')`: this analyst's other tabs on the same browser check within 700 ms.
-3. `soon(1200)`: this page checks shortly after, so it adopts the new hashes while they're still marked `mine` and doesn't later mistake them for someone else's change.
+```sql
+-- database/freeitsm.sql, in CREATE TABLE `tickets`
+    -- GH #267: live updates read the newest change.
+    KEY `ix_tickets_updated_datetime` (`updated_datetime`),
 
-**Housekeeping writes are excluded** (`BACKGROUND_WRITES`): `pulse`, `ticket_presence`, `check_mailbox_email`, `scheduler_fallback`, `recent_trail_visit`, `set_user_preference`, `mark_read`, `clear`. See the first trap below for why.
+-- in CREATE TABLE `tasks`
+    -- GH #267: live updates read the newest change.
+    KEY `ix_tasks_updated_datetime` (`updated_datetime`),
+```
 
-**Order with the workspace's wrapper.** `ticket-workspace.js` also wraps `fetch`, to count writes in flight. `live-pulse.js` loads first (in the header) and the workspace wraps after it, so the chain is workspace → live-pulse → native. Neither changes the request or the response. Both only watch them.
+```
+php scripts/gen_db_verify_indexes.php          # writes includes/db_verify_indexes.php (650 indexes)
+php scripts/gen_db_verify_indexes.php --check  # CI: the generated list matches freeitsm.sql
+```
 
-**`mine` is a hint, not proof.** It means "this page wrote something since the last beat", not "the change was mine". If a colleague changes the open ticket in the same 15-second window as your own save, the open ticket treats the beat as yours. The conversation still catches up, but a field the colleague changed shows on the next change or when you reopen the ticket. Accepting that was the price of not answering every one of your own saves with a redraw or a false "someone else" prompt.
+Database Verify creates them on existing installs. The other reads use indexes that already existed: the primary keys of `emails`, `ticket_notes`, `ticket_audit` and `task_events`, their `ticket_id` / `task_id` keys, `ix_tickets_deleted_datetime`, and `ix_notif_unread`.
+
+> ⚠️ **The comment must be on its own line.** `dbVerifyParseIndexesFromSql()` matches a `KEY` line with `/^…KEY `name` (cols),?\s*$/`, so `KEY … ,   -- comment` is silently skipped. The generator reported the same 648 indexes until the comments were moved above.
 
 ---
 
-## 7. Cost on the server
+## 7. Cost
 
-- **One request per visible page per beat.** At the default 15 s that's 4 a minute per open tab in front of somebody. A background tab sends nothing.
-- **A tickets page beat is about 12 small queries:**
-  - list: 6 values (5 newest-row reads plus the trash count);
-  - open ticket: 1 row plus 3 `MAX()` reads on `ticket_id` indexes;
+- **One request per visible page per beat.** At the default 15 seconds that is 4 a minute per tab somebody is looking at. Background tabs send nothing.
+- **A tickets-page beat is about 12 small queries:**
+  - list: 6 values;
+  - open ticket: 1 row plus 3 `MAX()` reads;
   - bell: 2 reads.
 
-  Every newest-row read walks an index from the top and usually stops at the first row. That's why `ix_tickets_updated_datetime` and `ix_tasks_updated_datetime` were added: without them, "newest `updated_datetime`" is a scan.
-- **Company scope** adds `tenant_id` conditions to the walk. On a multi-company install a walk may pass a few other companies' rows before it finds a visible one. That's still bounded and cheap, and the same approach the old inbox marker used.
-- **Sessions.** `pulse.php` opens the session `read_and_close`, so a beat never holds the session lock against the page's real requests.
-- **Caching.** `Cache-Control: no-store`, so no proxy serves a stale hash.
-- **Slower installs.** On a large install, each analyst can choose 30 or 60 seconds under Preferences → Live updates. There is no install-wide override yet.
+  Each newest-row read stops at the first visible row.
+- **Company scope** adds `tenant_id` conditions to the walk. On a multi-company install the walk may pass a few other companies' rows before it finds a visible one. That is bounded and cheap, and the same approach the old inbox marker used.
+- **The session is opened `read_and_close`**, so a beat never queues behind, or holds up, a real request from the same page.
+- **A slower beat:** each analyst can choose 30 or 60 seconds. There is no install-wide override yet.
 
 ---
 
-## 8. Traps
-
-> **TRAP: housekeeping writes are not "mine".** The presence heartbeat posts every 10 seconds. While it counted as a write, every beat was `mine`, and the open ticket never followed anybody else's change: the list updated, but the pane did not. Found in the headless check. **A new background writer must go in `BACKGROUND_WRITES`** in `live-pulse.js`.
+## 8. Traps (server side)
 
 > **TRAP: a writer that touches nothing is invisible.** A change that neither stamps `updated_datetime` nor writes a message, note or history row won't refresh anybody's screen. New write paths should stamp `updated_datetime`. If they can't, add a value to the topic's signature, as was done for the trash.
 
-> **TRAP: binning through the REST API.** `TicketsService::deleteTicket(..., writeAudit: false)` and `restoreTicket(..., false)` write no history row and don't stamp the row. That was invisible until the trash count was added to `tickets`. `tests/live-pulse.php` covers it.
+> **TRAP: binning through the REST API.** `TicketsService::deleteTicket($conn, $ctx, $id, false)` and `restoreTicket(…, false)` (the API passes `writeAudit = false`) only do this:
+>
+> ```php
+> $conn->prepare("UPDATE tickets SET deleted_datetime = UTC_TIMESTAMP(), deleted_by = ? WHERE id = ?")
+> ```
+>
+> No history row, no `updated_datetime`. That was invisible until the trash count joined the `tickets` signature. Found while writing this guide; `tests/live-pulse.php` now covers it.
 
-> **TRAP: never return a value, only a hash.** The endpoint is called every 15 seconds by every page. A raw id, time or count would turn it into a feed of other people's activity. The test checks the response contains no dates, ids or counts.
+> **TRAP: only ever a hash.** Every page calls this every 15 seconds. A raw id, time or count would make it a feed of other people's activity. The test checks the response contains no dates, ids or counts.
 
-> **TRAP: a `ticket` key is not needed here, and would be wrong elsewhere.** Topics are strings (`ticket:42`). Do not reuse workflow payload shapes: see the #274 notes in the [workflow engine guide](Workflow-Engine-Developer-Guide).
+> **TRAP: read the row before the access check.** `analystCanAccessTicket()` and `analystCanAccessTask()` are company checks. On a single-company install they are true for any id, including ones that don't exist.
 
-> **TRAP: closure capture in tests.** PHP arrow functions capture by value when they are created. A helper `fn() => livePulseSignatures($conn, $me, …)` defined before `$me` is set always asks as analyst 0, and every module gate says no. Use `function () use (&$me)`.
+> **TRAP: closure capture in tests.** An arrow function captures by value when it is created. `fn($t) => livePulseSignatures($conn, $me, $t)` defined before `$me` is set always asks as analyst 0, and every module gate says no. Use `function ($t) use ($conn, &$me) { … }`.
+
+Page-side traps (the background-writes one above all) are on [page 2](Live-Updates-Developer-Guide-2#5-traps-page-side).
 
 ---
 
-## 9. Testing
+## 9. The PHP test
 
-**`tests/live-pulse.php`** (22 checks, a disposable install):
+`tests/live-pulse.php` runs on a disposable install with Database Verify first. 22 checks:
 
-- Two looks in a row agree, and every topic answers a hash.
-- A ticket's updated time moves the list and that ticket but not the board.
-- A note moves both; a history row moves the ticket.
-- Binning and restoring with no history row (the API path) moves the list, and back.
-- A new task moves the board; a comment moves the open task; deleting it moves the board, and the task then answers null.
-- A notification moves the bell.
-- A nonexistent ticket or task is null; unknown topics are dropped; at most 12 topics per request.
-- The preference reads 15 by default and 0 when switched off.
-- The endpoint returns hashes only, and refuses a signed-out caller with 401.
+```php
+// the shape of every check: look, change something as "somebody else", look again
+$sig = function (array $topics) use ($conn, &$me) { return livePulseSignatures($conn, $me, $topics); };
+
+$before = $sig(['tickets'])['tickets'];
+$conn->prepare("UPDATE tickets SET deleted_datetime = UTC_TIMESTAMP() WHERE id = ?")->execute([$ticketId]);   // the API's bin
+$binned = $sig(['tickets'])['tickets'];
+$conn->prepare("UPDATE tickets SET deleted_datetime = NULL WHERE id = ?")->execute([$ticketId]);
+check('binning through the API (no history, no updated time) moves the list', $binned !== $before);
+check('...and restoring it moves it back', $sig(['tickets'])['tickets'] === $before);
+```
+
+- **Nothing changed:** two looks agree, and every topic answers a 32-character hash.
+- **Tickets:** an updated time moves the list and that ticket but not the board; a note moves both; a history row moves the ticket; an API bin and restore moves the list and back.
+- **Tasks:** a new task moves the board; a comment moves the open task; deleting it moves the board, and the task then answers `null`.
+- **Bell:** a new notification moves it.
+- **Limits:** a nonexistent ticket or task is `null`; unknown topics are left out; at most 12 topics per request; the preference reads 15 by default and 0 when off.
+- **The endpoint** (forged session, real HTTP): a hash per topic, nothing but hashes, and 401 when signed out.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/live-pulse.php
 ```
 
-**Headless browser checks** (done for 5.0.0 on a test install; the harness lives outside the repo):
-
-| Check | How | Expected |
-|---|---|---|
-| The ticket list and the open ticket follow a rename | the inbox open on a ticket; a separate PHP script (not the page, so it is not `mine`) renames that ticket and stamps it | after 20 s of virtual time, the row and the reading pane show the new subject |
-| A half-written note is safe | the same, with the note modal open and text in it | the note and its text are kept, `.live-pulse-chip` is present, and the pane still shows the old subject |
-| The board and the open task follow | the tasks page with a task open; a script renames that task and another card | the card shows the new title; the open task's title **input** has the new value (`textContent` does not read input values) |
-
-Run them with `--headless=new --virtual-time-budget=40000 --dump-dom` and report through `document.title`. Delete the throwaway Chrome profile afterwards, never every Chrome process.
-
----
-
-## 10. Adding live updates to another screen
-
-1. **A topic on the server.** Add `livePulse<Thing>()` in `includes/live_pulse.php` and a branch in `livePulseSignatures()`:
-   - gate it by module, and scope it **exactly** like the list it stands for;
-   - use only indexed newest-row reads (add an index if needed: `database/freeitsm.sql`, then `php scripts/gen_db_verify_indexes.php`, and keep the `KEY` line free of trailing comments, which the parser rejects);
-   - for a single record, check it exists before the access check;
-   - return a hash, or null.
-2. **Watch it on the page.** `LivePulse.watch('thing', cb)`, or `'thing:' + id` for an open record. Keep the stop function and call it when the record closes.
-3. **Write the busy rule** for that screen. If busy, either retry (lists) or call `LivePulse.busyChip(container, redraw)` (open records). If not, redraw without a spinner and put the scroll position back.
-4. **Test both halves:** the signature moves in `tests/live-pulse.php`, and a headless check where a separate script makes the change.
-
-Candidates not wired yet: Changes, Problems and Assets lists, and the ticket table view's open rows (the table view reloads through `TicketTable.reload()` via `refreshCurrentView()`, so it already follows the list).
-
----
-
-## Related
-
-- [Live updates](Live-Updates) (user guide) · [Tickets](Tickets) · [Tasks](Tasks)
-- [Ticket workspace - Developer Guide](Ticket-Workspace-Developer-Guide) · [Inbox.js map](Inbox-JS-Developer-Guide)
-- [Response to #262](Response-To-Issue-262)
+**Next: [page 2 - the browser side](Live-Updates-Developer-Guide-2).**

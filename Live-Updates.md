@@ -51,7 +51,7 @@ No. One request per open page per check, whatever the page shows, and each value
 
 ## For developers
 
-How it works under the hood - the heartbeat, the signatures, the busy rules, "mine", the cost, the traps and how to add it to another screen: **[Live updates - Developer Guide](Live-Updates-Developer-Guide)**.
+How it works under the hood - the heartbeat, the signatures, the busy rules, "mine", the cost, the traps and how to add it to another screen: **[Live updates - Developer Guide](Live-Updates-Developer-Guide)** (two pages: the design and the server, then the browser side).
 
 ---
 
