@@ -16,6 +16,7 @@ a calendar.
 | [`task-collaborators/run.php`](#teststask-collaboratorsrunphp) | Database |
 | [`calendar-sync-tasks.php`](#testscalendar-sync-tasksphp) | Database |
 | [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
+| [`ticket-forms.php`](#teststicket-formsphp) | A disposable install: the service, the browser endpoint (forged session), the case report and the REST API (real keys); ZZ form, analyst, keys and history rows removed |
 | [`ticket-watchers.php`](#teststicket-watchersphp) | A disposable install: service, notifications, the browser endpoint (forged sessions) and the REST API (real keys); ZZ analysts, keys, watches and notifications removed |
 | [`checklists-api.php`](#testschecklists-apiphp) | A disposable install, through `/api/v1` with real keys (ZZ analyst, keys, template, task and notes, removed) |
 | [`ticket-checklists.php`](#teststicket-checklistsphp) | A disposable install, through its real endpoint (a ZZ analyst, template and notes, removed) |
@@ -510,6 +511,16 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 20 checks. Runs Database Verify first; puts the tasks-checklists setting back.
 
 ---
+
+## `tests/ticket-forms.php`
+
+Forms on a ticket ([#272](https://github.com/edmozley/freeitsm/issues/272)). **Off:** GET says so and lists nothing; adding is refused; a required form left in the table does not hold up the close. **Adding:** the list offers only the newest version of each active form; adding version 1 fills version 2; the same form twice is refused; *Form added* in the ticket history; a ticket that does not exist is `not_found`. **The close:** block refuses and names the form, warn does not. **Filling** (the fill page's own calls): `host` is `ticket`; a draft moves the revision; a stale draft is a conflict naming who saved; a submit missing a required answer is refused; the submission is linked by `for_ticket_id` (not `task_id`) on the newest version; *Form submitted* in the history; the close lets go; the panel shows the answers. The ticket permission (not the task one) grants answers. Forms refuses deleting the submission (`ticket_evidence`). The **case report** carries the answers. **REST:** list with answers; read-only key refused; submit 201, replay 200 with the same submission; a requirement addressed through the wrong ticket 404. **Removing** keeps both submissions in Forms; merge moves forms once each.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/ticket-forms.php
+```
+
+30 checks. Runs Database Verify first; puts the setting back.
 
 ## `tests/ticket-watchers.php`
 

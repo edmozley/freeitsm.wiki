@@ -240,6 +240,27 @@ Takes them off. **404** when they were not watching.
 
 ---
 
+## 📋 Forms *(#272)*
+
+The forms on a ticket - the ticket twin of [the forms a task needs](REST-API-Tasks#-forms-a-task-needs-190), with the same shapes. Empty while Tickets → Settings → Checklists → Forms on tickets is off. Both need the Tickets **and** Forms modules switched on.
+
+### 🟢 `GET /tickets/{id}/forms` &nbsp; `🔑 ticket_forms.read`
+
+```json
+{ "data": [ { "id": 7, "form_id": 88, "title": "New starter equipment", "required": true, "requirement": "block",
+              "submission_id": 512, "submitted_by": "Sam Patel", "submitted_at": "2026-11-11T10:02:00Z",
+              "has_draft": false, "revision": 3,
+              "answers": [ { "field_id": 901, "question": "Device", "answer": "Laptop", "exception": false } ] } ] }
+```
+
+`requirement` is `block`, `warn` or `optional`. **`answers` is absent** (not empty) unless the key's analyst may read form answers: Forms access, or the **Read the form answers on tickets you can see** permission.
+
+### 🔵 `POST /tickets/{id}/forms/{ticket_form_id}/submissions` &nbsp; `🔑 ticket_forms.create`
+
+`{ "data": { "901": "Laptop", "902": "2026-11-16" }, "client_reference": "starter-1042", "revision": 3 }` - the same validation as the Forms page. **201** with `{ ticket_id, ticket_form_id, submission_id, revision, replayed: false }`; the same `client_reference` again is **200** with `replayed: true` and the same submission. `revision` is optional; sent, a save made since is **409**. A requirement that is not on this ticket is **404**. The key's analyst needs write access to Forms. Submitting again replaces the earlier submission on the ticket, which is kept in Forms.
+
+---
+
 ## ✅ Checklists *(#273)*
 
 The checklists on a ticket, and answering their steps. **The same shape as on tasks** - since [#271](https://github.com/edmozley/freeitsm/issues/271) tickets and tasks share one checklist engine, so an integration reads and answers a step the same way on either. Writes go through the same rules as the app: a step that asks for a value needs one, a step that asks for a result is answered rather than ticked, and a fail needs a note.

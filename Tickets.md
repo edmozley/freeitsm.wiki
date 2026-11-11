@@ -156,6 +156,10 @@ The popover closes on outside-click, Escape, window blur, or scroll. If the tick
 - Only people who can see a ticket can watch it; if they stop being able to see it, they stop hearing about it. Nobody is told about their own change.
 - Merging moves watchers to the surviving ticket (once each); splitting leaves them on the original; the trash keeps them; deleting for good removes them. An analyst who leaves stops watching everything.
 
+## Forms on a ticket
+
+*([#272](https://github.com/edmozley/freeitsm/issues/272), 5.0.0)* Attach a form from the Forms module to a ticket, fill it in there, and optionally require it before the ticket closes - blocking the close, or warning and recording it. Switched on under **Tickets → Settings → Checklists → Forms on tickets** (off by default). Full guide: **[Forms on tickets](Forms-on-Tickets)**.
+
 ## Pop-Out (Full-Screen) View
 
 Icon button on the ticket subject row toggles a popout mode where the folder list and email list disappear and the reading pane fills the full width, with the ticket properties container floating as a 340px right-hand panel. Same `renderTicket()` markup — just a body class (`.ticket-popout`) toggled by JS, with the CSS doing the layout work via `display: none` on the side panes and `position: absolute` on the properties panel.

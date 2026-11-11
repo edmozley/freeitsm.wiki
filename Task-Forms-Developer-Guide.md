@@ -189,6 +189,29 @@ Two routes in `api/v1/lib/routes.php`, handlers `apiTaskFormsList()` / `apiTaskF
 - **Deviation from the design**, which proposed `task_id` and `client_reference` on `POST /forms/{id}/submissions`. A task-scoped route needs no form id the caller could get wrong, goes through the task's company gate by construction, and keeps the Forms endpoint unchanged for every existing integration.
 
 > ⚠️ `spec.json` has one older entry that escapes its Unicode (`\u2192`) where the rest of the file does not, so re-encoding the whole file is never byte-identical. Add entries **as text**, or with `api/v1/dev/openapi_stub.php`, and **never** run `openapi_fix.php` in place.
+## 12b. Forms on tickets (#272)
+
+The same engine with a ticket as the host. **`TicketForms extends TaskForms`** in the same file, and every query in `TaskForms` names its host through late static binding:
+
+| Constant | `TaskForms` | `TicketForms` |
+|---|---|---|
+| `TABLE` | `task_forms` | `ticket_forms` |
+| `FK` | `task_id` | `ticket_id` |
+| `SUB_COL` (the link on `form_submissions`) | `task_id` | `for_ticket_id` |
+| `SETTING` | `tasks_forms_enabled` | `tickets_forms_enabled` |
+| `NOUN` (`forFill()['host']`) | `task` | `ticket` |
+
+Hooks a host overrides: `answersCap()` (`Cap::TICKETS_FORM_ANSWERS`), `hostTenant()`, `hostSummary()`, `record()` (history: `ticket_audit` rows *Form added / removed / submitted / resubmitted* instead of `task_events`), `afterSubmit()`, `guardWrite()` (Tickets write access and an existing, reachable ticket). `forTask()` / `deleteForTasks()` are kept as aliases of `forHost()` / `deleteForHosts()`; `forTicket()` is the ticket name.
+
+- **Schema:** `ticket_forms` is a column-for-column twin of `task_forms` (`UNIQUE (ticket_id, form_id)`); `form_submissions.for_ticket_id` with `uq_form_submissions_ticket_ref (for_ticket_id, client_reference)` - its own retry key, so a task and a ticket can never collide on a reference. Named `for_ticket_id` because `form_submissions` already has a `ticket_id` (the ticket a form *raised*), which means something else.
+- **The close:** `ChecklistsService::assertClosureAllowed()` checks `TicketForms::outstanding()` **first**, independent of the Checklists module switch (forms have their own), with the company's *block all* floor via `effectiveClosureMode()`. Error code `forms_outstanding`. `recordClosureOverride()` records warn-mode forms closed anyway.
+- **Endpoint:** `api/tickets/forms.php`, the twin of `api/tasks/forms.php`. Every action resolves to its ticket and runs `ticketFormsGate()` - it checks the ticket **exists** as well as `analystCanAccessTicket()`, because that is a company check that is true for any id on a single-company install (found in #277).
+- **Fill page:** `forms/fill.php?ticket_form=N` - the same page; only `FILL_API` changes. It still sends `task_form_id` to both endpoints; the ticket endpoint accepts `ticket_form_id` too.
+- **Forms guard:** `assertNotTaskEvidence()` also refuses deleting a submission or form a ticket relies on (`ticket_evidence`). `submissionScopeSql()` scopes both kinds of linked submission by company.
+- **Elsewhere:** `MERGE_MOVE_DEDUPE['ticket_forms'] = 'form_id'`; `permanently_delete_ticket.php`, `empty_trash.php` and D002 delete the requirements (never the submissions); `analyst_lifecycle.php` maps `ticket_forms.added_by_id` as history; the case report reads `forTicket(..., true)` into `$r['ticket_forms']`; REST in `api/v1/resources/tickets.php` (`apiTicketFormsList` / `apiTicketFormSubmit`, permission `ticket_forms`, module map `['tickets', 'forms']`).
+- **UI:** `assets/js/ticket-forms.js` - the toolbar button (inserted after Watch), the panel, and the fill window listening for the fill page's `tf-saved` / `tf-height` messages. `inbox.js` calls `loadTicketForms()` when a ticket opens.
+- **Tests:** `tests/ticket-forms.php` (30), on a disposable install; `tests/task-forms.php` (103) still passes after the host refactor.
+
 ## 13. Tests
 
 `php tests/task-forms.php [base-url]` - 68 assertions. Phase 2 adds: a procedure listed for a reader and hidden (no title, no text) from a viewer without Knowledge; not frozen while open; frozen on completion through `saveTask()`, equal to the article as it stood; two occurrences sharing one snapshot; the repeat copying it unfrozen; the #181 snapshot carrying it; the report listing each text once, and hiding it from a viewer without Knowledge; a template step's description on the task and copied by the repeat. Phase 1's 57, on a ZZ-TF form and tasks: the switch; newest version on add; block / warn / optional through the gate; the draft revision race and the conflict's detail; a stale submit leaving no submission; validation; linking; the retry key; correction and supersession; delete refusals with an ordinary-submission control; the repeat copy; the snapshot; delete; company scope with a control; the read rule (an analyst without Forms or the permission, when one exists); the #181 lock; the evidence report for both kinds of viewer; and over HTTP the endpoint, the conflict, and the form answers CSV. Also run: `task-evidence`, `task-read-only`, `module-access-coverage`, `task-recurrence-*`, `form-drafts`, `form-audiences`, `document-permissions`, `web-exposure-guard`.
