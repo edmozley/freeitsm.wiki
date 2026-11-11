@@ -70,7 +70,7 @@ caseReportPage($r, $print, $recordError)  -> HTML; on print, window.print() afte
 | - configuration items | `ticket_cmdb_objects` -> `cmdb_objects` | `linkedCis()` |
 | - related tickets | `ticket_links` (either direction) | `linkedTickets()` |
 | Conversation | `emails WHERE ticket_id`, by `received_datetime, id` | `conversation()` |
-| Notes | `ticket_notes` + author | `notes()` |
+| Notes | `ticket_notes` + author; `by_system` when `analyst_id` is NULL (a workflow's or an imported note), shown as *FreeITSM* - not "former analyst", which is for a deleted analyst (#274) | `notes()` |
 | Ticket checklists | `ticket_checklists` -> `ticket_checklist_items` | `ticketChecklists()` |
 | History | `ticket_audit` + analyst | `ticketHistory()` |
 | Work performed | `tasks WHERE ticket_id` (top level only, see trap 4), then per task: `tasks` (+ statuses, priorities, assignee, team, creator, completer, supplier), `task_comments`, `task_checklists` -> `task_checklist_items`, `task_checklist_item_events`, `TaskForms::forTask()`, `TaskProcedures::forTask()`, `TaskFollowUps::forTask()`, `task_audit` + `task_events`, child `tasks` | `ticketTaskIds()`, `taskBlock()` (recursive) |

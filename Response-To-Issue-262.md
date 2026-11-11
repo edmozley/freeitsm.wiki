@@ -16,9 +16,9 @@ This page is the full answer: what each item turned out to be, which ones are go
 | 4 | Mail: mark as read and leave it in the folder | ✅ **Built** | [#269](https://github.com/edmozley/freeitsm/issues/269) |
 | 5 | Mail: copy sent mail to the Sent folder | ✅ Going in (Basic IMAP) | [#270](https://github.com/edmozley/freeitsm/issues/270) |
 | 6 | Checklists: the same step types on tickets as on tasks | ✅ Done (5.0.0) | [#271](https://github.com/edmozley/freeitsm/issues/271) |
-| 7 | Forms on tickets | ✅ Going in | [#272](https://github.com/edmozley/freeitsm/issues/272) |
+| 7 | Forms on tickets | ✅ Done (5.0.0) - [guide](Forms-on-Tickets) | [#272](https://github.com/edmozley/freeitsm/issues/272) |
 | 8 | Checklists in the API | ✅ Done (5.0.0) | [#273](https://github.com/edmozley/freeitsm/issues/273) |
-| 9 | Workflows for tasks (e.g. task done → note on its ticket) | ✅ Going in | [#274](https://github.com/edmozley/freeitsm/issues/274) |
+| 9 | Workflows for tasks (e.g. task done → note on its ticket) | ✅ Done (5.0.0) - [guide](Workflows#task-workflows-and-their-ticket-274) | [#274](https://github.com/edmozley/freeitsm/issues/274) |
 | 10 | API fields as workflow variables | ✅ **Built** - works in every action now | [#275](https://github.com/edmozley/freeitsm/issues/275) |
 | 11 | Watch / get involved from the right-click menu | ✅ **Tasks: built**; ✅ **tickets: done (5.0.0)** | [#276](https://github.com/edmozley/freeitsm/issues/276), [#277](https://github.com/edmozley/freeitsm/issues/277) |
 | 12 | A customer / business entity | 🔶 **Yes, on Companies** - not a separate record | [#279](https://github.com/edmozley/freeitsm/issues/279) |
