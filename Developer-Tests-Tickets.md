@@ -23,6 +23,7 @@ a calendar.
 | [The workspace and table suites](#the-ticket-workspace-and-ticket-table-suites-211-213) (nine files) | Nothing / Chrome / a **disposable** install - see the section |
 | [`ticket-type-rules.php`](#teststicket-type-rulesphp) | Database (ZZ230 types, rules, tickets and a second company, removed) |
 | [`ticket-reply-to.php`](#teststicket-reply-tophp) | Chrome or Edge, no database |
+| [`email-thread-replies.php`](#testsemail-thread-repliesphp) | Nothing; the database for the match and importer checks (a ZZ mailbox and emails, removed) |
 | [`task-drag-notifies.php`](#teststask-drag-notifiesphp) | A running install over HTTP (tagged rows, removed) |
 | [`emails-lookup-indexes.php`](#testsemails-lookup-indexesphp) | Nothing; the database for the EXPLAIN checks |
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
@@ -434,6 +435,25 @@ See [A type for every new ticket - Developer Guide](Ticket-Types-For-New-Tickets
 Tickets -> Settings -> General -> **Reply goes to** ([#120](https://github.com/edmozley/freeitsm/issues/120)). In PHP: the setting belongs to the General tab, only `message` and `requester` exist, the save endpoint validates it, and the inbox is told the choice. In headless Chrome, the shipped `replyAddress()` and `correspondentAddress()` from `assets/js/inbox.js`: with requester A and B's message open, *Message* answers B and *Requester* answers A; an unknown or missing setting behaves as *Message*; our own outbound message answers the requester in both; a requester with no address falls back to the message's person; a message sent only to an analyst still answers the requester (#244).
 
 Run: `php tests/ticket-reply-to.php` - 12 checks, no database.
+
+---
+
+## `tests/email-thread-replies.php`
+
+### What it tests
+
+Tickets -> Settings -> General -> **A reply without a ticket number** ([#120](https://github.com/edmozley/freeitsm/issues/120); [developer guide](Tickets-Settings-Developer-Guide#a-reply-without-a-ticket-number-ticket_thread_replies-120)).
+
+Without a database (6 checks): the Basic IMAP thread key - References root, then In-Reply-To, then the message's own Message-ID, none -> no key - and `imapReplyHeaders()` reading folded header lines under a lower-case FETCH key.
+
+With `FREEITSM_TEST_DATABASE` (9 more): `emailThreadTicket()` finds a conversation's ticket, **not** from another mailbox, nothing for an unknown conversation, a Basic IMAP original stored before thread keys (by Message-ID, and by In-Reply-To), and a merged ticket's survivor. Then the **real** `saveEmailToDatabase()`, lifted out of the endpoint by token as `mailbox-check-overlap.php` does, with the setting on: a Graph-shaped reply with no `[SDREF]` joins the existing ticket, is stored with its thread key and as a reply (`is_initial = 0`).
+
+```
+php tests/email-thread-replies.php
+FREEITSM_TEST_DATABASE=<the throwaway db> php tests/email-thread-replies.php
+```
+
+15 checks. Needs Database Verify run first (it says so if `emails.thread_key` is missing). It adds a ZZ mailbox pair and ZZ emails and joins two existing tickets, and removes the mailboxes, their emails, their `email_import` log rows and the setting in `finally` - by mailbox, so a row the importer saved before a failure goes too. No ticket is created.
 
 ---
 

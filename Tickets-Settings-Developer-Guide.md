@@ -221,3 +221,107 @@ function replyAddress(email, mode) {
 > **It only pre-fills the box.** The analyst can always change the address before sending, so the setting decides a default, never who may be emailed.
 
 `tests/ticket-reply-to.php` checks the setting's owner, its two values and the save endpoint's validation, then runs the real `replyAddress()` / `correspondentAddress()` in headless Chrome.
+
+## A reply without a ticket number (`ticket_thread_replies`, #120)
+
+A reply with no `[SDREF:...]` in its subject - typically a requester replying to their **own** first email - used to become a second ticket. This setting lets it join the ticket its conversation already belongs to. The default is unchanged.
+
+### The shape of it
+
+| File | What it does |
+|---|---|
+| `includes/email_threading.php` | The enum, the setting reader, the IMAP key, the match |
+| `api/tickets/check_mailbox_email.php` | Asks Graph for `conversationId`; `saveEmailToDatabase()` matches and stores the key |
+| `includes/gmail.php` | Returns Gmail's `threadId` as `thread_key` |
+| `includes/mailbox_imap.php` | Fetches References / In-Reply-To with PEEK; `imapReplyHeaders()` |
+| `emails.thread_key` + `idx_emails_thread` | The stored key, indexed with `mailbox_id` |
+| `tickets/settings/index.php`, `manifest.php`, `save_system_settings.php` | The select on the General tab, its owner, enum validation |
+
+```php
+enum TicketThreadReplies: string
+{
+    case NewTicket  = 'new_ticket';    // as it always was - the default
+    case SameTicket = 'same_ticket';   // join the ticket the conversation belongs to
+}
+function ticketThreadReplies(PDO $conn): TicketThreadReplies   // NewTicket when never saved or unknown
+```
+
+### The thread key, per provider
+
+Each provider already knows which conversation a message belongs to. One value per inbound email goes into `emails.thread_key`:
+
+| Provider | Thread key |
+|---|---|
+| Microsoft 365 (Graph) | `conversationId` - added to the `$select` of the message list |
+| Gmail | `threadId` |
+| Basic IMAP | the first Message-ID in **References** (the conversation's root), else **In-Reply-To**, else the message's **own** Message-ID |
+
+The IMAP rule makes an original and every reply to it agree: the original has no References, so its key is its own Message-ID, and a reply's References starts with that same ID.
+
+```php
+function emailImapThreadKey(string $references, string $inReplyTo, string $messageId): ?string
+{
+    foreach ([$references, $inReplyTo, $messageId] as $h) {
+        if (preg_match('/<[^<>\s]+>/', $h, $m)) return mb_substr($m[0], 0, 255);
+    }
+    return null;
+}
+```
+
+The IMAP fetch asks for the two headers alongside what it already fetched - with **PEEK**, so reading them never marks the message read:
+
+```php
+$item = $client->uidFetch($uid, '(UID ENVELOPE BODYSTRUCTURE INTERNALDATE BODY.PEEK[HEADER.FIELDS (REFERENCES IN-REPLY-TO)])');
+```
+
+> **TRAP: the server answers under `BODY[HEADER.FIELDS ...]`, without PEEK** - and some servers change the case or spacing. `imapReplyHeaders()` finds the key by its start, case-insensitively, and unfolds folded header lines before reading them.
+
+### The match
+
+In `saveEmailToDatabase()`, right after the `[SDREF]` lookup, and only when that found nothing:
+
+```php
+if ($ticketRef) {
+    $ticketId = findTicketByNumber($conn, $ticketRef);
+}
+if (!$ticketId && ticketThreadReplies($conn) === TicketThreadReplies::SameTicket) {
+    $ticketId = emailThreadTicket($conn, (int)$mailboxId, $threadKey, $email['in_reply_to'] ?? null);
+}
+if ($ticketId) {
+    // the existing reply path: touch updated_datetime, reopen, wake, stripInboundThread()
+}
+```
+
+So a thread match is handled exactly like a quoted ticket number - same reopen rule, same snooze wake, same `ticket.reply_received` workflow event, `is_initial = 0`.
+
+`emailThreadTicket()` looks for the newest email in **the same mailbox** that is on a ticket:
+
+```sql
+SELECT ticket_id FROM emails
+ WHERE mailbox_id = ? AND ticket_id IS NOT NULL
+   AND (thread_key IN (?, ?) OR exchange_message_id IN (?, ?))
+ ORDER BY id DESC LIMIT 1
+```
+
+- The keys are the email's thread key and (Basic IMAP) its In-Reply-To.
+- **`exchange_message_id`** holds a Basic IMAP message's Message-ID, so a reply finds an original stored **before** thread keys existed. Graph and Gmail originals have no such fallback - their provider ids are not the conversation id - so for those the feature starts from the upgrade.
+- The result goes through `resolveMergedTicket()`, so a conversation on a since-merged ticket lands on the surviving one - as a quoted number does.
+- `idx_emails_thread (mailbox_id, thread_key)` keeps it an index lookup.
+
+> **Why the same mailbox only:** two mailboxes are two inboxes, often two teams or two companies. A conversation id matching across them would let an email to one desk land on another desk's ticket.
+
+### Storing the key before Database Verify has run
+
+> **TRAP: mail collection must not stop on an install that has not run Database Verify yet.** `emailThreadingReady()` checks once per request (`SHOW COLUMNS FROM emails LIKE 'thread_key'`); the importer only adds the column to its INSERT when it is there, and the match returns null without it.
+
+```php
+$withThread = emailThreadingReady($conn);
+$sql = "INSERT INTO emails (... is_initial, direction, mailbox_id" . ($withThread ? ", thread_key" : "") . "
+    ) VALUES (... 'Inbound', ?" . ($withThread ? ", ?" : "") . ")";
+...
+if ($withThread) $params[] = $threadKey;
+```
+
+> **TRAP: never `str_replace()` a fragment of a multi-line SQL literal.** The first version did, looking for `"mailbox_id\n    ) VALUES"` - but the file is CRLF, so the literal holds `\r\n`, the replace never matched, and the extra parameter made every import fail with `HY093`. The test caught it; the column list is now built directly.
+
+`tests/email-thread-replies.php` covers the keys, the header reader, the match (same mailbox, another mailbox, a legacy IMAP original, In-Reply-To, a merged ticket) and the real importer - see [Developer Tests - Tickets](Developer-Tests-Tickets#testsemail-thread-repliesphp).

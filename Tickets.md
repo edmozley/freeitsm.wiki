@@ -319,6 +319,22 @@ The reply flow separates what the **recipient sees** from what gets **saved to t
    - Sends this assembled email to the recipient via the ticket's send-from mailbox
 3. **Only the analyst's content is saved** — the database stores just what the analyst typed, not the full assembled email. This prevents thread duplication in the DB.
 
+### A reply without a ticket number
+
+Every email FreeITSM sends carries the ticket number in its subject (`[SDREF:...]`), so a reply to one of our emails always finds its ticket. One kind of reply has no number: somebody replying to **their own** first email - to add the attachment they forgot, or a detail they missed - before anyone has answered. Nothing of ours is in that thread.
+
+**By default that reply starts a new ticket**, as it always has. To have it join the first one instead, set Tickets → Settings → General → **A reply without a ticket number** to **Joins the ticket its conversation belongs to** ([#120](https://github.com/edmozley/freeitsm/issues/120)).
+
+With it on:
+
+- The reply is added to the ticket its email conversation already belongs to, just like a reply carrying the number: a closed ticket is **reopened** (if *Reopen a closed ticket when the requester replies* is on) and a snoozed one is **woken**.
+- Only email that came in through the **same mailbox** is matched - two mailboxes are two inboxes.
+- If that ticket has since been **merged**, the reply goes to the ticket it was merged into.
+- It works with Microsoft 365, Google and Basic IMAP mailboxes - each provider already knows which conversation an email belongs to.
+- **It starts from the upgrade.** Microsoft 365 and Google conversations are recognised from email collected after **Database Verification** has added the new column; a conversation that began earlier still starts a new ticket. Basic IMAP can also match older originals.
+
+> **Why it is not the default:** somebody who used to reply to an old email on purpose to raise a *new* request would now land on the old ticket. Turn it on when follow-up emails creating duplicates is the bigger problem for your team.
+
 ### Reply marker
 
 The visible text `— Please reply above this line —` serves as the primary anchor for stripping. It is:
@@ -502,7 +518,7 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 - Email templates
 - **Reply templates** — the team's shared canned responses (its own `tickets.reply_templates` capability; an analyst's *private* templates are saved from the reply window and never appear here) — see [Canned responses](Canned-Responses)
 - Rota shifts
-- General (department-default mapping; **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat; the **start of the working day** that *Tomorrow* / *Next week* snoozes wake to, read in each analyst's own timezone — see [Snoozing tickets](#snoozing-tickets); the **[ticket workspace](Ticket-Workspace)** - Off, Only tickets turned into a workspace, or Every ticket; **who can export the [ticket table](Ticket-Table)** as CSV; and **Reply goes to** - the person on the message you are reading (the default, and what Reply has always done) or always the ticket's requester, so that when somebody else joins the requester's email thread Reply still answers the requester ([#120](https://github.com/edmozley/freeitsm/issues/120)). Either way the address can be changed, or people added in Cc, before sending)
+- General (department-default mapping; **reopen a closed ticket when the requester replies** — one rule shared by the portal, email, WhatsApp and web chat; the **start of the working day** that *Tomorrow* / *Next week* snoozes wake to, read in each analyst's own timezone — see [Snoozing tickets](#snoozing-tickets); the **[ticket workspace](Ticket-Workspace)** - Off, Only tickets turned into a workspace, or Every ticket; **who can export the [ticket table](Ticket-Table)** as CSV; and **Reply goes to** - the person on the message you are reading (the default, and what Reply has always done) or always the ticket's requester, so that when somebody else joins the requester's email thread Reply still answers the requester ([#120](https://github.com/edmozley/freeitsm/issues/120)). Either way the address can be changed, or people added in Cc, before sending; and **A reply without a ticket number** - starts a new ticket (the default, and what FreeITSM has always done) or joins the ticket its email conversation belongs to, so a requester replying to their own first email does not open a duplicate - see [A reply without a ticket number](#a-reply-without-a-ticket-number))
 - 🔒 **[Privacy](Portal-Privacy)** — what a requester sees of their own ticket in the self-service portal. Forwards to suppliers, copied-in colleagues and their replies all land on the same ticket; this decides whether the requester sees them. **Defaults to hiding them**
 - Reply Cleanup AI (key, model, tone)
 - **CSAT** — survey mode (off / auto on close / manual only), delay, one-survey-per-ticket toggle, scale (stars or emojis) &mdash; see *Customer Satisfaction Surveys* below
