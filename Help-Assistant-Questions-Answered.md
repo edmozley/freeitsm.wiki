@@ -178,6 +178,14 @@ Audited: all 74 pages have sections and every section has an id. The only text o
 
 ---
 
+## After it shipped
+
+### "Can we tweak the prompt so it signposts better - e.g. Tickets → Settings → Departments or System → Database Verify?"
+
+Yes, and it was a small change (#2778). The help already writes paths, but from *inside* a module (*"Settings → Renewals"* in the Software help) - so each section given to the AI is now labelled with its module's menu name, and a rule asks for the way there as a bold path built only from the sections' own words, in their language. Real answers afterwards: **Tickets → Settings → Departments**, **System → Database verification**, **Software → Settings → Renewals**, and in German **Tickets → Einstellungen → Abteilungen**. When the help does not say where something is, it still does not make a path up.
+
+---
+
 ## Things found on the way
 
 ### "Clicking a result made the main window jump, chopping off the top nav bar."

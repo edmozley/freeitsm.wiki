@@ -508,6 +508,13 @@ The rules (`helpAskSystemPrompt()`), in short:
 5. Check the sections really are about the question (*analysts are not requesters*); if not, or the question is not in English, `search_help` in English first - up to twice; then `NOT_COVERED`, never a guess.
 6. Without the permission: say who can do it, not how.
 7. A `SOURCES:` line.
+8. Signpost: the way there as a **bold path** from the module - *Tickets → Settings → Departments* - built only from the sections' own words, in their language; the help page's name is never a step (#2778).
+
+Each section is headed with its module's menu name (`(module: Software)`, from `helpAskModuleName()`, in the asker's language) because the help writes paths from *inside* the module - *"Settings → Renewals"* in the Software help. That module name is the missing first step.
+
+> **TRAP: an English example in a rule gets copied into other languages.** The first wording also said section titles are never menus - so for German, whose section is titled *Einstellungen*, the model dropped it and used the example's *Settings*: *Tickets → Settings → Abteilungen*. Only the help **page** name is excluded now, and the rule says to take every step from the sections' language, never the example.
+
+> **TRAP: NOT_COVERED can come last.** A model that narrated its search ended with `NOT_COVERED` on its own line; only the start of the reply was checked, so the narration was shown as an answer. A line that is just NOT_COVERED, anywhere, now means not covered.
 
 > **TRAP: the end of the question beats the system rules.** Haiku kept opening with "Based on the help sections…" and narrating ("I'm checking the sections…") despite rule 4 - 9 of 65 answers. The user message now ends by repeating the format ("Reply with the answer only - no description of what you are doing…"), and it fell to 1.
 

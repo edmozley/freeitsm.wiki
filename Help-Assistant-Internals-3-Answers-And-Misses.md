@@ -61,6 +61,7 @@ The System page's first panel says this in plain words before any key field - *"
 5. Check the sections really are about the question (*analysts are not requesters*). If not, or the question is not in English, call `search_help` **in English** - up to twice. Then `NOT_COVERED`, never a guess.
 6. Without the permission: say **who** can do it, not how.
 7. End with `SOURCES: 1, 3`.
+8. **Signpost**: the way there as a bold path starting from the module - **Tickets → Settings → Departments**, **System → Database verification** - each step in the sections' own words and language (German: **Tickets → Einstellungen → Abteilungen**). Each section is labelled with its module's menu name for this, because the help writes paths from inside the module (*"Settings → Renewals"*); the help page's name (*"LMS guide"*) is never a step.
 
 ### The tool: `search_help`
 
@@ -183,6 +184,8 @@ Every trap found building this, in one place (details in the part named):
 | Help missing for the asker is not help missing - the wide check | 3 |
 | The browser's anchor jump hides the top bar | 3 |
 | `\n` in JS from a PHP patch - browser-check | 3 |
+| An English example in a rule is copied into other languages (*Tickets → Settings → Abteilungen*) | 3 |
+| NOT_COVERED can come last, after narration - check every line | 3 |
 | `kind VARCHAR(10)` truncated `not_covered` - widened to 20, DB Verify fixes old installs | 3 |
 | Readiness must check **every** table, or code that arrives before DB Verify says *"Something went wrong"* | 3 |
 | Tests written before Ask existed started calling the real AI on an install with it on - they force it off | 3 |
