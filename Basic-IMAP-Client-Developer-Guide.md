@@ -4,6 +4,7 @@ How FreeITSM reads a Basic IMAP mailbox **without PHP's `imap` extension**: the 
 
 - **Why** it is built this way: [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension)
 - **Testing and verifying** it: [Basic IMAP client - Testing](Basic-IMAP-Client-Testing)
+- **Filing sent mail** with `APPEND` (#270): [Basic IMAP - Sent copy - Developer Guide](Basic-IMAP-Sent-Copy-Developer-Guide)
 - Issues: [#257](https://github.com/edmozley/freeitsm/issues/257), [#259](https://github.com/edmozley/freeitsm/issues/259), [#50](https://github.com/edmozley/freeitsm/issues/50)
 
 ---
@@ -192,6 +193,7 @@ S: A0001 NO [AUTHENTICATIONFAILED] Authentication failed.
 | `uidSearch('UNSEEN')` | `UID SEARCH` | UIDs, ascending (oldest first) |
 | `uidFetch($uid, $items)` | `UID FETCH` | `['ENVELOPE' => [...], 'BODY[2]' => '...']` |
 | `uidAddFlags`, `uidMove`, `uidDelete` | as in the table above | - |
+| `append($folder, $message, $flags)` | `APPEND "Sent" (\Seen) {n}` + the message, as a synchronising literal - no folder needs to be selected. Used to file sent mail: [Sent copy - Developer Guide](Basic-IMAP-Sent-Copy-Developer-Guide#32-imapclientappend) | - |
 | `logout()` | `LOGOUT` | - |
 | `command($text)` | anything, tagged | the untagged lines; throws on `NO`/`BAD` with the server's own words |
 
@@ -353,5 +355,6 @@ Added after a real Zoho mailbox was set to STARTTLS on port 465: it collected ma
 
 - [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension) - the decision
 - [Basic IMAP client - Testing](Basic-IMAP-Client-Testing)
+- [Basic IMAP - Sent copy - Developer Guide](Basic-IMAP-Sent-Copy-Developer-Guide) - `APPEND`, folder finding, and the copy after each SMTP send (#270)
 - [Basic IMAP / SMTP Mailboxes](Basic-IMAP-Mailboxes) - setting one up
 - RFCs: [3501](https://www.rfc-editor.org/rfc/rfc3501) (IMAP4rev1), [6851](https://www.rfc-editor.org/rfc/rfc6851) (MOVE), [4315](https://www.rfc-editor.org/rfc/rfc4315) (UIDPLUS), [2047](https://www.rfc-editor.org/rfc/rfc2047) (encoded headers), [2231](https://www.rfc-editor.org/rfc/rfc2231) (encoded parameters)

@@ -227,6 +227,7 @@
     - [↳ 📐 Basic IMAP without the PHP extension (#257)](Basic-IMAP-Without-The-Extension)
     - [↳ 🛠️ Basic IMAP client — Developer Guide](Basic-IMAP-Client-Developer-Guide)
     - [↳ 🧪 Basic IMAP client — Testing and verifying](Basic-IMAP-Client-Testing)
+    - [↳ 🛠️ Basic IMAP - Sent copy - Developer Guide (#270)](Basic-IMAP-Sent-Copy-Developer-Guide)
     - [↳ 🛠️ Verifying a mail folder — Developer Guide](Mailbox-Folder-Verification-Developer-Guide)
     - [↳ 🛠️ Mailbox providers — Developer Guide](Mailbox-Providers-Developer-Guide)
     - [↳ 🛠️ How Gmail mail collection works — Developer Guide](Gmail-Mail-Collection-Developer-Guide)

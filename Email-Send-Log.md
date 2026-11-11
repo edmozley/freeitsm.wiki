@@ -97,6 +97,12 @@ This route also logs a failure when **no mailbox could be found to send from at 
 
 **When it fails:** as above. It's a separate route from the knowledge share, despite being nearly identical code, so the log can tell you *which* of the two is broken rather than making you guess.
 
+### Copy to Sent folder (Basic IMAP, 5.0.0)
+
+**What it is:** not an email of its own, but the copy a Basic IMAP mailbox puts in its Sent folder when [Save a copy of sent mail](Basic-IMAP-Mailboxes#save-a-copy-of-sent-mail) is on.
+
+**When it fails:** only failures are logged here - the email itself went, and has its own **Sent** row under the route that sent it. The error text says why the copy is missing: no folder marked as Sent, a folder that does not exist, or the IMAP server refusing the sign-in.
+
 ---
 
 ## Sends with no mailbox

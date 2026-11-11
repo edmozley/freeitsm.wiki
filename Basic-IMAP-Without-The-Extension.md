@@ -105,5 +105,6 @@ The research also suggested testing against Exchange Online, Gmail and Dovecot. 
 ## Related
 
 - [Basic IMAP client - Developer Guide](Basic-IMAP-Client-Developer-Guide) · [Testing and verifying](Basic-IMAP-Client-Testing)
+- [Basic IMAP - Sent copy - Developer Guide](Basic-IMAP-Sent-Copy-Developer-Guide) - the client's `APPEND`, used to file sent mail (#270)
 - [Basic IMAP / SMTP Mailboxes](Basic-IMAP-Mailboxes) - setting one up
 - [The Docker image was missing PHP extensions (#207)](Docker-Image-Missing-PHP-Extensions) - how the image's extension list and its guard test work

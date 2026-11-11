@@ -12,11 +12,12 @@ How the extension-free IMAP client is tested, what each test proves, and how to 
 | Test | Needs | Proves | Result (Nov 2026) |
 |---|---|---|---|
 | `php tests/imap-client-parse.php` | nothing | Server replies are read correctly - lists, literals, BODYSTRUCTURE, ENVELOPE, encoded names, the injection guard | **44 passed** |
-| `php tests/imap-client-live.php` | Docker test servers (below) | FreeITSM's real mailbox functions work against **real IMAP servers** - Dovecot and GreenMail - end to end | **86 passed** |
-| Both, **inside the FreeITSM Docker image** | the image + the test servers | It works where it never could before: Debian 13, PHP 8.4, **no `imap` extension** | **44 + 86 passed** |
+| `php tests/imap-client-live.php` | Docker test servers (below) | FreeITSM's real mailbox functions work against **real IMAP servers** - Dovecot and GreenMail - end to end, including the Sent copy (#270) | **104 passed** (86 before #270) |
+| Both, **inside the FreeITSM Docker image** | the image + the test servers | It works where it never could before: Debian 13, PHP 8.4, **no `imap` extension** | **44 + 86 passed** (before #270) |
 | `php tests/docker-php-extensions.php` | nothing | No `imap_*()` call can creep back in | passes; **fails** when one is added (checked) |
 | `php tests/outbound-email-mime.php` | nothing | Sending is unchanged after the shared TLS change | **32 passed** |
 | `php tests/mailbox-send-test.php` | nothing | The port rules, the **!** warnings, the Test button's password rule, and the "never said hello" error | **36 passed** |
+| `php tests/mailbox-sent-copy.php` | nothing (starts its own fake SMTP and IMAP servers) | *Save a copy of sent mail* (#270): the copy is the email that went, in the right folder, marked read; internal notifications and failed sends are never filed; a failed copy never fails the send; the Test button's IMAP password rule | **23 passed** - [details](Basic-IMAP-Sent-Copy-Developer-Guide#10-tests) |
 
 Every one of these was also run against a deliberately broken input or the old code, so a pass means something - see [Controls](#controls---proving-the-tests-can-fail).
 
@@ -91,6 +92,8 @@ A server that is not running is **skipped and named** - never counted as a pass.
 Then, once, **the round trip** - FreeITSM's own SMTP sender (`imapSmtpSend()`) sends a reply with a subject containing `–` and `✓`, a PDF named *Bericht für Sie.pdf* and an inline image to GreenMail, and FreeITSM's own reader reads it back: subject, sender name, the attachment's **real** name and bytes, and the image's Content-ID.
 
 > **The round trip found a real bug** the one-sided tests had not: the sender writes both an ASCII fallback name and the real RFC 2231 name, and the reader preferred the fallback - "Bericht f__r Sie.pdf". Each half was right on its own. That is why the round trip is a permanent part of the test, not a one-off.
+
+**Save a copy of sent mail (#270)** - per server, over SSL: the Sent folder is found with the setting blank (Dovecot marks it `\Sent`; GreenMail does not, so it is found by name - the run prints which), `imapSaveSentCopy()` stores a message that is read back **byte for byte** and marked read, a folder typed as `sent` goes to `Sent`, and a missing folder gives an error naming it, never an exception. Then a second round trip on GreenMail: a reply with a PDF is sent with the switch on and is found in Sent with its attachment, and an internal notification is not. Details: [Sent copy - Developer Guide](Basic-IMAP-Sent-Copy-Developer-Guide#10-tests).
 
 ### Remove the servers when done
 
@@ -193,6 +196,6 @@ The errors say which step failed, in the server's own words where there are any:
 
 ## Related
 
-- [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension) · [Developer Guide](Basic-IMAP-Client-Developer-Guide)
+- [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension) · [Developer Guide](Basic-IMAP-Client-Developer-Guide) · [Sent copy - Developer Guide](Basic-IMAP-Sent-Copy-Developer-Guide)
 - [Basic IMAP / SMTP Mailboxes](Basic-IMAP-Mailboxes)
 - [Developer Tests](Developer-Tests)

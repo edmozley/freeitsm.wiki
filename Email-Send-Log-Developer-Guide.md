@@ -84,6 +84,7 @@ The placement varies because the surrounding code varies. What is constant is th
 | `password_reset` | both the Graph HTTP-status branch and the Gmail `catch` | two providers, two failure shapes |
 | `share_kb` | at the **call site**, from `$result['success']` | so the SMTP method is covered as well as the mailbox one |
 | `share_change` | same | a separate route from `share_kb` on purpose |
+| `sent_copy` | inside `imapSaveSentCopy()`'s `catch` (`includes/mailbox_imap.php`), **failures only, never rethrows** | the email already went and has its own row; this one says why the Basic IMAP copy for Sent is missing - [Sent copy - Developer Guide](Basic-IMAP-Sent-Copy-Developer-Guide) |
 
 The share routes log at the call site rather than inside `sendMailboxEmail()`, because that function is **duplicated** in both modules and returns a result array rather than throwing. Logging where the result is read covers both sending mechanisms and touches neither copy.
 
