@@ -16,6 +16,7 @@ a calendar.
 | [`task-collaborators/run.php`](#teststask-collaboratorsrunphp) | Database |
 | [`calendar-sync-tasks.php`](#testscalendar-sync-tasksphp) | Database |
 | [`task-evidence.php`](#teststask-evidencephp) | Database (ZZ-EV series, removed) |
+| [`ticket-watchers.php`](#teststicket-watchersphp) | A disposable install: service, notifications, the browser endpoint (forged sessions) and the REST API (real keys); ZZ analysts, keys, watches and notifications removed |
 | [`checklists-api.php`](#testschecklists-apiphp) | A disposable install, through `/api/v1` with real keys (ZZ analyst, keys, template, task and notes, removed) |
 | [`ticket-checklists.php`](#teststicket-checklistsphp) | A disposable install, through its real endpoint (a ZZ analyst, template and notes, removed) |
 | [`task-read-only.php`](#teststask-read-onlyphp) | Database (a Read only grant, removed) |
@@ -507,3 +508,15 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ```
 
 20 checks. Runs Database Verify first; puts the tasks-checklists setting back.
+
+---
+
+## `tests/ticket-watchers.php`
+
+Watching a ticket ([#277](https://github.com/edmozley/freeitsm/issues/277)). **Rules:** anyone who can see a ticket can watch it (read-only too); watching twice is one watch; adding a colleague needs write access; an inactive analyst cannot be added; the list is oldest first. **Who is told** (through the real `notificationsHandleEvent()`): a note reaches the assignee and the watcher, never the watcher who wrote it; a reassignment reaches the new assignee as `ticket.assigned` and a watcher as `ticket.reassigned`; with notes unticked in Settings the watcher hears nothing about a note while the assignee still does; never saved = every event. **Browser endpoint** (forged session): GET, Stop watching, watching a selection with a ticket that does not exist skipped, 404 for it. **REST API** (real keys): list; read-only key refused; POST as the key's analyst 201 then 200; DELETE then 404. **Merge** moves watchers once each.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/ticket-watchers.php
+```
+
+26 checks. It found that `analystCanAccessTicket()` is a company check that is true for **any** id on a single-company install - so `TicketWatchers::canSee()` also checks the ticket exists.

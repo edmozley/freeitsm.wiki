@@ -20,7 +20,7 @@ This page is the full answer: what each item turned out to be, which ones are go
 | 8 | Checklists in the API | ✅ Done (5.0.0) | [#273](https://github.com/edmozley/freeitsm/issues/273) |
 | 9 | Workflows for tasks (e.g. task done → note on its ticket) | ✅ Going in | [#274](https://github.com/edmozley/freeitsm/issues/274) |
 | 10 | API fields as workflow variables | ✅ **Built** - works in every action now | [#275](https://github.com/edmozley/freeitsm/issues/275) |
-| 11 | Watch / get involved from the right-click menu | ✅ **Tasks: built** - tickets designed next | [#276](https://github.com/edmozley/freeitsm/issues/276), [#277](https://github.com/edmozley/freeitsm/issues/277) |
+| 11 | Watch / get involved from the right-click menu | ✅ **Tasks: built**; ✅ **tickets: done (5.0.0)** | [#276](https://github.com/edmozley/freeitsm/issues/276), [#277](https://github.com/edmozley/freeitsm/issues/277) |
 | 12 | A customer / business entity | 🔶 **Yes, on Companies** - not a separate record | [#279](https://github.com/edmozley/freeitsm/issues/279) |
 | 13 | Calculated fields | 🔶 **Partly** - the "set a field" action is **built**; live outside lookups no | [#278](https://github.com/edmozley/freeitsm/issues/278) |
 | - | *Found while answering:* the duplicate-email check scans every email | ✅ **Fixed** ([write-up](Issue-280-Email-Lookups-Scanned-The-Whole-Table)) | [#280](https://github.com/edmozley/freeitsm/issues/280) |
@@ -52,7 +52,7 @@ This one is working as it was built: the action writes to the ticket's **history
 - **Checklists in the API** ([#273](https://github.com/edmozley/freeitsm/issues/273)). Read endpoints first, after #271 so both sides return the same shape. **Done for 5.0.0:** read and answer steps on tickets and tasks, one shape for both - [REST API: Tickets](REST-API-Tickets#-checklists-273).
 - **Workflows for tasks** ([#274](https://github.com/edmozley/freeitsm/issues/274)). The task **triggers** already exist (task created, status changed, completed and more). What stopped *"task done → note on its ticket"* was three things: the drag bug (#266), the note going to history (#268), and the task's ticket not being in the trigger's data - plus there are no actions that change a task yet. All four are covered.
 - **API fields as variables** ([#275](https://github.com/edmozley/freeitsm/issues/275)). Mostly there already: `{{ticket.requester.email}}`, array indexes like `{{steps.1.ticket_id}}` and earlier steps' results all work. The whole API-shaped record (`{{task.full}}`) is only filled inside webhooks today; it will be available to every action, so `{{task.full.ticket_id}}` works anywhere.
-- **Involve me from the right-click menu** ([#276](https://github.com/edmozley/freeitsm/issues/276)). Small, for tasks. **Watching a ticket** ([#277](https://github.com/edmozley/freeitsm/issues/277)) is bigger - tickets have no watcher idea at all yet - so it has its own design first.
+- **Involve me from the right-click menu** ([#276](https://github.com/edmozley/freeitsm/issues/276)). Small, for tasks. **Watching a ticket** ([#277](https://github.com/edmozley/freeitsm/issues/277)) is bigger - tickets have no watcher idea at all yet - so it has its own design first. **Done for 5.0.0:** Watch / Stop watching on the ticket and in the right-click menu, colleagues can be added, and an administrator chooses which events reach watchers.
 - **A "set a field" workflow action** ([#278](https://github.com/edmozley/freeitsm/issues/278)) - see calculated fields below.
 
 ---

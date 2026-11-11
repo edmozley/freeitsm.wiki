@@ -145,6 +145,17 @@ Getting this backwards is how a bulk action hits the wrong set, so it's worth kn
 
 The popover closes on outside-click, Escape, window blur, or scroll. If the ticket it acted on happens to be the one open in the reading pane, the relevant section there refreshes itself.
 
+## Watching a ticket
+
+*([#277](https://github.com/edmozley/freeitsm/issues/277), 5.0.0)* Follow a ticket you don't own - a team lead keeping an eye on a major incident, or the analyst who handed it on.
+
+- **Watch** on the ticket's toolbar (it shows **Watching · 3** when others are too), or right-click a ticket - or a whole selection - and choose **Watch**. The same places offer **Stop watching**.
+- The button's panel lists who is watching. With write access to Tickets you can **add a colleague** or take someone off; anyone can take themselves off.
+- Watchers are told about the ticket **as if it were theirs**, through their own notification settings, for the events chosen under **Tickets → Settings → General → Watching tickets**: replies, notes, status, priority, reassignment, SLA warning and breach - all of them unless an administrator unticks some.
+- A reassignment reaches a watcher as **"reassigned"**, never "assigned to you" - and it has its own switch in each person's preferences.
+- Only people who can see a ticket can watch it; if they stop being able to see it, they stop hearing about it. Nobody is told about their own change.
+- Merging moves watchers to the surviving ticket (once each); splitting leaves them on the original; the trash keeps them; deleting for good removes them. An analyst who leaves stops watching everything.
+
 ## Pop-Out (Full-Screen) View
 
 Icon button on the ticket subject row toggles a popout mode where the folder list and email list disappear and the reading pane fills the full width, with the ticket properties container floating as a 340px right-hand panel. Same `renderTicket()` markup — just a body class (`.ticket-popout`) toggled by JS, with the CSS doing the layout work via `display: none` on the side panes and `position: absolute` on the properties panel.

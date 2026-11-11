@@ -220,6 +220,26 @@ The **live SLA computation** — the same engine the UI uses: response/resolutio
 
 ---
 
+## 👀 Watchers *(#277)*
+
+Analysts watching a ticket are told about it as if it were theirs, through their own notification settings, for the events chosen under Tickets → Settings → General → Watching tickets.
+
+### 🟢 `GET /tickets/{id}/watchers` &nbsp; `🔑 ticket_watchers.read`
+
+```json
+{ "data": [ { "analyst": { "id": 7, "name": "Sam Patel" }, "added_by": { "id": 3, "name": "Ed" }, "added_at": "2026-11-11T10:02:00Z" } ] }
+```
+
+### 🔵 `POST /tickets/{id}/watchers` &nbsp; `🔑 ticket_watchers.create`
+
+`{ "analyst_id": 7 }` - or no body for the key's own analyst. **201** when added, **200** when they were already watching (it returns the watcher either way). `422 invalid_field` when the analyst does not exist, is inactive, or cannot see the ticket.
+
+### 🔴 `DELETE /tickets/{id}/watchers/{analyst_id}` &nbsp; `🔑 ticket_watchers.delete`
+
+Takes them off. **404** when they were not watching.
+
+---
+
 ## ✅ Checklists *(#273)*
 
 The checklists on a ticket, and answering their steps. **The same shape as on tasks** - since [#271](https://github.com/edmozley/freeitsm/issues/271) tickets and tasks share one checklist engine, so an integration reads and answers a step the same way on either. Writes go through the same rules as the app: a step that asks for a value needs one, a step that asks for a result is answered rather than ticked, and a fail needs a note.

@@ -65,6 +65,7 @@ These attach a set of people to **one record**. They are not groups, cannot be r
 |---|---|---|
 | `change_cab_members` | one change | Carries `is_required` and a `vote` |
 | `task_collaborators` | one task | The "Involved" people; carries `is_completed` |
+| `ticket_watchers` | one ticket | Watchers ([#277](https://github.com/edmozley/freeitsm/issues/277)): told about the ticket as if it were theirs, for the events Tickets → Settings → General ticks; `TicketWatchers::audience()` joins them to the notification router's audience, re-checking each can still see the ticket |
 | `warroom_channel_members` | one channel | |
 | `watchtower_item_members` | one analyst's dashboard | Per-analyst, not shared |
 | `rfp_scores`, `rfp_invited_suppliers` | one RFP | |
