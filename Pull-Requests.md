@@ -1,0 +1,72 @@
+# Pull requests
+
+Every pull request contributed to FreeITSM, what happened to it, and where the review is written up.
+
+Each pull request gets one verdict before anything is done with it:
+
+- **Merge** - sound as it is. It goes in under the contributor's name.
+- **Merge + fix** - a sound design with a few fixable issues. It goes in under the contributor's name, then my own commits fix what needed fixing - usually the five complete languages, the in-app help, and anything that landed on `main` after the branch was cut.
+- **Rewrite** - the idea is right but the code is not safe to apply. I write it myself from their design, credit them as co-author, and close the pull request as complete.
+
+**Why the reviews are written down:** a review page says what was checked, what was changed on top and why, and what a later change must not undo. Read it before changing that code - it is how a fix stays fixed. Bugs found and fixed by a pull request are also listed in [Bugs resolved](Bugs-Resolved); people who made a substantial contribution are credited in **System → Contributors**.
+
+**Want to contribute?** Start with [Contributing](Contributing).
+
+---
+
+## Reviewed
+
+Newest first. "Write-up" is the review page where there is one; otherwise the page that documents what the pull request built.
+
+| Merged | Pull request | What it did | By | Verdict | Write-up |
+|---|---|---|---|---|---|
+| Nov 2026 | [#300](https://github.com/edmozley/freeitsm/pull/300) | Software inventory columns say what they count - Installations and Licence seats | Dr4inder | Merge + fix | [Software count columns](Software-Count-Columns-PR-Review) |
+| Nov 2026 | [#299](https://github.com/edmozley/freeitsm/pull/299) | Preference templates can include the two preferences they left out | Dr4inder | Merge + fix | [Preference template coverage](Preference-Template-Coverage-PR-Review) |
+| Nov 2026 | [#297](https://github.com/edmozley/freeitsm/pull/297) | CMDB relationships name both ends, so they read correctly in every language | Dr4inder | Merge + fix | [CMDB relationship wording](CMDB-Relationship-Wording-PR-Review) |
+| Nov 2026 | [#295](https://github.com/edmozley/freeitsm/pull/295) | Hyper-V VMs report their guest OS | Dr4inder | Merge + fix | [Hyper-V guest OS](HyperV-Guest-OS-PR-Review) |
+| Nov 2026 | [#291](https://github.com/edmozley/freeitsm/pull/291) | System → Maintenance, the home for tools that find data left behind | vsc55 | Merge + fix | [System Maintenance](System-Maintenance-PR-Review) |
+| Nov 2026 | [#290](https://github.com/edmozley/freeitsm/pull/290) | Impact and Risk impact told apart on a change | Dr4inder | Merge + fix | [Change impact wording](Change-Impact-Wording-PR-Review) |
+| Nov 2026 | [#289](https://github.com/edmozley/freeitsm/pull/289) | Back from a full-screen ticket keeps your layout and your draft | Dr4inder | Merge + fix | [Back from a full-screen ticket](Ticket-Back-Full-Screen-PR-Review) |
+| Nov 2026 | [#265](https://github.com/edmozley/freeitsm/pull/265) | Organisation chart follow-up - everybody under a manager counted | vsc55 | Merge | [Organisation chart](Organisation-Chart-PR-Review) |
+| Nov 2026 | [#258](https://github.com/edmozley/freeitsm/pull/258) | Change risk matrix cells line up with their headings | Dr4inder | Merge (cherry-picked) | - |
+| Nov 2026 | [#256](https://github.com/edmozley/freeitsm/pull/256) | German says "Bearbeiter" for the ticket owner | Dr4inder | Merge | - |
+| Nov 2026 | [#255](https://github.com/edmozley/freeitsm/pull/255) | Knowledge article previews decode HTML codes | Dr4inder | Merge | [Article previews showed HTML codes](Issue-255-Article-Previews-Showed-HTML-Codes) |
+| Nov 2026 | [#253](https://github.com/edmozley/freeitsm/pull/253) | Knowledge links can pick an internal article | Dr4inder | Merge | [Knowledge](Knowledge) |
+| Nov 2026 | [#252](https://github.com/edmozley/freeitsm/pull/252) | Links to Knowledge articles open in all four layouts | Dr4inder | Merge, review kept the folder move narrow | [A link to a Knowledge article did not open](Issue-252-Article-Links-Did-Not-Open) |
+| Nov 2026 | [#251](https://github.com/edmozley/freeitsm/pull/251) | Clicking a folder while reading an article shows the folder | Dr4inder | Merge (cherry-picked) | [Clicking a folder left the open article on screen](Issue-250-Folder-Click-Left-Article-Open) |
+| Nov 2026 | [#247](https://github.com/edmozley/freeitsm/pull/247) | Empty Procedures fold with the other Work sections | Dr4inder | Merge, one small fix | [Empty Procedures fold](Procedures-Fold-PR-Review) |
+| Nov 2026 | [#242](https://github.com/edmozley/freeitsm/pull/242) | People: an organisation chart from the reporting lines | vsc55 | Merge (cherry-picked), small fixes | [Organisation chart](Organisation-Chart-PR-Review) |
+| Nov 2026 | [#237](https://github.com/edmozley/freeitsm/pull/237)-[#240](https://github.com/edmozley/freeitsm/pull/240) | Entra follow-ups: directory groups, protected imported people, automatic import, the script in cron/ | vsc55 | Merge, small fixes | [Entra follow-ups](Entra-Follow-Ups-PR-Review) |
+| Nov 2026 | [#236](https://github.com/edmozley/freeitsm/pull/236) | An unheld asset goes to its Intune primary user | vsc55 | Merge | [Intune primary user](Intune-Primary-User-PR-Review) |
+| Nov 2026 | [#235](https://github.com/edmozley/freeitsm/pull/235) | Microsoft Entra ID as a people source | vsc55 | Merge + fix | [Entra directory sync](Entra-Directory-Sync-PR-Review) |
+| Oct 2026 | [#223](https://github.com/edmozley/freeitsm/pull/223) | Ticket table: full width, split view and pager | Dr4inder | Merge + fix | [Ticket table split view](Ticket-Table-Split-View-PR-Review) |
+| Oct 2026 | [#211](https://github.com/edmozley/freeitsm/pull/211)-[#213](https://github.com/edmozley/freeitsm/pull/213) | Ticket workspace, tasks edited inside it, paginated queue and CSV export | Dr4inder | Merge + fix | [Ticket workspace](Ticket-Workspace-PR-Review) |
+| Oct 2026 | [#198](https://github.com/edmozley/freeitsm/pull/198) | Long forms no longer cut off in a task's Work view | Dr4inder | Merge + fix | [Long forms in a task's Work view](Task-Form-Embed-PR-Review) |
+| Oct 2026 | [#195](https://github.com/edmozley/freeitsm/pull/195)-[#197](https://github.com/edmozley/freeitsm/pull/197) | REST API: custom asset fields, change evidence, inventory reports | Dr4inder | Merge + fix | [Custom fields, evidence and inventory](REST-Inventory-and-Evidence-PR-Review) |
+| Oct 2026 | [#174](https://github.com/edmozley/freeitsm/pull/174) | Analyst provisioning in the REST API, with OIDC claim mapping | Kraleemil | Rewrite - built from the patch and design, credited as co-author | [REST API - Analysts](REST-API-Analysts) |
+| Oct 2026 | [#167](https://github.com/edmozley/freeitsm/pull/167) | Proxmox VE and VMware Cloud Director sync | turbay-a | Merge | [Proxmox and Cloud Director - Developer Guide](Proxmox-and-Cloud-Director-Developer-Guide) |
+| Oct 2026 | [#166](https://github.com/edmozley/freeitsm/pull/166) | Microsoft Teams and Mattermost channels, and CSAT in the chat | turbay-a | Merge + fix | [Teams and Mattermost - Developer Guide](Teams-and-Mattermost-Developer-Guide) |
+| Oct 2026 | [#164](https://github.com/edmozley/freeitsm/pull/164) | Asset reconciliation, tags and labels | srinivasansanthosh | Merge | [Asset reconciliation, tags and labels](Asset-Reconciliation-Tags-and-Labels-Review) |
+| Oct 2026 | [#159](https://github.com/edmozley/freeitsm/pull/159) | Telegram channel, contact matching, localisation and attachments | turbay-a | Merge + fix | [Telegram - Developer Guide](Telegram-Channel-Developer-Guide) |
+| Sep 2026 | Branch, issue [#155](https://github.com/edmozley/freeitsm/issues/155) | SSO: roles given at first sign-in, and profiles kept in step | srinivasansanthosh | Merge + fix - review notes worked through before merging | [SSO JIT roles and profile sync](SSO-JIT-and-Profile-Sync-Review) |
+| Sep 2026 | [#141](https://github.com/edmozley/freeitsm/pull/141) | The SOP Checklists module and its workflow action | srinivasansanthosh | Merge + fix | [Checklists house style](Checklists-Module-House-Style), [closure gating](Checklists-Closure-Gating-Review) |
+| Sep 2026 | [#140](https://github.com/edmozley/freeitsm/pull/140) | Background image uploads on every branding screen respect their scope | srinivasansanthosh | Merge | [System branding - Developer Guide](System-Branding-Developer-Guide) |
+| Aug 2026 | [#119](https://github.com/edmozley/freeitsm/pull/119) | Separate SMTP login for Basic IMAP mailboxes | Kraleemil | Rewrite - built on main, credited | [Basic IMAP mailboxes](Basic-IMAP-Mailboxes) |
+| Jun 2026 | [#23](https://github.com/edmozley/freeitsm/pull/23) | Google mailbox OAuth set-up | abdulaziz-git | Merge | [Gmail mail collection - Developer Guide](Gmail-Mail-Collection-Developer-Guide) |
+
+## Closed without merging
+
+| Closed | Pull request | Why | By |
+|---|---|---|---|
+| Nov 2026 | [#232](https://github.com/edmozley/freeitsm/pull/232) | Withdrawn by its author to meet the contribution guidelines; came back as #235-#240 | vsc55 |
+| Oct 2026 | [#206](https://github.com/edmozley/freeitsm/pull/206) | Split into three smaller pull requests, #211-#213 | Dr4inder |
+| Oct 2026 | [#165](https://github.com/edmozley/freeitsm/pull/165) | Replaced by its author with #166 | turbay-a |
+| Sep 2026 | [#139](https://github.com/edmozley/freeitsm/pull/139) | Replaced by its author with #140 | srinivasansanthosh |
+
+## Open
+
+- [#264](https://github.com/edmozley/freeitsm/pull/264) by vsc55 - directory sources and Imported people. Waiting for its author to move *Imported people* under System → Maintenance (#291).
+
+---
+
+**Adding a review:** name the page `<Thing>-PR-Review`, start it with the line `PR [#N](link) by [handle](link) · Verdict: ...`, and cover what was checked, what was changed and what a later change must not undo - [System Maintenance](System-Maintenance-PR-Review) is a good model. Then add a row at the top of the table above, and a `↳ 🛠️ ... - review (#N)` line under its module in the sidebar.
