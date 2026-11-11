@@ -149,6 +149,7 @@ Every task trigger carries the ticket the task belongs to, as **`task.ticket_id`
 - Add the condition **Task · Ticket** *is not empty* so the rule skips tasks that have no ticket. Without it, a ticket action on such a task fails with *"This task is not linked to a ticket"* rather than a puzzling "ticket_id is required".
 - The ticket actions keep their company check: a company's own workflow cannot reach another company's ticket through a task.
 - The recipe **When a task is done, note it on its ticket** (category *Tasks*) is the example from the issue, ready to switch on.
+- Developers: [Workflows for tasks - Developer Guide](Task-Workflows-Developer-Guide).
 - Loops are stopped by the engine: a workflow on `task.status_changed` that sets a task status, or on `task.comment_added` that adds a comment, is refused re-entry.
 
 ### Outbound webhooks in practice

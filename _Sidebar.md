@@ -471,6 +471,7 @@
   - [↳ 🛠️ Network Mapper — Developer Guide](Network-Mapper-Developer-Guide)
 - [Workflows](Workflows)
   - [↳ 🛠️ Workflow engine — Developer Guide](Workflow-Engine-Developer-Guide)
+  - [↳ 🛠️ Workflows for tasks — Developer Guide](Task-Workflows-Developer-Guide)
   - [↳ ⏰ Time-Based Triggers](Time-Based-Triggers)
   - [↳ 🪝 Webhooks](Webhooks)
   - [↳ 💬 Webhook Message Formats](Webhook-Message-Formats)

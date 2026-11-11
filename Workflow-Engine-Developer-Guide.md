@@ -319,14 +319,7 @@ The engine has **no retry** of its own - a failed run is not repeated. Only webh
 
 ## Task workflows and their ticket (#274)
 
-- **Payload.** Every task dispatch in `includes/services/tasks.php` (`task.created`, `taskEventDispatch()`, `collaboratorDispatch()`, `assignedDispatch()`, `completedDispatch()`, `task.deleted`) carries `task.ticket_id` (`tasks.ticket_id`).
-- **TRAP: never a top-level `ticket` key.** `workflowEventTenantId()` reads `ticket` before `task` (and a task and its ticket can be in different companies), and the notification router and search indexer act on `payload['ticket']`. The ticket rides under `task`; `enrichWithTaskTicket()` adds `task.ticket_number`, `task.ticket_subject`, `task.ticket_url` at run time and in previews.
-- **Fields and codes.** `availableFields()` appends `task.ticket_id` to every `task.*` trigger; `availableVariables()` offers the three enriched codes.
-- **`trigger_defaults`.** `availableActions()` gives every arg whose `default` is `{{ticket.id}}` a `trigger_defaults: {'task.': '{{task.ticket_id}}'}`. `workflow-editor.js` `argDefault()` applies it to new actions (before `new_default`, then `default`), and `updateTriggerFromDetail()` swaps any arg still holding a starting value when the trigger changes. Saved values are never rewritten.
-- **No ticket.** `executeAction()` refuses a ticket action whose `ticket_id` mentions `task.ticket_id` and renders empty, with a message naming the condition to add.
-- **Task actions.** `set_task_status`, `assign_task`, `add_task_comment` go through `TasksService` (`saveTask()`, `createComment()`) with `taskActionContext()` - `ActorContext(0, null, 'workflow', 'en', 'Workflow: <name>')`, so history records `actor_kind = workflow`. `taskForAction()` checks the task exists and `assertRecordInRunCompany('tasks')`. A `ServiceError` (the completion gate) becomes the step's failure. `ACTION_MODULES` maps all three to `tasks`.
-- **System comments.** `task_comments.analyst_id` is NULLable (Database Verify relaxes it; `createComment()` stores NULL for actor 0). Readers: `api/tasks/get.php` is a LEFT JOIN returning `by_system`, `tasks.js` shows `tasks.detail.comment_by_system`; the case report shows *FreeITSM* for a System comment or note (it said "former analyst").
-- **Tests:** `tests/workflow-task-actions.php` (23).
+Every task event carries `task.ticket_id` (never a top-level `ticket` key - it would change the event's company and wake the notification router and search indexer); a ticket action on a task workflow starts with `{{task.ticket_id}}` through an arg's `trigger_defaults`; and `set_task_status`, `assign_task` and `add_task_comment` go through `TasksService` as the workflow. The full guide, with the code: **[Workflows for tasks - Developer Guide](Task-Workflows-Developer-Guide)**.
 
 ## TRAPs and things that bite
 
