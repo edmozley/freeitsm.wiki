@@ -561,6 +561,7 @@ System → Help assistant → **Try it** (`action: try`): the reply as the admin
 
 ## Related
 
+- **Internals series - the hybrid model in depth:** [1 - the index](Help-Assistant-Internals-1-The-Index) · [2 - the hybrid search](Help-Assistant-Internals-2-The-Hybrid-Search) · [3 - answers and misses](Help-Assistant-Internals-3-Answers-And-Misses) · [every design question, answered](Help-Assistant-Questions-Answered)
 - [The help assistant](Help-Assistant) - for users
 - [The help assistant - design](Help-Assistant-Design)
 - [Embeddings - Developer Guide](Embeddings-Developer-Guide) - step 1, and what step 4 builds on

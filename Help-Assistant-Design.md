@@ -1,6 +1,6 @@
 # 📐 The help assistant - design
 
-**Status: proposal - nothing built.** An assistant on every page that answers "how do I...?" from FreeITSM's own in-app help, in the user's language. It works on every install - with an AI provider it writes an answer, without one it still finds the right help section. It is for **analysts and admins** learning the system. The main decisions are made - see [Decisions](#decisions).
+**Status: built 2026-11-11, all six steps, coming in 5.0.0.** This page is the design as agreed; for how it was built see the [developer guide](Help-Assistant-Developer-Guide), the internals series ([1](Help-Assistant-Internals-1-The-Index) · [2](Help-Assistant-Internals-2-The-Hybrid-Search) · [3](Help-Assistant-Internals-3-Answers-And-Misses)) and [every design question, answered](Help-Assistant-Questions-Answered). An assistant on every page that answers "how do I...?" from FreeITSM's own in-app help, in the user's language. It works on every install - with an AI provider it writes an answer, without one it still finds the right help section. It is for **analysts and admins** learning the system. The main decisions are made - see [Decisions](#decisions).
 
 ---
 
