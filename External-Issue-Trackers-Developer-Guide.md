@@ -307,9 +307,9 @@ It was redundant as well as harmful. Guard 1 already covers every comment we cre
 
 **The general lesson**, which is the reason this is written up at length: the guard was correct against the *model* of a service account posting on our behalf, and wrong against the *reality* of one person owning both the token and the keyboard. It could not have been caught by any test written from the same assumption — only by running it against somebody's real Jira.
 
-### ⚠️ `analyst_id = 0`, and the inner join that hid it
+### ⚠️ No author: `analyst_id` NULL (it was 0), and the inner join that hid it
 
-An imported note has no FreeITSM author. `api/tickets/get_notes.php` used `JOIN analysts`, which **silently dropped every such note** — presenting as "Jira comments never arrive", with nothing in any log. It is a `LEFT JOIN` now, and the header falls back to the connection's name.
+An imported note has no FreeITSM author. It is stored as `analyst_id` **NULL**, meaning System. It used to be 0 - which the `fk_notes_analysts` foreign key refuses, so on every fresh install imported comments never arrived ([#281](Issue-281-Imported-Comments-Never-Arrived)). The map row and the note are now written in one transaction, so a refused note can never leave its comment marked as imported. `api/tickets/get_notes.php` used `JOIN analysts`, which **silently dropped every such note** — presenting as "Jira comments never arrive", with nothing in any log. It is a `LEFT JOIN` now, and the header falls back to the connection's name.
 
 That join turned out to be hiding real data already: on the development install **10 of 17 existing notes were invisible**, written by analysts whose rows no longer exist (#955). `api/tickets/delete_analyst.php` is a plain `DELETE` that reassigns nothing, so this is the normal fate of every note a person wrote once they leave — not an edge case. An inner join on an author is a data-loss bug waiting for someone to delete a user; `api/v1/resources/tickets.php` and the portal's reader had both already got this right, and only this endpoint had not.
 
@@ -320,7 +320,7 @@ The endpoint now returns an `author_kind` and the browser resolves the label, be
 | `analyst` | the join resolved | their name |
 | `tracker` | imported from an issue tracker | the connection's name ("Jira") |
 | `former` | a real `analyst_id` with no row left | *Former analyst* |
-| `system` | `analyst_id` 0 and no tracker behind it | *System* |
+| `system` | `analyst_id` NULL (0 on rows from before #281) and no tracker behind it | *System* |
 
 Collapsing those four into one "Unknown" throws away information the row actually holds — which of them a note is, is knowable in every case.
 

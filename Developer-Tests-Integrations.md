@@ -16,6 +16,7 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 | [`entra-sync-identity.php`](#testsentra-sync-identityphp) | A disposable database |
 | [`directory-identity-reuse.php`](#testsdirectory-identity-reusephp) | A disposable database |
 | [`integrations/templates_check.php`](#testsintegrationstemplates_checkphp) | Database |
+| [`tracker-comment-import.php`](#teststracker-comment-importphp) | A disposable database created from freeitsm.sql |
 | [`azure-openai/run.php`](#testsazure-openairunphp) | Nothing (starts its own server) |
 | [`ai-compatible/run.php`](#testsai-compatiblerunphp) | Database for section 6 (starts its own server) |
 | [`caldav-provider.php`](#testscaldav-providerphp) | A running Baikal fixture |
@@ -505,4 +506,18 @@ FREEITSM_TEST_DATABASE=<a throwaway database> php tests/directory-sync-schedule.
 
 ```
 FREEITSM_TEST_DATABASE=<a throwaway database> php tests/directory-identity-reuse.php
+```
+
+---
+
+## `tests/tracker-comment-import.php`
+
+Importing a Jira / Azure DevOps comment as a ticket note ([#281](Issue-281-Imported-Comments-Never-Arrived)): the note arrives with `analyst_id` NULL (System) and the comment's text; the same comment again is skipped; a note refused for another reason still raises the error **and** leaves no comment-map row behind; Database Verify turns an old author-0 note into NULL, removes a stuck map row and keeps a good one, and the column allows NULL.
+
+Use a database created from `freeitsm.sql`, so it has the `fk_notes_analysts` foreign key a fresh install has - without it the original bug cannot show. On the code before the fix, 8 of its 13 checks fail.
+
+⚠️ **Writes real rows** (a `ZZ test tracker #281` connection and its notes), removed at the end, and runs Database Verify. It skips unless `FREEITSM_TEST_DATABASE` names the database `config.php` points at.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> php tests/tracker-comment-import.php
 ```
