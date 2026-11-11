@@ -30,6 +30,7 @@ half failed before deciding how worried to be.
 | [`workflow-company-scope.php`](#testsworkflow-company-scopephp) | A scratch database it creates and drops; the mysql client |
 | [`workflow-full-record.php`](#testsworkflow-full-recordphp) | The throwaway database config.php uses (a ZZ task, removed) |
 | [`workflow-set-ticket-field.php`](#testsworkflow-set-ticket-fieldphp) | The throwaway database config.php uses (two ZZ fields, removed) |
+| [`workflow-task-actions.php`](#testsworkflow-task-actionsphp) | The throwaway database config.php uses (two ZZ tasks, a workflow, notes, comments and runs, removed) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
 
@@ -522,6 +523,16 @@ FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-ful
 4 checks. Control: the engine before #275 renders the first two blank. The ticket's sensitivity is put back, and the ZZ task and the runs are deleted, in `finally`.
 
 ---
+
+## `tests/workflow-task-actions.php`
+
+Workflows for tasks ([#274](https://github.com/edmozley/freeitsm/issues/274)). **Designer:** every task trigger offers `task.ticket_id`; the three ticket merge codes are listed; ticket actions carry `trigger_defaults` for `task.` (and keep `{{ticket.id}}` as their default); the three task actions exist; the sample recipe uses a real trigger and action; `enrichWithTaskTicket()` fills number, subject and link. **The example, end to end:** a real active workflow on `task.completed` - completing the linked ZZ task through `TasksService` writes an internal System note on its ticket with the task title and ticket number; the unlinked task is skipped by the condition and recorded as *skipped*. **No ticket** fails with the plain message. **set_task_status** moves the task and the history says *workflow*; a required task form set to block stops completion and the step names it. **assign_task** sets the owner; an unknown analyst fails. **add_task_comment** writes a System comment (`analyst_id` NULL) after Database Verify relaxed the column; an unknown task fails.
+
+```
+FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-task-actions.php
+```
+
+23 checks. Runs Database Verify first; puts the task-forms setting back.
 
 ## `tests/workflow-set-ticket-field.php`
 

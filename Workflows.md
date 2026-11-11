@@ -116,7 +116,7 @@ The editor's field dropdown is populated from `WorkflowEngine::availableFields($
 
 ## Actions
 
-Sixteen handlers ship today - the thirteen below, plus `attach_checklist`, `escalate_to_tracker` and `send_note_to_tracker` (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
+Nineteen handlers ship today - the sixteen below, plus `attach_checklist`, `escalate_to_tracker` and `send_note_to_tracker` (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
 
 | Type | What it does | Key args |
 |------|--------------|----------|
@@ -135,8 +135,21 @@ Sixteen handlers ship today - the thirteen below, plus `attach_checklist`, `esca
 | `set_ticket_category` *(4.1.0)* | Changes the category - only to one the ticket's company uses and, when the category belongs to a ticket type, one for the ticket's type. Anything else fails the step and says why. | `ticket_id`, `category_id` |
 | `set_ticket_type` *(4.8.0)* | Changes the type - only to one the ticket's company uses. For a type that changes later in a ticket's life; the type a new ticket **starts** with is set under **Tickets → Settings → Ticket types** ([A type for every new ticket](Ticket-Types-For-New-Tickets)). The ticket number stays as it is, and a category belonging to another type is cleared, as on screen. | `ticket_id`, `ticket_type_id` |
 | `set_ticket_field` *([#278](https://github.com/edmozley/freeitsm/issues/278))* | Sets one of the ticket's **custom fields** (Tickets → Settings → Custom fields). The value can use `{{merge codes}}`, so a field can be worked out from other fields or from an earlier step - e.g. a reference `ACME-{{ticket.number}}`. It is checked by the field's type exactly as on screen (a number field refuses text, and the step fails saying so), it must be a field the ticket has for its company and type, and the change is recorded in the ticket's history. An empty value clears the field. For a value that lives in another system, let that system write it through the REST API's `custom_fields`. | `ticket_id`, `field_key`, `value` |
+| `set_task_status` *([#274](https://github.com/edmozley/freeitsm/issues/274))* | Changes a task's status through `TasksService::saveTask()`. A closed status **completes** it exactly as on screen: required checklist steps or forms set to block stop it, and the step fails saying why. Fires `task.status_changed` / `task.completed`; the task's history says a workflow did it. | `task_id` (starts as `{{task.id}}`), `status_id` |
+| `assign_task` *(#274)* | Makes an analyst the task's owner - they are told as if it had been assigned on screen. The analyst must be able to see the workflow's company. | `task_id`, `analyst_id` |
+| `add_task_comment` *(#274)* | A comment on the task by **System**; everybody on the task is told, as for any comment. | `task_id`, `comment` |
 
 Action lookups (status / priority / analyst / department / ticket_type / task_status / task_priority) reuse `FIELD_LOOKUP_TABLES` via the `ACTION_ARG_LOOKUPS` map and `availableActionLookup($key)` so action dropdowns and condition value dropdowns share one source of truth.
+
+### Task workflows and their ticket *([#274](https://github.com/edmozley/freeitsm/issues/274))*
+
+Every task trigger carries the ticket the task belongs to, as **`task.ticket_id`** - a condition field (**Task · Ticket**) and a merge code - with **`{{task.ticket_number}}`**, **`{{task.ticket_subject}}`** and **`{{task.ticket_url}}`** beside it.
+
+- A **ticket action added to a task workflow starts with `{{task.ticket_id}}`** instead of `{{ticket.id}}`, so *"when a task is done, add a note to its ticket"* needs nothing typed. Change the trigger and a starting value follows it; a value you typed is left alone.
+- Add the condition **Task · Ticket** *is not empty* so the rule skips tasks that have no ticket. Without it, a ticket action on such a task fails with *"This task is not linked to a ticket"* rather than a puzzling "ticket_id is required".
+- The ticket actions keep their company check: a company's own workflow cannot reach another company's ticket through a task.
+- The recipe **When a task is done, note it on its ticket** (category *Tasks*) is the example from the issue, ready to switch on.
+- Loops are stopped by the engine: a workflow on `task.status_changed` that sets a task status, or on `task.comment_added` that adds a comment, is refused re-entry.
 
 ### Outbound webhooks in practice
 
@@ -157,9 +170,9 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 
 ## Starter templates
 
-A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of **24 ready-made recipes** for the jobs most service desks automate first, across 13 categories — filterable by category and searchable (the search reaches the description, trigger and actions too, so *expiry*, *slack* or *wipe* find the right card even when the name doesn't contain the word).
+A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of **25 ready-made recipes** for the jobs most service desks automate first, across 14 categories — filterable by category and searchable (the search reaches the description, trigger and actions too, so *expiry*, *slack* or *wipe* find the right card even when the name doesn't contain the word).
 
-Tickets and incidents: auto-acknowledge a new ticket, thank the requester when it closes, P1 incident response, alert when a ticket is *escalated* to P1 (the case a create-time rule misses), broadcast a status-page incident, **sound the all-clear when it's resolved** (teams remember the outage and never hear it ended), log every ticket that's binned. Onboarding: **new-starter form → IT + HR + Facilities tickets + a task to chase them**. Change: flag a high-risk change for CAB review, raise an implementation task when one is approved. Assets: chase the acceptable-use paperwork when kit is issued, wipe-and-restock when it comes back. Also: root-cause investigation on a new problem, supplier due diligence, contract setup, a ticket when a morning check fails, a shadow-IT alert on newly discovered software, an alert when a CI is deleted, an orphaned-link check when an article is archived, and announcing a published article.
+Tickets and incidents: auto-acknowledge a new ticket, thank the requester when it closes, P1 incident response, alert when a ticket is *escalated* to P1 (the case a create-time rule misses), broadcast a status-page incident, **sound the all-clear when it's resolved** (teams remember the outage and never hear it ended), log every ticket that's binned. Onboarding: **new-starter form → IT + HR + Facilities tickets + a task to chase them**. Change: flag a high-risk change for CAB review, raise an implementation task when one is approved. Assets: chase the acceptable-use paperwork when kit is issued, wipe-and-restock when it comes back. Tasks: **when a task is done, note it on its ticket** ([#274](https://github.com/edmozley/freeitsm/issues/274)). Also: root-cause investigation on a new problem, supplier due diligence, contract setup, a ticket when a morning check fails, a shadow-IT alert on newly discovered software, an alert when a CI is deleted, an orphaned-link check when an article is archived, and announcing a published article.
 
 Four are **time-based** — the recipes that were impossible before the scheduled triggers landed:
 
