@@ -1,0 +1,92 @@
+# 💬 The help assistant
+
+A help icon in the header of every page. Click it, ask how to do something in your own words, and it takes you straight to the part of FreeITSM's help that answers it - in your language.
+
+**It works with no AI at all.** With nothing set up it searches every help page on your own server: free, instant, and nothing is sent anywhere.
+
+---
+
+## Turning it on
+
+The help assistant is **off until an administrator turns it on**, and then **on only for the analysts they choose**.
+
+1. Open **System → Help assistant**.
+2. Tick **Turn on the help assistant**.
+3. Under **Who has it**, tick the analysts who should get it. **All** and **None** tick or clear everyone the filter shows - so a team can start with a few people.
+4. **Save.** The first time, FreeITSM reads all its help pages into a **help index** in the background - a minute or so. Everyone ticked sees the help icon from their next page.
+
+---
+
+## Using it
+
+- **Ask the way you would ask a colleague** - *"how do I create a ticketing department?"*, *"what does Enforce approvals do?"* - and press **Enter**.
+- **The reply** is a short line and the help sections that answer it, each with a preview and an **Open** link that lands on exactly that section. When one section clearly wins it comes first and larger, with a couple of others underneath.
+- **The conversation follows you.** Open a result, move to another module - the window and the conversation are still there. Only **Reset** clears it, and nobody else ever sees it.
+- **Drag the window** by its header to wherever it is out of the way; it stays there.
+- **Where you are counts a little.** In Workflows, a question that fits several modules leans towards the Workflows help.
+- **On a phone** it opens full screen, and the back button closes it.
+
+### It is honest about how sure it is
+
+The line at the top of each reply is chosen by how good the match is:
+
+| When | It says something like |
+|---|---|
+| One section clearly wins | *"This looks like exactly what you need:"* |
+| Several are close | *"Here's what I found in the help:"* |
+| They are from the module you are in | *"From the help for the module you're in:"* |
+| Nothing matches well | *"I couldn't find an exact match, but these might be close:"* |
+| Nothing at all | *"I couldn't find anything for that - try different words, or name the module you're in?"* |
+
+It never pretends an AI read anything - it found these sections in the help.
+
+---
+
+## What it will show you
+
+- **Only modules you can open.** Help for a module you do not have never appears, and a module switched off for the install is never searched.
+- **System help only for administrators**, the same as System itself.
+- **In your language.** You are searched and answered from the help in your interface language, with English filling any part not yet translated. The System help pages are in English for now.
+
+### How good is it without AI?
+
+Measured on a set of 65 realistic questions:
+
+| Asked | A right section in the first five |
+|---|---|
+| A plain question | about 9 times in 10 |
+| An exact name (*Warbot*, *MoSCoW*) | every time |
+| Something vague, sharing no words with the help (*"my boss wants a weekly PDF"*) | about 1 in 3 |
+| A language FreeITSM has no help files for | rarely |
+
+The last two are what is coming next - see below.
+
+---
+
+## The help index
+
+So it can answer instantly, the assistant keeps a copy of every help page ready to search, in English and every language your analysts have chosen. It is **only a copy** - rebuilding it never loses anything.
+
+- It is built for you the first time you save with the assistant on.
+- **Rebuild after an upgrade** - **System → Help assistant** tells you when the help has changed since the index was built.
+- **Rebuild when an analyst picks a language nobody used before.**
+- A rebuild runs in the background - about half a minute per language. You can leave the page.
+
+---
+
+## What is coming
+
+The same window, getting better as you give it more - and never worse without it.
+
+| Set up | What it adds |
+|---|---|
+| **Nothing** (today) | The right help sections, instantly and free |
+| **An embedding key** | Matching by meaning, so loosely worded questions find their answer - with its own key, so its cost shows separately |
+| **A chat AI** - any provider FreeITSM supports | A written answer in a sentence or two, in the asker's own language, still linking to the help it used |
+
+---
+
+## Related
+
+- [The help assistant - design](Help-Assistant-Design) - the plan, the decisions and why
+- [The help assistant - Developer Guide](Help-Assistant-Developer-Guide) - how it works under the hood

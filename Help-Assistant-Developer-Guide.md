@@ -6,12 +6,12 @@ How the help assistant works under the hood. The plan, the decisions and the rea
 |---|---|---|
 | 1 | One shared embedding file | ✅ [Embeddings - Developer Guide](Embeddings-Developer-Guide) |
 | 2 | The help index and word search | ✅ this page |
-| 3 | System → Help assistant and the window (no-AI level) | not yet |
+| 3 | System → Help assistant and the window (no-AI level) | ✅ [section 7](#7-step-3-the-window-and-system--help-assistant) |
 | 4 | Vectors | not yet |
 | 5 | Ask - the written answer | not yet |
 | 6 | Unanswered questions | not yet |
 
-Nothing is on screen yet. Step 2 is the engine the window will sit on.
+For users: **[The help assistant](Help-Assistant)**.
 
 ---
 
@@ -24,7 +24,14 @@ Nothing is on screen yet. Step 2 is the engine the window will sit on.
 | `scripts/help_index_build.php` | Builds or refreshes the index from the command line |
 | `help_sections` | The index - **only a cache** of the help, one row per section per language |
 | `includes/i18n.php` | `I18n::pinLocale()` - fixes the language for a command-line render |
-| `tests/help-search.php` | The tests and the question set |
+| `tests/help-search.php`, `tests/help-search-questions.php` | The search tests, and the question set every step is measured against |
+| `includes/help_assistant.php` | Who may use it, the reply and its canned line, the conversation, the index status, starting a rebuild |
+| `includes/help_assistant_widget.php` | The header button and the window's config, drawn by `renderHeaderRight()` |
+| `assets/js/help-assistant.js`, `assets/css/help-assistant.css` | The window |
+| `api/help_assistant/{ask,history,reset}.php` | The window's endpoints |
+| `system/help-assistant/index.php`, `api/system/help_assistant.php` | System → Help assistant |
+| `help_assistant_messages`, `analysts.help_assistant` | The conversation; who has it |
+| `tests/help-assistant.php` | Step 3's tests |
 
 ```
 php scripts/help_index_build.php                   # English
@@ -242,8 +249,93 @@ See also [Developer Tests - Knowledge](Developer-Tests-Knowledge#testshelp-searc
 
 ---
 
+## 7. Step 3: the window and System → Help assistant
+
+### Who has it
+
+Two switches, both needed: `help_assistant_enabled = '1'` in `system_settings` (System → Help assistant, off by default) and `analysts.help_assistant = 1` for the analyst (ticked on the same page). `helpAssistantAllowed()` asks both, plus *active*, once per request - the header asks on every page:
+
+```php
+function helpAssistantAllowed(PDO $conn, int $analystId): bool
+{
+    static $cache = [];
+    if (isset($cache[$analystId])) return $cache[$analystId];
+    if ($analystId <= 0 || !helpAssistantReady($conn) || !helpAssistantEnabled($conn)) return $cache[$analystId] = false;
+    $st = $conn->prepare("SELECT 1 FROM analysts WHERE id = ? AND help_assistant = 1 AND COALESCE(is_active, 1) = 1");
+    ...
+}
+```
+
+> **TRAP: the header must not break before Database Verify.** `helpAssistantReady()` checks the column and tables exist; until they do, the assistant is simply absent. `helpAssistantWidgetRender()` also swallows any error and draws nothing - a help button is never worth an error on every page.
+
+The three window endpoints share one gate, `helpAssistantRequireJson()`: signed in (401), allowed (403). They are not a module, so `tests/module-access-coverage.php` lists `api/help_assistant/` with that reason; the search itself only returns modules the analyst can open (`helpSectionsFor()`).
+
+### The header button
+
+`renderHeaderRight()` (`includes/waffle-menu.php`) - the header on every module - calls `helpAssistantWidgetRender($GLOBALS['current_module'] ?? null)`. When allowed it prints the button, links the CSS, and hands the window its config:
+
+```php
+window.HELP_ASSISTANT = {
+    ask, history, reset,        // endpoint URLs from BASE_URL
+    module: 'tickets',          // the page's module - a search tie-breaker
+    strings: { title, greeting, placeholder, ... }   // help_assistant.* in the analyst's language
+};
+```
+
+### The reply
+
+`api/help_assistant/ask.php` → `helpAssistantAnswer()`: `helpRank()` over `helpSectionsFor()` in the analyst's language, each result given its page's title (from that page's introduction entry) and a link from `BASE_URL`. Then the kind of reply, which picks the line:
+
+```php
+function helpAssistantReplyKind(array $results, ?string $currentModule = null): string
+{
+    if (!$results) return 'none';
+    $top = (float)$results[0]['score'];
+    if ($top < HELP_ASSISTANT_WEAK_SCORE) return 'weak';                       // 9.0
+    $second = isset($results[1]) ? (float)$results[1]['score'] : 0.0;
+    if ($second <= 0.0 || $top >= HELP_ASSISTANT_CLEAR_RATIO * $second) return 'clear';   // 1.25
+    if ($currentModule !== null && ($results[0]['module'] ?? null) === $currentModule) return 'module';
+    return 'several';
+}
+```
+
+The thresholds come from the question set, not a guess. Printing every question's top score and its lead over the runner-up: of the 22 questions whose top result was at least 1.25 times the next, 20 had a right section first and one more had it in the top five - so *"this looks like exactly what you need"* is honest about nine times in ten. Below a top score of 9 sat most of the shaky answers, where *"these might be close"* is the right tone even when it is right.
+
+`helpAssistantPhrase($kind)` picks at random from `help_assistant.phrase.<kind>.1`, `.2`, ... - as many as the language file has; English fills any a language lacks. A test checks no line claims an AI read anything.
+
+### The conversation
+
+`help_assistant_messages`: one row per message - `role` (`user` / `assistant`), `body`, and for a reply `results` as JSON (`{kind, results}`), so history redraws exactly what was shown. The newest 200 per analyst are kept. Reset deletes the analyst's rows. The table has a cascading foreign key to `analysts` and is registered in `analystReferenceRegistry()` as personal.
+
+### The window
+
+`assets/js/help-assistant.js` builds the window on first open - everything with `textContent`, since questions and help text are data:
+
+- **Desktop:** fixed, bottom right by default, dragged by its header (pointer events, clamped below the header and inside the viewport). Position and *open* are a per-viewer convenience in `localStorage` (try/catch - private mode just forgets). Open on one page, it reopens on the next.
+- **Phone (≤ 768px):** a full-screen sheet; `place()` clears any desktop position so the CSS wins without `!important`; 16px text so iOS does not zoom ([Mobile Techniques §3](Mobile-Friendly-Techniques#3-the-ios-reflow-to-desktop-trap)); opening pushes a history entry, so the device back button closes it; never reopened by itself, because it would cover the page just opened.
+- **Classes are `hlpa-`.** It is loaded on every page, beside every module's CSS - System → Help assistant itself uses `ha-`.
+
+### System → Help assistant and the index
+
+The page opens with a green panel saying **it works without any AI**, before the switch, the per-analyst list (All / None / a filter) and the index panel. Saving with the assistant on and **no index yet** starts a build, so the window is never answering "nothing found" to everything.
+
+**Rebuild** spawns `scripts/help_index_build.php` with the Intune worker's `intuneSpawnGenericWorker()` (reused, not copied). The build writes its progress to `help_index_build_state` (`running` / `done` / `failed`, with stats), which the page polls every four seconds; a `running` older than half an hour counts as dead. With no `--locales`, it builds English plus every language analysts have chosen (`helpIndexLocalesInUse()`). The *changed since* warning is the quick check: any help page or language file newer than the last build.
+
+> **TRAP: a background worker must not print.** `intuneSpawnGenericWorker()` `pclose()`s the worker's output straight away. On Windows the first write to that closed pipe killed the build after one page - it said *running* for ever. Started with the job id `0`, the builder now prints nothing; progress goes to the setting.
+
+> **TRAP: the renderer's one expected notice.** Each page's own `session_start()` is ignored because the renderer's session is already running, and PHP logs a notice per render - 74 per language per build. `help_render_page.php` silences exactly that notice and nothing else.
+
+### Tests
+
+`tests/help-assistant.php` - 12 checks without a database (the reply kinds at the thresholds; every kind has wording in English, German and Spanish; a German asker gets German; the lines vary; none claims an AI read anything) and 20 over HTTP with a ZZ administrator and a ZZ analyst made for the run: the settings are admin-only; off by default, the window refuses and the header draws no button; saving switches it on for exactly who is ticked; the button appears with the page's module; asking returns a line and results with a right answer; nothing found gives the *none* line; an empty question is refused; a non-admin gets no System help; history oldest first; Reset; and a background rebuild that finishes on its own (about 22 seconds). The switch and every analyst's flag are restored in `finally`.
+
+The window itself was driven in headless Chrome at 1280 and 390 pixels wide: it opens bottom right (desktop) or full screen with 16px text (phone), nothing scrolls sideways, a question returns four cards with Tickets help → Settings first, and Reset brings the greeting back.
+
+---
+
 ## Related
 
+- [The help assistant](Help-Assistant) - for users
 - [The help assistant - design](Help-Assistant-Design)
 - [Embeddings - Developer Guide](Embeddings-Developer-Guide) - step 1, and what step 4 builds on
 - [Help page house style](Help-Page-House-Style) - the markup the index reads

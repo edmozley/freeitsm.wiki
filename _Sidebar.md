@@ -29,6 +29,7 @@
   - [↳ 📦 JavaScript modules and vendoring explained](JavaScript-Modules-And-Vendoring-Explained)
 - [AI Providers](AI-Providers)
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
+  - [↳ 💬 The help assistant](Help-Assistant)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)
     - [↳ 🛠️ The help assistant - Developer Guide](Help-Assistant-Developer-Guide)
 - [Internationalisation (i18n)](Internationalisation)

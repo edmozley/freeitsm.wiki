@@ -26,6 +26,7 @@ still can"*. Without the second half the first proves nothing.
 | [`knowledge-link-picker-editor.php`](#testsknowledge-link-picker-editorphp) | Chrome or Edge, no database |
 | [`ai-embeddings.php`](#testsai-embeddingsphp) | Nothing |
 | [`help-search.php`](#testshelp-searchphp) | Nothing; a throwaway database for the build, the access check and the question set |
+| [`help-assistant.php`](#testshelp-assistantphp) | Nothing; a throwaway install over HTTP for the rest (ZZ analysts, removed) |
 
 ---
 
@@ -387,3 +388,17 @@ FREEITSM_TEST_DATABASE=<the throwaway db> php tests/help-search.php
 ```
 
 The database part takes about 80 seconds (it renders 74 pages in three languages). The ZZ analyst is removed in `finally`; the index is a cache, so building it on the throwaway database is harmless.
+---
+
+## `tests/help-assistant.php`
+
+### What it tests
+
+The help assistant's window and System page ([developer guide](Help-Assistant-Developer-Guide#7-step-3-the-window-and-system--help-assistant)). Without a database: which kind of reply a set of results gets (none / weak / clear / module / several, at the thresholds set from the question set), that every kind has wording in English, German and Spanish, that the lines vary, and that none claims an AI read anything. Over HTTP, with a ZZ administrator and a ZZ analyst made for the run: the settings are admin-only; off by default the window refuses and the header draws no button; saving switches it on for exactly who is ticked; asking, nothing found, an empty question, no System help for a non-admin; history and Reset; a background rebuild that finishes on its own.
+
+```
+php tests/help-assistant.php
+FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_TEST_DATABASE=<its db> php tests/help-assistant.php
+```
+
+32 checks; about 30 seconds with the rebuild. Sessions are forged in `FREEITSM_SESS_DIR` (default `C:/wamp64/tmp`). The ZZ analysts, their conversation, the switch and every analyst's flag are put back in `finally`.

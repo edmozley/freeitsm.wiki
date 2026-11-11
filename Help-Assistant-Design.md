@@ -349,7 +349,7 @@ Made 2026-11-11:
 
 1. ✅ **One shared embedding file** - the four copies become one; Knowledge behaves exactly as before. *Done 2026-11-11 (#2769) - see [Embeddings - Developer Guide](Embeddings-Developer-Guide). It also fixed a bug all four copies shared (#2770).*
 2. ✅ **The section builder, the `help_sections` cache and word search** - and the module-access filter, and the question set measuring it. *Done 2026-11-11 (#2771) - see [The help assistant - Developer Guide](Help-Assistant-Developer-Guide). Word search alone: plain questions 91%, exact names 100%, vague 33%, other languages 33% in the top 5. `data-cap` is read and stored; the marks go onto the pages with step 5.*
-3. **System → Help assistant and the window, at the no-AI level** - the switch and per-analyst access, the icon, dragging, the saved conversation, *Search help*.
+3. ✅ **System → Help assistant and the window, at the no-AI level** - the switch and per-analyst access, the icon, dragging, the saved conversation, *Search help*. *Done 2026-11-11 (#2773) - [for users](Help-Assistant), [under the hood](Help-Assistant-Developer-Guide#7-step-3-the-window-and-system--help-assistant).*
 4. **Vectors** - English first, with the assistant's own embedding key; the question set shows the gain; then shipping them in the release.
 5. **Ask** - its own AI provider, the written answer, `search_help`, permission-aware answers, reading sections in the user's language, the translation step.
 6. **Unanswered questions** - the list and the admins' bell notification.
