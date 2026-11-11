@@ -109,6 +109,10 @@ UPDATE ticket_checklist_items
 
 **Steps that ask for a value.** `requires_input` makes the tick prompt for something — an asset tag, a serial number, a note — stored in `response_value`. This is the feature that turns a checklist into a record: "laptop issued" is an assertion, "laptop issued, asset tag A-4471" is evidence. The **server** refuses a tick with an empty value (`toggleTicketItem()`); before #271 only the browser did.
 
+**Step descriptions.** Each template step has an optional `description`, typed in the editor, copied onto the ticket's or task's step and kept in the template version.
+
+> **TRAP: saving a template deletes and re-inserts its steps** (`checklists/api.php`, `save`). A step column the save does not write is therefore **wiped**, not kept. `description` was exactly that: added for tasks in #190 with no field in the editor, so every save erased it and nothing could set it. Any new step column must be written by the save.
+
 **Steps that ask for a result** ([#271](https://github.com/edmozley/freeitsm/issues/271), as tasks since #181). `result_mode = 'pass_fail'` (copied from the template step) replaces the tick with **Pass / Fail / Not applicable** - `set_result` → `setTicketItemResult()`. Fail needs an `exception_note`. A result ticks the step, so for the closure rule a **Fail counts as answered**: the ticket can close, and the failure is recorded rather than blocking. Clear (untick) removes the result and its note.
 
 **The step's note is written by the server.** Every tick, untick and result adds an internal note - `✅ Checklist step completed: [Checklist] "Step" — Response: …`, `❌ Checklist step failed: … — Exception: …`, `➖ … not applicable`, `↩️ … reopened`. Until #271 the **browser** posted it after a successful tick, so a tick from anywhere else left no trace. Now `writeStepNote()` writes it: for a person through `TicketsService::createNote()` - exactly the route the browser used, so `ticket.note_added` still fires - and for automation as a **System** note (`analyst_id` NULL, possible since [#281](Issue-281-Imported-Comments-Never-Arrived)) with no event, so a workflow cannot loop on its own notes.

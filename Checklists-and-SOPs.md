@@ -42,6 +42,7 @@ Each step carries:
 - **A suggested role** — *IT*, *HR*, *Facilities*. Guidance printed beside the step, **not a permission**: anybody can tick any step. Roles are defined in **Settings → Roles**.
 - **Mandatory** — this must be done before the ticket is closed. See [below](#-mandatory-steps-and-closing-a-ticket).
 - **Ask for a value** — the step prompts the analyst to type something as they tick it: an asset tag, a serial number, a reference. Set the prompt so it is obvious what is wanted; the answer is stored against that ticket's step and shown beside it.
+- **Description** *(optional)* — a line or two shown under the step on the ticket or task: where to look, what good looks like.
 - **Ask for a result** *(#181, and on tickets since #271)* — on a task **or a ticket**, the step records **Pass**, **Fail** or **Not applicable** instead of a tick, and **Fail** asks what went wrong. The task or ticket can still be closed with a failed step - the failure is on the record, not hidden: the task's [evidence report](Repeating-Task-Evidence) lists it as an exception, and on a ticket it is noted in the ticket's notes and shown in the case report. A step with no result yet is outstanding, like an unticked one.
 
 **Drag a step by the handle on its left to reorder it.** The numbers renumber themselves. Order is the point of a procedure, so it is worth getting right rather than living with "do step 6 before step 4".
