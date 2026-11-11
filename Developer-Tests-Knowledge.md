@@ -24,6 +24,7 @@ still can"*. Without the second half the first proves nothing.
 | [`knowledge-back-to-list.php`](#testsknowledge-back-to-listphp) | Chrome or Edge, no database |
 | [`knowledge-article-preview.php`](#testsknowledge-article-previewphp) | Nothing |
 | [`knowledge-link-picker-editor.php`](#testsknowledge-link-picker-editorphp) | Chrome or Edge, no database |
+| [`ai-embeddings.php`](#testsai-embeddingsphp) | Nothing |
 
 ---
 
@@ -362,3 +363,12 @@ Run: `php tests/knowledge-article-preview.php` - 13 checks, no database. Control
 The article picker in the editor's Link dialog (PR #253, by Dr4inder). It loads the bundled TinyMCE and the real `initTinyMCE()` and picker functions from `assets/js/knowledge.js` in headless Chrome, with a fake article list, and checks: the Link dialog has a browse button; it opens a nested, searchable dialog with focus in the search box; the search asks for `limit=40`; article titles render as text (a title containing `<img>` stays text); searching filters; choosing an article fills the URL with `?article=N`; Cancel leaves the URL alone; Save writes a relative `?article=N` link; and choosing another article keeps display text the author edited.
 
 Run: `php tests/knowledge-link-picker-editor.php` - 12 checks.
+---
+
+## `tests/ai-embeddings.php`
+
+### What it tests
+
+The shared embedding code, `includes/ai_embeddings.php` ([developer guide](Embeddings-Developer-Guide)): the vector comparison (same, opposite, unrelated, all zeros, unequal lengths); the text an article is embedded as; the request body for a long multi-byte text - cut on a character boundary and still encodable, with the **control** that the old `substr()` cut made `json_encode()` return false (#2770); and a **guard** that no other file calls the embeddings API or defines a vector comparison (control: four files did before #2769).
+
+Run: `php tests/ai-embeddings.php` - 13 checks, no database, no network.

@@ -28,6 +28,7 @@
   - [↳ 🛠️ PDF writer — Developer Guide](PDF-Writer-Developer-Guide)
   - [↳ 📦 JavaScript modules and vendoring explained](JavaScript-Modules-And-Vendoring-Explained)
 - [AI Providers](AI-Providers)
+  - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
@@ -530,6 +531,7 @@
 
 - [🐞 Bugs resolved](Bugs-Resolved)
   - [↳ 🔁 #288 A change failed to open with Enforce approvals on](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)
+  - [↳ 📚 Long non-Latin articles never got an embedding](Embeddings-Developer-Guide#2770-long-articles-in-accented-or-non-latin-text-never-got-an-embedding)
   - [↳ 🎫 #280 Email lookups scanned the whole table](Issue-280-Email-Lookups-Scanned-The-Whole-Table)
   - [↳ ✅ #266 Dragging a task told nobody](Issue-266-Dragging-A-Task-Told-Nobody)
   - [↳ 📚 #255 Article previews showed HTML codes](Issue-255-Article-Previews-Showed-HTML-Codes)

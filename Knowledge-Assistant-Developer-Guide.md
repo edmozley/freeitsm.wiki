@@ -28,7 +28,7 @@ That split is why the endpoint lives under `api/knowledge/` even though one of i
 |----|------|-------------------|
 | 🧠 | `includes/knowledge/writeup_ai.php` | Prompts, the verdict protocol, ticket text bundling, richness, stemming, similarity, clustering. **The interesting decisions are all here.** |
 | 🧠 | `includes/knowledge/gap_analysis.php` | `gapAnalyse()` — score every closed ticket against the KB, cluster what nothing covers, persist. Runnable without HTTP so it can be tested. |
-| 🧠 | `includes/knowledge/kb_ai.php` | Pre-existing. `kbCosineSimilarity()` and `kbGenerateEmbedding()` are reused, not reimplemented. |
+| 🧠 | `includes/knowledge/kb_ai.php` + `includes/ai_embeddings.php` | Pre-existing. Embedding and comparing go through the shared `aiEmbed()` and `aiCosineSimilarity()` - see [Embeddings - Developer Guide](Embeddings-Developer-Guide). |
 | 📖✏️ | `api/knowledge/analyse_gaps.php` | Thin adapter. `status` / `embed` / `cluster`. |
 | 📖 | `api/knowledge/gap_clusters.php` | The findings + their evidence tickets. |
 | ✏️ | `api/knowledge/gap_dismiss.php` | Dismiss / bring back. |

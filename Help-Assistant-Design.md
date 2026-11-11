@@ -228,7 +228,7 @@ One row per section **per language**, unique on (`section_key`, `locale`).
 
 FreeITSM already calls OpenAI's embedding API from **four** places (`includes/knowledge/kb_ai.php`, `api/knowledge/ai_chat.php`, `api/knowledge/generate_embedding.php`, `includes/services/knowledge.php`) and has **two** copies of the vector comparison (`kbCosineSimilarity()`, `cosineSimilarity()`). `kb_ai.php`'s own header notes that the copy in `ai_chat.php` should be switched over "when it's next touched". The general pieces also sit in a Knowledge file that loads Knowledge-only rules (audience, visibility, tenancy) with them.
 
-So the **first step** is to move them into one small shared file - `includes/ai_embeddings.php`, with `aiEmbed()` and `aiCosineSimilarity()` - point all four existing callers at it, delete the copies, and prove with the Knowledge tests that nothing changed. The help assistant then uses the same file. A bonus: adding another embedding provider later (Azure OpenAI, a local model through Ollama) becomes a change in **one** place, which Knowledge, web chat and help all get at once.
+So the **first step** (done - [Embeddings - Developer Guide](Embeddings-Developer-Guide)) is to move them into one small shared file - `includes/ai_embeddings.php`, with `aiEmbed()` and `aiCosineSimilarity()` - point all four existing callers at it, delete the copies, and prove with the Knowledge tests that nothing changed. The help assistant then uses the same file. A bonus: adding another embedding provider later (Azure OpenAI, a local model through Ollama) becomes a change in **one** place, which Knowledge, web chat and help all get at once.
 
 ---
 
@@ -322,7 +322,7 @@ Made 2026-11-11:
 
 ## Build order (each useful on its own)
 
-1. **One shared embedding file** - the four copies become one; Knowledge behaves exactly as before.
+1. ✅ **One shared embedding file** - the four copies become one; Knowledge behaves exactly as before. *Done 2026-11-11 (#2769) - see [Embeddings - Developer Guide](Embeddings-Developer-Guide). It also fixed a bug all four copies shared (#2770).*
 2. **The section builder, the `help_sections` cache and word search** - with `data-cap` marks on help sections and the module-access filter - and the question set measuring it.
 3. **System → Help assistant and the window, at the no-AI level** - the switch and per-analyst access, the icon, dragging, the saved conversation, *Search help*.
 4. **Vectors** - English first, with the assistant's own embedding key; the question set shows the gain; then shipping them in the release.

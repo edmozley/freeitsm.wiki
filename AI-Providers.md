@@ -4,6 +4,8 @@ FreeITSM's AI features share a single, provider-agnostic building block. Any mod
 
 This page documents the shared layer added in June 2026. For the per-module behaviour see the individual module pages ([Knowledge](Knowledge), [CMDB](CMDB), [Workflows](Workflows), [Forms](Forms), [Tickets](Tickets), [Contracts](Contracts)).
 
+> **Embeddings** (turning text into a vector, for search by meaning) are a separate building block: `includes/ai_embeddings.php`. See [Embeddings - Developer Guide](Embeddings-Developer-Guide).
+
 ## The building block
 
 Five pieces, of which a module only ever touches the first:
