@@ -4,16 +4,19 @@ FreeITSM has native multi-language support built in &mdash; no framework, no bui
 
 The active language follows the logged-in analyst's preference (set in **System → Preferences**), so two analysts on the same install can use the product in different languages.
 
-## Supported locales (23)
+## Supported locales (25)
 
 | | | | |
 |---|---|---|---|
 | `en` English | `af` Afrikaans | `fr` Français | `de` Deutsch |
 | `es` Español | `pt-BR` Português (BR) | `nl` Nederlands | `it` Italiano |
 | `pl` Polski | `ru` Русский | `uk` Українська | `id` Bahasa Indonesia |
-| `nb` Norsk bokmål | `nn` Norsk nynorsk | `hi` हिन्दी | `bn` বাংলা |
-| `ta` தமிழ் | `te` తెలుగు | `mr` मराठी | `kn` ಕನ್ನಡ |
-| `ml` മലയാളം | `gu` ગુજરાતી | `pa` ਪੰਜਾਬੀ | |
+| `ms` Bahasa Melayu | `da` Dansk | `nb` Norsk bokmål | `nn` Norsk nynorsk |
+| `el` Ελληνικά | `hi` हिन्दी | `bn` বাংলা | `ta` தமிழ் |
+| `te` తెలుగు | `mr` मराठी | `kn` ಕನ್ನಡ | `ml` മലയാളം |
+| `gu` ગુજરાતી | `pa` ਪੰਜਾਬੀ | | |
+
+**Greek (`el`)** was added in 5.0.0, translated from nothing to 100% in one pass - see [Adding a language §11](Adding-a-Language-Developer-Guide#11-a-brand-new-locale-greek-2026-11-11).
 
 Norwegian ships as **both** written standards. Bokmål and Nynorsk are separate
 locales rather than one "Norwegian", and they are listed under their native names

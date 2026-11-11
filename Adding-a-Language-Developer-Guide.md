@@ -260,6 +260,24 @@ including the whole Checklists module UI and `problem-management`, which has no
   of eight Indian locales; Malayalam transliterates. Check the glossary before
   asserting a rule, and prefer what the locale already does.
 
+## 11. A brand-new locale: Greek, 2026-11-11
+
+Everything above was learnt topping up locales that already had a voice. Greek started from **zero** - no `lang/el/`, no strings to extract terms from - and went to 100% (22,945 strings, 129 chunks, 84 Sonnet bundles, every chunk verified first time) in one session. What was different:
+
+| | Topping up | A new locale |
+|---|---|---|
+| Glossary | `i18n_glossary.php` extracts it from the locale | **extracts nothing** - write it by hand before the first wave (Greek started with ~175 terms) |
+| Voice | `VOICE.<loc>.txt` samples existing strings | empty - write a handful of sentences in the register you want |
+| Instructions | "filling the last gaps in an established voice" | wrong - override it in the agent prompt: *there is no existing file; the glossary is the voice* |
+| Size | the locale's measured expansion | **unknown** - see below |
+
+- 🔴 **Two copies of the expansion table.** `i18n_chunk.php` has `EXPANSION`, and `i18n_pack.php` has its own `$exp` ("keep the two in step"). Adding a locale to one and not the other packed Greek at the Latin budget (40,000) while the chunks were sized for Greek. Add a new locale to **both**.
+- **Measure, then record.** Greek was guessed at ×1.80 (above Cyrillic, to be safe) and measured at **×2.18** - closer to the Indic scripts than to Cyrillic. Nobody died at 1.80, but the figure is now 2.18 in both tables. Measure with output bytes ÷ English bytes over all chunks.
+- **The glossary grows during the run.** Translators report the terms they coined in their final notes. Adding each to the glossary as bundles come back keeps later bundles consistent; the bundles already in flight need a term fix afterwards. For Greek that was: *link* (Σύνδεση clashed with *sign in* → Συσχέτιση), *group* (clashed with *team* → Ομάδα χρηστών), *project manager* (three renderings → Υπεύθυνος έργου), *health*, *baseline*, *approver*, *lesson*.
+- **Term fixes are scripted and scoped**, never a blind sed over `lang/`: run them on the chunk TSVs **before** the merge, limited to the module's files and, where a word has several senses, to lines whose **English** has the sense being fixed (the Greek *Σύνδεση* is right for *sign in* and *connection*, wrong only for *link a record*; *σύνδεσμος* for a URL stays). A fix that changes a noun's **gender** (Greek *lesson*: ενότητα → κεφάλαιο) breaks articles, so send it back to the translator instead.
+- **Register the locale last**, as §10 says: Greek was added to `SUPPORTED_LOCALES` only after the gated merge, the audit at 100% and a headless render of the inbox in Greek.
+- **What 100% still does not fix:** strings the code glues together (`{count} {word}`, `{name}` with no gender, "(s)" plurals) cannot agree in Greek. The translators worked around each one (« » quotes, *του/της*, *-(ες)* forms) and listed them - they are code bugs, not translation ones.
+
 ## The drift problem, which never goes away
 
 100% is a snapshot, not a state. **Every feature that adds `lang/en` keys un-does
