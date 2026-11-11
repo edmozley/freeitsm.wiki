@@ -315,7 +315,58 @@ The [help assistant](Help-Assistant-Design) indexes every help page by rendering
 - **Optional `data-help-search="off"`** - a section the assistant should never answer from.
 - **The introduction counts too** - the `.help-hero` banner and a `.help-lede` above the first section are indexed as one entry linking to the top of the page. Keep real content in sections, though: the introduction is one or two sentences.
 
-`tests/help-search.php` fails if a help page gives no sections. How it all works: [The help assistant - Developer Guide](Help-Assistant-Developer-Guide).
+`tests/help-search.php` fails if a help page gives no sections. How it all works: [The help assistant - Developer Guide](Help-Assistant-Developer-Guide). How to write help it answers well: [section 8](#8-writing-help-the-assistant-answers-well).
+
+---
+
+## 8. Writing help the assistant answers well
+
+Every help page improved makes the [help assistant](Help-Assistant) better - but **well organised beats long**. Each rule below comes from how the assistant actually reads help ([internals](Help-Assistant-Internals-1-The-Index)), not from taste.
+
+### What the assistant does with your text
+
+- It searches **sections**, scoring each by its best stretch of about 700 characters. Words in the **heading count three times**.
+- A chat AI is given only the **best four sections**, at most **3,000 characters** each - from the part that matched, if the section is longer.
+- It answers with paths like **Tickets → Settings → Departments**, built *only* from words in the section, starting from the module's name.
+- It matches by meaning in English, and by words in every language.
+
+### Good vs bad
+
+| | ❌ Works badly | ✅ Works well | Why |
+|---|---|---|---|
+| **One job per section** | *"Other settings"* - departments, statuses, mailboxes and signatures in one 10,000-character section | *"Departments"*, *"Statuses"*, *"Mailboxes"* - a section each | The AI reads 3,000 characters; a sprawling section is cut down, and its heading matches nothing |
+| **Headings name the thing** | *"Getting more out of it"*, *"Advanced"* | *"Departments"*, *"Renewal reminders"* | Heading words count three times; a vague heading wastes that |
+| **Write the way there** | *"You can create departments in the settings."* | *"Go to **Settings → Departments** and press **Add department**."* | The assistant signposts only from paths it can see - no path written, no path in the answer |
+| **Name things as the screen does** | *"Use the add button in the config area"* | *"Press **Add department** on the **Departments** tab"* | It must write names exactly as the help does - those should be the words on screen |
+| **Use the words people type** | Only *"deactivate the mailbox"* | *"To **stop** a mailbox being checked, switch it **off** (deactivate it)"* | Word search needs shared words; meaning bridges a lot, not all. Include the everyday verb |
+| **Answer the "how", not just the "what"** | *"Mailboxes can be switched off."* | *"On **Settings → Mailboxes**, edit the mailbox and untick **Active** - it stops being checked, nothing is lost."* | A real miss: asked how to stop a mailbox being checked, the assistant found only "can be switched off" and answered **NOT_COVERED**. The steps exist - on the mailbox delete dialog, not in the help |
+| **Say who, for admin-only things** | Steps only | Steps, and `data-cap` on the section | Someone without the permission is told *who* can do it instead of steps they cannot follow |
+| **Self-contained** | *"As above, do the same for teams."* | Repeat the one step that matters | The AI may be given this section without the one above it |
+| **Text, not pictures of text** | A screenshot showing where the button is | The path in words, screenshot optional | The index reads text; a screenshot's content is invisible to it |
+| **Examples that are not the tests** | Copying a question from `tests/help-search-questions.php` as an example | Your own wording | Copied test questions make the measurement flatter the search ([trap](Help-Assistant-Internals-2-The-Hybrid-Search#7-how-good-it-is---the-question-set)) |
+
+### A worked example
+
+**Before** - true, but nothing to act on:
+
+> **Other settings**
+> Departments can be set up to organise tickets. Mailboxes can be switched off.
+
+**After** - two sections, each found and answered on its own:
+
+> **Departments**
+> Departments - IT, HR, Finance - each become a folder in the inbox and a filter on the dashboard. Go to **Settings → Departments**, press **Add department**, give it a name and save.
+
+> **Turning a mailbox off**
+> To stop a mailbox being checked for a while, go to **Settings → Mailboxes**, edit it and untick **Active**. Nothing is lost, and ticking it again starts collecting mail again.
+
+### After writing
+
+1. **Rebuild** on System → Help assistant (it warns you the help has changed). Vectors are rebuilt only for sections whose text changed.
+2. **Ask it** the question you wrote for, in the window or with **Try it**.
+3. **Check the unanswered list** - it is the to-do list for the help. Mark a question *dealt with* once its help is written.
+4. For bigger changes, run `php tests/help-search.php` and add a question for the new section to `tests/help-search-questions.php`.
+5. Module help text lives in `lang/`, so German and Spanish follow the usual translation route; System help is English only for now.
 
 ---
 

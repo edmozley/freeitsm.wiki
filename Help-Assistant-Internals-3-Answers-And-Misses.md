@@ -194,7 +194,7 @@ Every trap found building this, in one place (details in the part named):
 
 ## 8. Extending it
 
-**A new help page** - nothing to do beyond the [house style](Help-Page-House-Style#7-the-help-assistant-reads-your-sections): sections with ids and an `h3`, `data-cap` on settings sections. The out-of-date warning appears; Rebuild indexes it. Add a question for it to `tests/help-search-questions.php`.
+**A new help page** - nothing to do beyond the [house style](Help-Page-House-Style#7-the-help-assistant-reads-your-sections) (and [writing help it answers well](Help-Page-House-Style#8-writing-help-the-assistant-answers-well)): sections with ids and an `h3`, `data-cap` on settings sections. The out-of-date warning appears; Rebuild indexes it. Add a question for it to `tests/help-search-questions.php`.
 
 **A new embedding provider** - add it to `aiEmbeddingPayload()`, `aiEmbeddingUrl()`, `aiEmbeddingHeaders()` and `aiEmbeddingModels()` in `includes/ai_embeddings.php` (see [Embeddings developer guide](Embeddings-Developer-Guide)). Knowledge and the help assistant both get it. Never a fifth copy of the embedding call - `tests/ai-embeddings.php` guards against it.
 

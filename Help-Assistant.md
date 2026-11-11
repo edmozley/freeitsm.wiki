@@ -82,6 +82,8 @@ Give the assistant a **chat AI** and it writes the answer in a sentence or two, 
 
 ## Unanswered questions
 
+*Writing the missing help? [Good vs bad help for the assistant](Help-Page-House-Style#8-writing-help-the-assistant-answers-well).*
+
 When the assistant cannot answer a question - nothing found, or only weak matches - it keeps it on **System → Help assistant → Unanswered questions**, in the words the person used. It is the best list there is of help worth writing.
 
 - **Administrators get a bell notification** - one entry with a count, however many come in. **The person who asked never does.**
