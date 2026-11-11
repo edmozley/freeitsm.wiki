@@ -313,6 +313,7 @@ The thresholds come from the question set, not a guess. Printing every question'
 
 - **Desktop:** fixed, bottom right by default, dragged by its header (pointer events, clamped below the header and inside the viewport). Position and *open* are a per-viewer convenience in `localStorage` (try/catch - private mode just forgets). Open on one page, it reopens on the next.
 - **Phone (≤ 768px):** a full-screen sheet; `place()` clears any desktop position so the CSS wins without `!important`; 16px text so iOS does not zoom ([Mobile Techniques §3](Mobile-Friendly-Techniques#3-the-ios-reflow-to-desktop-trap)); opening pushes a history entry, so the device back button closes it; never reopened by itself, because it would cover the page just opened.
+- **Opening a result scrolls the help panel, never the page** (#2774). Help pages scroll inside `.help-main`; a plain `#anchor` made the browser scroll the page too, sliding the header up about 14px. A result on the same page (`samePage()`, which ignores `.php` for pretty URLs) scrolls only its panel and updates the hash with `replaceState`; one on another page leaves a `jump` note in `localStorage`, and that page, once loaded, puts the page back at the top and scrolls its panel to the section - the help pages' own section links do the same.
 - **Classes are `hlpa-`.** It is loaded on every page, beside every module's CSS - System → Help assistant itself uses `ha-`.
 
 ### System → Help assistant and the index
