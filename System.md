@@ -183,15 +183,24 @@ A read-only, collapsible **company-rooted tree** that pulls the whole configurat
 - Totals bar, company filter, expand / collapse-all, and **deep-links** out to the relevant editors (Companies, Single Sign-On, Analyst settings)
 - Aggregation endpoint `api/system/get_topology.php`; searchable System landing card (*map / overview / relationships / structure*). *v1 is read-only*
 
+## Maintenance (`system/maintenance/`)
+
+*([#263](https://github.com/edmozley/freeitsm/issues/263), [PR #291](System-Maintenance-PR-Review) by @vsc55.)* The tools that find data left behind - a ticket in a department that was deleted, say - and put it right, in one place. Administrators only.
+
+- One card per tool, with a search box over them. Each card says how much its tool has found **right now**: *Found: 3* in amber, or *Nothing found*. A count that cannot be worked out shows nothing rather than stopping the page.
+- Click a card to open the tool. Its first tool is **Orphaned tickets**, below.
+- Searching the System page for a tool's name - *orphaned*, say - still finds Maintenance.
+- In-app help: **System → Help → Maintenance**. How a tool is added: [the review page](System-Maintenance-PR-Review#worth-knowing).
+
 ## Orphaned Tickets (`system/orphaned-tickets/`)
 
-Finds and rehomes tickets stuck in a deleted department.
+Finds and rehomes tickets stuck in a deleted department. Opened from **System → Maintenance** (its card shows how many there are); the page keeps its own address and has a **← Maintenance** link back.
 
 - A ticket whose `department_id` points at a department that no longer exists is **invisible to every team-filtered queue** (neither "no department" nor in anyone's departments), so it silently disappears from the inbox — exactly what the Topology view surfaced
 - Lists every such ticket (ticket #, subject, company at N>1, requester, status, the dead department id)
 - **Reassign** them to a real department — or to "No department" — **one at a time or in bulk** (select-all + assign)
 - Writes a `ticket_audit` entry per change. Shows a clean "✅ none" state when everything resolves
-- Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Searchable System landing card (*orphaned / stuck / deleted department / reassign*)
+- Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Its words (*orphaned / stuck / deleted department / reassign*) are searched through the Maintenance card, which replaced its own System card
 
 ## Preference Templates (`system/preference-templates/`)
 

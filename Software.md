@@ -11,6 +11,8 @@ Software inventory data is collected via the **external API** (`api/external/sof
 
 The typical collection path is the [PowerShell agent](Inventory-Agent) (`scripts/Invoke-AssetInventory.ps1`) — it enumerates installed software from the registry and posts to the system-info endpoint, which in turn updates the software inventory tables.
 
+**The inventory list** shows each application with its publisher and two counts, each sortable: **Installations** - how many machines it was found on - and **Licence seats** - the seats on its **active** licences, added up. They are separate on purpose: a cloud application is installed on nothing, so 0 installations says nothing about whether anyone uses it; its licence seats do. *(The headings read "Installed On" and "Seats" before [PR #300](Software-Count-Columns-PR-Review).)*
+
 ## Dashboard (`software/dashboard/`)
 
 Customisable Chart.js widget dashboard.

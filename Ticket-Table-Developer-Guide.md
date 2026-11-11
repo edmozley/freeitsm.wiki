@@ -158,9 +158,9 @@ In table mode the reading pane is hidden until something is open, and the table 
 | `layout()` | Sets `body.ticket-table-detail` (something is open), `body.ticket-table-narrow` (too narrow for both: the ticket alone) and `--ticket-table-width`. Minimums: 440px table, 600px ticket |
 | `availableWidth()` | The page less the folder pane's **computed** width. TRAP: the folder pane is hidden in narrow mode, and measuring its rectangle there makes the layout flip back and forth |
 | The divider `#ticketTableSplitter` | `role="separator"` with `aria-value*`; arrows, Home, End and a pointer drag with pointer capture. Its share of the width is saved in `localStorage` (`tickets_table_split`) and clamped when read |
-| `backToList()` | Asks `TicketWorkspace.canLeave()` first, leaves full screen through `toggleTicketPopout()` (never by removing the class - that left the preference saved), then hides the pane **without emptying it**, so a draft or task editor survives |
+| `backToList()` | Waits while `ticketPendingWrites > 0`, hides the pane **without emptying it**, so a draft or task editor survives, then calls `leaveTicketPopout()` (inbox.js), which sets `ticketPopoutPaused` and leaves full screen **without** touching the saved preference. It does not ask `TicketWorkspace.canLeave()` - nothing is discarded; that is asked when a different ticket is opened ([PR #289](Ticket-Back-Full-Screen-PR-Review)) |
 
-**Escape** steps back one level (inbox.js, beside `toggleTicketPopout()`): full screen to the split, then `backToList()`. In full screen the table's **Back** is hidden by CSS, because full screen's own Back (GH #225) does that step.
+**Escape** and full screen's own **Back** (GH #225) both call `backToTicketList()` (inbox.js), which in Table mode is `backToList()`: one step from full screen to the table alone. In full screen the table's **Back** is hidden by CSS. TRAP: never route Back through `toggleTicketPopout()` - that is the layout switch, and it saves full screen off. Redraws after an action pass `{refresh: true}` to `selectEmail()` / `loadTicketById()` so they do not undo the pause; see [the review](Ticket-Back-Full-Screen-PR-Review#worth-knowing).
 
 ## 6. 🔒 The CSV export
 

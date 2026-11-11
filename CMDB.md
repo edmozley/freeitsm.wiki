@@ -54,7 +54,7 @@ A ⚙ cog appears on each card on hover, opening a **floating draggable modal** 
 
 ### Connections
 
-**One panel for everything attached to this item**, replacing what used to be four: what points at it on the left, the item itself in the middle with its parent above and its descendants below, and what it points at on the right. Every entry carries its class icon and the verb that links it, so a row reads *"is monitored by this"* or *"this connects to"*.
+**One panel for everything attached to this item**, replacing what used to be four: what points at it on the left, the item itself in the middle with its parent above and its descendants below, and what it points at on the right. Every entry carries its class icon and a short sentence naming both ends with the relationship's verb, so a row reads *"VM-A runs on HOST-A"* - on the VM's page and on the host's page alike. *(Before [PR #297](CMDB-Relationship-Wording-PR-Review) it read "hosts this" / "this runs on", which put the incoming side backwards and could not be translated.)*
 
 It opens with a count of each **kind**, and **every figure is shown including the zeros** — *"none"* and *"we didn't look"* are different answers, and only one of them is reassuring:
 
@@ -185,6 +185,8 @@ Define types of things (e.g. *Server*, *Database*, *Application*).
 
 ### Relationship Types
 Define the verbs that link objects (e.g. *depends on* ↔ *is depended on by*). Three defaults seeded on first run: *depends on*, *connects to*, *managed by*.
+
+**When something fails** says whether a failure travels along this kind of link, and which way. Under it a live example reads the two verbs as you type them - *A depends on B · B is depended on by A* - and the choices are **Nothing else is affected**, **B fails → A is affected** or **A fails → B is affected**. For *depends on*, pick *B fails → A is affected*: when the thing depended on fails, the thing that depends on it is affected. *(The A/B form came in with [PR #297](CMDB-Relationship-Wording-PR-Review); stored settings did not change.)*
 
 ### AI Integration
 The shared [AI Providers](AI-Providers) panel (provider / model / key + Test connection) plus a custom-instructions textarea — pick Anthropic, OpenAI or OpenRouter. Kept as its own per-feature key (separate from Knowledge AI / Reply Cleanup / Forms / Workflows) for granular billing visibility.

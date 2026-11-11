@@ -93,6 +93,7 @@ as a scheduled task, at the interval you set on the connection. For an internal 
 ### Assets → Servers
 
 - Hyper-V VMs in the main table, beside the other sources, with their **host**, **cluster**, and **Highly available** for VMs that are clustered roles.
+- **Guest OS** for each VM *(collector 1.0.1, [PR #295](HyperV-Guest-OS-PR-Review))* - taken from what the guest reports to Hyper-V through its **integration services**. A VM that is off, has no integration services running, or sits on a host that refused that read shows no guest OS; the rest of it is still inventoried. The host's own OS is never shown in its place.
 - A **Hyper-V reports** panel: each connection's last report, how often it is expected, and **On time**, **Late** or **Overdue**. There is no **Sync** button for Hyper-V - FreeITSM waits for the collector.
 - **Hosts and clusters** (click the **Hosts** or **Clusters** card): each cluster with its nodes, VMs and quorum, and each host with its state, VM count, and how it is identified - alongside the other sources' hosts. Click a host to list only its VMs.
 

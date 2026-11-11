@@ -57,6 +57,8 @@ Multi-member approval workflow:
 A colour-coded likelihood × impact matrix. Out of the box it is the built-in 5 × 5:
 - **Likelihood** (1–5) × **Impact** (1–5) → risk score (1–25) → risk level (Low / Medium / High / Very High / Critical)
 
+**Impact and Risk impact are different fields.** In the change form, **Risk impact** (with **Risk likelihood**) is what the risk policy scores. **Impact**, near the top of the form, is the Low / Medium / High band from **Settings → Impacts** - how widely the change reaches, one team or the whole organisation - and does not change the risk score or level. Each field has a line under it saying so. *(Clarified by [PR #290](Change-Impact-Wording-PR-Review); the Impacts settings used to claim impact fed risk scoring, which it never did.)*
+
 **Your own risk policy** (4.10.0, [#246](https://github.com/edmozley/freeitsm/issues/246)): **Settings → Risk policy** sets your own likelihood and impact levels with what each means, your own results and colours, and the result for every combination - four levels, five, or whatever your policy says. Each save is a new version, and a change keeps the version it was rated under; **Re-assess** moves an older change onto the current one. See [Change risk policies](Change-Risk-Policies).
 
 On the built-in 5 × 5:
