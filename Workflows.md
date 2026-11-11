@@ -118,6 +118,8 @@ The editor's field dropdown is populated from `WorkflowEngine::availableFields($
 
 Nineteen handlers ship today - the sixteen below, plus `attach_checklist`, `escalate_to_tracker` and `send_note_to_tracker` (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
 
+**Attach SOP Checklist(s)** (`attach_checklist`) offers only checklists that apply to **tickets** (or to both) - a checklist made for tasks only cannot go on a ticket. A workflow saved before one of its checklists was changed to *tasks only* keeps working: that checklist is skipped, the others are attached, the actions after it still run, and the step leaves a note saying which checklist was skipped and what to change (see *Runs that need a look* below). Until 5.0.0 the same situation failed the whole run and stopped every action after it.
+
 | Type | What it does | Key args |
 |------|--------------|----------|
 | `log_message` | Writes a message into the workflow's execution log. Placeholder while scaffolding rules. | `message` |
@@ -407,9 +409,15 @@ Open a run and you get **what the engine actually did**:
 | | |
 |---|---|
 | **Conditions** | Which matched and which didn't — **with the actual value it compared against**. So a skipped run finally explains itself: `ticket.subject contains "urgent" | actual "x"`. Previously "skipped" was all you got. |
-| **Actions** | What each one returned, or exactly how it failed. Dry runs show `would_run` + the resolved args. |
+| **Actions** | What each one returned, or exactly how it failed. Dry runs show `would_run` + the resolved args. An action that could only do part of its job shows its note in an amber box on the step. |
 | **Webhooks** | Any deliveries the run queued, with their status — bridging the execution log and the delivery log, which are otherwise two separate hunts. |
 | **Trigger payload** | The snapshot captured at run time: exactly what the conditions were tested against and what the `{{variables}}` resolved from. Usually the single most useful thing on the page. |
+
+### Runs that need a look
+
+*(5.0.0)* Sometimes an action can do only part of what it was asked, for a reason somebody should fix - **Attach SOP Checklist(s)** naming a checklist that is now for tasks only is the first case. The run is not a failure: it succeeds, and the later actions still run. But the step carries a note, shown in amber, saying what was skipped and what to change (*Not attached - for tasks only, so it cannot go on a ticket: "New starter kit". Change the workflow, or make the checklist for tickets too.*). If the action did nothing at all, the step shows as *skipped*; if it did some of its job, as *success*.
+
+To find them, choose **Needs a look (an action left a note)** in the execution log's status filter (`?status=attention` in the address). The Watchtower card below counts them too.
 
 Runs stay attributable **after their workflow is deleted** — the workflow name is snapshotted onto the row (`workflow_name`), so history survives and remains searchable by name even though `workflow_id` goes NULL.
 
@@ -420,8 +428,9 @@ The dashboard-level answer to the same problem. Over the **last 24 hours**:
 - **Failed runs** — the workflow errored.
 - **Aborted runs** — loop protection refused to run it (see *Engine internals*).
 - **Dead-lettered webhooks** — and this one is easy to miss: the **workflow succeeded**. It queued the send. The message simply never arrived, after every retry. Nothing else in the product would ever surface that.
+- **Runs that left a note** *(5.0.0)* - the run succeeded, but an action skipped part of its job (see *Runs that need a look* above). Shown as *"N run(s) skipped part of their job and left a note - latest: Onboarding kit"* (the newest such workflow), linking to the execution log filtered to **Needs a look**.
 
-Red on failures or aborts, amber on dead webhooks alone, green when clear.
+Red on failures or aborts, amber on dead webhooks or runs that left a note, green when clear. A run that left a note stops the card saying *No workflow failures*.
 
 It doesn't just count — it **names the failing workflows and shows what the error said**. *"3 failures"* sends you hunting; *"Unknown status_id: 999999"* usually answers the question where you're standing. Every line deep-links into the pre-filtered execution log.
 

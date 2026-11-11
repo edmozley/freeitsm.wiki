@@ -158,7 +158,11 @@ The popover closes on outside-click, Escape, window blur, or scroll. If the tick
 - Watchers are told about the ticket **as if it were theirs**, through their own notification settings, for the events chosen under **Tickets → Settings → General → Watching tickets**: replies, notes, status, priority, reassignment, SLA warning and breach - all of them unless an administrator unticks some.
 - A reassignment reaches a watcher as **"reassigned"**, never "assigned to you" - and it has its own switch in each person's preferences.
 - Only people who can see a ticket can watch it; if they stop being able to see it, they stop hearing about it. Nobody is told about their own change.
-- Merging moves watchers to the surviving ticket (once each); splitting leaves them on the original; the trash keeps them; deleting for good removes them. An analyst who leaves stops watching everything.
+- Merging moves watchers to the surviving ticket (once each); splitting leaves them on the original; the trash keeps them; deleting for good removes them.
+- **When a watcher is deactivated** they are never told anything about the tickets they watch. What happens to their watches is a setting, **Tickets → Settings → General → When a watcher is deactivated**:
+  - **Stop telling them** (the default) - their watches are kept but hidden from the ticket's list of watchers. If the analyst is made active again - back from a long leave, say - they are watching the same tickets as before.
+  - **Remove them** - they are taken off every ticket they watch at the moment they are deactivated, whether that is on the leaving screen, in System → Analysts or through the REST API. This applies from when you save it: analysts who were deactivated earlier are not swept up.
+- Anonymising an analyst always removes their watches, whichever is chosen. See [Analysts leaving](Analysts-Leaving).
 
 ## Forms on a ticket
 
@@ -653,7 +657,8 @@ Email a 1&ndash;5 satisfaction survey to the requester when a ticket is resolved
 ### Settings
 
 - **Send mode** — `off` (disabled), `auto on close` (survey is queued automatically when the ticket transitions into any closed status), or `manual only` (analyst clicks the ⭐ *Request feedback* button in the ticket toolbar when they want to ask).
-- **Delay (minutes)** — `0`&ndash;`10080`. Wait this many minutes after close before sending. *v1 stores the value but always sends immediately; honouring the delay needs a worker, deferred to a follow-up.*
+- **Delay (minutes)** — `0`&ndash;`10080`. Wait this many minutes after close before sending. *(5.0.0, [#301](Issue-301-CSAT-Delay-Was-Never-Applied))* The survey is sent by the **Delayed satisfaction surveys and reminders** background job, and only if the ticket is still closed by then.
+- **Send one reminder if the survey is not answered**, with **Remind after (hours)** - 1 to 336, 48 by default. Off by default. At most one reminder per survey, by email, with the same link, and none if the ticket has been reopened. It uses the **CSAT reminder** email template if you have one, otherwise the survey template again. **Switching it on does not remind people about old surveys** - only those whose reminder falls due from the moment you switch it on. Surveys asked in a customer's chat are never reminded.
 - **One survey per ticket** — default on; stops survey-spamming a flaky ticket that reopens and re-closes several times. The manual button always bypasses this guard.
 - **Survey scale** — `stars` (5 outline stars with classic fill-on-hover trailing behaviour, click to lock) or `emojis` (5 greyscale faces 😡 🙁 😐 🙂 😀; hovered/selected one returns to full colour at 1.25&times; scale). Both modes store the same 1&ndash;5 number so dashboards and averages work identically.
 - **Ask chat customers in their chat** *(3.1.0)* — a customer who wrote in on WhatsApp, Telegram, Slack, Microsoft Teams or Mattermost is asked in that chat instead of by email: five buttons on Telegram, Teams and Mattermost, *"reply with a single digit"* elsewhere. WhatsApp is only asked while its 24-hour window is open; outside it, or if the chat message fails, the email survey is used. A digit counts as a rating only straight after the question — within a week, and before the customer has written anything else — so an answer to an analyst's question is never mistaken for one. **Off after upgrading** (on for a new install). The ratings land in the same place as emailed ones. How it works: [Teams and Mattermost — Developer Guide](Teams-and-Mattermost-Developer-Guide#5-ratings-asked-in-the-chat).

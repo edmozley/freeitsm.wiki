@@ -53,12 +53,12 @@ The report also suggested an optional reminder for surveys nobody answers. Built
 - **The same link** (the same token), so the survey and the reminder both work and only one rating is stored.
 - **Email only** - a survey asked in a chat has its own seven-day reply window.
 - **Not** if the ticket has been reopened or trashed, or CSAT switched off.
-- **Switching it on never mails old surveys**: only those whose reminder fell due in the last 48 hours (`CSAT_REMINDER_CATCHUP_HOURS`). The same rule stops a job that was down for days from catching up with stale ones.
+- **Switching it on never mails old surveys**: only those whose reminder falls due from the moment it is switched on (`csat_reminder_since`, changelog #2798 - at first it allowed any whose reminder had fallen due in the previous 48 hours, which could send a burst on the day it was ticked). A job that was down for days still catches up with no more than 48 hours (`CSAT_REMINDER_CATCHUP_HOURS`).
 - **The email** is the new **CSAT reminder** template event (Tickets → Settings → Email templates) when there is one, otherwise the survey template again. With neither, nothing is claimed - a reminder marked sent when nothing could go would be lost.
 
 It is sent by the same background job, now **Delayed satisfaction surveys and reminders**, which the built-in scheduler already runs every 5 minutes. The reminder's link uses the address the survey was sent from (`ticket_csat_responses.link_base`) when no public address is configured.
 
-**Proved** by `tests/csat-delay.php` (now 23 checks) with a stand-in sender, so nothing is mailed: off by default; no template, nothing claimed; on, exactly one reminder - for the unanswered emailed survey just due - and not for one too young, one long overdue, an answered one or a chat one; the reminder template and the same link; never a second; none after a reopen.
+**Proved** by `tests/csat-delay.php` (now 24 checks) with a stand-in sender, so nothing is mailed: off by default; no template, nothing claimed; on, exactly one reminder - for the unanswered emailed survey just due - and not for one too young, one long overdue, an answered one or a chat one; the reminder template and the same link; never a second; none after a reopen.
 
 ## Related
 

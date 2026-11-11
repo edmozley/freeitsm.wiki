@@ -397,20 +397,22 @@ The responses are typed in `api/v1/lib/openapi_schemas.php` (`TicketWatcher`, `T
 | ⚠️ No row vs empty string in `ticket_watch_events` | no row = every event; `''` = none. Do not seed an empty value |
 | ⚠️ A wrong column in `MERGE_MOVE_DEDUPE` fails silently | the `catch` assumes the table is absent; the move just doesn't happen |
 | ⚠️ No foreign keys | a new path that deletes tickets must delete `ticket_watchers` rows itself |
-| Access is company-level | the router re-checks company access at every event; it does not check Tickets module access or `is_active` for the watcher, the same as for the assignee |
+| Access is company-level | the router re-checks company access at every event; it does not check Tickets module access for the watcher, the same as for the assignee |
+| ⚠️ A deactivated analyst's watches may still be in the table | under the default *stop* setting (`ticket_watch_inactive`) the rows stay so they come back on reactivation. `list()` and `audience()` join `analysts` on `is_active = 1`; a new reader of `ticket_watchers` must do the same, or it will show or notify people who have left ([page 1](Ticket-Watchers-Developer-Guide#inactivepolicy-and-analystdeactivated---a-watcher-who-is-deactivated)) |
+| ⚠️ Every path that deactivates an analyst calls `TicketWatchers::analystDeactivated()` | `analystDeactivate()`, `AnalystsService::update()`, `api/tickets/save_analyst.php`. A fourth path that forgets it turns *remove* into *stop* for that path (nobody is notified, but the rows stay) |
 | No live redraw of the panel | adding a watcher doesn't stamp `tickets.updated_datetime`, so someone else's open panel shows the new watcher the next time the ticket is drawn |
 
 ---
 
 ## 6. Tests
 
-**`tests/ticket-watchers.php`** - 26 checks. It writes to a database, so it runs only from the command line (`PHP_SAPI !== 'cli'` is a 404) and only when `config.php` points at the throwaway database you name:
+**`tests/ticket-watchers.php`** - 33 checks. It writes to a database, so it runs only from the command line (`PHP_SAPI !== 'cli'` is a 404) and only when `config.php` points at the throwaway database you name:
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/ticket-watchers.php
 ```
 
-It runs Database Verify first (`scripts/db_verify_cli.php --apply`). It makes four ZZ analysts (owner, watcher, other, and an inactive one) with forged session files in `FREEITSM_SESS_DIR` (default `C:/wamp64/tmp`), and two API keys. It assigns the first ticket to the ZZ owner. In `finally` it removes the analysts, their watches, their notifications, the keys and the session files, puts the ticket's assignee back and restores `ticket_watch_events` exactly as it was (including "never saved").
+It runs Database Verify first (`scripts/db_verify_cli.php --apply`). It makes four ZZ analysts (owner, watcher, other, and an inactive one) with forged session files in `FREEITSM_SESS_DIR` (default `C:/wamp64/tmp`), and two API keys. It assigns the first ticket to the ZZ owner. In `finally` it removes the analysts, their watches, their notifications, the keys and the session files, puts the ticket's assignee back and restores `ticket_watch_events` and `ticket_watch_inactive` exactly as they were (including "never saved"). The deactivation checks put the ZZ watcher back to active before moving on.
 
 Notifications are fired through the real router, not a stub:
 
@@ -429,7 +431,26 @@ $fire = function (string $event, int $actor) use ($ticketId, $conn) {
 | Who is told | a note reaches the assignee and the watcher, never the watcher who wrote it; a reassignment reaches the new assignee as `ticket.assigned` and a watcher as `ticket.reassigned`; with notes unticked the watcher hears nothing about a note while the assignee still does; never saved = every event; `ticket.reassigned` has its own preference switch |
 | Browser endpoint (forged session, real HTTP) | GET says I watch and lists everyone; Stop watching; `watch_many` with a ticket that does not exist adds one and skips one; GET for a ticket I can't see is 404 |
 | REST API (real keys, real HTTP) | GET lists with names; a read-only key gets 403 on POST; POST with no body watches as the key's analyst (201), again is 200; DELETE takes them off, then 404 |
+| A watcher who is deactivated | never saved = *stop*; *stop*: deactivating through `AnalystsService::update()` keeps the row, hides it from `list()`, and a note fired through the real router tells them nothing; made active again, the watch is back in the list; *remove*: deactivating through `AnalystsService::update()` (System → Analysts, the REST API) deletes the row, and so does `analystDeactivate()` (the leaving screen) |
 | Merge | `MERGE_MOVE_DEDUPE['ticket_watchers']` is `analyst_id` (a configuration check, not a real merge) |
+
+The deactivation section, as it runs:
+
+```php
+    echo "\nA watcher who is deactivated\n";
+    require_once 'includes/services/analysts.php';
+    require_once 'includes/analyst_lifecycle.php';
+    TicketWatchers::add($conn, $wCtx, $ticketId, $watcher, false);
+    $watching = fn(int $id) => (int)$conn->query("SELECT COUNT(*) FROM ticket_watchers WHERE ticket_id = $ticketId AND analyst_id = $id")->fetchColumn();
+    $listed = fn(int $id) => in_array($id, array_column(TicketWatchers::list($conn, $ticketId), 'analyst_id'), true);
+    $setInactive(null);
+    check('never saved = stop', TicketWatchers::inactivePolicy($conn) === 'stop');
+    AnalystsService::update($conn, $oCtx, $watcher, ['is_active' => false]);
+    check('stop: the watch is kept', $watching($watcher) === 1);
+    check('...but not shown on the ticket', !$listed($watcher));
+```
+
+`$watching` counts the raw rows and `$listed` asks `list()` - the difference between the two is exactly what *stop* means. `api/tickets/save_analyst.php` is not exercised (it needs a browser session and a full form post); it is the same one-line call.
 
 The `watch_many` check is the one that found the [`canSee()` trap](Ticket-Watchers-Developer-Guide#cansee---the-trap): ticket `999999999` was watched, not skipped. More in [Developer tests: Tickets](Developer-Tests-Tickets#teststicket-watchersphp).
 

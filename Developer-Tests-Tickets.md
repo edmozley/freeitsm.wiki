@@ -503,13 +503,13 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 
 ## `tests/checklists-api.php`
 
-The REST API's checklists ([#273](https://github.com/edmozley/freeitsm/issues/273)) through the real front controller with three real keys (read + update, read only, none): both `GET`s answer and in **exactly the same shape**; steps say what they ask for, with the prompt, description and closure; a key without the resource is 403 and a read-only key cannot write; a step addressed through another ticket - or a ticket's step through a task - is 404; a missing value, both `completed` and `result`, a non-boolean `completed` and a fail without a note are 422; answers come back as the step; the ticket's note is the key's analyst's and ends *(via the API)*, and the task step history records `via: api`; with checklists on tasks off, `GET` is empty and `PATCH` is `422 disabled`.
+The REST API's checklists ([#273](https://github.com/edmozley/freeitsm/issues/273)) through the real front controller with three real keys (read + update, read only, none): both `GET`s answer and in **exactly the same shape**; steps say what they ask for, with the prompt, description and closure; a key without the resource is 403 and a read-only key cannot write; a step addressed through another ticket - or a ticket's step through a task - is 404; a missing value, both `completed` and `result`, a non-boolean `completed` and a fail without a note are 422; answers come back as the step; the ticket's note is the key's analyst's and ends *(via the API)*, and the task step history records `via: api`; the task's `template_version` is its real value, not null (changelog #2800 - it was never selected); with checklists on tasks off, `GET` is empty and `PATCH` is `422 disabled`.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/checklists-api.php
 ```
 
-20 checks. Runs Database Verify first; puts the tasks-checklists setting back.
+21 checks. Runs Database Verify first; puts the tasks-checklists setting back.
 
 ---
 
@@ -535,13 +535,13 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 
 ## `tests/ticket-watchers.php`
 
-Watching a ticket ([#277](https://github.com/edmozley/freeitsm/issues/277)). **Rules:** anyone who can see a ticket can watch it (read-only too); watching twice is one watch; adding a colleague needs write access; an inactive analyst cannot be added; the list is oldest first. **Who is told** (through the real `notificationsHandleEvent()`): a note reaches the assignee and the watcher, never the watcher who wrote it; a reassignment reaches the new assignee as `ticket.assigned` and a watcher as `ticket.reassigned`; with notes unticked in Settings the watcher hears nothing about a note while the assignee still does; never saved = every event. **Browser endpoint** (forged session): GET, Stop watching, watching a selection with a ticket that does not exist skipped, 404 for it. **REST API** (real keys): list; read-only key refused; POST as the key's analyst 201 then 200; DELETE then 404. **Merge** moves watchers once each.
+Watching a ticket ([#277](https://github.com/edmozley/freeitsm/issues/277)). **Rules:** anyone who can see a ticket can watch it (read-only too); watching twice is one watch; adding a colleague needs write access; an inactive analyst cannot be added; the list is oldest first. **Who is told** (through the real `notificationsHandleEvent()`): a note reaches the assignee and the watcher, never the watcher who wrote it; a reassignment reaches the new assignee as `ticket.assigned` and a watcher as `ticket.reassigned`; with notes unticked in Settings the watcher hears nothing about a note while the assignee still does; never saved = every event. **Browser endpoint** (forged session): GET, Stop watching, watching a selection with a ticket that does not exist skipped, 404 for it. **REST API** (real keys): list; read-only key refused; POST as the key's analyst 201 then 200; DELETE then 404. **A watcher who is deactivated** (changelog #2802): never saved = *stop*; under *stop* the watch is kept but not listed and a note tells them nothing, and it is back once they are made active again; under *remove*, deactivating through `AnalystsService::update()` and through `analystDeactivate()` (the leaving screen) both take them off. **Merge** moves watchers once each.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/ticket-watchers.php
 ```
 
-26 checks. It found that `analystCanAccessTicket()` is a company check that is true for **any** id on a single-company install - so `TicketWatchers::canSee()` also checks the ticket exists.
+33 checks. Puts `ticket_watch_events` and `ticket_watch_inactive` back. It found that `analystCanAccessTicket()` is a company check that is true for **any** id on a single-company install - so `TicketWatchers::canSee()` also checks the ticket exists.
 
 ## Related
 

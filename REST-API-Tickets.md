@@ -230,6 +230,8 @@ Analysts watching a ticket are told about it as if it were theirs, through their
 { "data": [ { "analyst": { "id": 7, "name": "Sam Patel" }, "added_by": { "id": 3, "name": "Ed" }, "added_at": "2026-11-11T10:02:00Z" } ] }
 ```
 
+Active analysts only. A deactivated analyst is never listed or notified; whether their watches are kept for if they come back or removed is **Tickets → Settings → General → When a watcher is deactivated** (5.0.0).
+
 ### 🔵 `POST /tickets/{id}/watchers` &nbsp; `🔑 ticket_watchers.create`
 
 `{ "analyst_id": 7 }` - or no body for the key's own analyst. **201** when added, **200** when they were already watching (it returns the watcher either way). `422 invalid_field` when the analyst does not exist, is inactive, or cannot see the ticket.

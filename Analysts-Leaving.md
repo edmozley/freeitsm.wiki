@@ -34,6 +34,10 @@ Some things are routed to a person rather than assigned to them: a form that sen
 
 They also stop **Delete**: an account that is still set up somewhere is not one to remove.
 
+## Tickets they were watching
+
+A deactivated analyst is never told about a ticket they were [watching](Tickets#watching-a-ticket). Whether their watches are kept for if they come back, or taken off every ticket when they are deactivated, is chosen once for the whole desk under **Tickets → Settings → General → When a watcher is deactivated** - keeping them is the default. Anonymising always removes them.
+
 ## Anonymise, and GDPR
 
 Analysts are people, so their name, email address and phone number are personal data. An organisation can usually keep what it needs to show who did what, but not more than it needs, and not for longer. Anonymise is the tool for when the answer becomes "not the name either":

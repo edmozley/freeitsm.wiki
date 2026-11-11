@@ -20,7 +20,7 @@ How an integration reads the checklists on a ticket or a task, and answers their
 | `includes/services/checklists.php` | ⚙️ | `writeStepNote()` appends *(via the API)*; `recordStepEvent()` stores `"via": "api"` in `after_json` |
 | `assets/js/tasks.js`, `tasks/index.php` | 🖥️ | the task History line adds *(via the API)*; cache-buster bumped |
 | `lang/*/tasks.php` | 🖥️ | `tasks.history.via_api` (en, de, es in the commit; id and pl since) |
-| `tests/checklists-api.php` | 🧪 | **new**: 20 checks with real keys through the real front controller |
+| `tests/checklists-api.php` | 🧪 | **new**: 21 checks (20 at first, one added by changelog #2800) with real keys through the real front controller |
 
 No schema change. Every table and column the API reads already existed from [#181](https://github.com/edmozley/freeitsm/issues/181) (task results), [#190](https://github.com/edmozley/freeitsm/issues/190) (step descriptions) and [#271](https://github.com/edmozley/freeitsm/issues/271) (the same on tickets).
 
@@ -265,9 +265,18 @@ The same idea; task checklists have their own `sort_order`, so the user can reor
     public static function taskChecklists(PDO $conn, int $taskId): array
     {
         $tenantId = self::taskTenantId($conn, $taskId);
-        $st = $conn->prepare("SELECT id, template_id, title, closure_mode, sort_order, created_datetime
-                                FROM task_checklists WHERE task_id = ? ORDER BY sort_order ASC, id ASC");
-        $st->execute([$taskId]);
+        // template_version: GET /tasks/{id}/checklists returned it as null on every task because it
+        // was never selected - the ticket twin does (#273's "one shape"). Tolerant of an install that
+        // has not run Database Verify since the column arrived.
+        try {
+            $st = $conn->prepare("SELECT id, template_id, title, closure_mode, sort_order, created_datetime, template_version
+                                    FROM task_checklists WHERE task_id = ? ORDER BY sort_order ASC, id ASC");
+            $st->execute([$taskId]);
+        } catch (PDOException $e) {
+            $st = $conn->prepare("SELECT id, template_id, title, closure_mode, sort_order, created_datetime
+                                    FROM task_checklists WHERE task_id = ? ORDER BY sort_order ASC, id ASC");
+            $st->execute([$taskId]);
+        }
         $lists = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         try {
@@ -289,7 +298,7 @@ The same idea; task checklists have their own `sort_order`, so the user can reor
     }
 ```
 
-> ⚠️ `taskChecklists()` does not select `template_version`, although `task_checklists.template_version` exists and `copyTemplateToTask()` fills it. So `GET /tasks/{id}/checklists` always returns `"template_version": null`. See [Traps](#11-traps).
+`template_version` is selected as on tickets, so `GET /tasks/{id}/checklists` reports the template version the checklist was copied from (changelog #2800). Before that fix it was left out of the `SELECT` and the API answered `"template_version": null` for every task checklist. If the column is missing (an install that has not run Database Verify since it arrived) the `PDOException` falls back to the old `SELECT`, and the key comes back `null` - see [Traps](#11-traps).
 
 `effective_closure_mode` is the gate the server will actually apply: the checklist's own mode, unless the company setting is *block all*. It is resolved here so the API reports the lock the close will enforce, not the template's wish:
 
@@ -841,9 +850,9 @@ A step id is global. Checking that the key may see *a* ticket proves nothing abo
 
 `toggleTicketItem()` / `setTicketItemResult()` return `ticketItemRow()`, which lacks `is_mandatory`, `suggested_role`, `input_placeholder` and `description`. Fed to `apiChecklistStepShape()`, that would answer a PATCH with `mandatory: false` and `suggested_role`, `value_prompt` and `description` all null - wrong, with no error to show it. That is why the handler re-reads the parent's checklists.
 
-### 6. `taskChecklists()` does not read `template_version`
+### 6. The same keys is not the same values
 
-`task_checklists.template_version` exists (`includes/db_verify_schema.php`) and `copyTemplateToTask()` writes it, but the `SELECT` in `taskChecklists()` (`includes/services/checklists.php:511`) leaves it out. So `apiChecklistShape()` finds no key and `GET /tasks/{id}/checklists` returns `"template_version": null` for every checklist. `ticketChecklists()` does select it. The test compares the two shapes by **keys**, not values, so it does not catch this.
+`taskChecklists()` once left `template_version` out of its `SELECT`, so `apiChecklistShape()` found no key and `GET /tasks/{id}/checklists` returned `"template_version": null` for every checklist, while the ticket twin returned the real number. The test compared the two shapes by **keys** only, and `apiChecklistShape()` always emits the key, so it passed. Fixed in changelog #2800: the column is selected (with a `try`/`catch` fallback for a schema without it), and the test now sets the template's `version_no` to 3 before attaching and checks the task's value equals `task_checklists.template_version`. When adding a column to either shape, add it to **both** `SELECT`s and check a value, not just a key.
 
 ### 7. A non-scalar `value`, `note` or `result` is cast to `"Array"`
 
@@ -865,14 +874,14 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 
 It runs Database Verify (`scripts/db_verify_cli.php --apply`) first. Then it makes a ZZ analyst (admin, all modules, all companies), three keys - `full` (read + update on both), `read` (read on both) and `none` (`tickets.read` only) - and a template with three steps: a plain tick, a value step (*Asset tag*, prompt *The tag*) and a result step (*Backups verified*, with a description). It attaches the template to the first ticket and to a new ZZ task, with checklists on tasks switched on. Everything is removed in `finally`, and `tasks_checklists_enabled` is put back as it was.
 
-20 checks:
+21 checks:
 
 | Area | Proves |
 |---|---|
 | Reading | the ticket GET is 200; `asks_for` is `tick`, `value`, `result` for the three steps; `value_prompt`, `description` and `closure: block` come through; the task GET is 200 with **the same keys** at checklist and step level; a key without `ticket_checklists` gets 403 |
 | Answering | a read-only key cannot PATCH (403); a step addressed through another ticket is 404; a value step without a value is `422 missing_field`, and 200 with one, returning `completed`, `value` and `completed_by`; `completed` and `result` together is `422 invalid_field`; `completed: "yes"` is 422; a fail without a note is `422 missing_field`, and with one is 200, completed, with its note |
 | Recorded | the ticket note is the key's analyst's and ends in `(via the API)` |
-| Tasks | a task step answered `na`; its `task_checklist_item_events.after_json` has `"via": "api"`; a ticket's step addressed as a task step is 404; with checklists on tasks off, the GET is `[]` and the PATCH is `422 disabled` |
+| Tasks | the task's `template_version` is its real value (the template is saved as version 3 before attaching), not null; a task step answered `na`; its `task_checklist_item_events.after_json` has `"via": "api"`; a ticket's step addressed as a task step is 404; with checklists on tasks off, the GET is `[]` and the PATCH is `422 disabled` |
 
 Not covered here: `checklist_locked` on a completed task, `module_disabled`, and a key scoped to another company.
 

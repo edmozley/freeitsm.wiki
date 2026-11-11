@@ -2,7 +2,7 @@
 
 How a satisfaction survey is held back by **Delay before sending**, sent later by a background job only if the ticket is still closed, and followed by one optional reminder when nobody answers. Built for [#301](https://github.com/edmozley/freeitsm/issues/301) (5.0.0), reported and suggested by Abdullah31H. Changelog #2783 (the delay, a fix) and #2784 (the reminder, a feature). User guide: [Tickets → Customer Satisfaction Surveys (CSAT)](Tickets#customer-satisfaction-surveys-csat). The bug write-up: [#301 CSAT "Delay before sending" was saved but never applied](Issue-301-CSAT-Delay-Was-Never-Applied).
 
-**The one-line version:** closing a ticket calls `csatAutoOnClose()`. With no delay it sends at once, exactly as before. With a delay it writes one row per ticket to `csat_queue`. The `csat_delayed` background job, started every 5 minutes by the built-in scheduler, claims each due row by **deleting** it, then sends the survey only if the ticket is still closed, not in the trash, and CSAT is still on *Auto*. The same job then calls `csatSendReminders()`, which claims each unanswered emailed survey by **setting** `reminder_sent_datetime` and sends one reminder with the same link. Neither path can send twice, and switching reminders on never mails old surveys.
+**The one-line version:** closing a ticket calls `csatAutoOnClose()`. With no delay it sends at once, exactly as before. With a delay it writes one row per ticket to `csat_queue`. The `csat_delayed` background job, started every 5 minutes by the built-in scheduler, claims each due row by **deleting** it, then sends the survey only if the ticket is still closed, not in the trash, and CSAT is still on *Auto*. The same job then calls `csatSendReminders()`, which claims each unanswered emailed survey by **setting** `reminder_sent_datetime` and sends one reminder with the same link. Neither path can send twice, and switching reminders on reminds only surveys whose reminder falls due from that moment (`csat_reminder_since`, changelog #2798).
 
 ---
 
@@ -22,12 +22,12 @@ How a satisfaction survey is held back by **Delay before sending**, sent later b
 | `includes/job_registry.php` | 🔗 | `csat_delayed` registered: every 5 minutes, when it is needed, tied to the CSAT module switch |
 | `includes/public_url.php` | 🔗 | `publicBaseUrl()`, `publicBaseUrlSetting()`, `publicBaseUrlForget()`, `publicBaseUrlCache()` - unchanged, now used by CSAT |
 | `includes/analyst_lifecycle.php` | 🔗 | `['csat_queue', 'analyst_id', 'history']` |
-| `api/tickets/get_csat_settings.php`, `api/tickets/save_csat_settings.php` | 🔌 | read and write `csat_reminder` and `csat_reminder_hours` |
+| `api/tickets/get_csat_settings.php`, `api/tickets/save_csat_settings.php` | 🔌 | read and write `csat_reminder` and `csat_reminder_hours`; the save also stamps `csat_reminder_since` when the reminder is switched on |
 | `api/tickets/save_email_template.php` | 🔌 | `csat_reminder` added to `$validEvents` |
 | `tickets/settings/index.php` | 🖥️ | the reminder tick box and hours on the CSAT tab; *CSAT reminder* in both template event lists |
 | `lang/{en,de,es}/tickets.php`, `lang/{en,de,es}/reporting.php` | 🖥️ | the delay and reminder help; the job's name, *Delayed satisfaction surveys and reminders* |
 | `README.md` | 🖥️ | the reminder listed under CSAT |
-| `tests/csat-delay.php` | 🧪 | 23 checks; no mail sent |
+| `tests/csat-delay.php` | 🧪 | 24 checks; no mail or chat message sent |
 
 ---
 
@@ -92,6 +92,7 @@ All in `system_settings`. Database Verify seeds the reminder keys off:
 | `csat_delay_minutes` | 0-10080 | `csatAutoOnClose()`; 0 = send at once |
 | `csat_reminder` | `0` / `1` | `csatSendReminders()` |
 | `csat_reminder_hours` | 1-336 | `csatSendReminders()`, clamped again to `CSAT_REMINDER_MAX_HOURS` |
+| `csat_reminder_since` | UTC `Y-m-d H:i:s`, or no row | `csatSendReminders()`. Written by `save_csat_settings.php` only when the reminder goes from off to on (changelog #2798). Never seeded: an install that switched reminders on before it existed has no row, and no limit |
 
 `database/freeitsm.sql` does not seed these keys. A new install runs Database Verify, and every reader has a default that matches the seed.
 
@@ -435,12 +436,17 @@ function csatSendReminders(PDO $conn, int $limit = 200, ?callable $send = null):
         return $out;
     }
     $hours = min(CSAT_REMINDER_MAX_HOURS, max(1, (int)csatGetSetting($conn, 'csat_reminder_hours', '48')));
+    // Only reminders that fall due after the reminder was switched on (csat_reminder_since,
+    // written by save_csat_settings.php): ticking the box must not remind everybody surveyed in
+    // the catch-up window at once. Absent on installs that switched it on before this - no limit.
+    $since = csatGetSetting($conn, 'csat_reminder_since', '');
+    $sinceSql = preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $since) ? " AND r.sent_datetime + INTERVAL $hours HOUR >= '$since'" : '';
     $due = $conn->prepare(
         "SELECT r.id, r.ticket_id, r.token, r.link_base
            FROM ticket_csat_responses r
           WHERE r.rating IS NULL AND r.reminder_sent_datetime IS NULL AND r.channel_id IS NULL
             AND r.sent_datetime <= UTC_TIMESTAMP() - INTERVAL $hours HOUR
-            AND r.sent_datetime >  UTC_TIMESTAMP() - INTERVAL " . ($hours + CSAT_REMINDER_CATCHUP_HOURS) . " HOUR
+            AND r.sent_datetime >  UTC_TIMESTAMP() - INTERVAL " . ($hours + CSAT_REMINDER_CATCHUP_HOURS) . " HOUR$sinceSql
           ORDER BY r.sent_datetime ASC LIMIT " . max(1, $limit));
     $due->execute();
     $claim = $conn->prepare("UPDATE ticket_csat_responses SET reminder_sent_datetime = UTC_TIMESTAMP() WHERE id = ? AND reminder_sent_datetime IS NULL AND rating IS NULL");
@@ -490,6 +496,7 @@ SELECT r.id, r.ticket_id, r.token, r.link_base
    AND r.channel_id IS NULL                                    -- emailed, not asked in a chat
    AND r.sent_datetime <= UTC_TIMESTAMP() - INTERVAL 48 HOUR   -- the reminder is due
    AND r.sent_datetime >  UTC_TIMESTAMP() - INTERVAL 96 HOUR   -- and fell due in the last 48 hours
+   AND r.sent_datetime + INTERVAL 48 HOUR >= '2026-11-11 09:00:00'  -- and after reminders were switched on (only when csat_reminder_since is set)
  ORDER BY r.sent_datetime ASC
  LIMIT 200
 ```
@@ -500,9 +507,33 @@ SELECT r.id, r.ticket_id, r.token, r.link_base
 | `reminder_sent_datetime IS NULL` | **never twice** |
 | `channel_id IS NULL` | a request asked in a chat has its own seven-day reply window (`CSAT_CHANNEL_REPLY_WINDOW_DAYS`), and a reminder there would be a second chat message |
 | `sent_datetime <= now - hours` | the wait has passed |
-| `sent_datetime > now - (hours + 48)` | **never for old surveys.** Switching reminders on does not mail every unanswered survey ever sent, and a job that was down for days does not catch up with stale ones |
+| `sent_datetime > now - (hours + 48)` | **never for old surveys.** A job that was down for days does not catch up with stale ones |
+| `sent_datetime + hours >= csat_reminder_since` | **no burst on switching on.** Only a survey whose reminder falls due at or after the moment the box was ticked. Without it, ticking the box reminded at once everyone whose reminder had fallen due in the previous 48 hours (the catch-up window), although the help promises "only those whose reminder falls due from now on" |
 
-`$hours` is an integer clamped to 1-336, and `CSAT_REMINDER_CATCHUP_HOURS` is a constant, so building them into the SQL string is safe.
+`$hours` is an integer clamped to 1-336, and `CSAT_REMINDER_CATCHUP_HOURS` is a constant, so building them into the SQL string is safe. `$since` is only built in when it matches `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$` exactly; anything else (no row, an empty value, a hand-edited one) drops the condition rather than reaching the SQL.
+
+### When reminders were switched on: `csat_reminder_since`
+
+`api/tickets/save_csat_settings.php` reads the old value before it saves, and stamps the time only on the change from off to on:
+
+```php
+    // Switching the reminder ON (it was off): remember when, so only surveys whose reminder
+    // falls due from now on are reminded - the help promises that, and an admin ticking the
+    // box must not send a burst to everybody surveyed in the last two days.
+    $wasOn = (string)$conn->query("SELECT setting_value FROM system_settings WHERE setting_key = 'csat_reminder'")->fetchColumn() === '1';
+    // …
+    $stmt->execute(['csat_reminder', $rem]);
+    $stmt->execute(['csat_reminder_hours', (string)$remH]);
+    if ($rem === '1' && !$wasOn) {
+        $stmt->execute(['csat_reminder_since', gmdate('Y-m-d H:i:s')]);
+    }
+```
+
+- **UTC**, from `gmdate()`, so it compares with `sent_datetime` (UTC) without conversion.
+- **Only off → on.** Saving the CSAT tab again with reminders already on - to change the hours, say - keeps the original time, so the starting line does not move forward and lose reminders.
+- **Switching off and on again** stamps a new time. Surveys whose reminder fell due while it was off are not reminded afterwards.
+- **Never cleared.** Switching off leaves the row; it is simply not read while `csat_reminder` is `0`.
+- **No row on older installs.** An install that ticked the box before changelog #2798 has no `csat_reminder_since` and keeps the 48-hour catch-up window alone. The burst could only happen at the moment of switching on, which for those installs is already past.
 
 ### Claiming before sending
 
@@ -650,7 +681,7 @@ if ($delay < 0 || $delay > 10080) {
     $stmt->execute(['csat_reminder_hours', (string)$remH]);
 ```
 
-The tick box is a strict `'1'` or `'0'`, never a typed value. `csatSendReminders()` clamps the hours again, so a value written some other way cannot widen the window.
+The tick box is a strict `'1'` or `'0'`, never a typed value. `csatSendReminders()` clamps the hours again, so a value written some other way cannot widen the window. The same save writes `csat_reminder_since` on the change from off to on - see [section 8](#when-reminders-were-switched-on-csat_reminder_since).
 
 ---
 
@@ -658,7 +689,7 @@ The tick box is a strict `'1'` or `'0'`, never a typed value. `csatSendReminders
 
 | Part | Scope |
 |---|---|
-| The settings (`csat_mode`, `csat_delay_minutes`, `csat_reminder`, `csat_reminder_hours`) | install-wide, in `system_settings`, like every CSAT setting |
+| The settings (`csat_mode`, `csat_delay_minutes`, `csat_reminder`, `csat_reminder_hours`, `csat_reminder_since`) | install-wide, in `system_settings`, like every CSAT setting |
 | `csat_queue` | no company column. A row belongs to its ticket's company |
 | `ticket_csat_responses` | no company column, as before. The [CSAT page](CSAT-Company-Scope-and-Filters-Developer-Guide) scopes it through `tickets.tenant_id` |
 | The job | one run serves every company. It reads the queue and the survey table without a company filter, which is right: it is not acting for any analyst |
@@ -693,19 +724,30 @@ And the rules behind them:
 - **Always `publicBaseUrlForget()` after `csatUseLinkBase()`.** The cache lives for the whole process. Forgetting to clear it would send the next survey with the previous ticket's address.
 - **A close by something with no request, on an install with no public address,** stores no `link_base`, and its survey link is a bare path. Setting the [public web address](Public-Web-Address) is the fix, and the user guide says so.
 - **Never claim a reminder that cannot be sent.** The template check runs before the loop for this reason.
-- **The reminder window is `hours` to `hours + 48`.** Widening `CSAT_REMINDER_CATCHUP_HOURS` changes what switching reminders on mails to existing customers.
+- **The reminder window is `hours` to `hours + 48`,** and never before `csat_reminder_since`. Widening `CSAT_REMINDER_CATCHUP_HOURS` changes how far a stalled job catches up.
+- **Only write `csat_reminder_since` on off → on.** Writing it on every save would quietly drop the reminders of everyone whose reminder fell due between the save and the job's next run.
 
 ---
 
 ## 12. Tests
 
-**`tests/csat-delay.php`**, 23 checks, on a throwaway database. It runs Database Verify first and skips unless `FREEITSM_TEST_DATABASE` names the database `config.php` uses:
+**`tests/csat-delay.php`**, 24 checks, on a throwaway database. It runs Database Verify first and skips unless `FREEITSM_TEST_DATABASE` names the database `config.php` uses:
 
 ```
 FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/csat-delay.php
 ```
 
-**It sends no mail.** Every active `csat_request` template is switched off for the run, so `sendCsatSurvey()` stops at its *no template* pre-flight. That proves the job reached the send, with nothing leaving the building. The reminder half passes a spy as `$send`. Templates, settings, the ticket's status and the queue are all put back in `finally`. It refuses to run if `csat_queue` already holds rows, because those would be real surveys.
+**It sends no mail and no chat message.** Every active `csat_request` **and** `csat_reminder` template is switched off for the run, and so is *Ask chat customers in their chat* (`csat_in_channel`), so `sendCsatSurvey()` stops at its *no template* pre-flight. That proves the job reached the send, with nothing leaving the building. The reminder half passes a spy as `$send`. `csat_reminder_since` is cleared for the run, so the older reminder checks are judged without a switch-on time. Templates, settings (including `csat_in_channel` and `csat_reminder_since`), the ticket's status and the queue are all put back in `finally`.
+
+*(Changelog #2799. Before it, only `csat_request` templates were switched off. `sendCsatSurvey()` tries the chat route **before** the template check, so a ticket that had come in by chat, on an install with `csat_in_channel` on, would have had a real survey message sent to its customer; and a live `csat_reminder` template stayed active.)*
+
+```php
+$activeTpl = $conn->query("SELECT id FROM ticket_email_templates WHERE event_trigger IN ('csat_request', 'csat_reminder') AND is_active = 1")->fetchAll(PDO::FETCH_COLUMN);
+// …
+    if ($activeTpl) $conn->exec("UPDATE ticket_email_templates SET is_active = 0 WHERE id IN (" . implode(',', array_map('intval', $activeTpl)) . ")");
+    setSetting($conn, 'csat_in_channel', '0');      // never a real chat message (see the header)
+    setSetting($conn, 'csat_reminder_since', null); // reminders below are judged without a switch-on time
+``` It refuses to run if `csat_queue` already holds rows, because those would be real surveys.
 
 The job is run as a fresh process each time, as the scheduler runs it:
 
@@ -733,7 +775,7 @@ The reminder spy:
 | Closed twice | a second close keeps one row and moves it to the new delay |
 | No delay | nothing is queued; the job is not needed, so it is never reported overdue |
 | The link | the close stores the address it was closed from (`http://desk.example.test…`); the job's link uses it; a configured public address always wins |
-| The reminder | off by default; with no template at all nothing is claimed; on, exactly one reminder, for the unanswered emailed survey that just fell due, and not for one 10 hours old, one 200 hours old, an answered one or a chat one; the *CSAT reminder* event and the same link; never a second; none once the ticket is reopened; the job is needed while reminders are on |
+| The reminder | off by default; with no template at all nothing is claimed; on, exactly one reminder, for the unanswered emailed survey that just fell due, and not for one 10 hours old, one 200 hours old, an answered one or a chat one; the *CSAT reminder* event and the same link; never a second; none once the ticket is reopened; **switched on just now: a reminder that fell due earlier is NOT sent (no burst)**; the job is needed while reminders are on |
 
 Five survey rows are made for the reminder checks, each with a token starting `zz301`, so the clean-up can find them:
 

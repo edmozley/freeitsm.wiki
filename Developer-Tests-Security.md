@@ -31,6 +31,7 @@ half failed before deciding how worried to be.
 | [`workflow-full-record.php`](#testsworkflow-full-recordphp) | The throwaway database config.php uses (a ZZ task, removed) |
 | [`workflow-set-ticket-field.php`](#testsworkflow-set-ticket-fieldphp) | The throwaway database config.php uses (two ZZ fields, removed) |
 | [`workflow-task-actions.php`](#testsworkflow-task-actionsphp) | The throwaway database config.php uses (two ZZ tasks, a workflow, notes, comments and runs, removed) |
+| [`workflow-attach-checklist-scope.php`](#testsworkflow-attach-checklist-scopephp) | The throwaway database config.php uses (two ZZ checklist templates, the checklist attached to the oldest ticket, a ZZ note and the runs, removed) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
 
@@ -533,6 +534,16 @@ FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-tas
 ```
 
 23 checks. Runs Database Verify first; puts the task-forms setting back.
+
+## `tests/workflow-attach-checklist-scope.php`
+
+The **Attach SOP Checklist(s)** workflow action and a checklist that is for tasks only (changelog #2801). **The picker** offers a ZZ checklist for tickets and not a ZZ one for tasks only. **An old workflow naming one of each** (a real action list through `WorkflowEngine::runActionList()`, followed by an *Add a note* action): the run succeeds (it used to fail with *That checklist is for tasks only.*); the ticket checklist is attached and the tasks-only one is not; the step's `attention` names the skipped checklist and the step still counts as `success`; the note action after it still runs. **Only the tasks-only one:** the step is `skipped` with the note, and the run still succeeds. **Somebody finds out:** both runs match the *Needs a look* filter's `step_log LIKE '%"attention":%'`; `getWatchtowerData()` counts them in `attention_24h`, clears `all_clear`, and names the latest run in `attention_last`.
+
+```
+FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-attach-checklist-scope.php
+```
+
+13 checks. Runs Database Verify first. The attached checklist, the templates, the note and the runs are deleted in `finally`. See [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide).
 
 ## `tests/workflow-set-ticket-field.php`
 

@@ -121,7 +121,7 @@ Which operators the editor offers per field, and where the value dropdowns come 
 
 ### Actions
 
-`executeActionList()` runs each `{type, args}` through `executeAction()`, a `switch` on `type` that calls a private `action_<type>()` method. An unknown type throws. On success the result is logged as `{kind: 'action', index, type, status: 'success', result}` and passed to `mergeStepResult()`; on an exception the step is logged `failed` and **the list stops** - the run's error is `Action <i> (<type>): <message>`.
+`executeActionList()` runs each `{type, args}` through `executeAction()`, a `switch` on `type` that calls a private `action_<type>()` method. An unknown type throws. On success the result is logged as `{kind: 'action', index, type, status: 'success', result}` (plus `attention`, and `status: 'skipped'`, when the action left a note - see [Notes an action leaves](#notes-an-action-leaves-attention)) and passed to `mergeStepResult()`; on an exception the step is logged `failed` and **the list stops** - the run's error is `Action <i> (<type>): <message>`.
 
 Every action the code supports (the `switch` in `executeAction()` and the catalogue in `availableActions()` list the same 16):
 
@@ -143,10 +143,127 @@ Every action the code supports (the `switch` in `executeAction()` and the catalo
 | `send_webhook` | Queues; see below | `queued`, `delivery_id`, `preset`, `url` (host only), `signed`, `bytes` |
 | `escalate_to_tracker` | All the safety checks live in `integrationsEscalate()`; skips a confidential ticket ([External issue trackers](External-Issue-Trackers-Developer-Guide)) | `ticket_id`, `external_key`, `external_url`, `status` - or `skipped`, `reason` |
 | `send_note_to_tracker` | Posts to every linked issue; one unreachable tracker does not fail the step | `ticket_id`, `posted`, `count` - or `skipped`, `reason` |
-| `attach_checklist` | Copies the chosen templates into `ticket_checklists` / `ticket_checklist_items`, skipping any already attached | `ticket_id`, `attached_count`, `checklists` |
+| `attach_checklist` | Copies the chosen templates into `ticket_checklists` / `ticket_checklist_items` through `ChecklistsService::attachTemplateToTicket()`, skipping any already attached or deleted since. The picker (`checklist.template_id` in `FIELD_LOOKUP_TABLES`) offers only `scope` `ticket`, `both` or NULL; a template made tasks-only after the workflow was saved is **skipped with a note**, not a failure (changelog #2801) | `ticket_id`, `attached_count`, `checklists` - and `not_attached`, `attention` (and `skipped` when nothing was attached) |
 
 A "skip" is a **successful** step whose result carries `skipped: true` - the run carries on. Only an exception stops the list.
 
+### Notes an action leaves (`attention`)
+
+*(Changelog #2801, 5.0.0.)* Some actions can do only part of what they were asked, for a reason a person should fix - not a failure, so the run must not stop, but not something to bury in a result blob either. An action says so by returning an `attention` string. The mechanism is generic; `attach_checklist` is its first user.
+
+**1. The action returns a note.** In `action_attach_checklist()`, a template whose scope is now `task` is collected rather than attached:
+
+```php
+            // A checklist made tasks-only AFTER the workflow was saved (the picker offers ticket
+            // and both only). Skip it with a note rather than fail the run, so the other
+            // checklists and the later actions still happen - the note puts the run on the
+            // Watchtower Workflows card, so somebody finds out and fixes the workflow.
+            $sc = $conn->prepare("SELECT title, scope FROM checklist_templates WHERE id = ?");
+            $sc->execute([$tplId]);
+            $scRow = $sc->fetch(PDO::FETCH_ASSOC);
+            if ($scRow && (string)$scRow['scope'] === 'task') {
+                $notAttached[] = (string)$scRow['title'];
+                continue;
+            }
+```
+
+and reported at the end:
+
+```php
+        $out = [
+            'ticket_id'      => $ticketId,
+            'attached_count' => count($attached),
+            'checklists'     => $attached
+        ];
+        if ($notAttached) {
+            $out['not_attached'] = $notAttached;
+            $out['attention'] = 'Not attached - for tasks only, so it cannot go on a ticket: "'
+                . implode('", "', $notAttached) . '". Change the workflow, or make the checklist for tickets too.';
+            if (!$attached) $out['skipped'] = true;
+        }
+        return $out;
+```
+
+Before this, the same template reached `ChecklistsService::attachTemplateToTicket()`, which threw *"That checklist is for tasks only."*; the exception failed the step, the run, and every action after it.
+
+**2. `executeActionList()` copies it onto the step.** Any action, not just this one:
+
+```php
+                self::mergeStepResult($payload, $i, $result);
+                $step = [
+                    'kind'   => 'action',
+                    'index'  => $i,
+                    'type'   => $type,
+                    'status' => !empty($result['skipped']) && !empty($result['attention']) ? 'skipped' : 'success',
+                    'result' => $result,
+                ];
+                // An action that did not do all it was asked, for a reason somebody should fix
+                // (a tasks-only checklist, say). The run still succeeds and goes on; the note
+                // shows on the step, the 'Needs a look' filter finds it, and the Watchtower
+                // Workflows card counts it. TRAP: the card and the filter match the JSON text
+                // '"attention":' in step_log - keep the key name.
+                if (!empty($result['attention'])) $step['attention'] = (string)$result['attention'];
+                $stepLog[] = $step;
+```
+
+| The action's result | Step `status` | Step `attention` | The run |
+|---|---|---|---|
+| no `attention` | `success` (as always, even with `skipped: true`) | - | carries on |
+| `attention`, did some of its job | `success` | the note | carries on, ends `success` |
+| `attention` and `skipped: true` | `skipped` | the note | carries on, ends `success` |
+
+A step's `skipped` status only ever appears with a note, so existing `skipped: true` results (a confidential ticket in `send_email`, no templates selected) look exactly as before.
+
+**3. The run history shows it.** `assets/js/workflow-executions.js` puts the note above the step's result, in an amber `.wfx-step-note` box (`assets/css/workflow.css`):
+
+```javascript
+            // A note the action left for a person (e.g. a tasks-only checklist it could not attach).
+            if (s.attention) inner = '<div class="wfx-step-note">' + esc(s.attention) + '</div>' + inner;
+```
+
+**4. A filter finds the runs.** `workflow/executions.php` has a status option *Needs a look (an action left a note)* (`workflow.status.attention`), value `attention`. It is not a real `workflow_executions.status`, so `api/workflow/executions.php` handles it beside the status check rather than in `$VALID_STATUS`:
+
+```php
+// 'Needs a look': runs where an action left a note (WorkflowEngine::executeActionList) - the
+// Watchtower Workflows card links here.
+if ($status === 'attention') { $where[] = "e.step_log LIKE '%\"attention\":%'"; }
+```
+
+**5. Watchtower counts them.** `getWatchtowerData()` in `includes/watchtower_queries.php` adds `attention_24h` and `attention_last` to the Workflows card's data - real runs (not dry runs) that finished `success` or `skipped` in the last 24 hours with a note, and the name of the newest:
+
+```php
+        $q = $conn->prepare(
+            "SELECT COUNT(*) AS n, SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(w.name, e.workflow_name, '') ORDER BY e.id DESC SEPARATOR '||'), '||', 1) AS last_name
+               FROM workflow_executions e
+               LEFT JOIN workflows w ON w.id = e.workflow_id
+              WHERE e.status IN ('success','skipped') AND e.is_dry_run = 0
+                AND e.step_log LIKE '%\"attention\":%'
+                AND e.started_datetime >= UTC_TIMESTAMP() - INTERVAL 24 HOUR$weSql"
+        );
+```
+
+`$weSql` / `$weArgs` are the card's existing company scope, so a note on another company's run is not counted. The count also goes into `all_clear`:
+
+```php
+            'all_clear'     => ((int)$wfFailed + (int)$wfAborted + $wfDead + (int)$wfNote['n']) === 0,
+```
+
+and `watchtower/index.php` makes the dot amber (not red - nothing is broken) and adds a line linking to the filter:
+
+```javascript
+        setDot('wtWfDot', broken > 0 ? 'red' : ((wf.dead_webhooks > 0 || wf.attention_24h > 0) ? 'amber' : 'green'));
+        // …
+        if (wf.attention_24h > 0) {
+            html += attentionItem('amber', '<a href="../workflow/executions.php?status=attention" style="color:inherit;">'
+                  + window.t('watchtower.workflows.attention', { count: wf.attention_24h, name: esc(wf.attention_last || '') }) + '</a>');
+        }
+```
+
+The line is `watchtower.workflows.attention`: *"{count} run(s) skipped part of their job and left a note - latest: {name}"*. The workflow name is escaped before it goes into the string, because the translation is HTML.
+
+**Using it from a new action:** return `attention` - one plain sentence that says what was not done and what to change - and `skipped: true` only if the action did nothing at all. Do not throw for something a person can fix while the rest of the run is still worth doing. Do not rename the key: see the TRAP below.
+
+**Tests:** `tests/workflow-attach-checklist-scope.php` (13 checks) - the picker, a run naming a ticket checklist and a tasks-only one, a run naming only the tasks-only one, the filter's `LIKE`, and the Watchtower numbers. See [Developer tests](Developer-Tests-Security#testsworkflow-attach-checklist-scopephp).
 Args are read through `argString()` (renders merge codes, trims), `argInt()` (null when blank or not numeric) and `argBool()` (a missing key gets the handler's default - `skip_if_linked` defaults to on). Action dropdowns come from `ACTION_ARG_LOOKUPS` via `availableActionLookup()`, which reuses `FIELD_LOOKUP_TABLES`.
 
 **Adding an action:** an entry in `availableActions()` (label, description, `args` spec), a `case` in `executeAction()`, an `action_<type>()` method that throws on failure and returns an array, and a snippet case in the editor's `renderNodeContent()` if the node should show a summary. `save.php` refuses a type that is not in the catalogue, so the catalogue entry is not optional.
@@ -274,6 +391,7 @@ The user-facing account, including how to test by hand: [Time-Based Triggers](Ti
 |---|---|
 | A condition did not match | `skipped` row; the failing condition's step has `passed: false` and the `actual` value |
 | An action threw | `failed` row; that step has `status: 'failed'` and `error`; later actions never ran |
+| An action did part of its job and left a note | `success` row; that step has `attention` (and `status: 'skipped'` if it did nothing); later actions ran. *Needs a look* filter, amber line on the Watchtower card |
 | The engine itself threw | `failed` row with an `engine_error` step |
 | Loop protection refused | `aborted` row with a `loop_protection` step |
 | The database was unreachable in `dispatch()` | PHP `error_log` only (`[WorkflowEngine::dispatch]`) - there is no row to write |
@@ -327,6 +445,7 @@ Grep `TRAP:` in these files:
 
 - **`change.submitted` and friends** (`availableTriggers()`): "TRAP: dispatched from ChangesService - both halves, here AND there, or the event can never be heard." A `dispatch()` with no catalogue entry matches nothing and nothing reports it.
 - **Ticket numbers in `create_ticket`**: "TRAP: the install's numbering, never a number made here" - use `TicketNumbering::next()`, as `action_create_ticket()` does.
+- **The `attention` key in `step_log`** (`executeActionList()`): "TRAP: the card and the filter match the JSON text '"attention":' in step_log - keep the key name." `api/workflow/executions.php` and `getWatchtowerData()` find these runs with `step_log LIKE '%"attention":%'`, not by decoding the JSON. Renaming the key, or putting the note under a nested key, silently empties the *Needs a look* filter and the Watchtower line. It also means a result that happens to contain an `"attention":` key anywhere in its own data would match - keep that word out of other actions' result keys.
 
 And the warnings in the code worth knowing before changing it:
 

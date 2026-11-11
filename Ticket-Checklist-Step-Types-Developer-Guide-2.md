@@ -398,6 +398,18 @@ Before #271 the action in `workflow/includes/engine.php` had its own copy of the
             if ($tplId <= 0) continue;
             self::assertSharedOrRunCompany($conn, 'checklist_templates', $tplId, 'checklist template');
 
+            // A checklist made tasks-only AFTER the workflow was saved (the picker offers ticket
+            // and both only). Skip it with a note rather than fail the run, so the other
+            // checklists and the later actions still happen - the note puts the run on the
+            // Watchtower Workflows card, so somebody finds out and fixes the workflow.
+            $sc = $conn->prepare("SELECT title, scope FROM checklist_templates WHERE id = ?");
+            $sc->execute([$tplId]);
+            $scRow = $sc->fetch(PDO::FETCH_ASSOC);
+            if ($scRow && (string)$scRow['scope'] === 'task') {
+                $notAttached[] = (string)$scRow['title'];
+                continue;
+            }
+
             // GH #271: the one copy of "attach a template", shared with the ticket
             // panel and tasks - so steps keep their descriptions and results. It
             // skips a template already on the ticket, and records no analyst: this
@@ -420,7 +432,7 @@ Before #271 the action in `workflow/includes/engine.php` had its own copy of the
 - **`new ActorContext(0, null, 'workflow', 'en', 'Workflow')`**: actor 0 means no person. `created_by_id` is stored NULL, and if the workflow ever ticks a step, its note is a System note with no `ticket.note_added` event (page 1, section 9).
 - **`$skipIfAttached = true`** keeps the action's old rule: a template already on the ticket is skipped, so a workflow that fires twice does not attach twice.
 - **A deleted template is skipped**, as the old copy's `if (!$tpl) continue;` did.
-- **⚠️ A task-only template now fails the action.** `attachTemplateToTicket()` refuses `scope = 'task'` with a `validation` error, which is re-thrown. The old copy attached any template. The action's template picker (`'checklist.template_id'` in the lookup list, `where => 'is_active = 1'`) still offers task-only templates. See section 9.
+- **A task-only template is skipped with a note** (changelog #2801). `attachTemplateToTicket()` refuses `scope = 'task'` with a `validation` error, so for a short while after #271 such a template failed the whole run and stopped every later action (the old copy had attached any template). Now the action checks the scope first, skips it, attaches the rest and returns `not_attached` and an `attention` note (`skipped: true` only if nothing was attached); the run succeeds and the later actions run. The picker no longer offers task-only templates: the `'checklist.template_id'` lookup is `where => "is_active = 1 AND (scope IN ('ticket','both') OR scope IS NULL)"`. How the note reaches the run history and Watchtower: [Workflow engine - Developer Guide → Notes an action leaves](Workflow-Engine-Developer-Guide#notes-an-action-leaves-attention).
 
 ---
 
@@ -520,7 +532,7 @@ Because the note is written in `writeStepNote()`, a tick through the API is on t
 
 ## 9. Known gaps
 
-- **The workflow picker offers task-only templates.** The `checklist.template_id` lookup in `workflow/includes/engine.php` filters on `is_active = 1` only, while `attachTemplateToTicket()` now refuses `scope = 'task'`. A saved workflow that names a task-only template now fails at that action, where it used to attach it.
+- ~~**The workflow picker offers task-only templates.**~~ Closed by changelog #2801: the picker offers ticket and *both* templates only, and a saved workflow naming a template made tasks-only later skips it with a note instead of failing (section 4).
 - **A ticket's steps are not locked when it closes.** Tasks refuse changes after completion (`assertTaskChecklistChangeAllowed()`); tickets never did, and #271 did not add it. Each change is still noted on the ticket.
 - **The case report's caption is half out of date.** `case_report.ticket_checklists_note` says *"the changes along the way are not recorded"*. Each change is now an internal note on the ticket. The checklist table itself still shows only the current state.
 - **A System step note does not bump `tickets.updated_datetime`**, while a person's (through `createNote()`) does.
