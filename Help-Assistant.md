@@ -59,7 +59,24 @@ Measured on a set of 65 realistic questions:
 | Something vague, sharing no words with the help (*"my boss wants a weekly PDF"*) | about 1 in 3 |
 | A language FreeITSM has no help files for | rarely |
 
-The last two are what is coming next - see below.
+The last two are what [matching by meaning](#matching-by-meaning-optional) improves.
+
+---
+
+## Matching by meaning (optional)
+
+Word search finds help that uses the same words as your question. Give the assistant an **embedding model** and it also understands what you *mean* - so *"my boss wants a weekly PDF of how we are doing"* finds **Report packs**.
+
+1. On **System → Help assistant**, under **Matching by meaning**, tick **Match questions by meaning**.
+2. Choose **OpenAI**, **Azure OpenAI** or **your own model server** (Ollama, LM Studio...), enter its key or address, and pick the model from the list. **Test** checks it works.
+3. **Save.** The help's vectors are built in the background. With OpenAI's **text-embedding-3-small** they come ready-made with each release, so only sections changed on your install are paid for.
+
+On the same 65 test questions, loosely worded ones went from **2 in 6** answered to **6 in 6**, and plain ones from 43 to 46 of 47.
+
+- **Its own key**, stored encrypted, so its cost shows on its own. Building costs about a penny on OpenAI; each question a tiny fraction of that.
+- **Each question goes to that provider.** Choose your own model server to keep everything on your network.
+- **Changing the model needs new vectors** - vectors from different models cannot be compared. The page warns you and offers **Rebuild**; the old model keeps answering until the new vectors are ready.
+- **It never makes things worse** - if the provider cannot be reached, the assistant searches by words, as it does with nothing set up.
 
 ---
 
@@ -81,7 +98,7 @@ The same window, getting better as you give it more - and never worse without it
 | Set up | What it adds |
 |---|---|
 | **Nothing** (today) | The right help sections, instantly and free |
-| **An embedding key** | Matching by meaning, so loosely worded questions find their answer - with its own key, so its cost shows separately |
+| **An embedding key** (available now) | Matching by meaning, so loosely worded questions find their answer - see [above](#matching-by-meaning-optional) |
 | **A chat AI** - any provider FreeITSM supports | A written answer in a sentence or two, in the asker's own language, still linking to the help it used |
 
 ---

@@ -7,7 +7,7 @@ How the help assistant works under the hood. The plan, the decisions and the rea
 | 1 | One shared embedding file | ✅ [Embeddings - Developer Guide](Embeddings-Developer-Guide) |
 | 2 | The help index and word search | ✅ this page |
 | 3 | System → Help assistant and the window (no-AI level) | ✅ [section 7](#7-step-3-the-window-and-system--help-assistant) |
-| 4 | Vectors | not yet |
+| 4 | Vectors - matching by meaning | ✅ [section 8](#8-step-4-matching-by-meaning) |
 | 5 | Ask - the written answer | not yet |
 | 6 | Unanswered questions | not yet |
 
@@ -32,6 +32,12 @@ For users: **[The help assistant](Help-Assistant)**.
 | `system/help-assistant/index.php`, `api/system/help_assistant.php` | System → Help assistant |
 | `help_assistant_messages`, `analysts.help_assistant` | The conversation; who has it |
 | `tests/help-assistant.php` | Step 3's tests |
+| `includes/help_vectors.php` | Matching by meaning: settings, status, building, ready-made vectors, ranking, the merge |
+| `includes/ai_embeddings.php` | Every provider's embedding call (shared with Knowledge) - see [Embeddings - Developer Guide](Embeddings-Developer-Guide) |
+| `help_section_vectors` | One vector per help section per model |
+| `data/help-vectors/openai-text-embedding-3-small-512.json.gz` | The ready-made English vectors, refreshed each release |
+| `scripts/help_vectors_export.php` | Writes them (RELEASING step 3b) |
+| `tests/help-vectors.php`, `tests/support/fake-embedding-server.php` | Step 4's tests, against a fake server they start |
 
 ```
 php scripts/help_index_build.php                   # English
@@ -331,6 +337,89 @@ The page opens with a green panel saying **it works without any AI**, before the
 `tests/help-assistant.php` - 12 checks without a database (the reply kinds at the thresholds; every kind has wording in English, German and Spanish; a German asker gets German; the lines vary; none claims an AI read anything) and 20 over HTTP with a ZZ administrator and a ZZ analyst made for the run: the settings are admin-only; off by default, the window refuses and the header draws no button; saving switches it on for exactly who is ticked; the button appears with the page's module; asking returns a line and results with a right answer; nothing found gives the *none* line; an empty question is refused; a non-admin gets no System help; history oldest first; Reset; and a background rebuild that finishes on its own (about 22 seconds). The switch and every analyst's flag are restored in `finally`.
 
 The window itself was driven in headless Chrome at 1280 and 390 pixels wide: it opens bottom right (desktop) or full screen with 16px text (phone), nothing scrolls sideways, a question returns four cards with Tickets help → Settings first, and Reset brings the greeting back.
+
+---
+
+## 8. Step 4: matching by meaning
+
+**Optional.** With no embedding model set up, nothing in `includes/help_vectors.php` runs and the assistant searches by words exactly as in step 3. With one, every help section has a vector, each question gets one when it is asked, and the word ranking and the meaning ranking are merged.
+
+### What it bought - measured, not guessed
+
+The 65-question set, OpenAI `text-embedding-3-small`, right section in the top five:
+
+| | Plain (47) | Exact (6) | Vague (6) | Other language (6) |
+|---|---|---|---|---|
+| Words alone (step 3) | 43 | 6 | 2 | 2 |
+| Vectors alone | 46 | 6 | 4 | 4 |
+| Merged, equal weight | 46 | 6 | 5 | 3 |
+| **Merged, words at half weight** (shipped) | **46** | **6** | **6** | **3** |
+
+- **512 dimensions scored exactly as the full 1,536** and compare three times faster (16 ms against 50 ms over 720 sections), so OpenAI's `text-embedding-3` models are asked for 512 (`HELP_VECTORS_DIMENSIONS`).
+- **Through the real reply** (`helpAssistantAnswer()`), the *clear winner* line came up 37 times: a right section first 32 times, in the top five the other 5 - **never wrong**.
+- **Cost:** embedding all 720 English sections is about 300,000 tokens - well under a penny. A question is a few tokens; the call takes 0.4-0.5 s, and FreeITSM's own part of an answer 130-200 ms.
+
+### Settings, and the key
+
+The embedding model is its own AI settings namespace, `help_embed` (`includes/ai_settings.php`), so its key is stored **encrypted** by `aiSettingsSave()` like every other AI key, and its cost shows on its own. The entry is marked `'embeddings' => true`, which keeps it off System → AI thinking and out of the D014 chat test - an embedding model can neither think nor chat.
+
+- **Providers:** `AI_EMBEDDING_PROVIDERS` - OpenAI, Azure OpenAI, an OpenAI-compatible server. Anthropic has no embedding model; the endpoint refuses any provider not on the list.
+- **Models come from a dropdown**, never typed: `aiEmbeddingModels()` asks OpenAI or the server for its list (Azure: the OpenAI models - choose the one the deployment runs).
+- **The key never goes back to the page.** The status carries `key_hint` = `****` + the last four characters; a blank box or that hint posted back means "keep the saved key", because `isMaskedNoChangeValue()` treats a value starting with `*` as unchanged.
+
+> **TRAP: the hint must start with asterisks.** A hint of bullets (`••••abcd`) posted back would be saved as the new key.
+
+### Storage: one vector per section per model
+
+```sql
+CREATE TABLE help_section_vectors (
+    section_id  INT NOT NULL,            -- help_sections.id, ON DELETE CASCADE
+    model       VARCHAR(120) NOT NULL,   -- aiEmbeddingModelId(): 'openai:text-embedding-3-small@512'
+    text_hash   CHAR(64) NOT NULL,       -- the section's text_hash when made; different now = out of date
+    vector      MEDIUMTEXT NOT NULL,     -- float32, base64 (aiVectorPack()) - a third of JSON's size
+    source      VARCHAR(20) NOT NULL DEFAULT 'built',   -- or 'release'
+    source_version VARCHAR(20) NULL,
+    UNIQUE KEY (section_id, model)
+);
+```
+
+**Vectors from different models mean nothing to each other**, so only those made by the model in use (`help_vectors_model`) are compared with a question. OpenAI and Azure running the same model make the same vectors, so `aiEmbeddingModelId()` gives them one identity - the ready-made vectors suit both. A compatible server's models are `compatible:<name>`.
+
+### The merge
+
+`helpAssistantAnswer()` asks both rankings for their top 20 and merges them with **reciprocal rank fusion** - each list adds weight ÷ (60 + position), so a section near the top of both comes first:
+
+```php
+foreach ($word as $i => $r)          $fused[$r['section_key']] += HELP_MERGE_WORD_WEIGHT / (60 + $i + 1);   // 0.5
+foreach ($vec['ranked'] as $i => $r) $fused[$r['section_key']] += 1 / (60 + $i + 1);
+arsort($fused);
+```
+
+A section only meaning found is included, with the start of its text as the preview. Below a similarity of `HELP_VECTORS_FLOOR` (0.32) meaning is ignored: off-topic questions (*"best pizza recipe"*, *"xyzzy plugh"*) reached 0.21-0.26, the lowest real question 0.38 - so nonsense still gets *"I couldn't find anything"*.
+
+The reply kind, with vectors (`helpAssistantReplyKind()`): **weak** only when the similarity is under 0.45 *and* the word score is weak; **clear** when meaning's first choice leads the next by 0.10, or is first by words and by meaning at once.
+
+### Changing model without going dark
+
+`helpVectorsBuild()`: take the ready-made vectors if this is the shipped model; embed every section with no current vector, 64 to a request; and only when **none is missing**, make this model the one in use and delete the others.
+
+> **TRAP: a question must be embedded by the model in use, not the model chosen.** Once an admin saves a new model, the saved settings describe the new one - so the in-use model's settings are kept apart (`help_vectors_active_cfg`, written at the switch, its key encrypted with `encryptValue()`). `helpVectorsReady()` embeds questions with those. That is what lets the old model keep answering while the new one builds; the first version of this step used the saved settings, and choosing a model would have silently dropped the assistant to words until the rebuild finished. Writing the test found it.
+
+A build that fails changes nothing. A provider that cannot be reached when a question is asked logs it and falls back to words - the window still answers.
+
+### The ready-made vectors
+
+`data/help-vectors/openai-text-embedding-3-small-512.json.gz` - the English sections' vectors, keyed by `section_key|locale` with the `text_hash` each was made from (720 vectors, about 1 MB). `helpVectorsImportShipped()` takes a vector only where the install's section text still hashes the same; a section the install has changed is embedded there. A fresh build on prtest took 720 ready-made and embedded only the 659 German and Spanish sections.
+
+Each release refreshes the file: `php scripts/help_vectors_export.php X.Y.Z` ([RELEASING](https://github.com/edmozley/freeitsm/blob/main/RELEASING.md) step 3b), on an install with the release's help and this model set up.
+
+### System → Help assistant
+
+A **Matching by meaning** panel: the switch, the provider, the key (or the Azure endpoint / deployment / version, or the server address), the model dropdown (*"ready-made vectors included"* beside `text-embedding-3-small`), **Save** and **Test**. Under it the status - *"In use: … - 720 sections matched by meaning"*; when the chosen model differs from the one in use, the warning with **Rebuild** (or **Use the ready-made vectors**, which is instant and free); and *"N sections have changed since their vectors were made"*. Saving it on for the first time starts the build; a **change** of model is not started on save, because it may cost money - the page offers it.
+
+### Tests
+
+`tests/help-vectors.php` - 20 checks with no network (storing a vector; model identities; the URL, headers and body for OpenAI, Azure deployment and v1, and a compatible server; a provider that cannot embed refused; the merge; the reply kinds with vectors) and 14 against `tests/support/fake-embedding-server.php`, an OpenAI-compatible server the test starts with PHP's built-in server - deterministic vectors, two models that disagree, one that fails: building in batches, the model in use, a rebuild that changes nothing, a merged reply, **the old model answering while a new one is chosen**, the switch, a failed build changing nothing, the server going away (words, no error), switched off. The vectors and settings are put back in `finally`.
 
 ---
 

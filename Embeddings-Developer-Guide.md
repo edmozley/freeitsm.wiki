@@ -21,6 +21,10 @@ The file knows nothing about articles, tickets or help. Callers bring their own 
 
 ---
 
+## Providers (November 2026)
+
+`aiEmbedBatch($cfg, $texts)` talks to **OpenAI**, **Azure OpenAI** (a deployment URL with an `api-key` header, or the newer `v1` API with the model in the body) and any **OpenAI-compatible** server (Ollama, LM Studio, vLLM), many texts per request. `aiEmbeddingUrl()`, `aiEmbeddingHeaders()` and `aiEmbeddingPayload()` build the request and are tested without a network; `aiEmbeddingModels()` lists a provider's models for a dropdown; `aiEmbeddingModelId()` is the identity to store beside a vector (OpenAI and Azure on the same model share one). The Knowledge module still calls `aiEmbed()` / `aiEmbedRequest()` - OpenAI, its own key - unchanged. The help assistant is the first user of the rest: [section 8 of its developer guide](Help-Assistant-Developer-Guide#8-step-4-matching-by-meaning).
+
 ## The functions
 
 ```php

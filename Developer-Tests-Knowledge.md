@@ -27,6 +27,7 @@ still can"*. Without the second half the first proves nothing.
 | [`ai-embeddings.php`](#testsai-embeddingsphp) | Nothing |
 | [`help-search.php`](#testshelp-searchphp) | Nothing; a throwaway database for the build, the access check and the question set |
 | [`help-assistant.php`](#testshelp-assistantphp) | Nothing; a throwaway install over HTTP for the rest (ZZ analysts, removed) |
+| [`help-vectors.php`](#testshelp-vectorsphp) | Nothing; a throwaway database and a fake embedding server it starts itself |
 
 ---
 
@@ -402,3 +403,17 @@ FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_TEST_DATABASE=<its db> php
 ```
 
 32 checks; about 30 seconds with the rebuild. Sessions are forged in `FREEITSM_SESS_DIR` (default `C:/wamp64/tmp`). The ZZ analysts, their conversation, the switch and every analyst's flag are put back in `finally`.
+---
+
+## `tests/help-vectors.php`
+
+### What it tests
+
+The help assistant's matching by meaning ([developer guide](Help-Assistant-Developer-Guide#8-step-4-matching-by-meaning)). With no network: storing a vector, model identities, the request for each provider, the merge, the reply kinds with vectors. With `FREEITSM_TEST_DATABASE`, against `tests/support/fake-embedding-server.php` - an OpenAI-compatible server it starts with PHP's built-in server, so nothing is paid for and nothing leaves the machine: building in batches, the model in use, a merged reply, the old model answering while a new one is chosen, the switch, a failed build changing nothing, the server going away.
+
+```
+php tests/help-vectors.php
+FREEITSM_TEST_DATABASE=<the throwaway db> php tests/help-vectors.php
+```
+
+34 checks. Needs the help index built. The vectors and every setting it touches are copied aside and put back in `finally`.
