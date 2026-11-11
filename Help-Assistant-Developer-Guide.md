@@ -228,7 +228,7 @@ Plain and exact questions must stay above their floor. **Vague questions and oth
 
 `tests/help-search.php`:
 
-- **No database (20 checks):** reading sections from rendered HTML (only sections with an id, the h3 title without the number badge, a card's title not glued to its body, scripts left out, `data-cap`, `data-help-search="off"`); search words and the stemmer; passages made of whole blocks of at most 700 characters; one card in a very long section winning, with that card as the snippet; the module tie-breaker.
+- **No database (18 checks):** reading sections from rendered HTML (only sections with an id, the h3 title without the number badge, a card's title not glued to its body, scripts left out, `data-cap`, `data-help-search="off"`); search words and the stemmer; passages made of whole blocks of at most 700 characters; one card in a very long section winning, with that card as the snippet; the module tie-breaker.
 - **With `FREEITSM_TEST_DATABASE`:** builds English, German and Spanish through the real renderer; every help page gives sections; every section has a title; German rows only where the text is German (none for System help); an unchanged rebuild changes nothing; a ZZ analyst with only Tickets is searched over Tickets help only (control: an administrator gets every module); then the question set.
 
 ```
