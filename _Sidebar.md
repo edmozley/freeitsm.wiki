@@ -487,6 +487,7 @@
   - [↳ 🛠️ Workflow engine — Developer Guide](Workflow-Engine-Developer-Guide)
   - [↳ 🛠️ Workflows for tasks — Developer Guide](Task-Workflows-Developer-Guide)
   - [↳ 🛠️ Workflow notes on a ticket — Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
+  - [↳ 🛠️ Workflow category routing — Developer Guide](Workflow-Category-Routing-Developer-Guide)
   - [↳ ⏰ Time-Based Triggers](Time-Based-Triggers)
   - [↳ 🪝 Webhooks](Webhooks)
   - [↳ 💬 Webhook Message Formats](Webhook-Message-Formats)

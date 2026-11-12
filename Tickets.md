@@ -25,7 +25,7 @@ A ticket laid out for working rather than reading: its properties in a column, a
 
 ## The ticket table
 
-The ticket list as a table: choose **Table** instead of **Messages** in the bar at the top of Tickets. Pick columns, filter and sort over the whole queue, move through it 25, 50 or 100 at a time, and save the layout as a view. Every action - click, multi-select, right-click, drag to a folder - works as in the message list. Its **CSV export** of the whole matching list is limited by **Tickets → Settings → General → Who can export the ticket list** (administrators only by default). Contributed by @Dr4inder.
+The ticket list as a table: choose **Table** instead of **Messages** in the bar at the top of Tickets. Pick columns, filter and sort over the whole queue, move through it 25, 50 or 100 at a time, and save the layout as a view. Every action - click, multi-select, right-click, drag to a folder - works as in the message list. Optional **Requester** and **Requester email** columns show who each ticket is for ([#292](https://github.com/edmozley/freeitsm/issues/292)). Its **CSV export** of the whole matching list is limited by **Tickets → Settings → General → Who can export the ticket list** (administrators only by default). Contributed by @Dr4inder.
 
 **See the dedicated [Ticket table](Ticket-Table) page** - plus the [Developer Guide](Ticket-Table-Developer-Guide).
 

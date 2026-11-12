@@ -112,7 +112,29 @@ The condition value control adapts to the chosen field type — driven by two co
 - `FIELD_LOOKUP_TABLES` — normalised id fields (`ticket.priority_id`, `ticket.status_id`, etc.) get a checkbox list of real values from the joined table. Multi-tick gives OR semantics — *"priority is Critical OR High"* is one condition with `op: in, value: ["4", "3"]` rather than two AND-ed conditions which doesn't actually express OR.
 - `FIELD_TYPES` — drives operator filtering. Numeric fields offer `equals` / `not_equals` / `in` / `not_in` / `gt` / `lt` / `is_empty` / `is_not_empty` (no `contains` — substring search on a number is meaningless). Text fields offer the same minus `gt` / `lt` (lexicographic string compare is a footgun) plus `contains` / `not_contains`, which ignore capitals and the spaces around the typed value (`textContains()`, [#214](Issue-214-Workflow-Contains-Ignored-Capitals)). Lookup fields collapse to `is` / `is not` / `is empty` / `is not empty` — the multi-select handles the rest.
 
-The editor's field dropdown is populated from `WorkflowEngine::availableFields($trigger)` — every `ticket.*` trigger exposes the full ticket field set (id / subject / priority_id / status_id / department_id / type_id / assigned_analyst_id / owner_id / origin_id / created_by / requester_email) plus event-specific extras (`old_status_id` / `new_status_id` / `old_priority_id` / `new_priority_id` / `analyst_id` / `team_id`).
+The editor's field dropdown is populated from `WorkflowEngine::availableFields($trigger)` — every `ticket.*` trigger exposes the full ticket field set (id / subject / priority_id / status_id / department_id / type_id / assigned_analyst_id / owner_id / origin_id / created_by / requester_email / category_id) plus event-specific extras (`old_status_id` / `new_status_id` / `old_priority_id` / `new_priority_id` / `old_category_id` / `new_category_id` / `analyst_id` / `team_id`).
+
+### Routing tickets by category *([#298](https://github.com/edmozley/freeitsm/issues/298))*
+
+**Category** (`ticket.category_id`) is a condition on **every** ticket trigger, so *"a new ticket in Hardware"* is one condition on **A ticket is created**. It works on triggers whose event never mentioned a category too (a reply received, a note added, an SLA warning): the engine looks the ticket's category up when the event does not carry it.
+
+Tickets that arrive by email usually have no category until someone triages them, so a second trigger catches that moment: **A ticket's category changes** (`ticket.category_changed`). It fires when someone sets, changes or clears a ticket's category - from the reading pane, the workspace, the REST API or another workflow - and **not** when the same category is saved again. Its event carries `old_category_id` and `new_category_id` as well as the whole ticket.
+
+**Subcategories.** Ticking a category in a condition also matches everything beneath it, so a workflow for *Hardware* runs for a ticket in *Hardware → Laptop* (and *Hardware → Laptop → Battery*). That is the default. An install that would rather name every subcategory it wants sets **Tickets → Settings → Categories → Categories in workflows** to **It matches that category only**. The setting is install-wide and applies to every workflow at once; the editor shows a tip under a category condition saying which way it is set, with a link to change it. When a match included subcategories, the run history's condition step says so (`includes_subcategories`).
+
+#### Worked example - assign new Hardware tickets to the Desktop team
+
+1. **Workflows → New workflow**, name it *Hardware to Desktop*.
+2. Trigger: **A ticket is created**.
+3. Condition: field **Ticket · Category**, tick **Hardware**. With the default setting this also catches *Hardware → Laptop*, *Hardware → Printer* and the rest.
+4. Action: **Assign ticket to team**, team **Desktop**. Leave the ticket id as `{{ticket.id}}`.
+5. Save, and use **Dry run** against a Hardware ticket to see the condition pass.
+
+That routes tickets raised with a category - the portal, the New ticket form, the REST API. For email tickets categorised at triage, make a second workflow the same way with the trigger **A ticket's category changes**. A ticket created in Hardware and later moved to another Hardware subcategory runs the second workflow as well - harmless for an assignment, but worth knowing before adding a note or email action.
+
+**Known limit:** changing a ticket's **type** clears a category that belonged to the old type (see [Ticket categories](Ticket-Categories)). That clearing does **not** fire *A ticket's category changes* - only a category someone sets or changes explicitly does.
+
+Developers: [Workflow category routing - Developer Guide](Workflow-Category-Routing-Developer-Guide).
 
 ## Actions
 
@@ -513,6 +535,7 @@ The two main ones below; the engine also uses `workflow_scheduled_emissions` (ti
 ## See also
 
 - [🛠️ Workflow notes on a ticket - Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
+- [🛠️ Workflow category routing - Developer Guide](Workflow-Category-Routing-Developer-Guide)
 - **[Time-Based Triggers](Time-Based-Triggers)** — SLA, contract and warranty triggers: the crons they need, the fire-once ledger, and how to add one of your own.
 - **[Webhooks](Webhooks)** — the outbound-webhook deep dive (formats, signing, delivery engine, data protection).
 - **[HTTPS Certificates & CA Bundles](HTTPS-Certificates-and-CA-Bundles)** — why `unable to get local issuer certificate` is almost never your webhook's fault.

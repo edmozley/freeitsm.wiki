@@ -13,7 +13,8 @@ Choose **Table** in the **Ticket list** dropdown in the bar at the top of Ticket
 ## Using it
 
 - **The folder you click is the filter.** Open *Service Desk → Open* on the left and the table shows those tickets, with the Department and Status filters ticked to match. Change a column filter so the rows no longer match the folder, and the title says *All tickets* rather than keep a folder highlighted that is no longer true.
-- **Columns:** ticket, subject, status, priority, assigned analyst and created are shown to start with; department, team, ticket type, work begins / ends, snoozed until and company can be added from **Columns**, and dragged into any order.
+- **Columns:** ticket, subject, status, priority, assigned analyst and created are shown to start with; department, team, ticket type, work begins / ends, snoozed until, company, **Requester** and **Requester email** can be added from **Columns**, and dragged into any order.
+- **Who a ticket is for** *([#292](https://github.com/edmozley/freeitsm/issues/292))*: **Requester** is the name of the person the ticket was raised for, and **Requester email** their address - the ticket's requester, not whoever wrote last. Both are hidden until you tick them in **Columns**, both sort (empty values last, as always), and both go into the CSV when they are showing. They are not filters - to find one person's tickets, search for their address.
 - **Filters** on status, priority, assigned analyst, department, team and ticket type list every value in the whole queue with its count - not just the ones on this page. **—** finds tickets with nothing set (no team, nobody assigned).
 - **Sorting** is over the whole queue. Empty values always sort last.
 - **Search** looks in the ticket number, subject, requester's address and the emails' subjects and addresses. An apostrophe or quote matches any kind, so *we're* finds *We’re* - email subjects often have the curly one. Tick **Search message bodies, notes and documents** to search their contents instead, as the [search panel](Searching-Inside-Tickets) does.
@@ -50,6 +51,7 @@ Anyone the setting does not allow does not see the button, and FreeITSM refuses 
 
 In the file:
 
+- **Requester** and **Requester email** are exported like any other column when they are showing.
 - **Created** and **Snoozed until** are UTC, written as `2026-10-27T09:30:00Z`. **Work begins** and **Work ends** are the times as typed, with no time zone, because that is how they are stored.
 - A cell that starts with `=`, `+`, `-` or `@` is given a leading apostrophe, so a spreadsheet shows a subject like `=HYPERLINK(...)` as text instead of running it.
 - It opens in Excel with accents and symbols intact (it is UTF-8 with a byte-order mark).

@@ -32,6 +32,7 @@ half failed before deciding how worried to be.
 | [`workflow-set-ticket-field.php`](#testsworkflow-set-ticket-fieldphp) | The throwaway database config.php uses (two ZZ fields, removed) |
 | [`workflow-task-actions.php`](#testsworkflow-task-actionsphp) | The throwaway database config.php uses (two ZZ tasks, a workflow, notes, comments and runs, removed) |
 | [`workflow-attach-checklist-scope.php`](#testsworkflow-attach-checklist-scopephp) | The throwaway database config.php uses (two ZZ checklist templates, the checklist attached to the oldest ticket, a ZZ note and the runs, removed) |
+| [`workflow-category-routing.php`](#testsworkflow-category-routingphp) | The throwaway database config.php uses (ZZ categories, workflows, tickets and runs, removed; other workflows on the same triggers paused and put back) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
 
@@ -544,6 +545,16 @@ FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-att
 ```
 
 13 checks. Runs Database Verify first. The attached checklist, the templates, the note and the runs are deleted in `finally`. See [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide).
+
+## `tests/workflow-category-routing.php`
+
+Routing tickets by category ([#298](https://github.com/edmozley/freeitsm/issues/298)). **The designer:** `ticket.category_id` is a condition field on every ticket trigger; `ticket.category_changed` exists with `old_category_id` / `new_category_id`; the picker labels a subcategory with its path. **Subcategories:** with `workflow_category_match` never saved, a ZZ *Hardware* workflow on `ticket.created` notes a new ticket in *Hardware → Laptop*, and not one in another category or none; set to `exact`, the *Laptop* ticket no longer matches while *Hardware* itself still does; the run history step carries `"includes_subcategories":true` when it applied. **The trigger:** setting a ticket's category through `TicketsService::updateTicket()` fires `ticket.category_changed` and the workflow routes it, with `old_category_id` null and `new_category_id` the new category; saving the same category again fires nothing. **Looked up:** a note on a *Laptop* ticket (`ticket.note_added`, whose payload never carried a category) still matches, because `dispatch()` filled the field in.
+
+```
+FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-category-routing.php
+```
+
+18 checks. Other active workflows on the three triggers it uses are paused for the run and put back; the ZZ workflows, runs, categories and tickets (and what hangs off them) are deleted in `finally`, and the setting is restored. See [Workflow category routing - Developer Guide](Workflow-Category-Routing-Developer-Guide).
 
 ## `tests/workflow-set-ticket-field.php`
 

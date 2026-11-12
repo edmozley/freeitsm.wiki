@@ -117,6 +117,21 @@ A reasonable order:
 
 ---
 
+## 8. ⚙️ Categories in workflows
+
+A workflow can route tickets by category - *new Hardware tickets go to the Desktop team* - with a **Category** condition on any ticket trigger, or the trigger **A ticket's category changes** for tickets categorised at triage ([#298](https://github.com/edmozley/freeitsm/issues/298)). How to build one: [Workflows - Routing tickets by category](Workflows#routing-tickets-by-category-298).
+
+**Tickets → Settings → Categories → Categories in workflows** decides one thing for the whole install: when a workflow condition names a category, does it also match that category's subcategories?
+
+| Choice | A workflow ticking *Hardware* runs for... |
+|---|---|
+| **It also matches the category's subcategories** *(the default)* | *Hardware*, *Hardware → Laptop*, *Hardware → Laptop → Battery* |
+| **It matches that category only** | *Hardware* alone - every workflow must tick each subcategory it wants |
+
+It saves as soon as you change it. Changing a ticket's type clears a category tied to the old type (section 3), and that does not count as *a ticket's category changes*.
+
+---
+
 ## See also
 
 - [Ticket categories — Developer Guide](Ticket-Categories-Developer-Guide)

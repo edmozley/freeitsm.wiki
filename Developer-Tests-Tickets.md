@@ -379,7 +379,7 @@ Contributed by @Dr4inder with the [ticket workspace](Ticket-Workspace) and the [
 | `ticket-workspace-actions.php` | Chrome | 27 |
 | `ticket-workspace-api.php` | Disposable install | 24 |
 | `task-embedded-workspace.php` | Disposable install | 13 |
-| `ticket-workspace-table.php` | Disposable install | 21 |
+| `ticket-workspace-table.php` | Disposable install | 24 |
 | `ticket-workspace-live.php`, `ticket-task-live.php`, `ticket-table-live.php` | Disposable install + Chrome | 16, 20, 12 |
 
 ### Run it

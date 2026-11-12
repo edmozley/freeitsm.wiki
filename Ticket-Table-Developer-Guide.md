@@ -196,6 +196,41 @@ The browser fetches it with an `AbortController`; clicking CSV again cancels.
 4. Its heading: `tickets.queue.columns.<key>` in `lang/en/tickets.php` - used by the table and the CSV header.
 5. A date: decide whether it is UTC or wall-clock, and format it in `displayValue()` and in `api/tickets/table_export.php` to match.
 
+### Worked example - Requester and Requester email ([#292](https://github.com/edmozley/freeitsm/issues/292))
+
+The two newest columns needed **no SQL at all**: step 1 was already done. `ticketListBase()` in `includes/ticket_list.php` has always selected the requester for the message list's row display (#143):
+
+```sql
+COALESCE(NULLIF(TRIM(u.display_name), ''), NULLIF(TRIM(u.username), '')) AS requester_name,
+u.email AS requester_address,
+```
+
+`u` is the `users` row joined on `t.user_id` - the ticket's requester, **not** the sender of the latest email (that is `from_name` / `from_address`). A blank display name falls through to the username rather than showing an empty cell.
+
+So the change is three list entries.
+
+`assets/js/tickets-table.js`, `setup()` - hidden by default, sortable, not filterable:
+
+```js
+            // GH #292: who the ticket is for, so the table answers it without opening
+            // the ticket. Hidden until an analyst picks them in the column chooser.
+            ['requester_name',      null,               false, true],
+            ['requester_address',   null,               false, true],
+```
+
+`includes/ticket_list.php` - `ticketListSorts()` and `ticketListExportColumns()` each gained:
+
+```php
+        'requester_name'      => 'requester_name',      // GH #292
+        'requester_address'   => 'requester_address',
+```
+
+The sort value is the select alias, so `ORDER BY` uses the same `COALESCE` the cell shows. The headings are `tickets.queue.columns.requester_name` (*Requester*) and `tickets.queue.columns.requester_address` (*Requester email*) in `lang/en/tickets.php`, mirrored in the complete languages; the CSV header uses the same keys. `tickets/index.php` loads `tickets-table.js?v=7`.
+
+**Why not filterable:** a filter column lists every value with its count (`ticketListFilters()`), and a requester list is as long as the user table. Search already covers the requester's address.
+
+**Why hidden by default:** an analyst's saved layout (`user_preferences`, key `tickets_table`, `{"cols":[{"k":...,"v":1}],...}`) only knows the columns it saved; a new column appears with its default visibility. Turning it on for everyone would have changed every existing table overnight.
+
 ---
 
 ## 8. Testing
@@ -203,7 +238,7 @@ The browser fetches it with an `AbortController`; clicking CSV again cancels.
 | Test | Needs | What it covers |
 |---|---|---|
 | `tests/data-table-server.php` | Chrome | The engine's server mode against a fake server: paging, global sorting, stale responses, failure and Retry, the export's query - and that a table **without** `server` still loads all its rows |
-| `tests/ticket-workspace-table.php` | database + site | The export policy (default, admins, nobody), unauthorised settings changes refused, **the table's tickets equal the message list's**, 525 rows across pages and CSV batches, sort and filter validation (an SQL expression as a sort is a 400), formula protection, date labelling, saved-view visibility |
+| `tests/ticket-workspace-table.php` | database + site | The export policy (default, admins, nobody), unauthorised settings changes refused, **the table's tickets equal the message list's**, 525 rows across pages and CSV batches, sort and filter validation (an SQL expression as a sort is a 400), formula protection, date labelling, saved-view visibility, sorting by Requester / Requester email and both in the CSV header (#292) - 24 checks |
 | `tests/ticket-table-live.php` | database + site + Chrome | The real page: folder kept, the reading pane, selection, right-click, drag, search, paging, export |
 
 The database tests need `FREEITSM_TEST_URL` and `FREEITSM_TEST_DATABASE`, and should run against a **disposable** install - see [the workspace guide's testing section](Ticket-Workspace-Developer-Guide#9-testing).
