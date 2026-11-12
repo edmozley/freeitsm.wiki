@@ -1040,12 +1040,41 @@ The **Budget** tab - on for Staged projects, and switched on for any other under
 
 **Where the money goes** *(3.3.0)* charts planned against actual for each category - labour included once it is priced - as pairs of bars with the amounts at their ends. Hover a bar, or press **Table** for the figures.
 
+### Accounts *(5.1.0)*
+
+When your finance department's [chart of accounts](Chart-of-Accounts) is in FreeITSM, the Budget tab says, under the currency line, where the project's **time** counts and where a budget line with **no account of its own** counts - so nothing is left out when costs are reported by account. **Change** gives the project its own; otherwise the defaults under **Projects → Settings → Budget** apply (*the default for every project*), chosen by code so the same setting works in every company. Changes go in the project's History. Nothing about accounts shows for a company with none.
+
+**Time** counts in the account set on each task - in the task window, under **Account** ([Tasks → Account](Tasks#account-510)); a subtask uses its parent's unless it has its own, and a task with none counts in the project's account for time. The labour panel's **Time by account** shows where the time went - hours, and money when labour is priced - adding up to the labour total. When a task's account changes, **Projects → Settings → Budget → When a task's account changes** decides whether all of its time moves (the default) or only time logged from then on, each hour keeping the account its task had that day.
+
+> 🐞 *Fixed in 5.1.0:* time logged on **subtasks** of project tasks never reached the project's labour (a subtask belongs to the project through its parent). It does now, so a project whose subtasks have logged time shows a higher - correct - labour, actual and forecast.
+
+### Income *(5.1.0)*
+
+Money the project brings in - a charge back to a client, grant funding - goes in the **Income** panel below the budget lines. **Add** a line: what it is, what was **planned** and what has been **received**, **Expected on** and **Received on** (never in the future), notes, and an **income account** from the chart of accounts (only accounts of kind *Income* are offered; a line keeps one that is later switched off).
+
+Income is **never added to the budget** - planned, actual and remaining stay costs. The panel has its own **Total**, and **Income less costs**: planned income against the planned budget, and income received against the actual spend (red when it is below zero). Lines added, changed and removed go in the History.
+
+### Costs and income by account *(5.1.0)*
+
+Once anything on the project names an account, the Budget tab ends with **Costs and income by account**: planned, actual and forecast for every account, grouped by kind - **Expense**, **Fixed asset**, **Payroll** - each with its subtotal, then **Not assigned to an account**, **Total costs**, the **Income** accounts and **Income less costs**.
+
+- **Budget lines** count in their account, or by their split; a line with none counts in the project's account for other spending (see [Accounts](#accounts-510)), else under *Not assigned*.
+- **Time** counts in each task's account ([Tasks → Account](Tasks#account-510)), else the project's account for time. When labour has a price it is money, by the same rules as the labour total - a labour budget line is never counted on top of the same time. While labour is in **hours** only, the time shows as hours and adds no money.
+- **Income** lines count in their income account, and are never added to the costs.
+
+🔑 **The costs add up to the figures at the top of the tab** - planned, actual and forecast - so the breakdown and the budget never disagree.
+
+**Excel** and **CSV** download the same table for your finance team.
+
+**Across projects:** the portfolio's **Charts** view has the same panel for **every project in the view**, added together - one table per currency (amounts in different currencies are never added), and accounts with the same code in different companies as one line - with its own Excel and CSV. A report pack can carry it with the **Project costs by account** block ([Report Packs](Report-Packs)), and the REST API gives it as `by_account` on `GET /projects/{id}/budget` and `GET /projects/by-account` ([REST API: Projects](REST-API-Projects)). The AI project manager is told the by-account figures too.
+
 ### Budget lines
 
 **Add** a line for each thing you expect to spend on - *40 replacement laptops*, *Removals and cabling* - with a category (hardware, software, services, labour, travel, other), what was **planned** and what has been **spent**. A line can also:
 
 - name a **contract** linked on the Connections tab. Leave its actual empty and the contract's value is used - shown as *contract value*.
 - carry a **cost centre** of the project's company (System → Cost Centres). A line keeps one that is later switched off.
+- *(5.1.0)* name an **account** from the [chart of accounts](Chart-of-Accounts) - or be **split** across several, by **percentage** or by **amount** (*10,000: 7,000 Professional Services, 3,000 Software Licences*). The running total under the split turns green when it adds up to the whole line, and it must before the line saves. Planned, actual and forecast are all split the same way. With none chosen, the line counts in the project's account for other spending.
 - *(3.3.0)* say **when**: **Planned for** (when the money is expected to go out) and **Spent on** (when it went - never in the future). Both show under the line's name.
 - *(3.3.0)* carry a **Forecast** - what it is now expected to cost in the end. Leave it empty and it is the larger of planned and actual (marked \*): money already spent is not a saving until the line is finished.
 

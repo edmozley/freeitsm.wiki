@@ -66,6 +66,7 @@ For the monthly board pack. Health is worked out exactly as the [Projects](Proje
 | **Project health** | Live projects by health, in green, amber and red | now |
 | **Project status** | One row per project: health pill, progress (`60% (12/20)`), current stage, target date, project manager, and a *Why:* line - the health note, or *Beyond a tolerance* | now |
 | **Project milestones** | Every stage end and target finish **inside the period**, marked **Done**, **Missed** (passed and not closed) or **Due** | in the period |
+| **Project costs by account** *(5.1.0)* | Planned, actual and forecast costs and income per [chart-of-accounts](Chart-of-Accounts) account, added up across the chosen projects - the same figures as each project's [Budget tab](Projects#costs-and-income-by-account-510), one set of rows per currency; options: which projects, live or all, an Hours column | now |
 | **Top project risks** | The highest-scoring open risks, with a coloured score (15+ red, 8+ amber), the probability and impact words, the owner and the response plan | now |
 
 Each has a **Projects** option: tick the ones to include, or leave them all unticked for every project in the pack's company. Project status can also show **all** projects, including on hold and closed, rather than only live ones, and its project manager column and *Why:* line can be switched off.

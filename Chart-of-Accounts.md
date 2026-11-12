@@ -1,6 +1,6 @@
 # 📒 Chart of accounts
 
-**New in 5.1.0 · [#282](https://github.com/edmozley/freeitsm/issues/282) (part 1 of 5) · System → Chart of Accounts · Developers: [Chart of accounts — Developer Guide](Chart-of-Accounts-Developer-Guide) · API: [REST API: Chart of accounts](REST-API-Accounts)**
+**New in 5.1.0 · [#282](https://github.com/edmozley/freeitsm/issues/282) · System → Chart of Accounts · Developers: [Chart of accounts — Developer Guide](Chart-of-Accounts-Developer-Guide) · API: [REST API: Chart of accounts](REST-API-Accounts)**
 
 The accounts your finance department reports costs and income by - *2.0.3.0.4 Software Licences*, *2.1.0.3.2 Computer Equipment*, *1.3.0.0.1 Employee Payroll* - kept in FreeITSM for each company.
 
@@ -26,7 +26,7 @@ FreeITSM has had cost centres since 3.1.0. The chart of accounts adds the second
 | **Kind** | **Expense**, **Fixed asset**, **Payroll** or **Income** - chosen from a list |
 | **Description** | Optional |
 | **Parent** | Optional, for the hierarchy (`2.0.3.0.4` under `2.0.3.0`) |
-| **Active** | Retire, don't delete: an inactive account stays on anything already charged to it but is not offered for anything new |
+| **Active** | Retire, don't delete: an inactive account stays on anything already charged to it but is not offered for anything new. *(5.1.0)* An account a budget line or a project's defaults use cannot be deleted at all |
 
 **The kind** decides which section of a project's costs-by-account an account is counted in, so income is never added to costs:
 
@@ -49,13 +49,13 @@ A new account placed under a parent starts with the parent's kind.
 
 > 💡 **Leading zeros.** Opening a CSV in Excel and saving it turns `0010` into `10` before FreeITSM sees it. Edit in the **.xlsx** export instead - its codes are stored as text.
 
-## What comes next
+## What it is used for
 
-This is part 1 of [the design](Project-Chart-Of-Accounts-Design): the list itself. Then, each a release of its own:
+The list is part 1 of [the design](Project-Chart-Of-Accounts-Design). All five parts shipped together in 5.1.0:
 
-1. **Accounts on project budget lines** - one account, or a split by amount or percentage - and each project's default accounts.
-2. **Accounts on tasks** - for the time logged on them, split by percentage; subtasks use their parent's.
-3. **Income lines** on a project.
-4. **A project's costs and income by account** - planned, actual and forecast per account, subtotalled by kind - plus a view across all projects, a Report Packs block, export and the API.
+1. ✅ **Accounts on project budget lines** - one account, or a split by amount or percentage - and each project's default accounts. *(5.1.0 - see [Projects → Accounts](Projects#accounts-510))*
+2. ✅ **Accounts on tasks** - for the time logged on them, split by percentage; subtasks use their parent's. *(5.1.0 - see [Tasks → Account](Tasks#account-510))*
+3. ✅ **Income lines** on a project, against an income account. *(5.1.0 - see [Projects → Income](Projects#income-510))*
+4. ✅ **A project's costs and income by account** - planned, actual and forecast per account, subtotalled by kind - plus a view across all projects, a Report Packs block, export and the API. *(5.1.0 - see [Projects → Costs and income by account](Projects#costs-and-income-by-account-510))*
 
 **Related:** [Cost centres](Cost-Centres) · [Projects](Projects) · [The design](Project-Chart-Of-Accounts-Design)

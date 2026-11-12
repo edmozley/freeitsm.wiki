@@ -1,6 +1,6 @@
 # 📐 Projects: a chart of accounts - design
 
-**Status: slice 1 (the chart of accounts) shipped in 5.1.0 - [Chart of accounts](Chart-of-Accounts); slices 2-5 to come. The four open questions were decided on 12 November 2026 (below).** Asked for by a supporter of the project. Issue: [#282](https://github.com/edmozley/freeitsm/issues/282). Builds on [Cost centres](Cost-Centres) and the [Projects budget](Projects#budget-lines).
+**Status: all five slices shipped in 5.1.0 - [Chart of accounts](Chart-of-Accounts), [Projects → Budget](Projects#budget), [developer guide](Chart-of-Accounts-Developer-Guide). The four open questions were decided on 12 November 2026 (below).** Asked for by a supporter of the project. Issue: [#282](https://github.com/edmozley/freeitsm/issues/282). Builds on [Cost centres](Cost-Centres) and the [Projects budget](Projects#budget-lines).
 
 ---
 
@@ -90,9 +90,9 @@ Also: a **Report Packs block** (*Project costs by account*), the CSV / Excel exp
 ## Build order (each a release of its own)
 
 1. ✅ The chart of accounts: list, import / export, API sync, help. *(5.1.0)*
-2. Accounts and splits on budget lines; the project's default accounts.
-3. Accounts and splits on tasks (and subtasks inheriting).
-4. Income lines.
+2. ✅ Accounts and splits on budget lines; the project's default accounts. *(5.1.0)*
+3. ✅ Accounts and splits on tasks (and subtasks inheriting), with the re-split setting. *(5.1.0)*
+4. ✅ Income lines. *(5.1.0)*
 5. The By-account view per project **and across all projects (per currency)**, Report Packs block, export, API and AI briefing.
 
 ## Related

@@ -17,6 +17,10 @@ purpose.
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
 | [`accounts.php`](#testsaccountsphp) | Database (rolled back) |
 | [`accounts-http.php`](#testsaccounts-httpphp) | Database + HTTP + Chrome |
+| [`project-budget-accounts.php`](#testsproject-budget-accountsphp) | Database (+ HTTP) |
+| [`project-task-accounts.php`](#testsproject-task-accountsphp) | Database (+ HTTP) |
+| [`project-income-lines.php`](#testsproject-income-linesphp) | Database (+ HTTP) |
+| [`project-account-breakdown.php`](#testsproject-account-breakdownphp) | Database (+ HTTP) |
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
@@ -628,4 +632,36 @@ The same through the real web server, as a signed-in administrator: the page's A
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/accounts-http.php
+```
+
+## `tests/project-budget-accounts.php`
+
+Accounts on a project's budget ([#282](https://github.com/edmozley/freeitsm/issues/282) slice 2, [developer guide](Chart-of-Accounts-Developer-Guide#slice-2---accounts-on-budget-lines-510)): one account as one row at 100; splits by percentage and by amount (6,000 / 3,000 of 9,000 = 66.6667 / 33.3333); every refusal - amounts or percentages that do not add up, an account twice, an inactive one newly, another company's, an amount split with no amount - writing nothing; a save without `accounts` keeping them, `[]` clearing them, an account since made inactive kept; the install's defaults by code (capitals ignored), the project's own winning and recorded in History; the Budget tab's data; deleting an account in use refused; and with `FREEITSM_TEST_URL` the REST API (an amount split returned as 25 / 75, a PATCH without accounts keeping them, `PATCH /projects/{id}/budget`). 30 checks; the ZZPBA project, accounts, second company, key and settings are removed or restored in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-budget-accounts.php
+```
+
+## `tests/project-task-accounts.php`
+
+Accounts on tasks ([#282](https://github.com/edmozley/freeitsm/issues/282) slice 3, [developer guide](Chart-of-Accounts-Developer-Guide#slice-3---accounts-on-tasks-510)). A ZZPTA project with a task, its subtask and another task, time on four dates: labour counts the subtask's time (the 5.1.0 fix - 270 minutes, not 210); with no accounts everything is *not assigned*, with an account for time it counts there; a split that does not add up or uses amounts is refused; a 75/25 split covers the task and its subtask; saving it again writes no version; History reads *Task: 75% X, 25% Y*; a subtask's own account wins and, cleared, follows the parent again; on a dated history *all* follows the latest version and *from then on* each hour's version (and hours before the first version go to the account for time); with a project rate the cost per account adds up to the labour total; an account a task uses cannot be deleted; and the REST GET/PATCH and `labour_by_account`. 21 checks, everything removed or restored in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-task-accounts.php
+```
+
+## `tests/project-income-lines.php`
+
+Income on a project ([#282](https://github.com/edmozley/freeitsm/issues/282) slice 4, [developer guide](Chart-of-Accounts-Developer-Guide#slice-4---income-lines-510)): totals, income kept OUT of the budget's planned and actual, a line's account and dates, only income accounts offered, History; refused - no name, an expense account, received in the future, three decimals, another project's line; an inactive income account kept on its line but not offered to a new one; an account in use not deletable; delete; the REST POST / PATCH (keeping what it leaves out) / DELETE and `income` on `/budget`; the project's deletion removing its lines. 19 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-income-lines.php
+```
+
+## `tests/project-account-breakdown.php`
+
+Costs and income by account ([#282](https://github.com/edmozley/freeitsm/issues/282) slice 5, [developer guide](Chart-of-Accounts-Developer-Guide#slice-5---costs-and-income-by-account-510)) - that `projectAccountBreakdown()` always adds up to the Budget tab's planned / actual / forecast: a 70/30 split, one account and a line with none (*not assigned*); grouping by kind with subtotals; a project account for other spending catching the line with none; hours mode putting hours on the accounts and no invented money; priced labour landing on the task's account; a labour cover line larger than the time (the forecast follows the plan line) and smaller (labour wins); a dollar contract never added to pounds; income as its own section with the costs unchanged; net = income less costs; and over HTTP `by_account` on `GET /budget` and `GET /projects/by-account` (one breakdown per currency). 19 checks; settings and rates restored, everything named ZZPAB removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-account-breakdown.php
 ```

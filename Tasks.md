@@ -223,6 +223,16 @@ When an outside firm does the work, give the task to a **contractor**: in the ta
 
 The card shows the firm (and person), and a **Contractor** filter appears in the left panel once any task has one: one firm, **With a contractor** or **Not with a contractor**. Projects can email the person at the firm when they are given a task and when it is due - off unless someone turns it on. See [Projects - Contractors](Projects#contractors-330).
 
+## Account *(5.1.0)*
+
+For a task in a project, when your finance department's [chart of accounts](Chart-of-Accounts) is in FreeITSM, the task window shows **Account**: where the time logged on the task counts. **Change** sets one account, or a split by percentage - *70% Computer Equipment, 30% Professional Services* - with a running total that turns green at 100%. Remove every row to go back: a task to the project's account for time, a subtask to its parent's.
+
+- **A subtask uses its parent's** unless it has its own - set it once per piece of work.
+- **Changing it later:** the note under the field says what happens, from **Projects → Settings → Budget → When a task's account changes** - *all of its time moves* (the default) or *only time logged from then on*.
+- Changing it needs the right to change the project. The change goes in the project's History.
+
+Where the time ended up shows on the project's Budget tab, under **Time by account**. See [Projects → Accounts](Projects#accounts-510).
+
 ## Settings
 
 `tasks/settings/` has nine tabs:
