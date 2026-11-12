@@ -1,8 +1,8 @@
 # Small fixes in 5.1.0
 
-**Found while clearing the October code-commenting list and the 5.0.0 agent findings · Fixed in: 5.1.0 (changelog #2827, #2829–#2837)**
+**Found while clearing the October code-commenting list and the 5.0.0 agent findings · Fixed in: 5.1.0 (changelog #2827, #2829–#2838)**
 
-Eight small faults, each fixed and pinned by a test. None of them loses data you can see today; most of them made something quietly not happen.
+Nine small faults, each fixed and pinned by a test. None of them loses data you can see today; most of them made something quietly not happen.
 
 | | What you saw | Module |
 |---|---|---|
@@ -14,6 +14,7 @@ Eight small faults, each fixed and pinned by a test. None of them loses data you
 | 6 | [The REST API did not say what a choice could be](#6-the-rest-api-did-not-say-what-a-choice-could-be) | REST API, Workflows |
 | 7 | [Undo merge lost a watcher that was on both tickets](#7-undo-merge-lost-a-watcher-that-was-on-both-tickets) | Tickets |
 | 8 | [Tidying: a second drag handler on the Tasks board](#8-tidying-a-second-drag-handler-on-the-tasks-board) | Tasks |
+| 9 | [Routing by category: two gaps closed](#9-routing-by-category-two-gaps-closed) | Workflows |
 
 ---
 
@@ -94,6 +95,15 @@ Verified in the real editor on a test install: a new note action stores `{ticket
 ## 8. Tidying: a second drag handler on the Tasks board
 
 `assets/js/tasks.js` declared `endDrag()` twice. The second declaration always replaced the first, so the first never ran; it is gone. Nothing changes on the board.
+
+## 9. Routing by category: two gaps closed
+
+Follow-ups to [routing by category (#298)](Workflow-Category-Routing-Developer-Guide), both listed there as known gaps:
+
+- **Changing a ticket's type cleared its category without telling anyone.** A category tied to the old type is cleared when the type changes, but *A ticket's category changes* did not fire, so a workflow could not catch a ticket leaving a category. It now fires, with the old category and no new one.
+- **Old category and New category were number boxes** in a condition, so you had to know a category's id. They are now category pick-lists with full paths, follow the **Categories in workflows** subcategory setting like **Ticket · Category**, and give `{{old_category_name}}` / `{{new_category_name}}`.
+
+Files: `includes/services/tickets.php`, `workflow/includes/engine.php` (`CATEGORY_FIELDS`), `assets/js/workflow-editor.js` (`?v=26`), the help in six languages. Test: `tests/workflow-category-routing.php`, now 24 checks; against 5.0.0 the five new ones fail.
 
 ---
 

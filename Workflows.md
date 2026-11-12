@@ -132,7 +132,7 @@ Tickets that arrive by email usually have no category until someone triages them
 
 That routes tickets raised with a category - the portal, the New ticket form, the REST API. For email tickets categorised at triage, make a second workflow the same way with the trigger **A ticket's category changes**. A ticket created in Hardware and later moved to another Hardware subcategory runs the second workflow as well - harmless for an assignment, but worth knowing before adding a note or email action.
 
-**Known limit:** changing a ticket's **type** clears a category that belonged to the old type (see [Ticket categories](Ticket-Categories)). That clearing does **not** fire *A ticket's category changes* - only a category someone sets or changes explicitly does.
+**Changing the type.** Changing a ticket's **type** clears a category that belonged to the old type (see [Ticket categories](Ticket-Categories)). Since 5.1.0 that clearing fires *A ticket's category changes* too, with the old category and no new one - so a workflow can catch a ticket leaving a category: condition **Old category** (`old_category_id`), tick it. **Old category** and **New category** are category pick-lists with full paths, like **Ticket · Category**, and follow the same subcategory setting. The merge codes `{{old_category_name}}` and `{{new_category_name}}` give their names.
 
 Developers: [Workflow category routing - Developer Guide](Workflow-Category-Routing-Developer-Guide).
 

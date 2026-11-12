@@ -128,7 +128,7 @@ A workflow can route tickets by category - *new Hardware tickets go to the Deskt
 | **It also matches the category's subcategories** *(the default)* | *Hardware*, *Hardware → Laptop*, *Hardware → Laptop → Battery* |
 | **It matches that category only** | *Hardware* alone - every workflow must tick each subcategory it wants |
 
-It saves as soon as you change it. Changing a ticket's type clears a category tied to the old type (section 3), and that does not count as *a ticket's category changes*.
+It saves as soon as you change it. Changing a ticket's type clears a category tied to the old type (section 3), and since 5.1.0 that counts as *a ticket's category changes* too (the new category is empty).
 
 ---
 

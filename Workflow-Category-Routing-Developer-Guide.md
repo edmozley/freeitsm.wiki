@@ -50,7 +50,7 @@ No new table and no new column: the setting is a `system_settings` row.
             'ticket.category_changed' => array_merge($fullTicket, ['old_category_id', 'new_category_id']),
 ```
 
-`ticket.category_id` was already in `FIELD_LOOKUP_TABLES` (for the **Set category** action, #209), and `availableValuesForField()` hands it to `categoryLookupValues()`, which labels each category with its full path - so the condition's checkbox list reads *Hardware → Laptop*, not a bare *Laptop*. `old_category_id` / `new_category_id` are **not** lookups: they are plain numeric fields in the editor.
+`ticket.category_id` was already in `FIELD_LOOKUP_TABLES` (for the **Set category** action, #209), and `availableValuesForField()` hands it to `categoryLookupValues()`, which labels each category with its full path - so the condition's checkbox list reads *Hardware → Laptop*, not a bare *Laptop*. Since 5.1.0 `old_category_id` / `new_category_id` are in `FIELD_LOOKUP_TABLES` too (they were plain number boxes), and `CATEGORY_FIELDS` names all three: `availableValuesForField()` gives each the path-labelled list, `evaluateConditions()` applies the subcategory rule to each, and `enrichWithLookupNames()` adds `{{old_category_name}}` / `{{new_category_name}}` for free. The editor's tip (`categoryMatchTip()`) shows for all three.
 
 ---
 
@@ -128,7 +128,7 @@ and, after the save, with the other change events:
 
 So it fires for set, change and clear (`new_category_id` null), from any caller of `updateTicket()` - the reading pane, the workspace, the REST API and the **Set category** workflow action - and **not** when the same value is saved again (`$newId === $oldId` continues first).
 
-**Known limit:** when a ticket's **type** changes and that clears a category tied to the old type, the clear is made by the block just after this loop in the same method (*"A category may be tied to one ticket type..."*), which adds its own `category_id = NULL` update but does not set `$categoryChange` - so `ticket.category_changed` is **not** fired. Routing on "category became empty" therefore misses that case. Setting `$categoryChange` in that block too would close it; it was left out of #298 to keep the event to categories someone chose.
+**A type change that clears the category fires it too (5.1.0).** The clear is made by the block just after this loop (*"A category may be tied to one ticket type..."*), which adds its own `category_id = NULL` update. Until 5.1.0 it did not set `$categoryChange`, so the event did not fire and routing on "left Hardware" missed it. It now sets `$categoryChange = [(int) $catId, null]` for `category_id` (not `closure_category_id`). An explicit `category_id` in the same request still wins - that block skips a field the caller set. [Write-up](Small-Fixes-5-1-0#9-routing-by-category-two-gaps-closed).
 
 ---
 
@@ -257,7 +257,8 @@ FREEITSM_TEST_DATABASE=<the throwaway database config.php uses> php tests/workfl
 - never saved = subcategories included; a *Hardware* workflow runs for a *Laptop* ticket, not for another category or none;
 - set to exact: the *Laptop* ticket no longer matches, *Hardware* still does; the run history carries `"includes_subcategories":true` when it applied;
 - setting a category fires the trigger and routes it, with `old_category_id` null and `new_category_id` the new one; saving the same category again fires nothing;
-- a note on a *Laptop* ticket - an event that never carried a category - matches, because the engine looked it up.
+- a note on a *Laptop* ticket - an event that never carried a category - matches, because the engine looked it up;
+- *(5.1.0)* `old_category_id` and `new_category_id` are lookups whose list includes the subcategory; a type change that clears a *Laptop* category fires the trigger with `old_category_id` *Laptop* and `new_category_id` null, and a workflow on *old category is Hardware* catches it. 24 checks; against 5.0.0 those five fail.
 
 Other active workflows on the three triggers used are paused for the run and put back; every ZZ row is removed in `finally` and the setting restored.
 
