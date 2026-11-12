@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
+| [`mailbox-department.php`](#testsmailbox-departmentphp) | Database + HTTP |
 | [`ticket-merge-undo.php`](#teststicket-merge-undophp) | Database |
 | [`table-views.php`](#teststable-viewsphp) | Database |
 | [`team-counts-no-departments.php`](#teststeam-counts-no-departmentsphp) | Database |
@@ -552,6 +553,14 @@ Undo merge gives the returning ticket back what the merge **deleted** as a dupli
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/ticket-merge-undo.php
+```
+
+## `tests/mailbox-department.php`
+
+A department per mailbox ([#315](https://github.com/edmozley/freeitsm/issues/315)). Saves an IMAP mailbox through the real `save_mailbox.php` (no department, then one, then saving without the field keeps it, and an inactive department newly chosen is refused), then checks `ticketDepartmentForMailbox()`: the mailbox's department; with none, exactly the company's default as before; a department switched off since falls back to the default with a history note; and deleting the department returns the mailbox to the default (`ON DELETE SET NULL`). 11 checks; everything named ZZMB removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/mailbox-department.php
 ```
 
 ## Related
