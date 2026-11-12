@@ -132,6 +132,19 @@ Asked for in [GH #192](https://github.com/edmozley/freeitsm/issues/192): organis
 
 Every feature used to test `($cfg['api_key'] ?? '') === ''` for *not configured*. With an optional key that is wrong: a keyless Ollama would have been "not configured" in every feature while the Test button said it worked. All 21 checks now call `aiConfigured($cfg)` (`includes/ai_provider.php`) - an address and a model for a custom endpoint, a key for the rest. Use it in any new feature.
 
+### AI buttons only when the feature's AI is set up (5.1.0, [#309](https://github.com/edmozley/freeitsm/issues/309))
+
+A button that only says "no API key" after the click is clutter on an install that does not use AI, so these are shown only when their feature is set up - `aiFeatureReady($conn, '<namespace>')` in `includes/ai_settings.php` (which calls `aiConfigured()`, so a keyless custom endpoint counts):
+
+| Button | Namespace |
+|---|---|
+| Knowledge header **Ask AI** | `knowledge_ai` |
+| Ticket toolbar **Ask AI** (`window.TICKET_ASK_AI`, set by `tickets/index.php`) | `knowledge_ai` |
+| Projects **AI assistant** (`$prjAskAi` in `projects/view.php`) | `projects_ai` |
+| CMDB settings **Suggest with AI** | `cmdb_ai` |
+
+A new AI button should follow the same rule.
+
 ### OpenRouter specifics
 
 - **One key, hundreds of models.** OpenRouter is an aggregator — a single key reaches Claude, GPT, Gemini, Llama, Mistral, DeepSeek and more. Models are addressed by namespaced id, e.g. `anthropic/claude-3.5-sonnet`, `google/gemini-2.0-flash`.
