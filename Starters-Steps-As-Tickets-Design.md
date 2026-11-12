@@ -86,6 +86,10 @@ CREATE TABLE jml_case_tickets (
 - **Workflows**: the new tickets fire *A ticket is created* like any other; say so in the help, so a desk's routing rules do not move them away from the team the template chose.
 - **Demo data**: one template with both kinds - Facilities pass as a ticket, IT accounts as a ticket of three steps, HR induction as a task.
 
+## Later
+
+**Add a step to one open case** - a task or a ticket, for the one-off ("this person also needs a VPN token"). Templates never change cases already opened, so today an open case cannot gain a step.
+
 ## Open question
 
 **The case's own shape** - one task with a checklist, or a task with subtasks (today) - is still to be decided, and should be decided together with this: a template that raises everything as tickets would leave the case task as just the overview.
