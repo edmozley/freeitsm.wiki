@@ -51,6 +51,20 @@ From any contract's [view page](Contracts), a *Calendar* button opens an inline 
 
 The [Projects](Projects#on-the-calendar) module puts its dates on the shared calendar, in a category called **Projects**: each live project's target end date ("Project due: Bradford office move (PRJ-0042)") and the end of each stage, phase or sprint that has not closed. They are all-day entries, written by Projects and kept in step with the plan - change a date in the project and the entry moves; close the stage or the project and it goes. **Projects → Settings → General** chooses both kinds, only target end dates, or nothing. You can rename or recolour the category; a change made to one of these entries on the Calendar is replaced the next time the project changes.
 
+## Entries other modules add
+
+Some dates are put on the calendar for you, as all-day entries, and kept in step whenever the date changes:
+
+| From | What appears |
+|---|---|
+| [Assets](Warranty-and-Lease-Alerts) | *Warranty expiry: HOST* and *Lease ends: HOST* |
+| [Leases](Leases) | the dates of each lease schedule |
+| [Software](Software) | licence renewals |
+| [Domains](Domains#alerts) | domain renewals and certificate renewals |
+| [Projects](Projects#on-the-calendar) | project due dates, stage ends and milestones (above) |
+
+Each kind has its own switch in its module's settings, and is rebuilt on its own: switching one off removes only those entries, and **events you created yourself are never touched** - the generated ones are marked with their own `source` in `calendar_events`.
+
 ## Help
 
 Interactive guide at `calendar/help.php` covering calendar views, event creation, categories, settings configuration, and scheduling tips for IT teams.
