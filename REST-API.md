@@ -239,6 +239,8 @@ The write handlers deliberately **mirror the UI endpoints line-for-line**:
 | **Error hygiene** | `display_errors` off + global exception handler → internals go to the error log, clients get generic `server_error`. |
 | **Lifecycle controls** | Per-key expiry, instant disable/delete, deactivated-analyst kill switch, `last_used_at`/`last_used_ip` for spotting stale or suspicious keys. |
 | **Transport** | The key travels in a header — use HTTPS in production (the docs and help page both say so out loud). |
+| **Where and when** *(5.1.0)* | Per key, optional: **allowed addresses** (IPs and CIDR ranges, from `REMOTE_ADDR` - never a header) and **allowed hours** (refuse, or alert only). Checked before anything else runs. |
+| **Threat protection** *(5.1.0)* | Document **download limits** (alert, then refuse or switch the key off), **probing** (a key refused again and again is switched off - also how id enumeration shows), **key guessing** (an address sending bad keys is blocked), and a **new-address** alert. One log, `api_key_events`; alerts to administrators by bell and email. [User guide](API-Threat-Protection) · [Developer guide](API-Threat-Protection-Developer-Guide) |
 
 ---
 

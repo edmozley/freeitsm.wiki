@@ -77,6 +77,23 @@ curl -s "$B/projects?status=proposed,active&health=red" -H "$K"
 | GET | `/projects/{id}/links` | `projects.read` | What it is connected to, by kind |
 | GET | `/projects/{id}/history` | `projects.read` | Every change, newest first, paged |
 
+## Documents *(5.1.0)*
+
+A project's **Documents** panel, through the API ([#287](https://github.com/edmozley/freeitsm/issues/287) - proposed by @cloudcogsio). The same rules as the panel; the key acts as its analyst, and only documents that analyst can see are listed or served.
+
+| Method | Path | Permission | Does |
+|---|---|---|---|
+| GET | `/projects/{id}/documents` | `projects.read` | Newest first, paged - **metadata only**: `id`, `kind` (`file`/`link`), `title`, `description`, `original_name`, `mime_type`, `size_bytes`, `sha256`, `external_url`, `client_reference`, `uploaded_by` `{id, name}`, `uploaded_at`, `content_url`. `?client_reference=` finds an upload without sending it again. |
+| POST | `/projects/{id}/documents` | `projects.update` | Multipart `file` (+ `title`, `description`, `client_reference`), or JSON `external_url` (+ the same) for a link. **201** new; **200** a retry with the same `client_reference` and the same content; **409** `reference_conflict` if the reference names something else. The install's allowed file types and size limit apply; links must be http(s). |
+| POST | `/projects/{id}/documents/{document_id}/link` | `projects.update` | Attach a document that already exists (on another project, a contract, an asset...) - the key's analyst must already be able to see it. 201, or 200 if it was already here. |
+| GET | `/projects/{id}/documents/{document_id}/content` | `projects.read` **+ `documents.download`** | The file as an attachment, or `{kind: "link", external_url}` for a link - never a redirect. Logged with the key, address and bytes, and counted against the key's download limits ([API threat protection](API-Threat-Protection)): `429 download_limit` at the limit, or the key is switched off. |
+| DELETE | `/projects/{id}/documents/{document_id}` | `projects.update` | Takes it off the project; `document_deleted: true` when that was its last link. |
+
+- **`documents.download` is its own permission** - no key has it unless an administrator ticks it, and *Select all* never does. A key that only files paperwork does not need it.
+- A document is only ever reached **through its project**: one on another project, or a project the key's analyst cannot see (another company, or members-only), is **404**.
+- `client_reference` is unique **per uploader** (the key's analyst), 1-128 ASCII letters, digits, dots, underscores, colons or hyphens.
+- The AI assistant (MCP `project_overview`) lists document **titles** only, never contents.
+
 ## Rules worth knowing
 
 - *(4.1.0)* **People must be able to see the project's company.** On an install with more than one company, a `project_manager_id`, a member analyst or a member team that cannot see it is a **422** - as a Person from another company always was. Being on a project never gives access past its company; see [Projects → People and roles](Projects#people-and-roles).

@@ -97,6 +97,11 @@ Type-safe permissions catch a **misspelled** check. Nothing catches a check some
 
 Run it after adding endpoints and before a release. Endpoints that are public by design (login, self-service, the REST API, inbound webhooks) and those acting only on the caller's own account (your own password, your own MFA) are declared as exclusions **with reasons**, so the findings stay short enough to act on.
 
+### REST API threat protection *(5.1.0)*
+- Every API key acts as one analyst and never sees more than they can; downloading document contents is its own permission (`documents.download`), never in *Select all*.
+- Per key, optional: allowed addresses and allowed hours. Install-wide: download limits, probing and key-guessing watchers, new-address alerts - **System → API → Threat protection**, with a log of every alert and refusal.
+- See **[API threat protection](API-Threat-Protection)** and its [developer guide](API-Threat-Protection-Developer-Guide).
+
 ### Multi-tenancy and team filtering
 - Company (tenant) access is scoped per analyst and per team, unioned the same way, and applied at the query level.
 - The Tickets module filters department visibility by team membership (`get_my_departments.php` vs `get_departments.php`).

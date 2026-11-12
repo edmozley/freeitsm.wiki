@@ -21,6 +21,7 @@ purpose.
 | [`project-task-accounts.php`](#testsproject-task-accountsphp) | Database (+ HTTP) |
 | [`project-income-lines.php`](#testsproject-income-linesphp) | Database (+ HTTP) |
 | [`project-account-breakdown.php`](#testsproject-account-breakdownphp) | Database (+ HTTP) |
+| [`project-documents-api.php`](#testsproject-documents-apiphp) | Database + HTTP |
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
@@ -664,4 +665,12 @@ Costs and income by account ([#282](https://github.com/edmozley/freeitsm/issues/
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-account-breakdown.php
+```
+
+## `tests/project-documents-api.php`
+
+A project's documents in REST v1 and the API's threat protection ([#287](https://github.com/edmozley/freeitsm/issues/287), [developer guide](Project-Documents-API-Developer-Guide), [threat protection](API-Threat-Protection-Developer-Guide)), over HTTP with real keys: upload, the same upload again (200) and a different one with the same `client_reference` (409), a link and a `javascript:` link refused, the list and `?client_reference=`; content refused without `documents.download`, the exact bytes with it, the access-log row with the key and bytes, a link's URL as JSON; another project's document, a members-only project and an unknown project all 404; attach and remove (lives on / last link). Then the download guard (alert once, 429 at the limit, switched off with a reason), allowed addresses and ranges, allowed hours (refuse, alert-only, an overnight window), a new address raising a bell, a probing key switched off, and an address blocked for bad keys. 30 checks; every setting restored and everything named ZZPD removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-documents-api.php
 ```
