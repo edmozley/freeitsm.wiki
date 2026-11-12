@@ -118,15 +118,15 @@ If your directory has a person who already exists here with the same email addre
 - **Link them to this directory** attaches the two records. After that **their FreeITSM portal password stops working** and they sign in through the directory instead. That is why this is a choice rather than something done automatically.
 - **Leave them alone and flag it for me** changes nothing and records it, so you can look.
 
-Email is how the two are matched, and the match is scoped to the directory's company on a multi-company install - two companies can legitimately share an address, and matching across them would merge two customers' people.
+Email is how the two are matched. An address belongs to one person across the whole install (it is unique in `users`), so the match can only ever find that one person - whichever company they are in.
 
 ---
 
 ## Running it regularly
 
-Importing is manual today: you press the button. Scheduling is the one part of this feature not yet built.
+**Import now** runs it at once. To run it on its own, use the built-in scheduler: the directory import is the **Directory and address book sync** job in **Reporting → Logs → Background jobs** ([Background jobs](Background-Jobs)), and every directory with importing switched on is imported on that one schedule. The line under the Run buttons on each directory's page says when it will next run, or that nothing will start it.
 
-In the meantime, the command line works and can be put on a scheduled task or cron job:
+The command line still works, for a scheduled task or cron job of your own:
 
 ```bash
 php cron/directory_sync.php --provider=1            # import

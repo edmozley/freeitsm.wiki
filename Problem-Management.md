@@ -61,8 +61,6 @@ Each problem belongs to a company (taken from your active company when you creat
 
 ## Not yet built (phase 2 ideas)
 
-- **i18n** — currently English-only plain strings; wire `t()` + locale files like the other modules.
-- **Attachments** on problems (screenshots, logs, RCA documents).
 - **Edit / delete own notes**, and `@mention` or note types (e.g. internal vs customer-facing).
 - **Enforced status state machine** (e.g. can't reach *Resolved* without a recorded root cause) and a *resolution* field.
 - **SLA / ageing** on problems (time-in-status, target review dates) and a problem dashboard/report.

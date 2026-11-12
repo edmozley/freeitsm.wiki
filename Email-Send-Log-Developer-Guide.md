@@ -1,6 +1,6 @@
 # Email send log — Developer Guide
 
-How outbound email logging works, why it covers all eight routes rather than the obvious ones, and what you must do when you add a ninth. Shipped as **#1082**.
+How outbound email logging works, why it covers every route rather than the obvious ones (eight when it shipped, eighteen by 5.1.0), and what you must do when you add another. Shipped as **#1082**.
 
 The user-facing page is [Email send log](Email-Send-Log).
 
@@ -38,7 +38,7 @@ Colour key: 🗄️ schema · ⚙️ shared logic · 🔌 API · 🖥️ UI · �
 
 A log that covers *some* routes is worse than no log, because "no failures" then reads as "nothing failed" when it may only mean "that route was never instrumented". Somebody will use this page to rule a cause out. It has to be capable of ruling it out honestly.
 
-This is why the count is eight and not the three or four that first come to mind. Two of the eight were found only by grepping for every send primitive rather than reasoning about which routes "matter":
+This is why the count was eight when the log shipped, not the three or four that first come to mind (it is eighteen now - `EMAIL_LOG_ROUTES`). Two of the eight were found only by grepping for every send primitive rather than reasoning about which routes "matter":
 
 ```bash
 grep -rn "sendMail\|gmailSendEmail(\|imapSmtpSend(\|templateSendViaGraph(" --include=*.php .
@@ -109,7 +109,7 @@ Both are denormalised onto every row rather than joined from `target_mailboxes`,
 2. `require_once` `includes/email_log.php` at the new send site (many paths already inherit it via `includes/template_email.php`).
 3. Call `emailLogSent()` on success **and** `emailLogFailed()` on every failure branch, including early returns that currently just `return` — those are the ones that get missed.
 4. If the send throws and the caller needs to know, log **then rethrow**. Do not convert an exception into a log entry.
-5. Add a row to the eight-route table on [Email send log](Email-Send-Log). A route nobody has documented is a route nobody will think to check.
+5. Add a section to the route list on [Email send log](Email-Send-Log). A route nobody has documented is a route nobody will think to check.
 
 ---
 
@@ -145,6 +145,6 @@ If it ever needs pruning, prune **successes** and keep failures. The failures ar
 
 ## Related pages
 
-- **[Email send log](Email-Send-Log)** — the user-facing page, with all eight routes described
+- **[Email send log](Email-Send-Log)** — the user-facing page, with every route described
 - **[Why app-only mailboxes could not send email](Issue-67-App-Only-Email-Sending)** — the bug that prompted this
 - **[Mailbox authentication](Mailbox-Authentication)** — the inbound half, and mailbox setup

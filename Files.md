@@ -273,7 +273,7 @@ So nobody is surprised:
 - **A recycle bin you can restore from.** Deleted items are kept, but there is no screen to bring them back, and nothing deletes their stored copies from the server.
 - **Quotas.** There is a largest upload, but no limit on how much a folder or a person can store.
 - **Searching inside files.** Search looks at names only.
-- **Translations.** Files is in English in every language for now.
+- **Translations.** Files is translated into 22 languages besides English (`lang/*/files.php`); a locale without the file shows English.
 
 ---
 

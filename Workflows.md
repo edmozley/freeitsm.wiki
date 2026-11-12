@@ -138,7 +138,7 @@ Developers: [Workflow category routing - Developer Guide](Workflow-Category-Rout
 
 ## Actions
 
-Nineteen handlers ship today - the sixteen below, plus `attach_checklist`, `escalate_to_tracker` and `send_note_to_tracker` (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
+Twenty-two handlers ship today - the eighteen below, plus `attach_checklist`, `escalate_to_tracker`, `send_note_to_tracker` and `open_jml_case` ([Starters & leavers](Starters-and-Leavers)) (see the [workflow engine developer guide](Workflow-Engine-Developer-Guide) for all of them and what each returns). Each action's args spec drives the editor UI dynamically — the user gets a labelled form with the right widget per arg (text input / textarea / number / checkbox / lookup `<select>`), not a JSON textarea.
 
 **Attach SOP Checklist(s)** (`attach_checklist`) offers only checklists that apply to **tickets** (or to both) - a checklist made for tasks only cannot go on a ticket. A workflow saved before one of its checklists was changed to *tasks only* keeps working: that checklist is skipped, the others are attached, the actions after it still run, and the step leaves a note saying which checklist was skipped and what to change (see *Runs that need a look* below). Until 5.0.0 the same situation failed the whole run and stopped every action after it.
 
@@ -195,7 +195,7 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 
 ## Starter templates
 
-A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of **25 ready-made recipes** for the jobs most service desks automate first, across 14 categories — filterable by category and searchable (the search reaches the description, trigger and actions too, so *expiry*, *slack* or *wipe* find the right card even when the name doesn't contain the word).
+A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of **27 ready-made recipes** for the jobs most service desks automate first, across 15 categories — filterable by category and searchable (the search reaches the description, trigger and actions too, so *expiry*, *slack* or *wipe* find the right card even when the name doesn't contain the word).
 
 Tickets and incidents: auto-acknowledge a new ticket, thank the requester when it closes, P1 incident response, alert when a ticket is *escalated* to P1 (the case a create-time rule misses), broadcast a status-page incident, **sound the all-clear when it's resolved** (teams remember the outage and never hear it ended), log every ticket that's binned. Onboarding: **new-starter form → IT + HR + Facilities tickets + a task to chase them**. Change: flag a high-risk change for CAB review, raise an implementation task when one is approved. Assets: chase the acceptable-use paperwork when kit is issued, wipe-and-restock when it comes back. Tasks: **when a task is done, note it on its ticket** ([#274](https://github.com/edmozley/freeitsm/issues/274)). Also: root-cause investigation on a new problem, supplier due diligence, contract setup, a ticket when a morning check fails, a shadow-IT alert on newly discovered software, an alert when a CI is deleted, an orphaned-link check when an article is archived, and announcing a published article.
 
@@ -497,7 +497,7 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 
 | File | Purpose |
 |------|---------|
-| `workflow/includes/engine.php` | The whole engine: dispatch / manualFire / the catalogue methods / 16 action handlers / the company guards / variable substitution. How it is built: [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide). |
+| `workflow/includes/engine.php` | The whole engine: dispatch / manualFire / the catalogue methods / 22 action handlers / the company guards / variable substitution. How it is built: [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide). |
 | `includes/workflow_tenancy.php` | Workflows and companies (4.1.0): which company an event belongs to, and who may see, change and fire which workflow and run. See [Companies](#companies). |
 | `workflow/editor.php` | Canvas page. Exports engine catalogues + lookup values + action lookups to JS. |
 | `workflow/index.php` | List view (tickets-settings chrome). |

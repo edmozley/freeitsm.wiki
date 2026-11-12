@@ -103,7 +103,7 @@ That is a deliberate limit. The alternative — telling everyone who ever touche
 
 Domains tell their owner and projects tell their [project manager](Projects#alerts-and-workflows).
 
-The honest cost: **a ticket you worked on all week goes quiet the moment it is reassigned.** If that becomes a real problem, a Watch button is the answer and nothing built so far would need to change.
+The cost of that rule - **a ticket you worked on all week goes quiet the moment it is reassigned** - is what **watching a ticket** is for: anyone who watches a ticket is told about it too, whoever it is assigned to ([Watching a ticket](Ticket-Watchers-Developer-Guide)).
 
 ---
 

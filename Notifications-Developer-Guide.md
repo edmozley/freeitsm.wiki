@@ -200,7 +200,7 @@ Forging a session to act as another analyst is the practical way to test rule 1.
 
 - **A new type on an existing event**: add to `types()`, add a case in the router's body/entity helpers, add the two lang keys (nested).
 - **A new type on a new event**: add the `dispatch()` call, register the trigger in `availableTriggers()` and its payload fields — workflows benefit too — then `types()` and the two lang keys (nested — see the `I18n::t()` bug above). **Check the router before writing a case for it**: `notificationsRecipientFor()` and `notificationsEntityFor()` are written per *entity*, not per event, so a new verb on an entity that already has notifications usually needs **no router change at all**. `task.assigned` needed none.
-- **A different recipient rule**: `notificationsRecipientFor()` is the only function that decides. A `ticket_watchers` table would change that one function and nothing else.
+- **A different recipient rule**: `notificationsRecipientFor()` is where the assignee is chosen; watchers (GH #277, `ticket_watchers`) are added to the audience by the router - see [Watching a ticket - Developer Guide](Ticket-Watchers-Developer-Guide).
 
 ### ⚠️ A missing verb is invisible — check the whole set, not the registry
 

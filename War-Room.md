@@ -152,7 +152,7 @@ Two belong to you, in the panel on the left of the war room: whether to show a d
 
 ## Known gaps
 
-- ⚠️ **English only at present.** The other 23 locales have no `war-room.php`, which falls back to English rather than erroring — outstanding work, not a decision.
+- 🌐 **Translated** into 22 languages besides English (`lang/*/war-room.php`). A locale without the file falls back to English rather than erroring.
 - Messages are not linked to an incident record.
 - The [MCP server](MCP-Server) (3.2.0) exposes most of the same tools to an outside AI assistant; it adds its own company gate, because the older Warbot tools are not company-scoped.
 

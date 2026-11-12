@@ -30,7 +30,7 @@ Three failures over half an hour, invisible from the UI. If the fault had affect
 | **Date/time** | When the attempt was made, in your own timezone |
 | **To** | The recipient, and a link to the ticket if there was one |
 | **Subject** | The subject line, and the error text underneath when it failed |
-| **Sent by** | Which part of FreeITSM asked for the send — the eight routes below |
+| **Sent by** | Which part of FreeITSM asked for the send — the routes below |
 | **Result** | **Sent**, **Failed**, or **Not sent** |
 
 **Not sent** means FreeITSM decided not to send at all, and says why underneath — at present that is an automatic email whose templates are all [limited to particular senders](Email-Template-Sender-Rules), none of which covered this one. It is not a failure and does not count towards the red badge: nothing went wrong, and nothing arrived either, which is exactly the combination that is otherwise impossible to find out about.
@@ -41,7 +41,7 @@ Use **Failures only** in the dropdown to strip out the successes, and the search
 
 ---
 
-## The eight routes
+## The routes
 
 "Sent by" tells you which part of FreeITSM asked for the email. This matters more than it might sound: most sending faults affect *every* route at once, and knowing that only one route is failing narrows the problem enormously.
 
@@ -97,6 +97,59 @@ This route also logs a failure when **no mailbox could be found to send from at 
 
 **When it fails:** as above. It's a separate route from the knowledge share, despite being nearly identical code, so the log can tell you *which* of the two is broken rather than making you guess.
 
+### 9. Closure alert
+
+**What it is:** the email sent when a ticket is closed with [mandatory fields](Mandatory-Fields) still empty and the rule is set to *warn and notify*.
+
+**When it fails:** silently - the ticket still closes. The people who were meant to chase the missing fields are not told.
+
+### 10. Training reminder
+
+**What it is:** the [reminder emails](Training-for-Portal-Users#reminder-emails) chasing people who have training assigned and not finished.
+
+**When it fails:** silently, and to many people at once - the one route that sends in bulk. Its own route so "did the chase go out, and to whom" can be answered.
+
+### 11. Oversized email alert
+
+**What it is:** the alert sent to the addresses in the mailbox's settings when an incoming email was over the [attachment limits](Attachment-Size-Limits-and-Large-Emails).
+
+**When it fails:** silently. The email was still handled under the limits; only the warning about it is missing.
+
+### 12. Oversized email reply
+
+**What it is:** the reply telling the **sender** that their email was over the limits.
+
+**When it fails:** silently - the sender does not learn that their attachments were removed or the email refused.
+
+### 13. Mailbox test
+
+**What it is:** the **Test** button on a mailbox's settings, which sends a short email to the analyst who clicked it.
+
+**When it fails:** the result is shown on screen at once; it is logged as well, so a failing mailbox has the evidence here.
+
+### 14. Domain alert
+
+**What it is:** [Domains](Domains#alerts) emails - expiry and certificate digests, and change-detection warnings.
+
+**When it fails:** silently, which matters most here: the reason for the email is usually a renewal date.
+
+### 15. Task assigned
+
+**What it is:** the email to an analyst who asked to be emailed when a task is assigned to them.
+
+**When it fails:** silently; the task is still assigned and still shows in the bell and on the board.
+
+### 16. Task for a contractor
+
+**What it is:** a contractor's contact told about a task, or reminded about it ([Projects - contractors](Projects-Internals-10-Contractors)).
+
+**When it fails:** silently - and the contractor has no other way to hear.
+
+### 17. Project report
+
+**What it is:** an approved project report emailed from its **Reports** tab.
+
+**When it fails:** the person sending it is told; it is logged too.
 ### Copy to Sent folder (Basic IMAP, 5.0.0)
 
 **What it is:** not an email of its own, but the copy a Basic IMAP mailbox puts in its Sent folder when [Save a copy of sent mail](Basic-IMAP-Mailboxes#save-a-copy-of-sent-mail) is on.

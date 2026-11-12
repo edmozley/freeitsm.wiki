@@ -9,7 +9,7 @@ The complete usage guide for the **Knowledge Base module** of the [REST API](RES
 
 | | |
 |---|---|
-| 🌍 **Install-wide** | The knowledge base has no company concept — a key's company scope does not restrict it (matches the UI). |
+| 🏢 **Shared or one company's** | An article has a `company` - `null` means **shared with every company**. A key scoped to some companies sees the shared articles and those companies' own; a key scoped to none sees only the shared ones (matches the UI). |
 | 🏷️ **Tags, not categories** | The module's only taxonomy is free-text tags — send them as an array of names and they're created on the fly. |
 | ♻️ **Recycle bin, not trash-forever** | `DELETE` archives; articles restore from the bin; permanent deletion only works *from* the bin and the bin auto-purges on the module's retention setting — all exactly like the UI. |
 | 🧠 **Embeddings stay warm** | If the module's OpenAI key is configured, creating or updating an article via the API regenerates its search embedding (best-effort, like the UI) — so the AI chat and vector search find API-written articles too. |

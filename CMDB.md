@@ -189,7 +189,7 @@ Define the verbs that link objects (e.g. *depends on* ↔ *is depended on by*). 
 **When something fails** says whether a failure travels along this kind of link, and which way. Under it a live example reads the two verbs as you type them - *A depends on B · B is depended on by A* - and the choices are **Nothing else is affected**, **B fails → A is affected** or **A fails → B is affected**. For *depends on*, pick *B fails → A is affected*: when the thing depended on fails, the thing that depends on it is affected. *(The A/B form came in with [PR #297](CMDB-Relationship-Wording-PR-Review); stored settings did not change.)*
 
 ### AI Integration
-The shared [AI Providers](AI-Providers) panel (provider / model / key + Test connection) plus a custom-instructions textarea — pick Anthropic, OpenAI or OpenRouter. Kept as its own per-feature key (separate from Knowledge AI / Reply Cleanup / Forms / Workflows) for granular billing visibility.
+The shared [AI Providers](AI-Providers) panel (provider / model / key + Test connection) plus a custom-instructions textarea — pick any provider the shared panel offers (Anthropic, OpenAI, OpenRouter, or your own OpenAI-compatible endpoint such as Ollama). Kept as its own per-feature key (separate from Knowledge AI / Reply Cleanup / Forms / Workflows) for granular billing visibility.
 
 ## AI Suggest Properties
 

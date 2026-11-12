@@ -1,6 +1,6 @@
 # FreeITSM Wiki
 
-**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 21 integrated modules covering everything a small-to-mid IT team needs to run a service desk. **Now multi-lingual** — native i18n with 21 starter locales spanning Europe (English, French, German, Spanish, Brazilian Portuguese, Dutch, Italian, Polish, Russian, Ukrainian), South Africa (Afrikaans), South Asia (Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi), and Indonesia. See [Architecture → i18n](Architecture#i18n).
+**FreeITSM** is an open-source, comprehensive web-based IT Service Management (ITSM) platform with 28 integrated modules covering everything a small-to-mid IT team needs to run a service desk. **Now multi-lingual** — native i18n with 21 starter locales spanning Europe (English, French, German, Spanish, Brazilian Portuguese, Dutch, Italian, Polish, Russian, Ukrainian), South Africa (Afrikaans), South Asia (Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi), and Indonesia. See [Architecture → i18n](Architecture#i18n).
 
 🌐 Website: [freeitsm.co.uk](https://freeitsm.co.uk)
 📦 Repository: [github.com/edmozley/freeitsm](https://github.com/edmozley/freeitsm)
@@ -17,7 +17,7 @@
 - 🧩 **[Browser Extension](Browser-Extension)** — Chrome/Edge Watchtower extension
 - 🔌 **[REST API](REST-API)** — public key-authenticated API: [how it works](REST-API) + per-module guides ([Tickets](REST-API-Tickets), [Assets](REST-API-Assets), [Problems](REST-API-Problems), [Changes](REST-API-Changes), [Knowledge](REST-API-Knowledge), [Tasks](REST-API-Tasks), [CMDB](REST-API-CMDB), [Contracts](REST-API-Contracts), [Calendar](REST-API-Calendar), [Software](REST-API-Software), [Domains](REST-API-Domains), [Service Status](REST-API-Service-Status)); keys with granular permissions under System → API
 - 🧩 **[API Reference](API-Reference)** — internal session-based AJAX endpoint summary
-- 🌐 **i18n** — 21 languages; locale per analyst via System → Preferences; see [Architecture → i18n](Architecture#i18n)
+- 🌐 **i18n** — 26 languages (English and 25 translations); locale per analyst via System → Preferences; see [Architecture → i18n](Architecture#i18n)
 
 ## Modules
 
@@ -37,6 +37,10 @@
 | [Software](Software) | Software inventory, dashboards, and licence management |
 | [Forms](Forms) | Dynamic form builder with AI assist, plus [what happens when a form is used](Form-Submission-Actions-Developer-Guide) — raise a ticket, send an email, call a webhook |
 | [Contracts](Contracts) | Supplier and contract lifecycle + RFP Builder |
+| [People](People) | One page per person and per company, with everything FreeITSM knows about them from every module |
+| [Starters & leavers](Starters-and-Leavers) | Everything that has to happen when someone joins, moves or leaves - on the right days, by the right teams - from one case |
+| [Checklists & SOPs](Checklists-and-SOPs) | Write a procedure once, attach it to any ticket or task, and see which steps are done |
+| [War Room](War-Room) | Chat on your own server, for when Teams, Slack or the internet are unavailable |
 | [Domains](Domains) | Domain register with registry lookups, a security grade, change detection, look-alike and certificate watches, and renewal alerts |
 | [Files](Files) | Secure file and folder sharing on a Windows-like desktop - private until shared, uploads of any size with versions, a viewer with view-only and watermarks, and every action audited |
 | [Service Status](Service-Status) | Service health dashboard with incident tracking |
