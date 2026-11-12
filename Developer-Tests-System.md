@@ -15,6 +15,8 @@ purpose.
 |---|---|
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
+| [`accounts.php`](#testsaccountsphp) | Database (rolled back) |
+| [`accounts-http.php`](#testsaccounts-httpphp) | Database + HTTP + Chrome |
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
@@ -610,4 +612,20 @@ The smaller 5.1.0 fixes, each pinned ([write-up](Small-Fixes-5-1-0)): the SLA re
 
 ```
 php tests/bug-fixes-5-1.php
+```
+
+## `tests/accounts.php`
+
+The chart of accounts' rules ([#282](https://github.com/edmozley/freeitsm/issues/282), [developer guide](Chart-of-Accounts-Developer-Guide)): words mapped onto kinds (*Capex*, *Salaries*, *Anlagevermögen*, *Erlöse*), a kind required on create and never emptied, the cost-centre rules (codes as text, case-insensitive uniqueness, parents in the same company, no loops, company scope as not-found / forbidden), and `sync()` - a new account's kind taken from a parent in the same file or one already there, a new account with neither refused, all or nothing, a blank kind leaving it alone. 36 checks inside one transaction that is rolled back, including the second company it makes.
+
+```
+php tests/accounts.php
+```
+
+## `tests/accounts-http.php`
+
+The same through the real web server, as a signed-in administrator: the page's API (save, a refused kind, list, an .xlsx export read back, a CSV import in German headings and kinds - preview then apply - and a refused delete), the REST API with a full key and a read-only key (`?kind=` filter and its 400, create, PATCH the kind, sync dry run with an inherited kind, a 422 that writes nothing, the read-only key refused a sync, delete then 404), and the page in headless Chrome drawing the chart with its kind badges. 25 checks; every ZZACC account, both keys and the session are removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/accounts-http.php
 ```

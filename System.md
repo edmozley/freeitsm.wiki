@@ -210,6 +210,10 @@ Named sets of preferences, taken from somebody's real ones, given to chosen peop
 
 Your finance department's cost centres, per company, with a hierarchy - kept in step with your accounting system by .xlsx/CSV import or the REST API sync. See [Cost centres](Cost-Centres). *(3.1.0)*
 
+## Chart of Accounts (`system/accounts/`)
+
+The accounts your finance department reports costs and income by, per company - each an Expense, Fixed asset, Payroll or Income - with a hierarchy, kept in step with your finance system by .xlsx/CSV import or the REST API sync. Built like Cost Centres. See [Chart of accounts](Chart-of-Accounts). *(5.1.0)*
+
 ## Photo Album (`system/photo-album/`)
 
 Just for fun: your webcam picture drawn in text characters, live, with no AI. Your album is yours alone. See [Photo Album](Photo-Album). *(3.1.0)*

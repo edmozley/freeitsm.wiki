@@ -1,6 +1,6 @@
 # 📐 Projects: a chart of accounts - design
 
-**Status: proposal - nothing built.** Asked for by a supporter of the project. Issue: [#282](https://github.com/edmozley/freeitsm/issues/282). Builds on [Cost centres](Cost-Centres) and the [Projects budget](Projects#budget-lines).
+**Status: slice 1 (the chart of accounts) shipped in 5.1.0 - [Chart of accounts](Chart-of-Accounts); slices 2-5 to come. The four open questions were decided on 12 November 2026 (below).** Asked for by a supporter of the project. Issue: [#282](https://github.com/edmozley/freeitsm/issues/282). Builds on [Cost centres](Cost-Centres) and the [Projects budget](Projects#budget-lines).
 
 ---
 
@@ -80,20 +80,20 @@ Also: a **Report Packs block** (*Project costs by account*), the CSV / Excel exp
 - **Company.** A project uses the accounts of its own company, as it uses its cost centres.
 - **Cost centres stay.** A line keeps its cost centre; the account is a second, separate choice.
 
-## Open questions
+## Decisions (12 November 2026)
 
-1. **Where the list lives.** System → Chart of Accounts (useful later for assets and contracts too) or Projects → Settings (simpler if it is only ever for projects)? *Leaning: System, beside Cost Centres - it is the finance department's list, like theirs.*
-2. **Splits on a task: percentage only?** *Leaning: yes.*
-3. **Changing a task's split later** - re-assign all its past hours (simple, honest about what the task is) or only hours from then on? *Leaning: all of them; a project's books are re-read, not posted.*
-4. **Portfolio-level**: a by-account view across all projects (per currency) on the Projects dashboard - in the first version or later? *Leaning: later.*
+1. **Where the list lives:** **System → Chart of Accounts**, beside Cost Centres - the finance department's list, reusable later by assets and contracts. *(Built in slice 1.)*
+2. **Splits on a task:** **percentage only.**
+3. **Changing a task's split later:** **a setting** under **Projects → Settings → Budget** - *all of the task's hours* (the default) or *only hours from then on*. So a task's split keeps a **dated history** (each version with the date it took effect), and "from then on" prices each hour with the split in force on the day it was logged.
+4. **Portfolio-level by-account view:** **in the first version** - built with the per-project By-account view in slice 5, per currency.
 
 ## Build order (each a release of its own)
 
-1. The chart of accounts: list, import / export, API sync, help.
+1. ✅ The chart of accounts: list, import / export, API sync, help. *(5.1.0)*
 2. Accounts and splits on budget lines; the project's default accounts.
 3. Accounts and splits on tasks (and subtasks inheriting).
 4. Income lines.
-5. The By-account view, Report Packs block, export, API and AI briefing.
+5. The By-account view per project **and across all projects (per currency)**, Report Packs block, export, API and AI briefing.
 
 ## Related
 
