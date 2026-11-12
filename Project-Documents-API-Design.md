@@ -86,6 +86,11 @@ Days and a time window in the server's time zone - *Mon-Fri, 07:00-19:00*. Outsi
 - **Allowed hours: alert only** as well as refuse.
 - Not built: **access from an unexpected country** - it needs a licensed geo-IP database that goes stale on offline installs, and VPNs and cloud hosts defeat it; allowed addresses and the new-address alert do the job better. **Response-size jumps** - documents are covered by the MB limit, and every other route is paged.
 
+### 9. Administrator keys and the activity log (added during the build)
+
+- **Keys that act as an administrator** - a setting rather than a ban (analyst provisioning needs one): allowed with a warning (default), only with allowed addresses, or not allowed; checked on every request.
+- **The activity log** - System → API → Activity, one row per call (never contents), successes optional, kept N days, then deleted or zipped (a zip per day / week / month, named by first and last record) by a daily background job on the Background jobs report.
+
 ### What we deliberately do not build
 
 - **No bulk download.** One document per request, only through its project. No zip, no "all documents" route.

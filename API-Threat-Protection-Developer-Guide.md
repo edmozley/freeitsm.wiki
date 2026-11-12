@@ -105,16 +105,45 @@ apiSecurityNotifyAdmins($conn, $keyId, $title, $message, $email = true);
 
 `apiKeyRestrictionValues($conn, $input)` validates and returns column => value for the fields present: addresses through `apiAllowedIpsParse()` (bad entries are refused by name), hours through `apiAllowedHoursClean()` (at least one day, valid HH:MM, from ≠ to; the time zone defaults to the server's), overrides as positive integers or NULL. Switching a key back on clears `suspended_reason`.
 
+## 🛂 Keys that act as an administrator
+
+`api_admin_keys` = `allow` | `require_ips` | `forbid`, checked in `apiKeyRequestGuard()` after the hours check, with `apiKeyIsAdmin()` reading `analysts.is_admin` **now** (an analyst promoted after the key was made is caught). Refusals: `403 admin_key_unrestricted` / `admin_key_not_allowed`, event `admin_key_refused`, alerted once an hour. No hard ban: `api/v1/resources/analysts.php` (provisioning) requires an administrator's key, and `jobs.php` accepts one.
+
+## 📜 The activity log
+
+```sql
+CREATE TABLE api_request_log (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY, api_key_id INT NULL,   -- NULL = no valid key
+    channel VARCHAR(8) NOT NULL DEFAULT 'rest',                  -- rest | mcp
+    method VARCHAR(8), path VARCHAR(255), status SMALLINT, error_code VARCHAR(50) NULL,
+    duration_ms INT NULL, bytes_out BIGINT NULL, ip_address VARCHAR(45) NULL,
+    created_datetime DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY (created_datetime), KEY (api_key_id, created_datetime), KEY (status, created_datetime)
+);
+```
+
+```php
+// api/v1/index.php and api/mcp/index.php, first thing:
+apiActivityStart('rest');   // registers a shutdown function: ONE row however the call ends
+```
+
+The shutdown function reads `http_response_code()`, `$GLOBALS['FREEITSM_API_KEY']` (set by `apiAuthenticate()`), `$GLOBALS['FREEITSM_API_ERROR_CODE']` and `FREEITSM_API_BYTES` (set by `apiError()` / `apiRespond()`), or a `Content-Length` header (a download). A success is skipped when `api_log_successes` is `0`. It never throws.
+
+**The tidy-up** - `cron/api_log_tidy.php`, job `api_log_tidy` in `includes/job_registry.php` (daily; needed once a row exists) → `apiLogTidy()`: every day older than `api_log_keep_days` is deleted, or first passed to `apiLogArchiveDay()`, which adds `api-log-YYYY-MM-DD.csv` to its period's zip (`api_log_archive_period` day / week / month → `apiLogArchivePeriodKey()`). The zip is found by the period of the first datestamp in its name (`API_LOG_ARCHIVE_NAME` = `api-log-YYYYMMDD-YYYYMMDD.zip`) and renamed when a later day joins. Built on a `.part` copy, opened and checked, then renamed - the day's rows are deleted only after that. `uploads/api-log-archive/` is made by `uploadPrepareDir()` (deny-all guards), shipped in git (`.gitignore` un-ignores the guards), denied by nginx's `/uploads/` and checked by D009.
+
+Endpoints: `api/system/api_keys/activity_log.php` (list, filters, today's totals) and `activity_archive.php` (list, `?download=`, POST `{delete}` - only names matching `API_LOG_ARCHIVE_NAME`). Settings go through `threat_settings.php`.
+
 ## ⚠️ Traps
 
 - TRAP: **never trust a header for the address** - `REMOTE_ADDR` only.
 - TRAP: **`documents.download` must never be in a preset or ticked by Select all** - the key form skips `[data-sensitive]`.
 - TRAP: a new route that serves file bytes must call **`apiDownloadGuard()` before reading the file** and `apiDownloadRecord()` after - or it bypasses the limits.
 - TRAP: **don't call `apiError()` from inside `apiRefusalRecord()`** - it is called by `apiError()`.
+- TRAP: **dates in `apiLogTidy()` are UTC.** `gmdate('Y-m-d', strtotime($day . ' +1 day'))` - a LOCAL +1 day printed in UTC - is the same day during summer time, so every day's window was empty and nothing was ever tidied; the test caught it. Use `strtotime($day . ' 00:00:00 UTC +1 day')`.
 
 ## 🧪 Test
 
-`tests/project-documents-api.php` (30) - the guard's alert, limit and suspend; allowed addresses and ranges; hours (refuse, alert-only, overnight); new address; probing switch-off; address block. See [Developer tests: System](Developer-Tests-System#testsproject-documents-apiphp).
+`tests/project-documents-api.php` (45) - the guard's alert, limit and suspend; allowed addresses and ranges; hours (refuse, alert-only, overnight); new-address; probing switch-off; address block; administrator keys (all three settings); the activity log (rows, error codes, no-key calls, failures only); the tidy-up (archive by day and by month with the first-last name and the rename, delete, recent rows kept, the job registered). See [Developer tests: System](Developer-Tests-System#testsproject-documents-apiphp).
 
 ---
 

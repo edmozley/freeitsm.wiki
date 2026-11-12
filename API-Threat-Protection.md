@@ -35,10 +35,15 @@ The key list marks a key with restrictions as **Restricted**, shows its download
 | **Key guessing** - an address sending missing or wrong keys | That address is **blocked** from the API for a while, and administrators are told. | **50** bad keys in **15** minutes blocks it for 15 minutes |
 | **A new address** - a key used from somewhere it has not been used in 30 days | Alert only - never a block. Choose bell and email, bell only, or nobody. | Bell and email |
 | **Outside a key's address list or hours** | Refused (or, for hours, allowed with an alert), and logged. | Set per key |
+| **A key that acts as an administrator** | *Allowed (with a warning)*, *allowed only with allowed addresses*, or *not allowed*. Checked on every request, so an analyst made an administrator after their key was created is caught too. | Allowed (with a warning) |
 
 > 💡 **Why probing and "working through ids" are one rule.** FreeITSM answers *"not yours"* and *"does not exist"* exactly the same way, on purpose - so nobody can find out what exists by asking. That means someone trying ids they should not have and someone stepping through numbers look the same: a key refused again and again.
 
 **0** switches the probing and key-guessing watchers off.
+
+### Keys that act as an administrator
+
+An administrator's key sees everything. Two things need one - **analyst provisioning** (`/analysts`) and, unless the analyst reaches every company, **job health** (`/jobs/health`) - which is why there is no hard ban. The key list marks such keys **Administrator**, and the key window warns when you choose one. *Allowed only with allowed addresses* is the setting to choose if you use provisioning: it keeps working, and a stolen administrator key is useless off your network.
 
 ### The log
 
@@ -47,6 +52,19 @@ Below the settings, **Log** lists every alert and refusal, newest first - when, 
 ### A key switched off
 
 The key list says it was switched off and why ("more than 200 files in an hour", "100 refused requests in 10 minutes"). An integration using it gets `403 key_disabled` with the same reason. Read the log, decide whether it was a real problem, then switch it back on - or delete it and issue a new key.
+
+## The activity log
+
+**System → API → Activity** - one row per API and MCP call: when, which key (or *no valid key*), the method and path, the status and error code, how long it took, the size and the address. **Never** what was sent or returned. Filter by key, failures only or part of the path; each key on the Keys tab shows its calls and failures today. Reporting → Logs links here.
+
+| Setting | Default |
+|---|---|
+| **Record successful calls** | Yes (failures are always recorded) |
+| **Keep for (days)** | 30 |
+| **Older rows** | Delete them - or **archive them to a zip**, then delete |
+| **One zip per** (archive only) | Month - or day, or week |
+
+The tidy-up is the background job **API activity log tidy-up**, once a day, on **Reporting → System logs → Background jobs** with every other job - so the log keeps exactly the days you set, and a failed tidy-up shows there. Archived days go into their period's zip, a CSV per day inside, named by the **first and last record**: `api-log-20261001-20261031.zip` (renamed as later days join it). A day is deleted only once its zip is written and checked. **Archives**, on the same tab, downloads or deletes them; the folder (`uploads/api-log-archive/`) is never served directly.
 
 ## Downloading documents needs its own permission
 
