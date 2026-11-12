@@ -382,6 +382,8 @@ Contributed by @Dr4inder with the [ticket workspace](Ticket-Workspace) and the [
 | `ticket-workspace-table.php` | Disposable install | 24 |
 | `ticket-workspace-live.php`, `ticket-task-live.php`, `ticket-table-live.php` | Disposable install + Chrome | 16, 20, 12 |
 
+*`ticket-workspace-live.php` failed "native internal note saves" from before 4.12.0 until 5.1.0 (#2824): it set the note box's `.value`, but `#noteText` has been an editable area since pictures in notes (GH #224), so the note was empty and refused. It now sets `textContent`. Notes themselves were never broken - when a browser test fails on typing, check the element is still a form field before suspecting the feature.*
+
 ### Run it
 
 ```

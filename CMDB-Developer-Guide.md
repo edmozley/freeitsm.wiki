@@ -22,7 +22,7 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🔌 | `api/cmdb/get_object.php` · `get_objects.php` · `search_objects.php` | reads for the detail page, browse table and pickers |
 | 🔌 | `api/cmdb/get_object_impact.php` · `get_object_tickets.php` · `get_audit.php` | the synthesis panels |
 | 🔌 | `api/cmdb/create_impact_diagram.php` | **the handoff to [Network Mapper](Network-Mapper)** — turns a blast radius into a real diagram. Checks *both* module gates, see the [impact guide](CMDB-Impact-Analysis-Developer-Guide) §10 |
-| 🔌 | `api/cmdb/generate_object_summary.php` · `ai_suggest_properties.php` · `ai_suggest_questions.php` · `_ai_helpers.php` | the AI surface |
+| 🔌 | `api/cmdb/generate_object_summary.php` (its message from `includes/cmdb_summary_prompt.php`) · `ai_suggest_properties.php` · `ai_suggest_questions.php` · `_ai_helpers.php` | the AI surface |
 | 🔌 | `api/cmdb/get_ai_settings.php` · `save_ai_settings.php` · `test_ai_key.php` | provider / key / model, stored in `system_settings` under `cmdb_ai_*` |
 | 🔌 | `api/v1/resources/cmdb.php` | REST v1. Mirrors the UI through the same service |
 | 🖥️ | `cmdb/index.php` + `browse.js` | class sidebar + object table |
@@ -140,7 +140,7 @@ Configuration items are company-scoped and — unlike knowledge articles — **t
 
 **Two** features, both using the module's own provider/key (separate from Knowledge, Forms, Workflows — deliberately, for per-feature billing visibility). Configured through `get_ai_settings.php` / `save_ai_settings.php` / `test_ai_key.php` and the shared [AI Providers](AI-Providers) panel:
 
-- **Object summary** (`generate_object_summary.php`) — 2–3 sentences, cached on `ai_summary` + `ai_summary_generated_at` so page views cost nothing. The prompt is locked down to factual prose: no speculation, no markdown, no bullets.
+- **Object summary** (`generate_object_summary.php`) — 2–3 sentences, cached on `ai_summary` + `ai_summary_generated_at` so page views cost nothing. The prompt is locked down to factual prose: no speculation, no markdown, no bullets. The user message is built by `cmdbObjectSummaryMessage()` in `includes/cmdb_summary_prompt.php` (5.1.0), so a test can read it without calling an AI. 🔴 **TRAP:** every relationship goes in as a sentence naming both ends with the **forward** verb, source first (*VM-A runs on HOST-A*), and the system prompt says never to reverse one - the inverse verb with the other object as subject told the AI a VM hosts its host ([write-up](CMDB-Relationships-Read-Backwards)).
 - **Suggest properties** (`ai_suggest_questions.php` → `ai_suggest_properties.php`) — a two-stage wizard that asks clarifying questions first, then proposes properties. Auto-creates a missing target class when it suggests an `object_ref`.
 
 ⚠️ **`docs/cmdb.md` lists a third, *suggest a relationship*, that was never built** — there is no endpoint for it. If you are working from the design doc, check `api/cmdb/` before assuming a feature exists.

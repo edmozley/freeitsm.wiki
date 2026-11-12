@@ -23,6 +23,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-disk-hiding.php`](#testsasset-disk-hidingphp) | `ZZDH` | Database + local HTTP |
 | [`asset-last-seen-repair.php`](#testsasset-last-seen-repairphp) | `ZZLS` | Database |
 | [`cmdb-typed-fields.php`](#testscmdb-typed-fieldsphp) | `zz_parity` | Database |
+| [`cmdb-relationship-direction.php`](#testscmdb-relationship-directionphp) | ZZ class, objects, relationship type, analyst | Database + HTTP |
 | [`contract-assets.php`](#testscontract-assetsphp) | `ZZCA` | Database |
 | [`asset-reconciliation.php`](#testsasset-reconciliationphp) | `ZZREC-` | Database (rolled back) |
 | [`asset-tag-numbering.php`](#testsasset-tag-numberingphp) | `ZZTAG-` | Database (rolled back) |
@@ -236,6 +237,14 @@ php tests/asset-last-seen-repair.php
   admin reads before agreeing to the change.
 
 ---
+
+## `tests/cmdb-relationship-direction.php`
+
+CMDB relationships read the right way round wherever they are put into words (5.1.0, [write-up](CMDB-Relationships-Read-Backwards)). Makes a host, a VM and an app linked *runs on / hosts*, then checks what the AI summary is told (`cmdbObjectSummaryMessage()`: source first, forward verb, never "hosts this", no "What depends on this object") and calls the real `api/network-mapper/get_related_objects.php` with a signed-in session (the VM incoming, labelled *runs on*). 8 checks; everything it makes is removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/cmdb-relationship-direction.php
+```
 
 ## `tests/cmdb-typed-fields.php`
 

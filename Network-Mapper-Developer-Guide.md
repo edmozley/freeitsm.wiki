@@ -154,7 +154,7 @@ The REST resource uses the same service for create / save / delete / version, an
 
 - **Reading**: names, classes, icons and the planned flag come from joins in `get_diagram.php` (`cmdb_objects`, `cmdb_classes`, `cmdb_icons`). A node never stores them.
 - **Placing**: the palette is `api/cmdb/get_classes.php` (active classes only), the picker is `api/cmdb/get_objects.php`.
-- **Related objects**: `get_related_objects.php` reads `cmdb_object_relationships` both ways (the verb outward, the `inverse_verb` inward) and `cmdb_object_properties.value_object_id` for object-ref properties. A relationship path carries `relationship_id`, which becomes the connector's `cmdb_relationship_id`; a property path has none and uses the property label as the connector label.
+- **Related objects**: `get_related_objects.php` reads `cmdb_object_relationships` both ways - with the **forward** `verb` both ways (5.1.0). 🔴 **TRAP:** an incoming row's connector is drawn other → source, so its label must read from the other object: *VM-A → HOST-A* says *runs on*. It used `inverse_verb`, which drew "VM-A hosts HOST-A" ([write-up](CMDB-Relationships-Read-Backwards)); the REST API's expand suggestions keep the inverse on purpose, reading from the object being expanded. It also reads `cmdb_object_properties.value_object_id` for object-ref properties. A relationship path carries `relationship_id`, which becomes the connector's `cmdb_relationship_id`; a property path has none and uses the property label as the connector label.
 - **The other direction**: the CMDB blast radius can create a diagram - [CMDB impact analysis - Developer Guide](CMDB-Impact-Analysis-Developer-Guide), section 10. That is why `diagram.php` honours `?fit=1` once on load.
 
 ## Permissions and company scope
