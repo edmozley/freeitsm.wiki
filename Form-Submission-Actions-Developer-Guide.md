@@ -503,6 +503,14 @@ if ($decisionList) {
 
 ## 10. Wiring in the editor
 
+> 🔴 **TRAP: the engine never fills a missing arg in from its spec.** Until 5.1.0 the editor added an action with
+> `args: {}` and only *displayed* the defaults, so a Ticket ID box showing `{{ticket.id}}` saved nothing and the
+> action failed with *ticket_id is required*. Now, as on the Workflows canvas: a **new** action (added, or type
+> changed) starts from `faNewArgs(type)` — `new_default`, then `default`; drawing an **existing** action stores any
+> missing `default` (never `new_default`, GH #268). Tick-box args are type **`bool`** in the engine (stored as a real
+> boolean, read by `argBool()`) and number args **`numeric`** — the editor handles both alongside `checkbox`/`number`.
+> [Write-up](Small-Fixes-5-1-0#5-a-forms-actions-did-not-save-what-the-editor-showed).
+
 `forms/edit/index.php` exports the catalogue straight from the engine:
 
 ```php

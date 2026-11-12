@@ -14,6 +14,7 @@ purpose.
 | Test | Needs |
 |---|---|
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
+| [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
@@ -602,3 +603,11 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_BASE_URL=http://localhost/<that i
 ```
 
 See [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide#5-tests).
+
+## `tests/bug-fixes-5-1.php`
+
+The smaller 5.1.0 fixes, each pinned ([write-up](Small-Fixes-5-1-0)): the SLA resolution clock on a ticket closed with no closed date - and one closed, reopened and closed again (it must stop at the **last** close); `.ics` folding never splits a multi-byte character (four offsets); a blank War Room rename refused with `name_required`; SCORM read-only 403 for 1.2 and 404 for 2004; one `endDrag` in `tasks.js`. 22 checks, no database or web server - it calls the code directly or reads the file. Run against 5.0.0 it fails.
+
+```
+php tests/bug-fixes-5-1.php
+```

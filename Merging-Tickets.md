@@ -49,6 +49,8 @@ Everything that ticket brought with it goes back — messages, notes, logged tim
 
 That is the one real difference from undoing a split. A split creates a brand-new ticket, so any activity on it is a sign somebody has started working the thing you are about to delete — and the undo refuses. A merge survivor is the **live** ticket that people are supposed to keep replying on, so refusing on that basis would make undo useless within the hour.
 
+**A watcher, CMDB object, asset, problem, change or form that was on both tickets goes back too** — the merge kept one copy on the survivor, and undo gives the returning ticket its own again (merges made from 5.1.0 on; earlier ones did not record it). [Why](Small-Fixes-5-1-0#7-undo-merge-lost-a-watcher-that-was-on-both-tickets).
+
 **Merges made before FreeITSM started recording which messages moved cannot be undone automatically.** On those the button is simply not shown, rather than offered and then refused.
 
 ## Settings: Tickets → Settings → Merge behaviour

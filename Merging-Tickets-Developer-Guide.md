@@ -200,7 +200,7 @@ time, everything a reversal needs:
 | Column | Why it cannot be reconstructed later |
 |---|---|
 | `moved_email_ids` | Once moved, those rows are indistinguishable from the target's own |
-| `moved_related` | `{table: [ids]}` for notes, time, tasks, CMDB/problem/change links. **Messages alone are not a merge** — without this an undo strands a ticket's notes and logged time on somebody else's ticket |
+| `moved_related` | `{table: [ids]}` for notes, time, tasks, CMDB/problem/change links. **Messages alone are not a merge** — without this an undo strands a ticket's notes and logged time on somebody else's ticket. Since 5.1.0 also `_dropped: {table: [whole rows]}` — the duplicates the merge deleted (below) |
 | `snapshot_email_id` | The snapshot carrier was **created**, not moved, so it is not in `moved_email_ids` |
 | `source_prev_status_id` + `source_prev_closed_datetime` | See below |
 
@@ -212,6 +212,14 @@ time, everything a reversal needs:
 `moved_related` is captured **after** the de-dupe DELETE in each dedupe table, so it
 lists exactly the rows that actually moved rather than promising an undo rows that were
 discarded on the way in.
+
+> 🔴 **TRAP: the de-dupe DELETE is destructive, so record what it deletes.** Before 5.1.0 nothing did, and
+> a watcher (or CMDB object, asset, problem, change, form) on **both** tickets was simply gone from the
+> source after Undo merge. `mergeOneTicket()` now SELECTs the whole rows it is about to delete into
+> `moved_related['_dropped'][table]`, and `unmergeTicket()` takes `_dropped` out before the move-back loop
+> (it is rows, not ids) and re-inserts them on the source with `INSERT IGNORE`. Only tables in
+> `MERGE_MOVE_DEDUPE` are restored; column names are checked against `^[a-z_]+$`. A new dedupe table needs
+> nothing extra. Test: `tests/ticket-merge-undo.php`. [Write-up](Small-Fixes-5-1-0#7-undo-merge-lost-a-watcher-that-was-on-both-tickets).
 
 ### 🔑 Unmerge is NOT the mirror of undo-split
 
@@ -266,7 +274,7 @@ fails.
 ## 9. Extending it
 
 - **A new table hanging off tickets** → add it to `MERGE_MOVE_TABLES` (or `MERGE_MOVE_DEDUPE`) and decide, using the §3 test, whether it describes the conversation or the ticket.
-- **Unmerge** is not built. It would need the merge log to record which rows moved, which it currently does not — today it records the relationship, not an inventory.
+- **Unmerge** is built — see §7a. Anything new the merge *deletes* rather than moves must be recorded in `moved_related` the same way, or undo cannot bring it back.
 - **Split** shares almost none of this: it mints a genuinely new reference (correctly — that ticket never existed), moves a *chosen subset* of messages out, and needs no redirect because nothing is folded away.
 - **A merge action in the REST API** would call `mergeTickets()` directly; the engine takes an `ActorContext`, so an API key's scope is enforced the same way.
 

@@ -561,6 +561,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔁 Small fixes in 5.1.0](Small-Fixes-5-1-0)
   - [↳ 🔁 CMDB relationships read backwards (5.1.0)](CMDB-Relationships-Read-Backwards)
   - [↳ 🔁 #301 CSAT delay was never applied](Issue-301-CSAT-Delay-Was-Never-Applied)
   - [↳ 🔁 #281 Comments imported from Jira never arrived](Issue-281-Imported-Comments-Never-Arrived)

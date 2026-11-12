@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
+| [`ticket-merge-undo.php`](#teststicket-merge-undophp) | Database |
 | [`table-views.php`](#teststable-viewsphp) | Database |
 | [`team-counts-no-departments.php`](#teststeam-counts-no-departmentsphp) | Database |
 | [`analyst-folders-by-company.php`](#testsanalyst-folders-by-companyphp) | Database, two or more companies |
@@ -544,6 +545,14 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ```
 
 33 checks. Puts `ticket_watch_events` and `ticket_watch_inactive` back. It found that `analystCanAccessTicket()` is a company check that is true for **any** id on a single-company install - so `TicketWatchers::canSee()` also checks the ticket exists.
+
+## `tests/ticket-merge-undo.php`
+
+Undo merge gives the returning ticket back what the merge **deleted** as a duplicate, not just what it moved (5.1.0, [write-up](Small-Fixes-5-1-0#7-undo-merge-lost-a-watcher-that-was-on-both-tickets)). Two ZZ tickets and ZZ analysts: one watches both tickets, one only the merged-away ticket, one only the survivor. Merges, checks the survivor has each watcher once and the merge recorded the dropped row, undoes, and checks both tickets have exactly their own watchers again. 5 checks; with the 5.0.0 `includes/ticket_merge.php` two fail. Everything is removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/ticket-merge-undo.php
+```
 
 ## Related
 

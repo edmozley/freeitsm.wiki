@@ -120,7 +120,9 @@ Every trigger event with its condition fields — each field's dotted payload pa
 
 ### 🟢 `GET /workflow-actions` &nbsp; `🔑 reference.read`
 
-Every action type with its full args spec — labels, required flags, defaults, lookup sources and whether an arg supports `{{template}}` variables. Eighteen today, among them `assign_ticket_team`, `set_ticket_department` and `set_ticket_category` (4.1.0) and `set_ticket_type` (4.8.0).
+Every action type with its full args spec — labels, required flags, defaults, lookup sources and whether an arg supports `{{template}}` variables. Twenty-two today, among them `assign_ticket_team`, `set_ticket_department` and `set_ticket_category` (4.1.0) and `set_ticket_type` (4.8.0).
+
+*5.1.0.* Each arg also carries `options` (a `select`'s fixed choices, `[{value, label}]` — send the `value`), `new_default` (what a **newly added** action starts with when it differs from `default`, e.g. `add_ticket_note.write_to` starts as `note` while a saved action with no `write_to` stays history-only) and `show_when` (the arg only matters when another arg has one of the listed values). **The engine does not fill a missing arg in at run time** — send every arg you mean, defaults included.
 
 ---
 
