@@ -98,7 +98,7 @@ Same as adding an endpoint, at module scale, and it slots into the existing modu
 
 1. Build the resource file, routes and permissions as for any module.
 2. `php api/v1/dev/openapi_stub.php` prints stubs for every new route — paste them under a **new section** in `spec.json` (give the section a heading, e.g. `"section": "Widgets"`), and fill them in. Add a wiki usage page for the module if it warrants one.
-3. Type the module's response schemas: `php api/v1/dev/openapi_fix.php <read_key>` (re-run to `0 patches`).
+3. Type the module's response schemas: `php api/v1/dev/openapi_fix.php <read_key>` (re-run to `0 patches`). **TRAP: on a copy of the install, never the real file** - it rewrites `openapi_schemas.php` through `var_export`, losing the hand-written comments and the `requestContentTypes` / `responseContents` sections. Use what it changed as a list, and add those fields to the real file by hand. It guesses each type from one live value, so check it: a field that can be text or true/false gets no `type`, and a map (custom fields, an event payload, permissions by resource) is `additionalProperties`, not a list of the keys it happened to see.
 4. Run the checks. The new section's endpoints appear in the docs nav and the OpenAPI `tags` automatically.
 
 ---
@@ -133,7 +133,7 @@ After any change, from the app root (needs only PHP):
 php api/v1/dev/openapi_fix.php <read_key>        # re-run until "0 patches"
 
 # 2. confirm every schema matches a real response
-php api/v1/dev/openapi_verify.php <read_key>     # aim for "0 failed"
+php api/v1/dev/openapi_verify.php <read_key>     # aim for "0 failed" - give the key a high rate limit, or late endpoints SKIP with 429
 
 # 3. confirm the invariants (drift, refs, operationIds, responses, shape, nullable, catalogue)
 php api/v1/lib/openapi_check.php                 # must print "PASS"
