@@ -84,7 +84,7 @@ A template may name a form (`jml_templates.form_id`), a rule that picks it (`mat
 | `useTemplate()` | a template chosen later (opened without one, or no rule matched) |
 | `taskFormSubmitted()` | the questions answered on the case's task |
 
-If the template has a form and the case has no answers yet, `applyTemplate()` puts the form on the parent task (`TaskForms::add`, required, blocking), sets `steps_pending = 1` and stops. Otherwise each step is skipped unless `ruleMet()`, has `{Question}` filled by `fillAnswers()`, and the parent task's description gains the answers table.
+If the template has a form and the case has no answers yet, `applyTemplate()` puts the form on the parent task (`TaskForms::add`, required, blocking), sets `steps_pending = 1` and stops. Otherwise each step is skipped unless `ruleMet()`, has `{Question}` filled by `fillAnswers()` - including transforms such as `{First name|initial|upper}` (5.2.0, [Text transforms - Developer Guide](Text-Transforms-Developer-Guide)) - and the parent task's description gains the answers table.
 
 `openFromSubmission()` is the workflow action's body: it reads name / email / date / job title from the answers by question type and wording (or the action's own args), matches a mover or leaver to Users by email, takes the company from the requester (a company-guarded workflow may act only for its own), and picks the template with `chooseTemplate()`. It runs as nobody (actor 0): `TasksService::saveTask` credits such tasks to the first active administrator, as the workflow *Create a task* action always has (`tasks.created_by_id` is NOT NULL).
 
