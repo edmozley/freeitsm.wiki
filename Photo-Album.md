@@ -20,7 +20,7 @@ Open **System → Photo Album** and press **Start**. The art follows you as you 
 | **Classic** | Seventy characters from `.` to `@`, the way ASCII art has always been done. |
 | **Blocks** | Shade characters, light to solid. Chunky and bold. |
 
-**Screens:** Green screen and Amber for an old terminal, Paper for dark ink on white, Colour to keep the picture's real colours. Copy and the text file carry only the characters; colour is kept in the album and the PNG.
+**Screens:** Green screen and Amber for an old terminal, Paper for dark ink on white, Colour to keep the picture's real colours - and **CGA**, **EGA** and **VGA** *(5.2.0)*: Colour, with every character snapped to the nearest colour the old PC card could show (CGA's black, cyan, magenta and white; EGA's 16; VGA's original 256). Copy and the text file carry only the characters; colour is kept in the album and the PNG.
 
 ## Privacy
 
