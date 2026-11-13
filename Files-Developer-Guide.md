@@ -356,6 +356,16 @@ if (att && !ATTACHMENT_NO_VIEWER_RE.test(att.filename || '') && window.FilesView
 window.open(url, '_blank');   // anything else downloads
 ```
 
+### A Files item on any page: `openItem()` *(5.2.0 / #303)*
+
+```js
+FilesViewer.openItem(itemId)   // -> Promise<window>; rejects without access (the caller falls back to files/?item=)
+```
+
+How a Files link on a Documents panel or a ticket's note opens - in a floating window on that page, not by leaving for the Files module. It asks `api/files/view.php` (`{action: 'open'}`) exactly as the desktop does, so the folder's permission, **View only** (no download button, no copying) and the **watermark** apply, the view is audited, and zip files browse normally (their entry audit has a real item id). On a phone it is the full-screen viewer.
+
+The Documents panel now loads `float-window.js`, `files-icons.js`, `files-viewer.js` and `files-picker.js` on every page that has one (`documentsPanelAssets()`). Each starts with `if (window.X) return;` so a page that loads one itself (Tickets, Files) never runs it twice.
+
 TRAP: **not zip files through `openUrl()`.** The zip browser reports each entry it opens to `view.php` for Files' audit, using a Files item id an email attachment does not have. Note files still open pictures and PDFs only (`VIEWER_FILE_RE`) - a choice Ed made for notes, left as it was.
 
 ### Libraries load on first use

@@ -41,6 +41,20 @@ files_item_id  INT NULL   -- kind 'files': the Files item this links to; no stor
 
 A **copy** is an ordinary `kind = 'file'` document. Its `description` says "Copied from Files: <path>" and its `content_hash` is the version's SHA-256.
 
+## 🗂️ In a Documents panel: From Files and Open in place
+
+Every Documents panel (tasks, assets, projects, changes, CMDB, contracts ... - `documentsPanelAssets()` / `FreeITSMDocuments.mount()`) has a **From Files** button beside the *attach a document already in FreeITSM* box, opening the same file-dialog window as the ticket note (`FilesPicker.open({mode, parentType, parentId, onPick})`, mode from `files_attach_mode` in `list.php`'s answer). It is shown only when `can_save_to_files` is true and the person can edit the panel.
+
+**Open in place.** A click on a document's title or **Open** opens it in the Files viewer on the page:
+
+```js
+// documents.js - the link carries what the viewer needs; Ctrl / middle-click still follow it to a new tab
+<a href="download.php?id=…" data-open-files="<files item id>">   // a Files link -> FilesViewer.openItem(id)
+<a href="download.php?id=…" data-open-doc="<id>" data-name="…" data-size="…">   // an upload -> FilesViewer.openUrl(...), null = download
+```
+
+`list.php` (and `get_notes.php` for tickets) adds `files_item_id_open` only for someone who can open the item - the id is never handed to someone who cannot.
+
 ## 🎫 On a ticket: the note window
 
 A ticket has **no Documents panel** - its files are attached to **notes** (`parent_type = 'ticket_note'`). So on a ticket, Attach from Files is **From Files** in the Add note window:

@@ -73,6 +73,10 @@ Start typing a file's name in **attach a document already in FreeITSM** and file
 - **Link** - the record shows the file, and opening it goes **through Files**: its folder's permissions, View only and the watermark still apply, and it is always the latest version. Someone who cannot open that folder sees *A file in Files you do not have access to* - not its name. A link is never shown in the portal.
 - **Copy** - a copy of the file's current version becomes an ordinary document on the record, readable by everyone who can see it. It needs Download on the folder, it is recorded in the Files audit, and it does not follow later versions.
 
+There is also a **From Files** button beside the box, which opens a window like a file dialog - folders on the left, their files on the right, and a search.
+
+**Opening a document stays on the page** *(5.2.0)*: clicking its name or **Open** shows it in a window over the page - PDFs, Word, spreadsheets, pictures, text, audio and video - instead of downloading it or leaving for the Files module. A file from Files opens under its folder's rules: View only means no download button, and a watermark is drawn if the folder has one. Ctrl-click still opens it in a new tab.
+
 Which of the two is offered is set in **Files -> Settings -> Sharing**: a link (the default), a copy, or either - chosen each time. How it works: [Attach from Files - Developer Guide](Attach-From-Files-Developer-Guide).
 
 ## 4. Who can see a document
