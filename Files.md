@@ -238,15 +238,28 @@ Taking ownership is a permission of its own (the **Folders** tab of Files in Sys
 Files -> Settings has two tabs, each its own permission in System -> Roles:
 
 - **Folders** - every folder, and Take ownership (above).
-- **Storage** - where files are kept on the server, and the **Largest upload**.
+- **Storage** - where files are kept - a folder on the server or S3-compatible storage - and the **Largest upload**.
 
 ### Storage
 
-Files are stored on the server as `yyyy/mm/dd/<random>.bin`, named by the day they were uploaded. The real names are only in the database, so nothing uploaded can ever be run by the web server, and the folder is never served to a browser - every file goes through FreeITSM's own permission check.
+Files are stored as `yyyy/mm/dd/<random>.bin`, named by the day they were uploaded. The real names are only in the database, so nothing uploaded can ever be run by the web server, and the store is never served to a browser - every file goes through FreeITSM's own permission check.
+
+**Storage type** *(5.2.0)* chooses where:
+
+- **Server folder** - a folder on the FreeITSM server (the default, and what every install had before).
+- **S3-compatible storage** - a bucket at AWS S3, Backblaze B2, Wasabi, Cloudflare R2, MinIO or any other provider that speaks the S3 API: **Endpoint**, **Region**, **Bucket**, **Access key ID**, **Secret access key** (stored encrypted, never shown again - leave it as it is to keep it), an optional **Key prefix** (a folder inside the bucket) and **Use path-style addresses** (MinIO and some others need it). Keep the bucket **private**: downloads still go through FreeITSM, which checks the folder's permissions first, and video can still be scrubbed. **Test** writes, reads and deletes a small file and names the step that failed; S3 settings are only saved once it works.
+
+**Changing the location moves the files already stored**, in the background (the *Files storage move* job on Reporting → System logs → Background jobs):
+
+1. Each file is copied, checked against its size and the checksum recorded when it was uploaded, and checked again at the new place. Until then it is read from the old place, so nothing is ever unreadable.
+2. The tab shows the progress. **Retry** tries failed files again; **Skip** sets aside files whose old copy was already missing before the move, so they cannot hold it up for ever.
+3. When every file is copied, choose **Remove** to delete the old copies, or **Finish** to end the move and keep them. Before removing anything, FreeITSM checks again that the old and new locations really are different places, and that each new copy is there - if it cannot be sure, it removes nothing and tries again later.
+
+If the storage cannot be reached, people see a clear "storage can't be reached" message within seconds rather than a long wait. Because S3 settings decide where every file is sent, give the **Files → Storage** permission (System → Roles, marked *sensitive*) only to people you would trust with every file. How it works: [Files storage - Developer Guide](Files-Storage-Developer-Guide).
 
 - The default **Storage folder** is `uploads/files/` inside FreeITSM. On Docker it is the `files` volume, so it survives updates. Somewhere outside the web root is better still.
 - The tab shows where files are now, how many are stored, how much space they use and how much is free on that disk, and warns if the web server cannot write there.
-- **Changing the storage folder does not move anything.** Copy everything from the old folder into the new one first, keeping the `yyyy/mm/dd` folders as they are, then save - otherwise existing files will be missing.
+- **Changing the storage folder moves the files** (above) - you no longer copy them by hand first. *(Before 5.2.0 it moved nothing.)*
 
 ### The logo on the desktop
 

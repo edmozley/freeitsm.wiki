@@ -196,26 +196,24 @@ Why each part:
 - **Relative paths in the database** (`2026/10/10/<hex>.bin`), so the root can move without a data migration.
 - **Never served directly.** `uploadPrepareDir()` drops deny files into the root (Apache `.htaccess`, IIS `web.config`); nginx has no in-directory equivalent, so `deploy/nginx/freeitsm.conf` returns 404 for `/uploads/`. On Docker the root is the `files` volume. D009 (`api/system/debug-tools/D009_guarded_paths.php`) fetches a probe file from `uploads/files` over HTTP and fails if it comes back.
 
-### `filesAbsolutePath()` - never trust the row
+### Never trust the row - and the storage driver *(5.2.0)*
+
+Since 5.2.0 Files reads and writes through a **storage driver** (a server folder or S3-compatible storage), and a location change moves the files. That has its own page: **[Files storage - Developer Guide](Files-Storage-Developer-Guide)**. `filesAbsolutePath()` is gone; in its place:
 
 ```php
-/**
- * The absolute path of a stored version, or null if the row's path is not one
- * we could have written. A row reading "../../config.php" must never be served.
- */
-function filesAbsolutePath(PDO $conn, string $rel): ?string
+/** True for a path Files could have written. A row reading "../../config.php" must never be served. */
+function filesStorageKeyIsValid(string $rel): bool
 {
-    if (!preg_match('#^\d{4}/\d{2}/\d{2}/[0-9a-f]{32}\.bin$#', $rel)) return null;
-    return filesStorageRoot($conn) . '/' . $rel;
+    return (bool)preg_match('#^\d{4}/\d{2}/\d{2}/[0-9a-f]{32}\.bin$#', $rel);
 }
 ```
 
-Both `download.php` and `view.php` go through it. A path that does not match answers 410, as does a `.bin` missing from disk (logged, because it means a broken restore or a moved root).
+`download.php` and `view.php` check the key and then call `filesServeBytes()`, which reads from `filesStoreFor($key)` (the old store until a move has verified that key). A key that does not match, or an object missing from the store, answers 410; a store that cannot be reached answers 503.
 
 ### The storage root
 
 - Default `uploads/files/` inside the app (`filesDefaultStorageRoot()`); stored in `system_settings` as `files_storage_root`, empty meaning the default.
-- Settings -> Storage validates a new root: no `..`, must exist, must be writable. **It moves nothing** - the page tells the operator to copy the old root's contents first. Moving gigabytes inside a web request is not something to attempt.
+- Settings -> Storage validates a new root: no `..`, must exist, must be writable. Since 5.2.0 a change **moves the files** through the `storage_migrate` background job - never inside the web request ([Files storage - Developer Guide](Files-Storage-Developer-Guide)).
 - `files_max_upload_mb`, default 4096, 1 MB to 1 TB.
 - Storage usage counts **distinct** `storage_path`s, because copies share them (below).
 

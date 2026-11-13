@@ -435,6 +435,8 @@
   - [↳ 🏠 Internal monitoring - design (#203)](Domains-Internal-Monitoring-Design)
 - [🗂️ Files](Files)
   - [↳ 🛠️ Files - Developer Guide](Files-Developer-Guide)
+    - [↳ Storage: server folder or S3](Files-Storage-Developer-Guide)
+    - [↳ 🔍 S3 storage - PR review](Files-S3-Storage-PR-Review)
   - [↳ 🛠️ Floating windows & the file viewer — Developer Guide](Floating-Windows-Developer-Guide)
 - [Contracts](Contracts)
   - [↳ 🛠️ RFP Builder — Developer Guide](RFP-Builder-Developer-Guide)
