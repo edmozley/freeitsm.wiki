@@ -148,7 +148,7 @@ How it lays out: columns without a fixed width share the rest **by content** (na
 |---|---|---|
 | Knowledge article | `assets/js/knowledge.js` `buildArticlePdf()` | Real tables; logo from `window.KB_PDF_LOGO` (`brandingCustomLogoUrl()`) |
 | Report Packs | `assets/js/report-packs/render-pdf.js`, `engine.js`, `runtime.js`, `designer.js` | Engine measures through `FitsmPdf.measure()`; `rt.prepareFonts()` loads fonts before layout; the designer re-lays out when a new script's font arrives |
-| Form submissions | `assets/js/form-pdf.js` | Table questions through `autoTable` |
+| Form submissions | `assets/js/form-pdf.js` | Table questions through `autoTable`. Both Forms pages (`submissions.php`, `collection.php`) export only through its `exportOne` / `exportBundle` / `exportSeparate` |
 | Morning Checks | `morning-checks/index.php` `saveToPDF()` | `didParseCell` colours the status column |
 | Data tables (Assets) | `assets/js/data-table.js` `exportPDF()` | |
 | Asset labels | `assets/js/asset-labels/render.js` | Text stays a 600 dpi picture by design (uploaded label fonts, preview = print) |
@@ -170,7 +170,7 @@ It saves the PDF it made and prints the path - **open it and look.** That is the
 
 ## 10. Traps
 
-- **`await` `create()`, `save()` and `output()`.**
+- **`await` `create()`, `save()` and `output()`.** A caller written for jsPDF that makes a document without `await` draws on a Promise and throws - [#325](Issue-325-Form-PDF-Download-Failed) was exactly that, in a page whose script tags were moved to the writer in 4.11.0 but whose code was not. When moving an export, search the page for the old calls too, and open the page: the writer's own test cannot see its callers.
 - **Pass the text to `create()`**, or other scripts print as boxes.
 - **Never add up character widths** - measure whole strings.
 - **`_font.font` is a PDFKit internal** - the writer uses it to ask whether a font has a character. A PDFKit update could rename it; the "colon" and "।" checks in the test would then fail.

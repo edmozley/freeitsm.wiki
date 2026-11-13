@@ -579,6 +579,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📄 #325 Form PDF download failed](Issue-325-Form-PDF-Download-Failed)
   - [↳ 🔁 Small fixes in 5.1.0](Small-Fixes-5-1-0)
   - [↳ 🔁 CMDB relationships read backwards (5.1.0)](CMDB-Relationships-Read-Backwards)
   - [↳ 🔁 #301 CSAT delay was never applied](Issue-301-CSAT-Delay-Was-Never-Applied)
