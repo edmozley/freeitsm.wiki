@@ -50,6 +50,7 @@ Right-click any block for cut, copy, paste, duplicate, move, width and delete.
 | **Assets and Intune** | By type, operating system or status · warranties and leases ending · **assets retired in the period** (type, serial, date and reason - the list for a transfer of equipment) *(4.5.0)* · Intune compliance, operating systems and encryption · headline figures |
 | **Change Management** *(4.5.0)* | Changes by status, type or risk (also priority and impact, under **Group by**) · a list of the period's changes - reference, title, type, status, risk, who has it and when it is scheduled. **Changes** in Properties picks *raised in the period* or *scheduled in the period*. A change records no completion date, so a status chart shows the period's changes as they stand now |
 | **Projects** | Project summary · project health (a doughnut in green, amber and red) · project status table · milestones in the period · top project risks |
+| **Starters & leavers** *(5.2.0)* | Starters & leavers summary · a chart of the period's cases by starter / mover / leaver, status or template · a list of the period's cases with their progress · overdue steps now - see [below](#the-starters--leavers-blocks-520) |
 | **Layout** | Heading · text box · line · space · page break |
 
 A block can be turned into its neighbour without starting again: *Tickets by status* becomes *by priority* by changing **Group by**, and a doughnut becomes a bar chart by changing **Chart type**.
@@ -72,6 +73,21 @@ For the monthly board pack. Health is worked out exactly as the [Projects](Proje
 Each has a **Projects** option: tick the ones to include, or leave them all unticked for every project in the pack's company. Project status can also show **all** projects, including on hold and closed, rather than only live ones, and its project manager column and *Why:* line can be switched off.
 
 A pack shared with somebody who cannot open Projects shows them a placeholder in place of these blocks, never the figures.
+
+### The Starters & leavers blocks *(5.2.0)*
+
+For HR and the IT manager's monthly pack: who joined, moved and left, whether they were ready on the day, and what is late. Asked for in [#324](https://github.com/edmozley/freeitsm/issues/324).
+
+A case is **in the period when its date is** - the first day, move date or last day - not when it was opened, so *Starters this month* means the people starting this month. Progress is counted from the case's steps in [Tasks](Starters-and-Leavers), exactly as the Starters & leavers register counts it.
+
+| Block | What it shows | The period |
+|---|---|---|
+| **Starters & leavers summary** | Starters, movers and leavers dated in the period · **Ready on the day** - of the period's cases whose date has come, the share with every step done by the end of that day (`67%`, *2 of 3 with every step done by their date*) · open cases · steps overdue | starters, movers, leavers and ready are **in the period**; open and overdue are **now** |
+| **Starters & leavers chart** | The period's cases by **starter, mover or leaver**, by **status** or by **template** (*Group by*) | in the period |
+| **Starters & leavers list** | One row per case: person (with job title and template underneath), starter / mover / leaver, date, progress (`50% (1/2)`), status and owner; options: which cases, *Open only*, the owner column | in the period |
+| **Overdue starter and leaver steps** | Every step of an **open** case that is past its due date: whose case, the step, who it is with, when it was due and how many days late (amber, red after a week) | now |
+
+Cancelled cases are left out of everything except the chart grouped by status. A case with no steps is not counted for *Ready on the day* either way. A pack shared with somebody who cannot open Starters & leavers shows them a placeholder in place of these blocks.
 
 ---
 
