@@ -186,6 +186,7 @@
     - [↳ 🛠️ Live updates - Developer Guide (2 of 2)](Live-Updates-Developer-Guide-2)
   - [↳ 🛠️ Watching a ticket - Developer Guide (1 of 2)](Ticket-Watchers-Developer-Guide)
     - [↳ 🛠️ Watching a ticket - Developer Guide (2 of 2)](Ticket-Watchers-Developer-Guide-2)
+  - [↳ ✉️ Ticket address suggestions - Developer Guide](Ticket-Address-Suggestions-Developer-Guide)
   - [↳ 🛠️ CSAT delay and reminder - Developer Guide](CSAT-Delay-and-Reminder-Developer-Guide)
   - [↳ 🛠️ Ticket checklist step types - Developer Guide (1 of 2)](Ticket-Checklist-Step-Types-Developer-Guide)
     - [↳ 🛠️ Ticket checklist step types - Developer Guide (2 of 2)](Ticket-Checklist-Step-Types-Developer-Guide-2)

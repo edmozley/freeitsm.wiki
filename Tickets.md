@@ -322,6 +322,23 @@ Laid out to give the message the room *(2.10.0)*:
 
 For developers: the markup is in `tickets/index.php` (the reply modal), the menus and their mutual exclusion in `assets/js/inbox.js`, the look in `assets/css/inbox.css`.
 
+### Addresses as you type in To and Cc *(5.2.0)*
+
+Asked for in [#307](https://github.com/edmozley/freeitsm/issues/307): forwarding a ticket to an outside provider meant typing their address from scratch every time.
+
+Start typing in **To** or **Cc** (two characters or more) and a list opens under the box:
+
+| Shown as | From | Who sees it |
+|---|---|---|
+| **Acme service desk** | the supplier's **Service desk address** (Contracts → Suppliers) | analysts who can use Contracts - suppliers belong to no single company |
+| a supplier contact, with the supplier's name | Contracts → Contacts | the same |
+| a person | People of **the ticket's company** | everyone who can open the ticket |
+| *Recently emailed* | addresses emailed from **that company's** tickets in the last 180 days | only from tickets in departments you can see, and **never from a confidential ticket** |
+
+Arrow keys and **Enter** (or **Tab**) pick, or click; **Escape** closes. The address goes in with `; ` after it, ready for the next one, and an address already in the box is not offered again. The boxes are still ordinary text boxes - anything can be typed, separated by `;` or `,`.
+
+An address from one company's tickets is never suggested on another company's ticket. Developers: [Ticket address suggestions - Developer Guide](Ticket-Address-Suggestions-Developer-Guide).
+
 ### Email attachments: preview and Save to Files *(5.2.0)*
 
 In the ticket's attachment list, clicking an attachment opens it in the Files viewer, in a window over the ticket, wherever the file type allows - pictures and PDFs as before, and now **Word** (.docx), **spreadsheets** (.xlsx, .xls, .ods) and **CSV**, **text and code** (shown as text, never run), **audio** and **video** - with a download button. Anything else (and zip files) downloads as before. The file still comes from `get_attachment.php`, so who may open it is unchanged. **Save to Files** beside each attachment - and beside each file on a note - copies it into a folder in Files - see [Files § Saving into Files from a ticket](Files#saving-into-files-from-a-ticket-520). Asked for in [#303](https://github.com/edmozley/freeitsm/issues/303).

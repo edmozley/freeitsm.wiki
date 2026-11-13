@@ -46,6 +46,7 @@ Below the contract details: an **Equipment** panel, plus **Related Tasks** and *
 Supplier register with:
 - Legal / trading names
 - Registration number / VAT / tax ID
+- **Service desk address** *(5.2.0)* - the address their service desk takes tickets on; offered first in To and Cc when you email from a ticket, as *Acme service desk* ([#307](https://github.com/edmozley/freeitsm/issues/307)). Also `ticket_email` in the REST API
 - Address (line 1 / 2 / city / county / postcode / country)
 - Supplier type, supplier status (both configurable)
 - Questionnaire tracking (date issued, date received)
