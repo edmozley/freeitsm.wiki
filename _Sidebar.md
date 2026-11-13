@@ -60,6 +60,7 @@
 - [📄 Attached documents](Attached-Documents)
   - [↳ 🛠️ Attached documents — Developer Guide](Attached-Documents-Developer-Guide)
   - [↳ 🔒 Permissions and search](Attached-Documents-Permissions-and-Search)
+  - [↳ Attach from Files](Attach-From-Files-Developer-Guide)
 - [Mobile‑Friendly](Mobile-Friendly)
   - [↳ 🎫 Mobile: Tickets](Mobile-Friendly-Tickets)
   - [↳ 💻 Mobile: Assets](Mobile-Friendly-Assets)

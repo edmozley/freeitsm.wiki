@@ -246,12 +246,17 @@ Taking ownership is a permission of its own (the **Folders** tab of Files in Sys
 
 ---
 
+## Attaching to tasks and tickets *(5.2.0)*
+
+A file in Files can be attached to a task, ticket, asset, project or any record with Documents: start typing its name in **attach a document already in FreeITSM** and it appears under **In Files**. A **link** keeps Files in charge - opening it goes through Files (and `files/?item=` opens that file in the viewer), so its folder's permissions, View only and the watermark still apply; people who cannot open the folder do not even see its name. A **copy** is shared with everyone who can see the record. Files -> Settings -> Sharing decides which are offered. See [Attached documents § From Files](Attached-Documents#from-files-520).
+
 ## Settings
 
-Files -> Settings has three tabs, each its own permission in System -> Roles:
+Files -> Settings has four tabs, each its own permission in System -> Roles:
 
 - **Folders** - every folder, and Take ownership (above).
 - **Storage** - where files are kept - a folder on the server or S3-compatible storage - and the **Largest upload**.
+- **Sharing** *(5.2.0)* - how a file is attached to a task, ticket or other record: a **link** that keeps Files' folder permissions (the default), a **copy** everyone on that record can read, or **either**, chosen each time. See [Attaching to tasks and tickets](#attaching-to-tasks-and-tickets-520).
 - **Versions** *(5.2.0)* - which choices are offered when a file of the same name is uploaded (**New version**, **Keep both**, **Overwrite**, **Skip** - Overwrite is off until ticked), which one is highlighted, and how many versions each file keeps. Marked *sensitive* in Roles, because it can switch on Overwrite and delete old versions.
 
 ### Storage
