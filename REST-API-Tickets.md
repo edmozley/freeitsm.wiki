@@ -125,6 +125,33 @@ Creates a ticket exactly like the UI: the requester is **found or created by ema
 
 Everything in the list shape **plus** `description_html` — the original request body. Every ticket also carries `sensitivity`: `normal` or `confidential`, and `workspace`: `true` when someone has turned it into a [workspace](Ticket-Workspace) (`false` before Database Verification has added the column).
 
+#### 🔗 `related` — what is on the ticket, and what it is linked to *(5.2.0, [#328](https://github.com/edmozley/freeitsm/issues/328))*
+
+So you know which of the endpoints below are worth calling - without calling five of them to find four empty:
+
+```json
+"related": {
+  "counts": { "notes": 3, "messages": 5, "attachments": 2, "forms": 1,
+              "checklists": 0, "watchers": 2, "time_entries": 0 },
+  "links": [
+    { "type": "task",    "id": 41,  "name": "Order laptop" },
+    { "type": "problem", "id": 7,   "reference": "PRB-0007", "name": "VPN drops" },
+    { "type": "ticket",  "id": 990, "reference": "TKT-0990", "relation": "duplicate_of" },
+    { "type": "external_issue", "provider": "jira", "reference": "OPS-12",
+      "url": "https://example.atlassian.net/browse/OPS-12", "status": "In Progress" }
+  ]
+}
+```
+
+| | |
+|---|---|
+| **counts** | One per sub-endpoint: `notes` (`/notes`), `messages` (`/thread`), `attachments` (`/attachments`), `forms`, `checklists`, `watchers`, `time_entries`. **A count is there only if the key has `read` on that endpoint's permission** - a key with `tickets.read` alone gets `{}`. |
+| **links** | `type` is `task`, `problem`, `change`, `project`, `asset`, `cmdb_object`, `ticket` or `external_issue`, with the record's `id` (to call its own endpoint) and `name`. **A link is there only if the key may read that kind of record, in that company.** |
+| **ticket links** | `relation` is from this ticket's point of view: `parent_of`, `child_of`, `duplicate_of`, `duplicated_by`, `related`, or `merged_into_this` (a ticket merged into this one - it is in the trash, `GET /tickets/{id}` with `deleted=true` finds it). They carry the ticket number, **never the subject** - the other ticket may be confidential. |
+| **external issues** | An issue in Jira or another [connected tracker](Issue-Trackers): its key, its address and its status there. |
+
+The same `related` block is on the ticket's **Full record** [webhook](Webhooks) (with every count and link - whoever set up the workflow chose to send the record). On `GET /tickets` it is there only with **`?include=related`**, because a page of 100 tickets would otherwise run 100 sets of counts.
+
 ### 🟠 `PATCH /tickets/{id}` — update &nbsp; `🔑 tickets.update`
 
 Updates any combination of fields, with full UI parity: closing sets `closed_at` (and reopening clears it), assignment keeps the owner in sync **and sends the assignment email**, closing **sends the closure email and can auto-trigger a CSAT survey**, every change lands in the audit log, and the workflow engine fires `ticket.status_changed` / `ticket.priority_changed` / `ticket.assigned`. Returns the updated ticket.
@@ -203,6 +230,21 @@ The full conversation — inbound emails / channel messages (`channel` is `email
               "body_preview": "Paper jam error, tray 2.", "body_html": "<p>Paper jam error, tray 2.</p>",
               "received_at": "2026-07-02T09:14:03Z" } ] }
 ```
+
+### 🟢 `GET /tickets/{id}/attachments` &nbsp; `🔑 ticket_attachments.read` *(5.2.0, #328)*
+
+Everything attached to the ticket: files on its messages and documents on its notes. Inline pictures inside an email body (a signature's logo) are left out.
+
+```json
+{ "data": [
+  { "source": "message", "source_id": 512, "id": 88, "kind": "file", "name": "quote.xlsx",
+    "content_type": "application/vnd.ms-excel", "size_bytes": 20480, "created_at": "2026-11-13T09:14:03Z" },
+  { "source": "note", "source_id": 301, "id": 54, "kind": "file", "name": "diagram.pdf",
+    "content_type": "application/pdf", "size_bytes": 1234, "created_at": "2026-11-13T10:02:11Z" }
+] }
+```
+
+`source_id` is the message id from `/thread` or the note id from `/notes`. `kind` is `file`, `link` (with its `url`) or `files` - a link to a file in the [Files](Files) module, given without its name because the API does not check Files permissions. This lists what is there; it does not download it.
 
 ### 🟢 `GET /tickets/{id}/audit` &nbsp; `🔑 ticket_audit.read`
 

@@ -69,6 +69,8 @@ The webhook body is JSON. You pick one of four **formats** for the Send-webhook 
 
 Any event that carries a real record can attach that record's **full API-shaped object**. The **Full record** preset sends it wholesale; in **Custom** mode you can embed it anywhere with `{{entity.full}}` (e.g. `{{ticket.full}}`, `{{change.full}}`) and the template engine JSON-encodes it inline. It's loaded lazily — only when the Full-record preset is chosen or the body references `.full` — so a plain Slack ping never pays for an extra query.
 
+A ticket's `.full` also carries **`related`** - counts of its notes, messages, attachments, forms, checklists, watchers and time entries, and links to its tasks, problems, changes, projects, assets, CMDB items, other tickets and tracker issues ([REST API - Tickets](REST-API-Tickets), 5.2.0).
+
 Supported today (one per resource whose API `GET /{id}` is a clean single fetch): **`ticket.full`, `change.full`, `problem.full`, `task.full`, `asset.full`, `article.full`** (knowledge), **`contract.full`, `supplier.full`, `calendar_event.full`, `software_licence.full`, `incident.full`** (service-status), **and `submission.full`** (a form submission - on `form.submitted` and `catalogue_request.*`, and in a form's own What happens next; from 5.2.0, [#326](Issue-326-Form-Webhook-Full-Record)). Because it reuses the REST serialisers, each is automatically as rich, typed and consistent as the API — and lights up for every module the moment its serialiser exists.
 
 > Not (yet) full-record: `cmdb.object.*` and `network_diagram.*` — their API GET hydrates deep child collections (typed CI properties / nodes + connectors) beyond a single fetch, so their events carry id + name inline rather than a `.full` object.

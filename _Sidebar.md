@@ -191,6 +191,7 @@
     - [↳ 🛠️ Ticket checklist step types - Developer Guide (2 of 2)](Ticket-Checklist-Step-Types-Developer-Guide-2)
   - [↳ 🛠️ Right-click Attach checklist - Developer Guide](Right-Click-Attach-Checklist-Developer-Guide)
   - [↳ 🛠️ Checklists in the REST API - Developer Guide](Checklists-REST-API-Developer-Guide)
+  - [↳ 🔗 A ticket's related block and attachments - Developer Guide](REST-API-Ticket-Related-Developer-Guide)
   - [↳ 🛠️ Inbox.js map — Developer Guide](Inbox-JS-Developer-Guide)
   - [↳ 🛠️ Floating windows & the file viewer — Developer Guide](Floating-Windows-Developer-Guide)
   - [↳ 🛠️ Tickets settings — Developer Guide](Tickets-Settings-Developer-Guide)
