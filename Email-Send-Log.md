@@ -158,6 +158,10 @@ This route also logs a failure when **no mailbox could be found to send from at 
 
 ---
 
+### Skipped: a Starters & leavers ticket *(5.2.0)*
+
+A ticket raised by a [Starters & leavers](Starters-and-Leavers#steps-as-tickets-520) case whose template does not email the requester sends that requester no automatic email. Each one is recorded as **skipped** - *This ticket was raised by a Starters & leavers case whose template does not email the requester.* - so a manager who heard nothing has an answer.
+
 ## Sends with no mailbox
 
 Some failures happen before FreeITSM has even chosen a mailbox to send from — no mailbox is configured, none is authenticated, or the only one is set up in a way that can't send.

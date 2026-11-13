@@ -194,6 +194,8 @@ Button in ticket detail view opens a slide-in chat panel that searches the [Know
 
 A ticket can be linked to a **problem**, a **change**, another **ticket** (Related / Duplicate of / Parent-Child), or a **CMDB object**. Problems, changes and ticket links live together in the reading pane's **Links** section — one **Link to…** menu picks the type, then a searchable picker — with the same actions on the ticket right-click menu; CMDB objects have their own **Affected CMDB Objects** search area. Ticket-to-ticket links are directional (they read correctly from both ends), same-company only on multi-company installs, and informational in v1 (display + audit, no automatic state changes).
 
+A ticket raised by a **Starters & leavers** case *(5.2.0)* shows a 🧳 *Starter: Jane Smith* pill in Links that opens the case (for anyone who can use Starters & leavers). Unless the case's template ticks *Email the requester about these tickets*, it sends its requester no automatic emails and no satisfaction survey - see [Starters & leavers → Steps as tickets](Starters-and-Leavers#steps-as-tickets-520).
+
 **See the dedicated [Linking tickets](Linking-Tickets) page** for the full walkthrough — relationship types, cardinality rules, reverse views on the problem/change/CMDB side, multi-tenancy scoping, and where each link is stored.
 
 ## Affected equipment
