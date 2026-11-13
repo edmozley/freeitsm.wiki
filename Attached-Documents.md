@@ -68,7 +68,7 @@ The panel tells you when that has happened, rather than leaving you to guess whi
 
 ### From Files *(5.2.0)*
 
-Start typing a file's name in **attach a document already in FreeITSM** and files in **Files** appear too, under **In Files** - only those in folders you can open. Asked for in [#303](https://github.com/edmozley/freeitsm/issues/303).
+Start typing a file's name in **attach a document already in FreeITSM** and files in **Files** appear too, under **In Files** - only those in folders you can open. A **ticket** has no Documents panel - its files go on notes - so there it is **From Files** in the **Add note** window, which attaches the file to the note when it is saved, the same two ways. Asked for in [#303](https://github.com/edmozley/freeitsm/issues/303).
 
 - **Link** - the record shows the file, and opening it goes **through Files**: its folder's permissions, View only and the watermark still apply, and it is always the latest version. Someone who cannot open that folder sees *A file in Files you do not have access to* - not its name. A link is never shown in the portal.
 - **Copy** - a copy of the file's current version becomes an ordinary document on the record, readable by everyone who can see it. It needs Download on the folder, it is recorded in the Files audit, and it does not follow later versions.

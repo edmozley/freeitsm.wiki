@@ -15,7 +15,7 @@ It is the opposite direction to [Attach from Files](Attach-From-Files-Developer-
 | `includes/services/files_save.php` | `FilesSave::targets()`, `saveDefaults()`, `source()`, `ticketFolder()`, `save()`; **`filesStoreLocalFile()`** |
 | `api/files/save_from.php` | `GET ?targets=1`; `POST {source, id, folder_id, ticket_folder?, on_conflict?}` |
 | `assets/js/save-to-files.js` (v=1), `assets/css/save-to-files.css` (v=1) | `window.SaveToFiles.open({source, id, name, ticket})` |
-| `assets/js/inbox.js` (v=199), `tickets/index.php` | A **Save to Files** column in the ticket's attachment list (not for inline images); `window.TICKET_SAVE_TO_FILES` |
+| `assets/js/inbox.js` (v=201), `tickets/index.php` | A **Save to Files** column in the ticket's attachment list (not for inline images), and a **Save to Files** button beside each stored file on a ticket's notes (`source: 'document'`); `window.TICKET_SAVE_TO_FILES` |
 | `assets/js/documents.js` (v=10), `api/documents/list.php`, `includes/documents_panel.php` | A **Save to Files** button on each stored document (kind `file`); `can_save_to_files` in the list answer |
 | `api/files/settings.php`, `files/settings/index.php`, `assets/js/files-settings.js` (v=8) | Sharing tab: **Suggested folder** and **A folder for each ticket** |
 | `lang/en/common.php` (`save_to_files.*`, `documents.save_to_files`), `lang/en/tickets.php`, `lang/en/files.php` | Labels |

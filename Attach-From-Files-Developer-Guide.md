@@ -28,6 +28,7 @@ A link has to keep Files' rules everywhere a document can surface.
 | `api/system/debug-tools/D012_ticket_attachments.php` | Treats it like a web link (no bytes to check) |
 | `assets/js/documents.js` (v=9), `assets/css/documents.css` (v=6) | The "In Files" results with Link / Copy, and the row |
 | `assets/js/files-desktop.js` (v=15) | `files/?item=ID` opens that file in the viewer |
+| `tickets/index.php`, `assets/js/inbox.js` (v=201), `api/tickets/get_notes.php`, `assets/css/inbox.css` (v=88) | **From Files** in the Add note window; a note's Files links shown by `viewFor()` |
 | Files → Settings → **Sharing** | `Cap::FILES_SHARING` (`files.sharing`, sensitive), `api/files/settings.php?tab=sharing` |
 
 ## 🗄️ Data
@@ -38,6 +39,22 @@ files_item_id  INT NULL   -- kind 'files': the Files item this links to; no stor
 ```
 
 A **copy** is an ordinary `kind = 'file'` document. Its `description` says "Copied from Files: <path>" and its `content_hash` is the version's SHA-256.
+
+## 🎫 On a ticket: the note window
+
+A ticket has **no Documents panel** - its files are attached to **notes** (`parent_type = 'ticket_note'`). So on a ticket, Attach from Files is **From Files** in the Add note window:
+
+```js
+// assets/js/inbox.js (v=201)
+searchNoteFromFiles(q)            // find.php?q=&parent_type=ticket&parent_id=<ticket> -> d.files
+addNoteFromFiles(itemId, how, name)  // pendingNoteFromFiles - shown with the computer files, removable
+// saveNote(), once the note has an id:
+fetch('../api/documents/attach.php', { body: JSON.stringify({ files_item_id, how, parent_type: 'ticket_note', parent_id: data.note_id }) })
+```
+
+`api/tickets/get_notes.php` applies the same `FilesAttach::viewFor()` rule to a note's `files` documents (no name for someone who cannot open the folder), and the portal's shared-note queries already leave kind `files` out - **a shared note's copy reaches the requester, its link never does**.
+
+TRAP: I first wrote this as "Attach from Files on a ticket" and tested it with `parent_type = 'ticket'` over HTTP - which works, but **nothing in the ticket screen shows a ticket-level Documents panel**, so no one could reach it. Test the screen, not just the endpoint.
 
 ## 🔗 Link
 
@@ -131,7 +148,8 @@ if (!in_array($how, ['link', 'copy'], true) || ($mode !== 'both' && $mode !== $h
   - an analyst without access getting the same 404 and a list with no name;
   - "Either" attaching a copy that downloads.
 - **Existing tests still green:** `document-permissions` (22), `document-search-permissions` (9), `knowledge-help-centre-documents` (19), `project-documents-api` (45).
-- **Chrome:** `documents.js` loads, and `files/?item=` opens the viewer showing the file's contents.
+- **Chrome:** `documents.js` loads, and `files/?item=` opens the viewer showing the file's contents. In the ticket screen: Add note -> From Files shows, the search finds the file, Link adds it to the pending list, and after Save the note shows it.
+- **A live run for notes** (6): the note search; a shared note with a link and a copy; the note listing the link by name for someone with access and without it for someone without; the portal's query for that shared note returning only the copy.
 
 ---
 
