@@ -324,6 +324,14 @@ Laid out to give the message the room *(2.10.0)*:
 
 For developers: the markup is in `tickets/index.php` (the reply modal), the menus and their mutual exclusion in `assets/js/inbox.js`, the look in `assets/css/inbox.css`.
 
+### Changing the requester *(5.2.0)*
+
+**Change requester**, beside the sender at the top of a ticket, makes it someone else's - a colleague who logged it on their behalf, a mistake at intake ([#308](https://github.com/edmozley/freeitsm/issues/308)). Search by name or address (linked addresses count) and pick. The change is always in the ticket's history. The new requester must be in the ticket's company - move the ticket first if not.
+
+When the old requester looks like **the same person writing from another address**, the dialog offers to **merge** them in, ticked: their other tickets move too, and their address becomes one of the new person's, so their next email lands there - see [People → Email addresses](People#email-addresses-and-history-520). It says when that cannot be done (they sign in, a directory keeps them, another company).
+
+A **Requester** line under the sender shows whenever the ticket is for someone other than the person who wrote the message. Over the REST API: `PATCH /tickets/{id}` with `user_id`.
+
 ### Addresses as you type in To and Cc *(5.2.0)*
 
 Asked for in [#307](https://github.com/edmozley/freeitsm/issues/307): forwarding a ticket to an outside provider meant typing their address from scratch every time.

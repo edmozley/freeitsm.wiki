@@ -127,6 +127,12 @@ Signing out asks first, in the same dialog the rest of FreeITSM uses.
 Full treatment, including the endpoint's guards: **[Contact details](Contact-Details)**
 and [its developer guide](Contact-Details-Developer-Guide).
 
+## Your email addresses *(5.2.0)*
+
+Under **My account → Your email addresses** a person sees their main address (*you sign in with this*) and can **add other addresses** - a personal one they write from when they cannot get into work ([#308](https://github.com/edmozley/freeitsm/issues/308)). A link is emailed to the address (`self-service/confirm-address.php`, single use, 24 hours, stored hashed); the address is linked only when it is opened. From then on, mail from it is filed under them and shows in **My Tickets**. They still sign in with the main address - a linked one never signs anybody in. **Remove** takes it off again.
+
+Privacy: adding somebody else's address gives exactly the same answer as a free one, and it is listed as *waiting* the same way - but no email is sent to it, and it can never be confirmed. Only the owner of a mailbox, opening a link, ever learns that an address could not be added. See [People → Email addresses](People#email-addresses-and-history-520).
+
 ## Appearance
 
 Each requester picks **Light** or **Dark** from **My Account → Appearance**. It applies immediately and is stored on their own account (`users.theme_preference`) — analysts' preferences live in a table keyed by analyst id, which portal users don't have, so the portal needed its own.

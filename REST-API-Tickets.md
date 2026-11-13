@@ -154,6 +154,8 @@ The same `related` block is on the ticket's **Full record** [webhook](Webhooks) 
 
 ### 🟠 `PATCH /tickets/{id}` — update &nbsp; `🔑 tickets.update`
 
+**Change the requester** *(5.2.0, [#308](https://github.com/edmozley/freeitsm/issues/308))*: send `user_id` - a person the key's analyst can see, in the ticket's company. It is always written to the ticket's history, as *Requester*.
+
 Updates any combination of fields, with full UI parity: closing sets `closed_at` (and reopening clears it), assignment keeps the owner in sync **and sends the assignment email**, closing **sends the closure email and can auto-trigger a CSAT survey**, every change lands in the audit log, and the workflow engine fires `ticket.status_changed` / `ticket.priority_changed` / `ticket.assigned`. Returns the updated ticket.
 
 | Field | Notes |

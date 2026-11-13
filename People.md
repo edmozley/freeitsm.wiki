@@ -39,6 +39,23 @@ Each section comes from its own module and appears **only if you can open that m
 
 Everything is also limited to **the companies you can access**. A person in a company you cannot see reads as *not found*, and so does their company. Tickets, equipment and domains follow the same rule: you see the ones in companies you can access, whichever company the header is set to.
 
+## Email addresses and history *(5.2.0)*
+
+People write from a **private address** exactly when they cannot get into their work account (MFA trouble, a locked account) - and that used to make a second person, whose tickets never showed in their portal. Asked for in [#308](https://github.com/edmozley/freeitsm/issues/308).
+
+A person's page has two more cards under **Details**:
+
+- **Email addresses** - their main address, and any **linked** ones, each saying how it was added (*linked by Sam*, *added by them in the portal*, *from a merged person*). Mail from a linked address is **theirs**: a new ticket from it is raised for them and shows in their portal, and it files with their company. Replies still go to the address they wrote from. **A linked address never signs anybody in** - signing in, password resets and single sign-on stay on the main address, so a compromised private mailbox is not a way into the account.
+- **History** - who linked or removed which address, people merged in, an address a directory took back.
+
+**Adding one.** The person can add it themselves in the portal (*My account → Your email addresses*): a link is emailed to the address, and it is linked only when they open it - proof the mailbox is theirs. Or anyone who can edit people (Tickets) types it into **Email addresses → Link**: no link is needed, you vouch for it, and History records your name. **Remove** takes a link off; tickets already raised from it stay where they are.
+
+**One owner per address.** An address is linked to one person only, and is never another person's main address. Tickets → Users, the REST API and portal registration refuse an address linked to someone else. A **directory wins**: when Entra, LDAP, CardDAV or single sign-on makes an address somebody's main address, it is taken off whoever had it linked, and their History says so.
+
+**A duplicate person.** Linking an address that is already somebody's main address - nearly always a person made the first time they wrote from it - offers to **merge** them in: their tickets move to this person (each ticket's history says *Requester: old → new*), the address becomes one of this person's, and the duplicate is **removed** - or, when something else still refers to them (an asset, a group, a case...), **switched off** with no address. Never merged: someone who **signs in** (a portal password or single sign-on - a real account), someone a **directory** keeps up to date (it would only bring them back), or someone in **another company**.
+
+The ticket side - changing a ticket's requester - is on [Tickets](Tickets#changing-the-requester-520). Developers: [Linked email addresses - Developer Guide](Linked-Email-Addresses-Developer-Guide).
+
 ## Changing someone
 
 People only reads. **Edit in → Tickets / Assets** opens the person in Tickets → Users or Assets → Users, where their details are kept and edited, as before. A supplier or a supplier contact has **Edit in Contracts**.

@@ -429,6 +429,7 @@
     - [↳ 📐 Financial approvals - design (#160)](Financial-Approvals-Design)
 - [People](People)
   - [↳ 🛠️ People — Developer Guide](People-Developer-Guide)
+  - [↳ ✉️ Linked email addresses, merging people, changing a requester - Developer Guide](Linked-Email-Addresses-Developer-Guide)
   - [↳ 🏢 Organisation chart](Organisation-Chart)
     - [↳ 🛠️ Organisation chart — Developer Guide](Organisation-Chart-Developer-Guide)
 - [Starters & leavers](Starters-and-Leavers)
