@@ -339,6 +339,25 @@ Explorer puts `{from, entries}` on the drag as `application/x-freeitsm-files` wi
 
 `assets/js/files-viewer.js`. `renderInto(host, info, opts)` draws a file into a window body or the phone overlay and returns `{destroy()}`.
 
+### Outside Files: `openUrl()` *(GH #226, widened in 5.2.0 / #303)*
+
+```js
+FilesViewer.openUrl({ name, src, downloadUrl?, size?, key? })   // null = a kind it cannot show
+```
+
+For a file the caller already has an address for, and has already checked the person may see: a note's file, and since 5.2.0 **every email attachment** the viewer can show (`openAttachment()` in `assets/js/inbox.js`). The bytes come from the caller's own endpoint - `api/tickets/get_attachment.php`, which checks the ticket - and `kindOf(name)` decides the renderer, so SVG (it can carry script) is never shown.
+
+```js
+// assets/js/inbox.js
+const ATTACHMENT_NO_VIEWER_RE = /\.(zip|svg)$/i;
+if (att && !ATTACHMENT_NO_VIEWER_RE.test(att.filename || '') && window.FilesViewer && window.FilesViewer.openUrl) {
+    if (window.FilesViewer.openUrl({ name: att.filename, src: url, downloadUrl: url, size: att.file_size || 0 })) return;
+}
+window.open(url, '_blank');   // anything else downloads
+```
+
+TRAP: **not zip files through `openUrl()`.** The zip browser reports each entry it opens to `view.php` for Files' audit, using a Files item id an email attachment does not have. Note files still open pictures and PDFs only (`VIEWER_FILE_RE`) - a choice Ed made for notes, left as it was.
+
 ### Libraries load on first use
 
 ```js
