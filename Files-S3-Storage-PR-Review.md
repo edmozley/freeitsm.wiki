@@ -83,3 +83,5 @@ It was blind (no redirects followed, no body shown), but still a path to the ser
 | Generated index file | `gen_db_verify_indexes.php --check` | Up to date |
 
 Merged with `git merge --no-ff` under the contributor's name (`6feb21bbf`), then the follow-up commit (`c6b6b4058`).
+
+**Still to do for the whole storage series:** [Storage series - follow-ups and gaps](Storage-Series-Follow-Ups).
