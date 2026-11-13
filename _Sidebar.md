@@ -405,6 +405,7 @@
       - [↳ 1. The designer](Report-Packs-Internals-1-The-Designer)
       - [↳ 2. The layout engine](Report-Packs-Internals-2-The-Layout-Engine)
       - [↳ 3. PHP and SQL](Report-Packs-Internals-3-PHP-and-SQL)
+      - [↳ Starters & leavers blocks](Report-Packs-Starters-Blocks-Developer-Guide)
 - [Software](Software)
   - [↳ ☁️ Cloud applications & renewals](Cloud-Applications-and-Renewals)
     - [↳ 🛠️ Cloud apps & renewals — Developer Guide](Cloud-Applications-and-Renewals-Developer-Guide)

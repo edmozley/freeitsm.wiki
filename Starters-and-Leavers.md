@@ -109,6 +109,10 @@ Two [Workflow](Workflows) triggers:
 
 Both carry `jml_case.id`, `kind`, `person_name`, `person_email`, `user_id`, `effective_date`, `status`, `template_name` and `parent_task_id`, so a workflow can check the kind or the template first - *"if a leaver, email HR and post in #it-ops"*. Each step is an ordinary task, so the **task** triggers fire for them too.
 
+## In a report pack *(5.2.0)*
+
+**Reporting → Report Packs** has a **Starters & leavers** area: a summary (starters, movers and leavers dated in the period, and how many were **ready on the day** - every step done by their first or last day), a chart, a list of the period's cases with their progress, and the steps overdue now. See [Report Packs - the Starters & leavers blocks](Report-Packs#the-starters--leavers-blocks-520).
+
 ## On a person's page
 
 [People](People) shows a **Joining, moving and leaving** section on a person's page: each of their cases with its date, status and how many steps are done.

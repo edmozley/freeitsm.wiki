@@ -87,7 +87,7 @@ A case is **in the period when its date is** - the first day, move date or last 
 | **Starters & leavers list** | One row per case: person (with job title and template underneath), starter / mover / leaver, date, progress (`50% (1/2)`), status and owner; options: which cases, *Open only*, the owner column | in the period |
 | **Overdue starter and leaver steps** | Every step of an **open** case that is past its due date: whose case, the step, who it is with, when it was due and how many days late (amber, red after a week) | now |
 
-Cancelled cases are left out of everything except the chart grouped by status. A case with no steps is not counted for *Ready on the day* either way. A pack shared with somebody who cannot open Starters & leavers shows them a placeholder in place of these blocks.
+Cancelled cases are left out of everything except the chart grouped by status. A case with no steps is not counted for *Ready on the day* either way. A pack shared with somebody who cannot open Starters & leavers shows them a placeholder in place of these blocks. How they work: [Starters & leavers blocks - Developer Guide](Report-Packs-Starters-Blocks-Developer-Guide).
 
 ---
 
