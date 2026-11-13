@@ -28,7 +28,8 @@ A link has to keep Files' rules everywhere a document can surface.
 | `api/system/debug-tools/D012_ticket_attachments.php` | Treats it like a web link (no bytes to check) |
 | `assets/js/documents.js` (v=9), `assets/css/documents.css` (v=6) | The "In Files" results with Link / Copy, and the row |
 | `assets/js/files-desktop.js` (v=15) | `files/?item=ID` opens that file in the viewer |
-| `tickets/index.php`, `assets/js/inbox.js` (v=201), `api/tickets/get_notes.php`, `assets/css/inbox.css` (v=88) | **From Files** in the Add note window; a note's Files links shown by `viewFor()` |
+| `tickets/index.php`, `assets/js/inbox.js` (v=202), `api/tickets/get_notes.php`, `assets/css/inbox.css` (v=88) | **From Files** (beside **From Computer**) in the Add note window; a note's Files links shown by `viewFor()`; `window.TICKET_FILES_ATTACH_MODE` |
+| `assets/js/files-picker.js`, `assets/css/files-picker.css` (v=1) | `FilesPicker.open()` - the file-dialog window: folder tree, file list, search, Link / Copy |
 | Files → Settings → **Sharing** | `Cap::FILES_SHARING` (`files.sharing`, sensitive), `api/files/settings.php?tab=sharing` |
 
 ## 🗄️ Data
@@ -45,8 +46,15 @@ A **copy** is an ordinary `kind = 'file'` document. Its `description` says "Copi
 A ticket has **no Documents panel** - its files are attached to **notes** (`parent_type = 'ticket_note'`). So on a ticket, Attach from Files is **From Files** in the Add note window:
 
 ```js
-// assets/js/inbox.js (v=201)
-searchNoteFromFiles(q)            // find.php?q=&parent_type=ticket&parent_id=<ticket> -> d.files
+// assets/js/files-picker.js (v=1) - a FloatWin.page() window like a file dialog
+FilesPicker.open({ mode, parentType: 'ticket', parentId, onPick: function (itemId, how, name) {} });
+//   left:  api/files/list.php?folder=<id>&tree=1   (folders, expanding like Explorer)
+//   right: api/files/list.php?folder=<id>          (the folder's files; the folder's level decides Copy)
+//   search: api/documents/find.php -> files         (across all of Files)
+//   Link / Copy per window.TICKET_FILES_ATTACH_MODE; double-click or Enter = the first offered
+
+// assets/js/inbox.js (v=202)
+toggleNoteFromFiles()             // opens the picker (the From Files button)
 addNoteFromFiles(itemId, how, name)  // pendingNoteFromFiles - shown with the computer files, removable
 // saveNote(), once the note has an id:
 fetch('../api/documents/attach.php', { body: JSON.stringify({ files_item_id, how, parent_type: 'ticket_note', parent_id: data.note_id }) })
