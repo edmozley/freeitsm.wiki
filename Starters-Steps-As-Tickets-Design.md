@@ -1,6 +1,6 @@
 # Starters & leavers: steps as tickets - design
 
-**Status: proposal, nothing built.** Issue: [#316](https://github.com/edmozley/freeitsm/issues/316). Raised from discussion [#298](https://github.com/edmozley/freeitsm/discussions/298) (thanks @Shadowtech87). Builds on [Starters & leavers](Starters-and-Leavers) ([developer guide](Starters-and-Leavers-Developer-Guide)).
+**Status: BUILT in 5.2.0** - see [Steps as tickets - Developer Guide](Starters-Steps-As-Tickets-Developer-Guide) for what was built and where it differs from this proposal (the requester chain, the schedule instead of a due date, the requester-email setting, and Done that never closes tickets). Kept as the record of the design. Issue: [#316](https://github.com/edmozley/freeitsm/issues/316). Raised from discussion [#298](https://github.com/edmozley/freeitsm/discussions/298) (thanks @Shadowtech87). Builds on [Starters & leavers](Starters-and-Leavers) ([developer guide](Starters-and-Leavers-Developer-Guide)).
 
 ## The need
 

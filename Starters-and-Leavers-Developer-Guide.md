@@ -58,6 +58,10 @@ The result: no task table, no custody table, no notification code, no file stora
 
 > 🔑 **No outer transaction, on purpose.** `saveTask` and the checklist service fire their own workflow events as they go. Wrapping them in a transaction would let a workflow act on a task that is then rolled back. Writing the case row first means a failure part-way leaves a case that says what it has - never tasks that belong to nothing. A step that fails is written to the case's history and returned in `$warnings`; the rest still go in, and the case id is still returned so nobody opens it twice.
 
+### Steps as tickets *(5.2.0)*
+
+A step can be raised as a **ticket** instead of a subtask; tickets with the same name are one ticket, linked in `jml_case_tickets`. Its own page: [Steps as tickets - Developer Guide](Starters-Steps-As-Tickets-Developer-Guide).
+
 ### Progress is read, not stored
 
 `getCase()` lists the parent task's subtasks with their status; `listCases()` and `casesForPerson()` count them in the same query:

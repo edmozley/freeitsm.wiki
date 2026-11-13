@@ -52,6 +52,35 @@ If a step cannot be added (a team that has since been deleted, say), the case is
 
 Changing a template never changes cases already opened from it - their tasks are already made. Switch a template **off** to stop offering it without deleting it.
 
+## Steps as tickets *(5.2.0)*
+
+For a desk that works from the **ticket queue** ([#316](https://github.com/edmozley/freeitsm/issues/316), from discussion [#298](https://github.com/edmozley/freeitsm/discussions/298)). Each template step has two more columns:
+
+| Column | Meaning |
+|---|---|
+| **Raise as** | **Task** - a subtask of the case, as always (the default, so no template changes by itself) - or **Ticket**. |
+| **Ticket** | A name, for ticket steps. Steps with the **same name** become **one ticket**, each step an item of its checklist. Blank = a ticket of its own. The names already used are suggested, so one ticket is not typed two ways. |
+
+So one organisation has one **IT accounts** ticket (AD account, mailbox, DMS) and one **Security pass** ticket for Facilities; another splits IT into **IT accounts** and **MFA** for two teams. The template decides.
+
+**Each ticket:**
+
+- **Subject** - the ticket name, the person and the due date: *IT accounts: Jane Smith - due 3 Nov 2026* (a step on its own uses its title).
+- **Text** - what it is for, a link to the case, each step with its description, and the answers. `{Question}` and the [transforms](#questions-from-forms) work as in step titles.
+- **Team and analyst** - the first step's. The template editor warns when the steps of one ticket name different teams. **Department** - that team's, when it is in exactly one; otherwise the company's default. **Company** - the case's.
+- **Scheduled** all day on its **due date** (the earliest of its steps), so it is on the [Calendar](Calendar).
+- **Checklist** - one item per step; a step's own checklist (if it is one for tickets) is added too.
+- **Requester** - whoever asked for the case: the person who submitted its form in the portal, else the case's **manager**, else the person themselves if they are in Users. A ticket must have one, so with **none** of them the steps are added as **tasks** instead and the case's history says why.
+- **Type** - **Steps raised as tickets → Ticket type** on the template, or the usual one. A *Starter* type can have its own SLA, and lets a routing workflow leave these tickets alone.
+
+**Email the requester about these tickets** (on the template) is **off** by default: these tickets then send their requester no automatic email - logged, assigned, closed, a shared note - and no satisfaction survey. Each one not sent is listed in [the email log](Email-Send-Log) as skipped, with the reason. An analyst can still reply by email by hand. The setting is kept with each ticket when it is raised, so changing the template later does not change tickets already out.
+
+**On the case**, a **Tickets** list sits under the steps: number and name, team, due date, checklist progress (*1 of 2 done*) and status. **Each ticket counts as one step** - done when it is closed (a ticket in the trash is not counted) - in the progress bar, the case list, the person's page and the [Report Pack blocks](Report-Packs#the-starters--leavers-blocks-520) (ready on the day, and overdue, included). **On the ticket**, a 🧳 *Starter: Jane Smith* pill in its links opens the case, for anyone who can use Starters & leavers.
+
+**Done** never closes a ticket, as it never closes a task - it says how many steps and tickets are still open first. Reopening a case never reopens anything either.
+
+Developers: [Steps as tickets - Developer Guide](Starters-Steps-As-Tickets-Developer-Guide).
+
 ## Questions from Forms
 
 Every company asks different things about a new starter - *Will they need DMS access? A private mailbox? A company laptop?* - so the questions are yours, built in [Forms](Forms). Each template can use one form, or none. Forms and checklists are independent: a template can have either, both, or neither.
