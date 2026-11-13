@@ -579,6 +579,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🪝 #326/#327 Form webhook Full record](Issue-326-Form-Webhook-Full-Record)
   - [↳ 📄 #325 Form PDF download failed](Issue-325-Form-PDF-Download-Failed)
   - [↳ 🔁 Small fixes in 5.1.0](Small-Fixes-5-1-0)
   - [↳ 🔁 CMDB relationships read backwards (5.1.0)](CMDB-Relationships-Read-Backwards)
