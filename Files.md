@@ -88,12 +88,25 @@ Drag files from your computer into a folder window (or onto a folder in it, the 
 
 - **Size.** Files go up in 4 MB pieces, two files at a time, so the server's own PHP upload limits do not apply. The only limit is **Largest upload** in Files -> Settings -> Storage, 4096 MB (4 GB) unless an administrator changes it.
 - **Progress.** The **Transfers** window shows each upload, and any of them can be cancelled. Closing the browser tab while something is uploading asks you first.
-- **The same name.** If the folder already has a file with that name you choose **Replace** (the upload becomes a new version and the old one is kept), **Keep both** (the new one gets a number, like "Report (2).pdf") or **Skip**. With several files going up you can tick **Do this for every clash in this upload**.
-- **Versions.** Every version is kept with its SHA-256 fingerprint, shown in Properties, so you can prove the copy someone has is the one that was uploaded.
+- **The same name.** If the folder already has a file with that name you choose **New version** (the old one is kept in its version history), **Keep both** (the new one gets a number, like "Report (2).pdf"), **Overwrite** (the old file and every earlier version are deleted - only where an administrator has switched it on) or **Skip**. Which of these are offered, and which is highlighted, is set in Files -> Settings -> Versions *(5.2.0)*. With several files going up you can tick **Do this for every clash in this upload**.
+- **Versions.** See [Versions](#versions-520) below.
 
 A dropped connection stops that upload with "The connection dropped." - start it again. Downloads are different: a download that drops can resume where it stopped.
 
 Dropping a file on the desktop itself does nothing but tell you to drop it into a folder window - the desktop is not a folder.
+
+## Versions *(5.2.0)*
+
+When a file is replaced, the old copy is kept as an earlier **version**. Asked for in [#303](https://github.com/edmozley/freeitsm/issues/303).
+
+- **You can see it.** In Details view a file with more than one version shows a small **v3** badge.
+- **Version history** (right-click a file) lists every version - who uploaded it and when, its size, its SHA-256 fingerprint, any note, and *Restored from version N* where it is a restore. Open or download any of them.
+- **Upload new version** (right-click a file) picks a file from your computer and makes it this file's next version **whatever the picked file is called**, and asks *What changed?* - an optional note shown against the version.
+- **Restore** makes an earlier version the current one again, as a **new** version. The version that was current stays in the history, so restoring never loses anything.
+- **Delete** removes an earlier version for good. It needs Modify on the folder, and the current version cannot be deleted.
+- **How many are kept** is set in Files -> Settings -> Versions: every version (the default), or the newest 2, 3, 5, 10, 20 or 50. Older ones are removed when a file gets a new version, and once a day by the *Files versions tidy-up* job. The current version is always kept.
+
+A copied file shares its source's stored bytes, and so does a restored version: those bytes are only ever deleted once nothing at all uses them. How it works: [Files versions - Developer Guide](Files-Versions-Developer-Guide).
 
 ---
 
@@ -235,10 +248,11 @@ Taking ownership is a permission of its own (the **Folders** tab of Files in Sys
 
 ## Settings
 
-Files -> Settings has two tabs, each its own permission in System -> Roles:
+Files -> Settings has three tabs, each its own permission in System -> Roles:
 
 - **Folders** - every folder, and Take ownership (above).
 - **Storage** - where files are kept - a folder on the server or S3-compatible storage - and the **Largest upload**.
+- **Versions** *(5.2.0)* - which choices are offered when a file of the same name is uploaded (**New version**, **Keep both**, **Overwrite**, **Skip** - Overwrite is off until ticked), which one is highlighted, and how many versions each file keeps. Marked *sensitive* in Roles, because it can switch on Overwrite and delete old versions.
 
 ### Storage
 

@@ -219,6 +219,8 @@ function filesStorageKeyIsValid(string $rel): bool
 
 ### Copies share bytes
 
+> *(5.2.0)* Versions can now be restored (a restore shares the old version's bytes too), deleted and trimmed to the newest N, so something DOES delete bytes now - only through `filesPurgeBytesIfUnused()`, which keeps any path another row still names. See [Files versions - Developer Guide](Files-Versions-Developer-Guide).
+
 A copied file gets its own `files_items` row and a version 1 that points at the **source's** `storage_path`. A 2 GB copy is instant. The consequence is written into the schema:
 
 ```sql
