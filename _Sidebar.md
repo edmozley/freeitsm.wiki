@@ -179,6 +179,7 @@
     - [↳ 🛠️ Watchtower settings — Developer Guide](Watchtower-Settings-Developer-Guide)
   - [↳ 🏷️ Never identify a lookup row by its name](Configurable-Lookups-Developer-Guide)
 - [Tickets](Tickets)
+  - [↳ Reply subject and replying to one message](Reply-Subject-Developer-Guide)
   - [↳ 🔄 Live updates](Live-Updates)
     - [↳ 🛠️ Live updates - Developer Guide (1 of 2)](Live-Updates-Developer-Guide)
     - [↳ 🛠️ Live updates - Developer Guide (2 of 2)](Live-Updates-Developer-Guide-2)

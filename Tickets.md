@@ -322,6 +322,17 @@ Laid out to give the message the room *(2.10.0)*:
 
 For developers: the markup is in `tickets/index.php` (the reply modal), the menus and their mutual exclusion in `assets/js/inbox.js`, the look in `assets/css/inbox.css`.
 
+### The subject, and replying to one message *(5.2.0)*
+
+Asked for in [#306](https://github.com/edmozley/freeitsm/issues/306), from a user who escalates tickets to an outside provider by forwarding them to the provider's own service desk.
+
+- **Reply and Forward show the subject**, under To and Cc, and you can change it. It starts as `RE:` / `FW:` and the subject, with the ticket's `[SDREF:...]` - and no longer as `RE: RE: ...` when the subject already began with `RE:`.
+- **Each message in the conversation shows its own subject** under the sender line. A provider's number added to the subject (`#TCK89633 - FW: Printer [SDREF:...]`) is visible there.
+- **Reply** and **Forward** buttons on each message (beside **Split**) start from *that message's* subject, so a follow-up to the provider keeps `#TCK89633` and lands on their ticket rather than opening a new one. Reply on a message from someone answers them; Reply on one you sent answers the ticket's requester, as the toolbar's Reply does.
+- **The reference is always kept.** However the subject is edited, the server puts this ticket's `[SDREF:...]` back if it was removed, takes out a reference to another ticket (a reply would otherwise thread into that one), removes line breaks, and keeps it within 255 characters without cutting the reference.
+
+How it works: [Reply subject - Developer Guide](Reply-Subject-Developer-Guide).
+
 *(This used to say "matching the New Ticket modal's requester name / email row". That row no longer exists — those two boxes were replaced by a single searchable requester field. See [Raising a ticket for someone else](Raising-Tickets-for-Others).)*
 
 ## Email threading & the reply flow
