@@ -50,6 +50,7 @@
 - [Theming & Dark Mode](Theming-and-Dark-Mode)
   - [↳ 🎨 UI style guide (buttons, New, full width)](UI-Style-Guide)
   - [↳ 📘 Help page house style](Help-Page-House-Style)
+  - [↳ 📐 System page layout — Developer Guide](System-Page-Layout)
 - [🗂️ Recent — getting back to what you were doing](Recent-Trail)
   - [↳ 🛠️ Recent trail — Developer Guide](Recent-Trail-Developer-Guide)
 - [⌨️ Command palette (⌘K)](Command-Palette)

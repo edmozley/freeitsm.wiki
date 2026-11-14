@@ -82,6 +82,7 @@ The row brings its own stylesheet (`assets/css/action-row.css`, through `BASE_UR
 - ⚠️ **`max-width: none` is not enough inside a flex parent:** an inherited `margin: auto` still shrinks and centres it. Use `width: 100%; max-width: none; margin: 0`.
 - **Caps on single things are fine** - a text input, a modal, a reading column inside a document viewer - because a form field stretched across 3000px helps nobody.
 - **Check by measuring**, never by reading the CSS: the container's `getBoundingClientRect().width` against the window.
+- **System pages share one layout** (since 5.3.0): `assets/css/system-page.css`, loaded by the System header, and a browser test that measures every System page. See [System page layout](System-Page-Layout).
 
 ---
 
