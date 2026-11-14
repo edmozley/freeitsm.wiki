@@ -49,6 +49,22 @@ Each priority can have:
 
 Leaving both target fields blank disables SLA tracking for that priority — useful for an *Informational* or *Backlog* priority. Per-priority calendars enable patterns like "VIP P1 uses 24/7 calendar; Standard P1 uses 9-5 calendar".
 
+## Per-company priorities and calendars
+
+**Since 5.3.0 · [#320](https://github.com/edmozley/freeitsm/issues/320), [PR #331](https://github.com/edmozley/freeitsm/pull/331) by [nebev](https://github.com/nebev) · Developer guide: [Per-company SLAs](SLA-Per-Company-Developer-Guide)**
+
+On a multi-company install each client can have its **own priorities and SLA targets** and its **own business hours**, beside the shared ones. On a single-company install nothing changes - every priority and calendar is shared and the screens look as they always have.
+
+- **Shared or one company's.** **Tickets → Settings → Priorities** and **SLA → Business calendars** have a **Company** field when you add one: *Shared* (every company) or a company you can reach. In the *All companies* view the shared ones are listed first, then each company's own.
+- **What a company sees.** Its own priorities, plus the shared ones it has not **hidden** (the eye on a shared priority, in that company's view). Its calendars are its own plus every shared one.
+- **Defaults.** One shared default, and at most one per company. A new ticket starts on its company's own default, else the shared default.
+- **Which calendar runs the clock.** The priority's own calendar; if it has none, the company's default calendar; then the shared default. A shared priority can only use shared calendars - otherwise one company's hours would run every company's tickets.
+- **Every picker follows the ticket's company** - the ticket, right-click, bulk edit (across several companies, only the shared priorities none of them hides), New Ticket (it waits until a company is chosen), the self-service portal (including *Raise with*), web chat, and the REST API (`GET /priorities?company_id=`).
+- **Every channel starts a ticket on its company's default**: email, messaging, web chat, the catalogue, Zabbix and workflows. A workflow cannot put another company's priority on a ticket.
+- **Moving a ticket to another company** that cannot use its priority switches it to that company's default, on the ticket's history.
+- **Who may change them.** A shared priority or calendar affects every company, so adding, editing or deleting one needs **access to every company**. A company's own needs access to that company. *(This is stricter than before 5.3.0 on a multi-company install.)*
+- **The Default company** has no priorities or calendars of its own: its list is the shared list, as for ticket types.
+
 ## Pause-SLA Statuses
 
 The Statuses tab in **Settings** has a dedicated **Pause SLA** column. Any status flagged here will pause the clock when a ticket is in that status. The SLA engine walks the ticket's status-change audit log (`ticket_audit` with `field_name = 'status'`) and excludes minutes spent in paused statuses from the consumption calculation.

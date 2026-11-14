@@ -248,6 +248,8 @@
     - [↳ 🛠️ How Gmail mail collection works — Developer Guide](Gmail-Mail-Collection-Developer-Guide)
   - [↳ Email rendering &amp; images](Email-Rendering-and-Images)
   - [↳ SLA Management](SLA-Management)
+    - [↳ 🛠️ Per-company SLAs — Developer Guide](SLA-Per-Company-Developer-Guide)
+    - [↳ 🛠️ Per-company SLAs - review (#331)](Per-Company-SLAs-PR-Review)
   - [↳ WhatsApp channel](WhatsApp)
   - [↳ ✈️ Telegram channel](Telegram)
     - [↳ 🛠️ Telegram — Developer Guide](Telegram-Channel-Developer-Guide)
