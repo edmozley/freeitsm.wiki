@@ -62,6 +62,17 @@ So `lookup_asset` / `lookup_cmdb` / `lookup_user` as three separate types would 
 
 That is not a hypothetical: **four of the five column sets assumed while building this were wrong.** There is no `assets.asset_name` and no `assets.serial_number`; there is no `software` table at all. A wrong column name does not throw anywhere a user can see it — `lookupSearch()` logs and returns `[]`, which renders as *"no matches"*. A source can therefore be completely broken and look merely empty. §7's first test exists solely to catch that.
 
+### Optional keys (5.3.0, [#311](https://github.com/edmozley/freeitsm/issues/311))
+
+The `location` source added two, so the next tree-shaped or shareable source needs no new code:
+
+| Key | Effect |
+|---|---|
+| `shared_col` | `lookupTenantClause()` adds `OR <col> = 1`, so a row marked shared is in scope for every company - in the search **and** the submit guard, since they share the clause. Checked with `lookupColumnExists()` first |
+| `path_parent_col` | `lookupPathLabels()` makes the label the full path (*UK > London > Floor 2*), in the results and in the stored answer (`lookupRecordLabel()`) |
+
+Details: [Locations - Developer Guide](Locations-Developer-Guide#4-%EF%B8%8F-the-forms-location-source).
+
 ### Sources deliberately absent
 
 | Source | Why not |

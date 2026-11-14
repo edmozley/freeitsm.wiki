@@ -8,7 +8,7 @@ Each company's locations are its own - a client's offices are nobody else's busi
 
 ## Sharing a location
 
-Go to **Assets → Settings → Locations**, add or edit a location, and switch on **Shared with every company**. It then appears in every company's location lists, alongside that company's own, with a **Shared** badge in Settings.
+Go to **System → Locations** (or **Assets → Settings → Locations**, which edits the same list - see [Locations](Locations)), add or edit a location, and switch on **Shared with every company**. It then appears in every company's location lists, alongside that company's own, with a **Shared** badge in Settings.
 
 Each company still has its own private locations, and can add its own rooms or racks **inside** a shared location - those stay private to that company.
 

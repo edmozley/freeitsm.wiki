@@ -535,6 +535,8 @@
   - [↳ 🩺 Page health (D019) — Developer Guide](Page-Health-Developer-Guide)
   - [↳ ⭐ Feature Bingo](Feature-Bingo)
     - [↳ 🛠️ Feature Bingo — Developer Guide](Feature-Bingo-Developer-Guide)
+  - [↳ 📍 Locations](Locations)
+    - [↳ 🛠️ Locations — Developer Guide](Locations-Developer-Guide)
   - [↳ 🏷️ Cost centres](Cost-Centres)
     - [↳ 🛠️ Cost centres — Developer Guide](Cost-Centres-Developer-Guide)
   - [↳ 📒 Chart of accounts](Chart-of-Accounts)

@@ -58,6 +58,7 @@ A **Lookup** field searches FreeITSM itself as the person types, and the answer 
 | **Equipment** | Assets — laptops, desktops, phones, monitors. Matches on name, asset tag **or** service tag, so it works whether someone knows the machine name or is reading a sticker | Optional |
 | **Infrastructure** | CMDB objects — servers, services, applications, databases | Optional |
 | **People** | Your staff directory | **Never** |
+| **Locations** | Sites, buildings, floors and rooms from [System → Locations](Locations), shown as a full path such as *UK > London > Floor 2*. Your company's own plus the shared ones (5.3.0, #311) | Optional |
 
 Like the date field, it is deliberately **one field type with a setting** rather than one type per source, and for the same reason — a field's type cannot be changed once it exists, so three types would force an irreversible guess at add-time.
 
