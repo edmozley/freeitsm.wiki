@@ -30,7 +30,7 @@ Open tickets, problems, changes and tasks assigned to them - and the knowledge a
 
 ## Also set up for them
 
-Some things are routed to a person rather than assigned to them: a form that sends its approvals to them, an SLA alert that notifies them, a seat on the CAB of an open change, rota shifts from today on, equipment still assigned to them, folders and report packs they own. These are **listed, never changed for you** - clearing a form's approver could let requests through unchecked, so it needs a person to decide who approves instead.
+Some things are routed to a person rather than assigned to them: a form that sends its approvals to them, an SLA alert that notifies them, a seat on the CAB of an open change, rota shifts from today on, equipment still assigned to them, folders and report packs they own, and configuration items whose *Analyst* property names them (5.3.0). These are **listed, never changed for you** - clearing a form's approver could let requests through unchecked, so it needs a person to decide who approves instead.
 
 They also stop **Delete**: an account that is still set up somewhere is not one to remove.
 

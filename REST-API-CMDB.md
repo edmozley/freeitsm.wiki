@@ -9,7 +9,7 @@ The complete usage guide for the **CMDB module** of the [REST API](REST-API) —
 
 | | |
 |---|---|
-| 🧬 **Schema-driven** | Every class defines typed properties (`text`, `number`, `date`, `boolean`, `dropdown`, `object_ref`). Read the class first (`GET /cmdb/classes/{id}`), then write objects with a friendly `property_key → value` map — the API validates types, required flags, dropdown options and object_ref target classes. |
+| 🧬 **Schema-driven** | Every class defines typed properties (`text`, `number`, `date`, `boolean`, `dropdown`, `object_ref`, and since 5.3.0 the record types `person`, `analyst`, `team`, `location`, `company`, `supplier`, `contract`). Read the class first (`GET /cmdb/classes/{id}`), then write objects with a friendly `property_key → value` map — the API validates types, required flags, dropdown options and object_ref target classes. |
 | 🌳 **Hierarchy + graph** | Objects nest via `parent_id` (cycle-guarded) *and* connect via directed relationships with verb/inverse-verb pairs ("depends on" / "is depended on by"). |
 | 💥 **Deletes take the tree** | Deleting an object removes its whole descendant tree, properties, relationships and ticket links (the module's design). Check `GET .../impact` first — the response tells you `deleted_descendants`. |
 | 🛡️ **Ticket links are company-scoped** | The internal CMDB screen reads linked tickets unscoped (a known multi-tenancy gap); the API deliberately does **not** reproduce that — `GET /cmdb/objects/{id}/tickets` honours the key's company scope, and link/unlink gate the ticket. |
@@ -83,13 +83,14 @@ The class plus its full property definitions — everything needed to build a va
 - required properties enforced on create (`422` naming the missing label)
 - `number` must be numeric · `date` must parse (ISO 8601) · `boolean` coerces sensibly
 - `object_ref` must exist, can't self-reference, and must match the property's target class
+- a record type (`person`, `analyst`, `team`, `location`, `company`, `supplier`, `contract`) takes the record's integer id. It must exist and be active (unless it is the value already stored), and a person, location or contract must belong to the CI's company (or be a shared location); a company must be one the key can reach. See [CMDB record references](CMDB-Record-References-Developer-Guide)
 - **dropdown values must be one of the property's options** (the UI stores anything — the API doesn't)
 
 The class is **immutable** after creation, like the UI. Returns **201**.
 
 ### 🟢 `GET /cmdb/objects/{id}` — get one &nbsp; `🔑 cmdb_objects.read`
 
-Fully hydrated: every class property with its typed value (`object_ref` values come with an embedded `{id, name, class_name}` card), `parent`, `children`, `relationships.outgoing`/`incoming` with natural-reading verbs, and the cached `ai_summary`.
+Fully hydrated: every class property with its typed value (`object_ref` values come with an embedded `{id, name, class_name}` card; record types with `value_record` `{id, type, name, state}` - state `ok`, `inactive`, `removed` or `hidden` for a company the key cannot reach), `parent`, `children`, `relationships.outgoing`/`incoming` with natural-reading verbs, and the cached `ai_summary`.
 
 ### 🟠 `PATCH /cmdb/objects/{id}` — update &nbsp; `🔑 cmdb_objects.update`
 

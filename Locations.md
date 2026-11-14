@@ -31,9 +31,10 @@ On an install with more than one company, every location belongs to one company,
 ## Where locations are used
 
 - **Assets** - each asset's Location.
+- **CMDB** - a **Location** property on a class points at one (5.3.0, [#312](https://github.com/edmozley/freeitsm/issues/312)); deleting a location tells you first which CIs name it.
 - **Forms** - a **Lookup** field can search **Locations**, so a form can ask *"Which office are you in?"* and get a real location. Each one shows as its full path (`UK > London > Floor 2`), so two rooms called *Floor 2* cannot be confused. Someone sees their own company's locations and the shared ones; tick *Customers can use this on the portal* to offer it on the portal. See [Forms](Forms#lookup-fields).
 
-Next ([#311](https://github.com/edmozley/freeitsm/issues/311)): a location on people, tickets, contracts and projects, one at a time, and a Location reference type for CMDB properties ([#312](https://github.com/edmozley/freeitsm/issues/312)).
+Next ([#311](https://github.com/edmozley/freeitsm/issues/311)): a location on people, tickets, contracts and projects, one at a time.
 
 ## Upgrading
 

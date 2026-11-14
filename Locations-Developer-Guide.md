@@ -85,4 +85,4 @@ A ZZ second company and a small tree (own, shared, the other company's). Every r
 
 ## 7. ⬜ Next
 
-Per #311, one at a time: a location on people (perhaps mapping `users.office`), tickets, contracts and projects; a Location reference type for CMDB properties (#312). `rota_locations` is a different thing (where a shift is worked) and stays separate.
+Per #311, one at a time: a location on people (perhaps mapping `users.office`), tickets, contracts and projects. (The CMDB Location property type shipped with #312 - see [CMDB record references](CMDB-Record-References-Developer-Guide).) `rota_locations` is a different thing (where a shift is worked) and stays separate.

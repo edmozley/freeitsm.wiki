@@ -11,7 +11,32 @@ Developer guides: [CMDB foundations](CMDB-Developer-Guide) (the data model and t
 
 ## Browse Page (`cmdb/`)
 
-Class sidebar with each class's object count → table of objects in the selected class showing name, parent, child count, last updated. The class name, a name-filter search box and **New** sit in the action row under the module header ([UI style guide](UI-Style-Guide)); New waits until a class is picked. It creates an object inline and opens it for editing — for classes with required properties, the modal also collects those up front.
+Class sidebar with each class's object count → table of objects in the selected class showing name, parent, child count, last updated. The class name, a search box, **Filter**, **Columns** and **New** sit in the action row under the module header ([UI style guide](UI-Style-Guide)); New waits until a class is picked. It creates an object inline and opens it for editing — for classes with required properties, the modal also collects those up front.
+
+### Search, filters and columns
+
+**Search** matches the object's name *and* any text or drop-down property value of the class - typing `Production` finds every server whose Environment is Production.
+
+**Filter** (in the action row, once the class has properties) adds a filter row: pick a property, a condition and a value. The conditions fit the property's type:
+
+| Property type | Conditions |
+|---------------|-----------|
+| Text | contains |
+| Number | equals, is at least, is at most |
+| Date | is on or before, is on or after |
+| Yes/No | is Yes / is No |
+| Drop-down | is one of its options |
+| Object reference | is a picked object of the target class |
+| Person, analyst, team, location, company, supplier, contract | is a picked record |
+| Any | is set, is empty |
+
+Several filters combine - an object must match **all** of them ("Class Server, Owner is Sarah, Warranty end is on or before 01/01/2027"). Each shows as a chip with an × to remove it; **Clear** removes them all. "Is No" means a stored No - an object that has never had the value set is found by **is empty**.
+
+**Columns** adds up to three property values to the table, with drop-down colours, and people, locations and linked objects shown by name (under the same company rules as the object page).
+
+**The address bar keeps it all** - class, search, filters and columns - so a filtered list can be bookmarked or sent as a link, and survives a reload. If a filter's property has since been deleted, the list opens without it and says so.
+
+Filters work within the company you are working in, like the rest of the list. A person or location filter offers the records of that company.
 
 ## Object Detail Page (`cmdb/object.php?id=X`)
 
@@ -47,6 +72,7 @@ Every property with a value, as cards. **Empty fields collapse behind a single l
 | `boolean` | Yes-No select |
 | `dropdown` | Coloured pill dropdown (colours come from the property's option definitions) |
 | `object_ref` | Autocomplete picker scoped to the property's target class — renders the value as a clickable pink pill that navigates to the referenced object |
+| Person, Analyst, Team, Location, Company, Supplier, Contract | Autocomplete over the real records (see [below](#properties-that-point-at-real-records)) — shows the record's current name, a link where it has a page |
 
 Click any value to edit in place. Saves on Enter / blur. Escape cancels. Required-field validation server-side.
 
@@ -151,6 +177,32 @@ Pure graph traversal — no AI required for the data — but the AI summary uses
 
 **Everything attached to the object, impact-carrying or not, is in the [Connections](#connections) panel** below. Impact, the mini-graph, the hierarchy and the relationship lists used to be four separate panels asking one question in four ways; on a sparsely-connected item that produced four separate empty states and said the same fact up to four times.
 
+## Properties that point at real records
+
+**Since 5.3.0 · [#312](https://github.com/edmozley/freeitsm/issues/312) · Developer guide: [CMDB record references](CMDB-Record-References-Developer-Guide)**
+
+An *Owner*, *Support team* or *Location* used to be an Object Reference to a "Person" or "Site" CI kept by hand beside the real person or site. A property can now point at the record FreeITSM already holds:
+
+| Type | Points at | Which ones are offered |
+|---|---|---|
+| **Person** | a person in People | the CI's own company |
+| **Analyst** | an analyst | any active analyst |
+| **Team** | a team | any active team |
+| **Location** | a location ([System → Locations](Locations)) | the CI's own company, and locations shared by every company - shown as a full path, *UK > London > Floor 2* |
+| **Company** | a company | any company **you** can reach - e.g. a client's server *Maintained by* your own company |
+| **Supplier** | a supplier | any active supplier |
+| **Contract** | a contract | the CI's own company |
+
+Pick them in **Settings → Classes → Properties** (the type list has a *Points at a record* group). On a CI the value shows the record's **current** name - rename the person and every CI says the new name - with a link to it where it has a page (people, companies, suppliers, contracts).
+
+- **Retired records:** an inactive team, supplier, analyst, company or contract is no longer offered, but a CI that already names one keeps it and shows *(inactive)*.
+- **Deleted records:** deleting a person, team, location or supplier that CIs point at is allowed, but the delete dialog first says which CIs point at it. Afterwards those CIs show *(removed)* and **Data quality** lists them under *References to removed records*.
+- **Other companies:** someone who cannot reach the company a **Company** property names sees *(another company)*, never its name.
+- **Analysts leaving:** a CI whose *Analyst* property names someone shows up in their [leaving checks](Analysts-Leaving), so the CI gets a new owner.
+- **Changing the type** of a property that already has values is refused when the values would be read as something else (a Person property cannot become a Team property) - add a new property instead.
+- **Suggest with AI** now suggests these types for owners, teams, sites and vendors, rather than creating a Person class.
+- The [REST API](REST-API-CMDB) writes them as the record's id and returns `value_record` {id, type, name, state}.
+
 ## Data Quality (`cmdb/audit.php`)
 
 A read-only health check, reached from **Data quality** in the module header. It reports how many objects it examined and what it found, one card per check.
@@ -161,6 +213,7 @@ A read-only health check, reached from **Data quality** in the module header. It
 |-------|---------------|
 | **Impact tracing is switched on** | If no relationship type or property carries a failure, every blast radius is empty however good the data is. This one makes the others moot, so it is listed first |
 | **Broken object references** | A property pointing at an object that no longer exists. The only check rated as an error — it is dangling data, not an omission |
+| **References to removed records** | A Person, Team, Location or other record property naming something that has since been deleted (5.3.0). A warning: the CI still says what it named, there is just nothing to follow - pick the current one |
 | **Required fields left empty** | The class says the property is required but the object has no value. Usually means the property was made required *after* those objects were created |
 | **Dependencies not filled in** | A property ticked *"This is a dependency"*, left blank — a hole where a blast-radius link should be |
 | **Connected to nothing** | No parent, no children, no relationships, no references either way. Can never appear in anyone's blast radius, and nobody will reach it by navigating |
@@ -179,7 +232,7 @@ Define types of things (e.g. *Server*, *Database*, *Application*).
 
 - Each class has its own auto-generated immutable `class_key` plus an editable display name (so renaming labels never breaks references)
 - Click the property-count badge to manage that class's properties:
-  - **Property fields**: label, immutable key, type (`text` / `number` / `date` / `boolean` / `dropdown` / `object_ref`), target class for object references, required flag, dropdown options, display order
+  - **Property fields**: label, immutable key, type (`text` / `number` / `date` / `boolean` / `dropdown` / `object_ref`, or a [record](#properties-that-point-at-real-records): Person, Analyst, Team, Location, Company, Supplier, Contract), target class for object references, required flag, dropdown options, display order
   - Property keys are immutable — renaming labels is safe
 - **Dropdown options** use a row-based editor with per-option colours (click a swatch to set, × to clear); colours render as tinted pills on the object detail page
 
@@ -198,7 +251,7 @@ Two-stage wizard in the Properties manager:
 1. **Stage 1 — clarifying questions**: Claude is given the class name + description + existing properties and asks 3-5 short questions about the analyst's specific environment (e.g. for *Database*: *"What kind — SQL Server / Postgres / Mongo?"*, *"Do you track schemas separately?"*)
 2. **Stage 2 — suggestions**: answers are sent back; Claude returns 6-12 property suggestions, each with label / immutable `property_key` / type / required-flag / one-line *why* rationale. Dropdown suggestions include generated option lists; object_ref suggestions include a target-class hint
 
-**Auto-creates missing target classes** for object_ref suggestions — if Claude proposes *Owner → Person* on a Database class but no Person class exists, the flow auto-creates the class with sensible defaults and points the property at it.
+**People, teams, sites and vendors are suggested as [record properties](#properties-that-point-at-real-records)** (5.3.0) - *Owner* as a Person, *Support team* as a Team - pointing at the real records. **Auto-creates missing target classes** only for genuine CI references - if Claude proposes *Host → Server* on a Database class but no Server class exists, the flow auto-creates the class with sensible defaults and points the property at it.
 
 The analyst sees a checked-by-default list with the AI's reasoning visible inline, unticks anything unwanted, and clicks **Add Selected** — properties are bulk-created via the existing `save_class_property.php` endpoint.
 
