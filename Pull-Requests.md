@@ -20,6 +20,12 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| Nov 2026 | [#347](https://github.com/edmozley/freeitsm/pull/347) | The System cards by topic, with a heading per group, or A-Z | vsc55 | Merge, with fixes | [System cards by topic](System-Cards-By-Topic-PR-Review) |
+| Nov 2026 | [#345](https://github.com/edmozley/freeitsm/pull/345) | Run now on Background jobs, and who ran what for the audit | vsc55 | Merge, with fixes | [Run now](Background-Jobs-Run-Now-PR-Review) |
+| Nov 2026 | [#344](https://github.com/edmozley/freeitsm/pull/344) | The Intune device and software syncs run on their own, as scheduled jobs | vsc55 | Merge, with fixes | [Intune scheduled syncs](Intune-Scheduled-Syncs-PR-Review) |
+| Nov 2026 | [#340](https://github.com/edmozley/freeitsm/pull/340) | Group the asset list by type | vsc55 | Merge, with fixes | [Asset list by type](Assets-Group-By-Type-PR-Review) |
+| Nov 2026 | [#339](https://github.com/edmozley/freeitsm/pull/339) | Intune gives each asset a type from what its device is | vsc55 | Merge, with fixes | [Intune asset types](Intune-Asset-Type-PR-Review) |
+| Nov 2026 | [#338](https://github.com/edmozley/freeitsm/pull/338) | Every primary user an Intune device has had, assets that follow it, and the ones whose Intune user differs | vsc55 | Merge, with fixes | [Intune primary user history](Intune-User-History-PR-Review) |
 | Nov 2026 | [#264](https://github.com/edmozley/freeitsm/pull/264) | Directory sources and Imported people | vsc55 | Merge, with fixes | [Directory sources and Imported people](Directory-Maintenance-PR-Review) |
 | Nov 2026 | [#331](https://github.com/edmozley/freeitsm/pull/331) | Priorities and SLA calendars per company | nebev | Merge, with fixes | [Per-company SLAs](Per-Company-SLAs-PR-Review) |
 | Nov 2026 | [#334](https://github.com/edmozley/freeitsm/pull/334) | Assets reach their Intune primary user after an Entra import too | vsc55 | Merge, one small fix | [Intune after an Entra import](Intune-After-Entra-Import-PR-Review) |

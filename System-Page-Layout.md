@@ -93,3 +93,29 @@ Pages that only open for a record get one: three temporary *ZZ layout test* sign
 ## 5. ✅ Adding a System page
 
 Use the markup in §2, put no `max-width` on anything but a control, and run the test with `FREEITSM_SPL_ONLY=<your page>`. Five passes and it is done.
+
+**A new card on the System landing needs a group** - see §6. `php tests/system-card-groups.php` fails until it has one.
+
+## 6. 🗂️ The landing's card groups
+
+*(5.3.0, [PR #347](https://github.com/edmozley/freeitsm/pull/347) by [vsc55](https://github.com/vsc55), [#346](https://github.com/edmozley/freeitsm/issues/346); review: [System cards by topic - PR review](System-Cards-By-Topic-PR-Review).)* The landing (`system/index.php`) shows its cards **By topic** - a heading over each group - or **A-Z**, by translated title. Each area in `getSystemAreas()` (`system/includes/areas.php`) names its group:
+
+```php
+[
+    'icon'     => 'currencies',
+    'url'      => 'currencies/',
+    'group'    => 'organisation',      // a key of systemAreaGroups()
+    'title'    => 'system.landing.currencies_title',
+    ...
+],
+```
+
+`systemAreaGroups()` lists the groups in the order they are drawn, each with its heading's translation key: `start`, `people`, `signin`, `portal`, `organisation`, `look`, `integrations`, `health`, `more` - and `other`, the catch-all for an area with no group, drawn last. Within a group the cards keep the registry's own order.
+
+- **The order is applied in the browser.** The server prints every card with `data-group`, `data-index` (its place in the registry) and `data-title` (its translated title), and the groups as JSON on the grid (`data-groups`). The script draws a `.system-group-head` before each group, or sorts by `data-title` with `localeCompare` for A-Z (Help & guides, `data-pinned`, stays first). The choice is in `localStorage` (`system_cards_order`).
+- **The search** hides a heading whose cards it has all hidden.
+- **Nothing else changes**: the cards, their links and the search haystack are the same in both orders.
+
+**The guard.** `php tests/system-card-groups.php` - no database, no `config.php` - reads the registry and `lang/en/system.php` and fails when an area names no group, names `other`, or names a group whose heading has no English text. It also pins two placements decided on merge: Search under `health`, Currencies under `organisation`.
+
+> **When you add a System area**, give it a `'group'` from `systemAreaGroups()`. A new group needs a key there, its heading in `lang/en/system.php` (`system.landing.group_<key>`), and its translations.

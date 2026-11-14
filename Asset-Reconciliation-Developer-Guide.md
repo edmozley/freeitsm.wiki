@@ -14,6 +14,8 @@ How FreeITSM decides whether a device reported by the inventory agent or Intune 
 | `api/external/system-info/submit/index.php` | The inventory agent: `reconcileAsset()` then update, or `createDiscoveredAsset()` |
 | `api/external/software-inventory/submit/index.php` | The software agent: the same two calls (it only sends a hostname, so it always lands on tier 3) |
 | `includes/intune.php` | `intuneLinkDevicesToAssets()` — renames for linked devices, then match-or-create for unlinked ones |
+| `includes/intune_user_history.php`, `includes/asset_assignment_source.php` | Every primary user a device has had, assets that follow it, and where each assignment came from (§6c, 5.3.0) |
+| `includes/intune_asset_type.php`, `api/intune/type_map.php` | Asset types from what each device is (§6d, 5.3.0) |
 | `includes/service_context.php` | `ActorContext::system('Inventory agent' / 'Intune')` — the actor for changes no person made |
 | `asset-management/settings/` | **Discovery & reconciliation** tab (the placeholder list, `Cap::ASSETS_RECONCILIATION`); **Intune** tab (company, renaming) |
 | `tests/asset-reconciliation.php` | 24 checks, one rolled-back transaction |
@@ -118,9 +120,98 @@ Each asset is assigned in its own `try`: one failure is counted and logged (`[in
 >
 > **TRAP: `source_ref` has two readers.** The Entra import writes it; this reads it. Change what the import stores there and assets silently stop being assigned - `tests/intune-primary-user.php` would catch it.
 
-**When it runs.** Only inside the Intune sync, which `api/intune/sync.php` starts (the **Sync** button). The Intune sync is not one of the scheduler's jobs.
+**When it runs.** Inside the Intune sync - started by the **Sync** button (`api/intune/sync.php`) or, since 5.3.0, by the scheduled job `intune_sync` (`cron/intune_sync.php`, [Background jobs - Developer Guide §9](Background-Jobs-Developer-Guide#9-the-two-intune-jobs-342)) - and at the end of a live Entra import.
 
 **Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-primary-user.php` - 10 checks in a transaction that is always rolled back, with `asset.assigned` workflows paused for the run, pinning each rule above: an existing holder kept, a leaver skipped, two devices disagreeing skipped, an object id nobody imported skipped, another company's person skipped - and the assignment itself, stored with a NULL actor.
+
+## 6c. ☁️ Primary user history and following - `intuneFollowPrimaryUsers()`
+
+*(5.3.0, [PR #338](https://github.com/edmozley/freeitsm/pull/338) by [vsc55](https://github.com/vsc55), [#335](https://github.com/edmozley/freeitsm/issues/335); review: [Every primary user a device has had - PR review](Intune-User-History-PR-Review).)*
+
+§6b only fills a gap, and the sync overwrote `intune_devices.user_id`, so once an asset had a holder a laptop handed on in Intune was neither recorded nor followed. Three parts, all in `includes/intune_user_history.php`, run in this order by `intuneRunSync()` and by `intuneAssignAfterDirectoryImport()`:
+
+| Step | Function | What it does |
+|---|---|---|
+| Record | `intuneRecordUserChange()` | From `intuneUpsertDevice()`, for every device read: a row in `intune_device_user_history` when a device is first seen (outcome `first`), then one each time its primary user differs from the last row. The person is matched by object id (`intunePersonForObjectId()`, the same join as §6b) and kept with the row |
+| Assign | `intuneAssignPrimaryUsers()` | §6b, unchanged - fills assets nobody holds |
+| Follow | `intuneFollowPrimaryUsers()` | Only when `intune_follow_primary_user` is `'1'` **and** `intune_assign_primary_user` is. Moves an asset Intune gave to somebody on to its device's new primary user |
+| Resolve | `intuneResolveUserHistory()` | Says, for each new row, what FreeITSM did (`IntuneUserOutcome`): `holder`, `not_imported`, `no_user`, `no_asset`, `not_assigned`, `analyst_holder`, `follow_off`, `skipped` - for the asset's Intune tab |
+
+**🔑 Only a holder Intune put there is ever moved.** Where every assignment came from is now on the row - `users_assets.assigned_source`, the `AssetAssignmentSource` enum (`includes/asset_assignment_source.php`):
+
+```php
+enum AssetAssignmentSource: string
+{
+    case Analyst = 'analyst';   // somebody in the app
+    case Intune  = 'intune';    // the Intune sync: a device's primary user
+    case Api     = 'api';       // the REST API
+    case System  = 'system';    // anything else running on its own
+
+    public static function resolve($value, ActorContext $ctx): self
+    {
+        if ($value instanceof self) return $value;   // TRAP: never a string
+        return self::fromContext($ctx);
+    }
+}
+```
+
+`AssetsService::assignUser()` stores `AssetAssignmentSource::resolve($in['source'] ?? null, $ctx)->value` (only once the column exists). Only the Intune code passes `'source' => AssetAssignmentSource::Intune`; everything else gets the actor's source (`ui` → analyst, `api` → api, otherwise system).
+
+> **TRAP: `resolve()` never honours a string, not even a valid one.** The assign endpoints and the REST API hand their request body to `AssetsService`, so a string here would let a request say `{"source":"intune"}` and make a hand-made assignment one that *Follow* may move. Only code that holds the enum can name a source (merge fix on #338).
+
+A row from before the column is `NULL`. `assetAssignedByIntuneSql('ua')` treats it as Intune's only when it has no analyst **and** Intune's custody note (`AssetAssignmentSource::INTUNE_NOTE`, *Primary user of the device in Intune*), and Database Verification fills those in as `intune` on every run (`assetAssignmentSourceBackfill()`). Every other `NULL` row is never moved.
+
+**The rules a move must pass** - one query, then per asset an unassign and an assign through `AssetsService` as `ActorContext::system('Intune')`, in one transaction each, so the custody trail, the asset's history (*from Ana to Ben*) and the asset workflows all see an ordinary handover:
+
+| Rule | Where |
+|---|---|
+| Exactly one holder, put there by Intune | `assetAssignedByIntuneSql('ua')` and `(SELECT COUNT(*) FROM users_assets x ...) = 1` |
+| The new person is somebody else, current, in the asset's company | `ua.user_id <> u.id`, `u.is_active = 1`, the `COALESCE(tenant_id, default)` match of §6b |
+| The asset's devices agree | `HAVING COUNT(DISTINCT u.id) = 1` |
+| Not retired | `assetNotRetiredSql()` |
+| Database Verification has run | returns `['moved' => 0, 'failed' => 0]` until `users_assets.assigned_source` exists (merge fix) |
+
+**The disagreement.** `intuneAssetsWithDifferentUser()` / `intuneCountAssetsWithDifferentUser()` - an asset with a holder whose linked device names a primary user none of its holders is (one row per asset) - feed the asset's Intune tab (`api/intune/get_intune_device.php`, which checks the asset's company like its neighbours) and **System → Maintenance → Assets whose Intune user differs** (`system/intune-user-mismatch/`, `maintenanceCountIntuneMismatch()`). Every company: Maintenance is administrators'.
+
+**Schema** (needs Database Verification): `intune_device_user_history` (old and new object id, UPN, name and matched person; `outcome`; `seen_datetime`), `users_assets.assigned_source`. The asset merge moves the history rows (`includes/services/asset_merge.php`).
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-user-history.php` - 27 checks, always rolled back: the history rows, each outcome, a follow with a positive control, a holder an analyst chose never moved, a string source refused, and nothing moving before the column exists.
+
+## 6d. ☁️ Asset types from Intune - `intuneApplyAssetTypes()`
+
+*(5.3.0, [PR #339](https://github.com/edmozley/freeitsm/pull/339) by [vsc55](https://github.com/vsc55), [#336](https://github.com/edmozley/freeitsm/issues/336); review: [Intune asset types - PR review](Intune-Asset-Type-PR-Review).)*
+
+`createDiscoveredAsset()` is never given a type, so Intune's assets had none. Graph sends `chassisType` with every managed device; `intuneRecordChassis()` keeps it in `intune_devices.chassis_type`. Asset types are each install's own, so `intune_type_map` (a JSON setting, kind → `asset_types.id`) maps each `IntuneDeviceKind` to one of them. All in `includes/intune_asset_type.php`:
+
+```php
+public static function fromDevice(?string $chassis, ?string $os): ?self
+{
+    switch (strtolower(trim((string)$chassis))) {
+        case 'laptop':            return self::Laptop;
+        case 'desktop':
+        case 'worksworkstation':  return self::Desktop;   // Graph's own spelling
+        case 'enterpriseserver':  return self::Server;
+        case 'phone':             return self::Phone;
+        case 'tablet':            return self::Tablet;
+        case 'mobileother':
+        case 'mobileunknown':     return self::OtherMobile;
+    }
+    // Unknown: only where the OS is unambiguous. A computer is never guessed.
+    $os = strtolower((string)$os);
+    if (str_contains($os, 'ios') || str_contains($os, 'ipados') || str_contains($os, 'android')) return self::OtherMobile;
+    return null;
+}
+```
+
+`intuneRunSync()` calls `intuneApplyAssetTypes()` straight after linking. It reads only assets with `asset_type_id IS NULL` (**it fills, never changes**), skips an asset whose devices say different kinds, and writes through `AssetsService::updateFields()` as `ActorContext::system('Intune')`, so each type is in the asset's history. Devices synced before the column are read from `raw_json`.
+
+**Company scope.** `intuneAssetTypesFor($conn, $companyId)` - global types the company has not hidden, plus its own - decides what the mapping may offer and keep (for the Intune company, `intuneTypeCompanyId()`) and what an asset may be given (for **the asset's own** company). `intuneTypeMap()` drops a mapped type that has since been deleted, hidden or switched off.
+
+**The settings tab.** `api/intune/type_map.php` returns the mapping, the usable types and `intuneSuggestTypeMap()` - a type whose name a kind is known by, compared by `intuneNormaliseTypeName()` (no case, no accents, plural allowed). A suggestion is shown as *Suggested: X* with **Use**, never pre-selected. **Create** (`intuneCreateMissingTypes()`, needs the asset-types permission too) gives each unmapped kind its suggested type, else a global type of that name, else a new global type, and saves. `save_system_settings.php` normalises `intune_type_map` to known kinds with positive ids, and the tab sends it only once it has loaded.
+
+> **Known gap:** `intuneCreateMissingTypes()` reuses a global type of the same name even when the Intune company has hidden it; `intuneTypeMap()` then drops it, so that kind maps to nothing. Skip a hidden match (or create a new type) if this is ever reported.
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-asset-type.php` - 41 checks: every `chassisType`, the OS fallback, suggestions, Create, company scope, never overwriting a chosen type.
 
 ## 7. 🏢 Companies
 

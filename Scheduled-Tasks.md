@@ -85,6 +85,8 @@ Some hosts allow no scheduled tasks. For those, **Background jobs** has a switch
 | **`cron/lms_reminders.php`** | Training reminder emails, when **LMS → Settings → Reminders** is switched on | Reminders go only when a manager opens the LMS console | once a day |
 | **`cron/proxmox_sync.php`** | Syncs Proxmox VE servers into Assets, each on its own interval | Proxmox virtual machines are only updated when somebody presses **Sync now** | every 15 minutes |
 | **`cron/vcloud_sync.php`** | Syncs VMware Cloud Director servers into Assets, each on its own interval | The same, for vCloud | every 15 minutes |
+| **`cron/intune_sync.php`** | *(5.3.0, [PR #344](Intune-Scheduled-Syncs-PR-Review))* The Intune device sync - the same as **Sync** on **Assets → Settings → Intune**: devices, linking, asset types, primary users. Needed once Intune is set up | Intune devices are only updated when somebody presses **Sync** | every 6 hours |
+| **`cron/intune_app_sync.php`** | *(5.3.0)* The Intune software sync - batch after batch until every eligible device has been read once, for up to 45 minutes a run | Software from Intune is only read when somebody presses **Sync software**, one batch per press | once a day |
 
 > **Four of these were missing from this page until #182** (Domains, LMS reminders, Proxmox and vCloud), and the page said there were nine. The [Background jobs](Background-Jobs) tab lists them from one registry in the code (`includes/job_registry.php`), so when the two disagree, the tab is right.
 
@@ -239,7 +241,7 @@ Worth knowing, so you do not go looking for a job that does not exist — or cre
 
 - **Incoming email.** Mailboxes are checked by the browser while an analyst has the ticket list open, not by a scheduled job. Mail therefore arrives when somebody is working, which is usually what you want, but it does mean **nothing is collected overnight with every browser closed**.
 - **Snoozed tickets waking up.** There is no job. A snoozed ticket reappears because the snooze time has passed — it is read from the clock whenever the folder is drawn.
-- **InTune synchronisation.** `scripts/intune_worker.php` and `intune_app_worker.php` look like cron jobs but are not. The application starts them itself when you run a sync. **Do not schedule them.**
+- **The Intune workers.** `scripts/intune_worker.php` and `intune_app_worker.php` look like cron jobs but are not. The application starts them itself when somebody presses **Sync** or **Sync software**. **Do not schedule them** - since 5.3.0 the scheduled Intune syncs are `cron/intune_sync.php` and `cron/intune_app_sync.php`, in the table above.
 
 ---
 

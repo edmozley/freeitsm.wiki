@@ -64,7 +64,9 @@ The bottom half lists every run, newest first, filtered by job, outcome, what st
 | **Schedule (command line)** | the built-in scheduler, or cron or Windows Task Scheduler running the script |
 | **Schedule (web address)** | a scheduler or monitoring tool calling the job's token address |
 | **Page load** | the job ran in passing when somebody opened its page, or the fallback started it from somebody's open page |
-| **Run now** | somebody pressed Run now (or Sync now, or ran one directory by hand) |
+| **Run now** | somebody pressed Run now on this tab (§6a), or Sync now, or ran one directory by hand |
+
+**Who started it** *(5.3.0)*: the run history, a job's *Last run* and a run's details name the analyst for Run now, and say **System** for a schedule, the fallback or a token address.
 
 | Outcome | Means |
 |---|---|
@@ -128,6 +130,16 @@ The full reference is on [REST API](REST-API).
 With the built-in scheduler, the **Expected** column also shows each job's schedule and its next start. Without it - each job on its own scheduled task - set this to match how often that task runs, or the job will show overdue between runs.
 
 **The fallback switch** sits under the scheduler box when no scheduler is running: *Start due jobs while somebody has FreeITSM open*. Off by default. See [Scheduled tasks](Scheduled-Tasks#no-scheduled-task-at-all) for what it does and does not do. **Hyper-V reports** keep the older form - an expected interval and *not used here* - because FreeITSM does not run them.
+
+### 6a. Run now
+
+*(5.3.0, [PR #345](https://github.com/edmozley/freeitsm/pull/345) by [vsc55](https://github.com/vsc55).)* **Run now**, beside **Edit** on each scheduled job, starts the job at once in the background, exactly as the built-in scheduler would - to check a fix, or to sync now rather than in six hours. Its schedule is left as it was.
+
+- **It runs a job whose schedule is Off too** - pressing it asks for that one run. The schedule stays Off.
+- **It says why instead** when the job is not needed here (what it works on is not set up, or its module is switched off), is running already, or the server does not let PHP start a process. The button is not shown for a job whose health is *Not needed*.
+- **Every press is recorded.** A run it started appears in the history as **Run now** with the name of whoever pressed it; a refused press appears as a **Skipped** run by them, with the reason.
+- **It does not prove the schedule works.** As rule 1 says, only scheduled runs keep a job healthy.
+- Same permission as **Edit**: *Change what background jobs are expected to do*.
 
 ---
 

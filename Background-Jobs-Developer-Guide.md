@@ -20,7 +20,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `includes/job_health.php` | 📖 | `jobHealthOne()` / `jobHealthAll()` / `jobHealthSummary()` - the rules; `jobHealthMayView()` / `jobHealthMayConfigure()` - the gates |
 | `cron/*.php` (the directory import since [PR #240](https://github.com/edmozley/freeitsm/pull/240); `scripts/directory_sync.php` is a pointer to it), `scripts/documents_maintenance.php` | ✏️ | The 13 jobs, each recording its own runs |
 | `includes/domains/scheduler.php`, `includes/lms_reminders.php`, `includes/projects/alerts.php` | ✏️ | The **page-load** runs (trigger `page`), and `domainJobFinish()` / `lmsRemindersJobFinish()` shared with the cron |
-| `api/domains/settings.php`, `api/lms/reminder_settings.php`, `api/assets/proxmox_sync.php`, `api/assets/vcloud_sync.php`, `api/system/run_directory_sync.php` | ✏️ | The **Run now** paths (trigger `manual`) |
+| `api/domains/settings.php`, `api/lms/reminder_settings.php`, `api/assets/proxmox_sync.php`, `api/assets/vcloud_sync.php`, `api/system/run_directory_sync.php` | ✏️ | The modules' own **Run now** / **Sync now** paths (trigger `manual`). Run now on the Background jobs tab itself is `jobRunNow()` (§5a) |
 | `includes/workflow_scheduled.php` | ✏️ | `workflowScheduledRun()` now reports its three parts, which become the job's sources |
 | `reporting/settings/manifest.php`, `includes/capabilities.php` | 🔗 | `Cap::REPORTING_JOB_HEALTH`, `Cap::REPORTING_JOB_SETTINGS` - everyday-work permissions with `restrict => null` (always apply) |
 | `api/reporting/job_health.php` | 📖✏️ | The tab's API: `view=health|runs|run|summary`, `POST action=config` |
@@ -32,6 +32,8 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `includes/feature_bingo/cards/reporting.php` | 🖥️ | Three cards |
 | `tests/job-health.php` | 🧪 | The rules and the recorder, plus REST with a base URL |
 | `tests/job-scheduler.php` | 🧪 | Due times, the claim race, run locks, which commands may run, starting a process |
+| `tests/job-run-now.php` | 🧪 | Run now (§5a): refusals on the record, the child told who pressed it, disabled `popen` / `proc_open`, the endpoint |
+| `cron/intune_sync.php`, `cron/intune_app_sync.php`, `tests/intune-sync-jobs.php` | ✏️🧪 | The two Intune jobs (§9) |
 
 **What you do not touch** to add a job: the tab, the API, Watchtower or the REST address. They read the registry.
 
@@ -86,7 +88,7 @@ Every job takes **one** lock, whatever started it: its cron line, its token addr
 | `cron` | `JobRun::scheduledTrigger()` under CLI - a job's own cron line, or `cron/run.php` | ✅ |
 | `web` | `JobRun::scheduledTrigger()` over HTTP (the token address) | ✅ |
 | `page` | the opportunistic page-load runs; and a job started by the scheduler's fallback, which passes `FREEITSM_JOB_TRIGGER=page` so `scheduledTrigger()` says `page` | ❌ |
-| `manual` | Run now, Sync now, one directory run by hand | ❌ |
+| `manual` | Run now (on the tab, `jobRunNow()`: the child gets `FREEITSM_JOB_TRIGGER=manual` and `FREEITSM_JOB_ANALYST`, §5a), Sync now, one directory run by hand | ❌ |
 
 ---
 
@@ -263,6 +265,40 @@ User docs: [Scheduled tasks](Scheduled-Tasks) (the one line, Docker, the fallbac
 
 ---
 
+## 5a. Run now (#343)
+
+*(5.3.0, [PR #345](https://github.com/edmozley/freeitsm/pull/345) by [vsc55](https://github.com/vsc55); review: [Run now - PR review](Background-Jobs-Run-Now-PR-Review).)* **Run now** beside **Edit** on the tab posts `action=run_now` with a job key to `api/reporting/job_health.php`, behind `jobHealthMayConfigure()`. All the work is `jobRunNow()` in `includes/job_scheduler.php`:
+
+```php
+function jobRunNow(PDO $conn, string $job, int $analystId, ?callable $spawn = null): string
+// started | unknown | not_needed | running | bad_command | failed_to_start
+```
+
+1. The job must be in `jobRegistry()` (else `unknown`) and its `needed` test must not say no (`not_needed`; a test that throws lets the job decide, as the scheduler does).
+2. **The command is the registry's**, through `jobSchedulerCommand()` - nothing from the request reaches a shell (`bad_command` if it does not parse).
+3. Refused as `running` while a run started within the job's `max_runtime` is still `running`. The job's own run lock would turn a second one away anyway; this says so instead of a silent nothing.
+4. Started with the scheduler's spawn, telling **only the child** that it is Run now and by whom:
+
+```php
+$php = intuneFindPhpExe(jobSetting($conn, 'intune_php_exe') ?: null);
+$ok  = ($spawn ?? 'jobSchedulerSpawn')($php, $cmd[0], $cmd[1],
+        ['FREEITSM_JOB_TRIGGER' => 'manual', 'FREEITSM_JOB_ANALYST' => (string)$analystId]);
+```
+
+In the child, `JobRun::scheduledTrigger()` returns `manual` for `FREEITSM_JOB_TRIGGER=manual` (as it returns `page` for the fallback), and `JobRun::start()` takes the analyst from `FREEITSM_JOB_ANALYST` when the trigger is `manual` and none was passed. So the job records itself as `manual` with `job_runs.analyst_id` set, and needs no change of its own.
+
+5. **Every press is on the record.** A refused press is written as `JobRun::skipped($conn, $job, 'manual', '<the reason>', $analystId)`, so nothing pressed goes unseen. `jobHealthJudge()` joins `analysts` for the last run's `analyst_name`; the tab shows the analyst, or *System* when `analyst_id` is NULL.
+
+**`jobSchedulerSpawn($php, $script, $args, $env = [])`.** Without `$env` it uses `popen()`, as the scheduler always did. With `$env` it uses `proc_open()` and passes `array_merge(getenv(), $env)` as the child's environment, then closes the handle - the shell returns at once and the job carries on detached. Either way it first checks `function_exists()`, because PHP 8 throws calling a function `disable_functions` has removed; it returns false and Run now answers `failed_to_start`.
+
+> **TRAP: never `putenv()` to pass something to one child.** `putenv()` changes the whole process. In a threaded server (Apache's `mpm_winnt` on Windows, any ZTS build) another request running at that moment inherits it - here, its jobs would have been recorded as somebody's Run now. Pass the variables to `proc_open()` (merge fix on #345).
+
+**Decided:** Run now runs a job whose schedule is `off` - the person pressing it asks for that one run - and never changes `job_schedules`. The button is hidden for a job whose status is `not_needed`. Health is unchanged: a `manual` run never counts as the schedule working (rule 1).
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway> php tests/job-run-now.php` - 24 checks: part 1, no database, how a Run now child names its trigger; part 2, inside a rolled-back transaction with a stand-in spawn - each refusal recorded as skipped by the analyst, the registry's command and the two variables passed, a real process told it is Run now, `popen` / `proc_open` disabled, and the endpoint (403 for a viewer, GET never runs, an unknown job refused).
+
+---
+
 ## 6. The REST address
 
 `apiJobsHealth()` returns `status`, `checked_at`, `unhealthy` (keys) and `jobs` (`apiJobHealthRow()`: no command lines, no internal ids). `?strict=1` makes it `apiRespond($data, 503)` while unhealthy.
@@ -305,6 +341,77 @@ User docs: [Scheduled tasks](Scheduled-Tasks) (the one line, Docker, the fallbac
 - `FREEITSM_JOB_TRIGGER=page` makes `scheduledTrigger()` say `page`;
 - `jobSchedulerCommand()` refuses shell tricks, `../`, other interpreters and missing files, and resolves every registry job;
 - a job with no row gets one; a dry run writes nothing; a started process really runs, with its flags and trigger, without the start waiting for it.
+
+---
+
+## 9. The two Intune jobs (#342)
+
+*(5.3.0, [PR #344](https://github.com/edmozley/freeitsm/pull/344) by [vsc55](https://github.com/vsc55); review: [Intune scheduled syncs - PR review](Intune-Scheduled-Syncs-PR-Review).)* The device and software syncs ran only from **Sync** / **Sync software** on Assets → Settings → Intune. Two registry jobs, so each has its own schedule - devices are cheap, software is one Graph call per device:
+
+```php
+'intune_sync' => [
+    'command' => 'php cron/intune_sync.php', 'web' => false,
+    'interval' => 360, 'grace' => 360, 'max_runtime' => 60,
+    'needed'  => fn(PDO $c) => jobIntuneConfigured($c),
+],
+'intune_app_sync' => [
+    'command' => 'php cron/intune_app_sync.php', 'web' => false,
+    'interval' => 1440, 'grace' => 720, 'max_runtime' => 120,
+    'needed'  => fn(PDO $c) => jobIntuneConfigured($c),
+],
+```
+
+Both are in `$jobModules` under `assets`, so they are not needed while Assets is switched off. `jobIntuneConfigured()` wants a tenant, a client id **and** a client secret - what `intuneGetSettings()` needs before it runs - and each script also records a skip and stops if it is run by hand without them.
+
+### The device sync - one claim for the button and the job
+
+`cron/intune_sync.php` runs `intuneRunSync()`, the button's sync. Both go through `intuneClaimDeviceSyncJob()` (`includes/intune.php`), which returns the `intune_sync_jobs` row to report into, or null when a sync is already running:
+
+```php
+$lock = 'freeitsm.' . substr(md5((string)$conn->query('SELECT DATABASE()')->fetchColumn()), 0, 16) . ':intune_device_claim';
+$got = $conn->prepare("SELECT GET_LOCK(?, 5)");
+$got->execute([$lock]);
+if ((int)$got->fetchColumn() !== 1) return null;
+try {
+    // fail dead rows: running with nothing processed for 10 minutes, or anything over 60
+    // then: a row still running -> null; else INSERT the new row and return its id
+} finally {
+    $conn->prepare("SELECT RELEASE_LOCK(?)")->execute([$lock]);
+}
+```
+
+> **TRAP: the check and the insert are one step under the named lock.** Without it the button and the schedule, a moment apart, could both see nothing running and both start a sync. The name carries the database's hash because `GET_LOCK` names are server-wide (§2).
+
+**The stale rules.** A row `running` for **10 minutes with nothing processed** is a worker that died before reporting - not 2: the token and the first Graph page can take minutes, and 2 could fail a live sync. A row `running` for **60 minutes** (the job's `max_runtime`), whatever it processed, is a worker that died part-way. Both are set to `error` with *Auto-failed: the worker stopped before finishing*.
+
+**The script claims before it records a run**, so a run turned away by a sync started from the tab is `JobRun::skipped()`, never an ok run that did nothing. Then the outcome:
+
+```php
+if ($r['error'] !== null || $job['status'] !== 'done') $outcome = 'failed';
+elseif ($r['failed'] > 0) $outcome = $r['processed'] > 0 ? 'partial' : 'failed';
+else                      $outcome = 'ok';
+```
+
+### The software sync - batches until every device has been read
+
+`cron/intune_app_sync.php` calls `intuneScheduledAppSync($conn, INTUNE_APP_SYNC_BUDGET)` (45 minutes) - in `includes/intune.php` so the test can pass a stand-in for the batch runner. It runs `intuneCreateAppSyncJob()` then `intuneRunAppSyncJob()` batch after batch until every eligible device has been read once or the budget is spent (a batch already started finishes); the next run carries on with the devices tried longest ago.
+
+| Rule | Why |
+|---|---|
+| A dead batch is failed **before** the "one at a time" check: pending/running with nothing done for 10 minutes, or anything over `INTUNE_APP_JOB_STALE_MINUTES` (150) | One stuck batch must not turn every later run away |
+| Candidates ordered by the last **attempt**, not the last success | Devices with no apps, deleted in Intune or erroring no longer take every batch |
+| A run never takes a device twice (`$notSince` = the run's start) | Index `ix_intune_app_sync_job_assets_asset (asset_id, job_id)` - added by Database Verification |
+| A batch already running (Sync software on the tab) | The run is **skipped** if it did nothing, or stops there |
+| A batch that fails as a whole (no token, Graph refused) | **failed** with its message - or **partial** when earlier batches read devices |
+| Some devices failed among others read | **partial** |
+
+`intuneRunSync()` now returns its counts (`processed`, `failed`, `error`) for the job to judge by.
+
+### The tab
+
+`intuneJobsLastRun()` reads the newest non-skipped `job_runs` row of each job, so the Intune tab says when each last ran from Background jobs and how it went. Button syncs write only their own `intune_sync_jobs` / `intune_app_sync_jobs` rows, never `job_runs`, and are not counted.
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-sync-jobs.php` - 14 checks, Graph never called: the claim turned away by a running sync, dead rows failed and no longer blocking, the software batches (dead batch first, order by last attempt, never a device twice) and each outcome of `intuneScheduledAppSync()`. ZZ-tagged rows, removed by id in `finally`.
 
 ## Related pages
 
