@@ -244,6 +244,7 @@ Two tools under **System → Debug Tools**, answering two different questions.
 - [Contact details](Contact-Details) — the seven fields, and who is allowed to change each one
 - [Directory sync](Directory-Sync) — the safety rules this shares, in more depth
 - [LDAP and Active Directory](LDAP-and-Active-Directory) — the other import, for staff
+- [Imported people](Imported-People) - people an address book left behind or no longer brings in, undoing an import, and what deleting the address book would do
 - [Scheduled tasks](Scheduled-Tasks) — automating the import
 - [CardDAV contact sync — developer guide](CardDAV-Contact-Sync-Developer-Guide) — how the reading half works inside
 - [CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting) — diagnosing it: the four results, the log, D015 and D016

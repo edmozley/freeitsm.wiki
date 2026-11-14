@@ -20,6 +20,7 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| Nov 2026 | [#264](https://github.com/edmozley/freeitsm/pull/264) | Directory sources and Imported people | vsc55 | Merge, with fixes | [Directory sources and Imported people](Directory-Maintenance-PR-Review) |
 | Nov 2026 | [#331](https://github.com/edmozley/freeitsm/pull/331) | Priorities and SLA calendars per company | nebev | Merge, with fixes | [Per-company SLAs](Per-Company-SLAs-PR-Review) |
 | Nov 2026 | [#334](https://github.com/edmozley/freeitsm/pull/334) | Assets reach their Intune primary user after an Entra import too | vsc55 | Merge, one small fix | [Intune after an Entra import](Intune-After-Entra-Import-PR-Review) |
 | Nov 2026 | [#300](https://github.com/edmozley/freeitsm/pull/300) | Software inventory columns say what they count - Installations and Licence seats | Dr4inder | Merge + fix | [Software count columns](Software-Count-Columns-PR-Review) |
@@ -67,7 +68,7 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 ## Open
 
-- [#264](https://github.com/edmozley/freeitsm/pull/264) by vsc55 - directory sources and Imported people. Waiting for its author to move *Imported people* under System → Maintenance (#291).
+- None.
 
 ---
 

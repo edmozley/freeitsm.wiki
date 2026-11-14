@@ -271,6 +271,78 @@ Beyond the test:
 
 ---
 
+## 6. Attachments (5.3.0): system email and emailed reports
+
+Before 5.3.0 the system sender - `ssSendSystemEmail()` in `includes/self_service_email.php`, used for password resets, training reminders, task emails, the equipment report and more - took no files. Some installs cannot be reached from the internet, so a "download" link in an email opens nowhere there: the report has to travel **in** the email.
+
+> **The whole emailed-reports feature** - the settings, the download link's life from create to tidy-up, the table, behaviour before Database Verification and the tests - is in **[Emailed reports - Developer Guide](Emailed-Reports-Developer-Guide)**. User guide: [Emailed reports](Emailed-Reports).
+
+### The sender
+
+```php
+ssSendSystemEmail(PDO $conn, string $to, string $subject, string $htmlBody,
+                  string $route = 'portal', array $attachments = []): bool
+
+$attachments = [['name' => 'what-if.pdf', 'mime' => 'application/pdf', 'content' => $rawBytes]];
+```
+
+The new argument is last and optional, so every existing caller is unchanged and still sends plain `text/html`. The files are checked and turned into the **same Graph-shaped `$parts` list** this page describes (section 1) by `ssSystemEmailAttachmentParts()`, so nothing new was written per provider:
+
+| Provider | How the files go |
+|---|---|
+| Microsoft 365 | `ssSystemEmailGraphMessage()` adds `message.attachments` (`#microsoft.graph.fileAttachment`, base64 `contentBytes`); no key at all when there are none |
+| Gmail | `gmailSendEmail(..., $parts)` - `mimeBuildMessage()` makes `multipart/mixed` |
+| SMTP | `imapSmtpSend(..., $parts)` - the same builder |
+
+Rules (`ssSystemEmailAttachmentParts()`, which throws `InvalidArgumentException` with a sentence fit to show; `ssSendSystemEmail()` then returns false and the send log says why):
+
+- **3 MB in total** (`SYSTEM_EMAIL_ATTACH_MAX_BYTES`), at most 10 files. ⚠️ Not 10 MB: Graph refuses a sendMail request over 4 MB and base64 adds a third, so 3 MB is the most that sends on **every** provider. A bigger cap would fail only on Microsoft 365. Past it needs Graph upload sessions.
+- File names: `ssAttachmentFilename()` - no folder part, no control characters (so no CR/LF), no quotes or backslashes, at most 150 characters with the extension kept.
+- Types: a small allow-list (`SYSTEM_EMAIL_ATTACH_TYPES`: PDF, CSV, text, PNG, JPEG, XLSX, DOCX); anything else goes as `application/octet-stream`.
+
+### Emailing a report to yourself
+
+For a page that builds a PDF in the browser (`assets/js/pdf-writer.js`) - first user: the "what if" report before deleting a directory source.
+
+```html
+<script src="../../assets/js/email-report.js"></script>
+```
+```js
+const r = await emailReportToMe({
+    subject:  'What if: delete directory source "Contoso AD"',
+    html:     reportHtml,        // the HTML version of the report, for the body (optional)
+    filename: 'what-if-contoso-ad.pdf',
+    pdf:      doc                // a pdf-writer document, Blob, ArrayBuffer or Uint8Array
+});
+showToast(r.ok ? r.message : r.error, r.ok ? 'success' : 'error');
+// r = { ok: true, sentTo, delivered: {body, attachment, link}, message } | { ok: false, code, error }
+```
+
+It never rejects; `message` and `error` are translated (`common.email_report.*`). It posts to **`api/system/email_report.php`**, whose rules are the point:
+
+- any signed-in analyst, but it sends **only to that analyst's own address** - there is no recipient field, so it cannot be used as a relay (a `to` in the request is ignored);
+- POST with the CSRF token; PDF only (`%PDF-` and `.pdf`); 3 MB;
+- logged in the email send log as route `report_to_self`;
+- error codes: `not_signed_in`, `bad_request`, `not_pdf`, `too_large`, `no_email`, `no_mailbox`, `send_failed`.
+
+**What the email carries is not the caller's choice.** System -> Emailed reports ticks any of *In the body* / *As an attachment* / *As a download link* (default body + attachment; at least one; links last 1, 7 or 30 days). Always pass the PDF and, when there is one, the HTML. If the only way ticked cannot carry the report (no HTML sent, or links not set up yet) the PDF is attached instead, so the report still arrives.
+
+### Download links
+
+`includes/report_downloads.php`, table `report_downloads`.
+
+- Token: 32 random bytes; **only its SHA-256 is stored**, looked up by hash and compared again with `hash_equals()`.
+- The PDF is stored as `uploads/report-downloads/<32 hex>.bin` - a random name, the folder denied to the web by `uploadPrepareDir()`; only `api/system/report_download.php?t=` reads it.
+- That endpoint: not signed in -> sign in, then back to the link (a 15-minute `freeitsm_report_return` cookie that `index.php` reads; only a 64-hex token, fixed destination); another analyst -> 403; unknown 404; expired / revoked 410; the file is sent with `Content-Disposition: attachment`, `nosniff`, `private, no-store`.
+- **Audit:** every create, download, refusal (with the reason), revoke and tidy-up is a `system_logs` row, type `report_download`, with analyst, IP address and browser. System -> Emailed reports shows the recent ones.
+- The scheduled job `report_downloads_tidy` (daily) deletes the files of expired and revoked links (row kept, `file_deleted_at` set), removes rows 90 days after expiry and deletes stray files.
+- Before Database Verification has added the table, `reportDownloadsReady()` is false: the link option is skipped, everything else works, and nothing errors.
+- Administrators see every link and can **Revoke** one on System -> Emailed reports (`api/system/emailed_reports.php`). A warning under the link tick shows when the install's address (`publicBaseUrl()`) is localhost, private or unset.
+
+Tested by `tests/system-email-attachments.php` (fake SMTP server for the real sends; the endpoints over HTTP on a test install).
+
+---
+
 ## Traps for the next person
 
 - **"Code that looks like it handles a case" is where bugs hide.** `buildEmailMessage()` *called* `processInlineImages()`, so everyone assumed Microsoft embedded thread pictures. The pattern inside matched nothing. Count real matches before believing a converter works.

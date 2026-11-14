@@ -57,6 +57,8 @@ Then press **Import now**.
 
 **You can't delete them by hand either** *(after 4.11.0)*. In **Tickets → Users**, Delete is greyed out for anyone an import keeps up to date, with the reason: deleting them would lose their history, and the next import would only create them again as somebody new. Remove or disable them in Entra, and they are marked as left. Once the source itself is deleted, nothing can bring them back, and they can be deleted like anybody else.
 
+**Deleting the source** *(5.3.0)* asks first what happens to its people - kept as ordinary people, or marked as leavers - and shows a full "what if" before anything changes. People it leaves behind, people it no longer brings in, and an import that should be undone are looked after in [Imported people](Imported-People).
+
 ## Groups in People
 
 *After 4.11.0.* Once groups have been imported:
@@ -105,5 +107,6 @@ The in-app help covers the error messages: **System → Authentication → Help 
 
 - [Microsoft Entra ID](Microsoft-Entra-ID): everything FreeITSM does with Entra, and the order to set it up in
 - [Importing people from a directory](Importing-People-from-a-Directory) (Active Directory and LDAP)
+- [Imported people](Imported-People): people a source left behind, and undoing an import
 - [Entra directory sync - developer guide](Entra-Directory-Sync-Developer-Guide)
 - [Single Sign-On](Single-Sign-On)

@@ -202,6 +202,14 @@ Finds and rehomes tickets stuck in a deleted department. Opened from **System â†
 - Writes a `ticket_audit` entry per change. Shows a clean "âœ… none" state when everything resolves
 - Endpoints `api/system/get_orphaned_tickets.php` (lists orphans + valid departments) and `api/system/assign_ticket_department.php` (validates the target, updates `tickets.department_id`, audits). Its words (*orphaned / stuck / deleted department / reassign*) are searched through the Maintenance card, which replaced its own System card
 
+## Imported people (`system/directory-maintenance/`)
+
+*([#261](https://github.com/edmozley/freeitsm/issues/261), [PR #264](Directory-Maintenance-PR-Review) by @vsc55, 5.3.0.)* The second Maintenance tool: people whose directory source was deleted, people a source no longer brings in, and Remove imported people - keep, mark as leavers or delete, never anybody with history or anybody an import adopted - with a "what if" preview before a source or an import is undone, as a PDF or emailed to yourself. See [Imported people](Imported-People); internals in the [developer guide](Directory-Maintenance-Developer-Guide).
+
+## Emailed reports (`system/emailed-reports/`)
+
+*(5.3.0.)* What an emailed report carries - in the body, attached, a download link, any mix - and every download link sent, with Revoke and recent activity. See [Emailed reports](Emailed-Reports); internals in the [developer guide](Emailed-Reports-Developer-Guide).
+
 ## Preference Templates (`system/preference-templates/`)
 
 Named sets of preferences, taken from somebody's real ones, given to chosen people in one go - and optionally to every new analyst. See [Preference templates](Preference-Templates). *(3.13.0)*

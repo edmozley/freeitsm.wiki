@@ -153,6 +153,7 @@ php cron/directory_sync.php --all                   # every directory with impor
 
 - **[Importing people from Microsoft Entra ID](Importing-People-from-Entra-ID)** - the same idea for Microsoft 365, with no LDAP needed
 - **[LDAP and Active Directory](LDAP-and-Active-Directory)** - directory sign-in, and the connection settings this shares
+- **[Imported people](Imported-People)** - people a source left behind or no longer brings in, undoing an import, and what deleting a source would do
 - **[Directory sync - the design](Directory-Sync)** - why importing works the way it does, and the reasoning behind each decision
 - **[Setting up OpenLDAP & Samba AD in Docker](Setting-up-LDAP-with-Docker)** - try all of this against a test directory without touching your real one
 - **[LDAP - Developer Guide](LDAP-Developer-Guide)** - how it is built
