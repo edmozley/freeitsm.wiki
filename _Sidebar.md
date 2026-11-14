@@ -503,6 +503,7 @@
 - [Process Mapper](Process-Mapper)
   - [↳ 🛠️ Process Mapper — Developer Guide](Process-Mapper-Developer-Guide)
 - [CMDB](CMDB)
+  - [↳ 🧱 Designing your CMDB](Designing-your-CMDB)
   - [↳ 🛠️ CMDB — Developer Guide](CMDB-Developer-Guide)
   - [↳ 🛠️ Impact analysis — Developer Guide](CMDB-Impact-Analysis-Developer-Guide)
   - [↳ 🛠️ Data quality — Developer Guide](CMDB-Data-Quality-Developer-Guide)

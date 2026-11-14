@@ -7,6 +7,8 @@
 
 The original design rationale and roadmap lives at [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md) in the main repo — read it for *why* the module is shaped this way, but note it is a pre-build design doc and this page is what the module actually does.
 
+**Setting one up?** See also [Designing your CMDB](Designing-your-CMDB) - what to put in it, how to shape classes and properties, and a starter set to copy.
+
 Developer guides: [CMDB foundations](CMDB-Developer-Guide) (the data model and the rules you cannot break) · [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) (how the blast radius is computed) · [Data quality](CMDB-Data-Quality-Developer-Guide) (the audit checks).
 
 ## Browse Page (`cmdb/`)
@@ -130,7 +132,7 @@ Every entry says how it was reached — *"contained by SQLSVR01"*, *"depends on 
 | **Relationships** | The *type* is set to spread impact — see [Relationship Types](#relationship-types) below |
 | **Object-reference properties** | The property is ticked as *"This is a dependency"* — for a Database whose **Host Server** points at a Server |
 
-Everything starts as *doesn't spread impact*, including on an existing install, so nothing appears until you configure it. If nothing is configured yet the panel says so explicitly rather than showing an empty list — *"nothing depends on this"* and *"nothing is set up to spread impact"* look identical otherwise, and they mean very different things.
+Out of the box only the **depends on** relationship type carries impact (*"A depends on B"*: B fails, so A is affected); *connects to* and *managed by* do not, and every Object Reference property starts with **This is a dependency** off. If nothing is configured yet the panel says so explicitly rather than showing an empty list — *"nothing depends on this"* and *"nothing is set up to spread impact"* look identical otherwise, and they mean very different things.
 
 Very large estates are capped, and when the cap bites the panel says the list is partial rather than presenting it as the whole answer. On a multi-company install the trace never leaves the company that owns the object.
 

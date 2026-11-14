@@ -84,12 +84,11 @@ A ninth table, **`ticket_cmdb_objects`**, carries the ticket ↔ CI links. It is
 
 `CmdbService` owns **objects and relationships** — the parts that genuinely have two callers (the UI endpoints and REST v1). It takes an `ActorContext` plus canonical input, validates, writes, and throws `ServiceError`. It never emits HTTP.
 
-Deliberately **outside** the service:
+**Classes, property definitions and relationship types** have their own service since 5.3.0 ([#313](https://github.com/edmozley/freeitsm/issues/313)): `CmdbSchemaService` in `includes/services/cmdb_schema.php` (`createClass`, `saveClass`, `saveProperty`, `saveRelationshipType`, plus `cmdbPropertyTypes()` - the one list of property types - and `cmdbPropertyValueHome()`). Until then they lived inside the three settings endpoints with one writer; the **Starter classes** button and the CMDB assistant made them three, so they moved. The endpoints are thin calls with byte-identical responses (`tests/cmdb-schema-service.php` compares them). The service does not check capabilities - the endpoints check the session, the plan engine checks each line - and `$opts['emit'] = false` hands back the `wf_emit` events for a bulk caller to send after its commit.
 
-- **Classes, property definitions and relationship types** — UI-only admin settings. REST exposes classes and relationship types read-only, so there is no second writer to keep in step.
-- **CMDB ↔ ticket links** — API-only, with no UI twin.
+**Plans** (`includes/cmdb/schema_plan.php`): `cmdbPlanResolve()` marks every class, property and relationship type in a proposed schema *create / exists / conflict / invalid* with a reason (classes match by key or by name with plural folding, properties by key or label, relationship types by verb or inverse verb; a class named like a record type is refused in favour of the property type; add-only - nothing existing is changed); `cmdbPlanApply()` resolves again, checks each line's capability, and creates the ticked lines in **one transaction** (relationship types, then classes, then properties, so an Object Reference finds its new target), idempotently. The Starter classes plan is `includes/cmdb/starter_classes.php`; the preview is `assets/js/cmdb-schema-preview.js` (`CmdbSchemaPreview.open()`); the endpoint `api/cmdb/schema_plan.php`. Test: `tests/cmdb-starter-classes.php`.
 
-Extracting those would add indirection with nothing on the other side of it. 🔑 **The rule is "share what has two callers", not "share everything".**
+Still **outside** a service: **CMDB ↔ ticket links** - API-only, with no UI twin. 🔑 **The rule is "share what has two callers", not "share everything".**
 
 The service accepts **two property input shapes** and normalises both: `properties` as a `{property_key: value}` map (REST's canonical form) and `property_values` as an id-addressed list (what the UI's inline editors send). Entries whose `property_id` isn't in the class are dropped rather than rejected, matching the UI's original behaviour.
 
