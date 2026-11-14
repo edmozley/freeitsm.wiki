@@ -48,6 +48,28 @@ Every System screen uses one page layout, defined once and checked in a browser.
 - **No cap of your own.** ⚠️ This is the one that keeps coming back: a "tasteful" 760px reading measure on a panel or an intro is still a cap (it bit System → Search, Tickets → Indexing, Forms → Collections and System → Locations). Caps belong only on **controls**: a search box, a single input or select, a form group holding one input, a table cell, an image, a modal. Anything else that genuinely needs one says so with `data-sys-cap="why"` - e.g. the portal mock-up on Self-service, the shared AI settings panel (`includes/ai_settings_panel.php` caps itself at 640px).
 - **Height.** On a desktop, when `.sys-page` is the body's own child, the body becomes a flex column: the header takes its real height and the page fills the rest and scrolls (`body:has(> .sys-page)`). Pages with another wrapper (a `.main-container`, a `.settings-shell`) already did this themselves. Never size a page as `calc(100vh - 48px)`.
 
+## 3a. 🪟 Dialogs (modals)
+
+Every System dialog has the app's canonical header / body / footer look (the same as `inbox.css`'s modal), whatever opens it. A page keeps its own overlay, its id and its open/close (`.modal.active`, `.cc-overlay.open`, `[hidden]` ...); the **dialog box** carries the classes:
+
+```html
+<div class="xx-overlay">
+  <div class="sys-modal [sys-modal-wide|sys-modal-xl]" role="dialog">
+    <div class="sys-modal-head">Edit cost centre <button class="sys-modal-x">&times;</button></div>
+    <div class="sys-modal-body"> fields - this part scrolls </div>
+    <div class="sys-modal-foot"> Cancel  Save </div>
+  </div>
+</div>
+```
+
+- **Widths:** 520px (default), 820px (`sys-modal-wide`, an import preview), 1000px (`sys-modal-xl`). Nothing in between.
+- **Look:** 8px corners, an 18px / 600 title 24px in, body content at least 24px from the edges, footer buttons on the right 24px in; a note on the left of the footer goes in `.sys-modal-foot-left`.
+- **A `<form>` around body + footer gets `.sys-modal-form`**, which makes it a flex column - otherwise the body never scrolls (the inbox.css trap: a plain form between the box and the body has no bounded height).
+- The new classes go **alongside** a page's old ones (`class="cc-modal sys-modal"`), so JavaScript that looks for the old ones still finds them; only the old CSS for the box, head, body and foot is deleted.
+- The Locations editor (`assets/js/locations-tree.js`) also runs on Assets → Settings, which does not load this file - its dialog carries both the canonical `inbox.css` classes and these, which describe the same look.
+
+Before this, about 34 dialogs were built eight different ways: titles missing, 16px or 18px, 600 or 700; corners 8 or 10px; padding 18-25px or none (Edit location had its fields flush with the edge); widths from 378 to 1100px.
+
 ## 4. 🧪 The test
 
 ```
@@ -61,7 +83,8 @@ It finds the pages itself - every card in `getSystemAreas()` plus every other `s
 2. its gutter is 32px;
 3. its `.sys-title` sits on the gutter at 22px / 700;
 4. nothing inside is capped (a visible block 400px+ wide held narrower than the page by a `max-width`, controls and `data-sys-cap` excepted);
-5. the page ends inside the window - no second scrollbar, the bottom reachable.
+5. the page ends inside the window - no second scrollbar, the bottom reachable;
+6. **every dialog on the page**, opened (animation off) and measured against §3a: a `.sys-modal` with a head and body, 520 / 820 / 1000 wide, 8px corners, the title 18px / 600 at 24px, body content 24px+ from the edges, the last footer button 24px from the right.
 
 Pages that only open for a record get one: three temporary *ZZ layout test* sign-in providers (LDAP, Entra, CardDAV), removed in `finally`, and the first tracker in the integrations registry. Each Chrome run has its own profile, so two runs at once do not collide.
 
