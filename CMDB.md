@@ -7,9 +7,9 @@
 
 The original design rationale and roadmap lives at [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md) in the main repo — read it for *why* the module is shaped this way, but note it is a pre-build design doc and this page is what the module actually does.
 
-**Setting one up?** See also [Designing your CMDB](Designing-your-CMDB) - what to put in it, how to shape classes and properties, and a starter set to copy.
+**Setting one up?** See also [Designing your CMDB](Designing-your-CMDB) - what to put in it, how to shape classes and properties, and a starter set to copy - and the [Starter classes](#starter-classes) button and [CMDB assistant](#the-cmdb-assistant) (5.3.0), which build it for you.
 
-Developer guides: [CMDB foundations](CMDB-Developer-Guide) (the data model and the rules you cannot break) · [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) (how the blast radius is computed) · [Data quality](CMDB-Data-Quality-Developer-Guide) (the audit checks).
+Developer guides: [CMDB foundations](CMDB-Developer-Guide) (the data model and the rules you cannot break) · [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) (how the blast radius is computed) · [Data quality](CMDB-Data-Quality-Developer-Guide) (the audit checks) · [CMDB assistant](CMDB-Assistant-Developer-Guide).
 
 ## Browse Page (`cmdb/`)
 
@@ -245,6 +245,54 @@ Define the verbs that link objects (e.g. *depends on* ↔ *is depended on by*). 
 
 ### AI Integration
 The shared [AI Providers](AI-Providers) panel (provider / model / key + Test connection) plus a custom-instructions textarea — pick any provider the shared panel offers (Anthropic, OpenAI, OpenRouter, or your own OpenAI-compatible endpoint such as Ollama). Kept as its own per-feature key (separate from Knowledge AI / Reply Cleanup / Forms / Workflows) for granular billing visibility.
+
+## Starter classes
+
+**Since 5.3.0 · [#313](https://github.com/edmozley/freeitsm/issues/313) · Background: [Designing your CMDB](Designing-your-CMDB#a-starter-set)**
+
+New to the CMDB, or starting a fresh one? **Settings → Classes → Starter classes** offers nine common classes - *Service, Application, Server, Virtual machine, Database, Network device, Laptop / desktop, Mobile device* and *Subscription* - each with a handful of properties (owners and support teams point at the real people and teams), plus the *runs on* and *is part of* relationship types.
+
+- **A preview comes first.** Every class, property and relationship type is listed as **New**, **Existing** or **Skipped** with the reason. Untick anything you do not want, then **Apply**.
+- **Only what is missing is added.** A class you already have - even one named *Servers* - gets just the properties it lacks. Nothing already there is changed or removed, so it is safe to run on a CMDB that is already in use, and safe to run twice.
+- **It is a starting point, not a standard.** Rename, remove or add to it freely afterwards.
+
+## The CMDB assistant
+
+**Since 5.3.0 · [#313](https://github.com/edmozley/freeitsm/issues/313) · Developer guide: [CMDB assistant](CMDB-Assistant-Developer-Guide)**
+
+An AI configuration manager that gets to know the company, then suggests what to add to its CMDB. Open it with **Assistant** in the CMDB header; it slides in from the right on every CMDB page.
+
+### What it asks
+
+At most three questions at a time, in roughly this order: what the company does and its key services, what each service runs on, where things are hosted, what you want the CMDB to answer (the impact of a failure, ownership, renewals, audits), what to leave out, and who owns what. The panel shows where it has got to - **Getting to know the company**, then **Designing** once it knows the basics, then **Refining** once the CMDB is in use - and suggests a next step under the conversation.
+
+### What it remembers - Noted, Undo and the Learned tab
+
+- Each thing it notes from your answers shows under its reply as **Noted: ...** with **Undo**. It saves straight away - there is nothing to approve - and Undo takes it back (or puts back what it said before, if it corrected something). Something it already knew is not noted again.
+- The **Learned** tab lists everything it knows about the company, grouped by topic (organisation, services, applications, hosting, what to track, what to leave out, ownership, conventions and so on). Edit a fact in place, delete one, or **forget everything about this company**.
+- **Your conversation is private to you. What it learns is shared** by everyone who works on that company's CMDB, so a colleague's assistant already knows what yours was told.
+- **Start again** clears your conversation and keeps what it learned. When you come back after a while it reminds you where you got to; a long conversation is summarised so it remembers the gist of earlier turns.
+- The Learned tab works even with AI switched off: **Settings → Classes** links to it once it has learned something.
+
+### Suggested classes
+
+When it knows enough it puts a suggestion on a card in the conversation: classes, properties and relationship types to add. **Review** shows every line against your CMDB as it is now - **New**, **Existing**, or **Skipped** with the reason - untick what you do not want and click **Apply**.
+
+It only ever **adds**: a class you already have gets just the properties it lacks, and nothing already there is changed or removed. If it thinks something should change, it says so in its reply and you make the change yourself. Relationship types need the permission to manage them; without it those lines are skipped. How the classes link (*Application runs on Server*) is kept on the Learned tab as conventions.
+
+### Suggested configuration items
+
+Once the classes exist it can offer to create the services, applications and servers you told it about - **never names it made up**. They are always created in **the company you are working in** (the company switcher at the top), and the Review dialog names it. Each shows its class, property values, parent and relationships; one already there with that name is skipped. **Apply** creates everything ticked, or nothing at all if any of it fails - so it is safe to try again.
+
+People, teams, locations, companies, suppliers and contracts are never configuration items: they are records FreeITSM already keeps, and a configuration item points at the real one through a property of that type (a *Support person* property, a *Site* location property). The assistant looks those records up before suggesting values, and cannot create them - it tells you where they are added (for example **System → Locations** or **Assets → Settings → Locations**).
+
+**Continue** - applying a suggestion does not start the assistant's next turn by itself, so right after an **Apply** the first suggestion under the conversation is **Continue**. Click it and the assistant carries on, for example proposing the configuration items it said it would once the classes existed.
+
+### Setting it up
+
+- The CMDB's AI provider must be set up under **CMDB → Settings → AI Integration** (any provider from [AI Providers](AI-Providers), including your own OpenAI-compatible server). Until it is, the **Assistant** button does not show. Your **custom instructions** there are passed to the assistant too.
+- You need access to the CMDB and the permission to design classes (`cmdb.classes`). Creating the suggested configuration items needs CMDB access.
+- After upgrading, run **System → Database Verification** once so its tables are created.
 
 ## AI Suggest Properties
 

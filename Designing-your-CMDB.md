@@ -174,9 +174,14 @@ Draw these and **If this failed** on a server will walk up the chain: the VMs on
 
 ---
 
-## Coming in 5.3.0
+## Let FreeITSM build it for you (5.3.0)
 
-**CMDB → Settings → Classes** will have a **Starter classes** button that previews the set above and adds it - only the classes and properties you don't already have. Beside it, an **Assistant** interviews you about your organisation - your services, what depends on what, what you want to track - remembers what it learns for each company so the next conversation carries on, and proposes classes, properties and the CIs themselves. Nothing is created until you have seen a preview of exactly what it will add, then it is applied with one click.
+You don't have to type the set above in by hand:
+
+- **[Starter classes](CMDB#starter-classes)** - **CMDB → Settings → Classes → Starter classes** previews the set above and adds it, with the *runs on* and *is part of* relationship types - only the classes and properties you don't already have. Nothing already there is changed.
+- **[The CMDB assistant](CMDB#the-cmdb-assistant)** - **Assistant** in the CMDB header interviews you about your organisation - your services, what they run on, where, what you want to track - remembers what it learns for each company so the next conversation carries on, and proposes classes, properties and relationship types and then the CIs themselves. It follows the advice on this page: few, general classes, records rather than Person or Site classes, and never a class named after a company.
+
+Either way, nothing is created until you have seen a preview of exactly what will be added, then it is applied with one click.
 
 ---
 

@@ -508,6 +508,7 @@
   - [↳ 🛠️ Impact analysis — Developer Guide](CMDB-Impact-Analysis-Developer-Guide)
   - [↳ 🛠️ Data quality — Developer Guide](CMDB-Data-Quality-Developer-Guide)
   - [↳ 🛠️ Record references — Developer Guide](CMDB-Record-References-Developer-Guide)
+  - [↳ 🛠️ CMDB assistant - Developer Guide](CMDB-Assistant-Developer-Guide)
   - [↳ 🔗 Linked assets](Asset-CI-Link)
   - [↳ 📐 Linking an asset to its CI - design (#201)](Asset-CI-Link-Design)
   - [↳ 📐 Discovery and redundancy-aware impact - design (#199)](Hyper-V-and-Cluster-Discovery-Design)

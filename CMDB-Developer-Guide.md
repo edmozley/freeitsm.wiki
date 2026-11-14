@@ -2,7 +2,7 @@
 
 The foundations: how a configuration item is modelled, why there are two entirely separate kinds of link, where the write rules actually live, and the rules you cannot break without breaking something else.
 
-Read this before the feature guides. The siblings are [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) (the blast radius) and [Multi-tenancy](Multi-Tenancy-Developer-Guide) (§7 here is a summary of it). The user-facing page is [CMDB](CMDB); the design doc and roadmap is [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md).
+Read this before the feature guides. The siblings are [Impact analysis](CMDB-Impact-Analysis-Developer-Guide) (the blast radius) [Multi-tenancy](Multi-Tenancy-Developer-Guide) (§7 here is a summary of it) and the [CMDB assistant](CMDB-Assistant-Developer-Guide). The user-facing page is [CMDB](CMDB); the design doc and roadmap is [`docs/cmdb.md`](https://github.com/edmozley/freeitsm/blob/main/docs/cmdb.md).
 
 ---
 
@@ -23,6 +23,7 @@ Colour key: 🗄️ schema · ⚙️ engine · 🔌 API · 🖥️ UI · 🎨 CS
 | 🔌 | `api/cmdb/get_object_impact.php` · `get_object_tickets.php` · `get_audit.php` | the synthesis panels |
 | 🔌 | `api/cmdb/create_impact_diagram.php` | **the handoff to [Network Mapper](Network-Mapper)** — turns a blast radius into a real diagram. Checks *both* module gates, see the [impact guide](CMDB-Impact-Analysis-Developer-Guide) §10 |
 | 🔌 | `api/cmdb/generate_object_summary.php` (its message from `includes/cmdb_summary_prompt.php`) · `ai_suggest_properties.php` · `ai_suggest_questions.php` · `_ai_helpers.php` | the AI surface |
+| ⚙️ | `includes/cmdb/assistant.php` · `assistant_proposals.php` · `api/cmdb/assistant.php` | the CMDB assistant (5.3.0) - see [CMDB assistant - Developer Guide](CMDB-Assistant-Developer-Guide) |
 | 🔌 | `api/cmdb/get_ai_settings.php` · `save_ai_settings.php` · `test_ai_key.php` | provider / key / model, stored in `system_settings` under `cmdb_ai_*` |
 | 🔌 | `api/v1/resources/cmdb.php` | REST v1. Mirrors the UI through the same service |
 | 🖥️ | `cmdb/index.php` + `browse.js` | class sidebar + object table |
@@ -137,10 +138,11 @@ Configuration items are company-scoped and — unlike knowledge articles — **t
 
 ## 8. 🤖 The AI surface
 
-**Two** features, both using the module's own provider/key (separate from Knowledge, Forms, Workflows — deliberately, for per-feature billing visibility). Configured through `get_ai_settings.php` / `save_ai_settings.php` / `test_ai_key.php` and the shared [AI Providers](AI-Providers) panel:
+**Three** features, all using the module's own provider/key (separate from Knowledge, Forms, Workflows — deliberately, for per-feature billing visibility). Configured through `get_ai_settings.php` / `save_ai_settings.php` / `test_ai_key.php` and the shared [AI Providers](AI-Providers) panel:
 
 - **Object summary** (`generate_object_summary.php`) — 2–3 sentences, cached on `ai_summary` + `ai_summary_generated_at` so page views cost nothing. The prompt is locked down to factual prose: no speculation, no markdown, no bullets. The user message is built by `cmdbObjectSummaryMessage()` in `includes/cmdb_summary_prompt.php` (5.1.0), so a test can read it without calling an AI. 🔴 **TRAP:** every relationship goes in as a sentence naming both ends with the **forward** verb, source first (*VM-A runs on HOST-A*), and the system prompt says never to reverse one - the inverse verb with the other object as subject told the AI a VM hosts its host ([write-up](CMDB-Relationships-Read-Backwards)).
 - **Suggest properties** (`ai_suggest_questions.php` → `ai_suggest_properties.php`) — a two-stage wizard that asks clarifying questions first, then proposes properties. Auto-creates a missing target class when it suggests an `object_ref`.
+- **The CMDB assistant** *(5.3.0, [#313](https://github.com/edmozley/freeitsm/issues/313))* (`includes/cmdb/assistant.php`, `assistant_proposals.php`, `api/cmdb/assistant.php`, `assets/js/cmdb-assistant.js`) - a conversation about one company's CMDB in a slide-in panel on every CMDB page. It interviews the analyst, remembers facts per company (`cmdb_ai_facts`, shared; the conversation itself is private per analyst), and proposes classes, properties and relationship types (through the plan engine in §4, add-only) and configuration items (through `CmdbService`, in the analyst's active company), each applied after a preview. Gated by module access + `cmdb.classes`; the button shows only when `aiFeatureReady($conn, 'cmdb_ai')`. Everything else is in its own page: **[CMDB assistant - Developer Guide](CMDB-Assistant-Developer-Guide)**.
 
 ⚠️ **`docs/cmdb.md` lists a third, *suggest a relationship*, that was never built** — there is no endpoint for it. If you are working from the design doc, check `api/cmdb/` before assuming a feature exists.
 

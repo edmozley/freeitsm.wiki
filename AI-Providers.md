@@ -142,6 +142,7 @@ A button that only says "no API key" after the click is clutter on an install th
 | Ticket toolbar **Ask AI** (`window.TICKET_ASK_AI`, set by `tickets/index.php`) | `knowledge_ai` |
 | Projects **AI assistant** (`$prjAskAi` in `projects/view.php`) | `projects_ai` |
 | CMDB settings **Suggest with AI** | `cmdb_ai` |
+| CMDB header **Assistant** (`$cmdbAssistButton` in `cmdb/includes/header.php`, 5.3.0 - the panel itself stays for anyone with `cmdb.classes`, so its Learned tab works without AI; [developer guide](CMDB-Assistant-Developer-Guide)) | `cmdb_ai` |
 
 A new AI button should follow the same rule.
 
