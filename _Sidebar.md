@@ -160,6 +160,7 @@
   - [↳ 📝 REST API: Forms](REST-API-Forms)
   - [↳ ⚙️ REST API: Workflow](REST-API-Workflow)
   - [↳ 🏷️ REST API: Cost centres](REST-API-Cost-Centres)
+  - [↳ 🏢 REST API: Companies](REST-API-Companies)
   - [↳ 📒 REST API: Chart of accounts](REST-API-Accounts)
   - [↳ 📁 REST API: Projects](REST-API-Projects)
     - [↳ 📋 Project documents in the API - design (#287)](Project-Documents-API-Design)
