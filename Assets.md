@@ -182,6 +182,8 @@ Hiding is a display choice. The drive stays in the database and stays in the RES
 
 Every asset has a **Tickets** tab listing what has been reported against it — open first, then history. It is populated by linking equipment to a ticket, from the ticket's **Affected equipment** section or by a requester choosing their own device in the portal. See **[Linking equipment to tickets](Linking-Equipment-to-Tickets)**.
 
+**Which assets cause the most work?** *(5.2.x, [#310](https://github.com/edmozley/freeitsm/issues/310))* The **Table** has a **Tickets** column - how many tickets name each asset - and an **Open tickets** column under **Columns**. Sort by either to bring the busiest assets to the top; filter or sort by **Model** to see the models that cause the most. Both count only tickets you could open (your companies and departments), never one in the trash, and are blank for someone without Tickets. For a period, use the Report Packs **Assets** blocks (most tickets, by model).
+
 ## Settings
 
 - **vCenter**: server URL, username, password (all encrypted at rest)
