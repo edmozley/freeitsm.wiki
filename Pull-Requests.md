@@ -20,6 +20,7 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| Nov 2026 | [#334](https://github.com/edmozley/freeitsm/pull/334) | Assets reach their Intune primary user after an Entra import too | vsc55 | Merge, one small fix | [Intune after an Entra import](Intune-After-Entra-Import-PR-Review) |
 | Nov 2026 | [#300](https://github.com/edmozley/freeitsm/pull/300) | Software inventory columns say what they count - Installations and Licence seats | Dr4inder | Merge + fix | [Software count columns](Software-Count-Columns-PR-Review) |
 | Nov 2026 | [#299](https://github.com/edmozley/freeitsm/pull/299) | Preference templates can include the two preferences they left out | Dr4inder | Merge + fix | [Preference template coverage](Preference-Template-Coverage-PR-Review) |
 | Nov 2026 | [#297](https://github.com/edmozley/freeitsm/pull/297) | CMDB relationships name both ends, so they read correctly in every language | Dr4inder | Merge + fix | [CMDB relationship wording](CMDB-Relationship-Wording-PR-Review) |

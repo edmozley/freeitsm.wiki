@@ -95,7 +95,7 @@ Only one import of a source runs at a time. A second one stops and says so, and 
 
 ## Laptops from Intune
 
-*(4.8.0, [PR #236](https://github.com/edmozley/freeitsm/pull/236).)* Every person imported from Entra carries their Entra object id, and so does every device Intune reports. Switch on **Assign assets to their primary user in Intune** under **Assets → Settings → Intune**, and at the next Intune sync each asset nobody holds is given to its device's primary user - matched exactly by that id, never by name. An asset that already has a holder is never changed. More on the [Assets page](Assets#intune-integration).
+*(4.8.0, [PR #236](https://github.com/edmozley/freeitsm/pull/236); after every import too since 5.3.0, [PR #334](https://github.com/edmozley/freeitsm/pull/334).)* Every person imported from Entra carries their Entra object id, and so does every device Intune reports. The assignment runs at the end of an Intune sync **and** at the end of an Entra import - so the people an import has just brought in get their laptops straight away, without waiting for the next Intune sync. The import's message says how many assets it gave out. Switch on **Assign assets to their primary user in Intune** under **Assets → Settings → Intune**, and at the next Intune sync each asset nobody holds is given to its device's primary user - matched exactly by that id, never by name. An asset that already has a holder is never changed. More on the [Assets page](Assets#intune-integration).
 
 ## If something is not right
 

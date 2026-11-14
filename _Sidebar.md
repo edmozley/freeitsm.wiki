@@ -130,6 +130,7 @@
   - [↳ 🛠️ Entra import - review (#235)](Entra-Directory-Sync-PR-Review)
   - [↳ 🛠️ Entra follow-ups - review (#237-#240)](Entra-Follow-Ups-PR-Review)
   - [↳ 🛠️ Intune primary user - review (#236)](Intune-Primary-User-PR-Review)
+  - [↳ 🛠️ Intune after an Entra import - review (#334)](Intune-After-Entra-Import-PR-Review)
   - [↳ 🛠️ Organisation chart - reviews (#242, #265)](Organisation-Chart-PR-Review)
 - [📇 CardDAV contact sync](CardDAV-Contact-Sync)
   - [↳ 🛠️ CardDAV — Developer Guide](CardDAV-Contact-Sync-Developer-Guide)
