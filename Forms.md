@@ -64,11 +64,21 @@ Like the date field, it is deliberately **one field type with a setting** rather
 
 **Both the name and the link are kept.** Rename a machine six months later and an old submission still reads the way it read at the time, while the answer still points at the right record. Conditional questions compare against the name, so *"show 'Is it still under warranty?' when 'Which machine' is LT-001"* works as you would expect.
 
+#### Only objects of this kind *(5.4.0, [discussion #330](https://github.com/edmozley/freeitsm/discussions/330))*
+
+An **Infrastructure** lookup can be narrowed to one CMDB class: under the source, choose a class in **Only objects of this kind** (*Any kind* is the default). That turns the CMDB into a place to keep a list once and pick from it on every form - keep your job positions as a **Job Position** class, say, and the onboarding, position-change and leaver forms all offer the same up-to-date list.
+
+The narrowing is checked twice, as the company scope is: the search only offers objects of that class, and the submit refuses any other, so a crafted answer cannot slip past it.
+
+> 🔧 **How it is built, and what comes next.** It is stored as the first entry of a list, `config.lookup_filters` (`FormsService::LOOKUP_FILTER_TYPES`), applied by one function (`lookupFilterClause()`) that both `lookupSearch()` and `lookupValueAllowed()` call. More kinds of narrowing slot into that list without changing how this one is stored - for example *only positions whose Department is the one picked above* (a CMDB link property between two classes), or *portal users in group X may use it*. To be ready for the first: give your **Job Position** class a property that links to a **Department** class. Test: `tests/forms-lookup-filters.php`.
+
 #### Customers only ever see their own
 
 A lookup is **not** offered on the self-service portal unless you tick it for that field — off unless you turn it on, so nothing is ever exposed by accident. When you do, a customer only ever sees records belonging to their own company.
 
 The staff directory is never offered to customers, whatever you tick.
+
+A lookup a customer cannot use - People, or one not ticked for the portal - is **left off the form on the portal altogether** (5.4.0). It used to be drawn as a search box that could only ever answer *No matches*; now the customer never sees it, and a required one never stops them sending the form. Staff filling in the same form still get it.
 
 > ⚠️ Two things are **not** available as lookup sources yet: **contracts** (the contracts table has no company column, so a lookup over it could not be restricted properly) and **software**. Both are wanted; neither is a one-line addition.
 
