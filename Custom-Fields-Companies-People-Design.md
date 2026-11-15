@@ -32,4 +32,4 @@ Put to Ed on **15 November 2026**. His answers are what is built.
 | A person moves company, and the old company's field no longer applies | The value is **kept but hidden**, and comes back if they move back - as ticket custom fields do |
 | Under *All companies*, a field only one company has makes a patchy column | Shared fields are the ones to use across companies |
 | Two companies make fields with the same name meaning different things | Each has its own key; the settings list says which company a field belongs to |
-| Thousands of companies make the settings list long | The list can be filtered by company; see [#358](https://github.com/edmozley/freeitsm/issues/358) |
+| Thousands of companies make the settings list long | Each field shows its company in the list; a company filter is for later, with the company picker ([#358](https://github.com/edmozley/freeitsm/issues/358)) |
