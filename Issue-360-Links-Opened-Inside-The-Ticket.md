@@ -1,6 +1,6 @@
 # 🪆 #360 A linked record opened the whole of FreeITSM inside the ticket
 
-*[GitHub #360](https://github.com/edmozley/freeitsm/issues/360), reported by pappas81 · Tickets, Tasks · since the task editor arrived in the workspace (PR #212), fixed in the next release (#2981)*
+*[GitHub #360](https://github.com/edmozley/freeitsm/issues/360), reported by pappas81 · Tickets, Tasks · since the task editor arrived in the workspace (PR #212), fixed in 5.4.1 (#2981)*
 
 ## What you saw
 
@@ -67,6 +67,6 @@ function frameLeftEditor(frame, context) {
 
 ## What this means for you
 
-Update to the next release. Clicking a linked record inside a task on the Work tab then opens it in a new browser tab, and the task stays open in the ticket. Ctrl-click and middle-click still work as they always have.
+Update to 5.4.1. Clicking a linked record inside a task on the Work tab then opens it in a new browser tab, and the task stays open in the ticket. Ctrl-click and middle-click still work as they always have.
 
 Related: [Ticket workspace](Ticket-Workspace) · [Tasks on tickets (developer guide)](Tasks-on-Tickets-Developer-Guide#10-the-task-editor-inside-a-tickets-workspace-pr-212) · [#354 Workspace Links missed tasks](Issue-354-Workspace-Links-Missed-Tasks)
