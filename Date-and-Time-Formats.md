@@ -63,6 +63,14 @@ What *does* follow your language is the **words**. Choose `25 Aug 2026` with Ger
 
 ---
 
+## Typing a date (5.4.0)
+
+The boxes you **type** a date into follow the format too ([#355](https://github.com/edmozley/freeitsm/issues/355)). Before 5.4.0 they were the browser's own date picker, which writes dates the way the **browser's language** does - a US-English browser showed *11/15/2026* and *10:00 AM* whatever was chosen here.
+
+Now every date and time box - on a ticket, a task, a contract, a form, the portal - shows its value in the chosen format and can be **typed into** that way (*5 aug 2026*, *05/08/2026*, *14:30*, *2:30 pm*), or **picked** from a calendar in the interface language, with **Today** (or **Now**) and **Clear**. **First day of the week** (Monday unless changed, here and in Preferences) sets where the calendar's weeks start.
+
+Phones and tablets keep their own date picker. How it works: [the design](Date-Picker-Design) and the [developer guide](Date-and-Time-Formats-Developer-Guide#12-typing-a-date-the-picker).
+
 ## What this does not change
 
 - **Not the times themselves**, in any respect.

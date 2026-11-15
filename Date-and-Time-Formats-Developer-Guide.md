@@ -406,6 +406,33 @@ Two habits worth copying from this work:
 
 ---
 
+## 12. Typing a date: the picker
+
+*5.4.0, [#355](https://github.com/edmozley/freeitsm/issues/355), design: [Date-Picker-Design](Date-Picker-Design).*
+
+`assets/js/date-input.js` is loaded by `Tz::scriptTag()` - the tag every page already emits - so **no page includes it by hand**. It upgrades every `input[type=date|datetime-local|time]` on the page, and any added later (a `MutationObserver`), into a text box plus a calendar:
+
+- **The native box stays**, hidden (`.di-native`), and keeps the ISO value (`2026-08-05`, `2026-08-05T14:30`, `14:30`). Reads, saves and `querySelector('input[type=date]')` all keep working.
+- A pick sets it with the prototype setter and dispatches `input` then `change` on it - the events existing handlers listen for.
+- Its `value` property is overridden **on the instance** so code that sets it is followed:
+
+```js
+Object.defineProperty(n, 'value', {
+    configurable: true,
+    get: function () { return NATIVE_VALUE.get.call(this); },
+    set: function (v) { NATIVE_VALUE.set.call(this, v); render(st); }
+});
+```
+
+- `disabled`, `readonly`, `required`, `class`, `hidden`, `style` and `type` are mirrored by a `MutationObserver`; a form `reset` re-renders.
+- The visible box carries `di-type-date` / `di-type-datetime-local` / `di-type-time`. **TRAP:** a style rule for `input[type="date"]` does not reach a text box, so every such rule also names `.di-type-date` (31 selectors in 17 files in 5.4.0). A new rule must do the same.
+- Typed text is read with the date template's own token order (`parseDate()`): day-first `05/08/2026` is 5 August when the format is day-first; month names in the interface language or English are accepted; ISO always works. Anything unreadable sets `setCustomValidity()` with an example, and nothing is saved.
+- **Skipped:** touch-only devices (`pointer: coarse` without a fine pointer) and anything inside `[data-native-date]`.
+
+Its words and the first day of the week come in `window.DATE_FORMAT` (`picker`, `weekStart`), resolved in `DateFmt::jsPayload()` for the same reason as month names: a page need not export `common`. `week_start` resolves like the formats - the analyst's preference, then `system_settings`, then Monday.
+
+**Proving it:** `tests/date-input.php` (23 checks, headless Chrome, no database); its control (`DATE_INPUT_CONTROL=1`) runs without the script and fails.
+
 ## Related pages
 
 - [Date and Time Formats](Date-and-Time-Formats) — what the feature does

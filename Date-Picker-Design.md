@@ -35,6 +35,10 @@ Put to Ed on **16 November 2026**. His answers are what is built.
 | Rollout | **Everywhere at once**: one script upgrades every box, with an opt-out for a box that must stay native | One look across the app from day one, and no screen has to change |
 | Phones and tablets | **Keep the device's own picker** | It is what people expect on a touch screen, and it is good there |
 
+## Status
+
+**Built for 5.4.0** (changelog #2960-#2961): the picker on every page, the first-day-of-the-week setting in System and Preferences, the style rules, help in the app. User guide: [Date and time formats](Date-and-Time-Formats#typing-a-date-540). Developer guide: [section 12](Date-and-Time-Formats-Developer-Guide#12-typing-a-date-the-picker).
+
 ## Care needed
 
 - **Required and validation.** The visible box carries `required`, `min`, `max` and `disabled` from the hidden one, so the browser's "please fill in" still points at something you can see.
