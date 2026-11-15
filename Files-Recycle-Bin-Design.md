@@ -1,6 +1,6 @@
 # 🗑️ Files recycle bin - design
 
-**Issue [#293](https://github.com/edmozley/freeitsm/issues/293) · PR [#353](https://github.com/edmozley/freeitsm/pull/353) by @cloudcogsio · 5.4.0** · Code: [Recycle bin - Developer Guide](Files-Recycle-Bin-Developer-Guide), [Folder control - Developer Guide](Files-Folder-Control-Developer-Guide)
+**Issue [#293](https://github.com/edmozley/freeitsm/issues/293) · PR [#353](https://github.com/edmozley/freeitsm/pull/353) by @cloudcogsio · 5.4.0** · How it got here: [How the design evolved](Files-Recycle-Bin-Design-Evolution) · Code: [Recycle bin - Developer Guide](Files-Recycle-Bin-Developer-Guide), [Folder control - Developer Guide](Files-Folder-Control-Developer-Guide)
 
 ## The shape
 
