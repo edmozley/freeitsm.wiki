@@ -59,6 +59,7 @@ Entries merge while they are unread and within half an hour of each other. The l
 | A project I manage goes beyond a time or risk tolerance | ✅ |
 | A stage of a project I manage ends in 7 days, and the day before | ✅ |
 | A stage of a project I manage closes | ❌ |
+| A Hyper-V collector stops reporting, or a cluster's storage cannot be read (people who manage Hyper-V connections, 5.4.0) | ✅ |
 
 "A ticket is raised" is off because that is what the inbox is for. A bell for every new ticket on a busy desk is the definition of noise.
 
@@ -101,7 +102,7 @@ The same tab has two more ways of being told, both **off until you turn them on*
 
 That is a deliberate limit. The alternative — telling everyone who ever touched a ticket — cannot be switched off and turns the bell into exactly the firehose the four rules exist to prevent.
 
-Domains tell their owner and projects tell their [project manager](Projects#alerts-and-workflows).
+Domains tell their owner and projects tell their [project manager](Projects#alerts-and-workflows). A Hyper-V collector that stops tells everyone who may set up Hyper-V connections in that company, once ([When the collector stops](Hyper-V-Discovery#when-the-collector-stops)).
 
 The cost of that rule - **a ticket you worked on all week goes quiet the moment it is reassigned** - is what **watching a ticket** is for: anyone who watches a ticket is told about it too, whoever it is assigned to ([Watching a ticket](Ticket-Watchers-Developer-Guide)).
 

@@ -17,7 +17,8 @@ How FreeITSM decides whether a device reported by the inventory agent or Intune 
 | `includes/intune_user_history.php`, `includes/asset_assignment_source.php` | Every primary user a device has had, assets that follow it, and where each assignment came from (§6c, 5.3.0) |
 | `includes/intune_asset_type.php`, `api/intune/type_map.php` | Asset types from what each device is (§6d, 5.3.0) |
 | `includes/service_context.php` | `ActorContext::system('Inventory agent' / 'Intune')` — the actor for changes no person made |
-| `asset-management/settings/` | **Discovery & reconciliation** tab (the placeholder list, `Cap::ASSETS_RECONCILIATION`); **Intune** tab (company, renaming) |
+| `asset-management/settings/` | **Discovery & reconciliation** tab (the placeholder list, `Cap::ASSETS_RECONCILIATION`); the **Intune** tab is only a link since 5.4.0 (`'moved_to'` in the manifest) |
+| `system/integrations/microsoft365/intune.php`, `intune_import.php` | Intune's **Connection** (tenant, app, secret) and **Import** (Devices: company, renaming, primary users; Asset types; Software) - System → Integrations → Microsoft 365 since 5.4.0 ([PR #352](Microsoft-365-Integrations-PR-Review)) |
 | `tests/asset-reconciliation.php` | 24 checks, one rolled-back transaction |
 
 🔑 **Every path that creates an asset now goes through `AssetsService`** — `createAsset()` for people, the REST API and imports; `createDiscoveredAsset()` for the agents and Intune. `INSERT INTO assets` appears in that one file and nowhere else. Keep it that way: it is what makes the tag, the transaction and the history row the same whichever source made the asset.
@@ -79,13 +80,13 @@ Takes a whitelist of discovered columns, the company, the source and an optional
 |---|---|
 | **An existing link** (`intune_devices.asset_id`) | **Trusted, wherever the asset now is.** The MSP workflow is: a stub lands in one company, an analyst *moves* it to the client it belongs to ([Moving an asset between companies](Moving-an-Asset-Between-Companies)). A link is never second-guessed because its asset is in a different company — a person put it there. |
 | **A renamed device** | Found with one query (`device_name` ≠ the asset's hostname), not a reconcile per device per sync. The asset takes the new name **only if `intune_sync_hostnames` is on** (below). |
-| **An unlinked device** | `reconcileAsset()` — serial, then name — in the company set under **Settings → Intune**. **Unset** (every install after upgrade) matches across **all** companies, exactly as the old hostname-only link did. No match → `createDiscoveredAsset()` in that company (Default if unset). |
+| **An unlinked device** | `reconcileAsset()` — serial, then name — in the company set under **Intune → Import → Devices** (System → Integrations → Microsoft 365; Assets → Settings → Intune before 5.4.0). **Unset** (every install after upgrade) matches across **all** companies, exactly as the old hostname-only link did. No match → `createDiscoveredAsset()` in that company (Default if unset). |
 
 ### `intune_sync_hostnames` — off after an upgrade
 
 On the install this was developed against, **65 of 582** linked devices had been renamed or reassigned in Intune since they were linked (`NWUNIFI01` in Intune, still `BWBUNIFI01` on the asset). Renaming them is the right result — it's what the feature is for — but doing it silently on the first sync after an upgrade breaks the rule that an upgrade changes nothing until somebody chooses to.
 
-So it's a switch on the Intune tab. `freeitsm.sql` seeds it `'1'` (a new install has nothing to rename) and Database Verification seeds `'0'`; `INSERT IGNORE` means a new install keeps its `'1'` and an upgraded one gets `'0'`.
+So it's a switch on Intune's Import page (the Intune tab before 5.4.0). `freeitsm.sql` seeds it `'1'` (a new install has nothing to rename) and Database Verification seeds `'0'`; `INSERT IGNORE` means a new install keeps its `'1'` and an upgraded one gets `'0'`.
 
 ## 6b. ☁️ Holders from Intune — `intuneAssignPrimaryUsers()`
 

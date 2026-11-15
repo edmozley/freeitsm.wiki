@@ -77,7 +77,7 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 FREEITSM_SPL_ONLY=cost-centres,sso/entra.php ...   # just those
 ```
 
-It finds the pages itself - every card in `getSystemAreas()` plus every other `system/*/*.php` that includes the System header - so a new page is checked the day it exists. For each, at 1600px:
+It finds the pages itself - every card in `getSystemAreas()` plus every other `system/*/*.php` **and `system/*/*/*.php`** that includes the System header - so a new page is checked the day it exists. Two levels down since 5.4.0, for the three Microsoft 365 pages in `system/integrations/microsoft365/` ([PR #352](Microsoft-365-Integrations-PR-Review)); a folder's own `includes/` are parts, not pages, and are skipped (the Debug tools' `d0NN/index.php` pages do not include the header themselves, so they are not picked up). For each, at 1600px:
 
 1. the `.sys-page` fills the width it is given (the parent's inner width, scrollbar excluded);
 2. its gutter is 32px;
@@ -119,3 +119,34 @@ Use the markup in §2, put no `max-width` on anything but a control, and run the
 **The guard.** `php tests/system-card-groups.php` - no database, no `config.php` - reads the registry and `lang/en/system.php` and fails when an area names no group, names `other`, or names a group whose heading has no English text. It also pins two placements decided on merge: Search under `health`, Currencies under `organisation`.
 
 > **When you add a System area**, give it a `'group'` from `systemAreaGroups()`. A new group needs a key there, its heading in `lang/en/system.php` (`system.landing.group_<key>`), and its translations.
+
+## 7. 🛡️ Who may open a System page - `systemPageAllowed()`
+
+*(5.4.0, [PR #352](https://github.com/edmozley/freeitsm/pull/352) by [vsc55](https://github.com/vsc55), [#263](https://github.com/edmozley/freeitsm/issues/263); review: [Microsoft 365 in Integrations](Microsoft-365-Integrations-PR-Review).)* System is for administrators, with Preferences open to everyone. When Intune moved here from Assets → Settings, the asset managers who set it up there - granted by a capability, not by being an administrator - had to keep it. That is the **one exception**, and it is one rule:
+
+```php
+// system/includes/page_access.php
+function systemPageAllowed(PDO $conn, int $analystId, string $page, ?array $grant): bool
+```
+
+1. `$page === 'preferences'` → allowed.
+2. `analystIsAdmin()` (asked of the database, not the session) → allowed.
+3. The page declared a grant, and the analyst has **that module** (`analystCanAccessModule()`) **and that capability** (`analystHasCapability()`) → allowed.
+4. Anything else, or anything that throws → **refused** (fails closed).
+
+**Both doors ask it.** `system/includes/page_gate.php` and `system/includes/header.php` each call `systemPageAllowed()` with the page's `$current_page` and `$system_page_grant`, so the gate and the header can never disagree. Refused → redirected to the app's home.
+
+**A page opts in** by setting the grant before the includes:
+
+```php
+$current_page = 'integrations';
+$system_page_grant = ['module' => 'assets', 'cap' => Cap::ASSETS_INTUNE];
+```
+
+Today exactly three pages do: `system/integrations/microsoft365/index.php` (which then shows a non-administrator only its Intune half), `intune.php` and `intune_import.php`.
+
+- **The page gate is the screen, not the security.** The endpoints behind a granted page must check the capability themselves - the Intune ones (`api/intune/*`, `api/settings/*`) always did. System APIs stay `requireAdminJson()`.
+- **Do not grant a page lightly.** The point of System being administrators-only is that one check covers it. A new exception needs a reason as good as "these people could already do this, on a page that moved".
+- **The capability still lives with its module.** The Intune tab stays declared in `asset-management/settings/manifest.php` with `'moved_to' => 'system/integrations/microsoft365/intune.php'`: the manifest is what lists the capability in System → Roles and owns the `intune_*` setting keys. `settingsMovedTo()` and `renderSettingsTabBar()` (`includes/settings_manifest.php`) turn it into a link and redirect `?tab=intune`; `settingsFirstTabId()` skips a moved tab.
+
+**The test.** `tests/intune-system-page.php` (`FREEITSM_TEST_DATABASE`, and `FREEITSM_TEST_URL` for the HTTP part): the manifest entry and its keys, the redirect, each Intune page saving only its own keys, and who may open what - an administrator, an analyst with Assets and the Intune capability, one without the capability, one with it but without Assets, and Preferences. Over HTTP, the Intune-only analyst opens the three Microsoft 365 pages - seeing no Entra ID or *Also from Microsoft* - and is turned away from every other System page, and with Assets switched off the Intune pages show one line instead of a form.

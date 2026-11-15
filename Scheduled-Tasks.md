@@ -61,7 +61,7 @@ If you set FreeITSM up before 4.8.0, you probably have a scheduled task for each
 Some hosts allow no scheduled tasks. For those, **Background jobs** has a switch, **off by default**: *Start due jobs while somebody has FreeITSM open*. Each open analyst page checks once a minute and starts the scheduler if nothing else has. It is a fallback, not a schedule:
 
 - **nothing runs while nobody has FreeITSM open** - a job due at 06:00 runs at the first page load after it;
-- PHP must be allowed to start a process, as the Intune sync needs (if FreeITSM cannot find PHP, set it under **Assets → Settings → Intune**);
+- PHP must be allowed to start a process, as the Intune sync needs (if FreeITSM cannot find PHP, it reads the path from the `intune_php_exe` setting - a row in `system_settings`, not on any screen; Intune itself is set up under **System → Integrations → Microsoft 365 → Intune** since 5.4.0);
 - its runs are recorded as **page** runs, so Background jobs still says no scheduled task runs these jobs - which is true, and worth fixing when you can.
 
 ---

@@ -24,7 +24,7 @@ A small **read-only PowerShell collector** runs as a scheduled task on one of yo
 | **Company** | Everything this connection reports belongs to this company (multi-company installs). It cannot be changed later - make a second connection for another company |
 | **Expected every (minutes)** | How often your scheduled task runs. A report later than this shows as **Late** |
 | **Overdue after a further (minutes)** | How much later still before it is **Overdue** - on this tab, on Assets → Servers and on System → Background jobs |
-| **Remove VMs not seen for (days)** | Empty (the default) keeps them, marked *not seen since*, until you remove them |
+| **Remove VMs not seen for (days)** | Empty (the default) keeps them, marked *not seen since*, until you remove them. Since 5.4.0 [Cluster Shared Volumes](#cluster-shared-volumes) follow the same setting |
 | **Accept reports** | Untick to stop accepting reports without deleting anything |
 
 **Save** shows the connection's **key, once**. Copy it straight away: only its fingerprint is kept. The key can send this connection's reports and nothing else. FreeITSM refuses reports for this connection from any other key, even one with the same permission. **New key** makes a new one and stops the old one at once.
@@ -86,6 +86,12 @@ as a scheduled task, at the interval you set on the connection. For an internal 
 - one unreachable cluster cannot hold up the others
 - reports stay small: a single report for 8,000 VMs is about 7.5 MB, close to PHP's default upload limit of 8 MB
 
+**`-IncludeStorage`** *(collector 1.1.0, 5.4.0)* also reads each cluster's [Cluster Shared Volumes](#cluster-shared-volumes). It is off by default: add it only once FreeITSM is on 5.4.0 and **System → Database Verification** has been run, or FreeITSM turns the storage part of each report away (the rest still applies).
+
+```powershell
+  ... -Cluster "CL-PROD","CL-DR" -ReportPer Cluster -IncludeStorage
+```
+
 ---
 
 ## What you see
@@ -96,6 +102,44 @@ as a scheduled task, at the interval you set on the connection. For an internal 
 - **Guest OS** for each VM *(collector 1.0.1, [PR #295](HyperV-Guest-OS-PR-Review))* - taken from what the guest reports to Hyper-V through its **integration services**. A VM that is off, has no integration services running, or sits on a host that refused that read shows no guest OS; the rest of it is still inventoried. The host's own OS is never shown in its place.
 - A **Hyper-V reports** panel: each connection's last report, how often it is expected, and **On time**, **Late** or **Overdue**. There is no **Sync** button for Hyper-V - FreeITSM waits for the collector.
 - **Hosts and clusters** (click the **Hosts** or **Clusters** card): each cluster with its nodes, VMs and quorum, and each host with its state, VM count, and how it is identified - alongside the other sources' hosts. Click a host to list only its VMs.
+- An **Overdue** connection says, in words, how long it has been quiet: *No report for 5 hours - check the collector's scheduled task.* See [When the collector stops](#when-the-collector-stops).
+
+### Cluster Shared Volumes
+
+*(5.4.0, [PR #351](https://github.com/edmozley/freeitsm/pull/351) by [Dr4inder](https://github.com/Dr4inder) · [review](Hyper-V-Cluster-Shared-Volumes-PR-Review))*
+
+A VM's disk sizes say how big its virtual disks are, not how much room is left on the cluster storage under them. With [`-IncludeStorage`](#6-schedule-it) on the collector, Servers lists each cluster's **Cluster Shared Volumes** under the Hyper-V reports panel, grouped by connection and cluster:
+
+| Column | What it is |
+|---|---|
+| **Volume / path** | The CSV's name and its path, e.g. `C:\ClusterStorage\Volume1` |
+| **Filesystem** | e.g. CSVFS_ReFS |
+| **State** | What the cluster reports, e.g. Online |
+| **Coordinator** | The node that owns the volume now |
+| **Total**, **Free**, **Used** | Counted once per cluster, never added up from VM disks. *Unknown* when the cluster did not report a usable figure; 0 free is a real 0 |
+| **Last observed** | When the collector last saw it, and *Not seen since* or *Not confirmed since* when that applies |
+
+- **A volume is the same volume after a rename**, or when another node becomes its coordinator: it is recognised by the cluster's own ids, never by its name. A CSV with several partitions shows one row per partition.
+- **When the storage read fails**, the cluster shows **Storage not confirmed** with the reason, and keeps its last good figures and when they were read (*Last complete storage read ...*). It never empties the list, and the VMs read in the same report are not affected. After more than one failed report in a row it says *Storage could not be read in the last N reports, since ...* - and the people who manage Hyper-V are told (below).
+- **A volume missing from a complete read** is marked *Not seen since*, like a VM, and removed once it has not been seen for longer than the connection's **Remove VMs not seen for** setting - or never, if that is empty. A cluster is kept while it still has volumes.
+- **Storage not collected** means the collector does not send storage yet (no `-IncludeStorage`, or an older collector) - or that Database Verification has not been run since upgrading.
+
+Storage is inventory only. Nothing links a VM to the volume its disks are on, and [impact](#impact-with-discovery) does not use it.
+
+### When the collector stops
+
+*(5.4.0)* A collector that stops sends nothing, so FreeITSM checks once an hour (the **Hyper-V collector watch** job, run by the [built-in scheduler](Scheduled-Tasks) - nothing to set up):
+
+| What happened | Assets → Servers | The bell |
+|---|---|---|
+| A switched-on connection is **Overdue** (later than its *Expected every* plus *Overdue after a further*) | *No report for N hours - check the collector's scheduled task.* | *Hyper-V collector stopped reporting: \<connection\>* |
+| A cluster's storage could not be read in **two reports in a row** | *Storage could not be read in the last N reports, since ...* | *Cluster storage could not be read: \<cluster\> (\<connection\>)*, with the error |
+
+- **Who is told:** everyone who could fix it - analysts with **Assets**, permission to **set up Hyper-V connections** (the Hyper-V settings tab), and access to the connection's company. One notification each, opening Assets → Servers.
+- **Once, not every hour.** It is not repeated until the connection reports on time again, or the storage is read again; the next failure tells them again.
+- **Don't want it?** Untick *A Hyper-V collector stops reporting, or a cluster's storage cannot be read* under **Preferences → Notifications**. It is on by default.
+- **A connection that has never reported** is not alerted - it is usually one still being set up. Background jobs shows it as *Never seen*.
+- **Nothing is cleaned up while it is quiet.** The *Remove VMs not seen for* setting only runs when a report arrives, so a collector that stops - or an old report sent late - can never remove anything.
 
 ### When a read fails
 
@@ -125,6 +169,8 @@ FreeITSM recognises a VM by its Hyper-V **Id**, and a host by its **hardware UUI
 ### System → Background jobs
 
 Each connection appears as **Hyper-V reports: \<name\>**. It is healthy while reports arrive on time, overdue when they stop, and partial when the last report could not read everything. A monitor watching FreeITSM's health address sees it too.
+
+Since 5.4.0 there is also **Hyper-V collector watch**, the hourly job that tells people when a collector stops ([above](#when-the-collector-stops)). It is needed while any connection is switched on.
 
 ---
 
@@ -172,8 +218,8 @@ On bound CIs, [the four grades](CMDB#clusters-failover-and-the-four-grades-199) 
 ## What it does not do
 
 - **Change anything.** It only calls `Get-*` cmdlets and CIM reads. No SCVMM, nothing installed on the hosts.
-- **Storage.** Cluster Shared Volumes and Storage Spaces Direct are not collected yet; the Servers page says so.
-- **Monitoring.** It is inventory, not a health check: it never opens incidents or changes a status page.
+- **Storage topology.** [Cluster Shared Volumes](#cluster-shared-volumes) are collected (5.4.0); Storage Spaces Direct, SAN and SMB topology are not, and nothing links a VM to the volume it sits on.
+- **Monitoring.** It is inventory, not a health check: it never opens incidents or changes a status page. The [collector alert](#when-the-collector-stops) is about the collector, not your hosts.
 - **Several companies on one connection.** One connection belongs to one company.
 
 ---
@@ -183,7 +229,7 @@ On bound CIs, [the four grades](CMDB#clusters-failover-and-the-four-grades-199) 
 | | |
 |---|---|
 | `POST /virtual-estate/{connection}/reports` | What the collector sends - only from the connection's own key |
-| `GET /virtual-estate/{connection}` | On time or not, and what the estate holds - for your own monitoring |
+| `GET /virtual-estate/{connection}` | On time or not, and what the estate holds - for your own monitoring. Since 5.4.0 also `storage` (each cluster's volumes, as on Servers) and `counts.storage_volumes` |
 
 Details: [REST API - Assets](REST-API-Assets#-virtual-estate-hyper-v-gh-199).
 

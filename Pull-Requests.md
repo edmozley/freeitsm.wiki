@@ -20,6 +20,8 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| Nov 2026 | [#352](https://github.com/edmozley/freeitsm/pull/352) | Microsoft 365 in System → Integrations: Entra ID and Intune together, Intune set up there in two halves | vsc55 | Merge, with fixes | [Microsoft 365 in Integrations](Microsoft-365-Integrations-PR-Review) |
+| Nov 2026 | [#351](https://github.com/edmozley/freeitsm/pull/351) | Hyper-V Cluster Shared Volumes on Assets → Servers, and an alert when a collector stops | Dr4inder | Merge, with fixes | [Cluster Shared Volumes](Hyper-V-Cluster-Shared-Volumes-PR-Review) |
 | Nov 2026 | [#347](https://github.com/edmozley/freeitsm/pull/347) | The System cards by topic, with a heading per group, or A-Z | vsc55 | Merge, with fixes | [System cards by topic](System-Cards-By-Topic-PR-Review) |
 | Nov 2026 | [#345](https://github.com/edmozley/freeitsm/pull/345) | Run now on Background jobs, and who ran what for the audit | vsc55 | Merge, with fixes | [Run now](Background-Jobs-Run-Now-PR-Review) |
 | Nov 2026 | [#344](https://github.com/edmozley/freeitsm/pull/344) | The Intune device and software syncs run on their own, as scheduled jobs | vsc55 | Merge, with fixes | [Intune scheduled syncs](Intune-Scheduled-Syncs-PR-Review) |

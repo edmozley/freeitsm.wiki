@@ -41,7 +41,7 @@ The table below it lists the jobs, the ones that need attention first. Each show
 
 ---
 
-> **Pushed sources** (#199): each Hyper-V connection is listed as **Hyper-V reports: <name>**. It has no command for FreeITSM to run - it is healthy while the collector's reports arrive within the connection's own interval and grace, and partial when the last report could not read everything. See [Hyper-V discovery](Hyper-V-Discovery#system--background-jobs).
+> **Pushed sources** (#199): each Hyper-V connection is listed as **Hyper-V reports: <name>**. It has no command for FreeITSM to run - it is healthy while the collector's reports arrive within the connection's own interval and grace, and partial when the last report could not read everything. See [Hyper-V discovery](Hyper-V-Discovery#system--background-jobs). Since 5.4.0 an hourly job, **Hyper-V collector watch**, also tells the people who manage Hyper-V, in the bell, when one of these goes overdue - see [When the collector stops](Hyper-V-Discovery#when-the-collector-stops).
 
 ## 2. The rules, in plain words
 

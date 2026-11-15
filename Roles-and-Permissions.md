@@ -132,7 +132,7 @@ Layer 1's original mistake was hiding launcher cards without enforcing, so a "re
 
 ### 3. Shared settings: the permission follows the *key*
 
-Some settings tabs have no endpoint of their own. Asset Management's **Warranty**, **vCenter** and **Intune** tabs, Tickets' **General** tab, and three System areas all save through one generic key/value endpoint (`api/settings/save_system_settings.php`).
+Some settings tabs have no endpoint of their own. Asset Management's **Warranty**, **vCenter** and **Intune** tabs (Intune's two pages are under System → Integrations → Microsoft 365 since 5.4.0, still granted by the Assets tab's capability), Tickets' **General** tab, and three System areas all save through one generic key/value endpoint (`api/settings/save_system_settings.php`).
 
 A guard at the top of *that* file would be meaningless — it's the same file for every caller, with five different audiences. So authorisation attaches to the **setting key**, not the file: `includes/settings_keys.php` records who owns each key, every key in a request is authorised **before any of them are written** (so a partly-permitted save is refused whole rather than half-applied), and **a key that no module claims is refused outright**.
 

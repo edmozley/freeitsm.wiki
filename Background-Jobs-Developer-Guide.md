@@ -34,6 +34,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `tests/job-scheduler.php` | 🧪 | Due times, the claim race, run locks, which commands may run, starting a process |
 | `tests/job-run-now.php` | 🧪 | Run now (§5a): refusals on the record, the child told who pressed it, disabled `popen` / `proc_open`, the endpoint |
 | `cron/intune_sync.php`, `cron/intune_app_sync.php`, `tests/intune-sync-jobs.php` | ✏️🧪 | The two Intune jobs (§9) |
+| `cron/virt_watch.php` | ✏️ | **Hyper-V collector watch** (`virt_watch`, hourly, 5.4.0): tells the people who manage Hyper-V when a pushed source goes overdue - see [Hyper-V discovery - Developer Guide §9](Hyper-V-Discovery-Developer-Guide#9-the-collector-watch-virt_watch) |
 
 **What you do not touch** to add a job: the tab, the API, Watchtower or the REST address. They read the registry.
 
@@ -409,7 +410,7 @@ else                      $outcome = 'ok';
 
 ### The tab
 
-`intuneJobsLastRun()` reads the newest non-skipped `job_runs` row of each job, so the Intune tab says when each last ran from Background jobs and how it went. Button syncs write only their own `intune_sync_jobs` / `intune_app_sync_jobs` rows, never `job_runs`, and are not counted.
+`intuneJobsLastRun()` reads the newest non-skipped `job_runs` row of each job, so the Intune tab (since 5.4.0 Intune's **Import** page and the Microsoft 365 page under System → Integrations) says when each last ran from Background jobs and how it went. Button syncs write only their own `intune_sync_jobs` / `intune_app_sync_jobs` rows, never `job_runs`, and are not counted.
 
 **Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-sync-jobs.php` - 14 checks, Graph never called: the claim turned away by a running sync, dead rows failed and no longer blocking, the software batches (dead batch first, order by last attempt, never a device twice) and each outcome of `intuneScheduledAppSync()`. ZZ-tagged rows, removed by id in `finally`.
 

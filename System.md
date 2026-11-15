@@ -132,6 +132,29 @@ Designed for **fresh installations** — each module can be imported once. Exist
 
 The connections that write analysts' scheduled tickets and tasks into their own calendars - **any number, Microsoft 365 and CalDAV servers side by side** - each added, tested and deleted on its own. Each analyst picks one under Preferences → My work calendar. Changing a connection's type or server, or deleting it, asks first and resets only the analysts on that connection. Also on this page: whether a change made in a calendar may unschedule a ticket, the Microsoft notification address, who is on which connection, and the install-wide subscription-link policy. Full guide: [Scheduled work in your own calendar](Ticket-Calendar-Sync).
 
+## Microsoft 365 (`system/integrations/microsoft365/`)
+
+*(5.4.0, [PR #352](https://github.com/edmozley/freeitsm/pull/352) by [vsc55](https://github.com/vsc55), [#263](https://github.com/edmozley/freeitsm/issues/263); [review](Microsoft-365-Integrations-PR-Review))* **System → Integrations → Microsoft 365** is one place for what FreeITSM reads from a Microsoft tenant. It replaces the Microsoft Entra ID card that used to send you to Authentication. Entra ID and Intune are still **two connections** - often to the same app registration in Entra - so nothing was moved or re-entered on upgrade. The card says *Configured* when either is set up.
+
+| Part | What it shows | Where you set it up |
+|---|---|---|
+| **Entra ID** - people, groups and managers | Each Entra ID sign-in, whether it imports people, whether sign-in is on, and when it last imported and how many | **Import** opens that sign-in's import ([Importing people from Entra ID](Importing-People-from-Entra-ID)); **Sign-in** opens System → Authentication, where signing in with Entra stays |
+| **Intune** - devices, their primary users and apps | Whether it is set up, and when the device sync and the software sync last ran and how | **Connection** and **Import**, below |
+| **Also from Microsoft** *(administrators)* | Everything else that talks to Microsoft 365, each with how it stands: Microsoft 365 mailboxes (how many, how many signed in), Outlook calendars, Teams channel alerts, Teams chat | **Open** goes to where each is set up - Tickets → Settings → Mailboxes, System → Calendar sync, System → Integrations → Microsoft Teams, Tickets → Settings → Messaging. Nothing moved |
+
+**Intune** was Assets → Settings → Intune. It is now two pages, the way Entra ID is set up:
+
+- **Connection** - the tenant, the app and its secret. Saves only those three.
+- **Import** - what the connection brings in, in three tabs: **Devices** (the company, renaming, assigning and following the primary user, the device sync and its schedule), **Asset types** (the asset type for each kind of device, and creating the missing ones) and **Software** (the batch size, the software sync, the freshness chart and the sync history). One **Save** covers the three tabs and never touches the connection.
+
+The settings themselves did not change. The old Intune tab on Assets → Settings is now a link here, and old links to it redirect.
+
+**Who can open it.** System is for administrators, with **one exception**: an analyst with the **Assets** module and **Configure the Intune connection** (System → Roles, under Assets) - the people who could set up Intune on the old tab - may open the Microsoft 365 page and the two Intune pages. They see only the Intune half: no Entra ID, no *Also from Microsoft*, and every other System page still turns them away.
+
+**With Assets switched off** the Microsoft 365 page has no Intune part, the card does not count Intune as set up, and the Intune pages say *Assets is switched off* - Intune brings devices in as assets.
+
+The page has its own guide (**Help** on the page, administrators). Searching System for *Intune*, *Microsoft 365*, *M365*, *Entra* or *Graph* finds the Integrations card.
+
 ## Managers (`system/managers/`)
 
 Whether people in the self-service portal can see the tickets of the people they manage, and on what terms: the master switch (off until changed), whether each person's Manager field counts (direct reports or the whole chain), whether managers may reply or close, what they see of a confidential ticket (nothing by default, a stub, or everything), whether leavers' tickets stay visible (on), and who may set up management lines (administrators, or anyone who can edit people). Below the settings, every manager - searched and paged on the server - with how many people they can see, worked out as if managers were on, and warnings for managers who have left and department lines that match nobody. See [Portal managers](Portal-Managers).
