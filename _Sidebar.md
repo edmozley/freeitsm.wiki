@@ -543,6 +543,7 @@
   - [↳ 🛠️ Workflows for tasks — Developer Guide](Task-Workflows-Developer-Guide)
   - [↳ 🛠️ Workflow notes on a ticket — Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
   - [↳ 🛠️ Workflow category routing — Developer Guide](Workflow-Category-Routing-Developer-Guide)
+  - [↳ 📐 Workflows in order, child tickets - design (#304)](Workflow-Order-Design)
   - [↳ ⏰ Time-Based Triggers](Time-Based-Triggers)
   - [↳ 🪝 Webhooks](Webhooks)
   - [↳ 💬 Webhook Message Formats](Webhook-Message-Formats)
