@@ -105,9 +105,9 @@ if ($usage) {
 }
 ```
 
-`assets/js/locations-tree.js` sees `in_use` and offers **Open**, which goes to the tool for that location. **Assets are not counted**: a deleted location still clears from its assets, as before 5.4.0 (an open question - see the design page).
+`assets/js/locations-tree.js` sees `in_use` and offers **Open**, which goes to the tool for that location. **Assets count too** (Ed, 16 Nov 2026): `assets` is the first entry of `RECORD_LOCATION_TABLES`, so it is refused, listed and moved like the rest - a moved asset gets an `asset_history` row (`location`, old and new name).
 
-`recordLocationMove($conn, $actorId, $from, $to|null)` walks the four tables in one transaction. Each record is re-checked with **its own** company - a Default-company person cannot be moved to another company's location - and skipped if it does not fit. Tickets get a `ticket_audit` row (`Location`, old path, new path), projects a `project_audit` row (`location_id`); people and contracts keep no history.
+`recordLocationMove($conn, $actorId, $from, $to|null)` walks the five tables in one transaction. Each record is re-checked with **its own** company - a Default-company person cannot be moved to another company's location - and skipped if it does not fit. Assets get an `asset_history` row, tickets a `ticket_audit` row (`Location`, old path, new path), projects a `project_audit` row (`location_id`); people and contracts keep no history.
 
 ## The screens
 

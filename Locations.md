@@ -21,7 +21,7 @@ Both screens edit the same list, so a change in one shows in the other. The Asse
 
 - **Add** adds a top-level location. The **+** on any location adds one inside it.
 - **Edit** (the pencil) renames a location or moves it under another parent. A location cannot be moved inside itself or one of its own sub-locations.
-- **Delete** (the bin) is refused while a location has sub-locations. It is refused too while **people, tickets, contracts or projects** point at it (5.4.0): it says how many, and **Open** takes you to **System → Maintenance → Locations in use** (below). Assets at a deleted location are left with no location.
+- **Delete** (the bin) is refused while a location has sub-locations. It is refused too while **assets, people, tickets, contracts or projects** point at it (5.4.0): it says how many, and **Open** takes you to **System → Maintenance → Locations in use** (below).
 - Nest as deep or as shallow as you like, and each branch can differ: `UK › London › Floor 2` beside a flat `Data centre`.
 
 ## Companies and shared locations
@@ -42,12 +42,12 @@ Every record can only have its **own company's** locations or a shared one. A ti
 
 ## Locations in use
 
-**System → Maintenance → Locations in use** (5.4.0) is where a location something points at is let go. Pick a location to see how many people, tickets, contracts and projects use it, with the first few of each, then:
+**System → Maintenance → Locations in use** (5.4.0) is where a location something points at is let go. Pick a location to see how many assets, people, tickets, contracts and projects use it, with the first few of each, then:
 
 - **Move** - choose another location under *Move them all to*, and everything moves to it;
 - **Clear** - they keep no location.
 
-Each record is checked against its own company: a record the new location is not open to is left as it was, and the page says how many. Tickets and projects record the change in their history. Administrators can use it, and anyone who may manage locations in Assets; a shared location needs access to every company, as deleting one does.
+Each record is checked against its own company: a record the new location is not open to is left as it was, and the page says how many. Assets, tickets and projects record the change in their history. Administrators can use it, and anyone who may manage locations in Assets; a shared location needs access to every company, as deleting one does.
 
 ## Upgrading
 
