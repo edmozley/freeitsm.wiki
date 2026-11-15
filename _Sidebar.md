@@ -606,6 +606,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 The Intune tab did not check the company](Security-Intune-Tab-Company-Check)
   - [↳ 📂 #332 Files viewer would not open](Issue-332-Files-Viewer-Would-Not-Open)
   - [↳ 📎 #333 Note attachments downloaded](Issue-333-Note-Attachments-Downloaded)
   - [↳ 🪝 #326/#327 Form webhook Full record](Issue-326-Form-Webhook-Full-Record)
