@@ -65,6 +65,19 @@ Tickets are referred to by number and projects by code (PRJ-0042); `project_*` t
 
 ---
 
+## An assistant that can act: a community server
+
+This server is read-only on purpose: ticket and email text is written by people outside your team, and an assistant that can only read cannot be talked into changing anything by an instruction hidden in a ticket.
+
+If you want an assistant that can **act** - add notes, log time, update tickets, upload change evidence - [@cloudcogsio](https://github.com/cloudcogsio) maintains **[freeitsm-mcp-server](https://github.com/cloudcogsio/freeitsm-mcp-server)** ([discussion #319](https://github.com/edmozley/freeitsm/discussions/319)): a separate program you run beside your AI app, which reaches the whole [REST API](REST-API) with an ordinary API key, reads and writes. It offers only the tools the key may use and has a read-only switch. It is a community project, not part of FreeITSM.
+
+If you use it:
+- Give it a **dedicated analyst** (for example *AI Assistant*), so everything it does is easy to find in the audit trail.
+- Give that key **only the permissions and companies it needs**, an expiry, and a sensible rate limit - every call still goes through the REST API's own checks.
+- Keep the AI app's **confirm-before-write** prompts switched on.
+
+---
+
 ## For developers
 
 | File | What it is |
