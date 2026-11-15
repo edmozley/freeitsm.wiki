@@ -32,12 +32,13 @@ The `servers` entry uses a **relative URL** (`/api/v1`), so the document is corr
 
 ## What it contains
 
-- **All 203 operations** across the 15 modules, grouped by tag (Tickets, Assets, CMDB, Network Mapper, …).
+- **All 318 operations** across the modules, grouped by tag (Tickets, Assets, CMDB, Network Mapper, …).
 - **Typed response schemas** — roughly 200 reusable component schemas, referenced with `$ref`. Every field the API returns is described with its type and nullability, so a generated client gets real model classes rather than untyped maps.
 - **Request bodies** with worked examples for every `POST`/`PATCH`, drawn from the same example set as the interactive docs.
 - **Per-operation errors** — the HTTP statuses and error codes each endpoint can return, so a client can branch on them.
 - **The security scheme** — HTTP bearer authentication, applied to every operation.
 - **The success code each operation actually returns** — `201` on creation, `200` otherwise — read from the handlers themselves rather than assumed.
+- **The permission each operation needs** *(5.4.0, [discussion #319](https://github.com/edmozley/freeitsm/discussions/319))* - `x-permission` names the key permission as `resource.action` (for example `tickets.read`), exactly as in System → API. `x-permissions-also` lists any further permission an operation **may** need depending on the request - `documents.download` to read a project document's content, `cmdb_objects.create` to create a CI from an asset. Both come from the route table and the handlers' own `apiRequirePermission()` calls, so they cannot drift; `php api/v1/lib/openapi_check.php` fails if they do. A tool such as an MCP server can now offer only the operations a key may use without reading `spec.json`.
 
 ---
 
