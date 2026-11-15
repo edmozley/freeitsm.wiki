@@ -16,7 +16,7 @@ It is optional at every level. An administrator decides whether it is used at al
 | **Properties** (left column) | Department, type, status, priority, team, owner, company, sensitivity, origin and the custom fields, in three groups: *Classification*, *Responsibility* and *Other details* |
 | **Conversation** tab | The message thread, attachments, recordings, the AI summary and the notes - with every reading-pane option (collapsing, quoting, split) |
 | **Work** tab | The ticket's checklists and its linked tasks. A checklist lists every step with its tickbox - **Collapse** shrinks it to the next step and **Expand** brings the rest back (your browser remembers which), and **Pop out** opens it in a window. Click a task to open its editor here |
-| **Links** tab | Problems, changes, related tickets, equipment, configuration items, domains, projects and tracker issues |
+| **Links** tab | Problems, changes, related tickets, equipment, configuration items, domains, projects, tracker issues and linked tasks - click a task to open it on the Work tab |
 | **Time and SLA** tab | The SLA clocks and the time entries |
 | **History** tab | The audit trail, loaded the first time you open the tab |
 

@@ -615,6 +615,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔗 #354 Workspace Links missed tasks](Issue-354-Workspace-Links-Missed-Tasks)
   - [↳ 🔒 The Intune tab did not check the company](Security-Intune-Tab-Company-Check)
   - [↳ 📂 #332 Files viewer would not open](Issue-332-Files-Viewer-Would-Not-Open)
   - [↳ 📎 #333 Note attachments downloaded](Issue-333-Note-Attachments-Downloaded)
