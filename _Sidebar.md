@@ -243,6 +243,7 @@
     - [↳ 🛠️ A type for every new ticket — Developer Guide](Ticket-Types-For-New-Tickets-Developer-Guide)
   - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
+  - [↳ 🔎 Many companies: searchable lists (#358)](Company-Picker-Design)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)
     - [↳ 📐 Assets and All companies — design](Assets-and-All-Companies-Design)
     - [↳ 🧭 All companies — how the design evolved](All-Companies-Design-History)
