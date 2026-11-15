@@ -442,6 +442,7 @@
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
     - [↳ 📐 Catalogue group approvals — design (#220)](Catalogue-Group-Approvals-Design)
+    - [↳ 📐 Catalogue as a shop — design (#348)](Catalogue-Shop-Design)
     - [↳ 📐 Financial approvals - design (#160)](Financial-Approvals-Design)
 - [People](People)
   - [↳ 🛠️ People — Developer Guide](People-Developer-Guide)
