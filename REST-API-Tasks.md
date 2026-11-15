@@ -132,6 +132,30 @@ The whole column is re-packed transactionally, so positions stay dense and order
 
 ---
 
+## 🔗 What hangs off a task: `related` *(#328, 5.4.0)*
+
+`GET /tasks/{id}` carries a `related` block, the same shape as a ticket's: **counts** of what is on the task, so you only call the sub-endpoints that are not 0, and **links** to what it is linked with.
+
+```json
+"related": {
+  "counts": { "comments": 3, "forms": 1, "checklists": 0 },
+  "links": [
+    { "type": "ticket",   "id": 990, "reference": "TKT-0990" },
+    { "type": "project",  "id": 12,  "name": "Office move" },
+    { "type": "task",     "id": 40,  "name": "Plan the move", "relation": "child_of" },
+    { "type": "task",     "id": 44,  "name": "Order desks",   "relation": "parent_of" },
+    { "type": "task",     "id": 38,  "name": "Sign lease",    "relation": "waits_on" },
+    { "type": "task",     "id": 47,  "name": "Book movers",   "relation": "blocks" }
+  ]
+}
+```
+
+- **Links:** the ticket it is for (its number - never its subject, which may be confidential), its change, contract and project, and other tasks from this task's point of view: its parent (`child_of`), subtasks (`parent_of`), what it waits for (`waits_on`) and what waits for it (`blocks`).
+- A count or link appears only if the key could read it itself: a key with `tasks` read alone gets no counts and no ticket link.
+- On `GET /tasks` it is **opt-in** with `?include=related`, so a page of 100 does not run 100 sets of counts. The task's **Full record** webhook carries it too.
+
+How it is built: [REST API related records - Developer Guide](REST-API-Ticket-Related-Developer-Guide#11-tasks-the-same-block-540).
+
 ## 💬 Comments
 
 ### 🟢 `GET /tasks/{id}/comments` &nbsp; `🔑 task_comments.read`

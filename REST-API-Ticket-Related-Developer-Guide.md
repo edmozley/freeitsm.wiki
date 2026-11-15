@@ -211,8 +211,25 @@ The OpenAPI document generated with the new schemas passes `openapi_check.php` a
 - **`$ref` takes no siblings in OpenAPI 3.0** - a `description` beside `'$ref' => '#/components/schemas/TicketRelated'` is ignored, and some validators reject it. The note went in a PHP comment.
 - **Adding a sub-endpoint to tickets?** Add its count here too, under its own permission, or `related` quietly stops being the whole picture.
 
+## 11. Tasks: the same block *(5.4.0)*
+
+`api/v1/resources/task_related.php` - `apiTaskRelated($conn, $taskId, $apiKey)` - is the twin of `apiTicketRelated()`, the same shape and the same rule for who sees what (`$can()` on the sub-endpoint permission; links under the record's permission and `apiKeyCanAccessTenantRow()`, a ticket through `apiKeyCanAccessTicket()`):
+
+| Counts | Permission |
+|---|---|
+| `comments` | `task_comments` |
+| `forms` | `task_forms` (`TaskForms::forTask()`) |
+| `checklists` | `task_checklists` |
+
+Links: the task's `ticket_id` (number only), `change_id`, `contract_id`, `project_id`; then other tasks - `parent_task_id` as `child_of`, its subtasks as `parent_of`, and `task_dependencies` both ways as `waits_on` / `blocks`. Tasks have no tracker links.
+
+It is on `GET /tasks/{id}` always, on `GET /tasks?include=related`, and on the `task` Full record (`WorkflowEngine::enrichWithFullObjects()`, `$apiKey` null). Schema `TaskRelated` in `openapi_schemas.php`. Test: `tests/api-task-related.php` (15 checks, real HTTP with a wide and a narrow key; the old `tasks.php` fails it).
+
+> **Adding a sub-endpoint to tasks?** Add its count here too, under its own permission - the same trap as tickets.
+
 ## Related
 
 - [REST API - Tickets](REST-API-Tickets)
+- [REST API - Tasks](REST-API-Tasks)
 - [Webhooks](Webhooks)
 - [REST API - Maintaining the catalogue](REST-API-Maintaining-the-Catalogue)
