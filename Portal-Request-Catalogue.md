@@ -23,6 +23,30 @@ Only forms that are **in the catalogue**, **active**, and the **current version*
 
 The form itself shows only its title, description and questions. Who wrote it, how many times it's been revised, and every other piece of internal bookkeeping stays on your side.
 
+## The catalogue card (5.4.0)
+
+> **Where:** open the form in Forms → the **Catalogue** tab (beside Fields, Preview and What happens next)
+
+A catalogue item can look like something in a shop - **a picture, one line about it and a price** - so a person picks the right monitor or licence at a glance. Set all three in the form editor's **Catalogue** tab. The card is drawn beside them as the portal will show it, and the form's own **Save** saves them.
+
+| Setting | What it does |
+|---|---|
+| **Picture** | Drag a picture onto the zone, paste one, or click to choose. Wide pictures work best (16:9). PNG, JPG, GIF or WebP, up to 4 MB - the same rules as a picture placed on a form. A new form is saved once before it can have one. |
+| **Short description** | One line on the card, up to 255 characters. The full description stays on the item's own page. With none, the card shows the description, as before. |
+| **Price** | Optional. **One-off** or **A month**. In the install's currency ([Currencies](Currencies)) unless you choose another with **Change**. **0** shows as *Free*; empty shows no price. |
+
+In the portal the card shows the picture on top, then the title, the line and the price; the item's page shows the price under its title. The **Forms** list shows the price as a pill on the form's row.
+
+- **Leave the tab empty and nothing changes** - the card shows the title and description, as it always did.
+- **Each request keeps the price it was made at.** Changing the price later does not change requests already made: the approver in Forms → Approvals, the requester on *Your requests*, and the ticket an approval raises (a *Price* line) all show what was asked for. A member of staff filling the form in on the Forms page is not buying anything, so their submission keeps no price.
+- **An item may ask no questions.** A mouse at a price needs nothing filled in - requesting it is the whole request. Any form with a price, a picture or a short description can be saved with no questions; any other form still needs one. The portal shows no *Save draft* button for it, and its ticket has no empty answer table.
+- **The picture is only shown to people who can see the item** - a portal user only for an item in their catalogue, a member of staff only with access to Forms.
+- **A new version keeps the card**, as it keeps everything else.
+
+> 💡 **Run Database Verification after upgrading.** Until System → Database Verification has added the columns, the Catalogue tab says so and every item works as before.
+
+The price is shown, not charged: reporting and charging are planned with [#160](https://github.com/edmozley/freeitsm/issues/160). The design for the rest of the catalogue as a shop - the requester's manager approving, the item's responsible team, the cost centre - is [Catalogue as a shop](Catalogue-Shop-Design).
+
 ## What happens when they submit
 
 The answers are recorded as a **submission** against that form, exactly like one of your own staff filling it in. In **Forms → Submissions** you'll see:
@@ -36,6 +60,8 @@ The answers are recorded as a **submission** against that form, exactly like one
 > ⚠️ **Keep an eye on Forms → Submissions** — an ordinary catalogue request won't appear in your ticket inbox on its own.
 
 **Unless you require approval.** A catalogue item can be set to need sign-off first — see [Catalogue Request Approvals](Catalogue-Request-Approvals). When it's approved, the ticket is raised automatically (and the requester sees the status on their own dashboard).
+
+**The requester sees every request they made** (5.4.0). *Your requests* on their portal dashboard lists every catalogue request - *Awaiting approval*, *Approved* (with its ticket), *Declined*, *Sent* (no approval needed) or *Cancelled*. Before 5.4.0 it listed only requests that needed approval, so one that did not was saved and then shown nowhere. A request still awaiting approval can be **cancelled** by the person who made it, with a reason - see [Cancelling a request](Catalogue-Request-Approvals#cancelling-a-request-540).
 
 ## What customers can be asked for
 
@@ -77,7 +103,7 @@ Had she tampered with the page to submit *"Board of Directors"* — not one of t
 
 - **The catalogue is the same for every company.** Forms is not yet a multi-company module (no company column on any forms table), so on an MSP install every client sees the same list. If you need per-client catalogues, that's the Forms multi-company work.
 - **No file uploads on forms** (as above).
-- **Approvals are a named person or a team, per item.** A catalogue item can require sign-off before a ticket is raised - from one approver, or from a set number of different members of a team (4.3.0) - see [Catalogue Request Approvals](Catalogue-Request-Approvals). Routing to the requester's *manager* isn't built yet; for richer routing the [Workflows](Workflows) module is still the place.
+- **Approvals are a named person or a team, per item.** A catalogue item can require sign-off before a ticket is raised - from one approver, or from a set number of different members of a team (4.3.0) - see [Catalogue Request Approvals](Catalogue-Request-Approvals). Routing to the requester's *manager* isn't built yet - it is the next slice of [Catalogue as a shop](Catalogue-Shop-Design); for richer routing the [Workflows](Workflows) module is still the place.
 
 ## Under the hood
 
@@ -91,6 +117,11 @@ Had she tampered with the page to submit *"Board of Directors"* — not one of t
 | 🖥️ | `forms/index.php` | The globe toggle and the "In catalogue" pill |
 | 🔌 | `api/forms/get_forms.php` | Returns `is_portal_visible` for the list |
 | 🔌 | `api/forms/get_submissions.php` | Resolves **both** submitter kinds (analyst and requester) |
+| ⚙️ | `includes/catalogue_card.php` | The catalogue card (5.4.0): checking what is saved, the copy to a new version, the price kept on a request, the price label |
+| 🔌 | `api/forms/card_image.php` | Serves a card picture by **form id**, never a path |
+| 🔌 | `api/self-service/cancel_request.php` | The requester cancels a request awaiting approval, with a reason (5.4.0) |
+| 🗄️ | `forms.catalogue_*` | The card: `catalogue_summary`, `catalogue_price`, `catalogue_currency`, `catalogue_price_period`, `catalogue_image_path`. All NULL = the card as before |
+| 🗄️ | `form_submissions.catalogue_*` | The price as requested: `catalogue_price`, `catalogue_currency`, `catalogue_price_period` |
 | 🗄️ | `forms.is_portal_visible` | The switch. Defaults to 0 |
 | 🗄️ | `form_submissions.submitted_by_user_id` | The requester who submitted it |
 | 🗄️ | `form_submissions.ticket_id` | The ticket raised from it — NULL until actioned; written when an approval is approved (see [Catalogue Request Approvals](Catalogue-Request-Approvals-Developer-Guide)) |
@@ -103,6 +134,7 @@ Two details that matter if you're reading the code:
 ## See also
 
 - [Catalogue Request Approvals](Catalogue-Request-Approvals) — requiring sign-off before a request becomes a ticket
+- [Catalogue as a shop - design](Catalogue-Shop-Design) and the [catalogue card review (PR #349)](Catalogue-Card-PR-Review)
 - [Forms](Forms) — building forms, field types, submissions
 - [Self-Service Portal](Self-Service-Portal) — the portal itself
 - [Self-Service Developer Guide](Self-Service-Developer-Guide) — the rules when extending it

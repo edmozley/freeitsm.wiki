@@ -125,7 +125,7 @@ the second stand-in is what showed that a third one, anywhere, would have passed
 php tests/web-exposure-guard.php
 ```
 
-19 assertions. It checks all three layers for `tests/`, and the same for `scripts/` (below), and takes its list of files **from the
+24 assertions. It checks all three layers for `tests/`, and the same for `scripts/` (below), and - since 5.4.0 - that `system/uploads/label-fonts` (fonts for asset label designs, served only through `api/assets/label_font.php`) is denied on Apache, IIS and nginx and probed by D009. It takes its list of files **from the
 directory, not from a list kept inside the test** — so a script added tomorrow is
 checked tomorrow, with nobody having to remember to register it.
 

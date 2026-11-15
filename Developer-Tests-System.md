@@ -25,6 +25,7 @@ purpose.
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
+| [`docker-storage-volumes.php`](#testsdocker-storage-volumesphp) | Nothing |
 | [`php-version-guard.php`](#testsphp-version-guardphp) | Docker (PHP 7.4, 8.4); section 0 needs nothing |
 | [`cap-enum-usage.php`](#testscap-enum-usagephp) | Nothing |
 | [`ai-provider-enum.php`](#testsai-provider-enumphp) | Nothing (a local stand-in server) |
@@ -469,6 +470,26 @@ php tests/docker-php-extensions.php
 ```
 
 Needs nothing. CI runs it in the **Web exposure** workflow.
+
+## `tests/docker-storage-volumes.php`
+
+### What it tests
+
+That **every folder FreeITSM stores files in is on a Docker volume** (5.4.0, [PR #350](Docker-Volumes-PR-Review) by vsc55). Until then `docker-compose.yml` mounted three of the eleven, so a default Docker install lost the rest on every rebuild. 54 checks, reading files only:
+
+- every folder in `storagePersistenceDirectories()` (`includes/storage_persistence.php`) is on a volume in `docker-compose.yml`, under the name System -> Setup gives it in its `docker-compose.override.yml`, and the volume is declared;
+- the Dockerfile creates each folder, so a new volume is www-data's rather than root's;
+- the code stores uploads in no folder the list lacks - it scans every `uploadStoreFile()`, `uploadPrepareDir()`, `uploadPrepareWebServableDir()` and `move_uploaded_file()` destination. Without the change, 9 checks fail.
+
+⚠️ **TRAP**: a folder named by a constant (`TENANT_LOGO_DIR`, `DOCUMENT_STORAGE_DIR`) or built in another file is not seen by the scan. A new upload folder goes in all three places by hand: the list, the compose file and the Dockerfile.
+
+### Run it
+
+```
+php tests/docker-storage-volumes.php
+```
+
+Needs nothing - no Docker, no database.
 
 ## `tests/php-version-guard.php`
 

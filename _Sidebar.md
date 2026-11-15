@@ -5,6 +5,8 @@
 ### Getting Started
 
 - [Installation](Installation)
+  - [↳ 🐳 Docker: updating to 5.4.0 - copy your files out first](Installation#updating-a-docker-install-to-540-copy-your-files-out-first)
+    - [↳ 🛠️ Docker volumes - review (#350)](Docker-Volumes-PR-Review)
   - [↳ 🐘 Upgrading PHP](Upgrading-PHP)
   - [↳ 🟩 Running on nginx](Running-on-nginx)
   - [↳ 🔀 Running behind a reverse proxy](Running-Behind-A-Reverse-Proxy)
@@ -443,6 +445,7 @@
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
     - [↳ 📐 Catalogue group approvals — design (#220)](Catalogue-Group-Approvals-Design)
     - [↳ 📐 Catalogue as a shop — design (#348)](Catalogue-Shop-Design)
+      - [↳ 🛠️ Catalogue card - review (#349)](Catalogue-Card-PR-Review)
     - [↳ 📐 Financial approvals - design (#160)](Financial-Approvals-Design)
 - [People](People)
   - [↳ 🛠️ People — Developer Guide](People-Developer-Guide)
@@ -492,6 +495,7 @@
   - [↳ 🎨 Login screen designer](Login-Screen-Designer)
     - [↳ 🛠️ Login screen designer — Developer Guide](Login-Screen-Designer-Developer-Guide)
   - [↳ 🛒 Request catalogue](Portal-Request-Catalogue)
+    - [↳ 🛠️ Catalogue card - review (#349)](Catalogue-Card-PR-Review)
   - [↳ 🔒 Portal privacy](Portal-Privacy)
   - [↳ 👥 Portal managers](Portal-Managers)
     - [↳ 🛠️ Portal managers — Developer Guide](Portal-Managers-Developer-Guide)

@@ -20,6 +20,8 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| Nov 2026 | [#350](https://github.com/edmozley/freeitsm/pull/350) | Docker: every folder FreeITSM stores files in on a volume, so a rebuild no longer deletes them | vsc55 | Merge, with fixes | [Docker volumes](Docker-Volumes-PR-Review) |
+| Nov 2026 | [#349](https://github.com/edmozley/freeitsm/pull/349) | The catalogue card - a picture, a short description and a price; Your requests lists every request; the requester can cancel one awaiting approval (slice 1 of #348) | vsc55 | Merge, with fixes | [Catalogue card](Catalogue-Card-PR-Review) |
 | Nov 2026 | [#352](https://github.com/edmozley/freeitsm/pull/352) | Microsoft 365 in System → Integrations: Entra ID and Intune together, Intune set up there in two halves | vsc55 | Merge, with fixes | [Microsoft 365 in Integrations](Microsoft-365-Integrations-PR-Review) |
 | Nov 2026 | [#351](https://github.com/edmozley/freeitsm/pull/351) | Hyper-V Cluster Shared Volumes on Assets → Servers, and an alert when a collector stops | Dr4inder | Merge, with fixes | [Cluster Shared Volumes](Hyper-V-Cluster-Shared-Volumes-PR-Review) |
 | Nov 2026 | [#347](https://github.com/edmozley/freeitsm/pull/347) | The System cards by topic, with a heading per group, or A-Z | vsc55 | Merge, with fixes | [System cards by topic](System-Cards-By-Topic-PR-Review) |

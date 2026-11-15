@@ -39,6 +39,7 @@ Each row was tested against a real nginx serving a real FreeITSM: a probe file w
 | `war-room/attachments/` | denies all + no execute | 🔴 **200** | ✅ 404 |
 | `contracts/rfp-builder/uploads/` | denies all | 🔴 **200** | ✅ 404 |
 | `recordings/` | denies all | 🔴 **200** | ✅ 404 |
+| `system/uploads/label-fonts/` *(5.4.0)* | denies all - fonts are served only through `api/assets/label_font.php` | 🔴 served (nginx serves any static file; not re-measured) | ✅ 404 - the config line was added in 5.4.0, and D009 probes the folder |
 | `lms/content/` | no execute (content IS served) | 🔴 **200** on a `.php` | ✅ 404 |
 | `system/uploads/branding/` | no execute (logo IS served) | 🔴 **200** on a `.php` | ✅ 404 |
 | `tickets/csat/` | 404s `survey.php` direct | 🔴 **200** | ✅ 404 |

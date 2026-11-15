@@ -66,9 +66,13 @@ The form with its fields and version info:
                   "is_required": true, "sort_order": 0 } ] } }
 ```
 
+**The catalogue card** *(5.4.0)* - `GET /forms` and `GET /forms/{id}` also return the item's [portal card](Portal-Request-Catalogue#the-catalogue-card-540): `catalogue_summary` (text or null), `catalogue_price` (number or null), `catalogue_currency` (ISO 4217 code, or null = the install's), `catalogue_price_period` (`once` / `month`, null when there is no price) and `catalogue_has_image` (true / false). The picture's stored path is never returned. All null / false before Database Verification or on a form with no card.
+
+`POST /forms` and `PATCH /forms/{id}` accept `catalogue_summary` (plain text, up to 255 characters), `catalogue_price` (a number from 0 up; 0 shows as *Free*), `catalogue_currency` and `catalogue_price_period` (`once` or `month`). Only the keys sent change; `null` or `""` clears one; a bad value is a **422**. The picture is set in the form editor - `catalogue_image_path` is ignored here, as the API has no upload. A portal request keeps the price it was made at, so changing it later rewrites no request.
+
 ### 🟠 `PATCH /forms/{id}` &nbsp; `🔑 forms.update`
 
-In-place save of the current version (a frozen historical version is a **409**). Send only what changes — `title`, `description`, `is_active`, and/or the full `fields` array (positional sync: existing ids reused in order, extras appended, trailing leftovers deleted **with their submission data**).
+In-place save of the current version (a frozen historical version is a **409**). Send only what changes — `title`, `description`, `is_active`, the `catalogue_*` keys above, and/or the full `fields` array (positional sync: existing ids reused in order, extras appended, trailing leftovers deleted **with their submission data**).
 
 ### 🔴 `DELETE /forms/{id}` &nbsp; `🔑 forms.delete`
 

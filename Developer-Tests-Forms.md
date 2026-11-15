@@ -15,6 +15,7 @@ things a lookup field made newly possible.
 | [`form-audiences.php`](#testsform-audiencesphp) | Database |
 | [`forms-lookup/run.php`](#testsforms-lookuprunphp) | Database (read-only) |
 | [`forms-lookup-portal-submit.php`](#testsforms-lookup-portal-submitphp) | A disposable database |
+| [`catalogue-card.php`](#testscatalogue-cardphp) | A disposable database (+ HTTP) |
 
 ---
 
@@ -359,6 +360,18 @@ php tests/forms-lookup/run.php
 
 ```
 FREEITSM_TEST_DATABASE=<a throwaway database> php tests/forms-lookup-portal-submit.php
+```
+
+---
+
+## `tests/catalogue-card.php`
+
+**5.4.0, [#348](https://github.com/edmozley/freeitsm/issues/348), [PR #349](Catalogue-Card-PR-Review) by vsc55.** The catalogue card and cancelling, in 71 checks: an item with no card is unchanged; every check on what is saved (summary, price, currency, period, picture path), and that a save which does not send the card leaves it alone; the card carried to a new version; the price kept on a request and its labels; the price in the approvals inbox and the ticket body; an item with no questions saved, requested, approved and ticketed; no approval, no ticket; cancelling - by the requester only, a reason required, only while awaiting approval, refused once decided or sent, out of the inbox and no longer decidable; `catalogue_request.cancelled` and its payload; *Create a ticket* refusing a cancelled request; the REST serializer (the card returned, never the stored path, `catalogue_image_path` ignored on writes). With `FREEITSM_TEST_URL` set, over HTTP: `card_image.php` serves the picture to a portal user in the audience and gives 404 to one outside it, to an analyst without Forms and to nobody signed in, and `get_catalogue` never carries the stored path.
+
+⚠️ **Writes to the real tables** - forms, requests, portal users and tickets made for the run and removed at the end (*cleanup removed everything it made*). Run it against a disposable install, never your live one.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> FREEITSM_TEST_URL=http://localhost/<that install> php tests/catalogue-card.php
 ```
 
 ---

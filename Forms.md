@@ -175,6 +175,17 @@ A form's history is a chain of rows in the `forms` table — each pointing back 
 - **Versions dropdown** — lists every version in the chain with the current row badged green. Click any to navigate. Latest at the top.
 - **Read-only mode** — when viewing a frozen version, an orange banner appears, the Save button is disabled, and the *Save as new version* button is hidden. The banner links to the current version. Server-side guard rejects in-place saves of non-leaf rows so a stale tab can't mutate history.
 
+## Catalogue tab - the item's card in the portal (5.4.0)
+
+A fourth tab beside **Fields**, **Preview** and **What happens next** ([#348](https://github.com/edmozley/freeitsm/issues/348), [PR #349](Catalogue-Card-PR-Review)). It sets how a catalogue item looks in the portal - a **picture** (drag, paste or click; PNG, JPG, GIF or WebP up to 4 MB, uploaded with the image-block rules), a **short description** (one line, up to 255 characters) and a **price** (one-off or a month, in the install's currency unless changed; 0 shows as *Free*) - with the card drawn beside them as the portal will show it. Saved by the form's own **Save**; carried to a new version like everything else. The forms list shows the price as a pill.
+
+- **Empty = unchanged.** An item with no card shows its title and description, as before.
+- **A request keeps the price it was made at** (`form_submissions.catalogue_*`).
+- **An item may ask no questions** once it has a price, a picture or a short description; any other form still needs a question.
+- **Before Database Verification** the tab says verification is needed, and nothing else changes.
+
+The whole of it for the people who run the catalogue: [Portal Request Catalogue → The catalogue card](Portal-Request-Catalogue#the-catalogue-card-540). How it works: [Catalogue approvals - Developer Guide §9](Catalogue-Request-Approvals-Developer-Guide#9-the-catalogue-card-and-cancelling-gh-348-540).
+
 ## What happens next — the form's own actions (#95)
 
 *(3.3.0)* **Create a project proposal** turns a submission into a proposed project waiting for approval - see [Projects → Intake and approval](Projects#intake-and-approval-330). Arguments with fixed choices (How it is run, Priority) show as drop-downs.
@@ -343,7 +354,7 @@ Settings page tabs:
 
 Full-page guide at `forms/help.php` with left-pane navigation and scroll-spy, covering the builder, field types, filling forms in, submissions, exports and settings.
 
-Since 2.3.0 it also links to five **in-depth topic pages** under `forms/help/`, each with its own contents rail — laying a form out, notes and images, table questions, drafts, and who can request a form. The guide was already the longest in the product and six new areas would have doubled it; the topics are driven by one registry (`forms/help/_registry.php`) so the guide cannot link to a page that does not exist.
+Since 2.3.0 it also links to **in-depth topic pages** under `forms/help/`, each with its own contents rail - laying a form out, notes and images, table questions, drafts, approving catalogue requests, a catalogue item's card (5.4.0) and who can request a form. The guide was already the longest in the product and six new areas would have doubled it; the topics are driven by one registry (`forms/help/_registry.php`) so the guide cannot link to a page that does not exist.
 
 ## On a phone
 
@@ -353,9 +364,9 @@ All seven pages are mobile-friendly as of **#1289** (LAYER 27) — the list and 
 
 | Table | Purpose |
 |-------|---------|
-| `forms` | Form definitions. `parent_form_id` chains versions; `version_number` is set on create/clone, never bumped by an in-place save; `created_by` + `modified_by` track authorship per version |
+| `forms` | Form definitions. `parent_form_id` chains versions; `version_number` is set on create/clone, never bumped by an in-place save; `created_by` + `modified_by` track authorship per version; `catalogue_summary` / `catalogue_price` / `catalogue_currency` / `catalogue_price_period` / `catalogue_image_path` are the portal card (5.4.0, all NULL = none) |
 | `form_fields` | Per-form field definitions (type, label, options JSON, required, sort order, `config` for the visibility rule, `is_deleted` for a retired question). Cloned forward on *Save as new version*. See the [developer guide](Form-Sections-and-Conditional-Logic-Developer-Guide) |
-| `form_submissions` | One row per submission |
+| `form_submissions` | One row per submission. A portal request keeps the item's price as it was in `catalogue_price` / `catalogue_currency` / `catalogue_price_period` (5.4.0) |
 | `form_submission_data` | Per-field values per submission. Multi-select values stored as JSON-encoded arrays |
 | `form_drafts` | A form somebody started and has not submitted. Its OWN table, deliberately, so a draft is invisible to every reader of `form_submissions` |
 | `form_audiences` | Which people-groups may request a form from the catalogue. No rows = everyone |

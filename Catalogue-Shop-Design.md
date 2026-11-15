@@ -1,6 +1,6 @@
 # Service catalogue as a shop - design ([#348](https://github.com/edmozley/freeitsm/issues/348))
 
-*The request, the decisions taken, and how it is delivered in four slices. Slice 1 is [PR #349](https://github.com/edmozley/freeitsm/pull/349). Related: [#160 financials](https://github.com/edmozley/freeitsm/issues/160) ([design](Financial-Approvals-Design)), [Catalogue request approvals](Catalogue-Request-Approvals), [Catalogue group approvals - design](Catalogue-Group-Approvals-Design).*
+*The request, the decisions taken, and how it is delivered in four slices. Slice 1 is [PR #349](https://github.com/edmozley/freeitsm/pull/349), merged for 5.4.0 ([review](Catalogue-Card-PR-Review)). Related: [#160 financials](https://github.com/edmozley/freeitsm/issues/160) ([design](Financial-Approvals-Design)), [Catalogue request approvals](Catalogue-Request-Approvals), [Catalogue group approvals - design](Catalogue-Group-Approvals-Design).*
 
 ---
 
@@ -42,7 +42,7 @@ A cancelled request is kept as cancelled with its reason, never deleted, and lea
 
 | Slice | What | Status |
 |---|---|---|
-| 1 | The shop card: short description, price and picture; items with no questions; the price kept on the request; *Your requests* listing every request; cancelling a pending request with a reason | [PR #349](https://github.com/edmozley/freeitsm/pull/349) - accepted, being merged with the two changes above |
+| 1 | The shop card: short description, price and picture; items with no questions; the price kept on the request; *Your requests* listing every request; cancelling a pending request with a reason | [PR #349](https://github.com/edmozley/freeitsm/pull/349) - merged (5.4.0), with the two changes above - [review](Catalogue-Card-PR-Review) |
 | 2 | The manager as approver: approving in the portal (and by email link), the fallback, the rejection notice | To come |
 | 3 | The item's responsible team / analyst (and ticket type) for the ticket an approval raises | To come |
 | 4 | The requester's cost centre kept with the request, shown to the approver and in the ticket | To come |

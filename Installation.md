@@ -18,9 +18,91 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 
 > Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac) or Docker Engine (Linux).
 
+> ⚠️ **Already running FreeITSM in Docker? Copy your files out before updating to 5.4.0.** Until 5.4.0 the compose file kept only some of the folders FreeITSM stores files in on a volume, so a rebuild deleted the rest - and the update to 5.4.0 is itself a rebuild. See [Updating a Docker install to 5.4.0](#updating-a-docker-install-to-540-copy-your-files-out-first).
+
 **What the image includes.** Since 4.0.0 the image has every PHP extension FreeITSM uses: `ldap` (LDAP / Active Directory), `zip` (LMS course upload, Word files in the RFP Builder, searching inside .docx and .xlsx) and `intl` (international domain names), on top of the ones PHP builds in. Before 4.0.0 it had none of the three ([#207](https://github.com/edmozley/freeitsm/issues/207)), so if you built your own image to add `ldap`, you can go back to the official one. The build refuses to finish if any of them fails to load.
 
 **Basic IMAP mailboxes work in the container** from the release after 4.10.0 - they no longer need PHP's `imap` extension, which the image cannot include. On 4.10.0 and earlier they did not work there. See [Basic IMAP without the PHP extension](Basic-IMAP-Without-The-Extension).
+
+### Keeping your files (volumes)
+
+A container is thrown away and made again on every `docker compose up -d --build` (and on every update of a pinned image). Anything stored inside it and not on a **volume** goes with it. Since 5.4.0 ([PR #350](Docker-Volumes-PR-Review)) `docker-compose.yml` puts a named volume on every folder FreeITSM stores files in:
+
+| Volume | Folder in the container | What is in it |
+|---|---|---|
+| `attachments` | `/var/www/html/tickets/attachments` | Ticket attachments |
+| `cm-attachments` | `/var/www/html/change-management/attachments` | Change attachments |
+| `files` | `/var/www/html/uploads/files` | Everything shared in the Files module |
+| `uploads` | `/var/www/html/uploads` | Documents attached to tickets, notes, assets and articles; asset imports; API log archives; emailed-report downloads *(5.4.0)* |
+| `recordings` | `/var/www/html/recordings` | Screen recordings *(5.4.0)* |
+| `lms-content` | `/var/www/html/lms/content` | Course content *(5.4.0)* |
+| `contracts-rfp-builder-uploads` | `/var/www/html/contracts/rfp-builder/uploads` | Files uploaded to an RFP *(5.4.0)* |
+| `system-uploads-branding` | `/var/www/html/system/uploads/branding` | Your logo and other branding images *(5.4.0)* |
+| `system-uploads-label-fonts` | `/var/www/html/system/uploads/label-fonts` | Fonts uploaded for asset label designs *(5.4.0)* |
+| `war-room-attachments` | `/var/www/html/war-room/attachments` | Files shared in a war room *(5.4.0)* |
+| `forms-images` | `/var/www/html/forms/images` | Pictures placed on forms, and the pictures of catalogue items *(5.4.0)* |
+| `encryption-keys` | `/var/www/encryption_keys` | The encryption key - mailbox passwords and integration credentials are unreadable without it |
+| `tls` | `/var/www/tls` | The HTTPS certificate and the authority that signed it |
+| `db-data` (the `db` service) | `/var/lib/mysql` | The database |
+
+The names are the ones **System -> Setup** gives in the `docker-compose.override.yml` it suggests, so an install that already followed that advice keeps the same volumes - Compose merges the two files. **Do not edit `docker-compose.yml` itself** to add a volume: it is tracked in git, so the next `git pull` refuses to run. Anything extra goes in `docker-compose.override.yml`, which no update touches.
+
+**System -> Setup** warns, and the **D013** debug tool explains, when a folder that holds files is not on a volume.
+
+### Updating a Docker install to 5.4.0: copy your files out first
+
+> 🔴 **Read this before updating a Docker install from 5.3.0 or earlier.** Docker fills a new volume from the *image*, not from the container it replaces. So the rebuild that adds the new volumes still discards whatever is in those folders now. Copy them out first, update, then copy them back. This is only needed once: from 5.4.0 on, updates keep them.
+
+**Which installs need it**
+
+- **A Docker install with no `docker-compose.override.yml`** - copy all eight folders below. A folder that does not exist yet (nobody ever uploaded an RFP file, say) gives an error on its copy line; skip it.
+- **An install whose `docker-compose.override.yml` was made from System -> Setup** - the folders it lists are already on volumes with the same names, so there is nothing to do for those. `forms/images` and `system/uploads/label-fonts` were never in Setup's list before 5.4.0, so copy **those two** if the install has pictures on forms or catalogue items, or uploaded label fonts. Copying a folder that is already on a volume does no harm, so if in doubt, copy all eight.
+- **A manual install** (WAMP, LAMP, IIS, nginx) - nothing to do. The files are on the server's own disk.
+
+The service is called `app` in `docker-compose.yml`. Run these from the folder that holds `docker-compose.yml`, **while the current container is still running**, into a `backup` folder that does not exist yet (if `./backup/<name>` already exists, `docker compose cp` puts the copy inside it):
+
+**1. Copy the files out**
+
+```bash
+docker compose cp app:/var/www/html/uploads                       ./backup/uploads
+docker compose cp app:/var/www/html/recordings                    ./backup/recordings
+docker compose cp app:/var/www/html/lms/content                   ./backup/lms-content
+docker compose cp app:/var/www/html/contracts/rfp-builder/uploads ./backup/contracts-rfp-builder-uploads
+docker compose cp app:/var/www/html/system/uploads/branding       ./backup/system-uploads-branding
+docker compose cp app:/var/www/html/system/uploads/label-fonts    ./backup/system-uploads-label-fonts
+docker compose cp app:/var/www/html/war-room/attachments          ./backup/war-room-attachments
+docker compose cp app:/var/www/html/forms/images                  ./backup/forms-images
+```
+
+`uploads` includes `uploads/files`, which already had its own volume and is safe either way; copying it back does no harm. Check the `backup` folder holds what you expect before going on.
+
+**2. Update as usual**
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+(With a pinned image, change the version number in `image:` and run `docker compose up -d`.)
+
+**3. Copy the files back in, and give them to the web server**
+
+```bash
+docker compose cp ./backup/uploads/.                       app:/var/www/html/uploads
+docker compose cp ./backup/recordings/.                    app:/var/www/html/recordings
+docker compose cp ./backup/lms-content/.                   app:/var/www/html/lms/content
+docker compose cp ./backup/contracts-rfp-builder-uploads/. app:/var/www/html/contracts/rfp-builder/uploads
+docker compose cp ./backup/system-uploads-branding/.       app:/var/www/html/system/uploads/branding
+docker compose cp ./backup/system-uploads-label-fonts/.    app:/var/www/html/system/uploads/label-fonts
+docker compose cp ./backup/war-room-attachments/.          app:/var/www/html/war-room/attachments
+docker compose cp ./backup/forms-images/.                  app:/var/www/html/forms/images
+
+docker compose exec app chown -R www-data:www-data /var/www/html/uploads /var/www/html/recordings /var/www/html/lms/content /var/www/html/contracts/rfp-builder/uploads /var/www/html/system/uploads/branding /var/www/html/system/uploads/label-fonts /var/www/html/war-room/attachments /var/www/html/forms/images
+```
+
+The `/.` at the end of each source copies the folder's **contents** into the folder, rather than a folder inside it. `docker compose cp` writes files as root, and PHP runs as `www-data`, so without the `chown` FreeITSM can read the files back but not change or delete them.
+
+Then check a few: a document attached to an asset or an article, your logo, a form with a picture, and keep the `backup` folder until you are happy.
 
 ---
 

@@ -70,7 +70,7 @@ Open **Forms → Approvals**. Three views down the side:
 - **All pending** — every request awaiting anyone (oversight).
 - **Decided by me** — your recent approvals and rejections, including votes on team requests that are still waiting for others.
 
-Each card shows the request, who asked, when, and every answer they gave. Add an optional note, then:
+Each card shows the request, who asked, when, the price it was requested at (5.4.0, when the item has one), and every answer they gave. Add an optional note, then:
 
 - **Approve** → a ticket is **raised automatically**. It's opened as the requester, under their company, with the submitted answers in the body, and the request is linked to it. The desk picks it up like any other ticket.
 - **Reject** → the decision is recorded and **no ticket is raised**.
@@ -81,13 +81,34 @@ A **team** request's card also shows the team, how far it has got (*1 of 2 appro
 
 ## What the customer sees
 
-A pending request isn't a ticket yet, so it would otherwise vanish from the customer's view until it was approved. Their portal **dashboard** now has a **Your requests** section showing each request they've submitted and its state:
+A pending request isn't a ticket yet, so it would otherwise vanish from the customer's view until it was approved. Their portal **dashboard** has a **Your requests** section showing each request they've submitted and its state:
 
-- **Awaiting approval** — submitted, waiting on the approver.
+- **Awaiting approval** - submitted, waiting on the approver. Has **Cancel** (see below).
 - **Approved** — with a link straight to the ticket it became.
 - **Declined** — the approver turned it down.
+- **Sent** *(5.4.0)* - an item that needs no approval; it went straight to the service desk.
+- **Cancelled** *(5.4.0)* - the requester withdrew it, with their reason.
 
-The section only appears when they actually have requests.
+Since 5.4.0 it lists **every** catalogue request, not only those needing approval - before, a request with no approval was saved and then shown nowhere. Forms filled in on a ticket or in a task are not requests and are not listed. Each request shows the price it was made at, if the item has one ([the catalogue card](Portal-Request-Catalogue#the-catalogue-card-540)). The section only appears when they actually have requests.
+
+## Cancelling a request (5.4.0)
+
+A person who asked for something by mistake, or no longer needs it, can withdraw it **while it is awaiting approval**:
+
+1. On *Your requests*, they click **Cancel** beside the request.
+2. A dialog asks **why** - the reason is required, and the approver sees it.
+3. **Keep** closes the dialog; **Cancel** withdraws the request.
+
+What happens then:
+
+- The request is **kept, never deleted**, marked *Cancelled by the requester* with the reason.
+- It **leaves the approvals inbox** and can no longer be approved or rejected. A cancel and an approval clicked at the same moment cannot both win - whichever comes second finds the request no longer waiting.
+- **No ticket is raised for it**, ever - *Create a ticket* in a workflow refuses a cancelled request.
+- Only the person who made the request can cancel it.
+
+A request that has been **decided**, or was **sent** with no approval, has no Cancel. It is already with the service desk - once approved there is a ticket, and the ticket is where to say so.
+
+> 💡 **Telling the approver.** A cancel sends no email by itself. It fires the workflow trigger **`catalogue_request.cancelled`**, with the reason as `{{request.reason}}` and who was to approve it (`approver.id`, or `approval_team.id` for a team) - build a [workflow](Workflows) on it to email them or the team.
 
 > The approver's note stays internal for now — a declined request shows as *Declined* without the reason. If you want the reason shared with the requester, that's a small future change.
 
@@ -136,7 +157,7 @@ Had Priya clicked **Reject**, Tom would see *Declined* and no ticket would exist
 
 ## What this version does not do (yet)
 
-- **The approver is a member of staff, not the requester's manager.** Routing to "whoever the requester reports to" needs a manager relationship the portal doesn't hold yet — a later step.
+- **The approver is a member of staff, not the requester's manager.** Routing to "whoever the requester reports to", approving in the portal with an email link, is slice 2 of [Catalogue as a shop](Catalogue-Shop-Design) - accepted, to come.
 - **No approval reason shown to the customer** (see above).
 - **One stage of approval.** A request goes to one person or one team; there is no "line manager, then finance" chain.
 
@@ -146,4 +167,5 @@ Had Priya clicked **Reject**, Tom would see *Declined* and no ticket would exist
 - [Forms](Forms) — building forms and reading submissions
 - [Catalogue Request Approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide) — how it works under the hood
 - [Group Approvals - Design](Catalogue-Group-Approvals-Design) — what was asked for in GH #220, the decisions taken, and how each is met
+- [Catalogue as a shop - design](Catalogue-Shop-Design) - GH #348: the card, the manager as approver, the responsible team, the cost centre; slice 1 [reviewed here](Catalogue-Card-PR-Review)
 - [Self-Service Portal](Self-Service-Portal) — the customer's side
