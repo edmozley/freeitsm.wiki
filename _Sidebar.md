@@ -571,6 +571,7 @@
   - [↳ 📍 Locations](Locations)
     - [↳ 🛠️ Locations — Developer Guide](Locations-Developer-Guide)
     - [↳ 📐 A location on records — design (#311)](Locations-On-Records-Design)
+    - [↳ 🛠️ A location on records — Developer Guide](Locations-On-Records-Developer-Guide)
   - [↳ 🏷️ Cost centres](Cost-Centres)
     - [↳ 🛠️ Cost centres — Developer Guide](Cost-Centres-Developer-Guide)
   - [↳ 📒 Chart of accounts](Chart-of-Accounts)

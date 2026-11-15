@@ -20,7 +20,11 @@ Put to Ed on **15 November 2026**. His answers are what is built.
 | Where a new ticket's Location comes from | **The requester's location, by every route** (email, portal, chat, catalogue, API, workflows...), **editable** - and a **Tickets setting, on by default**, so an install that does not want it can switch it off | Most tickets are about where the requester is; the setting keeps it optional. A requester who moves later does not change old tickets |
 | Deleting a location that something points at | **Refused while in use**, with a pointer to a new tool - **System → Maintenance → Locations in use** - that lists everything using a location and moves it all to another location, or clears it | Nothing loses its location silently; the tool makes resolving it one step instead of hundreds of edits |
 
-**Still to confirm:** whether "refused while in use" also covers **assets**. Today, deleting a location clears it from its assets.
+**Still to confirm:** whether "refused while in use" also covers **assets**. Today, deleting a location clears it from its assets, and that is what 5.4.0 still does.
+
+## Status
+
+**Built for 5.4.0** (changelog #2954-#2956): the field on all four records, the requester's location on a new ticket by every route (the setting is in Tickets → Settings → General), the refusal and **System → Maintenance → Locations in use**. User guide: [Locations](Locations). Developer guide: [A location on records](Locations-On-Records-Developer-Guide).
 
 ## Not in this
 
