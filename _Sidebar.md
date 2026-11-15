@@ -240,6 +240,8 @@
   - [↳ 👥 Assigning tickets to a team, and escalation](Team-Assignment-and-Escalation)
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)
+    - [↳ 📐 Assets and All companies — design](Assets-and-All-Companies-Design)
+    - [↳ 🧭 All companies — how the design evolved](All-Companies-Design-History)
   - [↳ 📊 Ticket dashboard — Developer Guide](Ticket-Dashboard-Developer-Guide)
   - [↳ Mailbox Authentication](Mailbox-Authentication)
     - [↳ 🛠️ Mail collection: polling, timing, import — Developer Guide](Mail-Collection-Developer-Guide)
@@ -588,6 +590,8 @@
     - [↳ Developer guide](Company-Support-Links-Developer-Guide)
   - [↳ 🏢 One board across every company](All-Companies-Ticket-View)
     - [↳ 🛠️ All companies view — Developer Guide](All-Companies-Ticket-View-Developer-Guide)
+    - [↳ 📐 Assets and All companies — design](Assets-and-All-Companies-Design)
+    - [↳ 🧭 All companies — how the design evolved](All-Companies-Design-History)
   - [↳ Worked examples](Multi-Tenancy-Worked-Examples)
   - [↳ Pitfalls & gotchas](Multi-Tenancy-Pitfalls)
   - [↳ Scope: what it's for](Multi-Tenancy-Scope)
@@ -615,6 +619,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🏢 #356 Assets People and All companies](Issue-356-Assets-People-All-Companies)
   - [↳ 🔗 #354 Workspace Links missed tasks](Issue-354-Workspace-Links-Missed-Tasks)
   - [↳ 🔒 The Intune tab did not check the company](Security-Intune-Tab-Company-Check)
   - [↳ 📂 #332 Files viewer would not open](Issue-332-Files-Viewer-Would-Not-Open)
