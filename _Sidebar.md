@@ -232,6 +232,8 @@
   - [↳ ☑️ Mandatory fields](Mandatory-Fields)
     - [↳ 🛠️ Mandatory fields — Developer Guide](Mandatory-Fields-Developer-Guide)
   - [↳ 🧾 Custom ticket fields](Custom-Ticket-Fields)
+    - [↳ 🧩 Custom fields on companies and people](Custom-Fields-Companies-People)
+    - [↳ 🛠️ Custom fields on companies and people — Developer Guide](Custom-Fields-Companies-People-Developer-Guide)
     - [↳ 📐 Custom fields on companies and people — design (#279)](Custom-Fields-Companies-People-Design)
     - [↳ 🛠️ Custom ticket fields — Developer Guide](Custom-Ticket-Fields-Developer-Guide)
   - [↳ 🏷️ Ticket categories](Ticket-Categories)

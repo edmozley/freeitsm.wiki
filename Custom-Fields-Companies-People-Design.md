@@ -21,6 +21,10 @@ Put to Ed on **15 November 2026**. His answers are what is built.
 | One list of fields for everyone, or per company too? | **People: shared fields plus a company's own. Companies: one shared list.** | A people field can be one client's need (*Badge number*). A company field describes companies, so a field "belonging to" one company would only ever appear on that company's own record - a note, not a field |
 | Ed's first instinct was "both per company" | Talked through first; the downsides decided it | Per-company company fields add a scope setting, a field hidden on every other company and a column empty everywhere else, for almost no use. They can be added later without changing anything existing |
 
+## Status
+
+**Built for 5.4.0** (changelog #2957-#2958): **System → Custom fields**, the Companies dialog, the person editor, the REST API and the API reference. User guide: [Custom fields on companies and people](Custom-Fields-Companies-People). Developer guide: [Custom fields - Developer Guide](Custom-Fields-Companies-People-Developer-Guide).
+
 ## Downsides considered (per-company people fields)
 
 | Downside | Handled by |

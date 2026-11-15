@@ -46,6 +46,16 @@ curl -s -H "$K" -H "Content-Type: application/json" -X PATCH "$B/companies/12" -
 
 **Errors:** 409 `duplicate` when a ticket code, outside reference or tax ID is already another company's (the message names it); 422 when the name is missing, a value is too long, or the Default company would be made inactive; 403 when the key is not an all-companies administrator's.
 
+## 🧩 Custom fields
+
+Every company and person carries `custom_fields` (5.4.0) - the fields an administrator makes up in **System → Custom fields**, each key with its value or `null`. They come back on the list, a single record and after every write, and are written the same way: on `POST`, `PATCH` and `POST /companies/upsert` for companies, `POST` and `PATCH /users` for people.
+
+```bash
+curl -s -H "$K" -H "Content-Type: application/json" -X POST "$B/companies/upsert" \n  -d '{"external_ref": "CUST-00042", "name": "Acme Plumbing Ltd", "custom_fields": {"support_tier": "Gold"}}'
+```
+
+`""` or `null` clears a value. An unknown key, or a value the field does not accept (a choice not offered, an email that is not one), is refused with **422** and nothing is saved; a required field must be there when creating. A person's fields are their company's: move them with `tenant_id` and send that company's keys. See [Custom fields on companies and people](Custom-Fields-Companies-People).
+
 ## 👤 People: employee ID
 
 `GET /users`, `GET /users/{id}`, `POST /users` and `PATCH /users/{id}` carry `employee_id` (up to 64 characters, not unique), and `GET /users?employee_id=` finds a person by it - so an HR or ERP system can match its people to FreeITSM's.

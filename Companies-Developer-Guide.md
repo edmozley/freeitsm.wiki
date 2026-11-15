@@ -43,6 +43,10 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest php tests/api-companies.php
 ```
 
-## ⬜ Still to come on #279
+## ✅ Custom fields (5.4.0)
 
-Custom fields on companies and people (on the shared TypedFields engine), and a searchable company picker in place of drop-downs once there are hundreds.
+Custom fields on companies and people shipped in 5.4.0, on the shared TypedFields engine - see [Custom fields on companies and people - Developer Guide](Custom-Fields-Companies-People-Developer-Guide). `CompaniesService::save()` and `upsert()` take `custom_fields`, an `ActorContext` and a source.
+
+## ⬜ Still to come
+
+A searchable company picker in place of drop-downs once there are hundreds ([#358](https://github.com/edmozley/freeitsm/issues/358)).
