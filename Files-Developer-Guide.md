@@ -151,7 +151,9 @@ The rule reaches further than the obvious places:
 | browse, search, properties, view | View |
 | download, copy (from) | Download - a copy is a copy taken away |
 | upload, new folder, new version, shortcut in a folder, move/copy (to) | Upload on the target |
-| rename, move (from), delete, change a folder shortcut | Modify |
+| rename, move (from), delete, change a folder shortcut | Modify - and for a folder's delete or move, Modify on **every folder inside it** (`FilesAcl::refusalInside()`, [Folder control](Files-Folder-Control-Developer-Guide)) |
+| restore, delete permanently, empty (the recycle bin) | Modify, as the folder stood before the delete - see [Recycle bin](Files-Recycle-Bin-Developer-Guide) |
+| Settings -> Recycle bin | `Cap::FILES_RECYCLE` |
 | permissions, inheritance, watermark | Full control |
 | create or land something at the top level, take ownership, Settings -> Folders | `Cap::FILES_FOLDERS` |
 | Settings -> Storage | `Cap::FILES_STORAGE` |
@@ -229,11 +231,11 @@ A copied file gets its own `files_items` row and a version 1 that points at the 
 -- at a .bin before deleting it.
 ```
 
-Nothing purges today - deletes are soft and the `.bin` stays - but whoever writes the recycle bin's "empty" must honour this. `ix_files_versions_path` is there for that check.
+The recycle bin's permanent delete honours this: every key goes through `filesPurgeBytesIfUnused()`, and `ix_files_versions_path` is there for that check. See [Recycle bin - Developer Guide](Files-Recycle-Bin-Developer-Guide).
 
 ### Soft deletes
 
-`folder.php` and `item.php` delete by setting `deleted_datetime` / `deleted_by`. A folder delete marks only that row; `tree()` hides everything below it (§2). The foreign keys are `ON DELETE CASCADE`, but nothing hard-deletes a folder, so they only matter to a future purge.
+`folder.php` and `item.php` delete by setting `deleted_datetime` / `deleted_by`. A folder delete marks only that row; `tree()` hides everything below it (§2). Deleted things wait in the recycle bin (5.4.0); only its permanent delete removes rows and bytes, children first - see [Recycle bin - Developer Guide](Files-Recycle-Bin-Developer-Guide).
 
 ---
 

@@ -76,9 +76,29 @@ The Documents window shows your folders on the left and the open folder on the r
 
 Files always go inside a folder. Only folders can sit at the top.
 
-### Deleting
+### Deleting and the recycle bin
 
-Deleted files and folders are kept rather than destroyed: they are marked as deleted and disappear from every list, and the deletion is recorded in the audit trail. The stored copy stays on the server. **There is no screen to restore them yet** - see [Not built yet](#not-built-yet).
+*5.4.0 - [#293](https://github.com/edmozley/freeitsm/issues/293), built by @cloudcogsio.*
+
+Deleting a file or folder moves it to the **Recycle bin** on the desktop (and in the start menu). A deleted folder is one entry holding everything that was in it, as in Windows. The bin shows what you could see before it was deleted - its name, where it was, when, who deleted it and its size - and nothing from folders you cannot open.
+
+- **Restore** puts it back where it was. If something with the same name is there now, it comes back as "Name (2)" - never as a new version, never over the top. If the folder it was in is in the bin too, you are asked to restore that folder first. Restoring needs Modify, the same as deleting.
+- **Look inside** (or double-click) shows a deleted folder's files, read-only, before you decide.
+- **Delete permanently** and **Empty** remove it for good, with every version and the stored file - this cannot be undone. Deleting a folder permanently needs Modify on it and on every folder inside it. A copy shares its stored file with the original, so that file is only removed once nothing uses it.
+- **Deleted along with a folder above it.** If a folder of yours went into the bin with a folder above it that you cannot open, it shows in your bin on its own, without the other folder's name. **Restore** brings it back by itself to where that folder was, and exactly the same people can open it as before.
+- **Links from tickets, tasks and other records** say the file has been deleted while it is in the bin, work again once it is restored, and after a permanent delete stay on the record - so it still shows something was there - but never open.
+
+**How long things stay** is set in **Files → Settings → Recycle bin** (below). Until that is saved, nothing is ever deleted automatically.
+
+### Deleting or moving a folder needs control of everything in it
+
+Deleting or moving a folder takes everything in it along, so it needs **Modify on the folder and on every folder inside it, however deep** - as Windows does. If something inside is kept from you, you are told you cannot, with one name at most, and only a name you can already see:
+
+> You cannot delete "Projects": you do not have permission to change "Plans", and other items inside it. Ask whoever manages it.
+
+> You cannot move "Projects": it contains folders you do not have access to. Ask whoever manages this folder.
+
+There is never a list, and never the name of a folder kept from you. An administrator can see exactly what is in the way with **System → Debug Tools → D020** - pick the person and the folder, and every folder and file inside is listed with PASS or FAIL and why. Copying is not affected: a copy only ever takes what you may download.
 
 ---
 
@@ -162,7 +182,7 @@ There are five levels, and each includes the ones before it:
 | **View** | see the folder and open its files in the viewer |
 | **Download** | also take a copy - download, and copy files elsewhere in Files |
 | **Upload** | also add files and subfolders, and upload new versions |
-| **Modify** | also rename, move and delete |
+| **Modify** | also rename, move and delete - a folder only if they have Modify on everything inside it ([why](#deleting-or-moving-a-folder-needs-control-of-everything-in-it)) |
 | **Full control** | also change the permissions, the inheritance and the watermark |
 
 - **People and teams.** Add a person or a team in the Permissions window. Somebody who is in two teams with different levels gets the higher one.
@@ -256,12 +276,15 @@ A file in Files can be attached to a **ticket's note** - **From Files** in the *
 
 ## Settings
 
-Files -> Settings has four tabs, each its own permission in System -> Roles:
+Files -> Settings has five tabs, each its own permission in System -> Roles:
 
 - **Folders** - every folder, and Take ownership (above).
 - **Storage** - where files are kept - a folder on the server or S3-compatible storage - and the **Largest upload**.
 - **Sharing** *(5.2.0)* - how a file is attached to a ticket's note, a task or another record: a **link** that keeps Files' folder permissions (the default), a **copy** everyone on that record can read, or **either**, chosen each time. See [Attaching to tasks and tickets](#attaching-to-tasks-and-tickets-520). Also where **Save to Files** starts: a suggested folder, and whether to put a ticket's files in a folder for that ticket.
 - **Versions** *(5.2.0)* - which choices are offered when a file of the same name is uploaded (**New version**, **Keep both**, **Overwrite**, **Skip** - Overwrite is off until ticked), which one is highlighted, and how many versions each file keeps. Marked *sensitive* in Roles, because it can switch on Overwrite and delete old versions.
+- **Recycle bin** *(5.4.0)* - how many days deleted items are kept before the **Files recycle bin** background job deletes them for good (0 keeps them until someone does). Nothing is deleted automatically until this is saved, and anything already in the bin then gets the full period from that day. Changing the period later says first how many items it would delete. It also shows how much storage the bin is using.
+
+  The job never deletes a folder holding anything the person who deleted it could not have deleted themselves. Such a folder stays in the bin past its date, and administrators see it in **System → Maintenance → Deleted folders kept**, with why and what to do: restore it, give its deleter Modify on what is in the way, or have someone with Modify on all of it delete it permanently. The tab and the job's run say how many there are.
 
 ### Storage
 
@@ -306,7 +329,6 @@ So nobody is surprised:
 
 - **Share links** for people outside FreeITSM. Everything in Files is for signed-in analysts.
 - **An Audit app** for reading the trail. The records are kept from day one, in `files_audit`.
-- **A recycle bin you can restore from.** Deleted items are kept, but there is no screen to bring them back, and nothing deletes their stored copies from the server.
 - **Quotas.** There is a largest upload, but no limit on how much a folder or a person can store.
 - **Searching inside files.** Search looks at names only.
 - **Translations.** Files is translated into 22 languages besides English (`lang/*/files.php`); a locale without the file shows English.
