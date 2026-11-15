@@ -43,6 +43,7 @@
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
 - [📅 Date & Time Formats](Date-and-Time-Formats)
+  - [↳ 📐 Dates you type in, in your format — design (#355)](Date-Picker-Design)
   - [↳ 🛠️ Date & Time Formats — Developer Guide](Date-and-Time-Formats-Developer-Guide)
 - [💱 Currencies](Currencies)
   - [↳ 🛠️ Currencies — Developer Guide](Currencies-Developer-Guide)
