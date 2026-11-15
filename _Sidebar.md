@@ -633,6 +633,7 @@
 
 - [🐞 Bugs resolved](Bugs-Resolved)
   - [↳ 🏢 #356 Assets People and All companies](Issue-356-Assets-People-All-Companies)
+  - [↳ 🪆 #360 Links opened inside the ticket](Issue-360-Links-Opened-Inside-The-Ticket)
   - [↳ 🔗 #354 Workspace Links missed tasks](Issue-354-Workspace-Links-Missed-Tasks)
   - [↳ 🔒 Asset holders through the API (5.4.0)](Security-Asset-Holders-API-Company-Check)
   - [↳ 🔒 Files folder delete did not check inside (5.4.0)](Security-Files-Folder-Delete-Inside-Check)

@@ -229,7 +229,14 @@ Since PR [#212](https://github.com/edmozley/freeitsm/pull/212) (by @Dr4inder), a
 - **Keep new controls on the existing writers.** A field that saves through `saveField()` / `postTaskChange()` needs only a **`data-task-field="<payload key>"`** attribute, so the bridge can move its *saved* baseline when the save succeeds. Without it, a value that saved still looks unsaved, and leaving asks to discard it.
 - **A compound control with its own endpoint** (moving company, the work-view preference) calls `TaskEmbedBridge?.saved({...})` after its own success - see `moveToCompanyFromPanel()`.
 - **A new nested editor** (another iframe, another TinyMCE) must take part in the unsaved check - the bridge watches inputs in `.tf-frame` documents and the one `tinyEditor`, and nothing else.
-- **No `window.top`, no `parent` assumptions, no full-page navigation** from the panel. Open other records in a new tab, as Open separately does.
+- **No `window.top`, no `parent` assumptions, no full-page navigation** from the panel. Open other records in a new tab, as Open separately does. Since [#360](Issue-360-Links-Opened-Inside-The-Ticket) this is enforced, not just asked for - see the trap below.
+
+> 🔴 **TRAP: the frame is only ever for the task editor (GH #360).** The panel's linked records (`linkedRecord()` in `tasks.js`: the task's ticket, an asset, a project) are ordinary links with no `target`. Followed inside the frame, one loaded the whole of FreeITSM - header, menus, another copy of the ticket - inside the ticket's Work tab, and its links did it again. Two guards now stop that:
+>
+> 1. **`leaveInNewTab()`** in `task-embed-bridge.js` - a click listener on every document the editor draws in (`watch()` adds it, so a form's `.tf-frame` is covered too). A plain left-click on a link to another page calls `preventDefault()` and opens it with `window.open(url, '_blank', 'noopener')`. It listens in the **bubbling** phase, so a link whose own `onclick` already called `preventDefault()` is left to it; `#...` links, `target="_blank"`, downloads, `mailto:` / `tel:` and Ctrl/Shift/middle clicks are left to the browser.
+> 2. **`frameLeftEditor()`** in `ticket-workspace.js` - the safety net. On each load of the frame, if it is showing anything other than `tasks/embedded.php` (a script that set `location`, a form post), the ticket points it back at the editor, **once**; a second escape in a row (a lapsed session landing on the sign-in page) falls through to the normal *could not be loaded* state instead of looping. A good load of the editor re-arms it.
+>
+> A new link in the panel needs nothing: both guards cover it. Just do not add one that relies on navigating the frame.
 - **Size from the panel.** The bridge measures `#detailPanel`; the page body is as tall as the frame, so it can report growing but never shrinking (the same lesson as [PR #198](Task-Form-Embed-PR-Review)).
 
 ### The conversation (postMessage only, same origin only)
@@ -252,7 +259,7 @@ Every message carries `{ticketId, taskId}`, is posted to `location.origin` only,
 
 ### Testing
 
-`tests/task-embedded-workspace.php` (forged roots, unrelated tasks, another company, missing module access, read-only writes, unlinking), `tests/task-embed-bridge.php` (sizing, messages, drafts, nested forms, editor baselines - Chrome, no database) and `tests/ticket-task-live.php` (the real editor in the real ticket page: scheduled work, checklists, forms, subtasks). The last two drive Chrome from PHP; see [Developer tests - Tickets](Developer-Tests-Tickets).
+`tests/task-embedded-workspace.php` (forged roots, unrelated tasks, another company, missing module access, read-only writes, unlinking), `tests/task-embed-bridge.php` (sizing, messages, drafts, nested forms, editor baselines, links that must open in a new tab and the frame being put back - Chrome, no database) and `tests/ticket-task-live.php` (the real editor in the real ticket page: scheduled work, checklists, forms, subtasks). The last two drive Chrome from PHP; see [Developer tests - Tickets](Developer-Tests-Tickets).
 
 ---
 
