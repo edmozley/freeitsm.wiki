@@ -198,6 +198,25 @@ A tempting idea: dump a known-good install's structure to JSON and have Database
 
 ---
 
+## 🔖 The verified version (GH #369)
+
+Database Verification is the only thing that brings a database up to a new release - an upgrade only replaces files. [#369](Issue-369-Inbox-Empty-Until-Database-Verification) was an install that skipped it: `ticket_watchers` was missing, `ticketScopeFilter()` reads it for every analyst in a team, and their inboxes went blank with a raw SQL error while administrators (who skip the filter) saw nothing wrong.
+
+So a run now leaves a mark, and FreeITSM reads it:
+
+| Piece | Where | What |
+|---|---|---|
+| The mark | `api/system/db_verify.php`, end of a run | `dbVerifyRecordRun()` writes `system_settings.db_verified_version = FREEITSM_VERSION` - **only when no result has status `error`** |
+| Behind? | `includes/db_verify_status.php` | `dbVerifyBehind($conn)` - the code's version and the recorded one when they differ, else null. **No row counts as behind** (every install upgraded before this) |
+| The reminder | `includes/waffle-menu.php` | `renderDbBehindNotice()` from `renderWaffleMenuJS()`: administrators only, every analyst page except the Database Verification page, Verify / Hide (Hide = `sessionStorage`, per version) |
+| The error | `includes/db_verify_status.php` | `dbErrorForPeople($e)`: SQLSTATE `42S02` / `42S22` becomes *The database needs updating... run System → Database Verification* (detail to the error log); any other error is unchanged |
+
+> 🔴 **TRAP: this compares versions, not structure.** On a development box the version stays the same between releases, so a new table added mid-cycle does not raise the reminder there - run Database Verification yourself after pulling schema changes. On a release it always does, because `includes/version.php` is bumped in the release commit.
+
+**Using it elsewhere:** an endpoint whose failure would otherwise show SQL can answer `dbErrorForPeople($e)` instead of `$e->getMessage()` - it changes nothing for any other error. Today the ticket list (`get_emails.php`) and folder counts (`get_ticket_counts.php`) do. Test: `tests/db-behind-notice.php`.
+
+---
+
 ## ✅ Developer checklist
 
 **Changing the DB Verify page itself:**
