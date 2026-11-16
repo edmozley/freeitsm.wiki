@@ -633,6 +633,7 @@
 
 - [🐞 Bugs resolved](Bugs-Resolved)
   - [↳ 🏢 #356 Assets People and All companies](Issue-356-Assets-People-All-Companies)
+  - [↳ 🎓 #366 LMS demo data would not import](Issue-366-LMS-Demo-Data-Would-Not-Import)
   - [↳ 🔔 #362/#365 Team handover showed only a name](Issue-362-365-Team-Handover-Showed-Only-A-Name)
   - [↳ 🗄️ #369 Inbox empty until Database Verification](Issue-369-Inbox-Empty-Until-Database-Verification)
   - [↳ 🪆 #360 Links opened inside the ticket](Issue-360-Links-Opened-Inside-The-Ticket)
