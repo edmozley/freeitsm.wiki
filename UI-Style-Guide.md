@@ -89,7 +89,43 @@ The row brings its own stylesheet (`assets/css/action-row.css`, through `BASE_UR
 ## 4. Colour and theme
 
 - **Theme tokens only** - `var(--surface)`, `var(--text)`, `var(--border)`, `var(--accent)` - never a hard-coded colour, so dark mode works. See [Theming and dark mode](Theming-and-Dark-Mode).
-- **Each module's accent** comes from `includes/module-colors.php` through `--accent`. The primary button takes it.
+- **Each module's accent is its colour in System → Module colours**, through `--accent` - the primary button, links, the active tab and the selected row take it. Since the release after 5.4.1 this is done once for every module by `renderWaffleMenuPanel()` (`includes/module_accent.php`, GH #302); a page never sets `--accent` itself. At a default colour a module with its own set in `theme.css` (`--cal-accent`, `--kb-accent` ...) keeps those hand-tuned light and dark shades; a colour an administrator changed drives `--accent` and that set, kept readable at 4.5:1 (a pale yellow is deepened, a dark navy lifted in dark mode).
+- **Status colours are not the accent.** Red for overdue, green for done, amber for warnings mean something and stay as they are in every module.
+- **No new hard-coded colours.** `tests/css-colour-guard.php` (CI, *Web exposure* job) counts colours in `assets/css` outside a `var()` fallback against `tests/baselines/css-colours.json`: a file may go down, never up, and a new stylesheet starts at zero. After converting, run it with `--update` to lock the lower number in.
+
+---
+
+## 4a. Design tokens beyond colour
+
+From discussion [#363](https://github.com/edmozley/freeitsm/discussions/363) (@cloudcogsio). The same idea as the colour tokens: each token is **today's most common value**, so moving a rule onto one changes nothing, and every use carries the old value as its fallback - `var(--radius-md, 6px)` - so a page without `theme.css` is unchanged too. They live once in the plain `:root` block at the top of `assets/css/theme.css`, because they are the same in every palette.
+
+| Kind | Tokens | Values |
+|---|---|---|
+| Font | `--font`, `--font-mono` | `'Segoe UI', Tahoma, Geneva, Verdana, sans-serif` · `ui-monospace, Consolas, monospace` |
+| Size | `--font-size-xs` … `--font-size-4xl` | 11 · 12 · **13** (normal text) · 14 · 16 · 18 · 20 · 24 px |
+| Weight | `--font-weight-normal / -medium / -bold` | 400 · 500 · 600 |
+| Space | `--space-1` … `--space-6`, `--space-8` | a 4px scale: 4 · 8 · 12 · 16 · 20 · 24 · 32 px |
+| Corners | `--radius-sm / -md / -lg / -xl / -pill` | 4 · **6** · 8 · 10 · 999 px |
+| Elevation | `--shadow-1 / -2 / -3` | a card · a popup or menu · a dialog |
+
+**Use one of these instead of a new value.** If none fits, raise it here rather than adding a one-off. The long tail of today's sizes (57 font sizes, 12.5px, 11.5px ...) moves to the nearest token as each module is converted - a half-pixel change. 15px is the one to watch: it becomes 14 or 16, which can be seen, so it is decided per module with a before-and-after.
+
+### Decided (16 November 2026, Ed, on discussion #363)
+
+- **Standardise, don't restyle.** The goal is one consistent app and less hard-coded styling - not a new look. "A lot of what looks good comes down to personal preference."
+- **No branded "Modern" look for now** (the neutral header, logo in the header, brand colour and new font in #363 part 4). It may be revisited later; the tokens make it possible without touching modules.
+- **A module's buttons, tabs and highlights take the module's own colour** - #363's option A, which is GH #302. Built: see section 4.
+- **About eight font sizes, not five**: five would push headings and dashboard figures off the scale.
+- **Who builds what:** the tokens, the colour guard and the accent are built in-house (the release after 5.4.1). Converting modules - one module per PR, with before-and-after screenshots that should look the same - is open to contributors.
+
+### Converting a module
+
+1. Swap hard-coded colours for tokens **with the old value as the fallback**: `#ef6c00` → `var(--cal-accent, #ef6c00)`. Light mode stays pixel-identical.
+2. Swap sizes, corners and shadows for the tokens above, same rule.
+3. Take before-and-after screenshots in light **and** dark of the module's main pages; anything that changed must be explained in the PR.
+4. Run `php tests/css-colour-guard.php --update` and commit the lower baseline with the change.
+
+Calendar was the first, with GH #302: its 11 hard-coded oranges became `--cal-accent` tokens (21 → 10 in the guard's count).
 
 ---
 

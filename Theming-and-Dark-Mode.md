@@ -164,6 +164,8 @@ That's it — every already-tokenised page picks up the new palette automaticall
 
 ## Related pages
 
+- **[UI style guide - design tokens](UI-Style-Guide#4a-design-tokens-beyond-colour)** - the same fallback idea applied to font sizes, spacing, corners and shadows (discussion #363), the module accent from Module colours (GH #302), and the guard that stops new hard-coded colours
+
 - **[Help page house style](Help-Page-House-Style)** — the worked example of this design taken to its conclusion: all 26 in-app guides draw their entire look from four accent tokens set once per page
 - **[Architecture](Architecture)** — where the front-end pieces fit
 - **[Tickets](Tickets)** — the most heavily-themed module
