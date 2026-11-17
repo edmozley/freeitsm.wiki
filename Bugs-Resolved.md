@@ -1,6 +1,7 @@
 # Bugs resolved
 
-Bugs that have been reported, understood and fixed — each one written up so you can see what was actually wrong rather than just that something changed.
+Bugs t| Nov 2026 | **Security: tasks could reach another company's work through the REST API.** A company-limited API key could link a new task to another company's change, create a subtask under another company's task, and tell whether a change number existed. The screens were not affected. Present in every version up to 5.4.1; reported and fixed by @cloudcogsio, released in 5.5.0. | Tasks, REST API | [#371](https://github.com/edmozley/freeitsm/issues/371) | [Task company checks](Security-Task-Company-Checks-REST-API) |
+hat have been reported, understood and fixed — each one written up so you can see what was actually wrong rather than just that something changed.
 
 Every write-up covers the same ground: what you saw, what was broken underneath, how it was fixed, which files changed, and how the fix was proved. They are written to be read by somebody who has hit the same symptom, so the plain-English half comes first and the code comes after.
 
