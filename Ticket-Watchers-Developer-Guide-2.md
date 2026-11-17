@@ -155,8 +155,9 @@ The `state.ticketId !== ticketId` line stops a slow answer for ticket A drawing 
 ```javascript
     function renderButton() {
         const toolbar = document.querySelector('.action-toolbar');
-        if (!toolbar || !state.ticketId || !state.ready) return;
         let btn = document.getElementById('btnTicketWatch');
+        // No Watch button here: take away the one carried over from the previous ticket.
+        if (!toolbar || !state.ticketId || !state.ready) { if (btn && btn.classList.contains('action-btn-pending')) btn.remove(); return; }
         if (!btn) {
             btn = document.createElement('button');
             btn.id = 'btnTicketWatch';
@@ -172,10 +173,29 @@ The `state.ticketId !== ticketId` line stops a slow answer for ticket A drawing 
         btn.innerHTML = '<span class="action-btn-icon">' + EYE + '</span><span>'
             + esc(state.watching ? T('watching') : T('watch')) + (n ? ' · ' + n : '') + '</span>';
         btn.style.color = state.watching ? 'var(--primary, #2563eb)' : '';
+        window.lateToolbarButtonReady?.(btn);
     }
 ```
 
 The button is created by script, not in `displayEmail()`'s markup, and placed after the Checklists button. `assets/js/ticket-forms.js` (GH #272) places its Forms button after `btnTicketWatch` when it exists, so the order is Checklists, Watch, Forms.
+
+### Moving between tickets: the button stays put (17 Nov 2026)
+
+Checklist, Watch and Forms are the toolbar's **late buttons**: each arrives once its own request for the ticket answers. They used to be inserted at the front of the toolbar on arrival - and `displayEmail()` rebuilds the whole pane on every ticket switch - so each switch drew the row without them and then every other button jumped left, then right, then right again, in whatever order the answers came back. A frame-by-frame recording showed *Add note* at 879px, then 694, 799 and 879 within one switch.
+
+`displayEmail()` now carries them across the rebuild (desktop only; the phone keeps its own toolbar handling in `mobile.js`):
+
+| Step | Where | What |
+|---|---|---|
+| Before the pane is replaced | `takeLateToolbarButtons()` (`inbox.js`) | lifts the previous ticket's `btnSopChecklists`, `btnTicketWatch`, `btnTicketForms` out, in order |
+| After it is drawn | `keepLateToolbarButtons()` | puts the **same elements** back at the front, disabled, `.action-btn-pending` (dimmed), tagged with this switch |
+| When each script answers | its own render, then `lateToolbarButtonReady(btn)` | updates the button in place and clears the pending state |
+| No button for this ticket | the script removes the pending one | e.g. Forms not set up for it, watching not ready, checklists failed to load |
+| Safety net | 15 s after the switch | anything still pending for **that** switch is removed |
+
+> 🔴 **TRAP: a late button is reused, not recreated.** Anything a script fixes only when it creates the button travels to the next ticket. The Checklist button set `onclick = () => openChecklistModal(ticketId)` only at creation, so a carried button would have opened the *previous* ticket's checklist - it now sets the handler on every render. Watch and Forms read the current ticket from their module state, so their once-only listeners are safe. A new late button must do the same: handler for the current ticket on every render, `lateToolbarButtonReady()` when drawn, remove itself when it has nothing to show, and its id added to `LATE_TOOLBAR_BUTTONS`.
+
+Test: `tests/ticket-toolbar-steady.php` (Chrome, no database) runs the real three scripts against a stubbed fetch whose answers arrive out of order, and checks every animation frame of a switch: *Add note* must not move when the labels are the same, may move once (never bounce) when they differ, and Checklist must open the ticket on screen. On the old code it fails (*Add note* at 516, 20, 206, 381).
 
 ### The panel
 
