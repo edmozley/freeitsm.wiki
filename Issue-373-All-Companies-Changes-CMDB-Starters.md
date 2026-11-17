@@ -75,13 +75,13 @@ The Tickets help that lists what All companies widens is corrected in all 9 lang
 | 🟡 `assets/js/inbox.js` | The Link to change picker sends `for_ticket` |
 | 🔵 `cmdb/index.php`, `starters/index.php` | The one-company note |
 | ⚪ `lang/*/cmdb.php`, `lang/*/starters.php`, `lang/*/tickets.php` | The note, and the corrected help, in 9 languages |
-| 🟢 `tests/all-companies-lists.php` | 15 checks with a throwaway company |
+| 🟢 `tests/all-companies-lists.php` | 17 checks with a throwaway company |
 
 ## How it was verified
 
 **Reproduced first** on a test install with a second company: under All companies, the change list showed only the Default company's change; the calendar the same.
 
-`tests/all-companies-lists.php` (test install only; it adds a company and two changes and removes them): 15 passed - All companies lists both changes and names their companies; one company lists only its own, without names; the Link to change picker lists the ticket's company under All companies and with another company picked; the calendar widens; the note names the selected company and is absent with one company picked. **Control:** on the old code 4 fail, including the picker.
+`tests/all-companies-lists.php` (test install only; it adds a company, two changes and two domains and removes them): 17 passed - All companies lists both changes and names their companies; one company lists only its own, without names; the Link to change picker lists the ticket's company under All companies and with another company picked; the calendar widens; the Watchtower Domains card counts every company under All companies with another company picked last (the case @cloudcogsio confirmed on 5.4.1: 34 domains listed, the card said none); the note names the selected company and is absent with one company picked. **Control:** on the old code 5 fail, including the picker and the Domains card (1 of 2).
 
 Then on screen, with a forged session on the test install: the change list shows both changes, one marked *Default* and one *ZZ Screen Co*; CMDB and Starters & leavers show the note.
 
