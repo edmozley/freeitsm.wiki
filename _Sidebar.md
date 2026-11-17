@@ -632,6 +632,9 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🕗 #375 REST API wall-clock times](Issue-375-REST-API-Wall-Clock-Times)
+  - [↳ 📅 #374 Calendar popup ran off the screen](Issue-374-Calendar-Popup-Ran-Off-The-Screen)
+  - [↳ 🏢 #373 All companies: Changes, CMDB, Starters](Issue-373-All-Companies-Changes-CMDB-Starters)
   - [↳ 🏢 #356 Assets People and All companies](Issue-356-Assets-People-All-Companies)
   - [↳ 🎓 #366 LMS demo data would not import](Issue-366-LMS-Demo-Data-Would-Not-Import)
   - [↳ 🔔 #362/#365 Team handover showed only a name](Issue-362-365-Team-Handover-Showed-Only-A-Name)

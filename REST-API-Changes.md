@@ -30,7 +30,7 @@ CHG=$(curl -s -X POST "$B/changes" -H "$K" -H "Content-Type: application/json" -
   "reason_for_change": "Fixes PRB-00005 (recurring VPN drops).",
   "risk_likelihood": 2, "risk_impact_score": 4,
   "cab_required": true, "cab_approval_type": "all",
-  "work_start_at": "2026-07-05T06:00:00Z", "work_end_at": "2026-07-05T08:00:00Z"
+  "work_start_at": "2026-07-05T06:00:00", "work_end_at": "2026-07-05T08:00:00"
 }' | jq -r '.data.id')
 
 # 2. Staff the CAB
@@ -63,7 +63,7 @@ Every step lands in the change's audit trail exactly as if it happened in the UI
 | `cab_required` | `true` / `false` |
 | `risk_level` | The stored word: on the built-in policy `Low`, `Medium`, `High`, `Very High`, `Critical`; on a saved policy its own words |
 | `q` | Search title — `CHG-0042` (or `chg42`) finds a change by its reference |
-| `work_start_from` / `work_start_to` | 📅 Scheduled-work window (ISO 8601) — the calendar shape |
+| `work_start_from` / `work_start_to` | 📅 Scheduled-work window, **local wall-clock** (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, no `Z` — 400 on an offset) — the calendar shape |
 | `created_since` / `modified_since` | ISO 8601 date-time bounds |
 | `sort` | `created_at` (default, desc), `modified_at`, `id`, `title`, `work_start_at`, `risk_score`, `priority`, `status` — prefix `-` for descending |
 | `page` / `per_page` | Pagination — default 1 / 25, max 100 |
@@ -83,7 +83,7 @@ The change shape (lists; detail adds bodies, PIR, attachments, linked problems):
   "cab":  { "required": true, "approval_type": "all" },
   "risk": { "likelihood": 2, "impact": 4, "score": 8, "level": "Medium",
             "policy": { "version_id": null, "builtin": true, "name": "Built-in 5 x 5", "levels": { "likelihood": 5, "impact": 5 } } },
-  "schedule": { "work_start_at": "2026-07-05T06:00:00Z", "work_end_at": "2026-07-05T08:00:00Z",
+  "schedule": { "work_start_at": "2026-07-05T06:00:00", "work_end_at": "2026-07-05T08:00:00",
                 "outage_start_at": null, "outage_end_at": null },
   "created_by": { "id": 1, "name": "Administrator" },
   "created_at": "2026-07-02T23:30:12Z", "modified_at": "2026-07-02T23:30:32Z" }
@@ -97,7 +97,7 @@ Only `title` is required. Omitted lookups get the module defaults (**Normal / Dr
 |-------------|--------|
 | **Lookups** (name or id) | `change_type` · `status` · `priority` · `impact` · `category_id` |
 | **People** (analyst ids) | `requester_id` · `assigned_to_id` · `approver_id` |
-| **Schedule** (ISO 8601) | `work_start_at` · `work_end_at` · `outage_start_at` · `outage_end_at` |
+| **Schedule** (local wall-clock — see below) | `work_start_at` · `work_end_at` · `outage_start_at` · `outage_end_at` |
 | **Plans** (long text) | `description` · `reason_for_change` · `risk_evaluation` · `test_plan` · `rollback_plan` |
 | **Risk** | `risk_likelihood` · `risk_impact_score` (1 to the policy's levels; 1–5 on the built-in) → score + level computed. On a change rated under an earlier policy, unchanged ratings leave it there; different ratings - or `risk_reassess: true` - re-assess it under the current policy, and then **both** are required (else `422`) |
 | **CAB** | `cab_required` (bool) · `cab_approval_type` (`all` \| `majority`) |
@@ -109,6 +109,8 @@ Everything above **plus** `description`, `reason_for_change`, `risk.evaluation`,
 Since 3.8.0 it also carries **`approval`** - the current approval round (`id`, `round_no`, `route`, `state`, `is_independent`, `content_changed`) and **`current_version`**, the fingerprint of the change's material content. Send `approval.id` and `approval.current_version` back as `approval_id` and `content_hash` when you vote or decide, so the record names what you read. `status` carries its **`stage`** (`draft`, `awaiting`, `approved`, `implementing`, `done`, `stopped`).
 
 ### 🟠 `PATCH /changes/{id}` — update &nbsp; `🔑 changes.update`
+
+> 🕗 **The schedule and PIR times are wall-clock times** *(5.4.2, [#375](Issue-375-REST-API-Wall-Clock-Times))*: local, with no time zone — `2026-07-05T06:00:00` (or `2026-07-05 06:00`, or a bare date for midnight). They are stored and shown exactly as sent, to everyone, as in the app. A `Z` or an offset is refused (**422**), and they are returned without a `Z`. Every other date on this page (`created_at`, `approval_at`, …) is a UTC instant with a `Z`.
 
 Everything creatable is patchable, plus the PIR fields (`pir_was_successful`, `pir_actual_start_at`, `pir_actual_end_at`, `pir_lessons_learned`, `pir_follow_up`). Send only what changes; `null` clears; identical PATCHes are idempotent.
 
@@ -257,7 +259,7 @@ A read-only key (`changes: read`) feeds an external calendar or maintenance-wind
 B="https://your-server/api/v1"; K="Authorization: Bearer fitsm_…"
 
 # Everything scheduled in the next 14 days, soonest first
-curl -s -H "$K" "$B/changes?work_start_from=$(date -u +%Y-%m-%dT%H:%M:%SZ)&work_start_to=$(date -u -d '+14 days' +%Y-%m-%dT%H:%M:%SZ)&sort=work_start_at&per_page=100" \
+curl -s -H "$K" "$B/changes?work_start_from=$(date +%Y-%m-%dT%H:%M:%S)&work_start_to=$(date -d '+14 days' +%Y-%m-%dT%H:%M:%S)&sort=work_start_at&per_page=100" \
   | jq -r '.data[] | "\(.change_number)  \(.schedule.work_start_at)  [\(.risk.level // "-")]  \(.title)"'
 ```
 
