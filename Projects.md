@@ -187,6 +187,19 @@ From the top:
 
 Everything that has changed and who changed it: the project being created, renamed or re-planned, status and health changes, a change of method or of its tools, phases added, removed, started and finished, records linked or unlinked, people added, taken off or given a new role, deliverables added, removed or reprioritised, RAID entries logged, closed, reopened or deleted, changes to the business case and tolerances, gate decisions, and milestones added, moved, reached, reopened or removed.
 
+### Moving it to another company *(5.4.2, [#370](https://github.com/edmozley/freeitsm/issues/370))*
+
+A project's company used to be fixed when it was created. **Move** on the project's page (shown when there is another company you can reach) takes the project, **its tasks and their subtasks** to another company in one go.
+
+The move is **refused, saying what is in the way**, rather than quietly fixed:
+
+- the project manager, or anyone on the team - an analyst or team that does not reach the new company, or a person from People in another company - is named. **Nobody is taken off the project for you**: give them access to the new company, or take them off, then move it. *(Decided 17 Nov 2026, the open question on #370: a move must never lose people without telling you. It can become a setting if removing them turns out to be wanted.)*
+- a task in the project linked to a ticket or change in another company is named. Contracts have no company, so they never block.
+
+A **location** the new company cannot use is cleared, and you are told. Links to tickets, changes, assets and the rest stay as they are - they are links, not ownership. The move is written to the project's History and to every task that moved.
+
+A single task that is in a project can no longer be moved to another company on its own: move the project, or take the task out of it first.
+
 ---
 
 ## Building the plan

@@ -140,6 +140,19 @@ How it works:
 
 Applying a template writes rows directly; it does not go through `set_user_preference.php`, so it does not touch the `freeitsm_landing` cookie. A start page given by a template takes effect in a browser the next time that person signs in there.
 
+## Reopen the last section of each module *(5.4.2, [#376](https://github.com/edmozley/freeitsm/issues/376))*
+
+Key `remember_module_section`, `'on'` or `''` (off, the default). Section `module-sections` on the General tab, and in the `module-sections` template section.
+
+When it is on, `renderSectionMemory()` (`includes/waffle-menu.php`, called by `renderWaffleMenuJS()` and by the home page) prints `window.FREEITSM_SECTIONS` - the analyst, the current module, every module's front-page path - and `assets/js/section-memory.js`. Off, nothing is printed at all.
+
+- **Remember:** each module page's section is its active header-nav button, `.header-nav a.nav-btn.active`. Its address is stored in `localStorage` as `freeitsm.section.<analyst>.<module>` - only if it is inside the module's own folder, and never Help.
+- **Restore:** a click on `a.waffle-module-link`, `a.app-sidebar-link` or the home page's `a.module-card` pointing at a module's front page goes to the stored section instead; Ctrl+K asks `FreeITSMSections.resolve()` before jumping. The module you are already in, a new-tab click, any other link, bookmarks and Back/Forward go as asked.
+
+Why the browser and not the database: it is about switching away and back during the day, like the recent trail, and it costs nothing on a page load. Why the active nav button: it is the one thing every module already marks, so no module needed changing. **TRAP:** a module whose header nav has no `active` button is simply never remembered.
+
+Test: `tests/section-memory.php` (the real script, headless Chrome).
+
 ## Traps
 
 - **TRAP: a new setting on the Preferences page is not in templates until its key is in `PREF_TEMPLATE_SECTIONS`** (`includes/preference_templates.php`). `tests/preference-templates.php` fails when a key the Preferences page saves is in neither that list nor `PREF_TEMPLATE_PERSONAL`. Adding a preference means: a default in `$prefDefaults` (if the page should open on it), the control and its `savePref()` call, a section entry for templates, and validation where it is read.

@@ -139,6 +139,14 @@ Each requester picks **Light** or **Dark** from **My Account → Appearance**. I
 
 The sign-in, register and confirmation pages are **light only**, deliberately: the palette lives on the user record, so before sign-in there is nothing to read it from.
 
+## Language *(5.4.2, [#368](https://github.com/edmozley/freeitsm/issues/368))*
+
+Each requester can choose their language under **My Account → Language**: every language FreeITSM ships, or **Your browser's language** - the default, and what the portal always did. The page reloads in the new language straight away.
+
+It is stored as the `interface_language` portal preference (`portal_user_preferences`, through `api/self-service/preference.php`, which only accepts a supported language or `''`). `I18n::initFromSession()` reads it **first** on a portal page, and wherever no analyst is signed in (the portal's own API calls). Someone who is both an analyst and a portal user carries both ids in one session: they get their portal choice in the portal and their analyst choice in the app - the same rule as the palette above. The portal header therefore sets its portal flag (`FREEITSM_SELF_SERVICE`) **before** it starts the locale.
+
+Emails to portal users still follow the existing rules; this is the portal's screens. Test: `tests/portal-language.php` (test install).
+
 ## Dashboard (`index.php`)
 
 Four bands, top to bottom:

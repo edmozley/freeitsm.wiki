@@ -73,6 +73,19 @@ The `location` source added two, so the next tree-shaped or shareable source nee
 
 Details: [Locations - Developer Guide](Locations-Developer-Guide#4-%EF%B8%8F-the-forms-location-source).
 
+### More optional keys (5.4.2, [#367](https://github.com/edmozley/freeitsm/issues/367))
+
+| Key | Effect |
+|---|---|
+| `custom_values` | `['values' => ..., 'record_col' => ..., 'defs' => ...]`: the search also matches the record's custom-field text (`EXISTS` over the values table, joined to its live, not-deleted definitions). `user` uses `person_field_values`, `company` uses `company_field_values` |
+| `where` | an extra fixed condition, added to the search **and** to `lookupValueAllowed()` so the submit accepts exactly what the search offered. `company` uses it for `is_active = 1` |
+
+`search_cols` other than the label are checked with `lookupColumnExists()` first, so an install that has not run Database Verification since a column was added gets a narrower search, never an empty one.
+
+**The `company` source is a tenant scoped by its own id.** `tenant_col` is `id`, so `lookupTenantClause()` produces `id IN (<the person's companies>)` - an analyst is offered exactly the companies they can reach. It is not `portal_safe`: a customer's only company is their own, already on their account.
+
+Test: `tests/forms-lookup-sources.php` (test install).
+
 ### Sources deliberately absent
 
 | Source | Why not |
