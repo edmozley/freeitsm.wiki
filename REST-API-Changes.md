@@ -110,7 +110,7 @@ Since 3.8.0 it also carries **`approval`** - the current approval round (`id`, `
 
 ### 🟠 `PATCH /changes/{id}` — update &nbsp; `🔑 changes.update`
 
-> 🕗 **The schedule and PIR times are wall-clock times** *(5.4.2, [#375](Issue-375-REST-API-Wall-Clock-Times))*: local, with no time zone — `2026-07-05T06:00:00` (or `2026-07-05 06:00`, or a bare date for midnight). They are stored and shown exactly as sent, to everyone, as in the app. A `Z` or an offset is refused (**422**), and they are returned without a `Z`. Every other date on this page (`created_at`, `approval_at`, …) is a UTC instant with a `Z`.
+> 🕗 **The schedule and PIR times are wall-clock times** *(5.5.0, [#375](Issue-375-REST-API-Wall-Clock-Times))*: local, with no time zone — `2026-07-05T06:00:00` (or `2026-07-05 06:00`, or a bare date for midnight). They are stored and shown exactly as sent, to everyone, as in the app. A `Z` or an offset is refused (**422**), and they are returned without a `Z`. Every other date on this page (`created_at`, `approval_at`, …) is a UTC instant with a `Z`.
 
 Everything creatable is patchable, plus the PIR fields (`pir_was_successful`, `pir_actual_start_at`, `pir_actual_end_at`, `pir_lessons_learned`, `pir_follow_up`). Send only what changes; `null` clears; identical PATCHes are idempotent.
 

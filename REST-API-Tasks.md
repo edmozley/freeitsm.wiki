@@ -11,7 +11,7 @@ The complete usage guide for the **Tasks (kanban) module** of the [REST API](RES
 |---|---|
 | 📋 **It's a board** | Tasks live in status columns ordered by `board_position`. `POST /tasks/{id}/move` is the kanban drag as an API call — target column + 0-based position, re-packed automatically. |
 | 🪆 **Subtasks are tasks** | A subtask is just a task with `parent_task_id` set. Lists return top-level tasks by default (each with done/total subtask counts); pass `parent_task_id=N` to list a task's children. |
-| 🔗 **Links respect company scope** | A task can link to a ticket, change or contract. Ticket, change *(5.4.2)* and parent-task links are validated against the key's **company scope** (one outside it is "unknown", exactly like one that does not exist), and a linked ticket's details only appear in responses when the key could read that ticket directly — tighter than the UI. |
+| 🔗 **Links respect company scope** | A task can link to a ticket, change or contract. Ticket, change *(5.5.0)* and parent-task links are validated against the key's **company scope** (one outside it is "unknown", exactly like one that does not exist), and a linked ticket's details only appear in responses when the key could read that ticket directly — tighter than the UI. |
 | 🏷️ **Tags are curated** | Task tags are a managed list (Tasks → Settings) — the API accepts existing names or ids and returns `422` for unknown ones rather than creating tags on the fly. |
 | 🏢 **Company-scoped** | Tasks belong to a company. A key sees and changes only tasks in its companies. *(This page said tasks were install-wide until #181; they have been scoped since tasks gained companies.)* |
 | 🧾 **History is recorded, not served** | Every write through the API is recorded on the task's history (#181) - who, when, what - shown in the task window and the [evidence report](Repeating-Task-Evidence). The API does not serve the history itself. |
@@ -55,7 +55,7 @@ Top-level tasks in board order by default. Every task carries its `tags`, `subta
 | `priority` / `priority_id` | By name or id |
 | `assigned_analyst_id` / `assigned_team_id` | Assignment filters · `unassigned=true` |
 | `ticket_id` · `change_id` · `contract_id` | Tasks linked to a record |
-| `company_id` | *(5.4.2)* One company's tasks, as on `/tickets`. The Default company includes tasks stored with no company; a company outside the key's list is **403** |
+| `company_id` | *(5.5.0)* One company's tasks, as on `/tickets`. The Default company includes tasks stored with no company; a company outside the key's list is **403** |
 | `parent_task_id` | List the subtasks of this task (default: top-level only) |
 | `tag` | Only tasks carrying this tag (exact name) |
 | `q` | Search title **and** description |
@@ -82,7 +82,7 @@ The task shape:
   "completed_at": null }
 ```
 
-> **`company`** *(5.4.2, #371)* — the company the task is in. A task stored with no company is in the Default company and is shown as it; `null` only on an install without companies set up.
+> **`company`** *(5.5.0, #371)* — the company the task is in. A task stored with no company is in the Default company and is shown as it; `null` only on an install without companies set up.
 
 > **`estimate_hours`** *(3.3.0)* — how long the task should take, in hours (up to two decimals, above 0, at most 9999; `null` = not estimated). Accepted on create and update, returned on every task.
 
@@ -98,9 +98,9 @@ Only `title` is required. Defaults **To Do / Medium**; the card is appended to t
 | `assigned_analyst_id` / `assigned_team_id` | Assignment (both validated) |
 | `assigned_supplier_id` / `assigned_contact_id` | *(3.3.0)* A [contractor](Projects#contractors-330): a supplier from Contracts doing the work, and optionally a person there. The contact must work for that supplier; a contact alone brings its supplier; `null` clears. Setting or changing either needs the key's analyst to have **Contracts** (403 otherwise). Read back as `contractor` / `contractor_contact` (`{id, name}` or `null`) |
 | `start_date` / `due_date` | `YYYY-MM-DD` |
-| `parent_task_id` | Create as a **subtask** of this task. It is always in the parent's company; *(5.4.2)* the parent must be within the key's company scope, and a `company_id` that is not the parent's is **422** |
-| `company_id` | *(5.4.2)* The company to create it in, as on `POST /tickets` and `/projects` (`tenant_id` is the older name and still works; both naming different companies is **422**). An unknown company is **422**, one outside the key's list **403**. Without it: the company of the linked ticket, change or parent task, else the Default company - or the key's own company when the key cannot reach Default |
-| `ticket_id` / `change_id` / `contract_id` | Link to a record — validated; ticket and *(5.4.2)* change links must be within the key's company scope, and a task linked to either goes in **that record's company** (a `company_id` that disagrees is **422**, as is a ticket and a change in two different companies) |
+| `parent_task_id` | Create as a **subtask** of this task. It is always in the parent's company; *(5.5.0)* the parent must be within the key's company scope, and a `company_id` that is not the parent's is **422** |
+| `company_id` | *(5.5.0)* The company to create it in, as on `POST /tickets` and `/projects` (`tenant_id` is the older name and still works; both naming different companies is **422**). An unknown company is **422**, one outside the key's list **403**. Without it: the company of the linked ticket, change or parent task, else the Default company - or the key's own company when the key cannot reach Default |
+| `ticket_id` / `change_id` / `contract_id` | Link to a record — validated; ticket and *(5.5.0)* change links must be within the key's company scope, and a task linked to either goes in **that record's company** (a `company_id` that disagrees is **422**, as is a ticket and a change in two different companies) |
 | `tags` | Array of **existing** tag names or ids (`422` for unknown) |
 
 ### 🟢 `GET /tasks/{id}` — get one &nbsp; `🔑 tasks.read`
@@ -109,7 +109,7 @@ Everything in the list shape **plus** `parent` summary, the ordered `subtask_lis
 
 ### 🟠 `PATCH /tasks/{id}` — update &nbsp; `🔑 tasks.update`
 
-Everything creatable is patchable except the company; `null` clears. *(5.4.2)* `company_id` / `tenant_id` naming another company is **422** — move a task between companies in the app (right-click → Move to company), which applies the subtask and link rules; naming the company it is already in is accepted. Two behaviours worth knowing:
+Everything creatable is patchable except the company; `null` clears. *(5.5.0)* `company_id` / `tenant_id` naming another company is **422** — move a task between companies in the app (right-click → Move to company), which applies the subtask and link rules; naming the company it is already in is accepted. Two behaviours worth knowing:
 
 - **Closing:** moving to a closed status (Done, Cancelled) stamps `completed_at` (kept if already set) and **fires the `task.completed` workflow event**; moving back to an open status clears it.
 - **Tags:** `tags` **replaces** the tag set.

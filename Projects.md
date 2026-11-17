@@ -187,7 +187,7 @@ From the top:
 
 Everything that has changed and who changed it: the project being created, renamed or re-planned, status and health changes, a change of method or of its tools, phases added, removed, started and finished, records linked or unlinked, people added, taken off or given a new role, deliverables added, removed or reprioritised, RAID entries logged, closed, reopened or deleted, changes to the business case and tolerances, gate decisions, and milestones added, moved, reached, reopened or removed.
 
-### Moving it to another company *(5.4.2, [#370](https://github.com/edmozley/freeitsm/issues/370))*
+### Moving it to another company *(5.5.0, [#370](https://github.com/edmozley/freeitsm/issues/370))*
 
 A project's company used to be fixed when it was created. **Move** on the project's page (shown when there is another company you can reach) takes the project, **its tasks and their subtasks** to another company in one go.
 

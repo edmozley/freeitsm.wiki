@@ -166,7 +166,7 @@ Updates any combination of fields, with full UI parity: closing sets `closed_at`
 | `ticket_type_id` · `origin_id` · `department_id` | `null` clears |
 | `assigned_analyst_id` | `null` unassigns |
 | `first_time_fix` · `it_training_provided` | Booleans |
-| `work_start_at` / `work_end_at` | Scheduled work, a **local wall-clock** time with no time zone — `2026-07-05T06:00:00` — stored and shown exactly as sent (`null` clears). *(5.4.2, [#375](Issue-375-REST-API-Wall-Clock-Times))* A `Z` or offset is refused (**422**), and both come back without a `Z`; `created_at` and the other dates stay UTC instants |
+| `work_start_at` / `work_end_at` | Scheduled work, a **local wall-clock** time with no time zone — `2026-07-05T06:00:00` — stored and shown exactly as sent (`null` clears). *(5.5.0, [#375](Issue-375-REST-API-Wall-Clock-Times))* A `Z` or offset is refused (**422**), and both come back without a `Z`; `created_at` and the other dates stay UTC instants |
 | `company_id` | **Move to another company** — the key must be scoped to *both* sides |
 | `sensitivity` | `normal` or `confidential`. The only way to make a confidential ticket normal again; moving a ticket into a confidential department makes it confidential |
 | `workspace` | Boolean - More → Make workspace, over the API. Audited as *Workspace: off → on*. **Changing only this fires no workflow and sends no email** - it changes how the ticket is shown, not the work. Refused until Database Verification has added the column. Whether anyone actually sees a workspace still depends on the install setting and their own preference - see [Ticket workspace](Ticket-Workspace) |

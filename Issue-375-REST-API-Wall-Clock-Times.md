@@ -1,6 +1,6 @@
 # 🕗 #375 REST API: change windows and ticket scheduled work were treated as UTC
 
-*[GitHub #375](https://github.com/edmozley/freeitsm/issues/375), reported by @cloudcogsio · REST API, Change Management, Tickets · fixed in 5.4.2 (#2994)*
+*[GitHub #375](https://github.com/edmozley/freeitsm/issues/375), reported by @cloudcogsio · REST API, Change Management, Tickets · fixed in 5.5.0 (#2994)*
 
 ## What you saw
 
@@ -63,7 +63,7 @@ A client that sends these fields with a `Z` or an offset now gets **422**:
 
 Those clients were already storing shifted times; send the local time the change should show instead. Reads now return these fields without a `Z` - parse them as local times. Every other date in the API (`created_at` and so on) is unchanged: UTC with a `Z`. The app's own forms already sent local times and behave exactly as before.
 
-Records created through the API before 5.4.2 with a `Z` are still stored shifted; they are not changed by the upgrade, because nothing records which ones came from the API. Correct them in the app, or by sending the right local time.
+Records created through the API before 5.5.0 with a `Z` are still stored shifted; they are not changed by the upgrade, because nothing records which ones came from the API. Correct them in the app, or by sending the right local time.
 
 ## 📁 Files
 
@@ -85,7 +85,7 @@ Records created through the API before 5.4.2 with a `Z` are still stored shifted
 
 ## What this means for you
 
-If you only use the app: nothing changes. If you have an integration that writes change or ticket schedules through the REST API: update it to send local times without a `Z` before upgrading to 5.4.2.
+If you only use the app: nothing changes. If you have an integration that writes change or ticket schedules through the REST API: update it to send local times without a `Z` before upgrading to 5.5.0.
 
 Not covered here, and not checked: CMDB properties of type *date* are returned as `…T00:00:00Z`, so a client that converts that to a western time zone may show the day before.
 

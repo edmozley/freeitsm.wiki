@@ -1,6 +1,6 @@
 # 🏢 #373 All companies: Changes, CMDB and Starters & leavers showed only the last company picked
 
-*[GitHub #373](https://github.com/edmozley/freeitsm/issues/373), reported by @cloudcogsio · Change Management, CMDB, Starters & leavers, Watchtower · fixed in 5.4.2 (#2993)*
+*[GitHub #373](https://github.com/edmozley/freeitsm/issues/373), reported by @cloudcogsio · Change Management, CMDB, Starters & leavers, Watchtower · fixed in 5.5.0 (#2993)*
 
 ## What you saw
 
@@ -87,7 +87,7 @@ Then on screen, with a forged session on the test install: the change list shows
 
 ## What this means for you
 
-Update to 5.4.2. Under All companies, Change Management (list and calendar) and Watchtower's Domains and Projects cards show every company you can reach. CMDB and Starters & leavers still show one company, and now tell you which. Nothing changes with a single company picked, or on a single-company install.
+Update to 5.5.0. Under All companies, Change Management (list and calendar) and Watchtower's Domains and Projects cards show every company you can reach. CMDB and Starters & leavers still show one company, and now tell you which. Nothing changes with a single company picked, or on a single-company install.
 
 **For developers:** a new list read uses `activeTenantReadFilter()` only when every action from a row follows that row's company; otherwise keep `activeTenantFilter()` and show `oneCompanyNoteName()`. A picker scopes to the record it is attached to, never to the switcher.
 

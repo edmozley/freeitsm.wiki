@@ -139,7 +139,7 @@ Each requester picks **Light** or **Dark** from **My Account → Appearance**. I
 
 The sign-in, register and confirmation pages are **light only**, deliberately: the palette lives on the user record, so before sign-in there is nothing to read it from.
 
-## Language *(5.4.2, [#368](https://github.com/edmozley/freeitsm/issues/368))*
+## Language *(5.5.0, [#368](https://github.com/edmozley/freeitsm/issues/368))*
 
 Each requester can choose their language under **My Account → Language**: every language FreeITSM ships, or **Your browser's language** - the default, and what the portal always did. The page reloads in the new language straight away.
 

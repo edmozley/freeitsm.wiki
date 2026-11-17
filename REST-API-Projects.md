@@ -58,7 +58,7 @@ curl -s "$B/projects?status=proposed,active&health=red" -H "$K"
 | GET | `/projects/{id}` | `projects.read` | One project: health, progress, active stage, exceptions, budget totals |
 | PATCH | `/projects/{id}` | `projects.update` | Change any field; only what is sent changes |
 | DELETE | `/projects/{id}` | `projects.delete` | Delete; its tasks are kept and detached (`tasks_detached`) |
-| POST | `/projects/{id}/move-to-company` | `projects.update` | *(5.4.2, #370)* `{company_id}` - move it, its tasks and their subtasks; returns `project`, `moved_tasks`, `location_cleared`. 422 naming what is in the way (the project manager or a member cannot see that company, or a task links a ticket or change elsewhere); 403 outside the key's companies |
+| POST | `/projects/{id}/move-to-company` | `projects.update` | *(5.5.0, #370)* `{company_id}` - move it, its tasks and their subtasks; returns `project`, `moved_tasks`, `location_cleared`. 422 naming what is in the way (the project manager or a member cannot see that company, or a task links a ticket or change elsewhere); 403 outside the key's companies |
 | GET / POST | `/projects/{id}/stages` | read / update | Its phases, stages or sprints; add one |
 | PATCH / DELETE | `/projects/{id}/stages/{stage_id}` | `projects.update` | Change or delete a stage (its tasks stay in the project) |
 | POST | `/projects/{id}/stages/{stage_id}/gate` | `projects.update` | Record `go`, `go_with_conditions` (notes required) or `stop` |
@@ -97,7 +97,7 @@ A project's **Documents** panel, through the API ([#287](https://github.com/edmo
 
 ## Rules worth knowing
 
-- *(5.4.2)* **`company_id` is create-only.** `PATCH` with a different one is a **422** that names `POST /projects/{id}/move-to-company` (it used to be ignored without a word); the company it is already in is accepted.
+- *(5.5.0)* **`company_id` is create-only.** `PATCH` with a different one is a **422** that names `POST /projects/{id}/move-to-company` (it used to be ignored without a word); the company it is already in is accepted.
 - *(4.1.0)* **People must be able to see the project's company.** On an install with more than one company, a `project_manager_id`, a member analyst or a member team that cannot see it is a **422** - as a Person from another company always was. Being on a project never gives access past its company; see [Projects → People and roles](Projects#people-and-roles).
 - **Changing a sub-resource is changing the project** - stages, scope, RAID and budget lines all need `projects.update`, and the key's analyst must be allowed to change that project.
 - **A stage's `kind`** (`phase`, `stage`, `sprint`) follows the project's way of running. Staged and Agile projects allow one active stage at a time.

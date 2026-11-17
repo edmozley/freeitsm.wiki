@@ -1,6 +1,6 @@
 # 📅 #374 The calendar popup ran off the bottom of the screen
 
-*[GitHub #374](https://github.com/edmozley/freeitsm/issues/374), reported and fixed by @cloudcogsio · Calendar, Change Management · since the quick-view popups were added, fixed in 5.4.2 (#2991)*
+*[GitHub #374](https://github.com/edmozley/freeitsm/issues/374), reported and fixed by @cloudcogsio · Calendar, Change Management · since the quick-view popups were added, fixed in 5.5.0 (#2991)*
 
 ## What you saw
 
@@ -60,7 +60,7 @@ The last line keeps it inside the window either way, 8px from each edge.
 
 ## What this means for you
 
-Update to 5.4.2: events low on the screen open their popup above them. Nothing else changes.
+Update to 5.5.0: events low on the screen open their popup above them. Nothing else changes.
 
 **For developers:** when you place something next to a clicked element, measure the thing you are placing and check both edges of the window, not only the one the layout usually needs. And remember that `max-height` on a padded `content-box` element does not include the padding.
 

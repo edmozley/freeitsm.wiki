@@ -140,7 +140,7 @@ How it works:
 
 Applying a template writes rows directly; it does not go through `set_user_preference.php`, so it does not touch the `freeitsm_landing` cookie. A start page given by a template takes effect in a browser the next time that person signs in there.
 
-## Reopen the last section of each module *(5.4.2, [#376](https://github.com/edmozley/freeitsm/issues/376))*
+## Reopen the last section of each module *(5.5.0, [#376](https://github.com/edmozley/freeitsm/issues/376))*
 
 Key `remember_module_section`, `'on'` or `''` (off, the default). Section `module-sections` on the General tab, and in the `module-sections` template section.
 

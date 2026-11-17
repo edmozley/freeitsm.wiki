@@ -73,7 +73,7 @@ The `location` source added two, so the next tree-shaped or shareable source nee
 
 Details: [Locations - Developer Guide](Locations-Developer-Guide#4-%EF%B8%8F-the-forms-location-source).
 
-### More optional keys (5.4.2, [#367](https://github.com/edmozley/freeitsm/issues/367))
+### More optional keys (5.5.0, [#367](https://github.com/edmozley/freeitsm/issues/367))
 
 | Key | Effect |
 |---|---|
