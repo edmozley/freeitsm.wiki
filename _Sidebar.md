@@ -632,6 +632,9 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🖥️ #393 Header ran off the screen](Issue-393-Header-Ran-Off-The-Screen)
+  - [↳ 🧩 #392 Project dialogs shared element ids](Issue-392-Project-Dialogs-Shared-Element-Ids)
+  - [↳ 🖼️ #391 Knowledge images from your computer](Issue-391-Knowledge-Images-From-Your-Computer)
   - [↳ 🕗 #375 REST API wall-clock times](Issue-375-REST-API-Wall-Clock-Times)
   - [↳ 📅 #374 Calendar popup ran off the screen](Issue-374-Calendar-Popup-Ran-Off-The-Screen)
   - [↳ 🏢 #373 All companies: Changes, CMDB, Starters](Issue-373-All-Companies-Changes-CMDB-Starters)
