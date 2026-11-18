@@ -208,6 +208,20 @@ A read-only, collapsible **company-rooted tree** that pulls the whole configurat
 - Totals bar, company filter, expand / collapse-all, and **deep-links** out to the relevant editors (Companies, Single Sign-On, Analyst settings)
 - Aggregation endpoint `api/system/get_topology.php`; searchable System landing card (*map / overview / relationships / structure*). *v1 is read-only*
 
+## Storage usage (`system/storage-usage/`)
+
+*(5.6.0.)* Where FreeITSM keeps files on the server, in one list. Administrators only, and **read only** - nothing on it moves, creates or deletes anything.
+
+- One row per folder: ticket and change attachments, documents attached to records, Files, asset imports, report download links, archived API logs, recordings, learning (LMS) content, RFP builder uploads, branding, War Room attachments, form images, label fonts and the encryption key. Any other folder found inside `uploads` is listed too, by its name.
+- For each: the **full path**, how many **files**, their **size** and the **newest file**. A folder never needed yet shows *Not created yet*. A total row underneath, and the **free space** left on the drive.
+- **Files** follows Files → Settings → Storage: its own folder if one is set, or a note that new files go to S3-compatible storage, which is not counted.
+- **In Docker**, a **Survives an update** column: *No - inside the container* means that folder is emptied at the next update - add a volume for it first.
+- Counting starts as the page opens, a few folders at a time. On a very large folder it stops after a few seconds and shows *at least*.
+- A full backup is the database **plus every folder on this page**. Keep a separate copy of the encryption key.
+- In-app help: **System → Help → Storage usage**. How it works: [Storage usage - Developer Guide](System-Storage-Usage-Developer-Guide).
+
+Choosing where files are kept, and moving them, is [PR #361](https://github.com/edmozley/freeitsm/pull/361) - a separate page.
+
 ## Maintenance (`system/maintenance/`)
 
 *([#263](https://github.com/edmozley/freeitsm/issues/263), [PR #291](System-Maintenance-PR-Review) by @vsc55.)* The tools that find data left behind - a ticket in a department that was deleted, say - and put it right, in one place. Administrators only.
