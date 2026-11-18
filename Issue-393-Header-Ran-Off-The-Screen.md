@@ -1,6 +1,6 @@
 # 🖥️ #393 The header ran off the right edge on laptop screens
 
-*[GitHub #393](https://github.com/edmozley/freeitsm/issues/393), reported and fixed by @cloudcogsio · every module · fixed in 5.5.1 (#3001)*
+*[GitHub #393](https://github.com/edmozley/freeitsm/issues/393), reported and fixed by @cloudcogsio · every module · fixed in 5.6.0 (#3001)*
 
 ## What you saw
 
@@ -40,6 +40,6 @@ The waffle and the right-hand group never shrink, so the avatar always stays on 
 
 ## What this means for you
 
-Update to 5.5.1 and the whole header, including your avatar and Sign out, stays on screen at laptop widths.
+Update to 5.6.0 and the whole header, including your avatar and Sign out, stays on screen at laptop widths.
 
 Related: [Multi-tenancy](Multi-Tenancy)

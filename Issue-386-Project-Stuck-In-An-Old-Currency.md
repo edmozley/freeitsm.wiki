@@ -1,6 +1,6 @@
 # 💱 #386 A project created before the currency changed could not move onto the new one
 
-*[GitHub #386](https://github.com/edmozley/freeitsm/issues/386), reported and fixed by @cloudcogsio · Projects · fixed in 5.5.1 (#3002)*
+*[GitHub #386](https://github.com/edmozley/freeitsm/issues/386), reported and fixed by @cloudcogsio · Projects · fixed in 5.6.0 (#3002)*
 
 ## What you saw
 
@@ -50,6 +50,6 @@ and `projects-budget.js` drew the Currency button only while "may choose" was on
 
 ## What this means for you
 
-Update to 5.5.1. A project left in an old currency after you changed the install's shows **Use {currency}** on its Budget tab; click it to relabel it. Remember it relabels, it does not convert: €1,000 becomes $1,000.
+Update to 5.6.0. A project left in an old currency after you changed the install's shows **Use {currency}** on its Budget tab; click it to relabel it. Remember it relabels, it does not convert: €1,000 becomes $1,000.
 
 Related: [Projects](Projects) · [Currencies](Currencies)

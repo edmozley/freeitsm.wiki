@@ -1,6 +1,6 @@
 # 🧩 #392 "Add someone" on a project did nothing, and the Income dialog never saved
 
-*[GitHub #392](https://github.com/edmozley/freeitsm/issues/392), reported by @acelr22 · Projects · People broken in 5.5.0, Income broken since 5.1.0, both fixed in 5.5.1 (#2999)*
+*[GitHub #392](https://github.com/edmozley/freeitsm/issues/392), reported by @acelr22 · Projects · People broken in 5.5.0, Income broken since 5.1.0, both fixed in 5.6.0 (#2999)*
 
 ## What you saw
 
@@ -56,7 +56,7 @@ After the fix, the same run: **Add** sends `member_add`; Income's Save sends `in
 
 ## What this means for you
 
-Update to 5.5.1 and adding people to a project, and adding income lines, work again.
+Update to 5.6.0 and adding people to a project, and adding income lines, work again.
 
 **For developers:** dialogs drawn together on one page share one id space. Prefix a new dialog's ids with something unique to it (`pmv` for Move, `pin` for Income), not with its neighbour's prefix. The guard will tell you if you forget.
 

@@ -1,6 +1,6 @@
 # 🖼️ #391 The Knowledge image dialog had no way to pick a picture from your computer
 
-*[GitHub #391](https://github.com/edmozley/freeitsm/issues/391), reported by @acelr22 · Knowledge · fixed in 5.5.1 (#3000)*
+*[GitHub #391](https://github.com/edmozley/freeitsm/issues/391), reported by @acelr22 · Knowledge · fixed in 5.6.0 (#3000)*
 
 ## What you saw
 
@@ -43,6 +43,6 @@ images_upload_handler: blobInfo => kbEmbedImage(blobInfo.blob()),
 
 ## What this means for you
 
-Update to 5.5.1, then in an article choose the image button, then **Upload**, then **Browse for an image** (or drop one onto it). Pasting and dragging work as before, now with large photos scaled down.
+Update to 5.6.0, then in an article choose the image button, then **Upload**, then **Browse for an image** (or drop one onto it). Pasting and dragging work as before, now with large photos scaled down.
 
 Related: [Knowledge](Knowledge)
