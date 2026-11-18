@@ -632,6 +632,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 💱 #386 Project stuck in an old currency](Issue-386-Project-Stuck-In-An-Old-Currency)
   - [↳ 🖥️ #393 Header ran off the screen](Issue-393-Header-Ran-Off-The-Screen)
   - [↳ 🧩 #392 Project dialogs shared element ids](Issue-392-Project-Dialogs-Shared-Element-Ids)
   - [↳ 🖼️ #391 Knowledge images from your computer](Issue-391-Knowledge-Images-From-Your-Computer)
