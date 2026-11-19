@@ -5,6 +5,9 @@ FreeITSM has a **versioned, public REST API** at `/api/v1/` for integrations —
 > [!NOTE]
 > Looking for *what you can call* rather than *how it works*? Each module gets its own usage guide — **[Tickets](REST-API-Tickets)**, **[Assets](REST-API-Assets)**, **[Problems](REST-API-Problems)**, **[Changes](REST-API-Changes)**, **[Knowledge](REST-API-Knowledge)**, **[Tasks](REST-API-Tasks)**, **[CMDB](REST-API-CMDB)**, **[Contracts](REST-API-Contracts)**, **[Calendar](REST-API-Calendar)**, **[Software](REST-API-Software)**, **[Service Status](REST-API-Service-Status)**, **[Morning Checks](REST-API-Morning-Checks)**, **[Forms](REST-API-Forms)**, **[Workflow](REST-API-Workflow)**, **[Network Mapper](REST-API-Network-Mapper)**, **[Projects](REST-API-Projects)**, **[Analysts](REST-API-Analysts)** and **[Companies](REST-API-Companies)** so far, plus **`GET /jobs/health`** for outside monitoring of background jobs - see [Background jobs](Background-Jobs#5-outside-monitoring---the-health-address). The interactive version is built into the product at **System → API → Documentation** — a searchable three-pane workbench with live code in seven languages and live responses; **[how to use it](REST-API-Documentation-Page)**. A machine-readable **[OpenAPI 3.0 specification](REST-API-OpenAPI)** is served at `/api/v1/openapi.json` for Postman, client generators and contract tests.
 
+> [!TIP]
+> **Want a working example rather than a reference?** **System → API → Scripts** has ready-made, heavily commented PowerShell and Python scripts for real jobs - see the [API script library](API-Script-Library) (5.7.0).
+
 **Design goals:**
 
 | Goal | How it's met |
