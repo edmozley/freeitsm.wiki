@@ -183,9 +183,15 @@ Icon button on the ticket subject row toggles a popout mode where the folder lis
 
 ## AI Reply Cleanup
 
-When typing a reply, click the **✨ Cleanup** button to have Claude rewrite the rough draft as a properly formatted email — adds a *Dear [Name],* greeting from the requester, fixes grammar, applies the configured tone, and signs off *Kind regards,*. The prompt is locked down so it won't invent technical details, fabricate apologies, or pad the content beyond what was written. Streams live into the editor; an Undo link appears for 30 seconds in case Claude butchers the rewrite.
+When typing a reply, click the **✨ Cleanup** button to have the AI rewrite the rough draft as a properly formatted email — adds a *Dear [Name],* greeting from the requester, fixes grammar, applies the configured tone, and signs off *Kind regards,*. The built-in prompt is written so it won't invent technical details, fabricate apologies, or pad the content beyond what was written. Streams live into the editor; an Undo link appears for 30 seconds in case the rewrite goes wrong.
 
-Configured under **Tickets → Settings → Reply Cleanup** with its own Anthropic API key (separate from RFP AI / Knowledge AI) for granular billing visibility. Choose the model (Haiku 4.5 default, Sonnet 4.6, Opus 4.7) and tone (Friendly / Formal / Brief).
+Configured under **Tickets → Settings → Reply Cleanup**, with its own AI provider, key and model (Anthropic, OpenAI, OpenRouter or your own endpoint - see [AI providers](AI-Providers)), separate from every other AI feature so its cost shows on its own line. Choose the tone (Friendly / Formal / Brief) and add custom instructions.
+
+### Your own prompt, with a history (5.7.0)
+
+*([#396](https://github.com/edmozley/freeitsm/issues/396))* The **System prompt** panel on the same tab is an editor. Change the prompt and click **Save**; keep `{greeting_name}` and `{tone}` in it, which become the requester's first name and the chosen tone (saving without one asks first). Your custom instructions are still added after it.
+
+Every saved version is kept under **History**, newest first, with when and who. **View** shows any version; **Restore** puts an earlier one back; **Reset** returns to the built-in prompt. Restore and Reset are saved as versions too, so even a revert can be undone - nothing in the history is ever changed or deleted. How it works: [Reply Cleanup prompt - Developer Guide](Reply-Cleanup-Prompt-History-Developer-Guide).
 
 ## Ask AI
 

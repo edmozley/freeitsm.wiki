@@ -172,6 +172,10 @@ Each AI feature registers a **namespace** in `aiSettingsRegistry()` (`includes/a
 
 The registry is also a **security boundary** — see below.
 
+### Decided: one provider, key and model per feature, no shared profiles (Ed, 19 Nov 2026)
+
+[#396](https://github.com/edmozley/freeitsm/issues/396) suggested AI **profiles** - an endpoint, model and key entered once and picked per feature. **Not doing it.** Ed: *"each bit of AI functionality having its own AI provider, own API key, own model etc. is good because you can really optimise costs and get granular billing."* A cheap fast model for Reply Cleanup and a stronger one for the CMDB assistant, each with its own key, shows each feature's cost on its own line in the provider's billing. Entering the same key twice is the price, and it is a small one.
+
 ## Storage & security
 
 Config for a namespace `<ns>` lives in a handful of `system_settings` rows:

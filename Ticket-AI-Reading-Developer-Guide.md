@@ -167,6 +167,8 @@ stranger's email is ever echoed back into anything FreeITSM renders**.
 
 ## The prompts: the rules are prohibitions
 
+> **Language (5.7.0, [#396](https://github.com/edmozley/freeitsm/issues/396)).** The summary, the briefing and the merge briefing end with `ticketAiLanguageRule()`: for any language but English, one rule to write everything - headings included, in the same order - in the analyst's language, with names, reference numbers and quoted errors left as written. For English it returns `''`, so English prompts are byte-for-byte what they were. The endpoints call `I18n::initFromSession()` first; the language name comes from `I18n::englishLanguageName()`, the map the help assistant also uses. Each stored version is in the language of the analyst who asked for it. Test: `tests/ticket-ai-language.php`.
+
 The two rules doing the real work in the summary prompt are both about what *not*
 to do (this is the prompt text as the model receives it, assembled in
 `ticketAiSummarySystemPrompt()`):

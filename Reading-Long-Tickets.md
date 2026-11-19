@@ -97,6 +97,8 @@ message opens with one tap.
 each ticket: where things stand, what was asked, what has been done, and who owes
 the next move.
 
+It is written in **your interface language** - headings too - since 5.7.0 ([#396](https://github.com/edmozley/freeitsm/issues/396)); before that it was always English. Each version is written in the language of whoever asked for it. The same goes for **Read it** and the briefing on a merged ticket.
+
 It always shows **when it was written, how much it read, and how many messages
 have arrived since**. That last one matters more than it looks: a summary that
 quietly describes a ticket as it was five messages ago reads exactly like one

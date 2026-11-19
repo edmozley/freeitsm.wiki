@@ -308,6 +308,8 @@
   - [↳ 📜 Reading long tickets](Reading-Long-Tickets)
     - [↳ 🛠️ Reading long tickets — Developer Guide](Reading-Long-Tickets-Developer-Guide)
     - [↳ 🛠️ Ticket AI reading — Developer Guide](Ticket-AI-Reading-Developer-Guide)
+  - [↳ ✨ Reply Cleanup prompt and history](Tickets#your-own-prompt-with-a-history-570)
+    - [↳ 🛠️ Reply Cleanup prompt - Developer Guide](Reply-Cleanup-Prompt-History-Developer-Guide)
   - [↳ ⑂ Splitting tickets](Splitting-Tickets)
     - [↳ 🛠️ Splitting tickets — Developer Guide](Splitting-Tickets-Developer-Guide)
   - [↳ ✅ Selecting several tickets](Bulk-Actions)
