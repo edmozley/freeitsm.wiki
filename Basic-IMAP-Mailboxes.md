@@ -74,9 +74,23 @@ Most hosts use one account for both reading and sending, which is why **Use the 
 - Turning the switch back on **clears both**, so sending returns to the IMAP login rather than leaving credentials behind that nothing reads.
 - On an existing installation the two columns are added by **System → Database Verification**.
 
-> ⚠️ **This is not a way to send without authenticating.** With the switch on, FreeITSM sends using the IMAP username and password, and a basic mailbox always has those. A relay that wants no authentication at all is not configurable here.
+> ⚠️ **This is not a way to send without authenticating.** With the switch on, FreeITSM sends using the IMAP username and password. For a relay that wants no login at all, see the next section.
 
 Added in #1411, from a contribution by [Kraleemil](https://github.com/edmozley/freeitsm/pull/119).
+
+### Sending through a relay that wants no login (5.7.0)
+
+Some mail relays let FreeITSM send because of **where the server is**, not who it logs in as - an Exchange receive connector set up for anonymous relay, a Postfix relay limited to `mynetworks`, most on-premises smarthosts. They refuse a login outright, often with *504 5.7.4*.
+
+For those, turn off **Authenticate with the SMTP server** on the mailbox. FreeITSM then sends without logging in to SMTP. It is **on** by default, and every mailbox saved before 5.7.0 keeps logging in.
+
+- **IMAP still logs in** to collect mail and to file Sent copies.
+- **Encryption** is still set separately, so you can skip the login and still use STARTTLS.
+- The SMTP login fields hide while it is off, but **nothing is deleted**: turn it back on and they are still there.
+- Leave it **on** for any provider that expects a login. Without one they will refuse the mail.
+- On an existing installation, run **System → Database Verification** first; until then FreeITSM refuses to turn it off and tells you why.
+
+How it was built and checked: [PR #400 Sending through a relay without a login](PR-400-Sending-Through-A-Relay-Without-A-Login). Contributed by @Dr4inder.
 
 ### Save a copy of sent mail
 
@@ -137,6 +151,7 @@ Why and how:
 | *"…does not offer STARTTLS on port …"* | STARTTLS chosen on a port that only does SSL | Choose **SSL** on 993 |
 | Replies fail: *"…accepted the connection but never said hello (no SMTP greeting)"* | The port and encryption do not match - usually STARTTLS on 465 | Do what the message says: 465 = **SSL**, 587 = **STARTTLS**. Then **Test** |
 | Replies fail: *"SMTP sign-in failed: …"* | Wrong username or password for sending | Try an **app password**; if your provider gives a separate sending login, turn off *Use the IMAP login for sending* |
+| Replies fail: *"SMTP sign-in failed: 504 5.7.4 …"* (or another refusal of AUTH) | The server is a relay that does not accept logins | Turn off **Authenticate with the SMTP server** on the mailbox, then **Test** |
 | Replies fail: *"The SMTP server will not send as …"* | The provider refuses that From address | Make *Target mailbox* the address the login owns |
 | Replies fail: *"SMTP connection … failed"* | Wrong SMTP host or port, or the provider blocks the submission port | Check the SMTP server/port; some hosts require the "authenticated SMTP" / submission service to be enabled |
 | Mail read but never leaves the inbox | Imported-email action is *Mark as read and leave it in the folder* | Expected - it is for mailboxes people also read in Thunderbird or Outlook. Set it to delete or move to folder if you'd rather it left the inbox |
