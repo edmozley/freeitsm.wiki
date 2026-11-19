@@ -60,6 +60,12 @@ The ticket side - changing a ticket's requester - is on [Tickets](Tickets#changi
 
 People only reads. **Edit in → Tickets / Assets** opens the person in Tickets → Users or Assets → Users, where their details are kept and edited, as before. A supplier or a supplier contact has **Edit in Contracts**.
 
+### New *(5.7.0)*
+
+*([#397](https://github.com/edmozley/freeitsm/issues/397), [#398](https://github.com/edmozley/freeitsm/issues/398), asked by @pappas81.)* The **People**, **Companies** and **Suppliers** lists each have a **New** button. Because People only reads, it opens the screen that creates that record with its Add dialog already open: **Tickets → Users** for a person, **System → Companies** for a company, **Contracts → Suppliers** for a supplier. Each button shows only to someone who can create there: write access to Tickets or Contracts, and a system administrator for companies. Those pages take `?new=1` to do this.
+
+Editing someone without leaving People - the third button @pappas81 asked for on a person's page - is not built yet.
+
 ### Suppliers are shown here, not moved here
 
 A supplier's contacts stay in **Contracts → Contacts**. They are not users: they cannot sign in to the portal, they are not offered when picking who raised a ticket, and directory sync never touches them. People gives them a page and puts them in ⌘K — nothing about them changes. Why it was done this way is on the [roadmap page](People-Customers-and-Suppliers-Roadmap).
