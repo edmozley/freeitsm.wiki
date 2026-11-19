@@ -58,7 +58,9 @@ Published articles (or the recycle bin with `archived=true`). Each list item car
 
 ### 🔵 `POST /knowledge/articles` — create &nbsp; `🔑 knowledge.create`
 
-Articles are created **published immediately** — the product has no draft workflow. Returns **201** with the full article.
+Articles are created **published immediately** unless you send `"is_published": false`, which saves a **draft** only analysts can see until somebody clicks **Publish** (or you PATCH `is_published: true`). Returns **201** with the full article.
+
+The migration fields - `folder_id`, `tenant_id`, `audience`, `is_published`, `access`, `processing`, `required_image_ids`, `client_reference` - are described in [Migrating a knowledge base in](#-migrating-a-knowledge-base-in).
 
 | Field | Required | Description |
 |-------|:--------:|-------------|
@@ -132,6 +134,95 @@ Every tag with its published-article count:
 { "data": [ { "id": 3, "name": "how-to", "article_count": 12 },
             { "id": 7, "name": "vpn", "article_count": 4 } ] }
 ```
+
+---
+
+## 🚚 Migrating a knowledge base in
+
+*(5.7.0 - [PR #378](https://github.com/edmozley/freeitsm/pull/378) by @Dr4inder, [#377](https://github.com/edmozley/freeitsm/issues/377).)* Everything a script needs to recreate another knowledge base in FreeITSM: **folders**, **access lists**, **pictures inside articles**, and **retries that never make duplicates**. FreeITSM ships no connector for any particular product - you write the script that reads your old system; these are the endpoints it writes to.
+
+### The new permissions
+
+Tick them on the key under **System → API → Keys**. They sit beside the existing `knowledge` permissions.
+
+| Permission | Allows |
+|---|---|
+| `knowledge_folders.read` / `.create` | Read the folder tree / create folders |
+| `knowledge_access.read` / `.manage` | Read / replace access lists. **Also needs** the key's analyst to be a Knowledge administrator |
+| `knowledge_images.read` / `.create` / `.delete` | Read / upload / delete pictures on an article |
+| `knowledge_imports.manage` | Send `processing: "suppress"` on an article save |
+
+### The order that works
+
+1. **Folders first**, parents before children: `POST /knowledge/folders` with `name`, `parent_id`, `client_reference`.
+2. **Each article as a draft**, already in its folder and with its final company, audience and access list: `POST /knowledge/articles` with `is_published: false`, `processing: "suppress"`, `access`, `client_reference`. The article is **never briefly open**: content and access are saved together.
+3. **Its pictures**: `POST /knowledge/articles/{id}/images`. Put each returned `url` into the HTML.
+4. **Rewrite internal links** using the ids you got back, then **publish**: `PATCH /knowledge/articles/{id}` with the new `body_html`, `is_published: true`, `expected_revision` and `required_image_ids`.
+
+### 🔁 Safe to stop and run again: `client_reference`
+
+Send your old system's id as `client_reference` on every create (folder, article, picture). It is remembered per analyst, operation and parent.
+
+| You send the same reference... | You get |
+|---|---|
+| with the **same** content | **200** and the object made the first time (`"replayed": true`) - nothing new is created |
+| with **different** content | **409** `reference_conflict` |
+| after that object was **deleted** | **404** - a retry never brings a deleted object back |
+| while the first request is still running | **409** `reference_busy` - send it again |
+
+So after a timeout, just send the same request again.
+
+### ✋ Do not overwrite a human's edit: `expected_revision`
+
+Every article, folder and access list comes back with a `revision`. Send it back as `expected_revision` on a PATCH; if anybody changed the object since you read it, you get **409** `revision_conflict` and nothing is written. Read it again and decide.
+
+### 🖼️ Pictures
+
+| | |
+|---|---|
+| 🔵 `POST /knowledge/articles/{id}/images` | `{ "filename": "diagram.png", "content_base64": "…", "client_reference": "old-img-881" }`. PNG, JPEG, GIF, WebP, BMP, HEIC/HEIF - **no SVG** - up to **10 MiB**. Returns `id`, `sha256`, `size_bytes` and `url` |
+| 🟢 `GET /knowledge/articles/{id}/images` | The article's pictures |
+| 🟢 `GET /knowledge/images/{id}/content` | The bytes, for your key |
+| 🔴 `DELETE /knowledge/articles/{id}/images/{image_id}` | Remove one |
+
+Each picture belongs to **one article**, and every read re-checks that article: its company, audience, access list, and whether it is published. A picture in a draft is seen only by analysts who can see the draft.
+
+> [!IMPORTANT]
+> The `url` works for **signed-in** analysts and portal users only. **Nobody who is not signed in gets a picture**, even from a public article - Ed, 19 November 2026: *"you should not be able to view content of any sort if you are not authenticated in some way."*
+
+`required_image_ids` on the publishing PATCH lists the pictures the article must have; if one is missing, damaged or belongs to another article you get **422** `missing_image` and the article stays a draft.
+
+### 🔒 Access lists
+
+`GET` / `PATCH /knowledge/articles/{id}/access` and `/knowledge/folders/{id}/access`:
+
+```json
+{ "is_restricted": true, "inherits": false,
+  "entries": [ { "principal_type": "team", "principal_id": 4 },
+               { "principal_type": "analyst", "principal_id": 17 } ],
+  "expected_revision": "…" }
+```
+
+`principal_type` is `analyst`, `team`, `user` (portal user) or `user_group`. A PATCH **replaces** the whole list. Every person or group you name must exist: **422** `invalid_access` otherwise, so map your old system's permissions first - FreeITSM never quietly drops an entry, because a dropped *deny* would widen access. The response also says the install's `permission_model` (`containers` or `filing`), which decides how folder rules are inherited - see [Knowledge folders and permissions](Knowledge-Folders-and-Permissions).
+
+### ⚙️ `processing: "suppress"`
+
+A bulk import should not send thousands of articles to your AI provider or fire a workflow for each one. With `processing: "suppress"` (needs `knowledge_imports.manage`) the save skips the AI embedding and workflows; the search index is still updated. The response says what ran: `"processing": { "search": "…", "ai": "suppressed", "workflows": "suppressed" }`. Leave it off on the final publishing PATCH if you want the normal publish workflow to run.
+
+### Errors you will meet
+
+| HTTP | `error` | Means |
+|---|---|---|
+| 409 | `reference_conflict` | That `client_reference` was used with different content |
+| 409 | `reference_busy` | The same reference is mid-write - retry |
+| 409 | `revision_conflict` | Changed since you read it |
+| 409 | `archived` | The article is in the recycle bin - restore it first |
+| 422 | `invalid_access` | Unknown principal type, or a person/group that does not exist |
+| 422 | `missing_image` | A `required_image_ids` picture is missing, damaged or on another article |
+| 422 | `invalid_image` | Not a supported picture, empty, or over 10 MiB |
+| 403 | `forbidden` | The key lacks the permission, the company, or the Knowledge administrator floor |
+
+How it works inside: [Knowledge migration API - Developer Guide](Knowledge-Migration-API-Developer-Guide).
 
 ---
 

@@ -67,6 +67,22 @@ Files and links can be attached to an article — the manuals, procedures and PD
 - Article versioning — save as a new version to archive the previous content with full version history
 - Article archiving with a recycle bin (soft delete, restore, configurable auto-purge after N days)
 
+## Drafts and Publish (5.7.0)
+
+Some articles start as **drafts**: anything the AI writes for you (the [Assistant](#assistant), **Write up** on a ticket, a project's document) and anything a migration script imports with `is_published: false`. A draft shows a **Draft** badge in the article list and under its title - *"Only analysts can see this article until it is published"* - and requesters, the Help Centre, web chat and AI answers ignore it.
+
+Read it, click **Edit** to change what needs changing, then click **Publish** above the article. Publishing asks first, then makes the article visible to everyone its audience and permissions allow, and runs any workflow set to start when an article is published.
+
+Anyone who can edit an article can publish it - the same people who can already create a published one. *Decided with Ed, 19 November 2026.*
+
+> Before 5.7.0, drafts looked exactly like published articles to analysts and nothing could publish them. It was found while reviewing [PR #378](PR-378-Knowledge-Migration-API); the write-up is there.
+
+## Migrating from another knowledge base (5.7.0)
+
+A script can recreate your old knowledge base through the REST API - folders, articles, access lists and the pictures inside articles - and can be stopped and run again without making duplicates. Restricted articles are restricted from the moment they arrive. See [REST API: Knowledge - Migrating a knowledge base in](REST-API-Knowledge#-migrating-a-knowledge-base-in).
+
+Pictures you paste into the editor are still kept inside the article itself; pictures a migration uploads are stored as protected files and checked against the article on every view. **Nobody who is not signed in can see either.**
+
 ## Search
 
 - **Full-text search** on title + body across all active articles
@@ -85,7 +101,7 @@ Reads your closed tickets and reports what the knowledge base is missing — *"I
 
 **Draft** writes the article, streaming as it goes — and it is allowed to say **no**. A ticket recording only *"reset password, asked user to log in again"* is refused rather than padded out, because a knowledge base full of padding teaches people to stop searching it. When it refuses it asks two to four specific questions about that ticket; answer them and it writes the article from your answers.
 
-Drafts always land **unpublished** — nothing AI-written reaches the portal, the web chat or the AI answers until a human publishes it.
+Drafts always land **unpublished** — nothing AI-written reaches the portal, the web chat or the AI answers until a human publishes it. See [Drafts and Publish](#drafts-and-publish-570).
 
 The same judgement is available from a solved ticket via the **Write up** button in the [Tickets](Tickets) reading pane.
 
@@ -125,6 +141,8 @@ Interactive guide at `knowledge/help.php` covering article creation, review work
 | `knowledge_article_tags` | Many-to-many tags |
 | `knowledge_tags` | Tag definitions |
 | `knowledge_embeddings` | Vector embeddings for semantic search |
+| `knowledge_images` | Pictures uploaded to an article through the REST API (5.7.0); files in `uploads/knowledge/` |
+| `knowledge_api_references` | A migration script's `client_reference` for each create, so a retry finds the original (5.7.0) |
 
 ## For developers
 
