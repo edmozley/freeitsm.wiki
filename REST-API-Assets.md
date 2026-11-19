@@ -83,7 +83,7 @@ The asset shape (list and detail are the same, detail adds `assigned_users`):
 
 Only `hostname` is required (max 50 chars, unique — duplicate → `409` with the existing asset's id). Every field from the PATCH table below can be set at creation. `first_seen`/`last_seen` are stamped automatically; a creation entry is written to the asset history; setting `warranty_expiry` re-syncs the calendar's warranty events. Returns **201** with the full asset.
 
-**`asset_tag` (3.1.0).** Send one and it is kept, if it is free in the asset's company (`409` naming the asset that has it otherwise). Leave it out and, if the company has **automatic asset tags** switched on, the asset gets the next one in sequence — the response carries it. See [Asset tag numbering — Developer Guide](Asset-Tag-Numbering-Developer-Guide).
+**`asset_tag` (3.1.0).** Since 5.7.0 every asset **returns** its `asset_tag`, `GET /assets?asset_tag=LT0042` finds one by it, and `PATCH` can change it. Before that a tag could be set on create but never read back, so a script could not match on it. Send one and it is kept, if it is free in the asset's company (`409` naming the asset that has it otherwise). Leave it out and, if the company has **automatic asset tags** switched on, the asset gets the next one in sequence — the response carries it. See [Asset tag numbering — Developer Guide](Asset-Tag-Numbering-Developer-Guide).
 
 ### 🟢 `GET /assets/{id}` — get one &nbsp; `🔑 assets.read`
 
@@ -102,8 +102,8 @@ Send only what changes; explicit `null` clears a field. **Every change is audite
 | Group | Fields |
 |-------|--------|
 | **Classification** | `asset_type_id` · `asset_status_id` · `location_id` |
-| **Lifecycle** | `purchase_date` · `purchase_cost` · `supplier_id` · `order_number` · `warranty_expiry` (dates `YYYY-MM-DD`) · `cost_centre_id` (3.5.0 — an **active** cost centre of the asset's company, `422` otherwise; one already held may be kept after it's made inactive). Read back as `lifecycle.cost_centre: {id, code, name}` |
-| **Identity & hardware** | `hostname` · `manufacturer` · `model` · `service_tag` · `memory` · `cpu_name` · `speed` · `gpu_name` · `bios_version` · `tpm_version` · `bitlocker_status` |
+| **Lifecycle** | `purchase_date` · `purchase_cost` · `purchase_cost_basis` (5.7.0, [#403](https://github.com/edmozley/freeitsm/issues/403) — `"net"` excluding tax, `"gross"` including tax, `null` / `""` = not specified; anything else is `422`, and it never changes the amount) · `supplier_id` · `order_number` · `warranty_expiry` (dates `YYYY-MM-DD`) · `cost_centre_id` (3.5.0 — an **active** cost centre of the asset's company, `422` otherwise; one already held may be kept after it's made inactive). Read back as `lifecycle.cost_centre: {id, code, name}` |
+| **Identity & hardware** | `hostname` · `asset_tag` (5.7.0 — the label number; unique within the asset's company, `409` on a clash **and nothing else in the request is written**; `""` clears it. Before 5.7.0 a PATCH accepted it and silently ignored it) · `manufacturer` · `model` · `service_tag` · `memory` · `cpu_name` · `speed` · `gpu_name` · `bios_version` · `tpm_version` · `bitlocker_status` |
 | **OS & network** | `operating_system` · `feature_release` · `build_number` · `domain` · `logged_in_user` |
 
 ### 🧾 Custom asset fields (3.12.0, [#194](https://github.com/edmozley/freeitsm/issues/194))

@@ -50,6 +50,17 @@ Each asset can be placed in the physical location hierarchy (kept on [System →
 
 **Supplier is normalised** — it's a dropdown of suppliers from the shared registry, chosen in **Settings → Suppliers** (see below), not free text.
 
+### Net or gross purchase cost (5.7.0)
+
+*([#403](https://github.com/edmozley/freeitsm/issues/403), asked by @Dr4inder.)* Under the **Purchase cost** on an asset's **Financial** tab sits a choice: **Net (excl. tax)**, **Gross (incl. tax)** or **Not specified**. It says whether the amount includes VAT or sales tax, so `1,000.00` net and `1,190.00` gross can never be mixed up without anyone noticing.
+
+- **Every amount entered before 5.7.0 shows Not specified.** Its basis cannot be guessed, so nothing is assumed - pick one when you know.
+- **Changing it never changes the amount.** It is a label on the number, not a tax calculation.
+- It goes everywhere the cost goes: a **Cost basis** column in the [table view](#table-view-tablephp) (and so in its CSV export), the CSV **import** (a column called *Cost basis*, *Tax basis* or *Net/Gross*, with the values `net` or `gross`), the asset **history**, and the REST API as `purchase_cost_basis`. When two assets are merged, the basis moves only together with the cost it describes.
+- A value other than net or gross - in an import or over the API - is refused, never guessed.
+
+*Decided (19 Nov 2026):* one amount with a basis, rather than storing both net and gross, as the issue suggested: no tax rates to keep up to date, and nothing ever recalculated behind your back.
+
 ## Table View (`table.php`)
 
 Full-screen spreadsheet-style alternative to the split-pane Assets tab. Built for power users who want to slice, sort and export the estate rather than drill into one asset at a time. Reachable from the **Table** button in the module nav (between Assets and Dashboard).
