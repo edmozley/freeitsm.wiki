@@ -47,6 +47,7 @@ curl -s -H "$K" "$B/domains/42/findings" | jq '.data[] | select(.level=="fail" o
 | DELETE | `/domains/{id}` | domains.delete | Delete (with its history) |
 | POST | `/domains/{id}/lookup` | domains.update | Refresh from the registry |
 | POST | `/domains/{id}/check` | domains.update | Run the checks now |
+| POST | `/domains/{id}/move-to-company` | domains.update | Move to another company, with its internal view and subdomains (5.7.0, [details](Moving-a-Domain-Between-Companies)) |
 | GET | `/domains/{id}/findings` | domains.read | The last check's findings |
 | GET | `/domains/{id}/history` | domains.read | Every change, newest first |
 | GET | `/domain-statuses` | domains.read | Statuses (`alerts_enabled` marks the ones that stop reminders) |
