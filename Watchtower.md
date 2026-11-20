@@ -85,8 +85,8 @@ Both are reasonable, which is why it is a choice. Keeping them is the default be
 - **Colour-coded status dots** (green / amber / red) so the eye is drawn to the right cards
 - **Counts every status you have** — rename one, add one, translate one, and the dashboard follows without being told. See [why that took some doing](Configurable-Lookups-Developer-Guide)
 - **Says only what it knows** — Morning Checks reports that checks are *completed*, never that they *passed*, because nothing in FreeITSM records which of your statuses is a pass. Name them under [Settings](Watchtower-Settings) and it will say more
-- **Auto-refresh every 5 minutes** without losing scroll position
-- **Click-through** from any card straight into the relevant module pre-filtered to the items it surfaced
+- **Auto-refresh** without losing scroll position - every 5 minutes, or 1, 2, 10 or 15 as each person chooses under **Preferences → General → Watchtower refreshes every** *(5.8.0, [discussion #388](https://github.com/edmozley/freeitsm/discussions/388))*. Made for a **screen on the wall**: sign in a user just for it and choose 1 minute - it stays signed in, because every refresh is a request and [the session keep-alive](Issue-107-Signed-Out-While-Still-Working) keeps its clock fresh
+- **Click-through** from any card straight into the relevant module pre-filtered to the items it surfaced. *(5.8.0, #388)* **Every number is a link**, and so is each card's icon: a ticket status count opens the ticket list on that status (`tickets/?status=On%20Hold` - All Tickets on that status, its folder opened and lit), the total opens the ticket list, and every other count opens its card's module
 - **Single API call** — `api/watchtower/` returns the cross-module aggregation in one round trip so the dashboard loads fast
 
 ## Settings
