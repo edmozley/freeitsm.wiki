@@ -132,6 +132,20 @@ Ed asked for the font sizes to be tokenised across every module at once rather t
 
 **The guard.** `tests/font-size-guard.php` (CI, *Web exposure* job, beside the colour guard) counts literal sizes per file against `tests/baselines/font-sizes.json`: a file may not go up, and a new file starts at zero - use a token. After a conversion lowers a count, run it with `--update`.
 
+### Headings on a settings page (decided 20 November 2026, Ed)
+
+*"Things that are headings should be a heading size."* An audit of Tickets → Settings found sub-headings in **six sizes** - 13px (`.tc-sub` / `.tt-sub`, the same as body text), 14, 15, 18 and the browser's unstyled 18.72px - while field labels, with no size of their own, came out at 16px, so a label was often bigger than the heading above it. One scale now, for every section:
+
+| Level | Element | Size | Token |
+|---|---|---|---|
+| Section title | `.section-header h2` | 24px | `--font-size-4xl` |
+| Sub-section | `h3` (`.ts-sub`, `.tc-sub`, `.tt-sub`) | 18px, 600 | `--font-size-2xl` |
+| Group | `h4` (`.tc-sub4`) | 16px, 600, normal case | `--font-size-xl` |
+| Field label | `label` | 14px | `--font-size-lg` |
+| Help under a field | `.form-hint` / small text | 12-13px | `--font-size-sm` / `-md` |
+
+Set **once**, in the page's style block, under `.tab-content` - so a heading never carries an inline `font-size`, and the level is chosen by the element (`h3` or `h4`), not by a size. Tickets → Settings first (all 21 tabs audited before and after); the other modules' settings pages follow the same rule.
+
 ### Converting a module
 
 1. Swap hard-coded colours for tokens **with the old value as the fallback**: `#ef6c00` → `var(--cal-accent, #ef6c00)`. Light mode stays pixel-identical.
