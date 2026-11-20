@@ -89,6 +89,26 @@ Both are reasonable, which is why it is a choice. Keeping them is the default be
 - **Click-through** from any card straight into the relevant module pre-filtered to the items it surfaced. *(5.8.0, #388)* **Every number is a link**, and so is each card's icon: a ticket status count opens the ticket list on that status (`tickets/?status=On%20Hold` - All Tickets on that status, its folder opened and lit), the total opens the ticket list, and every other count opens its card's module
 - **Single API call** — `api/watchtower/` returns the cross-module aggregation in one round trip so the dashboard loads fast
 
+## Every number opens what it counts *(5.8.0)*
+
+Click a number on a card and the list opens **already filtered to exactly the items that number counted** - the same rules, the same window, the same exclusions - with a removable chip (or the module's own lit folder or banner) saying why the list is short. Remove it and you are back on the normal list. Opening a module without the link changes nothing.
+
+| Card | Number | Opens |
+|---|---|---|
+| Tickets | a status · open | `tickets/?status=<name>` - All Tickets on that status, its folder lit · the ticket list |
+| Changes | a status · open | `change-management/?status=<name>` (its sidebar row lit) · `?statuses=open` |
+| Tasks | a status · open | `tasks/?status=<name>` · `?statuses=open` (opens on All tasks for that visit; your saved choice comes back) |
+| Assets | not seen in 7 days · warranty ending · lease ending | `asset-management/table.php?stale=7` · `?due=warranty` · `?due=lease` |
+| Contracts | ending in 30 / 90 days · notice in 30 days | `contracts/?expiring=30` / `90` · `?notice=30` |
+| Software | renewing in 30 / 90 days · notice in 30 days | `software/licences/?expiring=30` / `90` · `?notice=30` |
+| Domains | expiring in 30 / 90 days · certificates | `domains/?expiring=30` / `90` · `?ssl=due` |
+| Projects | off track · at risk · with dates this week | `projects/?health=red` · `amber` · `?stages=week` |
+| Morning Checks, Calendar, totals | | their module |
+
+- **Mine / My team** travel with the Projects links (`&scope=mine|team`), so the list shows the projects the card counted. The other lists have no matching personal view, so their numbers are the whole team's - as the card says when you are on Everyone.
+- **Decided with Ed (20 November 2026):** the Contracts card now counts what the contracts list shows, following the company switcher, as the Domains and Projects cards already did. And the Projects card's *this week* number now counts **projects** with a stage ending or a milestone due in the next 7 days (*Projects with dates this week*) - it used to add up stages and milestones, so one project with two dates counted twice and its link could never match.
+- Assets: the warranty and lease rules live once, in `includes/asset_expiry_due.php`, used by both the card and the asset list. *Not seen in 7 days* no longer lists retired assets even when *Show retired* is on - the card never counted them.
+- Under **All companies** the asset table shows the selected company only (by design), so there it can list fewer than the card.
 ## Settings
 
 **[Watchtower → Settings](Watchtower-Settings)** — which cards appear and in what order, which statuses and priorities each count includes, and the *paused too long* threshold.
