@@ -61,6 +61,10 @@ Each asset can be placed in the physical location hierarchy (kept on [System →
 
 *Decided (19 Nov 2026):* one amount with a basis, rather than storing both net and gross, as the issue suggested: no tax rates to keep up to date, and nothing ever recalculated behind your back.
 
+## Missing information (5.8.0)
+
+Each asset type can say which fields its assets should have filled in eventually - purchase date, supplier, cost centre and so on - and **Assets → Missing information** lists every asset still lacking one, naming the field. Nothing is ever refused. See [Missing information](Asset-Missing-Information).
+
 ## Table View (`table.php`)
 
 Full-screen spreadsheet-style alternative to the split-pane Assets tab. Built for power users who want to slice, sort and export the estate rather than drill into one asset at a time. Reachable from the **Table** button in the module nav (between Assets and Dashboard).

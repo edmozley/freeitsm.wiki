@@ -394,6 +394,8 @@
   - [↳ 🔌 Connected assets](Connected-Assets)
     - [↳ 🛠️ Connected assets - Developer Guide](Connected-Assets-Developer-Guide)
   - [↳ 🔍 Asset review](Asset-Review)
+  - [↳ 📋 Missing information](Asset-Missing-Information)
+    - [↳ 🛠️ Missing information - Developer Guide](Asset-Missing-Information-Developer-Guide)
     - [↳ 🛠️ Asset review - Developer Guide](Asset-Review-Developer-Guide)
     - [↳ 📐 Asset type profiles - design (#200)](Asset-Type-Profiles-Design)
   - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
