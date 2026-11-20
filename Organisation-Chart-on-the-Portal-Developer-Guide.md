@@ -1,6 +1,6 @@
 # 🛠️ Organisation chart on the portal - Developer Guide
 
-The internals of the portal's [Organisation chart](Organisation-Chart-on-the-Portal) ([#414](https://github.com/edmozley/freeitsm/issues/414)). It shares nothing with the analyst chart's code ([Organisation chart - Developer Guide](Organisation-Chart-Developer-Guide)) except the `users.manager_id` column: the `peopleOrg*` helpers are scoped by an **analyst's** company access, which a portal user does not have, and they return contact details the portal must not.
+The internals of the portal's [Organisation chart](Organisation-Chart-on-the-Portal) ([discussion #414](https://github.com/edmozley/freeitsm/discussions/414)). It shares nothing with the analyst chart's code ([Organisation chart - Developer Guide](Organisation-Chart-Developer-Guide)) except the `users.manager_id` column: the `peopleOrg*` helpers are scoped by an **analyst's** company access, which a portal user does not have, and they return contact details the portal must not.
 
 ---
 

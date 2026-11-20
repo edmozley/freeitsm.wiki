@@ -2,7 +2,7 @@
 
 An **Organisation** page in the self-service portal showing who reports to whom in the person's own company. It is a smaller, read-only cousin of the analyst chart under [People → Organisation](Organisation-Chart), built from the same data: the manager FreeITSM holds against each person, set by hand in **Tickets → Users** or brought in by a directory sync.
 
-Requested in [#414](https://github.com/edmozley/freeitsm/issues/414) by [JB-SRB](https://github.com/JB-SRB). Developers: [Organisation chart on the portal - Developer Guide](Organisation-Chart-on-the-Portal-Developer-Guide).
+Requested in [discussion #414](https://github.com/edmozley/freeitsm/discussions/414) by [JB-SRB](https://github.com/JB-SRB). Developers: [Organisation chart on the portal - Developer Guide](Organisation-Chart-on-the-Portal-Developer-Guide).
 
 ---
 
