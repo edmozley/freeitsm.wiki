@@ -80,15 +80,17 @@ The script is `defer`red and starts in a `DOMContentLoaded` handler plus `setTim
 Nothing is moved in the DOM. The index is inserted as the container's first child, and CSS grid places it:
 
 ```css
-body.sv-page .container { display: grid; grid-template-columns: 230px minmax(0, 1fr); column-gap: 24px; align-items: start; }
-body.sv-page .container > * { grid-column: 2; }
-body.sv-page .container > .sv-index { display: block; grid-column: 1; grid-row: 1 / span 999; position: sticky; top: 12px; ... }
+body.sv-page .sv-host { display: grid; grid-template-columns: 230px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+body.sv-page .sv-host > * { grid-column: 2; }
+body.sv-page .sv-host > .sv-index { display: block; grid-column: 1; grid-row: 1 / span 999; position: sticky; top: 12px; ... }
 body.sv-page .tabs { display: none; }
 body.sv-page .tab-content { display: block !important; ... }
 body.sv-page .tab-content.sv-hidden { display: none !important; }
 ```
 
-Ids, page scripts and each page's own CSS keep working because every element stays where the page put it. `!important` is needed because each page's own tab switcher hides inactive panels.
+`sv-host` is a class the script puts on **whatever element holds the tab bar** - never assume it is `.container`: Morning Checks uses `.settings-container`. Ids, page scripts and each page's own CSS keep working because every element stays where the page put it.
+
+TRAP: **the index is a `<div role="navigation">`, not a `<nav>`.** A module stylesheet may style every `<nav>` on its pages - Morning Checks' `style.css` has `nav:not(.app-sidebar):not(.header-nav) { display: flex }`, which showed the index in Tabs view there (found 20 November 2026, while building [#383](Morning-Check-Schedules-Developer-Guide)). After the fix every page with the switch (22) was checked headless in both views: index hidden in Tabs, shown left of the sections in One page, every section visible. `!important` is needed because each page's own tab switcher hides inactive panels.
 
 ### Search and the index
 
