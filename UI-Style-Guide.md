@@ -132,19 +132,26 @@ Ed asked for the font sizes to be tokenised across every module at once rather t
 
 **The guard.** `tests/font-size-guard.php` (CI, *Web exposure* job, beside the colour guard) counts literal sizes per file against `tests/baselines/font-sizes.json`: a file may not go up, and a new file starts at zero - use a token. After a conversion lowers a count, run it with `--update`.
 
-### Headings on a settings page (decided 20 November 2026, Ed)
+### Type on a settings page (decided 20 November 2026, Ed)
 
-*"Things that are headings should be a heading size."* An audit of Tickets → Settings found sub-headings in **six sizes** - 13px (`.tc-sub` / `.tt-sub`, the same as body text), 14, 15, 18 and the browser's unstyled 18.72px - while field labels, with no size of their own, came out at 16px, so a label was often bigger than the heading above it. One scale now, for every section:
+*"Things that are headings should be a heading size."* The first attempt made the headings bigger and still did not feel right. The real trouble was the **body**: nothing set its size, so paragraphs, table cells and table headers fell back to the browser's 16px - bigger than the labels, dropdowns and buttons (14px) and the help text (12px) - and any heading had to shout over it. Sub-headings meanwhile came in six sizes (13px `.tc-sub` / `.tt-sub`, 14, 15, 18 and the unstyled 18.72px). The fix brings the body **down** and keeps the headings modest:
 
-| Level | Element | Size | Token |
+| Role | Element | Size | Token |
 |---|---|---|---|
 | Section title | `.section-header h2` | 24px | `--font-size-4xl` |
 | Sub-section | `h3` (`.ts-sub`, `.tc-sub`, `.tt-sub`) | 18px, 600 | `--font-size-2xl` |
 | Group | `h4` (`.tc-sub4`) | 16px, 600, normal case | `--font-size-xl` |
-| Field label | `label` | 14px | `--font-size-lg` |
-| Help under a field | `.form-hint` / small text | 12-13px | `--font-size-sm` / `-md` |
+| **Body** - paragraphs, table cells, inputs, dropdowns, labels, toggle names | `.tab-content` and form controls | **14px** | `--font-size-lg` |
+| Table header | `th` | 13px, 600, muted | `--font-size-md` |
+| Help - hints, notes, descriptions, `small` | | 13px | `--font-size-md` |
+| A count beside a value ("1 in use") | `.tc-count` | 12px, in a pill | `--font-size-sm` |
 
-Set **once**, in the page's style block, under `.tab-content` - so a heading never carries an inline `font-size`, and the level is chosen by the element (`h3` or `h4`), not by a size. Tickets → Settings first (all 21 tabs audited before and after); the other modules' settings pages follow the same rule.
+- **A line marks a new sub-section**: every sub-section after the first among its neighbours starts with a thin rule and space above it, so a 16px group heading reads as sitting *under* the 18px sub-section rather than beside it. A box that already has its own border (an SLA card, a Checklists section) gets no second line.
+- **No line-length cap.** Shorter lines read better in theory, but on a wide settings page a narrow column of text beside full-width tables broke mid-sentence - tried and taken out the same day.
+- Set **once**, in the page's style block under `.tab-content`, so no tab chooses its own; a heading or paragraph never carries an inline `font-size`, and the level is chosen by the element (`h3` / `h4`).
+- Tickets → Settings first, measured on all 21 tabs. The other modules' settings pages follow the same scale.
+
+Decided with Ed, prompted by a second opinion he asked for (it spotted that the table text was outsizing the headings, which was right; its pixel estimates read 15-25% high because of display scaling in the screenshots).
 
 ### Converting a module
 
