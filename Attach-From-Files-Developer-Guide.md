@@ -126,6 +126,30 @@ $s = uploadStoreBytes(file_get_contents($tmp), $it['name'], <documents dir>, ATT
 - **Over the attachment limit:** refused before anything is read into memory.
 - **Audit:** recorded in Files as a *download*, because that is what it is.
 
+## ✉️ In the reply box: From Files (GH #397, 5.8.0)
+
+The reply / forward box has **From Files** beside the drop zone ("Drag files here or browse · From Files"). An email **leaves FreeITSM**, so this is never a link: the file goes out as an ordinary attachment.
+
+```js
+// assets/js/inbox.js (v=216)
+syncReplyFromFiles()                       // openReplyModal / openForwardModal: shown if
+                                           //   TICKET_SAVE_TO_FILES (can open Files) && FilesPicker && a ticket
+replyFromFiles()                           // FilesPicker.open({ mode: 'copy', copyLabel: 'Attach', copyTip, parentType: 'ticket', ... })
+addReplyFromFiles(itemId, name, picked)    // fetch api/files/download.php?id= -> Blob -> new File([blob], name, { type: picked.mime })
+                                           //   -> handleFiles([file]) - the SAME list as a file from the computer
+```
+
+Why through `download.php` and not `documents/attach.php`:
+
+- **Download is the permission.** `download.php` refuses below `FilesAcl::DOWNLOAD` and audits every download, exactly as if the analyst had downloaded the file and attached it by hand - which they could already do. The picker in `'copy'` mode only enables **Attach** at that level.
+- **Nothing downstream changes.** The file joins `emailAttachments`, so `prepareAttachments()` (base64), `send_email.php`, the Sent copy and the ticket's record of what was sent treat it as a file from the computer.
+- **The Sharing setting is NOT consulted.** *Files → Settings → Sharing* (link / copy / both) decides how Files documents sit on *records*; its default is `link`. Applying it here would hide the button on most installs while the same person could download and attach the file by hand anyway. Decided 20 November 2026 (Claude, flagged to Ed).
+- A refusal comes back as `text/plain` / JSON with a 4xx; `addReplyFromFiles()` checks `r.ok` and the type, and shows *That file could not be fetched from Files.*
+
+`files-picker.js` (v=3) gained `copyLabel` / `copyTip` (the reply box calls Copy **Attach**) and a fourth `onPick` argument, `picked = { item_id, name, level, mime, size }` - `download.php` always says `application/octet-stream`, so the MIME type Files stored travels with the pick.
+
+Checked on the test install, headless: the link appears only once the reply opens; the picker's **Attach** is off until a file is chosen; a 2,043-byte PDF in a folder the admin can download from arrived in the attachment list as `application/pdf`, 2,043 bytes; a file the admin cannot open showed the error and left the list alone. (Nothing was sent.)
+
 ## 🧭 The setting decides; the server enforces
 
 ```php

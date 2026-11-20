@@ -94,6 +94,24 @@ Proved by fetching every company's page and comparing its figures with its card.
 
 `inbox.css` makes `<body>` `overflow: hidden`, so a page that relies on the document scrolling cannot be scrolled at all. `.ppl-page` therefore scrolls itself (`height: calc(100vh - 62px); overflow-y: auto`), like `.ppl-main-list` on the list page; on a phone LAYER 42a hands it the remainder of the flex body instead.
 
+## Editing a person in place (GH #397, 5.8.0)
+
+`people/person.php` renders the ONE shared person editor, `includes/person_editor.php`, and its **Edit** button opens it:
+
+```php
+require_once '../includes/person_editor.php';
+// header: Edit, then "Open in" Tickets / Assets - all inside  if ($canTickets || $canAssets)
+<?php if ($p && ($canTickets || $canAssets)): personEditorRender(); ?>
+<script>function pplEditPerson(id) { PersonEditor.open(id, { onSaved: async function () { location.reload(); } }); }</script>
+```
+
+- **Same gate as the endpoint.** `api/tickets/save_user.php` takes `requireAnyModuleAccessJson(['tickets', 'assets'])`, then `analystCanAccessUser()` on the person - so Edit shows on exactly that condition, and the server still decides. (Assets → Users once offered Edit to people the endpoint then refused - the reason the editor is shared.)
+- **Self-contained.** The editor prints its own markup, styles, strings (resolved in PHP - People does not export the `tickets` namespace) and `ticket-fields.js` for custom fields. The page only needs `inbox.css` (`.modal`, `.btn`) and `toast.js`, which People already loads.
+- **Reload on save.** Every section of the page is drawn server-side from the saved record, so a reload is the honest refresh.
+- Strings: `people.person.open_in` (new; `edit_in` removed from every locale, so no language is left saying "Edit in" over buttons that now only open); `people.help.edit.intro` / `p1` rewritten in the 9 complete languages and removed from the rest, which fall back to English rather than keep text that is no longer true.
+
+Checked on the test install, headless: Edit opened the editor filled in for the person; a changed job title saved and showed on the reloaded page; changed back the same way.
+
 ## Tests
 
 `php tests/people-scope.php` — 26 checks inside an always-rolled-back transaction: a restricted analyst cannot list, open or follow a person or company outside their companies (with positive controls), sees only the reports and manager they may see, and an analyst with only People + Tickets gets exactly one section. It also covers the Assets → Users fix (#2095) found while building this, and (3.1.0) that a supplier's and a contact's domains keep to the analyst's companies — with positive controls and the roles reported — and that People without Contracts opens neither page. The restricted analyst is now picked by SQL alone and given every module inside the transaction, because the module check caches per analyst for the life of the process.

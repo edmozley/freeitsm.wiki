@@ -58,7 +58,7 @@ The ticket side - changing a ticket's requester - is on [Tickets](Tickets#changi
 
 ## Changing someone
 
-People only reads. **Edit in → Tickets / Assets** opens the person in Tickets → Users or Assets → Users, where their details are kept and edited, as before. A supplier or a supplier contact has **Edit in Contracts**.
+**Edit** at the top of a person's page changes their details, manager, company and sign-in **without leaving People** *(5.8.0, GH #397)* - the same editor as Tickets → Users and Assets → Users, so it behaves exactly as it does there (a field owned by a directory stays read-only; a manager you cannot see is kept). It is there for anyone who can open Tickets or Assets. Save, and the page shows the change. **Open in → Tickets / Assets** opens the person in that module instead - for Delete (Tickets) or Deactivate (Assets), which stay on those screens. A supplier or a supplier contact still has **Edit in Contracts**.
 
 ### New *(5.7.0)*
 
