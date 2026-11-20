@@ -63,3 +63,4 @@ Only people in the companies you can access, exactly as on the People list. A ma
 - [People](People)
 - [Importing people from Microsoft Entra ID](Importing-People-from-Entra-ID) and [Importing people from a directory](Importing-People-from-a-Directory) - where reporting lines come from
 - [Organisation chart - Developer Guide](Organisation-Chart-Developer-Guide)
+- [Organisation chart on the portal](Organisation-Chart-on-the-Portal) - a smaller version for the people who use the self-service portal, off unless switched on

@@ -542,6 +542,8 @@
   - [↳ 📝 Competency tests](LMS-Competency-Tests) ([dev](LMS-Competency-Tests-Developer-Guide))
   - [↳ 🙋 Training for portal users](Training-for-Portal-Users)
     - [↳ 🛠️ Training for portal users — Developer Guide](Training-for-Portal-Users-Developer-Guide)
+  - [↳ 🏢 Organisation chart on the portal](Organisation-Chart-on-the-Portal)
+    - [↳ 🛠️ Organisation chart on the portal - Developer Guide](Organisation-Chart-on-the-Portal-Developer-Guide)
   - [↳ 👥 People groups](People-Groups)
     - [↳ 🛠️ People groups — Developer Guide](People-Groups-Developer-Guide)
     - [↳ 🗺️ Groups of people — the map](Groups-of-People-Developer-Guide)

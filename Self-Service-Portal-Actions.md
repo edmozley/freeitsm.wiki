@@ -26,6 +26,12 @@ A **My equipment** page listing what is assigned to them, so somebody can read a
 
 Off by default because what equipment somebody holds is not a thing every organisation wants to publish.
 
+## Seeing the organisation chart
+
+*Off by default.* Choose **Everyone** or **Only members of chosen People groups** under **Organisation chart**.
+
+An **Organisation** page showing who reports to whom in their own company - names, job titles and departments only, current staff only. The whole story: [Organisation chart on the portal](Organisation-Chart-on-the-Portal).
+
 ## Reading the knowledge base their way
 
 Four layouts, chosen from the toolbar and **remembered for that person**:
