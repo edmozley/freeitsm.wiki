@@ -29,6 +29,10 @@ The list has **labelled columns** - Ref, Title, **Risk, Priority, Type, Status**
 - The change detail and the Table view are unchanged.
 - A change with no type, priority or status no longer stops the whole list drawing (it used to: the count updated and no cards appeared).
 
+## Exporting a change to PDF *(5.8.0)*
+
+**Share → PDF** on a change gives the whole change, branded: your organisation's own logo (from System → Branding - never FreeITSM's) and the system name at the top with the date it was made, then the summary (with the risk level and when it was approved), every written section, the **risk assessment with its coloured matrix** (the change's own square outlined), the approvals panel with each approver and their decision, the post-implementation review, linked tickets, attachments and the activity history. It is always drawn light, whatever theme you use; buttons and the comment box are left out.
+
 ## Calendar View
 
 Month / week / day views for visualising scheduled changes by their planned start/end window. Status-filterable (Draft, Pending Approval, Approved, In Progress, Completed, Failed, Cancelled). Click any event to open the change detail view.
