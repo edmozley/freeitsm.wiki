@@ -21,6 +21,14 @@ All transitions logged in the audit trail. The status / priority / type / impact
 
 **Every status has a stage** (3.8.0): *Draft*, *Awaiting approval*, *Approved*, *Implementing*, *Done* or *Stopped*, chosen in Settings → Statuses. The approval rules, the CAB vote, the Approvals page and Watchtower go by the **stage**, never the name, so renaming *Approved* to *Authorised* changes nothing. *Closed* follows the stage (Done and Stopped are closed). A status with no stage is marked in amber; Enforce cannot be switched on while one exists. The Draft, Awaiting approval and Approved stages always keep at least one active status, because the code moves changes into them.
 
+## The Changes list *(5.8.0)*
+
+The list has **labelled columns** - Ref, Title, **Risk, Priority, Type, Status** - with a header row on a desktop and a small label before each value on a phone. They used to be four unlabelled pills side by side, and because risk and priority share words, *"MEDIUM … Medium"* was risk then priority with nothing to say which was which (Ed, 20 November 2026).
+
+- **Coloured or plain text** - each person chooses under **Preferences → Change list labels**. *Coloured* (the default) shows each value in its colour with a dot; the status takes its own colour from Change Management → Settings, so a custom status is coloured too. *Plain text* drops the colour and the dots.
+- The change detail and the Table view are unchanged.
+- A change with no type, priority or status no longer stops the whole list drawing (it used to: the count updated and no cards appeared).
+
 ## Calendar View
 
 Month / week / day views for visualising scheduled changes by their planned start/end window. Status-filterable (Draft, Pending Approval, Approved, In Progress, Completed, Failed, Cancelled). Click any event to open the change detail view.
