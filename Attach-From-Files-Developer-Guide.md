@@ -143,7 +143,7 @@ Why through `download.php` and not `documents/attach.php`:
 
 - **Download is the permission.** `download.php` refuses below `FilesAcl::DOWNLOAD` and audits every download, exactly as if the analyst had downloaded the file and attached it by hand - which they could already do. The picker in `'copy'` mode only enables **Attach** at that level.
 - **Nothing downstream changes.** The file joins `emailAttachments`, so `prepareAttachments()` (base64), `send_email.php`, the Sent copy and the ticket's record of what was sent treat it as a file from the computer.
-- **The Sharing setting is NOT consulted.** *Files → Settings → Sharing* (link / copy / both) decides how Files documents sit on *records*; its default is `link`. Applying it here would hide the button on most installs while the same person could download and attach the file by hand anyway. Decided 20 November 2026 (Claude, flagged to Ed).
+- **The Sharing setting is NOT consulted.** *Files → Settings → Sharing* (link / copy / both) decides how Files documents sit on *records*; its default is `link`. Applying it here would hide the button on most installs while the same person could download and attach the file by hand anyway. **Decided 20 November 2026, Ed:** keep it this way - if you can download a file you can attach it to an email; no separate switch.
 - A refusal comes back as `text/plain` / JSON with a 4xx; `addReplyFromFiles()` checks `r.ok` and the type, and shows *That file could not be fetched from Files.*
 
 `files-picker.js` (v=3) gained `copyLabel` / `copyTip` (the reply box calls Copy **Attach**) and a fourth `onPick` argument, `picked = { item_id, name, level, mime, size }` - `download.php` always says `application/octet-stream`, so the MIME type Files stored travels with the pick.
