@@ -118,12 +118,22 @@ From discussion [#363](https://github.com/edmozley/freeitsm/discussions/363) (@c
 - **About eight font sizes, not five**: five would push headings and dashboard figures off the scale.
 - **Who builds what:** the tokens, the colour guard and the accent are built in-house (the release after 5.4.1). Converting modules - one module per PR, with before-and-after screenshots that should look the same - is open to contributors.
 
+### Font sizes: done in one pass (20 November 2026)
+
+Ed asked for the font sizes to be tokenised across every module at once rather than module by module. `scripts/tokenise_font_sizes.php` swapped **4,994 sizes in 305 files** - stylesheets, `<style>` blocks, inline `style=""` and the HTML that scripts build - wherever the size was already **on** the scale: `font-size: 13px` became `font-size: var(--font-size-md, 13px)`. Because each token equals the size it replaced and keeps it as the fallback, **nothing on screen moved**: 34 pages screenshotted before and after on the test install were pixel-identical, apart from clocks and a chart's animation.
+
+**What is left - about 990 sizes between the steps** (238 × 12.5px, 232 × 15px, 108 × 11.5px, 100 × 10px, 85 × 22px, 57 × 13.5px ... and a few display sizes from 26px up). Moving those changes what people see, so they move only in a deliberate pass with before-and-after screenshots (see *Converting a module*). Sizes above 24px are headline and dashboard figures and may stay as they are.
+
+**Never tokenised - emails.** Email clients (Outlook above all) do not understand `var()` and drop the whole declaration, so an email would lose its sizes. Every file that builds an email body, or HTML that is stored and later emailed, is out of scope and keeps literal sizes; so is TinyMCE's `content_style` (it styles the editor's iframe) and the 16px that stops iOS zooming into a field (GH #1388). The list is in `tests/support/font_size_scope.php`, shared by the converter and the guard. A new file that builds an email belongs on it.
+
+**The guard.** `tests/font-size-guard.php` (CI, *Web exposure* job, beside the colour guard) counts literal sizes per file against `tests/baselines/font-sizes.json`: a file may not go up, and a new file starts at zero - use a token. After a conversion lowers a count, run it with `--update`.
+
 ### Converting a module
 
 1. Swap hard-coded colours for tokens **with the old value as the fallback**: `#ef6c00` → `var(--cal-accent, #ef6c00)`. Light mode stays pixel-identical.
-2. Swap sizes, corners and shadows for the tokens above, same rule.
+2. Swap corners and shadows for the tokens above, same rule. (Font sizes on the scale are already done - see above; what remains is moving the in-between sizes onto it.)
 3. Take before-and-after screenshots in light **and** dark of the module's main pages; anything that changed must be explained in the PR.
-4. Run `php tests/css-colour-guard.php --update` and commit the lower baseline with the change.
+4. Run `php tests/css-colour-guard.php --update` (and `php tests/font-size-guard.php --update` if sizes moved) and commit the lower baseline with the change.
 
 Calendar was the first, with GH #302: its 11 hard-coded oranges became `--cal-accent` tokens (21 → 10 in the guard's count).
 
