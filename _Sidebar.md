@@ -467,6 +467,7 @@
   - [↳ 🛠️ Lookup fields — Developer Guide](Forms-Lookup-Fields-Developer-Guide)
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
+    - [↳ 🛠️ Approvers change a request's answers — Developer Guide](Catalogue-Answer-Edits-Developer-Guide)
     - [↳ 📐 Catalogue group approvals — design (#220)](Catalogue-Group-Approvals-Design)
     - [↳ 📐 Catalogue as a shop — design (#348)](Catalogue-Shop-Design)
       - [↳ 🛠️ Catalogue card - review (#349)](Catalogue-Card-PR-Review)

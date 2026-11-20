@@ -79,6 +79,17 @@ A **team** request's card also shows the team, how far it has got (*1 of 2 appro
 
 > 🔑 **Approving is how the request becomes a ticket.** There's no separate "raise a ticket from this submission" step for a gated request — approval *is* that step.
 
+## Changing the answers before you decide (5.8.0)
+
+The requester does not always know everything - the username the new starter will get, the right site, a start date that has moved. **Edit** on a waiting request opens its answers, so you can put them right before you approve, instead of approving something wrong or rejecting it to be asked again.
+
+- **Every question is listed**, including ones the requester left empty. Change what you need, add a reason if it helps, and **Save**.
+- **The same rules as when it was made**: a choice must be on the list, a number must be a number, a required answer cannot be emptied. Lookups and tables cannot be changed here.
+- **Nothing is changed quietly.** Each change shows on the card - who changed which answer, from what, to what, when and why. The requester sees what changed under *Your requests* on their portal (without your reason, which may be an internal note). The ticket raised on approval uses the corrected answers and lists the changes under **Changed during approval**.
+- **Who can:** whoever can decide the request - its approver, a member of its approving team, or an administrator. Never the person who made it, and nobody once it has been decided.
+
+Asked for by @Shadowtech87 in [discussion #298](https://github.com/edmozley/freeitsm/discussions/298). Internals: [Approvers change a request's answers - Developer Guide](Catalogue-Answer-Edits-Developer-Guide).
+
 ## What the customer sees
 
 A pending request isn't a ticket yet, so it would otherwise vanish from the customer's view until it was approved. Their portal **dashboard** has a **Your requests** section showing each request they've submitted and its state:
