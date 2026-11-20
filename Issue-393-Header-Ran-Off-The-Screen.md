@@ -16,7 +16,7 @@ On a laptop-sized window (1280, 1366, even 1440px with a long company name), a m
 
 ## The fix
 
-@cloudcogsio sent the fix on a branch; it is merged with his authorship.
+@cloudcogsio sent the fix on a branch; it is merged with their authorship.
 
 `assets/js/header-fit.js` (loaded on every page with the waffle menu) measures the header as it is drawn, and again whenever its width changes, and steps the nav down only as far as the width needs:
 
@@ -42,4 +42,6 @@ The waffle and the right-hand group never shrink, so the avatar always stays on 
 
 Update to 5.6.0 and the whole header, including your avatar and Sign out, stays on screen at laptop widths.
 
-Related: [Multi-tenancy](Multi-Tenancy)
+> **Follow-up, 5.8.0:** the third step - icons that scroll sideways when even they do not fit - could leave the first button out of reach in a centred nav, and nothing showed there were more. Fixed in [#411](Issue-411-Header-Buttons-Out-Of-Reach), which also writes up what this review missed: it was verified only at widths where step 1 fires.
+
+Related: [Multi-tenancy](Multi-Tenancy) · [#411 Header buttons out of reach](Issue-411-Header-Buttons-Out-Of-Reach)

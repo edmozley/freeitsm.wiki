@@ -646,6 +646,9 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📖 #413 Reading pane too narrow on tablets](Issue-413-Reading-Pane-Too-Narrow-On-Tablets)
+  - [↳ 📱 #412 Sign-in card cramped on phones](Issue-412-Sign-In-Card-Cramped-On-Phones)
+  - [↳ 🧭 #411 Header buttons out of reach](Issue-411-Header-Buttons-Out-Of-Reach)
   - [↳ 💱 #386 Project stuck in an old currency](Issue-386-Project-Stuck-In-An-Old-Currency)
   - [↳ 🖥️ #393 Header ran off the screen](Issue-393-Header-Ran-Off-The-Screen)
   - [↳ 🖱️ #395 Ticket flyouts ran off the bottom](Issue-395-Ticket-Flyouts-Ran-Off-The-Bottom)

@@ -25,6 +25,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **A file that throws `ServiceError` loads `includes/service_context.php` itself** - never relies on its caller. A missing class is a fatal error, not an exception, so the one caller that hadn't loaded it took a whole page down ([#288](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)). `tests/service-error-loaded.php` enforces it.
 
+- **A centred row that can scroll uses `justify-content: safe center`**, never plain `center`. Centred content wider than its box spills past both edges, and the part past the start edge is outside the scroll range - no scrolling reaches it - and is not counted in `scrollWidth`, so a "does the container fit?" test passes while a button is lost ([#411](Issue-411-Header-Buttons-Out-Of-Reach)). Check each item's rectangle, not the container's width.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.
