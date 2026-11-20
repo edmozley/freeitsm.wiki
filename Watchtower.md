@@ -86,7 +86,7 @@ Both are reasonable, which is why it is a choice. Keeping them is the default be
 - **Counts every status you have** — rename one, add one, translate one, and the dashboard follows without being told. See [why that took some doing](Configurable-Lookups-Developer-Guide)
 - **Says only what it knows** — Morning Checks reports that checks are *completed*, never that they *passed*, because nothing in FreeITSM records which of your statuses is a pass. Name them under [Settings](Watchtower-Settings) and it will say more
 - **Auto-refresh** without losing scroll position - every 5 minutes, or 1, 2, 10 or 15 as each person chooses under **Preferences → General → Watchtower refreshes every** *(5.8.0, [discussion #388](https://github.com/edmozley/freeitsm/discussions/388))*. Made for a **screen on the wall**: sign in a user just for it and choose 1 minute - it stays signed in, because every refresh is a request and [the session keep-alive](Issue-107-Signed-Out-While-Still-Working) keeps its clock fresh
-- **Click-through** from any card straight into the relevant module pre-filtered to the items it surfaced. *(5.8.0, #388)* **Every number is a link**, and so is each card's icon: a ticket status count opens the ticket list on that status (`tickets/?status=On%20Hold` - All Tickets on that status, its folder opened and lit), the total opens the ticket list, and every other count opens its card's module
+- **Click-through** from any card straight into the relevant module pre-filtered to the items it surfaced. *(5.8.0, #388)* **Every number is a link**, and so is each card's icon: a ticket status count opens the ticket list on that status (`tickets/?status_id=3` - All Tickets on that status, its folder opened and lit), the total opens the ticket list, and every other count opens its card's module
 - **Single API call** — `api/watchtower/` returns the cross-module aggregation in one round trip so the dashboard loads fast
 
 ## Every number opens what it counts *(5.8.0)*
@@ -95,9 +95,9 @@ Click a number on a card and the list opens **already filtered to exactly the it
 
 | Card | Number | Opens |
 |---|---|---|
-| Tickets | a status · open | `tickets/?status=<name>` - All Tickets on that status, its folder lit · the ticket list |
-| Changes | a status · open | `change-management/?status=<name>` (its sidebar row lit) · `?statuses=open` |
-| Tasks | a status · open | `tasks/?status=<name>` · `?statuses=open` (opens on All tasks for that visit; your saved choice comes back) |
+| Tickets | a status · open | `tickets/?status_id=<id>` - All Tickets on that status, its folder lit · the ticket list |
+| Changes | a status · open | `change-management/?status_id=<id>` (its sidebar row lit) · `?statuses=open` |
+| Tasks | a status · open | `tasks/?status_id=<id>` · `?statuses=open` (opens on All tasks for that visit; your saved choice comes back) |
 | Assets | not seen in 7 days · warranty ending · lease ending | `asset-management/table.php?stale=7` · `?due=warranty` · `?due=lease` |
 | Contracts | ending in 30 / 90 days · notice in 30 days | `contracts/?expiring=30` / `90` · `?notice=30` |
 | Software | renewing in 30 / 90 days · notice in 30 days | `software/licences/?expiring=30` / `90` · `?notice=30` |
@@ -105,6 +105,7 @@ Click a number on a card and the list opens **already filtered to exactly the it
 | Projects | off track · at risk · with dates this week | `projects/?health=red` · `amber` · `?stages=week` |
 | Morning Checks, Calendar, totals | | their module |
 
+- **Links use the status's database id, never its name** (Ed, 20 November 2026): a name can be renamed or translated, an id cannot. The page looks the id up; an unknown or retired id opens the list as normal.
 - **Mine / My team** travel with the Projects links (`&scope=mine|team`), so the list shows the projects the card counted. The other lists have no matching personal view, so their numbers are the whole team's - as the card says when you are on Everyone.
 - **Decided with Ed (20 November 2026):** the Contracts card now counts what the contracts list shows, following the company switcher, as the Domains and Projects cards already did. And the Projects card's *this week* number now counts **projects** with a stage ending or a milestone due in the next 7 days (*Projects with dates this week*) - it used to add up stages and milestones, so one project with two dates counted twice and its link could never match.
 - Assets: the warranty and lease rules live once, in `includes/asset_expiry_due.php`, used by both the card and the asset list. *Not seen in 7 days* no longer lists retired assets even when *Show retired* is on - the card never counted them.
