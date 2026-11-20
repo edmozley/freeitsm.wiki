@@ -97,6 +97,18 @@ The **Linked tickets** section of a change lists the tickets connected to it. Th
 
 Before 4.9.0 this section was called *Linked incidents*. It always accepted any ticket, so only the wording changed. The data, the API and the history are untouched.
 
+## Moving a change to another company
+
+*5.8.0, [#390](https://github.com/edmozley/freeitsm/issues/390), built by @cloudcogsio.* Filed under the wrong company? Right-click the change and choose **Move to company**, or use `POST /api/v1/changes/{id}/move-to-company` with `{"company_id": N}` (permission `changes.update`). You need write access to Changes and access to both companies.
+
+- **Linked tasks move with it**, with their subtasks - a task's change decides its company. That is a Tasks write too, so it needs write access to Tasks (a change with no linked tasks does not ask).
+- **Linked tickets do not move** - a ticket belongs to its requester and can be linked to other changes. They must already be in the new company; the refusal names any that are not, so unlink them first.
+- **It refuses rather than guessing**, and says what is in the way: a linked task in a project, or linked to a ticket, contract or another change, in another company; a linked subtask whose parent stays behind. Nothing moves when it refuses.
+- The move is recorded in the change's activity timeline and in each moved task's history.
+- `PATCH /changes/{id}` with a different `company_id` is now a 422 pointing at this endpoint (it used to be ignored without a word), the same as projects and domains.
+
+Single-company installs see nothing new.
+
 ## Activity Timeline
 
 Single timeline in the detail view combining:
