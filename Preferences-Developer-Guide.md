@@ -153,6 +153,16 @@ Why the browser and not the database: it is about switching away and back during
 
 Test: `tests/section-memory.php` (the real script, headless Chrome).
 
+## Company at sign-in *(5.8.0, [#409](https://github.com/edmozley/freeitsm/issues/409))*
+
+Key `remember_company`, `'on'` or `''` (off, the default). Section `remember-company` on the General tab, shown only to an analyst who can reach more than one company; in the `remember-company` template section.
+
+- **Remember:** `api/system/set_active_tenant.php` calls `tenancyRememberCompany()` on every switch, preference on or off, storing `active_company` = `{"tenant_id": N, "all": bool}` - so turning the preference on works from the next sign-in. Best effort: a failed write is logged and never fails the switch.
+- **Restore:** `getActiveTenantId()` and `isActiveTenantAll()` call `tenancyRestoreRememberedCompany()`, which fills a session that has no company yet, once per session and analyst (`active_tenant_restored`), only when `remember_company` is `on`. An explicit pick marks the session too, so it is never overwritten.
+- **TRAP:** the `active_company` row is writable by the analyst through `set_user_preference.php`, so the restore re-checks it: the company must exist, be active, and pass `analystCanAccessTenant()`, or nothing is restored.
+
+Test: `tests/remember-company.php`. Review: [Start each sign-in in the company you last used](Remember-Company-At-Sign-In-PR-Review).
+
 ## Traps
 
 - **TRAP: a new setting on the Preferences page is not in templates until its key is in `PREF_TEMPLATE_SECTIONS`** (`includes/preference_templates.php`). `tests/preference-templates.php` fails when a key the Preferences page saves is in neither that list nor `PREF_TEMPLATE_PERSONAL`. Adding a preference means: a default in `$prefDefaults` (if the page should open on it), the control and its `savePref()` call, a section entry for templates, and validation where it is read.

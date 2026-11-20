@@ -12,6 +12,10 @@ They can also step up to an **"All companies"** view to search across every clie
 
 **The Analyst folders follow the company too** (3.7.0, [#176](https://github.com/edmozley/freeitsm/issues/176)). In the Tickets folder list, grouped by analyst, a folder appears only for analysts who can access the company being viewed — with **All companies**, any company *you* can access — plus yourself and anyone who currently has tickets there. So one client's analysts never see another client's by name. On a single-company install every analyst is listed, as before.
 
+### Start in the company you last used *(5.8.0)*
+
+Each sign-in starts in the Default company unless you turn on **Preferences → Company at sign-in → Start in the company I last used** ([#409](https://github.com/edmozley/freeitsm/issues/409)). Then you start in whichever company - or **All companies** - you last picked in the switcher. It is off by default, and shown only if you can reach more than one company, because the company you are in is also where a new ticket is filed: check the switcher before creating one. A company you can no longer see, or one that has been deactivated, is skipped.
+
 > **The active company is shown loudly at all times.** The dangerous mistake isn't failing to *find* something — it's **replying to a ticket while in the wrong company's context.** The interface makes the current company unmistakable to prevent exactly that. See [Pitfalls](Multi-Tenancy-Pitfalls).
 
 ## Who can see which clients — your call, no "mode" required
