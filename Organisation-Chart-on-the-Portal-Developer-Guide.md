@@ -69,7 +69,7 @@ SELECT u.id, u.display_name, u.preferred_name, u.email, u.username, u.job_title,
 
 The company clause is only added on a multi-company install (`isMultiTenant()`), and the reader's own `tenant_id` decides it - NULL is the Default company, as in `peopleCompanyMatch()`.
 
-Each row goes out as exactly `id`, `name`, `job_title`, `department`, `manager_id`. The name is `preferred_name`, else `display_name`; somebody with neither is **dropped**, not named by email - `peopleName()` would fall back to the address, which is why this file does not use it. `email` and `username` are selected only for the ORDER BY.
+Each row goes out as exactly `id`, `name`, `job_title`, `department`, `manager_id`. The name is `peopleName()` - preferred name, display name, then email, username or `#id`. So somebody with no name is shown **by their email**, on purpose (Ed, 2026-11-20): the box itself says there is a record to fix, where leaving them out would hide the problem. `email` and `username` never go out as fields of their own.
 
 ## 5. 🌳 The page
 
@@ -88,7 +88,7 @@ Fonts and colours are tokens with fallbacks (`var(--font-size-lg, 14px)`, `var(-
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/portal-org-chart.php
 ```
 
-15 checks, all inside a transaction that is rolled back: off / everyone / groups (outside, member, colleague outside, inactive group, none chosen), an unknown stored value reads as off, the manager and a colleague are on it, a leaver and a nameless person are not, no `@` address anywhere in the JSON, exactly five keys per person, and nobody from another company. On a one-company database the test adds a temporary second company first, before anything asks `isMultiTenant()` (it caches for the process), so the company rule is always exercised.
+15 checks, all inside a transaction that is rolled back: off / everyone / groups (outside, member, colleague outside, inactive group, none chosen), an unknown stored value reads as off, the manager and a colleague are on it, a leaver is not, a nameless person IS - named by their email - and no other `@` address is anywhere in the JSON, exactly five keys per person, and nobody from another company. On a one-company database the test adds a temporary second company first, before anything asks `isMultiTenant()` (it caches for the process), so the company rule is always exercised.
 
 ## Related pages
 

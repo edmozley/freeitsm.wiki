@@ -24,7 +24,7 @@ Press **Save**. The **People** module must be switched on as well: switching Peo
 
 - **Their own company only.** On a multi-company install the chart never shows anybody from another company. A person with no company counts as the Default company's, as everywhere else.
 - **Current staff only.** Leavers are not shown.
-- **Name, job title and department.** No email address, phone, office or employee number - nothing a colleague would not already know.
+- **Name, job title and department.** No email address, phone, office or employee number - nothing a colleague would not already know. (The one exception is below: somebody with no name.)
 - **It opens on them**, with the line above them expanded down to their own name, which is marked **You**.
 - **The arrow** beside somebody shows or hides their team; the number beside a name is how many report to them directly.
 - **Search people** finds somebody by name, job title or department; picking them opens the chart down to them and highlights them for a moment.
@@ -34,7 +34,7 @@ The portal's own **Help** page gains a section on the chart, for people who have
 
 ## Things worth knowing
 
-- **Somebody with no name is left out.** The chart only ever shows a person's name; for somebody with no display name or preferred name, the only thing left to show would be their email address, which the chart does not hand out.
+- **Somebody with no name is shown by their email address** (or sign-in name). Everybody is on the chart, so a missing name is visible and gets fixed rather than the person silently not being there. Nobody else's email address is ever shown.
 - **A manager the reader cannot see** - somebody who has left, or who belongs to another company - is never named. Their team starts at the top of the chart instead.
 - **5,000 people at most.** A bigger organisation sees the first 5,000 by name and a note that not everybody is shown.
 - **Fixing a reporting line** happens where it always has: on the person's record in **Tickets → Users**, or in the directory a sync reads. Nothing on the portal changes one.
@@ -42,6 +42,7 @@ The portal's own **Help** page gains a section on the chart, for people who have
 ## Decided
 
 - **2026-11-20 (Ed):** built as the portal's own lean view with its own endpoint rather than reusing the analyst chart, which crosses companies, shows leavers and opens a contact panel. Off by default, for everybody or chosen People groups, own company only, names only - the shape promised on #330.
+- **2026-11-20 (Ed):** always show everybody, even somebody with no name - by their email address - "that way at least you know there's a problem to fix". (The first build left them out.)
 
 ## Related pages
 
