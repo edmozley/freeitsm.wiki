@@ -185,6 +185,19 @@ The wrong parameter still returns HTTP 200 with the inbox rendered. It looks lik
 
 ---
 
+## 4b. 🛈 "Why is this here?" - the (i) panel (5.8.0)
+
+The (i) beside each row calls `api/notifications/explain.php?id=N` (own rows only - anybody else's is 404, no session 401). The answer comes from **`includes/notification_explain.php`**, which debug tool D021 also uses, so the panel and the tool can never disagree:
+
+- `notificationHistoryMatch($conn, $ticketId, $eventType, $ts, $excludeAuditIds)` - the history line of the same kind nearest in time (Team / Owner / Status / Priority / Ticket Created in `ticket_audit`, the note itself, the reply's email), within `NOTIFICATION_MATCH_WINDOW` (120s). Matched by kind and time because nothing links them: on screen the audit line is written by a separate request.
+- `notificationExplain($conn, $analystId, $id)` - the row's actor columns, **`reason`**, the matched history and the workflow runs then. **Never reveals a ticket the reader can no longer see** (`analystCanAccessTicket()`): the history is replaced by `history_note: no_access`.
+
+**`notifications.reason`** - *why this person* - is written by the router from `notificationsReasonFor()`, which follows the same rules as `notificationsAudienceFor()` (new_owner, ticket_owner, team_member, watcher, task_owner, task_involved, project, domain_owner, owner). Stored, because it is only known at the time: by the time somebody asks they may have left the team. Written on merge as well as insert.
+
+The panel is built with `textContent` only and opens as a sibling **after** the row's `<a>`, so clicks inside it never navigate. Only the analyst bell has it (`cfg.explain` in `renderNotificationBell()`); the portal bell passes no URL and shows no (i). Test: `tests/notification-explain.php` (14 checks, including the no-access case on a temporary second company).
+
+> **TRAP:** the row's x was the `&times;` glyph, which fonts place low and off-centre, so it never sat true in its circle. It is a drawn SVG cross now - keep it that way.
+
 ## 5. ⚠️ Verifying this feature
 
 **Every failure mode looks identical to success.** A suppressed notification, a rejected one, a thrown-and-swallowed one and a correctly-quiet one all present as an empty table. So every rule needs a **positive control**, not just a negative one:

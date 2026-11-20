@@ -114,6 +114,21 @@ Each row names what made the change: a **person**, **the workflow "..."** that d
 
 If a name ever looks wrong, **System → Debug tools → D021** shows a ticket's notifications beside its history and says whether they agree. The ticket's **Audit** (under **⋯ More**) is always the record of who really made each change.
 
+## Why is this here? - the (i) button *(5.8.0)*
+
+Every row in the bell has an **(i)** beside its **x**. Click it and the row opens to explain itself:
+
+| | |
+|---|---|
+| **Done by** | the person, or **the workflow "..."**, **email** or **FreeITSM** - marked *automatic* when nobody did it by hand |
+| **How** | on screen, through the REST API, by a workflow, when new mail arrived, by a scheduled job |
+| **When** | in your own time zone |
+| **Why you** | you own the ticket, it was assigned to you, you are in the team it was handed to, you are watching it... |
+| **Ticket history** | the matching line from the ticket's Audit, and **✓ The ticket history agrees** - or **⚠** with who the history says made the change |
+| **Workflows then** | any workflow that ran on the ticket at that moment |
+
+It only ever explains **your own** notifications, and if you can no longer see the ticket it says so instead of showing its history. A row that stands for several merged updates explains the latest. Rows from before 5.8.0 say *only a name was kept*, and still show the matching history line. An administrator looking into a ticket for somebody else uses debug tool **D021**, which gives the same answer from the same code.
+
 ## The portal has one too
 
 Since [portal managers](Portal-Managers), the self-service portal has the same bell for every manager - telling them, when **System → Managers** says to, that someone on their team has raised a ticket. It looks and works exactly like this one, because it *is* this one.
