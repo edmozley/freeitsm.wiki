@@ -31,6 +31,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **PHP keeps one `header_register_callback()` per request** - a second one silently replaces the first. `includes/login_return.php` uses it to add the return address to every redirect to the sign-in page; anything else that needs a header callback must chain to it ([#407](Login-Return-PR-Review)).
 
+- **Anything that walks a workflow's `actions` must walk into branches** (`branch_if` / `branch_switch` hold their own action lists). Webhook encryption looked only at the top level, so a webhook inside a branch would have been stored in plain text - and the editor would have got it back still encrypted and encrypted it again on the next save. Use `webhookMapWebhooks()` or `WorkflowEngine::mapActionTree()` ([#364](Workflow-Branching-Developer-Guide-3-Safety-and-Tests#4-the-two-quiet-breakages)).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

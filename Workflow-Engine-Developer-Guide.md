@@ -157,7 +157,7 @@ if ($depth === 0) self::mergeStepResult($payload, $i, $result);
 elseif (is_array($result) && $result !== []) $payload['last'] = $result;
 ```
 
-Every save route calls `WorkflowEngine::validateActionTree()` (every depth: catalogue type or branch, conditions present, a field for Choose, depth) and then `normaliseActionTree()`, which gives every branch its Otherwise / Default. `mapActionTree()` walks every plain action at any depth, for code that must see them all. Design: [Workflow branching](Workflow-Branching-Design). Test: `tests/workflow-branching.php`.
+Every save route calls `WorkflowEngine::validateActionTree()` (every depth: catalogue type or branch, conditions present, a field for Choose, depth) and then `normaliseActionTree()`, which gives every branch its Otherwise / Default. `mapActionTree()` walks every plain action at any depth, for code that must see them all. Design: [Workflow branching](Workflow-Branching-Design). The full walk-through, with the code: Branching Developer Guide [1: the engine](Workflow-Branching-Developer-Guide-1-Engine), [2: the canvas editor](Workflow-Branching-Developer-Guide-2-Editor), [3: safety, saving and tests](Workflow-Branching-Developer-Guide-3-Safety-and-Tests). Test: `tests/workflow-branching.php`.
 ### Notes an action leaves (`attention`)
 
 *(Changelog #2801, 5.0.0.)* Some actions can do only part of what they were asked, for a reason a person should fix - not a failure, so the run must not stop, but not something to bury in a result blob either. An action says so by returning an `attention` string. The mechanism is generic; `attach_checklist` is its first user.

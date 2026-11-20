@@ -1,6 +1,6 @@
 # Workflow branching - If / Otherwise and Choose by value
 
-*[GitHub #364](https://github.com/edmozley/freeitsm/issues/364), asked for by @duongtuanan · 5.8.0 · user page: [Workflows - Branches](Workflows#branches-580) · internals: [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide#branches-gh-364)*
+*[GitHub #364](https://github.com/edmozley/freeitsm/issues/364), asked for by @duongtuanan · 5.8.0 · user page: [Workflows - Branches](Workflows#branches-580) · internals: Developer Guide [1: the engine](Workflow-Branching-Developer-Guide-1-Engine) · [2: the canvas editor](Workflow-Branching-Developer-Guide-2-Editor) · [3: safety, saving and tests](Workflow-Branching-Developer-Guide-3-Safety-and-Tests)*
 
 ## The ask
 
