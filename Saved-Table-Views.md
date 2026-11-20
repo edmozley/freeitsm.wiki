@@ -67,6 +67,18 @@ If the view behind your default is later deleted — or shared with a team you h
 
 To go back to the plain table, click the star again to turn the default off.
 
+### It reopens with the view you last picked *(5.8.0)*
+
+The table also remembers the last view you picked - per table, for you, on any browser - and opens with it next time ([#408](https://github.com/edmozley/freeitsm/issues/408), built by @cloudcogsio). So the order on opening is: the view you last picked, else your starred default, else the table's own defaults.
+
+- **Reset** leaves the view and forgets it, so the table opens with your default again.
+- **Starring** a view also makes it the remembered one (the star means "open with this"); un-starring it forgets it.
+- **Saving** a new view remembers it; **deleting** the view you are on forgets it.
+- A remembered view that has since been deleted, or is no longer shared with you, is skipped.
+- A table opened already narrowed - Tickets opened from a folder - keeps that over a remembered pick; only your starred default replaces it, as before.
+
+Stored as your preference `<table>_view` (for example `change_table_v1_view`), beside the column layout rather than inside it. The engine is `assets/js/data-table.js`, so every table has it.
+
 ---
 
 ## 5. The library

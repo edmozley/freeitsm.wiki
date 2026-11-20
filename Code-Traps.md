@@ -27,6 +27,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **A centred row that can scroll uses `justify-content: safe center`**, never plain `center`. Centred content wider than its box spills past both edges, and the part past the start edge is outside the scroll range - no scrolling reaches it - and is not counted in `scrollWidth`, so a "does the container fit?" test passes while a button is lost ([#411](Issue-411-Header-Buttons-Out-Of-Reach)). Check each item's rectangle, not the container's width.
 
+- **To get text out of HTML in the browser, parse with `DOMParser`, never `innerHTML` on an element of the page.** An element made by `document.createElement` belongs to the live document: even detached, it loads `<img src>` and fires `onerror`, so a stored `<img onerror>` runs on the page. A `DOMParser` document is inert ([#405](Tasks-ID-And-Hover-Card-PR-Review)). Where the HTML has already been through the sanitiser this is belt and braces; where it has not, it is the only safe way.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

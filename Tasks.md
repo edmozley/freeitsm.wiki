@@ -78,6 +78,16 @@ A search box at the top of the sidebar filters the board and list **as you type*
 
 **Hide done** *(3.9.0, [#184](https://github.com/edmozley/freeitsm/issues/184))* — a tick in the sidebar's **Show** section leaves out every task in a closed status, on the board and the list. On the status board the closed columns (*Done*, *Cancelled*) go too, since they could only ever be empty. Remembered per analyst, like Board/List. A done task never shows **Overdue** or **Due today** anyway — before 3.9.0 the card and the list said *Overdue* for a task finished late.
 
+### The task ID and the details card *(5.8.0)*
+
+*[#405](https://github.com/edmozley/freeitsm/issues/405), built by @cloudcogsio.*
+
+- **Every task shows its number.** Board cards show `#ID` before the title, the List view has an ID column (sorted as a number), and the Table offers **ID** under Columns - so "can you look at task 214?" is quick to find and quick to quote back.
+- **Company in the Table.** With more than one company, the Table's Columns drawer also offers **Company**, so "All companies" can show which company each task belongs to. Both are hidden until you turn them on.
+- **Hover for details.** Rest the pointer on a task in the Calendar (Month or Week) or on a Timeline bar or task name, and a card shows its number, status, priority, assignee, team, project, contractor, dates (with Overdue), subtask progress, tags and the start of the description. It stays inside the window, and does not appear while you drag a bar or on a touch screen. The Day view already lists these details, so it has no card.
+
+Review: [Task ID and hover card - review](Tasks-ID-And-Hover-Card-PR-Review).
+
 ## Calendar View
 
 A month grid (Monday-first) with prev / next / today navigation and a status-colour legend. How a **multi-day task** (start date earlier than due date) is drawn is configurable per-install in Settings → Calendar:
