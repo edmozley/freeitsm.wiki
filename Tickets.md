@@ -36,6 +36,7 @@ The ticket list as a table: choose **Table** instead of **Messages** in the bar 
 ## Core Features
 
 - Create tickets (from email or manually), reply / forward emails, attachments, internal notes
+- **Attach a file from Files to an email** *(5.8.0, GH #397)* - in the Reply or Forward window, **From Files** beside "Drag files here or browse" opens a window like a file dialog onto [Files](Files); pick a file and **Attach** sends a copy with the email. Any file in a folder you can download from - see [Attach from Files](Attach-From-Files-Developer-Guide#️-in-the-reply-box-from-files-gh-397-580).
 - **Pictures and PDFs open in a window over the ticket** - attached to a note, or to an email (from the **Attachments** list, a thumbnail or a row). Drag the window, resize it from any edge - the picture or PDF refits as you do - maximise it, zoom, download, and close it with × or Escape. Several can be open side by side. It is the same window as the [Files](Files) viewer; on a phone it opens full screen with a Back button. A PDF shows page by page with page numbers and zoom. Other files still download or open in a new tab as before, and Ctrl-click on a note's file opens a new tab.
 - Audit trail of every change (assignee, status, priority, department, owner, etc.)
 - Team-based filtering of departments
