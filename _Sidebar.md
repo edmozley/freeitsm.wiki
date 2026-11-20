@@ -588,6 +588,8 @@
   - [↳ 🟦 Microsoft 365 (Entra ID and Intune)](System#microsoft-365-systemintegrationsmicrosoft365)
     - [↳ 🛠️ Microsoft 365 in Integrations - review (#352)](Microsoft-365-Integrations-PR-Review)
   - [↳ 🛠️ Preferences — Developer Guide](Preferences-Developer-Guide)
+  - [↳ 🗂️ Settings on one page](Settings-One-Page)
+    - [↳ 🛠️ Settings on one page - Developer Guide](Settings-One-Page-Developer-Guide)
   - [↳ 🧹 Maintenance](System#maintenance-systemmaintenance)
     - [↳ 🛠️ System → Maintenance - review (#291)](System-Maintenance-PR-Review)
   - [↳ 💾 Storage usage](System#storage-usage-systemstorage-usage)
