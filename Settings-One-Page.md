@@ -17,6 +17,6 @@ Your choice is **your own** and applies to **every module's** settings - switch 
 - **A link to one tab still works.** A link such as `tickets/settings/?tab=mailboxes` opens One page scrolled to Mailboxes.
 - **A tab that moved to another page** (Assets' Intune, now under System → Integrations) is a link in the index, marked ↗.
 - **On a phone** the page stays as tabs - the switch is not shown - so the phone layout is unchanged.
-- **Pages with a single section** (Starters) have nothing to switch, so no switch. The Checklists and Learning settings pages are built differently and are not covered yet.
+- **Pages with a single section** (Starters) have nothing to switch, so no switch. Every other module's settings page has it, Checklists and Learning included.
 
 Related: [Preferences](Preferences-Developer-Guide)

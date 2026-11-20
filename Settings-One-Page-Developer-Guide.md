@@ -94,6 +94,25 @@ Ids, page scripts and each page's own CSS keep working because every element sta
 
 Search matches a section's tab name, its text, and the values and placeholders of its inputs, and hides the rest (`sv-hidden`); the index dims them (`sv-dim`). An `IntersectionObserver` marks the section at the top of the screen (`sv-here`). Arriving with `?tab=x` scrolls to that section.
 
+### Scrolling to a section - never `scrollIntoView()`
+
+Some settings pages scroll the whole window (Checklists, Learning); others (Tickets) scroll inside `.container` under a fixed-height shell whose body is `overflow: hidden`. `scrollIntoView()` scrolls **every** scrollable ancestor, and a script is allowed to scroll an `overflow: hidden` element - so on Tickets it also scrolled the body by the header's height: the navbar vanished off the top and a gap appeared at the bottom that the person could not scroll back. Ed found it on the first day (2026-11-20). `goTo()` scrolls only the nearest ancestor that really scrolls, or the window:
+
+```js
+// TRAP: never panel.scrollIntoView() here ...
+function goTo(panel, smooth) {
+    let el = panel.parentElement;
+    while (el && el !== document.body && el !== document.documentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) break;
+        el = el.parentElement;
+    }
+    // scroll el by the panel's offset within it, else window.scrollTo(...)
+}
+```
+
+Checked headless on Tickets: before the fix the document scrolled 62px on load with `?tab=mailboxes`; after it, the header stays at 0 and each index link lands its section 12px below the top of `.container`.
+
 ### Phones
 
 ```js
@@ -109,6 +128,9 @@ All One page CSS is inside `@media (min-width: 769px)`, and the switch is hidden
 
 On the test install, every module settings page in One page view: no script errors; the index lists every section (Tickets 26, Assets 19 including Intune's outward link). On Assets: 18 panels shown, a search for "label" left 2, a search matching nothing showed *No settings match*, switching back to Tabs showed one panel and the tab bar and saved `''`. At 390px wide, with One page saved, the page stayed as tabs with no switch.
 
-## Not covered yet
+## Checklists and Learning (moved onto the shared tab bar)
 
-`checklists/settings/` and `lms/settings/` do not use `renderSettingsTabBar()`, so they have no switch. Moving them onto it would give them the switch for free.
+They used to draw their own tab bars, so they had no switch. Both now call `renderSettingsTabBar()`:
+
+- **Learning** (`lms/settings/index.php`) draws its bar from `lms/settings/manifest.php` through `settingsVisibleTabs()`, with its own switcher name `lmsSettingsTab`. The manifest's capabilities are the same two grants the page already checked (`LMS_MANAGE`, `LMS_TESTS`), so the bar and the panels cannot disagree. `?tab=` now opens a tab, as everywhere else; `#tests` still works.
+- **Checklists** (`checklists/settings/index.php`) passes an inline list with `'cap' => null` on every tab. **There is deliberately no `checklists/settings/manifest.php`**: manifests are discovered by glob, and each one adds a module to System -> Roles. Every Checklists tab has always been open to anyone with module access; gating them is a separate decision, made by moving that list into a manifest. Panels are now `<id>-tab` / `.tab-content`, in the module's teal via `--accent`.
