@@ -292,4 +292,5 @@ All keys are encrypted at rest. Most AI features stream output via SSE (claude.a
 | Configure module access | `system/modules/`, `api/system/save_analyst_modules.php` |
 | Account menu (avatar / password / MFA) | `includes/waffle-menu.php` → `renderHeaderRight()`, `api/myaccount/` |
 | MFA login challenge | `auth/login.php` (canonical URL `/login`), `api/myaccount/verify_login_otp.php` |
+| Back to the page you were on after sign-in (5.8.0) | `includes/login_return.php` - a header hook adds `?return=` to redirects to the sign-in page; `loginReturnSanitize()` allows only paths on this install. See [the review](Login-Return-PR-Review) |
 | TOTP implementation | `includes/totp.php` |

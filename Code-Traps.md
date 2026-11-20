@@ -29,6 +29,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **To get text out of HTML in the browser, parse with `DOMParser`, never `innerHTML` on an element of the page.** An element made by `document.createElement` belongs to the live document: even detached, it loads `<img src>` and fires `onerror`, so a stored `<img onerror>` runs on the page. A `DOMParser` document is inert ([#405](Tasks-ID-And-Hover-Card-PR-Review)). Where the HTML has already been through the sanitiser this is belt and braces; where it has not, it is the only safe way.
 
+- **PHP keeps one `header_register_callback()` per request** - a second one silently replaces the first. `includes/login_return.php` uses it to add the return address to every redirect to the sign-in page; anything else that needs a header callback must chain to it ([#407](Login-Return-PR-Review)).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.
