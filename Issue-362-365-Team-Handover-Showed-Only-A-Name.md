@@ -55,7 +55,9 @@ After the fix: Preferences reads *A ticket is handed to one of my teams*, and th
 
 ## What this means for you
 
-Update to 5.4.1. Rows already in the bell gain their wording too - the sentence is built when the bell is drawn, not when the row was written. The name in that row is, and always was, **who handed the ticket to your team**; the person handling the ticket is on the ticket itself.
+Update to 5.4.1. Rows already in the bell gain their wording too - the sentence is built when the bell is drawn, not when the row was written. The name in that row is meant to be **who handed the ticket to your team**; the person handling the ticket is on the ticket itself.
+
+> **Correction (20 Nov 2026).** "Who handed the ticket to your team" was not always true. When a **workflow** (or the mailbox import) changed the team, the name was whoever happened to be signed in for the request it ran inside - often someone from another team. @duongtuanan's second report on #365 found it; fixed in 5.8.0: [The bell credited a change to someone who never made it](Issue-365-Bell-Credited-The-Wrong-Person).
 
 **For developers:** a new notification type needs both labels in `lang/en/common.php` (`notifications.event.<type>` and `notifications.pref.<type>`) and the complete languages; `tests/notification-labels.php` fails until it has them.
 

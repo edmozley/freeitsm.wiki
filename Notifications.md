@@ -108,6 +108,12 @@ The cost of that rule - **a ticket you worked on all week goes quiet the moment 
 
 ---
 
+## Who the bell says did it *(5.8.0)*
+
+Each row names what made the change: a **person**, **the workflow "..."** that did it, **email** for something that arrived by mail, or **FreeITSM** for its own scheduled work. Up to 5.7.0 it named whoever was signed in at the time, so a workflow's change could be credited to someone who never touched the ticket - and left them out of their own team's notification ([#365](Issue-365-Bell-Credited-The-Wrong-Person)).
+
+If a name ever looks wrong, **System → Debug tools → D021** shows a ticket's notifications beside its history and says whether they agree. The ticket's **Audit** (under **⋯ More**) is always the record of who really made each change.
+
 ## The portal has one too
 
 Since [portal managers](Portal-Managers), the self-service portal has the same bell for every manager - telling them, when **System → Managers** says to, that someone on their team has raised a ticket. It looks and works exactly like this one, because it *is* this one.

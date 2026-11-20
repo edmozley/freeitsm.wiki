@@ -49,7 +49,7 @@ Asked for in [discussion #55](https://github.com/edmozley/freeitsm/discussions/5
 
 | Table | Role |
 |---|---|
-| `notifications` | One row per thing an analyst is told, with `event_count` for coalescing and `read_datetime` (NULL = unread) |
+| `notifications` | One row per thing an analyst is told, with `event_count` for coalescing and `read_datetime` (NULL = unread). Since 5.8.0 ([#365](Issue-365-Bell-Credited-The-Wrong-Person)) also **what made it**: `actor_kind` (analyst / portal_user / workflow / system / api), `actor_analyst_id` (analysts only - `history` on the leavers list), `source` (screen / portal / api / workflow / mail_import / scheduled), `workflow_id`, `api_key_id`. Written on insert **and on merge** (a merged row describes its latest event). `actor_name` stays - the readable copy; the bell turns a workflow or FreeITSM into words itself. Debug tool **D021** reads all of it |
 | `portal_notifications` | The same, for self-service portal users (`user_id`). A sibling table, not a column: `notifications.analyst_id` is NOT NULL with a foreign key to `analysts` |
 
 **Two bells, one service.** Every `NotificationsService` method takes an analyst id as before, or `NotificationsService::portalUser($userId)`; `who()` picks the table. The portal bell is used by [portal managers](Portal-Managers-Developer-Guide) (new team tickets). Per-type preferences (rule 4) are analyst-only.
@@ -101,9 +101,13 @@ function notificationsCurrentActor(): array
 }
 ```
 
+> **TRAP (5.8.0, [#365](Issue-365-Bell-Credited-The-Wrong-Person)) - the session is NOT always the actor.** A web request is caused by whoever is signed in only when *they* make the change. A **workflow** runs inside whatever request set it off, and the **mailbox import** runs inside whoever's open inbox asked for mail - so up to 5.7.0 an automatic change was announced under that person's name (*"Handed to your team by Nguyen"*), and the same id made rule 1 leave them out of their own team's notification. Since 5.8.0 `notificationsCurrentActor()` asks **`NotificationActor`** (`includes/notification_actor.php`) first: the workflow engine wraps each run in `NotificationActor::run(['kind' => 'workflow', ...])`, the mailbox import calls `NotificationActor::push(['kind' => 'system', 'source' => 'mail_import'])`, and only when nothing has said does it fall back to an API key, the session's analyst, a portal user, or FreeITSM itself. **Rule 1 uses the id only when a person acted** (`NotificationActor::isPerson()`: kind `analyst` or `api`). Anything new that changes records on its own - an importer, a sync - must push itself the same way.
+
+The original design, kept for the record:
+
 Two properties fall out of that, both wanted:
 
-- A **web request** is caused by whoever is signed in. Correct.
+- A **web request** is caused by whoever is signed in. Correct *(when a person made the change - see the trap above)*.
 - A **cron run** has no session, so the actor is nobody — which is why a system-generated SLA breach still reaches the assignee even though they own the ticket. Correct, and it would have been fiddly to special-case.
 
 Safe after `session_start(['read_and_close' => true])`: the array stays in memory for the rest of the request even though the lock is gone.
