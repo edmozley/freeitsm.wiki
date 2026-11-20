@@ -207,6 +207,22 @@ A webhook is FreeITSM making other systems do things: when a rule fires, it POST
 > [!NOTE]
 > Delivery is **asynchronous** (shipped): the action enqueues to `webhook_deliveries` and returns instantly; the cron worker `cron/webhook_deliveries.php` sends with retries + exponential backoff (1m→5m→15m→1h→6h) and dead-letters after `max_attempts` (6 by default; the tries, the wait for the endpoint and what happens to a send cut off part-way are set on **System → Webhooks → Delivery**). Schedule it every minute (`docs/webhook-cron-setup.md`); latency ≈ the cron interval. **Workflows → Webhook deliveries** logs every send with a Replay button. Still ahead: a *wider event catalogue* so webhooks fire from across the whole product (see *What's still ahead*).
 
+## Branches *(5.8.0)*
+
+*[#364](https://github.com/edmozley/freeitsm/issues/364), asked for by @duongtuanan. Design and decisions: [Workflow branching](Workflow-Branching-Design).*
+
+Conditions decide **whether** a workflow runs. A **branch** decides **what it does** - different actions for different situations, in one workflow. **Add branch** in the toolbar offers two kinds; a branch is a step like an action, and the actions after it run whichever path was taken.
+
+- **If / Otherwise** - each branch has its own conditions (all must match, or any) and its own actions. The first branch that matches runs; if none do, **Otherwise** runs. **Else if** adds a branch.
+- **Choose by value** - pick one field (requester email, priority, category, company...) and give each **case** its values and actions. The first matching case runs; if none do - or the field is empty - **Default** runs. Text fields can match on *contains*, so `abc.com` matches `ann@abc.com`; fixed lists (priorities, teams...) are ticked from the list.
+
+**Otherwise and Default are always there and cannot be removed.** A value nobody planned for still goes somewhere, and the run history says so ("Took Default - no case matched"). Leave it empty to do nothing.
+
+On the canvas a branch is one box with its paths side by side; each path has **+ Action**, and **+ If** / **+ Choose** for a branch of its own, up to three deep. Click a path's heading to edit its conditions or values, an action card to edit the action, the box's coloured heading to edit the branch (and drag it).
+
+**Example - route new tickets by the requester's company:** Choose by value on *Requester email*, contains: case `abc.com` assigns Team A, case `xyz.com` / `xyz.co.uk` assigns Team B, Default assigns the general team. A ticket from someone new lands with the general team instead of nowhere.
+
+After a branch, `{{last...}}` - and the branch's own `{{steps.N...}}` - is what the path that ran produced last. The **execution log** shows which path each branch took and why, with that path's actions indented beneath; **Dry run** decides the path for real and runs nothing.
 ## Starter templates
 
 A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of **27 ready-made recipes** for the jobs most service desks automate first, across 15 categories — filterable by category and searchable (the search reaches the description, trigger and actions too, so *expiry*, *slack* or *wipe* find the right card even when the name doesn't contain the word).

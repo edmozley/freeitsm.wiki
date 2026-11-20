@@ -147,6 +147,17 @@ Every action the code supports (the `switch` in `executeAction()` and the catalo
 
 A "skip" is a **successful** step whose result carries `skipped: true` - the run carries on. Only an exception stops the list.
 
+### Branches (GH #364)
+
+`branch_if` and `branch_switch` are entries in the actions list (`WorkflowEngine::BRANCH_TYPES`) but **not** in `availableActions()`. In `executeActionList()` a branch goes to `executeBranch()`, which decides the path (`evaluateOneCondition()` for If, shared with the workflow's own conditions; `switchCaseMatches()` for Choose), logs a `kind: branch` step with `taken` (`branch:N` / `case:N` / `otherwise` / `default`), `taken_label`, the facts it decided on (`checked[]`, or `field` / `actual` / `reason`), and the path's own steps nested under `steps`, then runs the path through the same loop at `depth + 1`. `MAX_BRANCH_DEPTH` is 3.
+
+```php
+// executeActionList(): inside a branch only {{last}} moves
+if ($depth === 0) self::mergeStepResult($payload, $i, $result);
+elseif (is_array($result) && $result !== []) $payload['last'] = $result;
+```
+
+Every save route calls `WorkflowEngine::validateActionTree()` (every depth: catalogue type or branch, conditions present, a field for Choose, depth) and then `normaliseActionTree()`, which gives every branch its Otherwise / Default. `mapActionTree()` walks every plain action at any depth, for code that must see them all. Design: [Workflow branching](Workflow-Branching-Design). Test: `tests/workflow-branching.php`.
 ### Notes an action leaves (`attention`)
 
 *(Changelog #2801, 5.0.0.)* Some actions can do only part of what they were asked, for a reason a person should fix - not a failure, so the run must not stop, but not something to bury in a result blob either. An action says so by returning an `attention` string. The mechanism is generic; `attach_checklist` is its first user.
@@ -440,6 +451,9 @@ The engine has **no retry** of its own - a failed run is not repeated. Only webh
 Every task event carries `task.ticket_id` (never a top-level `ticket` key - it would change the event's company and wake the notification router and search indexer); a ticket action on a task workflow starts with `{{task.ticket_id}}` through an arg's `trigger_defaults`; and `set_task_status`, `assign_task` and `add_task_comment` go through `TasksService` as the workflow. The full guide, with the code: **[Workflows for tasks - Developer Guide](Task-Workflows-Developer-Guide)**.
 
 ## TRAPs and things that bite
+
+- **TRAP: anything that walks `workflows.actions` must walk into branches** (GH #364). Webhook encryption looked only at the top level: a webhook inside a branch would have been stored in plain text, and the editor would get it back still encrypted so the next save encrypted it again. Use `webhookMapWebhooks()` / `WorkflowEngine::mapActionTree()`, never a `foreach` over the top-level list.
+- **TRAP: inside a branch, never `mergeStepResult()`.** `$i` counts within the path, so writing `steps[$i + 1]` overwrites a top-level action's result; the branch fills its own slot when it ends.
 
 Grep `TRAP:` in these files:
 

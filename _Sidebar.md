@@ -556,6 +556,7 @@
 - [Network Mapper](Network-Mapper)
   - [↳ 🛠️ Network Mapper — Developer Guide](Network-Mapper-Developer-Guide)
 - [Workflows](Workflows)
+  - [↳ 🔀 Branches: If / Otherwise and Choose by value](Workflow-Branching-Design)
   - [↳ 🛠️ Workflow engine — Developer Guide](Workflow-Engine-Developer-Guide)
   - [↳ 🛠️ Workflows for tasks — Developer Guide](Task-Workflows-Developer-Guide)
   - [↳ 🛠️ Workflow notes on a ticket — Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
