@@ -49,6 +49,23 @@ Each day's results are rendered as a stacked bar segmented by status — one dat
 
 The split between the checks table and chart is fully draggable and persisted per analyst.
 
+## Schedules *(5.8.0)*
+
+Not every check needs doing every morning - a backup test might be weekly and a VPN audit monthly. Each check has a **Repeats** setting (Settings → Checks → edit a check):
+
+| Repeats | Due |
+|---|---|
+| **Every day** | every day - what every check did before, and what a check you never change still does |
+| **Every weekday** | Monday to Friday |
+| **Weekly** | on the days you tick - say Monday and Thursday |
+| **Monthly** | on a date (the 29th, 30th or 31st means the last day in a shorter month), the first weekday, the last weekday, or the last day |
+
+On the days a check is **due** it appears on the round as usual, with its schedule under the status buttons. On the **other days it is still there, greyed out**, saying *Not due · Weekly: Mon, Thu · next due Thu 19 Nov · last done Mon 16 Nov* - or **Missed Mon 16 Nov** in amber if its last due day went by with nothing recorded. You can still record it, so a check done a day late gets on the record (and stops showing as missed). The PDF says *Not due* for those rows.
+
+**Watchtower counts only the checks due today**, so a weekly check never reads as outstanding on the days it is not due. Weekdays are Monday to Friday; bank holidays are not taken into account. Settings → Checks shows each check's schedule under its name.
+
+Asked for by @nebev in [GH #383](https://github.com/edmozley/freeitsm/issues/383). Internals: [Morning check schedules - Developer Guide](Morning-Check-Schedules-Developer-Guide).
+
 ## Groups and Routing
 
 Optional. Checks can be grouped into sections, and each group pointed at a team or a named analyst; a single check can override its group with an analyst of its own. **Routing is guidance, never permission** — anyone with module access can complete any check, which is the point when somebody is off sick. A **Mine** filter appears beside the date once anything is routed, and stays hidden otherwise.
@@ -82,24 +99,24 @@ Used for compliance evidence — audit trails of routine checks performed.
 
 Four tabs:
 
-- **Checks** — name, description, display order, active flag, group and routed analyst, drag-and-drop reordering; add/edit via modal popups
+- **Checks** — name, description, display order, active flag, group and routed analyst, **how often it repeats** (see *Schedules*), drag-and-drop reordering; add/edit via modal popups
 - **Statuses** — full CRUD on the status options (see *Configurable Statuses* above). Normalisation tool appears here when orphan results exist.
 - **Groups** — optional groups and their routing (`morning_checks.groups`). See [Morning check groups and routing](Morning-Check-Groups-and-Routing).
 - **Chart** — *Plain* vs *Gradient* bar fill (per-analyst preference, also surfaced on **System → Preferences**)
 
 ## Help
 
-Interactive guide at `morning-checks/help.php` — seven sections covering the overview, performing the daily round, groups and routing, the trend chart, PDF export, all four settings tabs, and quick tips.
+Interactive guide at `morning-checks/help.php` — eight sections covering the overview, performing the daily round, groups and routing, schedules, the trend chart, PDF export, all four settings tabs, and quick tips.
 
 ## Watchtower Integration
 
-The Watchtower attention card shows today's completion status, and counts of failed (red) and warning (amber) checks. Click through to today's checks page.
+The Watchtower attention card shows today's completion status - of the checks **due today** - and counts of failed (red) and warning (amber) checks. Click through to today's checks page.
 
 ## Key Tables
 
 | Table | Purpose |
 |-------|---------|
-| `morningChecks_Checks` | Defined checks (name, description, display order, active flag, `GroupID`, `AssignedAnalystID`) |
+| `morningChecks_Checks` | Defined checks (name, description, display order, active flag, `GroupID`, `AssignedAnalystID`, and the schedule: `ScheduleType`, `ScheduleDays`, `ScheduleMonthWhen`, `ScheduleMonthDay` - NULL type = every day) |
 | `morningChecks_Results` | Daily results. `StatusID` FK to `morningChecks_Statuses` (ON DELETE SET NULL). `Status` (VARCHAR) is kept as a label snapshot for orphan rows the normalisation tool can remap. `CreatedBy` is who first recorded a result that day (the meaning the v1 API publishes); `ModifiedBy` is who set the status currently showing |
 | `morningChecks_Statuses` | Configurable status options (Label, Colour, RequiresNotes, SortOrder, IsActive) |
 | `morningChecks_Groups` | Optional groups and their routing (`AssignedTeamID`, `AssignedAnalystID`, `IsActive`, `SortOrder`) |

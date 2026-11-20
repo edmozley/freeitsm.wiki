@@ -443,6 +443,8 @@
 - [Morning Checks](Morning-Checks)
   - [↳ ☀️ Groups and routing](Morning-Check-Groups-and-Routing)
     - [↳ 🛠️ Groups and routing — Developer Guide](Morning-Check-Groups-and-Routing-Developer-Guide)
+  - [↳ 📅 Schedules](Morning-Checks#schedules-580)
+    - [↳ 🛠️ Schedules — Developer Guide](Morning-Check-Schedules-Developer-Guide)
 - [Reporting](Reporting)
   - [↳ 📑 Report Packs](Report-Packs)
     - [↳ 🛠️ Report Packs — Developer Guide](Report-Packs-Developer-Guide)

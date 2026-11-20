@@ -44,11 +44,12 @@ curl -s -X POST "$B/morning-checks/results" -H "$K" -H "Content-Type: applicatio
 
 ### 🟢 `GET /morning-checks/board` &nbsp; `🔑 morning_check_results.read`
 
-Every **active** check with its result for one date (`?date=YYYY-MM-DD`, default today) — the dashboard's exact view. `result` is `null` for checks not yet done:
+Every **active** check with its result for one date (`?date=YYYY-MM-DD`, default today) — the dashboard's exact view. `result` is `null` for checks not yet done. *(5.8.0)* Each check also has `due` - does its [schedule](Morning-Checks#schedules-580) fall on this date? - and its `schedule`. A check that is not due is still listed and can still be recorded:
 
 ```json
 { "data": { "date": "2026-07-03", "checks": [
     { "id": 3, "name": "Backup Status", "description": "Check overnight backup jobs completed", "sort_order": 2,
+      "due": true, "schedule": { "type": "daily", "days": [], "month_when": null, "month_day": null },
       "result": { "id": 731, "status": { "id": 1, "label": "Green", "colour": "#28a745" },
                   "is_orphan": false, "orphan_label": null, "notes": "" } },
     { "id": 4, "name": "VPN Gateway", "description": null, "sort_order": 3, "result": null } ] } }
@@ -100,9 +101,19 @@ All check definitions (active and inactive) in board order. `is_active=true|fals
 
 Only `name` is required; `description`, `sort_order`, `is_active` optional.
 
+*(5.8.0)* `schedule` says when it falls due - absent means every day:
+
+```json
+{ "name": "Backup restore test", "schedule": { "type": "weekly", "days": [1] } }
+{ "name": "VPN audit",           "schedule": { "type": "monthly", "month_when": "last_weekday" } }
+{ "name": "Licence report",      "schedule": { "type": "monthly", "month_when": "day", "month_day": 31 } }
+```
+
+`type` is `daily`, `weekdays` (Monday to Friday), `weekly` (with `days`, 1 = Monday ... 7 = Sunday) or `monthly` (with `month_when`: `day` + `month_day` 1-31, `first_weekday`, `last_weekday` or `last_day`). A bad one is a `422` with the reason, e.g. *A weekly check needs at least one day*. Every check the API returns carries its `schedule`.
+
 ### 🟢 `GET` · 🟠 `PATCH` `/morning-checks/checks/{id}` &nbsp; `🔑 morning_checks.read/update`
 
-PATCH sends only what changes. Deactivating (`is_active: false`) removes a check from the board but keeps its history — usually what you want.
+PATCH sends only what changes - leave `schedule` out and it is kept; send `null` for every day. Deactivating (`is_active: false`) removes a check from the board but keeps its history — usually what you want.
 
 ### 🔴 `DELETE /morning-checks/checks/{id}` &nbsp; `🔑 morning_checks.delete`
 
