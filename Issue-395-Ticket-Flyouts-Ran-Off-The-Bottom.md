@@ -37,4 +37,24 @@ It measures every time because the menu's position and the flyout's length chang
 
 Update to 5.7.0 and hard-refresh (Ctrl-F5). Every entry in every flyout can be reached, wherever you right-click.
 
+## Follow-up in 5.8.0: the menu itself was taller than the window
+
+Ed tested 5.7.0 on his own install and the flyouts were fixed - but **Move to trash**, the menu's last item, was below the bottom of the screen. With every module switched on the menu has more than twenty entries, and the menu itself (not a flyout) was taller than the window, so no amount of sliding up could fit it.
+
+`openTicketContextMenu()` now works in three steps, measured each time it opens:
+
+1. **It fits** - placed at the pointer as before, nudged up if it would run off.
+2. **It does not fit** - the rows tighten (`ctx-compact`: 5px instead of 8px above and below each). On a normal laptop screen that is enough.
+3. **It still does not fit** - it is capped at the window and scrolls (`ctx-scroll`), with no visible scrollbar.
+
+```js
+const roomY = window.innerHeight - 2 * MENU_MARGIN;
+if (menu.getBoundingClientRect().height > roomY) menu.classList.add('ctx-compact');
+if (menu.getBoundingClientRect().height > roomY) { menu.classList.add('ctx-scroll'); menu.style.maxHeight = roomY + 'px'; }
+```
+
+TRAP: **a scrolling box clips everything outside it - including the flyouts beside it.** So in `ctx-scroll` mode `fitTicketContextSubmenu()` places each flyout with `position: fixed` against the window, beside its row and overlapping the menu's edge by 2px; and a scroll of the menu re-places an open flyout. The scrollbar is hidden because a scrollbar between a row and its flyout is a gap the pointer falls through on its way in, closing the flyout - the wheel and the trackpad still scroll. Desktop only (`reading-pane.css`, `v=8`); the phone shows the menu as a sheet.
+
+**Checked** headless on the test install at 1000, 560 and 420 pixels high: the menu fits as it was, then compact, then compact and scrolling; **Move to trash** is on screen in each; the last flyout opens beside the menu with no gap and fits the window in all three (fixed in the scrolling case).
+
 Related: [Tickets](Tickets) · [Inbox JS - Developer Guide](Inbox-JS-Developer-Guide)
