@@ -7,6 +7,8 @@
 - [Installation](Installation)
   - [↳ 🐳 Docker: updating to 5.4.0 - copy your files out first](Installation#updating-a-docker-install-to-540-copy-your-files-out-first)
     - [↳ 🛠️ Docker volumes - review (#350)](Docker-Volumes-PR-Review)
+  - [↳ 🐳 Docker behind a reverse proxy](Installation#behind-a-reverse-proxy-580)
+    - [↳ 🛠️ Trusted proxies - review (#410)](Trusted-Proxies-PR-Review)
   - [↳ 🐘 Upgrading PHP](Upgrading-PHP)
   - [↳ 🟩 Running on nginx](Running-on-nginx)
   - [↳ 🔀 Running behind a reverse proxy](Running-Behind-A-Reverse-Proxy)

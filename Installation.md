@@ -49,6 +49,20 @@ The names are the ones **System -> Setup** gives in the `docker-compose.override
 
 **System -> Setup** warns, and the **D013** debug tool explains, when a folder that holds files is not on a volume.
 
+### Behind a reverse proxy *(5.8.0)*
+
+If nginx, a load balancer or a Cloudflare Tunnel sits in front of the container, every request reaches FreeITSM from the proxy, so the sign-in log (Reporting → Logs), the audit trails and API key address checks all see the proxy's address. Name the proxy in `docker-compose.yml` and run `docker compose up -d`:
+
+```yaml
+      - TRUSTED_PROXIES=192.0.2.10
+```
+
+For a Cloudflare Tunnel, also set `TRUSTED_PROXY_HEADER=CF-Connecting-IP`.
+
+> ⚠️ **List the proxy's own address, nothing wider.** FreeITSM believes the address the proxy passes on only for requests from the addresses you list, because anyone can write it. A range such as `10.0.0.0/8` lets every machine in it fake any address - in the sign-in log, the audit trails, and past an API key's address restriction.
+
+**System → Docker → Behind a reverse proxy** shows whether it is on, explains what a wrong value does, and has a **Test** button: it shows the address FreeITSM recorded for you and what it means - and, when you are behind a proxy and it is off, the exact line to add. Review and how it was tested: [Behind a reverse proxy - review](Trusted-Proxies-PR-Review) ([#410](https://github.com/edmozley/freeitsm/issues/410)).
+
 ### Updating a Docker install to 5.4.0: copy your files out first
 
 > 🔴 **Read this before updating a Docker install from 5.3.0 or earlier.** Docker fills a new volume from the *image*, not from the container it replaces. So the rebuild that adds the new volumes still discards whatever is in those folders now. Copy them out first, update, then copy them back. This is only needed once: from 5.4.0 on, updates keep them.
