@@ -1,6 +1,6 @@
 # 📦 Consumables - design
 
-**Status: design agreed (2026-11-21), nothing built.** A **Consumables** screen in Assets for the things a service desk *counts* rather than tracks one by one - toner, fusers, rollers, paper, mice, keyboards, RAM, drives - with stock levels, issuing against tickets, stock takes and a full audit trail.
+**Status: built in 5.8.0** - see [Consumables](Consumables) and the [Developer Guide](Consumables-Developer-Guide). Built as designed, all three slices; the issue/receive capabilities in the permissions table below were not needed (Ed: anybody with access to Assets issues and receives, so it is write access to Assets). A **Consumables** screen in Assets for the things a service desk *counts* rather than tracks one by one - toner, fusers, rollers, paper, mice, keyboards, RAM, drives - with stock levels, issuing against tickets, stock takes and a full audit trail.
 
 Asked for by email by a supporter of the project, who runs printer parts and spares from a spreadsheet today and finds out something has run out only when the shelf is empty.
 

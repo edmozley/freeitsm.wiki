@@ -65,6 +65,10 @@ Each asset can be placed in the physical location hierarchy (kept on [System →
 
 Each asset type can say which fields its assets should have filled in eventually - purchase date, supplier, cost centre and so on - and **Assets → Missing information** lists every asset still lacking one, naming the field. Nothing is ever refused. See [Missing information](Asset-Missing-Information).
 
+## Consumables (5.8.0)
+
+**Assets → Consumables** keeps count of the things you count rather than track one by one - toner, paper, mice, RAM - with stock levels, issuing against tickets, low-stock alerts, a reorder form and stock takes. See [Consumables](Consumables).
+
 ## Table View (`table.php`)
 
 Full-screen spreadsheet-style alternative to the split-pane Assets tab. Built for power users who want to slice, sort and export the estate rather than drill into one asset at a time. Reachable from the **Table** button in the module nav (between Assets and Dashboard).
