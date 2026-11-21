@@ -103,6 +103,15 @@ public static function receiveDelivery(PDO $conn, ActorContext $ctx, array $in):
 - **`saveDelivery()`** changes supplier, order number, invoice, dates and note, recording each change in `consumable_audit.delivery_id`.
 - **Documents**: `documentEntityRegistry()['consumable_delivery']` - `can` checks the delivery's company with `analystCanAccessTenant()`, `filter` is `activeTenantFilter()` on `consumable_deliveries.tenant_id`, `title_sql` falls back to *Delivery #N* when there is no order number. The page calls `renderDocumentsPanel('consumable_delivery', $id)`; nothing else was needed.
 
+## 3c. 🎫 Using consumables on tickets, and asking for them on forms
+
+- **`ConsumablesService::ticketItems($ticketId)`** - the active items of the TICKET's company (not the analyst's active one) with on hand; `?action=ticket_items`. The right-click flyout `#ctxConsumablesSubmenu` (`populateContextConsumablesSubmenu()` in `inbox.js`) draws them and calls `FreeitsmSelectSearch.filterList(sub, ..., {cap: 10, always: true})` - `always` is new: the search box whatever the length. `select-search.js` is only loaded on multi-company pages, so `ensureSelectSearch()` fetches it the first time the menu needs it.
+- **`issueToTicket($ticketId, $itemId, $qty)`** - `move('issue')` against the ticket, to `tickets.user_id`, `source = 'ticket'`; `POST action=issue_to_ticket`.
+- **`move()` refuses an item from another company's stock than the ticket's** (`ticketTenant()`, NULL = Default) - a ticket only ever takes from its own company's store, whichever door was used.
+- **`forTicket($ticketId)`** - `issued`: the ticket's issue / return / reverse movements; `requested`: the items named by a `lookup` answer on the `consumable` source in a form submission for the ticket (`form_submissions.ticket_id`, or `ticket_forms.submission_id`), each with `issued_here`. `loadTicketConsumables()` draws both in `#stripConsumablePills`; the ✕ on a used one calls `reverse` with a reason from `showConfirm({textarea})`.
+- **Forms**: `FormsService::LOOKUP_SOURCES['consumable']` - `consumable_items`, label `name`, search `name` + `part_number`, `tenant_col` `tenant_id`, `where` `is_active = 1`, `portal_safe` true (item names are what a customer asks for). The builder's `LOOKUP_SOURCES` list and the AI form generator's prompt name it too. A lookup answer is stored `{"id", "label"}`, so a request keeps saying what was asked for even if the item is renamed.
+- **Asking never moves stock** - deliberately no workflow or form action that issues: "issued" means a person handed it over.
+
 ## 4. 🔐 Who may do what
 
 | Action | Check |
@@ -159,7 +168,7 @@ location.href = '../../forms/fill.php?id=' + formId;
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/consumables.php
 ```
 
-50 checks, in a transaction that is always rolled back - including deliveries: three lines booked in as one delivery with its order number and value, the order number from the item's side, all or nothing, a single Receive making its own delivery, the order number optional, a header change recorded, documents registered, the list finding a delivery by an item on it, and undoing a whole delivery once: fields per type and their history; receive, issue, the new price; too many refused; 0 and negatives refused; adjust needs the permission and a reason; undo once, an undo cannot be undone, the original never changes; the bell once per dip and again after recovering; one stock take at a time, expected/counted/difference/value, finishing posts the difference with stock issued in between, a stock take's posting cannot be undone, the report; on hand equals the ledger, `verify()` is clean, and `balance_after` adds up line by line.
+57 checks, in a transaction that is always rolled back - including using one on a ticket (to its requester, listed as used, another company's item refused) and a form's lookup asking for one (listed, no stock moved, marked used once used), and deliveries: three lines booked in as one delivery with its order number and value, the order number from the item's side, all or nothing, a single Receive making its own delivery, the order number optional, a header change recorded, documents registered, the list finding a delivery by an item on it, and undoing a whole delivery once: fields per type and their history; receive, issue, the new price; too many refused; 0 and negatives refused; adjust needs the permission and a reason; undo once, an undo cannot be undone, the original never changes; the bell once per dip and again after recovering; one stock take at a time, expected/counted/difference/value, finishing posts the difference with stock issued in between, a stock take's posting cannot be undone, the report; on hand equals the ledger, `verify()` is clean, and `balance_after` adds up line by line.
 
 ## Related pages
 

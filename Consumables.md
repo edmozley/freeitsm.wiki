@@ -55,6 +55,18 @@ Open an item to see what is on hand, what it is worth, its details, and two tabs
 
 The **Deliveries** list searches by order number, invoice number, supplier or any item on it, and shows each delivery's value and how many documents it has.
 
+## Using consumables on tickets
+
+- **Right-click a ticket → Use a consumable**: the first 10 items of the ticket's company, how many of each are in stock, and a search box; an item that has run out is greyed. Picking one **issues one** against the ticket, to its requester, in one click - from the ticket's own company's stock only.
+- The ticket's **Links** strip shows what was used (*📦 1 x USB mouse*). The **✕** undoes it, asking why, and the undo sits beside it in the ledger.
+- **Link to... → Consumables** on a ticket still opens the full screen, for more than one, a different person, or a return.
+
+## Asking for one on a form
+
+In **Forms**, add a **Lookup** question on **Consumables** - *Which toner do you need?* - to a request form. It searches the items in use in the requester's company, by name or part number, and can be ticked for use on the self-service portal, so people request supplies themselves.
+
+The ticket raised from the request shows each item asked for as a **dashed pill** - *Asked for: HP 26A* - and clicking it uses one. **Asking never moves stock**: only somebody using it - handing it over - does, so the shelf and the records stay the same thing.
+
 ## Everything is recorded
 
 - Nobody ever types a stock figure. Every receipt, issue, return and adjustment is a line in **Movements** with who, when, to or from whom, the ticket, the invoice and its **value at the time** - so last year's figures do not change when the price does.
