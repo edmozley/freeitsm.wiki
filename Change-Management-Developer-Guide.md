@@ -355,6 +355,111 @@ No test in `tests/` covers linked tickets. By hand, on a test install:
 4. Multi-company: a change in company A lists only company A's tickets; posting another company's ticket id to `link_ticket.php` is refused.
 5. Switch to dark mode and check the pill is readable.
 
+## The list's labelled columns *(5.8.0, #3060)*
+
+User page: [Change Management](Change-Management). The list used to end each row with four unlabelled pills - risk, type, priority, status - and because risk and priority share words, *"MEDIUM ... Medium"* was risk then priority with nothing to say which. `renderChangeList()` in `assets/js/change-management.js` now draws a header row and one cell per column:
+
+```js
+const colLabel = k => window.t('change-management.table.col_' + k);
+// A status's own colour from Settings (statuses are configurable; a custom one has no CSS class).
+const statusColourStyle = name => {
+    const st = changeStatuses.find(x => x.name === name);
+    return st && /^#[0-9a-f]{3,8}$/i.test(st.colour || '') ? ` style="color:${st.colour}"` : '';
+};
+const cell = (k, html) => `<span class="chg-cell chg-cell-${k}"><span class="chg-cell-label">${escapeHtml(colLabel(k))}</span>${html || '<span class="chg-cell-none">-</span>'}</span>`;
+const head = `<div class="chg-list-head" aria-hidden="true"><span>${escapeHtml(colLabel('ref'))}</span><span>${escapeHtml(colLabel('title'))}</span>`
+    + ['risk', 'priority', 'type', 'status'].map(k => `<span>${escapeHtml(colLabel(k))}</span>`).join('') + `</div>`;
+```
+
+- **The labels are the table's** (`change-management.table.col_*`), so the list and the Table view can never call a column two different things.
+- **One grid for the header and every row** on a desktop (`#changeList .chg-list-head, #changeList .change-card { display: grid; grid-template-columns: 90px minmax(0, 1fr) 120px 110px 110px 160px; }`, with `.change-card-badges { display: contents; }` so its cells join the row's grid). On a phone (`max-width: 768px`) the header is hidden and each cell shows its `.chg-cell-label` with a colon.
+- **The values keep their colour classes** (`risk-badge`, `priority-badge high`, `status-badge in-progress`...) - the same ones the detail view and the table use - but the list's CSS, scoped to `#changeList`, draws them as coloured text with a dot (`::before`, `background: currentColor`) instead of a filled pill. A dark theme lifts them with `filter: brightness(1.45) saturate(1.1)`, except Critical, whose `--danger-accent` is already the dark theme's own red.
+- **`statusColourStyle()`**: statuses are configurable, so a custom one has no CSS class. Its colour from Settings is applied inline - after a strict hex check, because it lands in a `style` attribute.
+- **An empty value shows `-`.** A change with no type, priority or status used to stop the whole list drawing (`null.toLowerCase()`): the count updated and no rows appeared. The class names are now built with `String(c.x || '')`.
+
+### Coloured or plain: `change_list_labels`
+
+A per-person preference (Ed, 2026-11-20), in **Preferences** beside the Watchtower choices, saved through `api/system/set_user_preference.php` like the others and listed in `includes/preference_templates.php` (`'change-labels' => ['change-management.list_labels.heading', ['change_list_labels']]`) so it travels with preference templates. Values: empty (coloured, the default) or `plain`.
+
+`change-management/index.php` reads it once and puts a class on `<body>`:
+
+```php
+$chgPlain = false;
+try {
+    $__cp = connectToDatabase()->prepare("SELECT preference_value FROM user_preferences WHERE analyst_id = ? AND preference_key = 'change_list_labels' LIMIT 1");
+    $__cp->execute([(int)($_SESSION['analyst_id'] ?? 0)]);
+    $chgPlain = $__cp->fetchColumn() === 'plain';
+} catch (Throwable $e) { $chgPlain = false; }
+$__bodyClasses = trim(($cmLevel === 'read' ? 'module-read-only' : '') . ($chgPlain ? ' chg-plain-labels' : ''));
+```
+
+and the CSS does the rest - no JavaScript branch, so nothing re-renders differently:
+
+```css
+body.chg-plain-labels #changeList .change-card-badges .status-badge { color: var(--text, #333) !important; font-weight: 400; }
+body.chg-plain-labels #changeList .change-card-badges .status-badge::before { display: none; }
+```
+
+> **TRAP:** the `!important` is there to beat `statusColourStyle()`'s inline colour. Everything is scoped to `#changeList`: the detail view, the Table and the PDF keep their pills whatever the preference says.
+
+## The PDF *(5.8.0, #3062)*
+
+**Share → Export as PDF** and the PDF attached by **Email link and PDF** both come from `changePdfDocument(buildPdfContent())`. Since GH #254 the writer is the shared `FitsmPdf` (`assets/js/pdf-writer.js`); `changePdfDocument()` draws the content with html2canvas at the printable width and slices it into A4 pages.
+
+### Branding: `window.CHG_BRAND`
+
+```php
+// change-management/index.php
+<script>window.CHG_BRAND = <?php echo json_encode(['logo' => brandingCustomLogoUrl(), 'name' => systemName()], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;</script>
+```
+
+`brandingCustomLogoUrl()` (`includes/branding.php`) returns the organisation's own logo from System → Branding, or **null** when only the bundled one is set - an exported document never carries FreeITSM's logo (GH #254). `buildPdfContent()` puts the logo on the left and the system name with *Generated ...* on the right, above the reference and title. `changePdfDocument()` waits for every `<img>` in the content to load before drawing, or the header comes out blank.
+
+### Everything the change shows, from the view's own renderers
+
+After the summary table and the written sections, the PDF appends what the detail view shows, **built by the same functions**, so the PDF can never disagree with the screen:
+
+```js
+if (c.risk_likelihood && c.risk_impact_score) html += `<div style="margin-top: 20px;">${ChangeRisk.matrix(c)}</div>`;
+if (c.status_stage === 'done' && (c.pir_was_successful !== null || c.pir_actual_start || c.pir_lessons_learned)) html += renderPirDetail(c);
+try { html += renderApprovalPanel(c); } catch (e) { /* approvals not in use */ }
+html += renderLinkedIncidents(c);
+// + attachment names, and the activity timeline copied from #activityTimeline as it is on screen
+```
+
+Then a document has nothing to click, so the controls those renderers draw are stripped:
+
+```js
+container.querySelectorAll('button, input, textarea, select, .comment-input-area, .share-dropdown, [contenteditable="true"]').forEach(el => el.remove());
+```
+
+> **TRAP:** html2canvas cannot draw rotated text or CSS outlines. The risk matrix's *Likelihood* label is rotated and the change's own square is marked with an outline/box-shadow, so `buildPdfContent()` lays the label flat above the grid and gives the active cell a real `3px solid` border.
+
+### Always light: the `onclone` trick
+
+The reused renderers style themselves with theme tokens, which are pale on a dark theme - the approvals panel came out dark in dark mode (Ed, 2026-11-20). A PDF page is white whatever the screen is, so:
+
+```js
+const canvas = await html2canvas(content, { scale: 2, backgroundColor: '#ffffff', onclone: doc => {
+    doc.documentElement.setAttribute('data-theme', 'default');   // the built-in light theme (Theme::DEFAULT_THEME)
+    doc.documentElement.setAttribute('data-theme-mode', 'light');
+} });
+```
+
+html2canvas draws a **copy** of the document, and `onclone` changes only that copy - the person's screen never flickers to light. Belt and braces, the off-screen holder also sets the light values of the tokens the sections use (`--text`, `--surface-2`, `--border`...) inline.
+
+## The pinned header *(5.8.0, #3064)*
+
+Scrolling a change keeps `.change-detail-sticky-header` (`position: sticky`) in view. It used to hold the details grid too - up to 13 items - which stayed pinned and left a sliver of the change visible on a laptop. Now only the actions, the reference with its status badges and the title are inside it; the grid is rendered just **after** the sticky block, with its own class:
+
+```js
+        ${v('title') ? `<div class="change-detail-title">${escapeHtml(c.title)}</div>` : ''}
+    </div>
+    ${metaItems ? `<div class="detail-meta-grid chg-meta-below">${metaItems}</div>` : ''}
+```
+
+`.detail-meta-grid.chg-meta-below { margin-top: 0; }` takes away the gap the grid had when it was the header's last child. The rule `.change-detail-sticky-header .detail-meta-grid` still exists for anything else that puts a grid inside the header; it no longer matches the change's own.
+
 ## REST API
 
 `api/v1/resources/changes.php` registers its routes in `api/v1/lib/routes.php` and calls the same `ChangesService` methods with `ActorContext::fromApiKey($apiKey)`, so every rule above applies to the API too. Changes are company-scoped there as well (`changes.tenant_id`). Usage: [REST API: Changes](REST-API-Changes).

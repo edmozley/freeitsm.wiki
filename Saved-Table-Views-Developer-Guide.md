@@ -103,6 +103,88 @@ That merge is why a view naming six columns can render eight, which is correct a
 
 ---
 
+## 6a. Reopening on the view last picked *(5.8.0, [GH #408](https://github.com/edmozley/freeitsm/issues/408))*
+
+Contributed by @cloudcogsio. A table that has views (`config.viewsKey` set) remembers the view the person last picked and opens with it next time, on any browser - until they pick another, or press **Reset**, after which the default view (the star) is back in charge.
+
+It is one more `user_preferences` row per person per table, keyed off the table's **column** preference key with `_view` on the end:
+
+| Table | `prefKey` | remembered view |
+|---|---|---|
+| Assets | `asset_table_v1` | `asset_table_v1_view` |
+| Calendar | `calendar_table_v1` | `calendar_table_v1_view` |
+| Changes | `change_table_v1` | `change_table_v1_view` |
+| Domains | `domains_table_v1` | `domains_table_v1_view` |
+| Tasks | `tasks_table_v1` | `tasks_table_v1_view` |
+| Tickets | `tickets_table` | `tickets_table_view` |
+
+The value is the view's id, or nothing. It sits **beside** the column preference rather than inside it, because that one is rewritten on every column drag and a view is a separate, rarer choice:
+
+```js
+// assets/js/data-table.js
+const lastViewPrefKey = viewsKey ? prefKey + '_view' : null;
+
+/** The id of the view last picked on this table, or null. */
+async function loadLastViewId() {
+    if (!lastViewPrefKey) return null;
+    const res = await fetch(`${prefApi}get_user_preference.php?key=${encodeURIComponent(lastViewPrefKey)}`);
+    const data = await res.json();
+    const id = data && data.success ? Number(data.value) : 0;
+    return id > 0 ? id : null;
+}
+
+/** Remember the view now on (or, with null, that none is). Fire and forget. */
+function rememberView(id) {
+    if (!lastViewPrefKey) return;
+    lastViewId = id || null;
+    fetch(prefApi + 'set_user_preference.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: lastViewPrefKey, value: id ? String(id) : null }),
+    }).catch(e => console.error('remember view:', e));
+}
+```
+
+`applyDefaultView()` now tries the remembered view first and the default second, then the table's own defaults:
+
+```js
+[views, lastViewId] = await Promise.all([loadViews(''), loadLastViewId().catch(() => null)]);
+// A page that opens the table already scoped (Tickets, from a folder:
+// config.initialFilters) keeps that scope over a casual last pick. Only
+// the default view - a deliberate "open with this" - replaces it, as before.
+const scoped = Object.keys(config.initialFilters || {}).length > 0;
+for (const id of [scoped ? null : lastViewId, viewDefaultId]) {
+    if (!id) continue;
+    const view = views.find(v => Number(v.id) === Number(id));
+    if (!view) continue;                       // deleted, or no longer shared with them
+    try { applyViewConfig(typeof view.config === 'string' ? JSON.parse(view.config) : view.config); }
+    catch (e) { continue; }
+    activeViewId = Number(view.id);
+    activeViewName = view.name || '';
+    return;
+}
+```
+
+When the remembered id is written and cleared:
+
+| Event | `rememberView(...)` |
+|---|---|
+| Picking a view from the library | its id |
+| Saving a new view (it becomes the active one) | the new id |
+| Starring a view as the default | that id - the star says "open with this", so it must not lose to an older pick |
+| Un-starring the view that was also the remembered one | `null` |
+| Deleting the active view | `null` |
+| **Reset** | `null` - so the next visit opens with the default view, if any |
+| The host moving the table elsewhere (`setQuery()` with new filters: a Tickets folder click) | `null` - the table no longer shows that view |
+
+> **TRAP:** a read of the last pick that fails must not cost the default view too - hence `loadLastViewId().catch(() => null)` inside the `Promise.all`. And a remembered view that has since been deleted, or is no longer shared with the reader, is simply skipped: they get the default, then the table's own defaults, never an error every morning.
+
+> **TRAP:** Tickets passes the folder as `initialFilters`. A table opened from a department, team, analyst, status or Unassigned folder is **scoped**, and the folder wins over a casual last pick; only a starred default replaces it. Without that rule, clicking a team folder would open on yesterday's "My P1s" view.
+
+Help: one line in the Tickets, Changes, Assets, Domains, Calendar and Tasks help (`*.help.*table_views_remember`, `tb_remember`, `tip_views_desc`, `views_table`, `overview.p5`).
+
+---
+
 ## 7. Traps hit while building it
 
 - **`.dt-btn` is scoped `.dt-toolbar .dt-btn`.** The modal footer buttons shipped with no padding, border or radius, rendering as bare text on a coloured block. `.dt-modal .dt-btn` now defines them. Third time in one day a class was used outside the scope it is defined in.

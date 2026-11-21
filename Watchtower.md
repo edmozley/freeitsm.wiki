@@ -110,6 +110,8 @@ Click a number on a card and the list opens **already filtered to exactly the it
 - **Decided with Ed (20 November 2026):** the Contracts card now counts what the contracts list shows, following the company switcher, as the Domains and Projects cards already did. And the Projects card's *this week* number now counts **projects** with a stage ending or a milestone due in the next 7 days (*Projects with dates this week*) - it used to add up stages and milestones, so one project with two dates counted twice and its link could never match.
 - Assets: the warranty and lease rules live once, in `includes/asset_expiry_due.php`, used by both the card and the asset list. *Not seen in 7 days* no longer lists retired assets even when *Show retired* is on - the card never counted them.
 - Under **All companies** the asset table shows the selected company only (by design), so there it can list fewer than the card.
+
+Internals - the parameters each list accepts, and how the counts and lists are kept in step: [Every Watchtower number is a link - Developer Guide](Watchtower-Links-Developer-Guide).
 ## Settings
 
 **[Watchtower → Settings](Watchtower-Settings)** — which cards appear and in what order, which statuses and priorities each count includes, and the *paused too long* threshold.

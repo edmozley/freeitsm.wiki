@@ -77,7 +77,7 @@ The table also remembers the last view you picked - per table, for you, on any b
 - A remembered view that has since been deleted, or is no longer shared with you, is skipped.
 - A table opened already narrowed - Tickets opened from a folder - keeps that over a remembered pick; only your starred default replaces it, as before.
 
-Stored as your preference `<table>_view` (for example `change_table_v1_view`), beside the column layout rather than inside it. The engine is `assets/js/data-table.js`, so every table has it.
+Stored as your preference `<table>_view` (for example `change_table_v1_view`), beside the column layout rather than inside it. The engine is `assets/js/data-table.js`, so every table has it. Internals: [Developer Guide, section 6a](Saved-Table-Views-Developer-Guide#6a-reopening-on-the-view-last-picked-580-gh-408).
 
 ---
 

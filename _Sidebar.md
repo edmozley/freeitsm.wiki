@@ -198,6 +198,7 @@
 - [Watchtower](Watchtower)
   - [↳ ⚙️ Watchtower settings](Watchtower-Settings)
     - [↳ 🛠️ Watchtower settings — Developer Guide](Watchtower-Settings-Developer-Guide)
+  - [↳ 🛠️ Every number is a link — Developer Guide](Watchtower-Links-Developer-Guide)
   - [↳ 🏷️ Never identify a lookup row by its name](Configurable-Lookups-Developer-Guide)
 - [Tickets](Tickets)
   - [↳ Reply subject and replying to one message](Reply-Subject-Developer-Guide)
