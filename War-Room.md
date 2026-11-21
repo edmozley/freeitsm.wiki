@@ -201,12 +201,16 @@ It is told to keep speculation labelled as speculation and never to invent a cau
 
 ## Settings
 
-Two decisions belong to an administrator, in **War room → Settings**:
+An administrator decides these, in **War room → Settings**:
 
-- **How long messages are kept** — a week to forever. Old messages are removed as new ones arrive, so there is no scheduled job to set up.
-- **The AI provider** — one setting powers both Warbot's plain‑English mode and the situation report. Leaving it unset is a perfectly good choice.
+| Tab | What |
+|---|---|
+| **Message retention** | **How long messages are kept** - a week to forever. Old messages are removed as new ones arrive, so there is no scheduled job to set up. **Seen by** - whether people can see who has read each message; on unless you turn it off, and off stops recording read times. |
+| **AI** (5.9.0: was *Situation report*) | **The AI provider** - one setting for Warbot's plain-English mode, the situation report and translation. Leaving it unset is a perfectly good choice. **Translate messages** - off until you switch it on, because it sends message text to the provider. |
 
-Two belong to you, in the panel on the left of the war room: whether to show a desktop notification when you are mentioned, and whether picking a name inserts the first name or the full name.
+Each person decides these, in the panel on the left of the war room: whether to show a desktop notification when mentioned, whether picking a name inserts the first name or the full name, and - when translation is on - **Show messages in my language**.
+
+> 🧰 **Upgraded but not run Database Verification yet?** The war room still works - the newer features simply stay off - and administrators see *"Some newer war room features are switched off until Database Verification has been run"* with a link to it. Earlier 5.9.0 builds failed with an error page instead.
 
 > 🩺 **Check it before you need it.** `System → Debug Tools → D008` confirms the whole module works — channels, delete rules, attachments, retention and Warbot's lookups. Worth running on a quiet day, because this is a tool you open when things are already going wrong.
 

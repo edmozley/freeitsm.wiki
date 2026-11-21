@@ -182,6 +182,14 @@ warRoomReact($conn, $analystId, $messageId, $emoji, $on);   // false: unknown em
 
 **Tested by** `tests/warroom-message-actions.php` (64 checks, rolled back - piece 2 adds pins, the 50 limit, save, leaving a private channel, delete clearing both, mark as unread; piece 3 adds threads: the id trap, not in the conversation, counts, one level, also-sent, the thread view, the re-send, another channel's root, unread): reactions per viewer, the collation control, refusals, the poll re-sending a changed message (with an untouched control), quotes in/out of channel, deleted and gone originals, links. The screen was driven on the test install: link landing and flash, the menu, react, the picker (1,850 emoji, search), un-react, quote, copy, the PDF opening in the viewer.
 
+## 7f. 🧰 Before Database Verification (5.9.0)
+
+Every column this release adds to `warroom_messages` (`quote_of_id`, `changed_datetime`, `lang`, `thread_root_id`, `also_in_channel`, `forwarded_from_id` and the `fwd_*` snapshots) is read only after **`warRoomHasCol($conn, $col)`** - one cached `information_schema` read per request. Without a column, its feature switches off: threads and forwards are not offered, quotes are dropped, the poll's "changed" re-send falls back to edits and deletes. The new tables are read inside `try` blocks.
+
+⚠️ **TRAP - how this came about.** The channel list's unread count gained `AND (wm.thread_root_id IS NULL OR wm.also_in_channel = 1)` with threads. On an install that had not yet run Database Verification, that one clause failed `warRoomChannelList()` - which the page and every poll call - so the whole war room returned HTTP 500 (Ed, 21 Nov 2026). Any new war room column: read it through `warRoomHasCol()`, and add it to `warRoomSchemaBehind()`, which shows administrators *"Some newer war room features are switched off until Database Verification has been run"* with a link, instead of failing.
+
+Proved by putting the test install's war room schema back to 5.8.0 (dropping every new column and table): the page, the poll and sending - with a thread and a quote asked for - all returned 200, the notice showed; Database Verification then restored everything and the notice went away.
+
 ## 7e. 📁 Files cards (5.9.0)
 
 `warroom_file_links` (message - FK cascade, `file_item_id` - **no FK** to `files_items`, a purged file just shows as gone, and `name` - the name when shared).

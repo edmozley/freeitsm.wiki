@@ -33,6 +33,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **Anything that walks a workflow's `actions` must walk into branches** (`branch_if` / `branch_switch` hold their own action lists). Webhook encryption looked only at the top level, so a webhook inside a branch would have been stored in plain text - and the editor would have got it back still encrypted and encrypted it again on the next save. Use `webhookMapWebhooks()` or `WorkflowEngine::mapActionTree()` ([#364](Workflow-Branching-Developer-Guide-3-Safety-and-Tests#4-the-two-quiet-breakages)).
 
+- **A war room column added in a release is read only through `warRoomHasCol()`** (`includes/warroom.php`). One unguarded clause in the channel list's unread count - `wm.thread_root_id` - returned HTTP 500 for the whole war room on an install that had not yet run Database Verification. Without the column, the feature switches off and administrators get a notice ([War Room - Developer Guide §7f](War-Room-Developer-Guide#7f--before-database-verification-590)). The same rule is worth following in any module: a page should never depend on a column that only Database Verification makes.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.
