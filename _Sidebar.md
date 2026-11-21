@@ -522,6 +522,7 @@
   - [↳ 🛠️ Notifications — Developer Guide](Notifications-Developer-Guide)
 - [🚨 War Room](War-Room)
   - [↳ 🛠️ War Room — Developer Guide](War-Room-Developer-Guide)
+  - [↳ 📐 Doing things with a message - design](War-Room-Message-Actions-Design)
 - [Self-Service Portal](Self-Service-Portal)
   - [↳ 🎨 Branding the portal](Branding-the-Self-Service-Portal)
     - [↳ 🛠️ Branding the portal — Developer Guide](Branding-the-Self-Service-Portal-Developer-Guide)

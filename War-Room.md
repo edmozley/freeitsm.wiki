@@ -40,6 +40,8 @@ Analysts only. The self‑service portal does not get this.
 
 No threads, no emoji reactions, no message permalinks. These are polish on a tool people use all day; this is not that tool.
 
+> 🔄 **Changing (21 Nov 2026):** Ed has asked for threads, reactions, permanent links and more - see [Doing things with a message - design](War-Room-Message-Actions-Design). This section is replaced as each piece ships.
+
 ---
 
 ## Channels
