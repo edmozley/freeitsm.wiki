@@ -92,6 +92,19 @@ body.sv-page .tab-content.sv-hidden { display: none !important; }
 
 TRAP: **the index is a `<div role="navigation">`, not a `<nav>`.** A module stylesheet may style every `<nav>` on its pages - Morning Checks' `style.css` has `nav:not(.app-sidebar):not(.header-nav) { display: flex }`, which showed the index in Tabs view there (found 20 November 2026, while building [#383](Morning-Check-Schedules-Developer-Guide)). After the fix every page with the switch (22) was checked headless in both views: index hidden in Tabs, shown left of the sections in One page, every section visible. `!important` is needed because each page's own tab switcher hides inactive panels.
 
+### In the tab bar's order (5.9.0, [#418](https://github.com/edmozley/freeitsm/issues/418))
+
+⚠️ **TRAP - the page's HTML order is not the tab order.** The index was built from the tab buttons, so it followed the **tab bar** - the order the module chose in its manifest. The sections were shown where each page's HTML happens to list them. On most pages those differ: on Tickets → Settings, *Reply templates* sits beside *Templates* in the tabs but further down, before *Rota*, in the HTML. Clicking an index entry jumped to a section that was not where the list said (@pappas81).
+
+`arrange(on)` fixes it without moving anything in the DOM, in keeping with the rest of this script. The container is already a grid in One page, so CSS `order` places its children:
+
+- every child gets `order` = its own position, so a heading above the panels or a Save button below them stays put;
+- the panels that are the grid's own children are then re-slotted into **tab order**, taking the positions panels already had;
+- the index is rebuilt in the order the sections are drawn (top to bottom), links to other pages last - so even a panel nested where `order` cannot reach it is listed where it really is;
+- leaving One page clears every `order`.
+
+**Tested by** `tests/settings-one-page-order.php`: every page that calls `renderSettingsTabBar()`, driven in headless Chrome with a forged administrator session, One page clicked, three lists compared - the tabs, the sections as drawn, the index. 22 pass; the SSO pages and the Intune import have no switch and are skipped.
+
 ### Search and the index
 
 Search matches a section's tab name, its text, and the values and placeholders of its inputs, and hides the rest (`sv-hidden`); the index dims them (`sv-dim`). An `IntersectionObserver` marks the section at the top of the screen (`sv-here`). Arriving with `?tab=x` scrolls to that section.
