@@ -1,6 +1,6 @@
 # 📦 Consumables - design
 
-**Status: design agreed in part, nothing built.** A **Consumables** screen in Assets for the things a service desk *counts* rather than tracks one by one - toner, fusers, rollers, paper, mice, keyboards, RAM, drives - with stock levels, issuing against tickets, stock takes and a full audit trail.
+**Status: design agreed (2026-11-21), nothing built.** A **Consumables** screen in Assets for the things a service desk *counts* rather than tracks one by one - toner, fusers, rollers, paper, mice, keyboards, RAM, drives - with stock levels, issuing against tickets, stock takes and a full audit trail.
 
 Asked for by email by a supporter of the project, who runs printer parts and spares from a spreadsheet today and finds out something has run out only when the shelf is empty.
 
@@ -24,7 +24,7 @@ One rule, shown on screen: **if you would write down its serial number, it is an
 | **Received** | Anyone with Assets | quantity, supplier, invoice number and date, unit cost |
 | **Issued** | Anyone with Assets | quantity, the person it went to, the ticket, who issued it |
 | **Returned** | Anyone with Assets | quantity, from whom, the original issue |
-| **Adjusted** | **Administrators only** | quantity up or down, a reason (damaged, found, written off...) |
+| **Adjusted** | **Administrators**, or a role given it (below) | quantity up or down, a reason (damaged, found, written off...) |
 | **Counted** | from a stock take (below) | expected, counted, the difference |
 
 - **Issue from a ticket.** On a ticket, *Issue consumables*: pick the item (items that fit the ticket's linked asset first), quantity, recipient (the requester by default). It shows in the ticket's activity and on the person's record.
@@ -75,12 +75,22 @@ Every movement and every stock figure belongs to a **store** from day one (`cons
 - **2026-11-21 (Ed):** **EVERYTHING heavily audited.**
 - **2026-11-21 (Ed):** **stock takes**, with the differences recorded at that point (expected 10, found 8: -2), and a report that **visualises the differences and their cash value**.
 - **2026-11-21:** value at the **latest receipt's price**, stored on each movement (not average cost).
+- **2026-11-21 (Ed):** who may finish a stock take is **configurable in System → Roles** - a capability, administrators-only until granted (above).
+- **2026-11-21 (Ed):** issuing does **not** need a ticket - optional, encouraged; the report shows issues without one.
+- **2026-11-21 (Ed):** stock **cannot go below zero** - an issue bigger than what is on hand is refused ("only 3 in stock"); the fix is a receipt or a stock take.
 
-## Open
+## Permissions - System → Roles
 
-1. **Who may run a stock take?** Suggested: anyone with Assets may *record* counts; the differences post only when an **administrator finishes** the stock take - the same line as adjustments, since a count that changes stock is an adjustment.
-2. **Does an issue need a ticket?** Suggested: a ticket is optional but encouraged - a walk-up "can I have a mouse" should not need one raised first - and the report can show issues without a ticket.
-3. **Can stock go below zero?** Suggested: no - an issue bigger than what is on hand is refused with "only 3 in stock", because a negative shelf means the records are already wrong; the fix is a receipt or a stock take.
+Configurable in **System → Roles**, in the two shapes Roles already has (`includes/capabilities.php`, `includes/rbac.php`):
+
+| Capability | Kind | Out of the box |
+|---|---|---|
+| `assets.consumables_adjust` - adjust stock, and **finish a stock take** (which posts its differences) | A power: deny by default | Administrators only; grant it to a role to let others |
+| `assets.consumables_issue` - issue and return | Everyday work (`analystMayAct()`) | Anyone with Assets, until Assets → Settings restricts it to a role |
+| `assets.consumables_receive` - receive deliveries | Everyday work | Anyone with Assets, until restricted |
+| `assets.consumables` - items, types, levels, the reorder form | Settings | Administrators, or a role with it |
+
+Recording counts in a stock take needs only Assets access; **finishing** it needs `assets.consumables_adjust`.
 
 ## Related pages
 
