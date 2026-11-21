@@ -38,7 +38,7 @@ Analysts only. The self‑service portal does not get this.
 
 ### Was "deliberately absent" - now on its way
 
-This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread, then reading the room in your own language, then threads, forward and *Seen by*** (below); attaching from Files follows.
+This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread, then reading the room in your own language, then threads, forward and *Seen by*, then sharing files from Files** - everything in the [design](War-Room-Message-Actions-Design) is now built.
 
 ---
 
@@ -141,6 +141,13 @@ When an administrator switches it on, **everyone reads the war room in their own
 ## Attachments
 
 Up to five files per message. Screenshots appear in the conversation rather than as a filename you have to open.
+
+**+ offers Computer or Files** (Files only for people who can use the Files module). A file from **Files** is shared as a **link**, not a copy - a card with the file's type icon, name and size and *from Files*:
+
+- It always opens the **latest version** - edit the document tomorrow and everybody who clicks the card sees the new one.
+- Each reader gets **their own Files permissions**: View only opens without download (and with the folder's watermark, if it has one); no access shows the card with the file's name, greyed - *You don't have access to this file in Files* - so they know what to ask for.
+- A file **deleted or moved to the bin** shows *No longer available in Files*; restore it and the card works again.
+- Up to five per message; you can only share a file you can see yourself. Forwarding a message forwards the same link.
 
 **Click a file to open it in a window you can move and resize** - the same viewer Files and Tickets use: PDFs, Word and Excel documents, pictures, video, audio and text, without downloading, with **Download** beside them. The viewer needs no internet either; a type it cannot show simply downloads. Ctrl+click (or a middle click) still opens the file in a new tab.
 

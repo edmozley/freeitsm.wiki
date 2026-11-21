@@ -1,6 +1,6 @@
 # 💬 War room: doing things with a message - design
 
-**Asked for by Ed (21 Nov 2026)** · Status: **pieces 1-5 built** (reactions, quote, copy, links, the viewer; pin, save, mark as unread; threads; forward and Seen by; translation) - Files cards to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
+**Asked for by Ed (21 Nov 2026)** · Status: **built - all six pieces** (21 Nov 2026) · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
 
 ## In one paragraph
 
@@ -72,7 +72,7 @@ Each piece ships on its own.
 3. ✅ **Threads.** *Built 21 Nov 2026 - see [Developer Guide §7c](War-Room-Developer-Guide#7c--threads-590). One level; thread-only replies do not make a conversation unread; links, pins, saved messages and mentions open the thread at the reply.*
 4. ✅ **Forward, Seen by** (with its setting). *Built 21 Nov 2026 - see [Developer Guide §7d](War-Room-Developer-Guide#7d--forward-and--seen-by-590). The forward carries a snapshot of who, where and when; forwarded @names notify nobody; Seen by's switch is on the Message retention tab and stops recording when off.*
 5. ✅ **Translate - now automatic.** *Built 21 Nov 2026, brought forward by Ed. Instead of translating one message on request, everyone reads the whole room in their own language (Ed's idea): originals stored, translations stored once per message per language, a fade as each arrives, Show original per message, a per-person switch, and an administrator switch that is off by default. See [Developer Guide §7b](War-Room-Developer-Guide#7b--translation-590).*
-6. **Attach from Files** - the cards.
+6. ✅ **Attach from Files** - the cards. *Built 21 Nov 2026 - see [Developer Guide §7e](War-Room-Developer-Guide#7e--files-cards-590). Permissions are the Files module's own (`FilesAttach::viewFor()`); at most 5 per message; only files the sender can see.*
 
 ## Data (sketch)
 

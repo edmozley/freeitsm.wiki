@@ -182,6 +182,18 @@ warRoomReact($conn, $analystId, $messageId, $emoji, $on);   // false: unknown em
 
 **Tested by** `tests/warroom-message-actions.php` (64 checks, rolled back - piece 2 adds pins, the 50 limit, save, leaving a private channel, delete clearing both, mark as unread; piece 3 adds threads: the id trap, not in the conversation, counts, one level, also-sent, the thread view, the re-send, another channel's root, unread): reactions per viewer, the collation control, refusals, the poll re-sending a changed message (with an untouched control), quotes in/out of channel, deleted and gone originals, links. The screen was driven on the test install: link landing and flash, the menu, react, the picker (1,850 emoji, search), un-react, quote, copy, the PDF opening in the viewer.
 
+## 7e. 📁 Files cards (5.9.0)
+
+`warroom_file_links` (message - FK cascade, `file_item_id` - **no FK** to `files_items`, a purged file just shows as gone, and `name` - the name when shared).
+
+- **Sharing** - `send.php` accepts `files_items` (JSON array or `files_items[]`); `warRoomAddFileLinks()` keeps at most `WARROOM_MAX_FILE_LINKS` (5) and only items the **sender** can open (`FilesAttach::viewFor()->access`), each with its name as it was.
+- **Reading** - `warRoomAttachFileLinks()` asks `FilesAttach::viewFor($conn, $viewer, $item)` - the Files module's own answer: module access, the folder's level, deleted or binned (a binned folder counts) - once per item per request. With access: the live name, size and type; without: the shared name and nothing else; gone: `gone: true`. Nothing about a file is decided in the war room.
+- **Opening** - `FilesViewer.openItem($item)` (the same as a Files link in a ticket), which goes through `api/files/view.php`, so View only and watermarks apply; on refusal the page falls back to `files/?item=`.
+- **Forwarding** copies the link rows (the same item); **deleting** a message deletes its links.
+- **The + button** - when `WR_FILES` (the analyst can use Files) and `FilesPicker` is loaded, a click on `#wrAttachLabel` shows *Computer* / *Files* instead of the file chooser; *Computer* clicks the hidden input as before; *Files* opens `FilesPicker.open({mode: 'link'})`; picks wait as dashed chips (`pendingLinks`) until sent. The card's icon is `FilesIcons.file(name, 32)` - drawn from the file **type** (a fixed table), never from the name's text.
+
+**Tested by** `tests/warroom-message-actions.php` (87 checks): share only what you can see, per-viewer name/size/access, a rename live for those with access, the shared name for those without, forwarding the same link, a binned file gone, delete removing cards - on a temporary Files folder, grant and item inside the rolled-back transaction. The screen was driven with a real PDF uploaded through Files' own API: the card, the + menu, the picker, and the card opening the PDF in the viewer.
+
 ## 7d. ↪️ Forward and 👀 Seen by (5.9.0)
 
 **Forward** - `warRoomForward($conn, $analystId, $messageId, $toChannel, $comment)`, `message.php` action `forward` with `to_channel` or `to_analyst` (→ `warRoomOpenDm()`).
