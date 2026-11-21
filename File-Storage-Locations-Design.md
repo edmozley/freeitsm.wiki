@@ -1,6 +1,6 @@
 # 📦 Choosing where FreeITSM keeps its files - design
 
-**Raised by @vsc55 on [PR #350](https://github.com/edmozley/freeitsm/pull/350#issuecomment-6892723748)** · Status: **step 1 under way** - progress in [File stores - Developer Guide](File-Stores-Developer-Guide#progress) (Ed, 21 Nov 2026) · Related: [Storage usage](System#storage-usage-systemstorage-usage) (5.6.0), [Files storage](Files-Storage-Developer-Guide)
+**Raised by @vsc55 on [PR #350](https://github.com/edmozley/freeitsm/pull/350#issuecomment-6892723748)** · Status: **step 1 under way** - progress in [File stores - Developer Guide](File-Stores-Developer-Guide#progress) (Ed, 21 Nov 2026) · **Reviewed by @vsc55** on [#350](https://github.com/edmozley/freeitsm/pull/350) (21 Nov 2026) - his points are folded in below, marked 🐳 / 🔒 · Related: [Storage usage](System#storage-usage-systemstorage-usage) (5.6.0), [Files storage](Files-Storage-Developer-Guide)
 
 ## In one paragraph
 
@@ -83,8 +83,11 @@ D:\Data\
 A folder path read from the database needs care - it is exactly what a copied database would carry somewhere it does not belong. So:
 
 - **Only administrators** with the Storage permission can set it, and every change is recorded (who, when, from where to where).
-- **It is checked before it is accepted**: an absolute path, no `..`, the folder exists and FreeITSM can write, read back and delete a test file there; it is not inside another store's folder or the application's code; on Docker, it is on a volume (a folder that is not would be wiped by the next rebuild). A folder **the web server would serve to the public is refused** for stores fetched through PHP, which is all of them once step 1 is done.
+- **It is checked before it is accepted**: an absolute path, no `..`, the folder exists and FreeITSM can write, read back and delete a test file there; it is not inside another store's folder or the application's code; on Docker, it is on a volume (a folder that is not would be wiped by the next rebuild) - 🐳 using `storagePersistenceStatus()`, the check the Setup warning already relies on, which compares the folder's device with that of `/` (@vsc55). A folder **the web server would serve to the public is refused** for stores fetched through PHP, which is all of them once step 1 is done.
 - **A copied database cannot write into the wrong install's files.** When a folder is chosen, FreeITSM leaves a small marker file in it naming this installation and the store. If the database is ever copied - to a test install, a restored backup, a new server - and points at a folder whose marker names a different installation or store, FreeITSM refuses to write there and says why on System → Storage, rather than mixing two installs' files.
+- 🔒 **The installation's id comes from outside the database** (@vsc55). Otherwise the marker protects nothing: production keeps ticket attachments in `D:\Data\Ticket attachments`, someone restores production's database into a test install on the same server, and the test install - now carrying production's settings - points at the same folder. If "which installation am I" were read from the database, the test install would believe it is production, the marker would match, and it would write and delete in production's files. So each install **generates a random id once and keeps it in a file of its own**, beside the encryption key (`ENCRYPTION_KEY_PATH`; on Docker, on the same volume), and the marker is checked against that file. A copied database arrives with a different id and is refused. *Not* derived from the encryption key: a restored copy often brings the key too, so it can read encrypted settings. FreeITSM has no such id today - it is new in step 2.
+  - If that file is ever lost (a rebuild without its volume), every moved store refuses to write and System → Storage says why, loudly. The administrator re-runs **Test** on each store and confirms *"this folder belongs to this install"*, which writes a new marker. Refusing is the safe failure: a store that stops taking files is noticed at once; one that writes into another install's folder is not.
+- 🔒 **A chosen folder with no marker counts as "not checked yet"** (@vsc55). That happens with a new, empty Docker volume or a folder someone emptied. FreeITSM does not write there until the store's **Test** has been run again - otherwise new files would quietly start landing in an empty folder while the old ones are somewhere else. (Today's folders inside the application, the default, need no marker.)
 - **Storage usage shows the chosen folder** for every store, so an unexpected location is easy to spot.
 
 ### Step 3 - moving one store: the steps
@@ -94,7 +97,13 @@ On System → Storage, a store's **Move** walks through:
 1. **Choose the folder.** The recommended path is filled in; change it if you like.
 2. **Test.** FreeITSM writes, reads back and deletes a test file, and runs the checks above. Nothing is moved and nothing is switched.
 3. **Copy the files - you do this.** Copy the *contents* of the old folder into the new one, exactly as they are (Explorer, `robocopy`, `rsync`). The screen shows the exact source and destination to copy. Copy, do not move: the old folder stays as it is. FreeITSM does not copy files itself (Ed, 21 Nov 2026) - its job is to verify.
-4. **Check.** FreeITSM checks **every file the database knows about** for that store - not a sample - is in the new folder at the right size, and reports *"4,812 of 4,812 found"*, listing any that are missing. Switching is not offered until every file is accounted for (a file already missing from the old folder is listed separately, so a gap that was there before the move cannot block it).
+   - 🐳 **In a container** (FreeITSM knows from `FREEITSM_CONTAINER`, as D013 does) Explorer and `robocopy` do not apply, so the screen gives the exact command instead, with the folder the administrator chose (@vsc55):
+     ```
+     docker compose exec app cp -a /var/www/html/tickets/attachments/. /app/data/ticket-attachments/
+     ```
+     The compose service is `app` and the image is Debian with GNU `cp`. The `/.` copies the folder's contents, hidden files such as `.htaccess` included. If the parent folder is missing, `cp` fails without copying anything - so `/app/data` must exist first (see Docker below). The image sets no `USER`, so this runs as root and `cp -a` keeps the files owned by www-data. *Not yet run inside a container - @vsc55 has offered to test the moves on a Docker install.*
+   - A copy made **from the host** instead needs `chown -R www-data:www-data` afterwards; the screen says so.
+4. **Check.** FreeITSM checks **every file the database knows about** for that store - not a sample - is in the new folder at the right size, and reports *"4,812 of 4,812 found"*, listing any that are missing. 🐳 It also checks that **the web server's own user can read every file and write in the folder** (@vsc55) - a file that is there but owned by root after a copy from the host would otherwise pass the check and fail the first time someone opens it. Switching is not offered until every file is accounted for (a file already missing from the old folder is listed separately, so a gap that was there before the move cannot block it).
 5. **Switch.** From now on new files go to the new folder. Files that arrived **while you were copying** (mail is fetched every minute) are not lost: until you press **Finished**, a file not found in the new folder is read from the old one instead.
 6. **Take a breather.** Use FreeITSM as normal. **Go back** returns the store to the old folder in one click, because the old folder is still there.
 7. **Finished.** When you are happy, press **Finished**. FreeITSM checks again first and lists any file still only in the old folder - the ones that arrived during the copy - for you to copy across; **Finished** is only offered once there are none. From then on it stops looking in the old folder. FreeITSM never deletes the old folder for you; you delete it when you are ready.
@@ -115,6 +124,20 @@ Easiest and lowest-risk first, so the process is proved on something small:
 ### Docker
 
 With one volume per store today, moving a store to a different folder **inside the container** needs that folder on a volume - the Test refuses one that is not. The simplest Docker setup becomes one volume for the recommended parent folder (`/app/data`) with every store chosen inside it, which is what @vsc55 originally proposed; installs that keep today's folders keep today's volumes.
+
+🐳 **What changes in the image** (@vsc55, 21 Nov 2026) - for new installs, and harmless for existing ones:
+
+- `/app/data` is outside the web root (`/var/www/html`). The **`Dockerfile` creates it, owned by www-data**, so the copy command above has somewhere to go.
+- **`docker-compose.yml` ships an empty `data:/app/data` volume.** It changes nothing for an existing install - nothing is written there until a store is moved.
+- A **`FREEITSM_DATA_DIR`** environment variable makes System → Storage suggest that folder as the parent for every store.
+
+🐳 **Persistence follows the store** (@vsc55). Once a store has moved, everything that talks about where files must persist uses the store's *current* folder - `fileStoreDir()` - not the old one:
+
+- the Setup warning about folders that are not on a volume;
+- the `docker-compose.override.yml` it generates;
+- D013's backup commands.
+
+Each of them warns if a chosen folder is not on a volume. After **Finished**, the screen says which old volume line in `docker-compose.yml` is no longer needed - and, like the old folder itself, leaves removing it to the administrator.
 
 ## What does not change
 
@@ -142,3 +165,4 @@ With one volume per store today, moving a store to a different folder **inside t
 | 21 Nov 2026 | **Branding and LMS content stay where they are** for now; revisit in another release (Ed). |
 | 21 Nov 2026 | **Folders organised by module**: today's single `uploads/` folder holds several modules' files, so each becomes its own store and folder - Documents, Knowledge pictures, Emailed reports, API log archive, Asset imports. Documents stays one folder, because the same documents are attached across tickets, notes, assets, articles and projects (Ed; Documents noted here). |
 | 21 Nov 2026 | **The administrator copies the files; FreeITSM verifies** - no *Copy for me* (Ed). |
+| 21 Nov 2026 | **@vsc55's review folded in** (Ed: update the design accordingly): `/app/data` created in the image with an empty volume and `FREEITSM_DATA_DIR`; the volume check reuses `storagePersistenceStatus()`; the exact `docker compose exec ... cp -a` command in a container; *Check* also proves the web server's user can read and write; the Setup warning, compose override and D013 follow the store's current folder; the installation id behind the marker lives **in a file outside the database**; a chosen folder with no marker is *not checked yet* and is not written to. |
