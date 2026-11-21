@@ -38,7 +38,7 @@ Analysts only. The self‑service portal does not get this.
 
 ### Was "deliberately absent" - now on its way
 
-This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread, then reading the room in your own language** (below); threads, forward, *Seen by* and attaching from Files follow, one at a time.
+This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread, then reading the room in your own language, then threads** (below); forward, *Seen by* and attaching from Files follow, one at a time.
 
 ---
 
@@ -92,6 +92,18 @@ Searches every conversation you can see, or just the one you are in.
 Reacting needs nothing more than being able to post in the conversation: an archived channel shows its reactions but takes no new ones.
 
 > 📵 **Still nothing from the internet.** The emoji are the ones your computer already draws, and the full list ships with FreeITSM as a file. Emoji search is by English names - 1,800 names are not translated; the group names are.
+
+---
+
+## Threads
+
+**Reply in thread** (right-click a message) opens it in the panel on the right with its own reply box, so a side conversation - who is going to floor 3, what the error said - does not fill the main one.
+
+- The message then shows **💬 3 replies · last 17:07**; click it to open the thread.
+- Tick **Also send to this conversation** when everyone should see a reply. It appears in both places, marked *↪ replied in a thread*, which opens the thread.
+- Replying to a reply adds to the same thread - one level, as in Teams and Slack.
+- A thread-only reply does not make the conversation show as unread; one also sent to it does. Mentioning somebody in a thread notifies them as usual, and the bell takes them straight to the reply - so do links, pins and saved messages that point at one.
+- Reactions, pins, saving, copying, links and translation all work inside a thread.
 
 ---
 
