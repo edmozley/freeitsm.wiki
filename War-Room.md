@@ -36,11 +36,9 @@ The alternative, on the day it happens, is everybody standing up and shouting ac
 
 Analysts only. The self‑service portal does not get this.
 
-### Still deliberately absent
+### Was "deliberately absent" - now on its way
 
-No threads, no emoji reactions, no message permalinks. These are polish on a tool people use all day; this is not that tool.
-
-> 🔄 **Changing (21 Nov 2026):** Ed has asked for threads, reactions, permanent links and more - see [Doing things with a message - design](War-Room-Message-Actions-Design). This section is replaced as each piece ships.
+This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first** (below); pin, save, mark as unread, threads, forward, *Seen by*, translate and attaching from Files follow, one at a time.
 
 ---
 
@@ -78,9 +76,27 @@ Searches every conversation you can see, or just the one you are in.
 
 ---
 
+## Doing things with a message
+
+**Right-click a message**, or use its **⋯** button (on a phone, press and hold), for one menu:
+
+- **Ten quick reactions** - 👍 ❤️ 😂 😮 😢 🎉 👀 ✅ 🙏 🔥 - and **+** for every emoji, with a search box (by English name), a tab per group and your recently used ones first. Reactions show under the message with a count; **click one to add or take away yours**, hover to see who. Yours is outlined.
+- **Quote** - your reply shows the message in a box above it, with who said it and when; click the box to jump to the original. It is a reference, not pasted text: if the original is deleted, or removed by retention, the box says so.
+- **Copy message** - the text, with who said it and when (attachments by name).
+- **Copy link** - a permanent link to the message. Opening it shows the conversation scrolled to that message, highlighted, even if it is older than what normally loads. It only works for somebody who can read that conversation; anyone else, or anyone following a link to a message that has gone, is told it is not available.
+- **Edit** and **Delete**, as below - they stay on the message too.
+
+Reacting needs nothing more than being able to post in the conversation: an archived channel shows its reactions but takes no new ones.
+
+> 📵 **Still nothing from the internet.** The emoji are the ones your computer already draws, and the full list ships with FreeITSM as a file. Emoji search is by English names - 1,800 names are not translated; the group names are.
+
+---
+
 ## Attachments
 
 Up to five files per message. Screenshots appear in the conversation rather than as a filename you have to open.
+
+**Click a file to open it in a window you can move and resize** - the same viewer Files and Tickets use: PDFs, Word and Excel documents, pictures, video, audio and text, without downloading, with **Download** beside them. The viewer needs no internet either; a type it cannot show simply downloads. Ctrl+click (or a middle click) still opens the file in a new tab.
 
 Files are only ever reachable through FreeITSM, which checks you can read the channel first — a link to one is no use to anybody who cannot. They are deleted along with their message, including when retention removes it.
 

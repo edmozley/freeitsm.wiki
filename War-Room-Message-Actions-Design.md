@@ -1,6 +1,6 @@
 # 💬 War room: doing things with a message - design
 
-**Asked for by Ed (21 Nov 2026)** · Status: **design agreed - nothing built yet** · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
+**Asked for by Ed (21 Nov 2026)** · Status: **piece 1 built** (reactions, quote, copy, links, the viewer) - the rest to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
 
 ## In one paragraph
 
@@ -67,7 +67,7 @@ Clicking an attachment - from the computer or from Files - opens it in **the sha
 
 Each piece ships on its own.
 
-1. **The menu, reactions** (quick and full picker), **quote, copy message, copy link** and opening a link; attachments open in the viewer.
+1. ✅ **The menu, reactions** (quick and full picker), **quote, copy message, copy link** and opening a link; attachments open in the viewer. *Built 21 Nov 2026 - see [Developer Guide §7a](War-Room-Developer-Guide#7a--doing-things-with-a-message-590). Edit and Delete stay on the message as well as in the menu. Copy message copies plain text (messages have no formatting).*
 2. **Pin, save, mark as unread.**
 3. **Threads.**
 4. **Forward, Seen by** (with its setting).
