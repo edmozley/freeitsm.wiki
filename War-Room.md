@@ -38,7 +38,7 @@ Analysts only. The self‑service portal does not get this.
 
 ### Was "deliberately absent" - now on its way
 
-This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first** (below); pin, save, mark as unread, threads, forward, *Seen by*, translate and attaching from Files follow, one at a time.
+This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread** (below); threads, forward, *Seen by*, translate and attaching from Files follow, one at a time.
 
 ---
 
@@ -82,9 +82,12 @@ Searches every conversation you can see, or just the one you are in.
 
 - **Ten quick reactions** - 👍 ❤️ 😂 😮 😢 🎉 👀 ✅ 🙏 🔥 - and **+** for every emoji, with a search box (by English name), a tab per group and your recently used ones first. Reactions show under the message with a count; **click one to add or take away yours**, hover to see who. Yours is outlined.
 - **Quote** - your reply shows the message in a box above it, with who said it and when; click the box to jump to the original. It is a reference, not pasted text: if the original is deleted, or removed by retention, the box says so.
-- **Copy message** - the text, with who said it and when (attachments by name).
+- **Copy text** - just the message. **Copy with name and time** - the same, with who said it and when. Attachments are copied by name.
 - **Copy link** - a permanent link to the message. Opening it shows the conversation scrolled to that message, highlighted, even if it is older than what normally loads. It only works for somebody who can read that conversation; anyone else, or anyone following a link to a message that has gone, is told it is not available.
-- **Edit** and **Delete**, as below - they stay on the message too.
+- **Pin** - puts the message in a **📌 Pinned** bar at the top of the conversation, for everyone. Anyone who can post in the conversation can pin and unpin; who pinned it, and when, shows on the 📌 and in the list. Up to 50 pins per conversation.
+- **Save** - keeps the message in your own **Saved** list (the button beside Search), across every conversation; nobody else sees it, and a 🔖 marks it for you. Leave a private conversation and its saved messages drop out of your list.
+- **Mark as unread** - the conversation shows as unread from that message, and stays so until you leave it and come back - so you can carry on reading and still be reminded later. (Your own messages never count as unread.)
+- **Edit** and **Delete**, as below - they stay on the message too. Deleting a message also unpins it and takes it off everyone's Saved list.
 
 Reacting needs nothing more than being able to post in the conversation: an archived channel shows its reactions but takes no new ones.
 

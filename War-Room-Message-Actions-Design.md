@@ -1,6 +1,6 @@
 # 💬 War room: doing things with a message - design
 
-**Asked for by Ed (21 Nov 2026)** · Status: **piece 1 built** (reactions, quote, copy, links, the viewer) - the rest to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
+**Asked for by Ed (21 Nov 2026)** · Status: **pieces 1 and 2 built** (reactions, quote, copy, links, the viewer; pin, save, mark as unread) - the rest to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
 
 ## In one paragraph
 
@@ -68,7 +68,7 @@ Clicking an attachment - from the computer or from Files - opens it in **the sha
 Each piece ships on its own.
 
 1. ✅ **The menu, reactions** (quick and full picker), **quote, copy message, copy link** and opening a link; attachments open in the viewer. *Built 21 Nov 2026 - see [Developer Guide §7a](War-Room-Developer-Guide#7a--doing-things-with-a-message-590). Edit and Delete stay on the message as well as in the menu. Copy message copies plain text (messages have no formatting).*
-2. **Pin, save, mark as unread.**
+2. ✅ **Pin, save, mark as unread.** *Built 21 Nov 2026. Saved is a button beside Search rather than in the left panel - it lists across conversations, like Search does. Pins capped at 50 per conversation.*
 3. **Threads.**
 4. **Forward, Seen by** (with its setting).
 5. **Translate.**
@@ -99,3 +99,4 @@ All of them go with their message (foreign keys that cascade), so retention and 
 | 21 Nov 2026 | **Forwarding copies a computer attachment** - war room files never change, so the copy always matches, and deleting a message still really destroys its file (Ed, after weighing a shared link). |
 | 21 Nov 2026 | **+ offers Computer or Files.** A Files file is a **live link** shown as a card with a type icon: latest version, the viewer's own Files permissions, its name shown even to people without access (Ed). Forwarding forwards the link. |
 | 21 Nov 2026 | **Every attachment opens in the shared viewer** used by Files and Tickets (Ed). |
+| 21 Nov 2026 | **Copy offers a choice**: just the text, or with the name and time (Ed) - built as two menu items rather than a hover submenu, which works the same by keyboard and on a phone. |

@@ -164,11 +164,23 @@ warRoomReact($conn, $analystId, $messageId, $emoji, $on);   // false: unknown em
 
 **Permanent links** - `war-room/?channel=<id>&message=<id>` (database ids). `war-room/index.php` asks `warRoomChannelOfMessage()`: the message's channel if the analyst can read it, else 0 - one answer for "gone" and "not yours", so a link cannot probe which message ids exist. The page loads with `poll.php?...&around=<id>`, which returns up to 30 messages before it and everything after (500 at most); the poll carries on from the newest. Clicking a quote of a message that is not on the page reloads around it the same way.
 
+**Pin, save, mark as unread** (piece 2):
+
+| | Table / column | Function | Rule |
+|---|---|---|---|
+| Pin | `warroom_pins` (channel, message - unique, `pinned_by`, `pinned_datetime`) | `warRoomPin($conn, $analystId, $messageId, $on)` → `'ok'` / `'full'` / `'no'` | anyone who can **post**; `WARROOM_MAX_PINS` = 50 per channel (HTTP 409 `pins_full`); stamps `changed_datetime` so everyone's poll redraws it; `pinned_by` is `history` in the analyst lifecycle (kept, shown) |
+| Save | `warroom_saved` (analyst, message - unique) | `warRoomSave(...)`, `warRoomSavedList($conn, $analystId)` | anyone who can **read**; personal, so the client redraws locally and nothing is stamped; the list is filtered through the reader's own `warRoomChannelList(..., true)`, which both names a DM from their side and drops a channel they have left |
+| Unread | `warroom_reads.last_read_message_id` | `warRoomMarkUnread(...)` | sets the marker to the previous message's id - **the one place it moves backwards** (`warRoomMarkRead()` uses `GREATEST`). The client then polls with `read=0` for that channel (`holdRead`) until the analyst switches away |
+
+`warRoomMessages()` returns `pinned: {by, at}|null` and `saved: bool` (for the viewer); `poll.php` returns `pins` (the count) for the bar; `api/war-room/lists.php` serves `?list=pins&channel_id=` and `?list=saved`. `warRoomDeleteMessage()` deletes the message's pins and saves - a pin or a bookmark of a tombstone would point at nothing.
+
+**Copy** is two items, *Copy text* and *Copy with name and time*, rather than a hover submenu (Ed asked for a choice; two plain items work the same by keyboard and on a phone, where nothing hovers).
+
 **Copying** goes through `window.copyToClipboard()` (`assets/js/clipboard.js`), which works on plain HTTP where `navigator.clipboard` does not exist - and says so when the browser refuses.
 
 **Attachments open in `FilesViewer.openUrl()`** (`assets/js/files-viewer.js`, with `float-window.js` and `files-icons.js` loaded by the page, `float-window.css` for its look). Its libraries ship in `assets/js/vendor/` and load on first use, so the no-internet rule holds. `openUrl()` returns null for a type it cannot show; the click then follows the link as before.
 
-**Tested by** `tests/warroom-message-actions.php` (28 checks, rolled back): reactions per viewer, the collation control, refusals, the poll re-sending a changed message (with an untouched control), quotes in/out of channel, deleted and gone originals, links. The screen was driven on the test install: link landing and flash, the menu, react, the picker (1,850 emoji, search), un-react, quote, copy, the PDF opening in the viewer.
+**Tested by** `tests/warroom-message-actions.php` (51 checks, rolled back - piece 2 adds pins, the 50 limit, save, leaving a private channel, delete clearing both, mark as unread): reactions per viewer, the collation control, refusals, the poll re-sending a changed message (with an untouched control), quotes in/out of channel, deleted and gone originals, links. The screen was driven on the test install: link landing and flash, the menu, react, the picker (1,850 emoji, search), un-react, quote, copy, the PDF opening in the viewer.
 
 ## 8. Gotchas worth knowing before you touch this
 
