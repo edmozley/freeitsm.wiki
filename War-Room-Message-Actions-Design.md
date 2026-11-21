@@ -1,6 +1,6 @@
 # 💬 War room: doing things with a message - design
 
-**Asked for by Ed (21 Nov 2026)** · Status: **pieces 1, 2, 3 and 5 built** (reactions, quote, copy, links, the viewer; pin, save, mark as unread; threads; translation) - forward, Seen by and Files cards to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
+**Asked for by Ed (21 Nov 2026)** · Status: **pieces 1-5 built** (reactions, quote, copy, links, the viewer; pin, save, mark as unread; threads; forward and Seen by; translation) - Files cards to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
 
 ## In one paragraph
 
@@ -70,7 +70,7 @@ Each piece ships on its own.
 1. ✅ **The menu, reactions** (quick and full picker), **quote, copy message, copy link** and opening a link; attachments open in the viewer. *Built 21 Nov 2026 - see [Developer Guide §7a](War-Room-Developer-Guide#7a--doing-things-with-a-message-590). Edit and Delete stay on the message as well as in the menu. Copy message copies plain text (messages have no formatting).*
 2. ✅ **Pin, save, mark as unread.** *Built 21 Nov 2026. Saved is a button beside Search rather than in the left panel - it lists across conversations, like Search does. Pins capped at 50 per conversation.*
 3. ✅ **Threads.** *Built 21 Nov 2026 - see [Developer Guide §7c](War-Room-Developer-Guide#7c--threads-590). One level; thread-only replies do not make a conversation unread; links, pins, saved messages and mentions open the thread at the reply.*
-4. **Forward, Seen by** (with its setting).
+4. ✅ **Forward, Seen by** (with its setting). *Built 21 Nov 2026 - see [Developer Guide §7d](War-Room-Developer-Guide#7d--forward-and--seen-by-590). The forward carries a snapshot of who, where and when; forwarded @names notify nobody; Seen by's switch is on the Message retention tab and stops recording when off.*
 5. ✅ **Translate - now automatic.** *Built 21 Nov 2026, brought forward by Ed. Instead of translating one message on request, everyone reads the whole room in their own language (Ed's idea): originals stored, translations stored once per message per language, a fade as each arrives, Show original per message, a per-person switch, and an administrator switch that is off by default. See [Developer Guide §7b](War-Room-Developer-Guide#7b--translation-590).*
 6. **Attach from Files** - the cards.
 

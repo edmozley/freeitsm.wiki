@@ -38,7 +38,7 @@ Analysts only. The self‑service portal does not get this.
 
 ### Was "deliberately absent" - now on its way
 
-This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread, then reading the room in your own language, then threads** (below); forward, *Seen by* and attaching from Files follow, one at a time.
+This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread, then reading the room in your own language, then threads, forward and *Seen by*** (below); attaching from Files follows.
 
 ---
 
@@ -104,6 +104,20 @@ Reacting needs nothing more than being able to post in the conversation: an arch
 - Replying to a reply adds to the same thread - one level, as in Teams and Slack.
 - A thread-only reply does not make the conversation show as unread; one also sent to it does. Mentioning somebody in a thread notifies them as usual, and the bell takes them straight to the reply - so do links, pins and saved messages that point at one.
 - Reactions, pins, saving, copying, links and translation all work inside a thread.
+
+---
+
+## Forward and Seen by
+
+**Forward to...** sends a message to another conversation or to a person (their direct message opens if need be), with an optional comment posted just before it.
+
+- The forward carries the **text and any files** - the people there may not be able to read the original - under *↪ Forwarded from Sarah Williams in Everyone · 10:42*, which links back to the original for anybody who can read it.
+- Files are **copied**, so deleting a message still really destroys its own files.
+- **@names in forwarded text notify nobody again** - forwarding "@Sarah can you look?" does not ping Sarah a second time.
+
+**Seen by** lists who has read a message and when - the first time each person's place in the conversation passed it - and, in a conversation of 30 people or fewer, who has not read it yet. The author is never listed. A reply that lives only inside a thread has no Seen by: reading the conversation does not mean reading the thread.
+
+**Switching Seen by off (administrators):** War room → Settings → **Message retention** → *Seen by*. It is **on by default** - in an outage, knowing an update has actually been seen is half its value - and turning it off **stops recording read times**, it does not just hide them.
 
 ---
 

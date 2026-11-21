@@ -182,6 +182,22 @@ warRoomReact($conn, $analystId, $messageId, $emoji, $on);   // false: unknown em
 
 **Tested by** `tests/warroom-message-actions.php` (64 checks, rolled back - piece 2 adds pins, the 50 limit, save, leaving a private channel, delete clearing both, mark as unread; piece 3 adds threads: the id trap, not in the conversation, counts, one level, also-sent, the thread view, the re-send, another channel's root, unread): reactions per viewer, the collation control, refusals, the poll re-sending a changed message (with an untouched control), quotes in/out of channel, deleted and gone originals, links. The screen was driven on the test install: link landing and flash, the menu, react, the picker (1,850 emoji, search), un-react, quote, copy, the PDF opening in the viewer.
 
+## 7d. ↪️ Forward and 👀 Seen by (5.9.0)
+
+**Forward** - `warRoomForward($conn, $analystId, $messageId, $toChannel, $comment)`, `message.php` action `forward` with `to_channel` or `to_analyst` (→ `warRoomOpenDm()`).
+- Must be able to READ the original's channel and POST in the destination; returns 0 otherwise.
+- The comment goes first through `warRoomSend()` (so its own @names do notify). The forward itself is inserted **directly**, not through `warRoomSend()`, so the forwarded text's @names are **not** resolved again.
+- `warroom_messages.forwarded_from_id` (no FK) + `fwd_author`, `fwd_channel` (named from the forwarder's side, via their channel list), `fwd_created` - snapshots, because the readers may not be able to look the original up. The row's `forward` is `{from, author, channel, created}`; the page draws it as a link to `?message=<from>`, which `index.php` answers with "not available" for anyone who cannot read it.
+- Files are copied to new random names in `fileStoreDir('war-room')`; a missing source file is skipped.
+- ⚠️ `lastInsertId()` is read straight after the insert (§8).
+
+**Seen by** - `warroom_read_marks` (analyst, channel, `up_to_message_id`, `read_datetime`; FKs cascade; lifecycle `personal`).
+- `warRoomMarkRead()` adds a row whenever an analyst's marker moves **forward** - only while `warRoomSeenByEnabled()`: setting `warroom_seen_by` (owned by the retention tab), absent = on. Off means nothing is recorded.
+- `warRoomSeenBy($conn, $analystId, $messageId)` = `MIN(read_datetime)` per analyst over marks with `up_to_message_id >= id`, author left out; *not yet* from `warRoomChannelAudience()` (`[id => name]`) when it has 30 or fewer people. Mark as unread does not change the first read time (a later re-read only adds a later mark). A thread-only reply returns null.
+- `lists.php?list=seen&id=`; `warRoomPrune()` also drops marks older than the retention period.
+
+**Tested by** `tests/warroom-message-actions.php` (79 checks): forward text and origin, the comment, a real file copied byte for byte under a new name, no repeat mentions, both permission refusals, forwarding to a person; Seen by's list and times, the author left out, first-read time kept across mark-unread, thread-only replies, access, and switched off = nothing recorded.
+
 ## 7c. 🧵 Threads (5.9.0)
 
 `warroom_messages.thread_root_id` (the first message - always top-level) and `also_in_channel`; index `(thread_root_id, id)`. **No foreign key**, as with quotes: retention may remove the first message and its replies stay.
