@@ -607,6 +607,7 @@
   - [↳ 💾 Storage usage](System#storage-usage-systemstorage-usage)
     - [↳ 🛠️ Storage usage - Developer Guide](System-Storage-Usage-Developer-Guide)
     - [↳ 📐 Choosing where files are kept - design (#350)](File-Storage-Locations-Design)
+    - [↳ 🛠️ File stores - Developer Guide](File-Stores-Developer-Guide)
     - [↳ 🧹 Imported people](Imported-People)
   - [↳ ✉️ Emailed reports](Emailed-Reports)
     - [↳ 🛠️ Emailed reports - Developer Guide](Emailed-Reports-Developer-Guide)

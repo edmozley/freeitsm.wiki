@@ -1,6 +1,6 @@
 # 📦 Choosing where FreeITSM keeps its files - design
 
-**Raised by @vsc55 on [PR #350](https://github.com/edmozley/freeitsm/pull/350#issuecomment-6892723748)** · Status: **design agreed - nothing built yet** (Ed, 21 Nov 2026) · Related: [Storage usage](System#storage-usage-systemstorage-usage) (5.6.0), [Files storage](Files-Storage-Developer-Guide)
+**Raised by @vsc55 on [PR #350](https://github.com/edmozley/freeitsm/pull/350#issuecomment-6892723748)** · Status: **step 1 under way** - progress in [File stores - Developer Guide](File-Stores-Developer-Guide#progress) (Ed, 21 Nov 2026) · Related: [Storage usage](System#storage-usage-systemstorage-usage) (5.6.0), [Files storage](Files-Storage-Developer-Guide)
 
 ## In one paragraph
 
