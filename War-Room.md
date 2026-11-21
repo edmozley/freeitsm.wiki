@@ -58,7 +58,7 @@ This page used to say *"no threads, no emoji reactions, no message permalinks - 
 
 ## Mentions and the bell
 
-Type `@` and start typing a name, then pick it from the list or just keep typing. **Backspace at the end of a name removes the whole mention in one press.** By default the picker inserts the first name and only adds a surname when two people share one — you can change that in the panel on the left.
+Type `@` and start typing a name, then pick it from the list or just keep typing. **Backspace at the end of a name removes the whole mention in one press.** By default the picker inserts the first name and only adds a surname when two people share one — you can change that in **Preferences → War room**.
 
 `@everyone` notifies the whole channel. In a war room that is a normal thing to want, not an etiquette problem.
 
@@ -84,7 +84,7 @@ Searches every conversation you can see, or just the one you are in.
 - **Quote** - your reply shows the message in a box above it, with who said it and when; click the box to jump to the original. It is a reference, not pasted text: if the original is deleted, or removed by retention, the box says so.
 - **Copy text** - just the message. **Copy with name and time** - the same, with who said it and when. Attachments are copied by name.
 - **Copy link** - a permanent link to the message. Opening it shows the conversation scrolled to that message, highlighted, even if it is older than what normally loads. It only works for somebody who can read that conversation; anyone else, or anyone following a link to a message that has gone, is told it is not available.
-- **Pin** - puts the message in a **📌 Pinned** bar at the top of the conversation, for everyone. Anyone who can post in the conversation can pin and unpin; who pinned it, and when, shows on the 📌 and in the list. Up to 50 pins per conversation.
+- **Pin** - puts the message in the **📌 pinned bar** at the top of the conversation, for everyone. The bar shows the newest pin - who wrote it and the start of it, in your language when it has been translated - and clicking it goes to the message (or its thread); with two or more, **Pinned (3) ▸** at the right opens them all. Anyone who can post in the conversation can pin and unpin; who pinned it, and when, shows on the 📌 and in the list. Up to 50 pins per conversation.
 - **Save** - keeps the message in your own **Saved** list (the button beside Search), across every conversation; nobody else sees it, and a 🔖 marks it for you. Leave a private conversation and its saved messages drop out of your list.
 - **Mark as unread** - the conversation shows as unread from that message, and stays so until you leave it and come back - so you can carry on reading and still be reminded later. (Your own messages never count as unread.)
 - **Edit** and **Delete**, as below - they stay on the message too. Deleting a message also unpins it and takes it off everyone's Saved list.
@@ -126,7 +126,7 @@ Reacting needs nothing more than being able to post in the conversation: an arch
 When an administrator switches it on, **everyone reads the war room in their own FreeITSM language**, whatever language each message was typed in. Four people writing in English, French, Spanish and German each see the whole conversation in their own language.
 
 - A message always shows **as written** first; its translation **fades in** when it arrives (usually a second or two), with a quiet line under it: *Translated from French · Show original*. Click it to see the original, again to go back.
-- **Show messages in my language**, in the panel on the left, turns it off (or back on) just for you.
+- **Show messages in my language**, in **Preferences → War room**, turns it off (or back on) just for you.
 - Names after @, server names, IP addresses, ticket and change references, error codes and anything that looks like code are kept exactly as written.
 - An edited message is translated again; a deleted one takes its translations with it.
 

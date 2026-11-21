@@ -168,7 +168,7 @@ warRoomReact($conn, $analystId, $messageId, $emoji, $on);   // false: unknown em
 
 | | Table / column | Function | Rule |
 |---|---|---|---|
-| Pin | `warroom_pins` (channel, message - unique, `pinned_by`, `pinned_datetime`) | `warRoomPin($conn, $analystId, $messageId, $on)` → `'ok'` / `'full'` / `'no'` | anyone who can **post**; `WARROOM_MAX_PINS` = 50 per channel (HTTP 409 `pins_full`); stamps `changed_datetime` so everyone's poll redraws it; `pinned_by` is `history` in the analyst lifecycle (kept, shown) |
+| Pin | `warroom_pins` (channel, message - unique, `pinned_by`, `pinned_datetime`) | `warRoomPin($conn, $analystId, $messageId, $on)` → `'ok'` / `'full'` / `'no'` | anyone who can **post**; `WARROOM_MAX_PINS` = 50 per channel (HTTP 409 `pins_full`); stamps `changed_datetime` so everyone's poll redraws it; `pinned_by` is `history` in the analyst lifecycle (kept, shown). The poll sends `pins` (`warRoomPinCount()`, deleted messages not counted) and `pin_top` (`warRoomPinTop()`: id, author, first 300 characters, `lang`, stored translation) for the bar's preview |
 | Save | `warroom_saved` (analyst, message - unique) | `warRoomSave(...)`, `warRoomSavedList($conn, $analystId)` | anyone who can **read**; personal, so the client redraws locally and nothing is stamped; the list is filtered through the reader's own `warRoomChannelList(..., true)`, which both names a DM from their side and drops a channel they have left |
 | Unread | `warroom_reads.last_read_message_id` | `warRoomMarkUnread(...)` | sets the marker to the previous message's id - **the one place it moves backwards** (`warRoomMarkRead()` uses `GREATEST`). The client then polls with `read=0` for that channel (`holdRead`) until the analyst switches away |
 
