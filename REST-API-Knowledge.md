@@ -180,10 +180,47 @@ Every article, folder and access list comes back with a `revision`. Send it back
 
 | | |
 |---|---|
-| 🔵 `POST /knowledge/articles/{id}/images` | `{ "filename": "diagram.png", "content_base64": "…", "client_reference": "old-img-881" }`. PNG, JPEG, GIF, WebP, BMP, HEIC/HEIF - **no SVG** - up to **10 MiB**. Returns `id`, `sha256`, `size_bytes` and `url` |
+| 🔵 `POST /knowledge/articles/{id}/images` | `{ "filename": "diagram.png", "content_base64": "…", "client_reference": "old-img-881" }`. PNG, JPEG, GIF, WebP, BMP, HEIC/HEIF - **no SVG** - up to the install's limit (**10 MiB** unless an administrator chose otherwise). Returns `id`, `sha256`, `size_bytes` and `url` |
+| 🟢 `GET /knowledge/images/constraints` | 5.9.0 ([#417](https://github.com/edmozley/freeitsm/issues/417)): the limit and formats in force - read these, never hard-code them. See below |
 | 🟢 `GET /knowledge/articles/{id}/images` | The article's pictures |
 | 🟢 `GET /knowledge/images/{id}/content` | The bytes, for your key |
 | 🔴 `DELETE /knowledge/articles/{id}/images/{image_id}` | Remove one |
+
+#### 📏 How big a picture may be (5.9.0, [#417](https://github.com/edmozley/freeitsm/issues/417))
+
+An administrator chooses the largest picture under **Knowledge › Settings › Images**: 5, 10, 20, 25 or 50 MiB. Nothing is typed in, and an upgrade keeps 10 MiB. Ask before you send:
+
+```http
+GET /api/v1/knowledge/images/constraints
+```
+
+```json
+{ "data": {
+    "max_bytes": 10485760,            // largest decoded image
+    "default_max_bytes": 10485760,
+    "max_base64_length": 13981016,    // longest content_base64 - base64 is about a third bigger
+    "encoding": "base64",
+    "formats": [ { "extension": "png", "mime_types": ["image/png"] }, "…" ],
+    "request_max_bytes": 8388608,     // PHP post_max_size (null = none)
+    "within_server_limits": false     // PHP's post_max_size or memory_limit is too small for max_bytes
+} }
+```
+
+Over the limit you get **413** `image_too_large`, with the numbers in `error.details` - never anything about the picture itself:
+
+```json
+{ "error": { "code": "image_too_large",
+    "message": "The image is larger than this installation's limit of 10485760 bytes (10 MiB) decoded. …",
+    "details": { "max_bytes": 10485760, "max_base64_length": 13981016 } } }
+```
+
+> [!WARNING]
+> **The server has its own limits, and FreeITSM never changes them.** A picture of `max_bytes` travels as about 1.33 × that in base64, and PHP holds it in memory about five times over while it is checked and stored. So for the larger choices:
+> - **`memory_limit`** must be at least about 5 × the image + 32 MB (PHP's 128 MB default covers 10 and 20 MiB).
+> - **`post_max_size`** should be at least the request size. PHP still reads a JSON body above it, but warns on every one - and with `display_errors` on, that warning lands in front of the reply and spoils it.
+> - **A web server or proxy in front of PHP** can refuse the request first with its own 413 - nginx's `client_max_body_size` defaults to **1 MB**. FreeITSM cannot see this one. (The Docker image is Apache with `post_max_size = 14M`, which fits 10 MiB.)
+>
+> The Images settings tab shows, for each choice, whether *this* server's PHP can take it and what to raise.
 
 Each picture belongs to **one article**, and every read re-checks that article: its company, audience, access list, and whether it is published. A picture in a draft is seen only by analysts who can see the draft.
 
@@ -219,7 +256,8 @@ A bulk import should not send thousands of articles to your AI provider or fire 
 | 409 | `archived` | The article is in the recycle bin - restore it first |
 | 422 | `invalid_access` | Unknown principal type, or a person/group that does not exist |
 | 422 | `missing_image` | A `required_image_ids` picture is missing, damaged or on another article |
-| 422 | `invalid_image` | Not a supported picture, empty, or over 10 MiB |
+| 422 | `invalid_image` | Not a supported picture, empty, or not valid base64 |
+| 413 | `image_too_large` | Over the install's limit - `error.details.max_bytes` says what it is (5.9.0; before that, over 10 MiB was `422 invalid_image`) |
 | 403 | `forbidden` | The key lacks the permission, the company, or the Knowledge administrator floor |
 
 How it works inside: [Knowledge migration API - Developer Guide](Knowledge-Migration-API-Developer-Guide).

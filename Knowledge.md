@@ -126,6 +126,8 @@ Articles can be emailed externally via the configured mail provider — handy fo
 - **Email settings**: SMTP / Graph configuration for outbound article emails
 - **AI settings**: provider / model / key for Ask AI (Anthropic, OpenAI or OpenRouter — see [AI Providers](AI-Providers)), plus a separate OpenAI API key for embeddings (semantic search)
 
+- **Images** (5.9.0, [#417](https://github.com/edmozley/freeitsm/issues/417)): the largest picture an integration may upload through the REST API - 5, 10 (the default), 20, 25 or 50 MB. For each size it shows whether this server's PHP can take it, and what to raise if not; FreeITSM never changes server settings itself. Pictures added in the article editor are not affected. See [REST API - Knowledge](REST-API-Knowledge).
+
 API keys are encrypted at rest and masked in API responses.
 
 ## Help

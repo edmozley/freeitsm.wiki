@@ -107,7 +107,26 @@ Keyed because the input includes the admin-only access list. `checkRevision()` c
 
 ## 🖼️ Pictures
 
-**Upload** goes through `uploadStoreBytes()` with `UPLOAD_TYPES_IMAGE` (magic bytes checked, SVG excluded, policy DROP) and a 10 MiB cap; the file gets a random name, and if the database insert fails the file is removed.
+**Upload** goes through `uploadStoreBytes()` with `UPLOAD_TYPES_IMAGE` (magic bytes checked, SVG excluded, policy DROP) and the install's cap, `KnowledgeImageService::maxBytes()`; the file gets a random name, and if the database insert fails the file is removed.
+
+### 📏 The size limit (5.9.0, [#417](https://github.com/edmozley/freeitsm/issues/417))
+
+| Piece | Where |
+|---|---|
+| The choices | `KnowledgeImageService::SIZE_CHOICES_MB = [5, 10, 20, 25, 50]` - a dropdown, never a typed number. Capped at 50 because the upload sits in memory several times over |
+| The setting | `system_settings.knowledge_image_max_mb`; no row, or a value that is not a choice, = `MAX_BYTES` (10 MiB) - so an upgrade changes nothing |
+| Reading it | `maxBytes($conn)`, used for both the base64 length check and `uploadStoreBytes()` |
+| Too big | `ServiceError('validation', 'image_too_large', tooLargeMessage($max))`; `apiKnowledgeImagesCreate()` turns that one code into **413** with `details.max_bytes` and `max_base64_length`. Malformed base64 stays `422 invalid_image` |
+| Discovery | `constraints($conn)` → `GET /knowledge/images/constraints` (`knowledge_images.read`) |
+| Will PHP take it? | `serverFit($maxBytes)`: request = `maxBase64Length()` + 64 KB; memory = 5 × image + 32 MB (measured 4.3× on 10 and 20 MiB: JSON body, decoded copy, stored copy). The settings tab renders it for every choice; the API returns `within_server_limits` |
+| The setting's screen | `knowledge/settings/` tab **Images** (`Cap::KNOWLEDGE_MANAGE`), saved by `api/knowledge/save_email_settings.php` key `image_max_mb`, which refuses anything not in the list |
+
+> [!WARNING]
+> **TRAP: `post_max_size` does not refuse a JSON body.** PHP 8.4 still hands the whole body to `php://input` and only raises a startup warning - proved on mod_php, 21 Nov 2026. A `request_too_large` error was written and then removed: it could never fire. Where `display_errors` is on, though, that warning is printed before FreeITSM runs, so the reply arrives as HTTP 200 with HTML in front of the JSON. Hence "raise it", never "uploads are refused".
+
+Not affected: pictures added in the article editor. They are embedded in the HTML, scaled by the browser to `KB_IMAGE_MAX_SIDE` and capped by `KB_IMAGE_MAX_BYTES` (3 MB) in `assets/js/knowledge.js`.
+
+**Tested by** `tests/knowledge-migration-api.php` (the #417 block): the 10 MiB default with no row and with a stray value, formats without SVG, exact limit accepted and one byte over refused (through the service, so PHP's request limits do not decide it), 413 with the limit over HTTP, malformed still 422, and - when `within_server_limits` - a 10 MiB + 1 image uploaded, replayed, downloaded byte for byte and refused to a reader without access. On a dev install with an 8 MB `post_max_size` the round trip SKIPs; it was run with the API folder's limits raised.
 
 **Read** - the only permission check is the article's:
 
