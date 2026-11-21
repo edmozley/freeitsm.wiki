@@ -1,6 +1,6 @@
 # Large files through the REST API, and documents on Knowledge articles - design
 
-**Status: design, 21 November 2026 - nothing in this page is built yet.** Issues: [#417](https://github.com/edmozley/freeitsm/issues/417) (picture size) and [#416](https://github.com/edmozley/freeitsm/issues/416) (article documents), both from @Dr4inder. #417's first part - the size setting, `GET /knowledge/images/constraints` and `413 image_too_large` - is already built for 5.9.0 ([REST API - Knowledge](REST-API-Knowledge)); this page is what comes after it.
+**Status: design agreed by Ed, 21 November 2026 ([decisions](#7-decisions)); waiting for @Dr4inder's view on #416; to be built in 5.10.0.** Issues: [#417](https://github.com/edmozley/freeitsm/issues/417) (picture size) and [#416](https://github.com/edmozley/freeitsm/issues/416) (article documents), both from @Dr4inder. #417's first part - the size setting, `GET /knowledge/images/constraints` and `413 image_too_large` - is already built for 5.9.0 ([REST API - Knowledge](REST-API-Knowledge)); this page is what comes after it.
 
 **In one paragraph:** files up to now reach the API in one request - a picture as base64 inside JSON, a project document as a multipart form. Both hit limits the integration cannot see or change: PHP's `upload_max_filesize` (2 MB by default), `post_max_size` (8 MB by default), PHP's memory, and any proxy in front (nginx refuses anything over 1 MB by default). This design adds **one upload API for every file**: start an upload, send it in pieces, then hand it to the record that wants it. Pieces fit under every one of those limits, a dropped connection resumes instead of starting again, and the server holds a piece at a time instead of the whole file. Article documents (#416) are the first new thing built on it.
 
@@ -147,13 +147,15 @@ Nothing breaks. The base64 picture upload keeps working for small pictures; proj
 
 ## 7. Decisions
 
-Open - Ed's, before anything is built. My recommendation is first in each.
+**Decided - Ed, 21 November 2026** ("all this sounds good"):
 
-1. **Permissions** - an upload needs its purpose's create permission (no new permission), *or* a separate `uploads.create`. Recommended: the purpose's - a key that may add a picture may upload one, and nobody has another box to tick.
-2. **Article documents' permissions** - their own `knowledge_documents.read/create/delete`, as pictures have `knowledge_images.*` and as #416 asks ("narrowly scoped"), *or* reuse `knowledge.read/update`. Recommended: their own.
-3. **Help Centre through the API** - allow `show_in_help_centre` on create and PATCH, *or* leave it to the app. Recommended: allow it - a migration otherwise needs a person to click through every article.
-4. **Expiry** - 24 hours after the last piece, *or* a setting. Recommended: 24 hours fixed, revisited if anyone asks.
-5. **Which release** - 5.9.0 ships first, as it is, and this goes in 5.10.0. Recommended.
+1. **Permissions** - an upload needs its purpose's create permission; there is no separate `uploads.create`. A key that may add a picture may upload one, and nobody has another box to tick.
+2. **Article documents' permissions** - their own `knowledge_documents.read/create/delete`, as pictures have `knowledge_images.*` and as #416 asks ("narrowly scoped").
+3. **Help Centre through the API** - `show_in_help_centre` can be set on create and PATCH; a migration otherwise needs a person to click through every article.
+4. **Expiry** - 24 hours after the last piece, fixed; revisited if anyone asks.
+5. **Release** - 5.9.0 ships first, as it is; this goes in 5.10.0.
+
+**Not affected: the one-request limit.** The size an administrator chooses (Knowledge → Settings → Images, up to 50 MB) applies to the one-request base64 route too - a 50 MB picture went up in one request, replayed and downloaded byte for byte on the test install (21 Nov 2026) once its PHP allowed it (`memory_limit` 512M, `post_max_size` 128M). Chunks are for when the server's limits are smaller, not a requirement.
 
 ## 8. How it will be tested
 
