@@ -182,6 +182,18 @@ warRoomReact($conn, $analystId, $messageId, $emoji, $on);   // false: unknown em
 
 **Tested by** `tests/warroom-message-actions.php` (64 checks, rolled back - piece 2 adds pins, the 50 limit, save, leaving a private channel, delete clearing both, mark as unread; piece 3 adds threads: the id trap, not in the conversation, counts, one level, also-sent, the thread view, the re-send, another channel's root, unread): reactions per viewer, the collation control, refusals, the poll re-sending a changed message (with an untouched control), quotes in/out of channel, deleted and gone originals, links. The screen was driven on the test install: link landing and flash, the menu, react, the picker (1,850 emoji, search), un-react, quote, copy, the PDF opening in the viewer.
 
+## 7g. ⚙️ Personal preferences live in Preferences (5.9.0)
+
+The three per-person choices are drawn and saved by **`system/preferences/index.php`**, on a *War room* tab shown only when `analystCanAccessModule(..., 'war-room')`. The keys and values did not change, so nothing migrates:
+
+| `user_preferences` key | Values (default) | Read by |
+|---|---|---|
+| `warroom_desktop_alerts` | `'1'` / `'0'` (`'0'`) | `includes/waffle-menu.php` → `window.WRA_DESKTOP` - the header's mention button, on every page but the war room |
+| `warroom_translate` | `'1'` / `'0'` (`'1'`) | `war-room/index.php` → `WR_TRANSLATE.on`; the section shows only when `warRoomTranslateEnabled()` |
+| `warroom_mention_style` | `short` / `full` / `strip` (`short`) | `war-room/index.php` → `WR_MENTION_STYLE` |
+
+The war room page only reads them; its left panel has a link to `system/preferences/#war-room`. The preferences page loads the `war-room` translation namespace for the labels. `tests/preferences-switch-hit-area.php` counts the page's switches - add one and update its two counts.
+
 ## 7f. 🧰 Before Database Verification (5.9.0)
 
 Every column this release adds to `warroom_messages` (`quote_of_id`, `changed_datetime`, `lang`, `thread_root_id`, `also_in_channel`, `forwarded_from_id` and the `fwd_*` snapshots) is read only after **`warRoomHasCol($conn, $col)`** - one cached `information_schema` read per request. Without a column, its feature switches off: threads and forwards are not offered, quotes are dropped, the poll's "changed" re-send falls back to edits and deletes. The new tables are read inside `try` blocks.
@@ -236,7 +248,7 @@ Ed's idea (21 Nov 2026): four people typing English, French, Spanish and German,
 | | Where | What |
 |---|---|---|
 | Switch | `system_settings.warroom_translate` (`'1'` = on; owned by the AI tab in `war-room/settings/manifest.php`) | `warRoomTranslateEnabled()` = switched on **and** `aiConfigured(aiSettingsLoad($conn, 'warroom_ai'))` - the same provider as the situation report |
-| Per person | `user_preferences.warroom_translate` (default on) | the *Show messages in my language* box in the left panel |
+| Per person | `user_preferences.warroom_translate` (default on) | *Show messages in my language* in Preferences → War room (`system/preferences/`, 5.9.0 - it was in the left panel) |
 | Language of a message | `warroom_messages.lang` (VARCHAR 16, NULL = not detected yet) | detected **once**, by the same AI call that first translates it |
 | Translations | `warroom_translations` (message, lang, body; unique message+lang; FK cascade) | **one per message per language, never per person** |
 | Endpoint | `api/war-room/translate.php` POST `{channel_id, ids}` | the target is the caller's own `I18n::getLocale()`, never a value they send |

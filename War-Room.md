@@ -62,7 +62,7 @@ Type `@` and start typing a name, then pick it from the list or just keep typing
 
 `@everyone` notifies the whole channel. In a war room that is a normal thing to want, not an etiquette problem.
 
-> 🔑 **A mention reaches you anywhere in FreeITSM.** When somebody names you, a bell appears in the header of whatever page you are on — Tickets, Assets, anywhere — showing who, in which channel and what they said, with a click straight through. Optionally a desktop notification too, which is a personal setting and off unless you ask for it.
+> 🔑 **A mention reaches you anywhere in FreeITSM.** When somebody names you, a bell appears in the header of whatever page you are on — Tickets, Assets, anywhere — showing who, in which channel and what they said, with a click straight through. Optionally a desktop notification too, which is a personal setting (Preferences → War room) and off unless you ask for it.
 
 Being *named* shows differently in the channel list from merely having *missed* something, because they are different problems.
 
@@ -208,7 +208,15 @@ An administrator decides these, in **War room → Settings**:
 | **Message retention** | **How long messages are kept** - a week to forever. Old messages are removed as new ones arrive, so there is no scheduled job to set up. **Seen by** - whether people can see who has read each message; on unless you turn it off, and off stops recording read times. |
 | **AI** (5.9.0: was *Situation report*) | **The AI provider** - one setting for Warbot's plain-English mode, the situation report and translation. Leaving it unset is a perfectly good choice. **Translate messages** - off until you switch it on, because it sends message text to the provider. |
 
-Each person decides these, in the panel on the left of the war room: whether to show a desktop notification when mentioned, whether picking a name inserts the first name or the full name, and - when translation is on - **Show messages in my language**.
+Each person decides these in **Preferences → War room** (your user menu; the ⚙ Preferences link under the war room's channel list goes straight there), each with a sentence saying what it does:
+
+| Section | Choice |
+|---|---|
+| **When someone mentions you** | A desktop notification from your browser for each new mention, while FreeITSM is open in a tab. Off until you switch it on; your browser asks permission the first time. War room mentions have their own button in the header, separate from the bell, so this is separate from the bell's desktop notifications under Preferences → Notifications. |
+| **Messages in other languages** | *Show messages in my language* - only shown when an administrator has translation on; on unless you turn it off. |
+| **Picking a name** | What goes in when you type @ and pick someone: the first name unless two people share it, always the full name, or the full name with backspace taking the surname off first. |
+
+Until 5.9.0 these sat in the war room's left panel, too cramped to explain them.
 
 > 🧰 **Upgraded but not run Database Verification yet?** The war room still works - the newer features simply stay off - and administrators see *"Some newer war room features are switched off until Database Verification has been run"* with a link to it. Earlier 5.9.0 builds failed with an error page instead.
 
