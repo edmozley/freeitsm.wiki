@@ -66,9 +66,16 @@ The ticket side - changing a ticket's requester - is on [Tickets](Tickets#changi
 
 Editing someone without leaving People - the third button @pappas81 asked for - came in 5.8.0 (**Edit**, above).
 
-### A new company while editing someone *(5.8.0)*
+### A new company while editing someone *(5.8.0, the full form since 5.9.0)*
 
-*([#398](https://github.com/edmozley/freeitsm/issues/398), asked by @pappas81.)* In the person editor (People, Tickets → Users, Assets → Users) the **Company** list ends with **+ New company...** for a system administrator. Choose it, type the name and press **Add**: the company is made - with the same rules as **System → Companies** - and chosen, and the cost centres, locations and custom fields that depend on the company are filled in again. **Cancel** puts the list back as it was. Nobody else sees the choice: making a company is an administrator's job, as on System → Companies. The rest of a company (ticket code, email domains, logo) is set on System → Companies as before.
+*([#398](https://github.com/edmozley/freeitsm/issues/398) and [#419](https://github.com/edmozley/freeitsm/issues/419), asked by @pappas81.)* In the person editor (People, Tickets → Users, Assets → Users) the **Company** list ends with **+ New company...** for a system administrator. It opens **the same company form as System → Companies**, over the person editor - name, ticket code, outside reference, tax ID and the company's custom fields - so a company made while filing a person is complete, with no second trip to System → Companies. Saved, it is chosen for the person, and the cost centres, locations and custom fields that depend on the company are filled in again. Nobody else sees the choice: making a company is an administrator's job.
+
+Two things the form does for a company made this way:
+
+- **It uses the person's email.** For `jane@acme-engineering.co.uk` it suggests the name *Acme Engineering* and ticks **Also route acme-engineering.co.uk to this company**, so future mail from that domain is filed to the new company - the same tick Tickets → Triage offers. For a public provider (Gmail, Outlook ...) it never routes the domain: it offers **Always file mail from jane@gmail.com here** instead, and suggests no name.
+- **It warns before you make a duplicate.** As you type, it lists companies with the same tax ID (written any way - `EL 123 456 789` matches `123456789`), the same outside reference, a very similar name (*Acme Engineering Ltd* matches *ACME Engineering*), or that already receive that domain's mail - with **Use** to choose that company instead.
+
+**People → Companies** has **New** and each company's page has **Edit**, both opening the same form in place.
 
 ### Suppliers are shown here, not moved here
 
