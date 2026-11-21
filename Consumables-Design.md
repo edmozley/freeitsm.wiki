@@ -77,6 +77,7 @@ Every movement and every stock figure belongs to a **store** from day one (`cons
 - **2026-11-21:** value at the **latest receipt's price**, stored on each movement (not average cost).
 - **2026-11-21 (Ed):** who may finish a stock take is **configurable in System → Roles** - a capability, administrators-only until granted (above).
 - **2026-11-21 (Ed):** issuing does **not** need a ticket - optional, encouraged; the report shows issues without one.
+- **2026-11-21 (Ed):** **deliveries** - one order with several items, an **optional** order number and documents attached to it ("if you have 10 mice, 10 toners and 5 keyboards from one company then that's just one order number with 1 document"); in 5.8.0.
 - **2026-11-21 (Ed):** stock **cannot go below zero** - an issue bigger than what is on hand is refused ("only 3 in stock"); the fix is a receipt or a stock take.
 
 ## Permissions - System → Roles

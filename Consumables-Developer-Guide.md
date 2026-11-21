@@ -13,6 +13,7 @@ The internals of [Assets → Consumables](Consumables) (5.8.0). Design and decis
 | 🟣 `includes/services/consumables.php` | `ConsumablesService` - items, types, the ledger (`move()`, `reverse()`), low stock (`checkLow()`), stock takes, the differences report, `verify()` |
 | 🟣 `api/assets/consumables.php` | GET `list`, `item`, `meta`, `movements`, `people`, `counts`, `count`, `differences`, `verify`; POST `save_item`, `save_type`, `move`, `reverse`, `count_start`, `count_line`, `count_finish`, `count_cancel` |
 | 🟣 `asset-management/consumables/index.php` + `assets/js/consumables.js` | The list, the item panel, the dialogs; `?item=`, `?status=low`, `?ticket=` |
+| 🟣 `asset-management/consumables/deliveries.php` | Deliveries: the list, New (lines), one delivery with its Documents panel (inline script) |
 | 🟣 `asset-management/consumables/stocktake.php` | Stock takes (inline script) |
 | 🟣 `asset-management/consumables/report.php` | Differences, with an SVG chart drawn in the page - no library |
 | 🎨 `assets/css/consumables.css` | All three pages; theme tokens only |
@@ -35,7 +36,8 @@ The internals of [Assets → Consumables](Consumables) (5.8.0). Design and decis
 | `consumable_stores` | A store per company (`tenant_id`); `location_id` waits for stores per site |
 | `consumable_items` | Items: company, type, name, part number, unit, supplier, `unit_cost`, notes |
 | `consumable_stock` | `UNIQUE (item_id, store_id)`: `on_hand`, `min_level`, `reorder_point`, `low_notified_datetime` |
-| `consumable_movements` | **The ledger** - see below |
+| `consumable_deliveries` | One order: store, company (`tenant_id`, for the documents' scope), supplier, `order_ref` (optional), invoice number and date, `received_date`, note |
+| `consumable_movements` | **The ledger** - see below; a receipt (and its undo) carries `delivery_id` |
 | `consumable_counts`, `consumable_count_lines` | Stock takes; per item `expected`, `counted`, `difference`, `unit_cost`, `value_difference`, `movement_id` |
 | `consumable_audit` | Field-by-field changes to items, types and stock takes |
 | `consumable_fields`, `consumable_field_options`, `consumable_field_values` | Custom fields (TypedFields) |
@@ -84,6 +86,22 @@ if ($owns) $conn->commit();
 - **`balance_after`** lets anybody audit a single item's history line by line; the test checks it adds up.
 - **`verify()`** returns every stock row whose `on_hand` differs from `SUM(quantity)` of its ledger. It never fixes anything; it is for the API's `?action=verify`, the tests, and anybody wondering.
 - **Price**: a receipt with a unit cost different from the item's updates the item's `unit_cost` (recorded in `consumable_audit`) - Ed: value at the latest receipt. Every movement stores the cost it was valued at.
+
+## 3b. 📦 Deliveries
+
+**Every receipt belongs to a delivery.** `move('receive', ...)` without a `delivery_id` makes a one-line delivery inside its own transaction (`newDelivery()`); `receiveDelivery()` makes the delivery and calls `move()` per line with its `delivery_id`. The API's `move` action **unsets** `delivery_id`, so a browser cannot attach a receipt to somebody else's delivery - only `receive_delivery` creates that link.
+
+```php
+public static function receiveDelivery(PDO $conn, ActorContext $ctx, array $in): array
+// lines [{item_id, quantity, unit_cost}] - every line's item, company, quantity and price is
+// checked BEFORE anything is written, so a bad line never leaves half a delivery booked in -
+// even when the caller holds the transaction (the test does) and cannot roll back.
+```
+
+- **One company per delivery**: every item must belong to the same company, whose store it goes into.
+- **`reverseDelivery()`** reverses every receipt on it not already reversed, with one reason, all or nothing; each undo keeps the `delivery_id`, so a delivery's page shows both.
+- **`saveDelivery()`** changes supplier, order number, invoice, dates and note, recording each change in `consumable_audit.delivery_id`.
+- **Documents**: `documentEntityRegistry()['consumable_delivery']` - `can` checks the delivery's company with `analystCanAccessTenant()`, `filter` is `activeTenantFilter()` on `consumable_deliveries.tenant_id`, `title_sql` falls back to *Delivery #N* when there is no order number. The page calls `renderDocumentsPanel('consumable_delivery', $id)`; nothing else was needed.
 
 ## 4. 🔐 Who may do what
 
@@ -141,7 +159,7 @@ location.href = '../../forms/fill.php?id=' + formId;
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/consumables.php
 ```
 
-37 checks, in a transaction that is always rolled back: fields per type and their history; receive, issue, the new price; too many refused; 0 and negatives refused; adjust needs the permission and a reason; undo once, an undo cannot be undone, the original never changes; the bell once per dip and again after recovering; one stock take at a time, expected/counted/difference/value, finishing posts the difference with stock issued in between, a stock take's posting cannot be undone, the report; on hand equals the ledger, `verify()` is clean, and `balance_after` adds up line by line.
+50 checks, in a transaction that is always rolled back - including deliveries: three lines booked in as one delivery with its order number and value, the order number from the item's side, all or nothing, a single Receive making its own delivery, the order number optional, a header change recorded, documents registered, the list finding a delivery by an item on it, and undoing a whole delivery once: fields per type and their history; receive, issue, the new price; too many refused; 0 and negatives refused; adjust needs the permission and a reason; undo once, an undo cannot be undone, the original never changes; the bell once per dip and again after recovering; one stock take at a time, expected/counted/difference/value, finishing posts the difference with stock issued in between, a stock take's posting cannot be undone, the report; on hand equals the ledger, `verify()` is clean, and `balance_after` adds up line by line.
 
 ## Related pages
 

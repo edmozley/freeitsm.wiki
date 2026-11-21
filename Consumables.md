@@ -37,6 +37,24 @@ Open an item to see what is on hand, what it is worth, its details, and two tabs
 - **Against a ticket.** On a ticket, **Link to... → Consumables** opens this screen with **Issue** beside every item, filled in with the ticket and its requester. The issue is in the ticket's history too.
 - **A ticket is optional.** A walk-up *"can I have a mouse"* does not need a ticket raised first.
 
+## Deliveries: one order, several items, its documents
+
+**Deliveries → New** books in a whole order at once - *10 mice, 10 toners and 5 keyboards from one supplier is one order number with one document*:
+
+- the **supplier**, an **order number** (optional - toner bought on a card has none), the **invoice number** and date, the date **received** and a note;
+- a **line for each item**: the item, how many, and the unit price (filled in from the item's current price).
+
+**Receive** books every line into stock - all or nothing, so a mistake on one line stops the whole delivery rather than half of it. You land on the **delivery's page**, which has:
+
+- its details, which you can correct - every change is recorded, old and new;
+- its lines, each with **Undo**, and **Undo delivery** for an order booked in twice (one reason, every line not already undone);
+- **Documents**: drop the order confirmation, the invoice or the delivery note, paste a link, or pick one from **Files** - the same panel as on projects, contracts and leases;
+- its history.
+
+**Every receipt belongs to a delivery.** A quick **Receive** on one item (with an order number if there is one) makes a one-line delivery, so its paperwork has a home too. An item's **Movements** show *order PO-4471* beside each receipt, linking to its delivery.
+
+The **Deliveries** list searches by order number, invoice number, supplier or any item on it, and shows each delivery's value and how many documents it has.
+
 ## Everything is recorded
 
 - Nobody ever types a stock figure. Every receipt, issue, return and adjustment is a line in **Movements** with who, when, to or from whom, the ticket, the invoice and its **value at the time** - so last year's figures do not change when the price does.
