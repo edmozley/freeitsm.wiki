@@ -19,6 +19,24 @@
 
 > 💡 Start with **Check your API key**. It needs no permissions, proves the key reaches your FreeITSM, and lists what the key is allowed to do.
 
+## 🧩 Scripts that join modules together (5.9.0)
+
+Eleven scripts show what the API can do when you combine modules:
+
+| Script | What it does | Changes data |
+|---|---|---|
+| **Monday morning briefing** | One HTML page for the week: open tickets by priority with the SLAs breached or at risk, the week's changes, open incidents, today's morning checks, background jobs that need attention, contracts ending soon | no |
+| **Workflow failures report** | Each workflow's failed runs over the last week, its failure rate and its latest error | no |
+| **What the knowledge base does not answer** | Words that keep coming up in closed tickets' subjects with no published article - articles worth writing | no |
+| **Draw a network diagram from the CMDB** | Follows a CI's relationships and draws them as a Network Mapper diagram; run again, it adds only what is new | yes |
+| **Send this PC's inventory** | Reads the computer it runs on - disks, network adapters, installed software, OS - and updates its asset | yes |
+| **Domain health sweep** | Checks every domain; one ticket per domain with problems, or a note on the ticket already open for it | yes |
+| **Red morning checks to the status page** | Failed morning checks declare (and, when green again, resolve) an incident on the status page | yes |
+| **Announce approved changes as planned maintenance** | Approved changes starting soon appear on the status page | yes |
+| **Change freeze clash check** | Changes scheduled inside a change freeze on the calendar, with one comment on each | yes |
+| **Spot repeat incidents** | Finds tickets that keep coming back - the same CI, or the same words - and opens a problem with them linked | yes |
+| **Plan a hardware refresh project** | Ageing and out-of-warranty assets become a project with budget lines, risks and stages | yes |
+
 ## 🔑 Where the key goes
 
 **Never in the script.** Every script reads it from the `FREEITSM_API_KEY` environment variable, or from a file - `api-key.txt` beside the script unless you pass `-KeyFile` / `--key-file`. Keep that file out of source control and readable only by you. The address can likewise come from `FREEITSM_URL` instead of `-Url` / `--url`.

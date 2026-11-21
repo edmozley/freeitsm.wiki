@@ -65,6 +65,26 @@ A **Scripts** tab under **System → API**: a searchable library of ready-made s
 | Bank holidays into the calendar | Calendar | yes | Reading another web service, then FreeITSM |
 | New starter tasks | Tasks | yes | A checklist of tasks from one call each |
 
+### Added in 5.9.0 - scripts that combine modules
+
+Asked for by Ed, 21 November 2026: *"interesting scripts that use them in combination or other creative ways"*. Written by four helpers in parallel; every one run on the test install in both languages - preview, apply, apply again - with the test data removed afterwards.
+
+| Script | Modules | Changes data | What it shows |
+|---|---|---|---|
+| Monday morning briefing | Tickets, SLA, Changes, Service status, Morning checks, Jobs, Contracts | no | Seven endpoints into one escaped, self-contained HTML page |
+| Workflow failures report | Workflows | no | Executions grouped per workflow, with a failure rate |
+| What the knowledge base does not answer | Tickets + Knowledge | no | Simple text grouping, then a search per group |
+| Draw a network diagram from the CMDB | CMDB → Network Mapper | yes | Walking a graph, laying it out, adding only what is missing |
+| Send this PC's inventory | Assets | yes | Local facts → PATCH + the inventory envelope (`complete: true`) |
+| Domain health sweep | Domains → Tickets | yes | "Look first": one ticket per domain, notes after that |
+| Red morning checks to the status page | Morning checks → Service status | yes | Declare, update and resolve only its own incidents |
+| Announce approved changes as planned maintenance | Changes → Service status | yes | One announcement per change, found again by its reference |
+| Change freeze clash check | Calendar + Changes | yes | Window overlaps; one comment per clash, never twice |
+| Spot repeat incidents | Tickets (+ CMDB) → Problems | yes | Clustering, then a problem with links and a note |
+| Plan a hardware refresh project | Assets → Projects | yes | Budget lines, RAID risks and stages, added only when missing |
+
+**API gaps they found**, for a later release: planned maintenance is not in the REST API (so announcements are live incidents rather than "Upcoming"); `GET /workflows` is not paged; executions hide `is_dry_run`; the SLA reply has no at-risk threshold; tickets with no company come back `company: null`; `include=related` drops CMDB links silently without `cmdb_objects.read`; no `DELETE` for assets, calendar categories or CMDB classes, and no API to create CMDB classes; `POST /domains` ignores `display_name`; the inventory reply counts every row seen again as "updated".
+
 More are added the same way: two files, a header, a test run, and the CI check.
 
 Related: [REST API](REST-API) · [REST API: Knowledge](REST-API-Knowledge)
