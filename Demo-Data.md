@@ -46,6 +46,19 @@ So an Escalation analyst can open and configure anything; a Service Desk analyst
 
 ---
 
+## Consumables: a stock room with a history
+
+**Consumables** (5.8.0) gives you a working stock room to try **Assets → Consumables** on:
+
+- **15 items** in five types - toner, mice, keyboards, headsets, chargers, cables, batteries, USB drives - with part numbers, unit costs, reorder points and, on the toner, custom fields (*Colour*, *Fits printer*, *Page yield*).
+- **Four months of history**: four deliveries (three with a purchase order number, one bought on the company card with none), stock used every few days, a headset written off with a reason, and an issue booked to the wrong person and undone.
+- **Two stock takes** that found things missing - including two black toners - so the **Differences** report has losses and their cash value to show.
+- **Some items running low** and one out of stock, so the *Low stock* filter and the Watchtower count have something in them.
+
+Import **Core**, **Tickets** and **Contracts** first if you can: then the stock is handed to the demo people, used on the demo tickets (it shows in each ticket's Links) and delivered by the demo supplier. Without them it still imports - the stock is simply used off the shelf.
+
+Importing it again replaces the whole history with a fresh one, dated from today.
+
 ## Virtualisation: Hyper-V, Proxmox and VMware
 
 A separate card at the bottom of the page, and the only one with a **Remove** button. It does not need Core Data. It gives you something to look at for [Hyper-V discovery](Hyper-V-Discovery) and [linking an asset to its configuration item](Asset-CI-Link) without a real estate:

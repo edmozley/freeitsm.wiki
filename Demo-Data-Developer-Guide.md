@@ -136,7 +136,27 @@ If a **core** import misbehaves, the **D001 — Demo Core Data Import** debug to
 
 ---
 
-## 8a. A code-driven module: Virtualisation
+## 8a. JSON plus a history: Consumables (5.8.0)
+
+A stock history has to **add up** - each movement's `balance_after`, the stock on hand, a stock take's *expected* figure, a delivery's lines - so it cannot be written as JSON rows. **Consumables** is split:
+
+| Part | Where | What |
+|---|---|---|
+| The catalogue | `database/demo-data/consumables.json` | types, toner custom fields and their options, 15 items, their field values - plain inserts, cleared and stamped by the importer like any module |
+| The history | `demoAfterConsumables()` in `includes/demo_data.php` | stock levels, then a timeline (deliveries, uses, an adjustment, a mistake undone, two stock takes) played through `ConsumablesService` - `receiveDelivery()`, `move()`, `reverse()`, `countLine()`, `finishCount()` - so the audit and the balances are exactly what a person would have written |
+| The clean-up | `demoBeforeImport()` in `includes/demo_data.php`, called by the importer **before** its own `DELETE ... WHERE is_demo = 1` | the history's rows, children first: ticket notes, bells, audit, count lines, movements `ORDER BY id DESC` (an undo is newer than what it undoes - `reverses_id` is RESTRICT), counts, deliveries, stock |
+
+**Dating it.** The service writes `UTC_TIMESTAMP()`. After each step the hook moves every row made since the last step (`id >` a mark per table) back to that step's day - movements, audit, deliveries, counts (started and finished), count lines and the ticket notes.
+
+**Stamping it.** At the end every row made since the hook began gets `is_demo = 1` (ticket notes only where `field_name LIKE 'Consumable%'`), plus the demo items' `consumable_stock` rows. The store is **not** demo data: it is the company's, made by `storeFor()` on first use, and a real store must survive a re-import.
+
+**Things it borrows, never owns.** Demo people (`users.is_demo`), demo tickets of the default company (only those raised by the day of the use) and the *TechDirect* supplier from the Contracts demo - each optional. `ticket_id` and `recipient_user_id` have no foreign keys, so re-importing Tickets or Core afterwards does not fail; those uses simply point at nothing until Consumables is imported again.
+
+**Quiet.** It runs inside `NotificationsService::duringBulk()`, so nobody's bell rings for low stock during an import. Stock takes are inserted straight into the **default** company's store, not via `startCount()`, which uses the analyst's active company. The adjustment and the stock takes need `Cap::ASSETS_CONSUMABLES_ADJUST` and are skipped without it (the importer is admin-only, and admins hold it).
+
+**Checked by** `ConsumablesService::verify()` returning nothing after an import, and `tests/demo-data-ownership.php`.
+
+## 8b. A code-driven module: Virtualisation
 
 Some data only means anything once it has been through the real services. A Hyper-V estate needs the ingest (identity, placements, reviews, *not seen*), the CMDB sync (source-bound CIs and the relationships it owns) and the asset <-> CI link rules - a JSON file of finished rows would skip all of them and drift the moment one changes. So **Virtualisation** is code, not JSON:
 
