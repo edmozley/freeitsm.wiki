@@ -98,7 +98,7 @@ Two other ways to run actions, both outside `dispatch()`:
 `runInner()`:
 
 1. Adds `event` to the payload if the host module did not supply one.
-2. `enrichPayloadForTemplates()` - `enrichWithLookupNames()` (`*_name` twins from `FIELD_LOOKUP_TABLES`), `enrichWithReferences()` (`ticket.number`, `problem.number` from `RECORD_REFERENCE_COLUMNS`), `enrichWithLinks()` (`link`, `ticket.url`, `app.url`). None of them overwrite a value the host module set.
+2. `enrichPayloadForTemplates()` - `enrichWithLookupNames()` (`*_name` twins from `FIELD_LOOKUP_TABLES`), `enrichWithReferences()` (`ticket.number`, `problem.number` from `RECORD_REFERENCE_COLUMNS`), `enrichWithTicketCustom()` (5.8.0, discussion #304: `ticket.custom` = `{field label => display value}` for the fields the ticket has by company and type, through `TicketFieldsService::fieldsForTicket()` / `values()` / `displayValue()`; `variablePrefixes()` adds `ticket.custom.` so the editor does not call those codes unknown), `enrichWithLinks()` (`link`, `ticket.url`, `app.url`). None of them overwrite a value the host module set.
 3. Inserts the `running` row with the **enriched** payload as `trigger_payload`, and stores the workflow id and execution id in `$ctxWorkflowId` / `$ctxExecutionId` so `send_webhook` can stamp its queue row.
 4. `decodeJsonField()` on `conditions` and `actions` (bad JSON becomes `[]`).
 5. `evaluateConditions()` - see below. A failure makes the run `skipped`.

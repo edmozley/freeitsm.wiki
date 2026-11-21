@@ -64,7 +64,11 @@ The ticket side - changing a ticket's requester - is on [Tickets](Tickets#changi
 
 *([#397](https://github.com/edmozley/freeitsm/issues/397), [#398](https://github.com/edmozley/freeitsm/issues/398), asked by @pappas81.)* The **People**, **Companies** and **Suppliers** lists each have a **New** button. Because People only reads, it opens the screen that creates that record with its Add dialog already open: **Tickets → Users** for a person, **System → Companies** for a company, **Contracts → Suppliers** for a supplier. Each button shows only to someone who can create there: write access to Tickets or Contracts, and a system administrator for companies. Those pages take `?new=1` to do this.
 
-Editing someone without leaving People - the third button @pappas81 asked for on a person's page - is not built yet.
+Editing someone without leaving People - the third button @pappas81 asked for - came in 5.8.0 (**Edit**, above).
+
+### A new company while editing someone *(5.8.0)*
+
+*([#398](https://github.com/edmozley/freeitsm/issues/398), asked by @pappas81.)* In the person editor (People, Tickets → Users, Assets → Users) the **Company** list ends with **+ New company...** for a system administrator. Choose it, type the name and press **Add**: the company is made - with the same rules as **System → Companies** - and chosen, and the cost centres, locations and custom fields that depend on the company are filled in again. **Cancel** puts the list back as it was. Nobody else sees the choice: making a company is an administrator's job, as on System → Companies. The rest of a company (ticket code, email domains, logo) is set on System → Companies as before.
 
 ### Suppliers are shown here, not moved here
 
