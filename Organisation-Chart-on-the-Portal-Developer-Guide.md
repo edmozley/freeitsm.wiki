@@ -1,6 +1,6 @@
 # 🛠️ Organisation chart on the portal - Developer Guide
 
-The internals of the portal's [Organisation chart](Organisation-Chart-on-the-Portal) ([discussion #414](https://github.com/edmozley/freeitsm/discussions/414)). It shares nothing with the analyst chart's code ([Organisation chart - Developer Guide](Organisation-Chart-Developer-Guide)) except the `users.manager_id` column: the `peopleOrg*` helpers are scoped by an **analyst's** company access, which a portal user does not have, and they return contact details the portal must not.
+The internals of the portal's [Organisation chart](Organisation-Chart-on-the-Portal) ([discussion #414](https://github.com/edmozley/freeitsm/discussions/414)). It is **the People module's chart, not a copy**: the same markup, script and queries ([Organisation chart - Developer Guide](Organisation-Chart-Developer-Guide)), asked by a different reader. Read that guide first; this one is only what the portal adds.
 
 ---
 
@@ -8,79 +8,72 @@ The internals of the portal's [Organisation chart](Organisation-Chart-on-the-Por
 
 | File | What it does |
 |---|---|
-| `includes/portal_org_chart.php` | The rules: `portalOrgChartAllowed()` (who may see it) and `portalOrgChartPeople()` (what they see). `PORTAL_ORG_CHART_MAX` = 5000 |
-| `api/self-service/org_chart.php` | GET, no parameters. The user comes from `$_SESSION['ss_user_id']`. 401 signed out, 403 when not allowed or People is off |
-| `self-service/org-chart.php` | The page. Guards **before** `header.php` (see below), then draws whatever the endpoint returns |
-| `self-service/includes/header.php` | The `org_chart` nav item with `'cap' => 'org_chart'`, resolved by `$portalNavCap`; mapped to the `people` module in `$portalNavModules` |
+| `includes/org_chart_view.php` | **Shared.** The chart's markup - sidebar, tree and chart tools, the Mouse and keyboard dialog - as `orgChartViewRender($opt)`. `people/org.php` and the portal page both call it |
+| `assets/js/people-org.js` | **Shared.** The script, driven by `window.PEOPLE_ORG` (see §4) |
+| `includes/people.php` | **Shared.** The `peopleOrg*()` queries, which take an analyst id **or** a `PeopleOrgReader` (see §3) |
+| `assets/css/people.css` | **Shared.** Every class is `ppl-` prefixed, so the portal loads it whole |
+| `api/self-service/org.php` | The portal's endpoint: `level`, `path`, `branch`, `context`, `gaps` (departments only), `search`. No `person` |
+| `self-service/org-chart.php` | The page: guard, the portal fit (no page padding, full height, phone stacking), then `orgChartViewRender()` |
+| `includes/portal_org_chart.php` | `portalOrgChartAllowed()` (who may see it) and `portalOrgChartSearch()` |
+| `self-service/includes/header.php` | The `org_chart` nav item, `'cap' => 'org_chart'`, mapped to the `people` module |
 | `self-service/help.php` | The `org` help section, only when `$portalNavCap('org_chart')` |
-| `includes/self_service_settings.php` | `org_chart` and `org_chart_groups` in `selfServicePortalSettings()`; `SELF_SERVICE_ORG_CHART_MODES` |
-| `api/system/self_service_portal.php` | Saves the two settings |
-| `system/self-service/index.php` | The admin control: a select and the People group ticks |
+| `includes/self_service_settings.php`, `api/system/self_service_portal.php`, `system/self-service/index.php` | The setting |
 | `tests/portal-org-chart.php` | The rules, against a throwaway database |
 
 No new table and no new column: two `system_settings` rows.
 
-## 2. ⚙️ Settings
+## 2. ⚙️ Settings and who may see it
 
 | Key | Values |
 |---|---|
 | `self_service_org_chart` | `off` (default) / `all` / `groups`. Anything else reads as `off` |
-| `self_service_org_chart_groups` | Comma-separated `directory_groups.id`s. The save checks every id exists, so a made-up id is dropped |
+| `self_service_org_chart_groups` | Comma-separated `directory_groups.id`s, checked on save |
+
+`portalOrgChartAllowed($conn, $userId)` fails closed: People switched off, the setting off, not in an **active** chosen group, or any error - all no. `selfServicePortalSettings()` caches per request; it takes `bool $fresh` for tests.
+
+**TRAP: three callers, one rule.** The nav tab, the page and the endpoint all call `portalOrgChartAllowed()`; the endpoint is the permission. The page's guard runs before `require header.php` (after it, `header('Location: ...')` has nothing to send).
+
+## 3. 👤 The reader
+
+Every `peopleOrg*()` function takes `int|PeopleOrgReader $analystId` and asks only two things of it:
 
 ```php
-'org_chart'        => in_array($get('self_service_org_chart'), SELF_SERVICE_ORG_CHART_MODES, true)
-                      ? $get('self_service_org_chart') : 'off',
-'org_chart_groups' => array_values(array_filter(array_map('intval', explode(',', $get('self_service_org_chart_groups'))))),
-```
-
-`selfServicePortalSettings()` caches for the request. It now takes `bool $fresh = false`; only a test that changes a setting mid-run passes `true`.
-
-## 3. 🔒 Who may see it
-
-```php
-function portalOrgChartAllowed(PDO $conn, int $userId): bool
+function peopleOrgScope(PDO $conn, int|PeopleOrgReader $reader, string $qualified): array
 {
-    try {
-        if ($userId <= 0 || !moduleIsEnabled($conn, 'people')) return false;
-        $s = selfServicePortalSettings($conn);
-        if ($s['org_chart'] === 'all') return true;
-        if ($s['org_chart'] !== 'groups' || !$s['org_chart_groups']) return false;
-        // ...a member of one of the chosen groups that is still active
-    } catch (Throwable $e) {
-        return false;   // fails closed
-    }
+    if (!$reader instanceof PeopleOrgReader) return peopleScope($conn, $reader, $qualified);
+    return peopleCompanyMatch($conn, $reader->tenantId, $qualified);   // own company; NULL = Default's
+}
+
+function peopleOrgCanSee(PDO $conn, int|PeopleOrgReader $reader, int $userId): bool
+{
+    if (!$reader instanceof PeopleOrgReader) return analystCanAccessUser($conn, $reader, $userId);
+    // ...current, and in the reader's company
 }
 ```
 
-The group test joins `directory_group_members` to `directory_groups ... AND g.is_active = 1`, so a group the directory stopped sending lets nobody in.
+and `peopleOrgShownSql()` returns `AND x.is_active = 1` for a portal reader whatever `$leavers` says - so a leaver never appears, not even one with a team (the analyst chart's "gap" exception). With an int, every function behaves exactly as before: `tests/people-org.php` (94) and `tests/people-org-api.php` (43) pass unchanged, and `people/org.php`'s rendered markup is identical apart from the cache-buster.
 
-**TRAP: three callers, one rule.** The nav tab, the page and the endpoint all call `portalOrgChartAllowed()`. The endpoint is the permission; the others only decide what is drawn. The page's guard runs before `require header.php` for the reason `my-equipment.php` records: after the header has echoed the doctype, `header('Location: ...')` has nothing to send and the page would return 200 with the full markup.
+`PeopleOrgReader::portal($conn, $userId)` reads the user's `tenant_id`. `peopleOrgNodes()` leaves `company` null for a portal reader - it is always their own.
 
-## 4. 👥 What they see
+## 4. 🧩 The script's switches
 
-```sql
-SELECT u.id, u.display_name, u.preferred_name, u.email, u.username, u.job_title, u.department, u.manager_id
-  FROM users u
- WHERE u.is_active = 1
-   AND (u.tenant_id = ? OR u.tenant_id IS NULL)   -- the Default company; otherwise just u.tenant_id = ?
- ORDER BY COALESCE(NULLIF(u.preferred_name, ''), NULLIF(u.display_name, ''), u.email, u.username)
- LIMIT 5001
-```
+`window.PEOPLE_ORG` as each page sets it:
 
-The company clause is only added on a multi-company install (`isMultiTenant()`), and the reader's own `tenant_id` decides it - NULL is the Default company, as in `peopleCompanyMatch()`.
+| Key | People | Portal |
+|---|---|---|
+| `api` | `api/people/org.php` | `../api/self-service/org.php` |
+| `list` | `api/people/list.php` | `../api/self-service/org.php?action=search` (the script adds `&` when there is already a `?`) |
+| `personPage` | (true) | `false` - names are plain text, no **Open page** |
+| `contact` | (true) | `false` - no contact block in the side panel, so no `action=person` request |
+| `me` | - | the reader's users.id: opened on them, marked **You** |
 
-Each row goes out as exactly `id`, `name`, `job_title`, `department`, `manager_id`. The name is `peopleName()` - preferred name, display name, then email, username or `#id`. So somebody with no name is shown **by their email**, on purpose (Ed, 2026-11-20): the box itself says there is a record to fix, where leaving them out would hide the problem. `email` and `username` never go out as fields of their own.
+The page leaves out the **Show leavers** box and the **Gaps** (`orgChartViewRender(['leavers' => false, 'gaps' => false, ...])`); the script copes with both missing - a stand-in leavers box that is never ticked, and `action=gaps` still read for the department colours.
 
-## 5. 🌳 The page
+**TRAP: load order.** `people-org.js` calls `window.t()` as it starts, and the portal loads `i18n.js` in its footer. So the portal page loads the script from `$pageScripts` (which the footer prints after i18n), passing the settings through `$pageData` → `window.PAGE.peopleOrg`. A `<script src>` printed by the page itself runs too early and the chart stays empty.
 
-All in the page's `$pageScripts` nowdoc (a few hundred lines; no separate file).
+## 5. 🔎 Search
 
-- **`ocBuild()`** makes `kids` and `parent` maps from `manager_id`. A manager not in the list (left, another company, or the person themselves) makes a **root**. Roots without a team, and anybody a walk from the roots never reaches (a loop in bad data), go into the **Not in a reporting line** group - so everybody returned is somewhere on the page.
-- **`ocOpen()`** draws a person's children the first time they are opened, so a big company draws one level at a time.
-- **`ocReveal(id)`** opens every manager above a person (walking `parent`, bounded) and scrolls to them. On load it reveals the reader; with a single root it also opens that root.
-- **`ocSearch()`** filters the list in memory (name, job title, department; 2 characters at least, 25 results).
-
-Fonts and colours are tokens with fallbacks (`var(--font-size-lg, 14px)`, `var(--accent, #546e7a)`), so the CSS guards pass and dark mode follows the portal theme. The expand arrow is a CSS chevron (two borders, rotated), because the triangle characters render tiny in most portal fonts.
+`portalOrgChartSearch()`: current people in the reader's company whose preferred name, display name, job title or department contains the text (`likeContainsPattern()`), 10 at most. A person's **email** is searched only when they have no name - the case where the email is what the chart shows.
 
 ## 6. 🧪 Tests
 
@@ -88,10 +81,10 @@ Fonts and colours are tokens with fallbacks (`var(--font-size-lg, 14px)`, `var(-
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/portal-org-chart.php
 ```
 
-15 checks, all inside a transaction that is rolled back: off / everyone / groups (outside, member, colleague outside, inactive group, none chosen), an unknown stored value reads as off, the manager and a colleague are on it, a leaver is not, a nameless person IS - named by their email - and no other `@` address is anywhere in the JSON, exactly five keys per person, and nobody from another company. On a one-company database the test adds a temporary second company first, before anything asks `isMultiTenant()` (it caches for the process), so the company rule is always exercised.
+21 checks inside a rolled-back transaction: the setting (off / everyone / groups, inactive group, none chosen, an unknown value); then the shared queries as the portal reader - a colleague in the manager's team, no leaver even when asked for, a leaver with a team not at the top and their team starting there instead, a nameless person named by email and no other email in the answer, no company on a box, the reader's line from the top, search by name but not by a named person's email, and nobody from another company. On a one-company database the test adds a temporary second company first.
 
 ## Related pages
 
 - [Organisation chart on the portal](Organisation-Chart-on-the-Portal)
-- [Organisation chart - Developer Guide](Organisation-Chart-Developer-Guide) - the analyst chart
-- [What people can do - Developer Guide](Self-Service-Portal-Actions-Developer-Guide) - the other portal switches
+- [Organisation chart - Developer Guide](Organisation-Chart-Developer-Guide)
+- [What people can do - Developer Guide](Self-Service-Portal-Actions-Developer-Guide)

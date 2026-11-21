@@ -20,7 +20,7 @@ Shipped in **4.8.0**. Proposed in [#241](https://github.com/edmozley/freeitsm/is
 | **Tree** (the default) | The whole organisation, starting with the people who manage somebody and have nobody above them. Each branch opens one level at a time. Three layouts: **Cards**, **Compact** (job title and department in columns) and **Columns** (one column per level, for deep organisations). **Expand all** / **Collapse all**; what is open survives a refresh. |
 | **Chart** | Boxes and lines. The whole organisation from the top or, with somebody chosen: **In the organisation** - the line from the top down to them, each manager's team beside it, and their own team below - or only **Their part**. |
 
-**Find someone** opens the tree down to a person. On anyone's page in People, **Show in the chart** opens it on them.
+**Find someone** opens the tree down to a person. Somebody with no manager and nobody reporting to them has no place in the tree, so they open **on their own in the chart**, with a line saying why (2026-11-21; it used to say they were not in the chart). On anyone's page in People, **Show in the chart** opens it on them.
 
 **How many are under somebody.** Each manager shows two numbers: how many report to them, and after a dot how many are under them in all, at every level - **2 · 13** is a director with two direct reports and thirteen people in their whole branch. In **Compact** the second number is in brackets, **(13)**; in **Columns** it reads **2 · 13 ›**. The side panel says it in words: *2 report to them, 13 in all under them*. When nobody is under the team's members the two would be the same, so only one shows. Like everything on the chart it counts only people you can see, and leavers only when **Show leavers** is ticked.
 

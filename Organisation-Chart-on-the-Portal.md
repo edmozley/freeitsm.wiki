@@ -1,6 +1,6 @@
 # 🏢 Organisation chart on the portal
 
-An **Organisation** page in the self-service portal showing who reports to whom in the person's own company. It is a smaller, read-only cousin of the analyst chart under [People → Organisation](Organisation-Chart), built from the same data: the manager FreeITSM holds against each person, set by hand in **Tickets → Users** or brought in by a directory sync.
+An **Organisation** page in the self-service portal showing who reports to whom in the person's own company. It is **the same chart** as [People → Organisation](Organisation-Chart) - the tree, the boxes-and-lines chart, search, zoom and export - with what a portal user should not see taken out. It is built from the manager FreeITSM holds against each person, set by hand in **Tickets → Users** or brought in by a directory sync.
 
 Requested in [discussion #414](https://github.com/edmozley/freeitsm/discussions/414) by [JB-SRB](https://github.com/JB-SRB). Developers: [Organisation chart on the portal - Developer Guide](Organisation-Chart-on-the-Portal-Developer-Guide).
 
@@ -22,27 +22,30 @@ Press **Save**. The **People** module must be switched on as well: switching Peo
 
 ## What people see
 
-- **Their own company only.** On a multi-company install the chart never shows anybody from another company. A person with no company counts as the Default company's, as everywhere else.
-- **Current staff only.** Leavers are not shown.
-- **Name, job title and department.** No email address, phone, office or employee number - nothing a colleague would not already know. (The one exception is below: somebody with no name.)
-- **It opens on them**, with the line above them expanded down to their own name, which is marked **You**.
-- **The arrow** beside somebody shows or hides their team; the number beside a name is how many report to them directly.
-- **Search people** finds somebody by name, job title or department; picking them opens the chart down to them and highlights them for a moment.
-- **Not in a reporting line**, at the bottom, holds the people with no manager and nobody reporting to them, so everybody on the list is somewhere on the page.
+Everything the [analyst chart](Organisation-Chart) offers - **Tree** (Cards, Compact, Columns) and **Chart** (boxes and lines, Cards or Compact, top to bottom or left to right, levels, zoom, **Dim the others**, **Export** as PNG, SVG, PDF, CSV, JSON or XML) and **Mouse and keyboard** - opened on the person themselves, marked **You**. What is different:
 
-The portal's own **Help** page gains a section on the chart, for people who have the tab.
+| | People → Organisation (analysts) | The portal |
+|---|---|---|
+| Whose people | Every company the analyst can access | The reader's **own company** only |
+| Leavers | Hidden unless **Show leavers** is ticked; a leaver who still has a team is always shown | **Never** - there is no Show leavers box, and a leaver's team starts at the top instead |
+| Side panel | Who they are, **how to reach them** (email, phone, office...), a link to their page | Who they are, who they report to and their team - **no contact details**, no page to open |
+| Gaps | Listed in the sidebar | Not shown - they are an administrator's to-do list |
+| Search | Name, email, job title... | Name, job title or department |
 
 ## Things worth knowing
 
-- **Somebody with no name is shown by their email address** (or sign-in name). Everybody is on the chart, so a missing name is visible and gets fixed rather than the person silently not being there. Nobody else's email address is ever shown.
+- **Everybody is on it somewhere.** Somebody with no manager and nobody reporting to them has no place in the tree; picking them in search shows them **on their own in the chart**, with a line saying why. (The analyst chart does the same.)
+- **Somebody with no name is shown by their email address** (or sign-in name), so a missing name is visible and gets fixed rather than the person silently not being there. Nobody else's email address is ever shown.
 - **A manager the reader cannot see** - somebody who has left, or who belongs to another company - is never named. Their team starts at the top of the chart instead.
-- **5,000 people at most.** A bigger organisation sees the first 5,000 by name and a note that not everybody is shown.
 - **Fixing a reporting line** happens where it always has: on the person's record in **Tickets → Users**, or in the directory a sync reads. Nothing on the portal changes one.
+
+The portal's own **Help** page gains a section on the chart, for people who have the tab.
 
 ## Decided
 
-- **2026-11-20 (Ed):** built as the portal's own lean view with its own endpoint rather than reusing the analyst chart, which crosses companies, shows leavers and opens a contact panel. Off by default, for everybody or chosen People groups, own company only, names only - the shape promised on #330.
-- **2026-11-20 (Ed):** always show everybody, even somebody with no name - by their email address - "that way at least you know there's a problem to fix". (The first build left them out.)
+- **2026-11-20 (Ed):** off by default, for everybody or chosen People groups, own company only, no contact details - the shape promised on #330.
+- **2026-11-20 (Ed):** always show everybody, even somebody with no name - by their email address - "that way at least you know there's a problem to fix".
+- **2026-11-21 (Ed):** the portal shares the People module's chart code rather than having its own ("can you not just share the code from the org chart in the people module so there isn't duplicate code"). The first build was a lean list-style tree of its own; it was replaced before release.
 
 ## Related pages
 

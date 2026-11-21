@@ -10,12 +10,14 @@ The internals of [People → Organisation](Organisation-Chart) (4.8.0, [#241](ht
 |---|---|
 | `includes/people.php` (the "Organisation chart" block at the end) | Every query: `peopleOrgLevel()`, `peopleOrgPath()`, `peopleOrgPerson()`, `peopleOrgBranch()`, `peopleOrgContext()`, `peopleOrgDepartments()`, `peopleOrgGaps()`, with `peopleOrgNodes()` and `peopleOrgShownSql()` beneath them and `peopleOrgChartLevels()` for the levels a request asks for |
 | `api/people/org.php` | GET only. `action` = `level`, `path`, `person`, `branch`, `context`, `gaps`. Needs the People module (`requireModuleAccessJson('people')`) |
-| `people/org.php` | The page: sidebar (find, view, leavers, gaps), the tree, the chart, the side panel, the **Mouse and keyboard** dialog. Hands the script its server values as `window.PEOPLE_ORG` |
+| `people/org.php` | The page. Its markup - sidebar (find, view, leavers, gaps), the tree, the chart, the side panel, the **Mouse and keyboard** dialog - is `includes/org_chart_view.php` (`orgChartViewRender()`), shared with the portal since #414. Hands the script its server values as `window.PEOPLE_ORG` |
 | `assets/js/people-org.js` | All the page's JavaScript - tree, chart, side panel, levels, zoom and drag, export (moved out of the page in #265 so the browser caches it; bump its `?v=` in `people/org.php` on every change) |
 | `assets/css/people.css` | The `ppl-org-*` classes |
 | `people/includes/header.php`, `people/person.php` | The **Organisation** tab, and **Show in the chart** on a person's page (only for somebody with a manager or reports) |
 | `tests/people-org.php` | 94 checks on the functions, in a transaction that is always rolled back |
 | `tests/people-org-api.php` | 43 checks on the endpoint over HTTP: what it makes of what a URL sends |
+
+**Shared with the self-service portal ([discussion #414](https://github.com/edmozley/freeitsm/discussions/414)).** The markup, the script, the CSS and every `peopleOrg*()` query serve both pages. The queries take the reader as an analyst id **or** a `PeopleOrgReader` (the portal user: own company, current staff only) and ask it only `peopleOrgScope()` and `peopleOrgCanSee()`; the script takes `personPage`, `contact` and `me` switches. **A change here changes the portal too** - run `tests/portal-org-chart.php` as well as the two above. The portal's side: [Organisation chart on the portal - Developer Guide](Organisation-Chart-on-the-Portal-Developer-Guide).
 
 **No schema change.** The chart reads `users.manager_id` (one pointer, pointing **up**), with `job_title`, `department`, `is_active`, `is_managed` and the company.
 
