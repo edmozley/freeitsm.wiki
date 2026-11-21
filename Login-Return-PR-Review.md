@@ -74,4 +74,4 @@ One page the branch flagged itself: `contracts/equipment-report.php` sent signed
 | 🟣 `contracts/equipment-report.php` | Redirects to `auth/login.php` like every other page |
 | 🧪 `tests/login-return-target.php` | New |
 
-Related: [Code traps](Code-Traps) · [CSRF protection - Developer Guide](CSRF-Protection-Developer-Guide)
+Related: [Developer Guide](Login-Return-Developer-Guide) · [Code traps](Code-Traps) · [CSRF protection - Developer Guide](CSRF-Protection-Developer-Guide)

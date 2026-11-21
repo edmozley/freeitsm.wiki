@@ -128,6 +128,34 @@ Audit parity with the UI: human field labels ("Title", "Status", "Work Start", �
 
 Since 3.8.0 a change that has ever been submitted for approval answers **`409 change_has_approval_history`** where the approval rules keep such changes (always in Enforce mode). Cancel it instead.
 
+### 🔵 `POST /changes/{id}/move-to-company` — move to another company &nbsp; `🔑 changes.update`
+
+*(5.8.0, [#390](https://github.com/edmozley/freeitsm/issues/390), [PR #406](https://github.com/edmozley/freeitsm/pull/406))* Body: `{"company_id": 7}`. Moves the change, and **the tasks linked to it with their subtasks**, to another company in one transaction - the same `ChangesService::moveToCompany()` as **Move to company** on the list's right-click menu. Returns the change (in its new company) plus:
+
+| Field | Meaning |
+|---|---|
+| `moved` | `1` when it moved; `0` when it was already in that company (nothing is written) |
+| `tasks_moved` | how many linked tasks (with their subtasks) moved with it |
+| `moved_task_ids` | their ids |
+
+It **refuses, saying what is in the way**, rather than quietly fixing anything - nothing moves when it refuses:
+
+| HTTP | code | When |
+|---|---|---|
+| 404 | not_found | no such change, or outside the key's companies |
+| 422 | missing_field / invalid_field | `company_id` missing, not a positive integer, or no such company |
+| 403 | forbidden | the company is outside the key's scope; or the change has linked tasks and the key's analyst has no write access to Tasks (moving them is a Tasks write too) |
+| 422 | invalid_field | the install has only one company; the analyst cannot reach that company; a **linked ticket** is not in the target company (tickets stay put - unlink them first); a linked task is part of a **project** in another company, is a **subtask** whose parent stays behind in another company, is also linked to a **ticket, contract or another change** in another company, or is in a company the analyst cannot reach |
+| 409 | conflict | the change changed while it was being moved - try again |
+
+History: the change gets a **Company** row in its audit (as the screen writes), and every task that moves gets one in its own history.
+
+**`company_id` is not changed by `PATCH`** *(5.8.0)*. It used to be ignored without a word, so the call looked like it worked; a different company is now a **422** naming this endpoint. Sending the company the change is already in is accepted, so a client that echoes the field back keeps working.
+
+```bash
+curl -s -X POST "$B/changes/42/move-to-company" -H "$K" -H "Content-Type: application/json" -d '{"company_id": 7}'
+```
+
 ### 🔵 `POST /changes/{id}/cancel` &nbsp; `🔑 changes.update`
 
 Body: `{"reason": "…"}`. Moves the change to the Stopped status chosen in Settings → Approvals (by default the last one, *Cancelled*), withdraws any open approval round with the reason, and keeps every record. Returns the change.

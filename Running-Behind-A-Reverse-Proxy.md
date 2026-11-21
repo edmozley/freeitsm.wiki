@@ -4,6 +4,8 @@ Most production installs don't let people reach FreeITSM directly. Something sit
 
 That works well, with one catch: **FreeITSM only sees plain HTTP.** Unless you tell it a proxy is in front, it believes it's running on `http://` and builds its addresses that way.
 
+> **The visitor's real address is a separate setting.** `TRUST_PROXY_HTTPS` below fixes the *scheme*. Behind a proxy FreeITSM also records the *proxy's* address for everyone - in the sign-in log, the audit trails and API key address checks. In Docker, `TRUSTED_PROXIES` fixes that: see [Installation - Behind a reverse proxy](Installation#behind-a-reverse-proxy-580) ([#410](https://github.com/edmozley/freeitsm/issues/410); internals in the [Trusted proxies - Developer Guide](Trusted-Proxies-Developer-Guide)). On other installs, do the same in the web server (`mod_remoteip` on Apache, `real_ip` on nginx).
+
 ---
 
 ## The one setting
@@ -102,4 +104,5 @@ docker compose exec app printenv TRUST_PROXY_HTTPS
 - [Running on nginx](Running-on-nginx) - nginx serving FreeITSM directly, rather than in front of it
 - [Public web address](Public-Web-Address)
 - [Single sign-on](Single-Sign-On)
-- [Installation](Installation)
+- [Installation](Installation) - including [TRUSTED_PROXIES](Installation#behind-a-reverse-proxy-580), for the visitor's real address
+- [Trusted proxies - Developer Guide](Trusted-Proxies-Developer-Guide)

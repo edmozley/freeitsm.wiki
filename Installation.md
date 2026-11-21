@@ -61,7 +61,7 @@ For a Cloudflare Tunnel, also set `TRUSTED_PROXY_HEADER=CF-Connecting-IP`.
 
 > ⚠️ **List the proxy's own address, nothing wider.** FreeITSM believes the address the proxy passes on only for requests from the addresses you list, because anyone can write it. A range such as `10.0.0.0/8` lets every machine in it fake any address - in the sign-in log, the audit trails, and past an API key's address restriction.
 
-**System → Docker → Behind a reverse proxy** shows whether it is on, explains what a wrong value does, and has a **Test** button: it shows the address FreeITSM recorded for you and what it means - and, when you are behind a proxy and it is off, the exact line to add. Review and how it was tested: [Behind a reverse proxy - review](Trusted-Proxies-PR-Review) ([#410](https://github.com/edmozley/freeitsm/issues/410)).
+**System → Docker → Behind a reverse proxy** shows whether it is on, explains what a wrong value does, and has a **Test** button: it shows the address FreeITSM recorded for you and what it means - and, when you are behind a proxy and it is off, the exact line to add. Review and how it was tested: [Behind a reverse proxy - review](Trusted-Proxies-PR-Review) ([#410](https://github.com/edmozley/freeitsm/issues/410)); how it works: [Trusted proxies - Developer Guide](Trusted-Proxies-Developer-Guide).
 
 ### Updating a Docker install to 5.4.0: copy your files out first
 

@@ -79,4 +79,4 @@ The branch's Docker help said the sign-in log is in *System → Logs*; it is in 
 - An API key's allowed addresses must name the **real** addresses once this is on, not the proxy.
 - On other installs, set this up in the web server itself (`mod_remoteip` on Apache, or the equivalent on IIS or nginx); the System → Docker section only appears in the Docker image.
 
-Related: [Installation](Installation) · [Docker volumes - review](Docker-Volumes-PR-Review)
+Related: [Developer Guide](Trusted-Proxies-Developer-Guide) · [Installation](Installation) · [Docker volumes - review](Docker-Volumes-PR-Review)

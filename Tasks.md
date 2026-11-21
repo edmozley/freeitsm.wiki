@@ -86,7 +86,7 @@ A search box at the top of the sidebar filters the board and list **as you type*
 - **Company in the Table.** With more than one company, the Table's Columns drawer also offers **Company**, so "All companies" can show which company each task belongs to. Both are hidden until you turn them on.
 - **Hover for details.** Rest the pointer on a task in the Calendar (Month or Week) or on a Timeline bar or task name, and a card shows its number, status, priority, assignee, team, project, contractor, dates (with Overdue), subtask progress, tags and the start of the description. It stays inside the window, and does not appear while you drag a bar or on a touch screen. The Day view already lists these details, so it has no card.
 
-Review: [Task ID and hover card - review](Tasks-ID-And-Hover-Card-PR-Review).
+Review: [Task ID and hover card - review](Tasks-ID-And-Hover-Card-PR-Review). Internals: [Task ID, Company column and the hover card - Developer Guide](Tasks-ID-And-Hover-Card-Developer-Guide).
 
 ## Calendar View
 

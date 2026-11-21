@@ -60,4 +60,4 @@ The conflicts were all cache-busters on the seven Tasks pages: `inbox.css?v=97` 
 | 🟣 `tasks/*.php` | The Table's ID and Company columns, scripts and cache-busters |
 | 🌐 `lang/*/tasks.php` | `list.col_id`, `hover.*`, four help lines |
 
-Related: [Code traps](Code-Traps) · [Tasks](Tasks)
+Related: [Developer Guide](Tasks-ID-And-Hover-Card-Developer-Guide) · [Code traps](Code-Traps) · [Tasks](Tasks)
