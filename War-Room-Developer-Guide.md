@@ -182,6 +182,32 @@ warRoomReact($conn, $analystId, $messageId, $emoji, $on);   // false: unknown em
 
 **Tested by** `tests/warroom-message-actions.php` (51 checks, rolled back - piece 2 adds pins, the 50 limit, save, leaving a private channel, delete clearing both, mark as unread): reactions per viewer, the collation control, refusals, the poll re-sending a changed message (with an untouched control), quotes in/out of channel, deleted and gone originals, links. The screen was driven on the test install: link landing and flash, the menu, react, the picker (1,850 emoji, search), un-react, quote, copy, the PDF opening in the viewer.
 
+## 7b. 🌍 Translation (5.9.0)
+
+Ed's idea (21 Nov 2026): four people typing English, French, Spanish and German, each reading the whole room in their own language. Replaces the design's on-request *Translate* (piece 5).
+
+| | Where | What |
+|---|---|---|
+| Switch | `system_settings.warroom_translate` (`'1'` = on; owned by the AI tab in `war-room/settings/manifest.php`) | `warRoomTranslateEnabled()` = switched on **and** `aiConfigured(aiSettingsLoad($conn, 'warroom_ai'))` - the same provider as the situation report |
+| Per person | `user_preferences.warroom_translate` (default on) | the *Show messages in my language* box in the left panel |
+| Language of a message | `warroom_messages.lang` (VARCHAR 16, NULL = not detected yet) | detected **once**, by the same AI call that first translates it |
+| Translations | `warroom_translations` (message, lang, body; unique message+lang; FK cascade) | **one per message per language, never per person** |
+| Endpoint | `api/war-room/translate.php` POST `{channel_id, ids}` | the target is the caller's own `I18n::getLocale()`, never a value they send |
+
+**`warRoomTranslate($conn, $analystId, $channelId, $ids, $target)`** - checks the channel, takes at most 60 ids, answers from the store (`lang` already the target → `text: null`; a stored translation → it), and only the rest go to the provider, **20 to a call** (`warRoomTranslateBatch()`). A `GET_LOCK('wr_tr_<channel>_<lang>')` around the call, with a re-read after it, means two readers of the same language asking at once pay once. Languages are compared by primary subtag (`warRoomLangKey()`: `pt-BR` = `pt`).
+
+**The prompt** (`warRoomTranslatePrompt()`) asks for a JSON array `[{id, lang, same, text}]` and to keep @mentions, names, host names, IPs, URLs, emails, paths, ticket/change references, error codes, code, numbers, emoji and line breaks exactly as written. The reply is parsed from the first `[` to the last `]`; only ids that were asked about are accepted; an answer that is not JSON stores nothing (the reader keeps the original); a provider failure throws `RuntimeException` → `provider_unreachable`, and the page simply asks again a minute later.
+
+**Edits and deletes** call `warRoomForgetTranslations()` - drop the translations, reset `lang` - so nobody reads a translation of words that are no longer there.
+
+**The poll** passes the viewer's language to `warRoomMessages(..., $viewerLang)`, which attaches `tr` (a stored translation) and `lang` to every message - a conversation already translated is in your language from the first paint, at no cost. The page then asks `translate.php` only for messages with neither (`requestTranslations()`, after a 300 ms pause, in batches of 20), keeps each answer tied to the exact text it translates (`trCache[id].body`), fades it in once (`.wr-tr-fade`), and draws *Translated from {lang} · Show original* (`translationNote()`; the language name from the browser's own `Intl.DisplayNames`, no internet).
+
+⚠️ **TRAP - the preference saves are chained.** Two quick clicks on the box sent side by side landed in the wrong order and left the preference opposite to the box (caught driving the screen). `trSaving` sends each after the last.
+
+**Models.** Any provider set on the AI tab works. A small fast model is the right one: Claude Haiku 5.5 is about 1/40 the price of Opus 5.5 and translates two-line chat as well. ⚠️ FreeITSM used to send `temperature: 0` to Anthropic, which the newest models refuse with a 400 - fixed in the same release (`aiAnthropicAcceptsTemperature()`, changelog #3078), or Haiku 5.5 would have failed outright.
+
+**Tested by** `tests/warroom-translate/run.php` (23 checks, rolled back) against `tests/warroom-translate/mock.php` - a stand-in model started with `php -S` (and `bypass_shell` - TRAP: without it Windows leaves the server orphaned and the run hangs), which "detects" by a word and logs every call, so the test proves one call for three messages, none on a second reader, a known-language message never sent again, edit/delete forgetting, channel access, a prose answer and a provider that is down. The screen was driven against the same stand-in on the test install: translations fading in with their note, Show original both ways, the left-panel box off and on, and a second visit showing the stored translations from the first paint with no new call.
+
 ## 8. Gotchas worth knowing before you touch this
 
 - ⚠️ **`lastInsertId()` returns 0 if anything else touches the connection first.** `warRoomSend()` prunes after inserting; reading the id after the prune gave 0 while the message saved fine. Read the id **first**.

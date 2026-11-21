@@ -38,7 +38,7 @@ Analysts only. The self‑service portal does not get this.
 
 ### Was "deliberately absent" - now on its way
 
-This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread** (below); threads, forward, *Seen by*, translate and attaching from Files follow, one at a time.
+This page used to say *"no threads, no emoji reactions, no message permalinks - polish on a tool people use all day; this is not that tool."* On 21 Nov 2026 Ed asked for all of them and more ([design](War-Room-Message-Actions-Design)): **reactions, quotes and permanent links shipped first, then pin, save and mark as unread, then reading the room in your own language** (below); threads, forward, *Seen by* and attaching from Files follow, one at a time.
 
 ---
 
@@ -92,6 +92,23 @@ Searches every conversation you can see, or just the one you are in.
 Reacting needs nothing more than being able to post in the conversation: an archived channel shows its reactions but takes no new ones.
 
 > 📵 **Still nothing from the internet.** The emoji are the ones your computer already draws, and the full list ships with FreeITSM as a file. Emoji search is by English names - 1,800 names are not translated; the group names are.
+
+---
+
+## Reading in your own language
+
+When an administrator switches it on, **everyone reads the war room in their own FreeITSM language**, whatever language each message was typed in. Four people writing in English, French, Spanish and German each see the whole conversation in their own language.
+
+- A message always shows **as written** first; its translation **fades in** when it arrives (usually a second or two), with a quiet line under it: *Translated from French · Show original*. Click it to see the original, again to go back.
+- **Show messages in my language**, in the panel on the left, turns it off (or back on) just for you.
+- Names after @, server names, IP addresses, ticket and change references, error codes and anything that looks like code are kept exactly as written.
+- An edited message is translated again; a deleted one takes its translations with it.
+
+**Switching it on (administrators):** War room → Settings → **AI** → *Translate messages* → tick, **Save**. It uses the AI provider set on the same tab.
+
+> 🔒 **It is off by default, for a reason.** Switching it on sends the text of war room messages to that AI provider to be translated. Leave it off if messages must not leave the server. Without the provider, or without the internet, nothing breaks - everybody simply sees the messages as they were written, as the chat never waits for it.
+
+> 💷 **What it costs.** Each message is translated **once into each language** and the translation is kept, and each message's own language is worked out once - so an English message is never sent anywhere for an English reader, and a second person reading in German costs nothing. With Claude Haiku 5.5 a busy room (a thousand messages a day, read in four languages) comes to pennies a day. A small, fast model is the right choice for this; the big ones do not translate a two-line chat message any better.
 
 ---
 

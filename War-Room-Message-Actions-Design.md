@@ -1,6 +1,6 @@
 # 💬 War room: doing things with a message - design
 
-**Asked for by Ed (21 Nov 2026)** · Status: **pieces 1 and 2 built** (reactions, quote, copy, links, the viewer; pin, save, mark as unread) - the rest to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
+**Asked for by Ed (21 Nov 2026)** · Status: **pieces 1, 2 and 5 built** (reactions, quote, copy, links, the viewer; pin, save, mark as unread; translation) - the rest to come · The module today: [War Room](War-Room), [War Room - Developer Guide](War-Room-Developer-Guide)
 
 ## In one paragraph
 
@@ -71,7 +71,7 @@ Each piece ships on its own.
 2. ✅ **Pin, save, mark as unread.** *Built 21 Nov 2026. Saved is a button beside Search rather than in the left panel - it lists across conversations, like Search does. Pins capped at 50 per conversation.*
 3. **Threads.**
 4. **Forward, Seen by** (with its setting).
-5. **Translate.**
+5. ✅ **Translate - now automatic.** *Built 21 Nov 2026, brought forward by Ed. Instead of translating one message on request, everyone reads the whole room in their own language (Ed's idea): originals stored, translations stored once per message per language, a fade as each arrives, Show original per message, a per-person switch, and an administrator switch that is off by default. See [Developer Guide §7b](War-Room-Developer-Guide#7b--translation-590).*
 6. **Attach from Files** - the cards.
 
 ## Data (sketch)
@@ -99,4 +99,7 @@ All of them go with their message (foreign keys that cascade), so retention and 
 | 21 Nov 2026 | **Forwarding copies a computer attachment** - war room files never change, so the copy always matches, and deleting a message still really destroys its file (Ed, after weighing a shared link). |
 | 21 Nov 2026 | **+ offers Computer or Files.** A Files file is a **live link** shown as a card with a type icon: latest version, the viewer's own Files permissions, its name shown even to people without access (Ed). Forwarding forwards the link. |
 | 21 Nov 2026 | **Every attachment opens in the shared viewer** used by Files and Tickets (Ed). |
+| 21 Nov 2026 | **Translation is automatic, not per message** (Ed: "type in your language and all messages appear in your language"): originals kept as the record, translations fade in, toggle to the original, stored in the database so nothing is translated twice. Brought forward ahead of threads (Ed). |
+| 21 Nov 2026 | **Off by default, switched on by an administrator** - it sends message text to the AI provider; each person can then turn it off for themselves (Ed). |
+| 21 Nov 2026 | **Use the war room's own AI provider**, not a dedicated translation service: already set up, keeps names and codes intact on instruction, detects and translates in one call. A small model such as Claude Haiku 5.5 is recommended (Ed asked; agreed). |
 | 21 Nov 2026 | **Copy offers a choice**: just the text, or with the name and time (Ed) - built as two menu items rather than a hover submenu, which works the same by keyboard and on a phone. |
