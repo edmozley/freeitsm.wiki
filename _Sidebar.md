@@ -167,6 +167,7 @@
   - [↳ 🔴 REST API: Problems](REST-API-Problems)
   - [↳ 🟠 REST API: Changes](REST-API-Changes)
   - [↳ 📚 REST API: Knowledge](REST-API-Knowledge)
+    - [↳ 📐 Large files and article documents - design (#416, #417)](API-Uploads-and-Knowledge-Documents-Design)
     - [↳ 🛠️ Knowledge migration API - Developer Guide](Knowledge-Migration-API-Developer-Guide)
   - [↳ ✅ REST API: Tasks](REST-API-Tasks)
   - [↳ 🗄️ REST API: CMDB](REST-API-CMDB)
