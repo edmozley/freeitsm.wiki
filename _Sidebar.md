@@ -502,6 +502,7 @@
     - [↳ Storage: server folder or S3](Files-Storage-Developer-Guide)
     - [↳ 🔍 S3 storage - PR review](Files-S3-Storage-PR-Review)
     - [↳ 🗑️ Recycle bin](Files-Recycle-Bin-Developer-Guide)
+    - [↳ 📐 Thumbnails and gallery - design (#424)](Files-Thumbnails-And-Gallery-Design)
     - [↳ 📐 Recycle bin - design](Files-Recycle-Bin-Design)
       - [↳ 🧭 How the design evolved](Files-Recycle-Bin-Design-Evolution)
     - [↳ 🔍 Recycle bin - PR review](Files-Recycle-Bin-PR-Review)
