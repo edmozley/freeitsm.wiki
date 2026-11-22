@@ -700,6 +700,7 @@
   - [↳ 🗄️ #369 Inbox empty until Database Verification](Issue-369-Inbox-Empty-Until-Database-Verification)
   - [↳ 🪆 #360 Links opened inside the ticket](Issue-360-Links-Opened-Inside-The-Ticket)
   - [↳ 🔗 #354 Workspace Links missed tasks](Issue-354-Workspace-Links-Missed-Tasks)
+  - [↳ 🔒 Two access fixes (5.9.1)](Security-5-9-1-Access-Fixes)
   - [↳ 🔒 Task company checks in the API (5.5.0)](Security-Task-Company-Checks-REST-API)
   - [↳ 🔒 Asset holders through the API (5.4.0)](Security-Asset-Holders-API-Company-Check)
   - [↳ 🔒 Files folder delete did not check inside (5.4.0)](Security-Files-Folder-Delete-Inside-Check)
