@@ -79,6 +79,7 @@ const blob = await doc.output('blob');    // or the file, e.g. to attach to an e
 | `doc.getTextWidth(str)` · `getStringUnitWidth(str)` | Width in the unit; width divided by font size |
 | `doc.rect` · `roundedRect` · `circle` · `line` | Style `'S'` (outline, default), `'F'` (fill), `'FD'` (both) |
 | `doc.addImage(src, format, x, y, w, h, alias)` | `src`: a data URL, an `<img>` or a `<canvas>`. The same image (same data, or the same alias) is stored once however often it is placed |
+| `doc.link(x, y, w, h, { url })` | Makes a rectangle clickable, as jsPDF. Only `http(s):` and `mailto:` are linked; anything else (`javascript:`, `data:`) is ignored. Pass an absolute URL - resolve relative ones with `new URL(href, location.href)` (GH #423) |
 | `doc.addPage(format?, orientation?)` · `setPage(n)` · `getNumberOfPages()` | Every page stays open until the end, so footers can be stamped afterwards |
 | `doc.autoTable(options)` · `doc.lastAutoTable.finalY` | See section 6 |
 | `doc.setProperties({ title, subject, author })` | The PDF's document properties |
@@ -146,7 +147,7 @@ How it lays out: columns without a fixed width share the rest **by content** (na
 
 | Export | File | Notes |
 |---|---|---|
-| Knowledge article | `assets/js/knowledge.js` `buildArticlePdf()` | Real tables; logo from `window.KB_PDF_LOGO` (`brandingCustomLogoUrl()`) |
+| Knowledge article | `assets/js/knowledge.js` `buildArticlePdf()` | Rich text since 5.9.1 (GH #423): its own small layout engine - `collectRuns()` flattens a block into styled runs, `flow()` wraps them word by word (bold, italic, underline, strikethrough, sub/superscript, inline code, links, `<br>`), `renderBlocks()` handles headings h1-h6, nested lists, quotes, `pre`, tables and pictures (loaded first, through a canvas; one that cannot be read prints a "[Picture not available]" line). Real tables; logo from `window.KB_PDF_LOGO` (`brandingCustomLogoUrl()`) |
 | Report Packs | `assets/js/report-packs/render-pdf.js`, `engine.js`, `runtime.js`, `designer.js` | Engine measures through `FitsmPdf.measure()`; `rt.prepareFonts()` loads fonts before layout; the designer re-lays out when a new script's font arrives |
 | Form submissions | `assets/js/form-pdf.js` | Table questions through `autoTable`. Both Forms pages (`submissions.php`, `collection.php`) export only through its `exportOne` / `exportBundle` / `exportSeparate` |
 | Morning Checks | `morning-checks/index.php` `saveToPDF()` | `didParseCell` colours the status column |

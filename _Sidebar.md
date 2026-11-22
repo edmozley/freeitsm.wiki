@@ -675,6 +675,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📄 #423 Knowledge PDF lost formatting](Issue-423-Knowledge-PDF-Lost-Formatting)
   - [↳ 🧾 #427 SOP checklist picker always empty](Issue-427-SOP-Checklist-Picker-Always-Empty)
   - [↳ 📐 #425 Label beside left a wide gap](Issue-425-Label-Beside-Left-A-Wide-Gap)
   - [↳ 📅 #422 Calendar Open in inbox link](Issue-422-Calendar-Open-In-Inbox-Link)
