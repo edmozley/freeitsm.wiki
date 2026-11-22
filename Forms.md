@@ -92,6 +92,8 @@ What was picked goes on to **What happens next** and to workflows in two forms:
 
 To raise a ticket **for the person picked** - a *Who is this for?* question - open **What happens next → Raise a ticket** and choose the question under **Requester is the person picked in**. That choice wins over whoever filled the form in. A person question nobody chooses there is just an answer. See [#420](Issue-420-Lookup-Answers-Unusable-After-Submit) for why.
 
+> 🧭 **Who is a raised ticket for?** In this order: the person picked in the question chosen under *Requester is the person picked in*; otherwise the signed-in portal user who sent the form; otherwise *Requester email*. **A member of staff filling a form in is never the requester** - so a *Raise a ticket* step with none of these set shows a yellow *Who is this ticket for?* note in the editor (5.9.0), because the ticket would not be raised. Forms → Help → **Recipes** walks through the common jobs end to end.
+
 ### Date and time fields
 
 Add a **Date / time** field and then choose, on the field itself, what it should ask for:
