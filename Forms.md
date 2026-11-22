@@ -83,6 +83,15 @@ A lookup a customer cannot use - People, or one not ticked for the portal - is *
 
 > ⚠️ Two things are **not** available as lookup sources yet: **contracts** (the contracts table has no company column, so a lookup over it could not be restricted properly) and **software**. Both are wanted; neither is a one-line addition.
 
+#### Using the picked record afterwards (5.9.0)
+
+What was picked goes on to **What happens next** and to workflows in two forms:
+
+- `{{submission.fields.<question>}}` is the **name** - *Ciara Doherty*.
+- `{{submission.lookups.<question>.<detail>}}` is the **record** - `.id`, `.label`, and for a person `.email`, `.username`, `.employee_id`, `.job_title`, `.department`, `.office`, `.phone`, `.mobile`; for a company `.ticket_code`, `.external_ref`, `.tax_id`; for an asset `.hostname`, `.asset_tag`, `.service_tag`.
+
+To raise a ticket **for the person picked** - a *Who is this for?* question - open **What happens next → Raise a ticket** and choose the question under **Requester is the person picked in**. That choice wins over whoever filled the form in. A person question nobody chooses there is just an answer. See [#420](Issue-420-Lookup-Answers-Unusable-After-Submit) for why.
+
 ### Date and time fields
 
 Add a **Date / time** field and then choose, on the field itself, what it should ask for:

@@ -239,6 +239,19 @@ It had already happened. The prompt's `CRITICAL FORMAT RULES` said *"field_type 
 
 ---
 
+## 9½. 📤 What a lookup answer becomes after submit (GH #420, 5.9.0)
+
+The stored `{"id","label"}` pair reaches rules in two shapes, built in two places that must agree - `FormsService::submitForm()` (form.submitted, catalogue_request.submitted) and `catalogueSubmissionAnswerMap()` (the approval decisions):
+
+| Payload path | Built by | Value |
+|---|---|---|
+| `submission.fields.<label>` | `FormsService::lookupAnswerText()` / `catalogueAnswerText(..., 'lookup')` | the label - *Ciara Doherty* |
+| `submission.lookups.<label>` | `FormsService::lookupDetail()` | `id`, `label`, `source` + `LOOKUP_DETAIL_COLS[source]` read from the record at submit time |
+
+🔴 **Never let a lookup reach the generic JSON flattener.** It `implode(', ')`s anything that decodes to an array - right for Checkboxes, and exactly how a lookup became `276, Ciara Doherty`. A new answer type that stores JSON needs its own branch in **both** builders; `tests/forms-lookup-answer-text.php` holds the line for lookups.
+
+`create_ticket`'s `requester_question` arg (`forms_only`, lookup list `form_person_question`) is filled by the forms editor from the form's own `user` lookups; the engine turns it into `requester_user_id` from `submission.lookups.<label>.id` (source must be `user`), and `catalogueCreateTicketFromSubmission()` lets it win over `submitted_by_user_id`. The Workflows canvas skips `forms_only` args. Full story: [#420](Issue-420-Lookup-Answers-Unusable-After-Submit).
+
 ## 10. ⚠️ Upgrading
 
 Nothing to do. No schema change, no Database Verification, no configuration. Existing forms are unaffected; the type simply appears in the builder's palette.

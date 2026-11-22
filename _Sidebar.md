@@ -675,6 +675,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔎 #420 Lookup answers unusable after submit](Issue-420-Lookup-Answers-Unusable-After-Submit)
   - [↳ 📖 #413 Reading pane too narrow on tablets](Issue-413-Reading-Pane-Too-Narrow-On-Tablets)
   - [↳ 📱 #412 Sign-in card cramped on phones](Issue-412-Sign-In-Card-Cramped-On-Phones)
   - [↳ 🧭 #411 Header buttons out of reach](Issue-411-Header-Buttons-Out-Of-Reach)
