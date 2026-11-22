@@ -126,6 +126,19 @@ Keyed because the input includes the admin-only access list. `checkRevision()` c
 
 Not affected: pictures added in the article editor. They are embedded in the HTML, scaled by the browser to `KB_IMAGE_MAX_SIDE` and capped by `KB_IMAGE_MAX_BYTES` (3 MB) in `assets/js/knowledge.js`.
 
+**Pictures embedded in `body_html` meet the same limit (GH #423, 5.9.1).** Before, a client could put any size of picture in the article HTML as a `data:` URL and skip the limit entirely - only PHP's request size stopped it. `KnowledgeService::saveArticle()` now calls `KnowledgeImageService::assertEmbeddedWithinLimit($conn, $body, $previousBody)` whenever `body_html` is sent, on create and update, from the API and the screens alike:
+
+| | |
+|---|---|
+| What is checked | Every `<img src="data:...">`, its decoded size worked out from the base64 length (`embeddedPictures()` - a large picture is never decoded) |
+| What is not | A picture already in the article's current body (matched by a hash of its data), so an article holding one from before can still be edited |
+| Too big | `ServiceError('validation', 'embedded_image_too_large', ...)` with `httpStatus = 413` and `details`: `picture` (its position, 1 = first embedded picture), `type`, `bytes`, `max_bytes`, `max_base64_length`. Nothing is saved |
+| The editor | Never refused: it caps a picture at 3 MB, under the smallest choice (5 MB) - a `TRAP:` comment on the check says to keep it so |
+
+`ServiceError` gained two optional fields for this, `details` and `httpStatus`, which `apiFailFromService()` passes through - so any service can now return a precise status and machine-readable details without an adapter-specific catch.
+
+Tested in `tests/knowledge-migration-api.php` (the #423 block): exactly the limit accepted, one byte over refused naming picture 2, an existing larger picture kept through an edit while a new one is refused, the 413 body over HTTP with nothing created, and a small embedded picture still accepted. The three refusals fail against the old service.
+
 **Tested by** `tests/knowledge-migration-api.php` (the #417 block): the 10 MiB default with no row and with a stray value, formats without SVG, exact limit accepted and one byte over refused (through the service, so PHP's request limits do not decide it), 413 with the limit over HTTP, malformed still 422, and - when `within_server_limits` - a 10 MiB + 1 image uploaded, replayed, downloaded byte for byte and refused to a reader without access. On a dev install with an 8 MB `post_max_size` the round trip SKIPs; it was run with the API folder's limits raised.
 
 **Read** - the only permission check is the article's:
