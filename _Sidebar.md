@@ -675,6 +675,9 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🧾 #427 SOP checklist picker always empty](Issue-427-SOP-Checklist-Picker-Always-Empty)
+  - [↳ 📐 #425 Label beside left a wide gap](Issue-425-Label-Beside-Left-A-Wide-Gap)
+  - [↳ 📅 #422 Calendar Open in inbox link](Issue-422-Calendar-Open-In-Inbox-Link)
   - [↳ 🔎 #420 Lookup answers unusable after submit](Issue-420-Lookup-Answers-Unusable-After-Submit)
   - [↳ 📖 #413 Reading pane too narrow on tablets](Issue-413-Reading-Pane-Too-Narrow-On-Tablets)
   - [↳ 📱 #412 Sign-in card cramped on phones](Issue-412-Sign-In-Card-Cramped-On-Phones)
