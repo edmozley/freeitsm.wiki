@@ -35,6 +35,7 @@ Files opens as a desktop. Double-click an icon to open it:
 Windows move by their title bar and resize from any edge or corner. They behave the way Windows does:
 
 - Drag a window to the **top** of the screen to maximise it, or to the **left or right edge** to fill that half of the screen. An outline shows where it will go before you let go.
+- When a window fills one half, the **other half offers your other open windows** as live previews, most recently used first. Click one to fill that side; press Esc or click anywhere else to leave it empty. *(5.10.0)*
 - Drag a maximised or half-screen window away and it goes back to its normal size under the pointer.
 - **Double-click the title bar** to maximise or restore.
 - Each kind of window remembers its size and position for you, so Documents opens where you left it next time.
@@ -152,6 +153,28 @@ PDFs, Word documents and images have **Zoom in**, **Zoom out** and **Fit to widt
 A zip opens as a list of the files and folders inside it. Click into the folders, and open any file in the same viewer - including another zip inside the zip. **Back to** returns you to the list.
 
 The zip is unpacked in your own browser, so nothing is extracted on the server. Opening or downloading something inside a zip is still recorded in the audit trail, with the name of the file inside it.
+
+## Thumbnails *(5.10.0)*
+
+Pictures (JPEG, PNG, GIF, WebP) and PDFs show a small picture of themselves instead of their type icon - in **Icons**, and in the bigger **Thumbnails** view (the picture button on the right of the toolbar, or right-click -> View -> Thumbnails). The first page of a PDF is its thumbnail.
+
+**Made once, kept for everybody.** A thumbnail is a small picture of a few kilobytes, made once and stored. Every copy of the same file shares it, and a new version gets its own. So a folder of a hundred photos or a hundred PDFs opens as quickly as a folder of anything else: nothing is shrunk or drawn while you wait.
+
+| | Who makes it | When |
+|---|---|---|
+| A picture | The server | When it is uploaded - or, for one that arrived another way, the first time it is shown |
+| A PDF | The uploader's browser, from the file on their own computer | Straight after the upload |
+| An older PDF, or one saved from a ticket | The browser of someone who can **upload** to that folder | The first time they open the folder - two at a time, only those on screen |
+
+Until a PDF has one, it shows the PDF icon.
+
+**Make thumbnail** (right-click a picture or PDF) makes a missing one, or redraws one that looks wrong. For a PDF you need Upload on the folder, because the picture comes from your browser.
+
+**What has none:** a folder with a **watermark** - a clean picture of the page would get round the watermark - and very large pictures (over about 40 megapixels), which are set aside rather than risk the server's memory. SVG, HEIC and other files keep their type icon.
+
+**Privacy:** you only see a thumbnail of a file you could open. Showing thumbnails is not recorded in the audit trail as opening the file (a folder of a hundred pictures would bury the real opens); making one is recorded once.
+
+The server needs PHP's **GD** extension to make thumbnails. The Docker image includes it from 5.10.0; a manual install without it shows type icons everywhere, and Files -> Settings -> Thumbnails says so.
 
 ---
 
@@ -276,7 +299,7 @@ A file in Files can be attached to a **ticket's note** - **From Files** in the *
 
 ## Settings
 
-Files -> Settings has five tabs, each its own permission in System -> Roles:
+Files -> Settings has six tabs, each its own permission in System -> Roles:
 
 - **Folders** - every folder, and Take ownership (above).
 - **Storage** - where files are kept - a folder on the server or S3-compatible storage - and the **Largest upload**.
@@ -285,6 +308,7 @@ Files -> Settings has five tabs, each its own permission in System -> Roles:
 - **Recycle bin** *(5.4.0)* - how many days deleted items are kept before the **Files recycle bin** background job deletes them for good (0 keeps them until someone does). Nothing is deleted automatically until this is saved, and anything already in the bin then gets the full period from that day. Changing the period later says first how many items it would delete. It also shows how much storage the bin is using.
 
   The job never deletes a folder holding anything the person who deleted it could not have deleted themselves. Such a folder stays in the bin past its date, and administrators see it in **System → Maintenance → Deleted folders kept**, with why and what to do: restore it, give its deleter Modify on what is in the way, or have someone with Modify on all of it delete it permanently. The tab and the job's run say how many there are.
+- **Thumbnails** *(5.10.0)* - switch thumbnails on or off, and see how many are still to make: pictures, PDFs (split into those in folders you can upload to, and those waiting for someone with access) and those set aside. **Clear** makes them all, with a progress display: pictures by the server, PDFs by your browser - **only in folders you can upload to**. A PDF in a folder that was not shared with you is never opened; it waits for someone who can open it, as Files promises.
 
 ### Storage
 

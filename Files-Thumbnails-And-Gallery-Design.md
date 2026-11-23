@@ -1,6 +1,6 @@
 # Thumbnails, a gallery viewer and pictures in Knowledge - design
 
-**Status: design agreed by Ed, 22 November 2026 ([decisions](#8-decisions)); not built yet.** Issue: [#424](https://github.com/edmozley/freeitsm/issues/424) from @proseriox - open several files and step between them, thumbnails and a thumbnail view, and using Files from Knowledge.
+**Status: design agreed by Ed, 22 November 2026 ([decisions](#8-decisions)). Thumbnails BUILT on 23 November 2026 for 5.10.0 (pictures, PDFs, Make thumbnail, the Thumbnails tab, the Thumbnails view); the gallery viewer and Knowledge are next.** Built differently from the design in two places - see [What changed while building](#what-changed-while-building). Issue: [#424](https://github.com/edmozley/freeitsm/issues/424) from @proseriox - open several files and step between them, thumbnails and a thumbnail view, and using Files from Knowledge.
 
 **In one paragraph:** every picture and PDF in Files gets a **thumbnail** - a small WebP picture, about 256 pixels on its longest side and typically 5-15 KB - made **once**, stored, and shared by every copy of the same file. Pictures are shrunk by the server; a PDF's first page is drawn by the browser of the person uploading it, who already has the file. Opening a folder of 100 photos or 100 PDFs then loads 100 small pictures that already exist. A **Thumbnails** tab in Files settings shows any backlog and clears it with a progress display, and **Make thumbnail** on a file's right-click menu fixes stragglers. The viewer gains **previous / next** and a **slideshow**, Documents gains a **Thumbnails** view, and the Knowledge editor can **insert a picture from Files**.
 
@@ -140,6 +140,16 @@ Each step is useful on its own and shippable alone:
 4. **The Thumbnails tab** - backlog, Clear, progress display.
 5. **Insert picture from Files** in Knowledge.
 6. The filmstrip in the viewer, once thumbnails exist.
+
+## What changed while building
+
+| Design said | Built | Why |
+|---|---|---|
+| The picture in the store, under `thumbs/` | In the database, `files_thumbnails.data` (MEDIUMBLOB, a few KB) | Moving Files to another storage location copies only `files_versions` keys - thumbnails in the store would have been left behind on every move. And serving a 5 KB picture from S3 through PHP costs a round trip each; from the database it is one row. |
+| Who may clear PDFs: folders the administrator can **open** | Folders they can **upload** to | The same rule as everywhere else a browser sends a thumbnail, so there is one rule, not two. |
+| A PDF drawn from the viewer's `view.php` | Its own byte source, `thumbnail.php?source=1` | `view.php` records every read as the file being opened; drawing 100 thumbnails would have buried the real opens. The new source answers only someone with Upload, only while the PDF has no thumbnail, and is recorded once as `thumbnail`. |
+| (not in the design) | A permission of its own, `files.thumbnails`, for the tab | Every Files settings tab has one; not sensitive, because it never shows a file the person could not open. |
+| (not in the design) | `exif` in the Docker image too | Phone photos are stored sideways with an EXIF note saying so; without it their thumbnails would be sideways. |
 
 ## 8. Decisions
 

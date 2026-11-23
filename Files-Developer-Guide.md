@@ -552,9 +552,43 @@ And the `⚠️` rules that are just as binding:
 
 ---
 
+## 14b. Thumbnails (5.10.0, GH #424)
+
+Design and decisions: [Thumbnails, a gallery viewer and pictures in Knowledge - design](Files-Thumbnails-And-Gallery-Design).
+
+| File | What |
+|---|---|
+| `includes/files/thumbnails.php` | `FilesThumbs` - make (GD), re-encode a browser's picture, store, serve, prune, the backlog |
+| `api/files/thumbnail.php` | `GET ?item=` the picture (View; none in a watermarked folder; a picture with none is made on this request) · `GET ?item=&source=1` a PDF's bytes for drawing (Upload, only while it has none) · `POST put` a drawn PDF page (Upload; re-encoded) · `POST make` Make thumbnail |
+| `api/files/list.php` | each item's `thumb`: `ready` / `make` (a picture the server makes when asked) / `draw` (a PDF waiting for a browser) / null, and `sha` (16 hex) so each version caches on its own |
+| `api/files/upload.php` | `finish` makes a picture's thumbnail from the `.part` still on local disk, before it is stored |
+| `assets/js/files-thumbs.js` | `FilesThumbs.fromFile` (after an upload, from the person's own file) · `fromItem` (a PDF already in Files) · a queue of two |
+| `assets/js/files-desktop.js` | Icons / Thumbnails views draw `img.fx-thumb` (type icon kept beside it as the fallback); `wireThumbs()` draws `data-draw` PDFs with an IntersectionObserver for people with Upload; **Make thumbnail** |
+| `api/files/settings.php` | `tab=thumbnails` (GET, POST switch), `thumbnails_pictures` (about 4 s of server work), `thumbnails_pdfs` (next ids, skipping failures), `thumbnails_retry` - `Cap::FILES_THUMBNAILS` |
+
+**Keyed by fingerprint.** `files_thumbnails` has one row per `files_versions.sha256` (indexed since 5.10.0: `ix_files_versions_sha`). Copies share a row; a new version gets a new one; a row that is not `ready` (`too_large`, `unsupported`, `failed`) is remembered so the file is not retried on every folder open. `FilesThumbs::pruneOrphans()` runs from `filesPurgeBytesIfUnused()`, which every permanent version delete reaches.
+
+**Stored in the database, not the store.** A storage move copies `files_versions` keys only; thumbnails in the store would be left behind.
+
+```php
+// includes/files/thumbnails.php - a picture: refuse what would be too big to decode, then shrink
+$info = @getimagesize($path);
+[$w, $h, $type] = $info;
+if ($w * $h > self::MAX_PIXELS) return ['status' => 'too_large', 'detail' => "{$w} x {$h} pixels"];
+...
+imagecopyresampled($out, $img, 0, 0, 0, 0, $tw, $th, $w, $h);
+$ok = $webp ? imagewebp($out, null, 75) : imagejpeg($out, null, 80);
+```
+
+**TRAP: a browser's thumbnail is never stored as sent.** `fromBrowser()` checks it is a real PNG / JPEG / WebP of at most 512 px and 150 KB, decodes it with GD and encodes a fresh picture from the pixels - anything appended to the file does not survive (`tests/files-thumbnails.php` proves it). Without GD it is refused.
+
+**TRAP: showing is not opening.** `thumbnail.php` never writes `files_audit` for a GET; a PDF is drawn from `?source=1`, not `view.php`, because `view.php` audits every read as the file being opened.
+
+**TRAP: pdf.js's document has no `destroy()` in this version** - free it with the loading task (`task.destroy()`), as `files-thumbs.js` does.
+
 ## 15. Testing
 
-There are no Files tests in `tests/` yet. The module was tested against a running install:
+`tests/files-*.php` cover versions, the recycle bin, storage, attaching and thumbnails (`tests/files-thumbnails.php`: 29 checks over HTTP). The module was first tested against a running install:
 
 - **The API over HTTP, as each person.** Sessions were forged by writing PHP session files into the WAMP session folder (`c:/wamp64/tmp/sess_<id>`) for different analysts, then calling `api/files/*.php` with that session's cookie. That exercises the real endpoints - the bootstrap, module access and `filesNeed()` - rather than the functions on their own. A POST from a signed-in session needs the session's CSRF token (`csrf_token` in the session, sent as `X-CSRF-Token`), so put one in the forged session. Rules like "hidden means not found", the finish-time re-check, the view token refusing another session and shortcuts never widening access want two requests each: the person who must be refused, and a positive control - the same request from someone who *is* allowed - so a refusal for the wrong reason does not pass.
 - **The desktop and viewer in headless Chrome.** One catch: with `--virtual-time-budget`, the pdf.js worker never gets its turn and the PDF stalls at "Loading...". The tests set `window.Worker = undefined` before the viewer loads, so pdf.js runs its fake worker on the main thread.
