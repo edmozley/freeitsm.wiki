@@ -475,6 +475,7 @@
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
     - [↳ 🛠️ Approval steps and chains — Developer Guide](Catalogue-Approval-Steps-Developer-Guide)
+    - [↳ 🛠️ Portal approvals — Developer Guide](Catalogue-Portal-Approvals-Developer-Guide)
     - [↳ 🛠️ Approvers change a request's answers — Developer Guide](Catalogue-Answer-Edits-Developer-Guide)
     - [↳ 📐 Catalogue group approvals — design (#220)](Catalogue-Group-Approvals-Design)
     - [↳ 📐 Catalogue as a shop — design (#348)](Catalogue-Shop-Design)

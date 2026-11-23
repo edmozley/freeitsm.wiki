@@ -162,7 +162,7 @@ One component, two screens. It renders every step from an array, and **reads the
 
 `catalogueTellStepApprovers($conn, $sub)` runs after the commit at submission and on every pass, **for requests with steps only** - a single-policy request is told exactly as before (by a workflow rule, if any). It notifies the named approver, or every member of the team who may vote (`catalogueEligibleMembers()`, so never the requester), through `NotificationsService::notify()` with the type `catalogue_request.awaiting` - each person's own switch in Preferences applies. The bell opens `forms/approvals.php` (`entityLink('catalogue_request', ...)`); `ENTITY_MODULES` hides it when Forms is switched off.
 
-Email to approvers, and approvers who are not staff, come with Part C2 (the portal Approvals page).
+**Part C2** replaced the body with `catalogueTellApprovers()`, which adds people on the portal bell and email, and is shared with Remind. See [Managers and cost centre owners on the portal - Developer Guide](Catalogue-Portal-Approvals-Developer-Guide).
 
 ---
 
@@ -187,5 +187,6 @@ Email to approvers, and approvers who are not staff, come with Part C2 (the port
 ## See also
 
 - [Catalogue Request Approvals](Catalogue-Request-Approvals) and its [developer guide](Catalogue-Request-Approvals-Developer-Guide)
-- [Financial approvals - design](Financial-Approvals-Design) - Parts C2 (portal approvers, manager and cost centre owner steps) and D (calculated answers) build on this
+- [Managers and cost centre owners on the portal - Developer Guide](Catalogue-Portal-Approvals-Developer-Guide) - Part C2, built on this
+- [Financial approvals - design](Financial-Approvals-Design) - Part D (calculated answers) is next
 - [Form sections and conditional logic - developer guide](Form-Sections-and-Conditional-Logic-Developer-Guide) - the operators "Only when" reuses

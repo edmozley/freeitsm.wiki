@@ -90,6 +90,35 @@ A chain's *Only when* names its question **by label**, so it works on every form
 
 Also under **Forms -> Settings -> Approvals**: where a step goes when nobody can decide it and the step has no fallback of its own - a person or a team. Left on **Nobody**, such a request is **Stuck** for an administrator to move or override, as before. A step is never skipped because nobody could decide it, and the record notes each fallback used.
 
+## The manager or a cost centre owner (5.10.0)
+
+A step's **Who decides** has two more choices, for the people who say yes to spending but are not service desk staff:
+
+| Choice | Who decides |
+|---|---|
+| **The requester's manager** | The *Manager* on the requester's person record |
+| **The owner of a cost centre** | The owner of the requester's own cost centre, or of the one chosen in a cost centre question on the form, and its deputy. The owner is a person or a people group, where any member decides for the group. Owners are set under **System -> Cost Centres**, or by the import |
+
+They decide on the portal's **Approvals** page, signed in as themselves, with no service desk account. The tab appears for anybody who manages someone or owns a cost centre. It lists what is waiting for them with every answer, the price and the requester's cost centre. They approve, or reject with a reason the requester sees.
+
+- **Who it is is checked at every decision.** A new manager can decide a request that was waiting for the old one, and somebody who has left cannot.
+- **The requester never decides their own step.** If they own the cost centre, the deputy decides. With no deputy, the step's fallback decides.
+- **Somebody at two steps approves once.** A manager who also owns the cost centre approves the first step, and the second is recorded *already approved by* them.
+- **Nobody to ask** (no manager on the record, no owner on the cost centre) sends the step to its **fallback**, which is always a member of staff or a team. With none, the request is Stuck.
+- **Staff see these requests** under *All pending*, with who they are waiting for. They cannot approve them. An administrator can **Override** the step or **Move** it to staff.
+
+### When the deputy decides, email and Remind
+
+Under **Forms -> Settings -> Approvals**:
+
+| Setting | What it does |
+|---|---|
+| **When may a cost centre's deputy decide?** | **Any time** (the owner and the deputy are equals, and the first to decide settles it; the default). Or **only as cover**: when the owner has set *Away until* on the portal's Approvals page, has left, or made the request, or after the number of days you choose |
+| **Email approvers from** | A mailbox. When a request reaches a step, its approvers get an email with a link to it. There is **no approve button** in the email, so forwarding it never passes on the decision. Left on *No email*, the bell alone tells them |
+| **Let the requester press Remind** | On by default. **Remind** beside a waiting request on the portal tells its approvers again, by the bell and by email, at most once a day per step |
+
+The requester's cost centre at the time they asked is kept with the request. The approver sees it, and so does the ticket an approval raises.
+
 ## What happens when a customer submits
 
 Instead of the request sitting in **Forms → Submissions** waiting for someone to notice, it goes to the chosen approver as a **pending approval**. The approver — and only the approver (or an administrator) — can decide it.
@@ -155,11 +184,11 @@ A request that has been **decided**, or was **sent** with no approval, has no Ca
 
 > 💡 **Telling the approver.** A cancel sends no email by itself. It fires the workflow trigger **`catalogue_request.cancelled`**, with the reason as `{{request.reason}}` and who was to approve it (`approver.id`, or `approval_team.id` for a team) - build a [workflow](Workflows) on it to email them or the team.
 
-> The approver's note stays internal for now — a declined request shows as *Declined* without the reason. If you want the reason shared with the requester, that's a small future change.
+> A staff approver's note stays internal: a request they decline shows as *Declined* without the reason. A **manager or cost centre owner** who declines on the portal must give a reason, and the requester sees it under *Declined* (5.10.0).
 
 ## Who can approve
 
-For a **person** request: the assigned approver, or an **administrator**. For a **team** request: any current, active member of the team who did not make the request. Everyone else is refused.
+For a **person** request: the assigned approver, or an **administrator**. For a **team** request: any current, active member of the team who did not make the request. For a **manager or cost centre owner** step: that person, on the portal, worked out at the moment they decide (see [above](#the-manager-or-a-cost-centre-owner-5100)). Everyone else is refused.
 
 ## When an administrator steps in
 
@@ -202,9 +231,9 @@ Had Priya clicked **Reject**, Tom would see *Declined* and no ticket would exist
 
 ## What this version does not do (yet)
 
-- **The approver is a member of staff, not the requester's manager.** Routing to "whoever the requester reports to", approving in the portal with an email link, is slice 2 of [Catalogue as a shop](Catalogue-Shop-Design) - accepted, to come.
-- **No approval reason shown to the customer** (see above).
-- **Approvers are members of staff.** The requester's manager and a cost centre's owner as steps, approving in the portal, and email to approvers come with the next part of [financial approvals](Financial-Approvals-Design) (C2).
+- **Totals worked out from the answers.** A money threshold works today on a number question; calculated totals, option values and bundles are the next part of [financial approvals](Financial-Approvals-Design) (D).
+- **A per-form "a different person at each step".** Somebody at two steps approves once.
+- **A staff approver's reason is not shown to the customer** (see above).
 
 ## See also
 
@@ -212,6 +241,7 @@ Had Priya clicked **Reject**, Tom would see *Declined* and no ticket would exist
 - [Forms](Forms) — building forms and reading submissions
 - [Catalogue Request Approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide) — how it works under the hood
 - [Approval steps and chains — Developer Guide](Catalogue-Approval-Steps-Developer-Guide) — steps, chains, "Only when" and fallbacks under the hood (5.10.0)
+- [Managers and cost centre owners on the portal — Developer Guide](Catalogue-Portal-Approvals-Developer-Guide) — people steps, the portal page, Remind and email under the hood (5.10.0)
 - [Group Approvals - Design](Catalogue-Group-Approvals-Design) — what was asked for in GH #220, the decisions taken, and how each is met
 - [Catalogue as a shop - design](Catalogue-Shop-Design) - GH #348: the card, the manager as approver, the responsible team, the cost centre; slice 1 [reviewed here](Catalogue-Card-PR-Review)
 - [Self-Service Portal](Self-Service-Portal) — the customer's side
