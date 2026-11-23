@@ -1,6 +1,8 @@
 # Financial approvals - design (#160)
 
-> **Status: design agreed - nothing built yet.** @bigtrodat answered the [questions](#11-questions-for-bigtrodat-and-the-answers) on 22 November 2026, and the decisions they raised were taken on 23 November 2026 ([decisions](#10-decisions)). The design below includes them. Anyone else with a view on how purchases get approved where you work is still welcome to join in on [issue #160](https://github.com/edmozley/freeitsm/issues/160): the whole point of this design is that it should fit more than one organisation.
+> **Status: built for 5.10.0 (23 November 2026) - all of Parts A, B, C1, C2 and D.** @bigtrodat answered the [questions](#11-questions-for-bigtrodat-and-the-answers) on 22 November 2026, and the decisions they raised were taken on 23 November 2026 ([decisions](#10-decisions)). The design below includes them; [section 12](#12-build-order) links each part's developer guide.
+>
+> 📘 **[The guide (PDF, 21 pages)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/files/Financial-Approvals-Guide.pdf)** answers each of those questions on screen, with worked examples and screenshots of every shape of order, the approval chain, the deputy, the fallback and Remind. Anyone else with a view on how purchases get approved where you work is still welcome to join in on [issue #160](https://github.com/edmozley/freeitsm/issues/160): the whole point of this design is that it should fit more than one organisation.
 >
 > **Built together with [#348](Catalogue-Shop-Design) slices 2 to 4** (the manager as approver in the portal, the fallback approver, the cost centre on the request). They are the same building blocks, so they are built once, here.
 
@@ -269,6 +271,8 @@ Had Tom asked for 4 Pro laptops, the total would have been 6,000 and step 4 woul
 **Decided (23 Nov 2026): a person or a people group, with a deputy.** @bigtrodat's cost centres are usually owned by one person, but third-party funding and controlling are owned by a team - and not every owner has an analyst account, which rules out FreeITSM's teams (they hold analysts only). **People groups** (`knowledge_user_groups`) already hold analysts and portal users alike, so they are the owner when a team is. Any member of the group can decide for it.
 
 ## 11. Questions for @bigtrodat, and the answers
+
+Each answer is shown working, with screenshots, in **[the guide (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/files/Financial-Approvals-Guide.pdf)**.
 
 Answered on 22 November 2026.
 
