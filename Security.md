@@ -22,7 +22,7 @@ FreeITSM ships with several layers of defence covering authentication, sensitive
 - Setup: account menu → MFA → scan QR (or paste secret) → verify a code → enabled
 - Secrets encrypted at rest with AES-256-GCM in `analysts.totp_secret`
 - **Disabling MFA requires the account password** — preventing unauthorised deactivation from an unattended session
-- **Trusted devices**: users can opt in to skip the OTP prompt on a trusted browser for a configurable number of days — cookie-based, with SHA-256-hashed tokens stored server-side
+- **Trusted devices**: users can opt in to skip the OTP prompt on a trusted browser for a configurable number of days — cookie-based, with SHA-256-hashed tokens stored server-side. The duration is checked at every sign-in, so lowering it (or setting 0) applies to browsers already trusted ([#429](Issue-429-Trust-Duration-Ignored))
 
 MFA is optional and per-analyst — analysts with MFA disabled log in with just username and password as normal. When an analyst has enabled MFA, the login flow adds a second verification step:
 
