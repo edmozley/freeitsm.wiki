@@ -86,6 +86,21 @@ Details: [Locations - Developer Guide](Locations-Developer-Guide#4-%EF%B8%8F-the
 
 Test: `tests/forms-lookup-sources.php` (test install).
 
+### A label from more than one column (5.10.0, [#160](Financial-Approvals-Design))
+
+| Key | Effect |
+|---|---|
+| `label_sql` | a registry SQL expression used instead of `label_col` for what a person sees - in the search's `SELECT` and `ORDER BY`, and in `lookupRecordLabel()`, so a stored answer reads the same as the list did. `label_col` is still the column that must be non-empty. `cost_centre` uses ``CONCAT(`code`, ' - ', `name`)`` - *0010 - Logistics*, because two companies can both have a 0010 |
+
+**The `cost_centre` source** - `cost_centres`, active only (`where`), company-scoped, `portal_safe` (still off per field until ticked). Its own setting, `config.lookup_start_own` (kept only on this source by `validateFieldConfig()`), starts the answer on the requester's `users.cost_centre_id`:
+
+```php
+// FormsService::lookupDefaultFor() - the same check a submitted answer gets
+$id = (int)$st->fetchColumn();   // users.cost_centre_id
+if ($id <= 0 || !self::lookupValueAllowed($conn, 'cost_centre', $id, self::lookupPortalScope($conn, $userId))) return null;
+```
+
+`api/self-service/get_catalogue_form.php` adds it to the field as `lookup_default`; the portal's markup carries it as `data-lookup-default`, and `FormLogic.attachLookups()` chooses it as if picked - unless the hidden input already has an answer (a restored draft). Staff filling a form in get no starting answer: the person a staff member fills it in for is not known until they pick them. Test: `tests/forms-lookup-cost-centre.php` (22 checks, the portal over HTTP).
 ### Sources deliberately absent
 
 | Source | Why not |

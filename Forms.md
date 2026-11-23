@@ -60,6 +60,7 @@ A **Lookup** field searches FreeITSM itself as the person types, and the answer 
 | **People** | Your staff directory. Matches on name, preferred name, email, username, employee ID, job title, department, office, phone and the person's custom fields *(5.5.0, #367)* | **Never** |
 | **Companies** *(5.5.0, #367)* | Your companies from [People → Companies](People) - only those the person filling it in can reach, active ones only. Matches on name, code, external reference, tax ID and your company custom fields | **Never** |
 | **Locations** | Sites, buildings, floors and rooms from [System → Locations](Locations), shown as a full path such as *UK > London > Floor 2*. Your company's own plus the shared ones (5.3.0, #311) | Optional |
+| **Cost centres** *(5.10.0, [#160](Financial-Approvals-Design))* | Your company's **active** cost centres from [System → Cost Centres](Cost-Centres), shown as code and name - *0010 - Logistics* - and found by either. Tick **Start on the requester's own cost centre** and the form opens with the cost centre on the requester's own record already chosen (on the portal); they can change it | Optional |
 
 Like the date field, it is deliberately **one field type with a setting** rather than one type per source, and for the same reason — a field's type cannot be changed once it exists, so three types would force an irreversible guess at add-time.
 
@@ -88,7 +89,7 @@ A lookup a customer cannot use - People, or one not ticked for the portal - is *
 What was picked goes on to **What happens next** and to workflows in two forms:
 
 - `{{submission.fields.<question>}}` is the **name** - *Ciara Doherty*.
-- `{{submission.lookups.<question>.<detail>}}` is the **record** - `.id`, `.label`, and for a person `.email`, `.username`, `.employee_id`, `.job_title`, `.department`, `.office`, `.phone`, `.mobile`; for a company `.ticket_code`, `.external_ref`, `.tax_id`; for an asset `.hostname`, `.asset_tag`, `.service_tag`.
+- `{{submission.lookups.<question>.<detail>}}` is the **record** - `.id`, `.label`, and for a person `.email`, `.username`, `.employee_id`, `.job_title`, `.department`, `.office`, `.phone`, `.mobile`; for a company `.ticket_code`, `.external_ref`, `.tax_id`; for an asset `.hostname`, `.asset_tag`, `.service_tag`; for a cost centre `.code` and `.name`.
 
 To raise a ticket **for the person picked** - a *Who is this for?* question - open **What happens next → Raise a ticket** and choose the question under **Requester is the person picked in**. That choice wins over whoever filled the form in. A person question nobody chooses there is just an answer. See [#420](Issue-420-Lookup-Answers-Unusable-After-Submit) for why.
 

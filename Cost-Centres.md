@@ -4,7 +4,7 @@
 
 The codes your finance department charges costs to — some organisations call them nominal or budget codes. **System → Cost Centres** keeps the list, per company, and keeps it in step with your finance system by spreadsheet or by API.
 
-> This is the list itself. Charging assets and service bookings to a cost centre comes next; setting the list up now means it's ready, and already in step with finance, when that arrives.
+> **On request forms (5.10.0):** a form's **Lookup** question can ask *which cost centre?* - see [Forms: lookup fields](Forms#lookup-fields). It is the first part of [financial approvals](Financial-Approvals-Design), where a cost centre's owner will approve requests charged to it.
 
 ---
 
