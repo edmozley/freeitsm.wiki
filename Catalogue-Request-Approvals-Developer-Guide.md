@@ -171,7 +171,7 @@ The decide dispatch carried `form` and `request` (comment, ticket id, ticket num
 ## 7. Extending it
 
 - **Manager-based routing** — the headline next step. Needs `users.manager_id` (or equivalent) and a way to populate it (LDAP/SSO/manual), then gate on the requester's manager instead of a fixed analyst. That relationship is its own mini-project.
-- **Several stages** ("line manager, then finance") - one request, one policy today. A chain would need an ordered list of policies per form and a stage number on the request; `approval_round` is a starting point, not that.
+- **Several stages** ("line manager, then finance") - **built in 5.10.0** as approval steps and chains, on exactly this `approval_round` idea: see [Approval steps and chains - Developer Guide](Catalogue-Approval-Steps-Developer-Guide).
 - **Show the rejection reason to the requester** — the note is stored (`approval_comment`); surfacing it on the portal is a product decision (flip the approver's note from internal to requester-visible).
 - **Attachments** — forms have no file fields today; if they gain uploads, carry them onto the ticket in `catalogueCreateTicketFromSubmission()` (the pattern is in `create_ticket.php`).
 - **A "raise ticket" button for NON-gated submissions** — `forms/submissions.php` still has none; the approve path only covers gated ones.

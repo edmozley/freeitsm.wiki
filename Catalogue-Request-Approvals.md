@@ -13,9 +13,11 @@ This is optional and per-item: leave it off and the catalogue behaves exactly as
 A catalogue item is a form you've offered in the portal (see [Portal Request Catalogue](Portal-Request-Catalogue)). On the **Forms** list, each row has a 🛡️ **shield** button — **Approval settings**:
 
 1. Tick **Require approval before a ticket is raised**.
-2. Under **Who decides**, choose **A person** or **A team** (see [Approval by a team](#approval-by-a-team-430) below).
+2. Set up the **step**: under **Who decides**, choose **A person** or **A team** (see [Approval by a team](#approval-by-a-team-430) below).
 3. For a person, choose the **approver** — the member of staff who signs these off.
 4. Save.
+
+Since 5.10.0 a form can have **more than one step**, or follow a named **approval chain** - see [Approval in steps](#approval-in-steps-5100). An existing form opens as one step, set up exactly as it was, and saving it unchanged keeps it that way.
 
 The form's row then shows an amber **Needs approval** pill.
 
@@ -55,6 +57,38 @@ The approval window warns when the team has fewer members than the approvals nee
 ### Team members do not need Forms access
 
 Being in a team that approves a form is enough to open **Forms → Approvals**, exactly as being a named approver is (see [Who can approve](#who-can-approve)).
+
+## Approval in steps (5.10.0)
+
+Some requests need more than one yes, in order: the IT manager, then finance, then the board when the total is over 5,000. In **Approval settings**, **Add** puts another step under the last one; the arrows reorder, the cross removes.
+
+| On each step | What it does |
+|---|---|
+| **Name** | Optional, shown to the approver and the requester - *"waiting for Finance, step 2 of 3"* |
+| **Who decides** | **A person** or **A team**, exactly as a single approval |
+| **Only when** | *Always*, or a condition on an answer: a question, a comparison and a value - *Order total is more than 5000*. Several conditions: all or any |
+| **If nobody can decide** | *Use the default*, or a person or team to send it to when the step finds nobody - the approver has left or made the request, or the team has too few members |
+
+How it moves:
+
+- **One step at a time, in order.** A step's approvers get a bell notification when the request reaches them (each person can switch it off in Preferences).
+- **Any rejection ends it.** Later steps never run.
+- **When the last step passes** the request is approved, and the ticket, the form's *When approved* actions and the `catalogue_request.approved` event happen then, once.
+- **"Only when" is decided when the request is made.** A step that does not apply is skipped, and the record says why: *Skipped Step 3 of 3: Board: Order total was 3000*. If no step applies at all, the request is approved straight away.
+- **An answer that cannot be read means the step runs.** A blank total, or one that is not a number, never skips the board.
+- **The steps are fixed when the request is made.** Changing the form or a chain affects new requests only.
+- **Override and Move act on the step it is on.** Overriding step 1 moves the request to step 2; it never waves the rest through.
+- Workflows get a new trigger, **A catalogue request passes an approval step**, with the step it is now on.
+
+### Approval chains
+
+The same steps on many forms, set up once: **Forms -> Settings -> Approvals -> New**. Name it (*Hardware purchase*), add the steps, save. Then in a form's Approval settings choose **An approval chain** and pick it. The form's own steps are kept, so switching back restores them.
+
+A chain's *Only when* names its question **by label**, so it works on every form with a question of that name; a form without it runs the step. A chain cannot be deleted while a form uses it - the list shows which do. Who may manage chains is its own permission, **Manage approval chains and the default approver**.
+
+### If nobody can decide - the default
+
+Also under **Forms -> Settings -> Approvals**: where a step goes when nobody can decide it and the step has no fallback of its own - a person or a team. Left on **Nobody**, such a request is **Stuck** for an administrator to move or override, as before. A step is never skipped because nobody could decide it, and the record notes each fallback used.
 
 ## What happens when a customer submits
 
@@ -170,13 +204,14 @@ Had Priya clicked **Reject**, Tom would see *Declined* and no ticket would exist
 
 - **The approver is a member of staff, not the requester's manager.** Routing to "whoever the requester reports to", approving in the portal with an email link, is slice 2 of [Catalogue as a shop](Catalogue-Shop-Design) - accepted, to come.
 - **No approval reason shown to the customer** (see above).
-- **One stage of approval.** A request goes to one person or one team; there is no "line manager, then finance" chain.
+- **Approvers are members of staff.** The requester's manager and a cost centre's owner as steps, approving in the portal, and email to approvers come with the next part of [financial approvals](Financial-Approvals-Design) (C2).
 
 ## See also
 
 - [Portal Request Catalogue](Portal-Request-Catalogue) — offering forms to customers in the first place
 - [Forms](Forms) — building forms and reading submissions
 - [Catalogue Request Approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide) — how it works under the hood
+- [Approval steps and chains — Developer Guide](Catalogue-Approval-Steps-Developer-Guide) — steps, chains, "Only when" and fallbacks under the hood (5.10.0)
 - [Group Approvals - Design](Catalogue-Group-Approvals-Design) — what was asked for in GH #220, the decisions taken, and how each is met
 - [Catalogue as a shop - design](Catalogue-Shop-Design) - GH #348: the card, the manager as approver, the responsible team, the cost centre; slice 1 [reviewed here](Catalogue-Card-PR-Review)
 - [Self-Service Portal](Self-Service-Portal) — the customer's side
