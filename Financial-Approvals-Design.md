@@ -1,6 +1,8 @@
 # Financial approvals - design (#160)
 
-> **Status: proposal - nothing built yet.** This page sets out what I plan to build from the latest reply on [issue #160](https://github.com/edmozley/freeitsm/issues/160), and why. It was written before any code so the approach can be checked first. @bigtrodat - please read it and answer the [questions near the end](#11-questions-for-bigtrodat) on the issue. Anyone else with a view on how purchases get approved where you work is welcome to join in: the whole point of this design is that it should fit more than one organisation.
+> **Status: design agreed - nothing built yet.** @bigtrodat answered the [questions](#11-questions-for-bigtrodat-and-the-answers) on 22 November 2026, and the decisions they raised were taken on 23 November 2026 ([decisions](#10-decisions)). The design below includes them. Anyone else with a view on how purchases get approved where you work is still welcome to join in on [issue #160](https://github.com/edmozley/freeitsm/issues/160): the whole point of this design is that it should fit more than one organisation.
+>
+> **Built together with [#348](Catalogue-Shop-Design) slices 2 to 4** (the manager as approver in the portal, the fallback approver, the cost centre on the request). They are the same building blocks, so they are built once, here.
 
 **The request**, from @bigtrodat on [issue #160](https://github.com/edmozley/freeitsm/issues/160):
 
@@ -95,14 +97,14 @@ The answer keeps both the id and the label, as every lookup does, so a renamed c
 
 ## 5. Part B - an owner and a deputy
 
-Two new boxes on a cost centre: **Owner** and **Deputy**. Both are optional. Each is a person from the people directory (Tickets -> Users), not an analyst and not a team. [Decision 5](#10-decisions-still-open) sets out why, and what that leaves out.
+Two new boxes on a cost centre: **Owner** and **Deputy**. Both are optional. The owner is **a person** from the people directory (Tickets -> Users) **or a people group** - the groups Knowledge already uses, which hold analysts and portal users alike, so a controlling team or a third-party funding team can own a cost centre even when its members have no analyst account. The deputy is a person. See [decision 5](#decision-5-what-kind-of-thing-is-an-owner).
 
 | Where | What |
 |---|---|
 | **System -> Cost Centres** | Edit them, with an Owner column to sort and filter by |
 | **A person's page** | *Responsible for* lists their cost centres, and a cost centre can be added from there. Both screens write the same record, so they cannot disagree |
-| **Import and export** | **Owner email** and **Deputy email** columns |
-| **REST API** | `owner_email` and `deputy_email`, on `POST /cost-centres/sync` as well |
+| **Import and export** | **Owner email** and **Deputy email** columns; a people group is named by **Owner group** instead of an email |
+| **REST API** | `owner_email`, `owner_group` and `deputy_email`, on `POST /cost-centres/sync` as well |
 
 Rules:
 
@@ -137,6 +139,10 @@ Rows are dragged to reorder. The name is shown to the approver and the requester
 
 This list is built to grow. Each choice is one small function that answers "who may decide this?", so a later *The owner of the chosen configuration item* is one more row rather than a redesign.
 
+**If nobody can decide** - a box on every step: a person or a team to send it to when the step finds nobody (no manager on the record, a cost centre with no owner, an owner and deputy who have both left). Left blank, it uses the install's default under **Forms -> Settings**; with no default either, the request is Stuck for an administrator, as it would be today. *(Decided 23 Nov 2026, from @bigtrodat's answer to question 4 - for example the Controlling team.)*
+
+**Approval chains** - the steps can be saved as a named chain under **Forms -> Settings -> Approval chains** (for example *Hardware purchase*) and chosen on any number of forms, instead of copying the same steps onto each. A form uses either a chain or its own steps. Changing a chain affects new requests only, the rule every approval change follows. *(Decided 23 Nov 2026, from @bigtrodat's general question; in the first build.)*
+
 **Only when** uses the condition builder forms already have: a question, a comparison and a value. All conditions, or any.
 
 ### 6.2 How a request moves
@@ -147,9 +153,9 @@ This list is built to grow. Each choice is one small function that answers "who 
 - **"Only when" is decided at submission**, because the answers cannot change after that. A step that does not apply stays on the record as *Skipped, Order total was 3,000*, so an auditor can see why it was skipped.
 - **A condition that cannot be read means the step runs.** If the amount is blank, a threshold step applies. Getting this backwards would mean a broken total skips the board.
 - **The step list is fixed when the request is made.** Changing the form affects new requests only, the rule approvals already follow. Who counts as the owner or the manager is checked **at every decision**, the rule team membership already follows, so a leaver cannot approve and their replacement can.
-- **The owner and deputy are equals.** Either can decide, and the first to do so settles the step.
-- **The requester never approves their own step.** If they own the cost centre, the deputy decides. If there is no deputy, it is Stuck.
-- **Nobody found means Stuck, never skipped.** No manager on the record, or no owner on the cost centre, marks the request Stuck. An administrator then Moves it or Overrides it, as today.
+- **When the deputy decides is a setting** (Forms -> Settings): **any time** - owner and deputy are equals, and the first to decide settles the step (the default) - or **only when the owner cannot**: when the owner has marked themselves away in the portal, or after a chosen number of days without a decision. *(Decided 23 Nov 2026: @bigtrodat wants the deputy only as cover, other organisations treat them as equals, so it is a setting.)*
+- **The requester never approves their own step.** If they own the cost centre, the deputy decides. If there is no deputy, the step's fallback approver decides; with none, it is Stuck.
+- **Nobody found means the fallback, never skipped.** No manager on the record, or no owner on the cost centre, sends the step to its fallback approver (or the install's default). With neither set, the request is Stuck, and an administrator Moves it or Overrides it, as today.
 - **Move and Override act on the current step.** Overriding one step does not wave through the rest.
 
 ### 6.3 Who can approve
@@ -174,6 +180,8 @@ So reaching a step tells its approvers, through the portal bell and by email, wi
 
 The requester's *Your requests* panel shows where it has got to: *Waiting for Cost centre owner, step 2 of 3*.
 
+**Remind** - a button beside the step that is waiting, which emails its approvers again. At most once a day per step, so it cannot become spam. A setting under Forms -> Settings switches it off. *(Decided 23 Nov 2026 - @bigtrodat's "poke" idea.)*
+
 ### 6.5 Why not the workflow canvas?
 
 The request says the order should be adjustable "by workflow design", and the steps do live on the form rather than as boxes on the Workflows canvas. Two reasons:
@@ -194,6 +202,8 @@ A catalogue item in FreeITSM is a form, so there are three shapes an order can t
 | The form is a basket | A table question, one row per item | A value column times a quantity column, added up down the rows |
 
 To make the second and third work, **dropdown and choose-one options can carry a value**. A new optional box appears beside each option: *Standard laptop, 900*.
+
+**Bundles** - @bigtrodat's main case is a form for a whole workplace set (a notebook, two monitors, a headset, a mouse and a keyboard), where each of those is also a catalogue item on its own. Since 5.4.0 a catalogue item already has its own **price** ([#348](Catalogue-Shop-Design)). So a bundle form **lists the catalogue items it contains**, with a quantity each, and its total is worked out from **those items' own prices**. A price lives in one place - on the item - and every bundle that contains it follows it. As with every total, the amount is frozen on the request when it is made.
 
 The Calculated question has:
 
@@ -228,21 +238,25 @@ Had Tom asked for 4 Pro laptops, the total would have been 6,000 and step 4 woul
 |---|---|
 | **Holding budgets and checking the balance** | The owner knows the budget. A second copy of it in FreeITSM would be out of date and would look authoritative |
 | **Purchase orders, invoices, goods received** | That is the ERP's job |
-| **The CMDB as a price list** | The CMDB records what is really in the estate. A catalogue of things that could be bought does not belong in impact analysis. See [decision 2](#10-decisions-still-open) |
+| **The CMDB as a price list** | The CMDB records what is really in the estate. A catalogue of things that could be bought does not belong in impact analysis. See [decision 2](#10-decisions) |
 | **Out-of-office rules** | Owner and deputy are equals, so there is nothing to switch |
 | **Approving by replying to an email** | Forwarding a message must not forward the right to decide |
-| **Reminders and escalation after N days** | Worth doing later, once a real chain shows where things get stuck |
+| **The cost centre on the bought asset** | @bigtrodat: the record of the approval is enough. The purchase happens outside FreeITSM, and the analyst assigns the arriving asset to the right person and cost centre using the ticket |
 | **Order cost, depreciation and service bookings** | Still on the issue's original list and still wanted, but a separate piece of work about assets rather than requests |
 
-## 10. Decisions still open
+## 10. Decisions
 
-| # | Decision | Where I am leaning |
+| # | Decision | Outcome |
 |---|---|---|
-| 1 | **Do people who are not staff approve in the portal?** | Yes, as in [section 6.3](#63-who-can-approve). Without it the manager and owner steps cannot work |
-| 2 | **Where do prices live?** On the form, in a shared price list, or in the CMDB | On the form first. A shared price list later if people change the same price on ten forms. Not the CMDB |
-| 3 | **If one person is both the manager and the cost centre owner, do they approve twice?** | Once, with the second step recorded as *Already approved by*. A per-form setting requires a different person at each step, for organisations that need it |
-| 4 | **A cost centre with no owner: Stuck, or climb to the parent's owner?** | A per-step choice, starting on Stuck. Cost centres already have a hierarchy, so the parent option is cheap |
-| 5 | **Is a cost centre's owner a person, an analyst or a team?** | A person from `users`, plus a deputy. See below |
+| 1 | **Do people who are not staff approve in the portal?** | **Yes** ([section 6.3](#63-who-can-approve)). Confirmed by @bigtrodat: not every cost centre owner has an analyst account |
+| 2 | **Where do prices live?** | **On the catalogue item** (built in 5.4.0, [#348](Catalogue-Shop-Design)); a bundle form adds up the prices of the items it contains. No separate price list, not the CMDB |
+| 3 | **If one person is both the manager and the cost centre owner, do they approve twice?** | Once, with the second step recorded as *Already approved by*. A per-form setting requires a different person at each step |
+| 4 | **Nobody can decide a step** (no manager, no owner, owner left) | **A fallback approver per step, with an install default** - a setting, blank = Stuck as today. *Decided 23 Nov 2026* |
+| 5 | **Is a cost centre's owner a person, an analyst or a team?** | **A person or a people group**, plus a deputy (a person). *Decided 23 Nov 2026, in the first build* |
+| 6 | **When does the deputy decide?** | **A setting:** any time (default), or only when the owner is away or has not decided in N days. *Decided 23 Nov 2026* |
+| 7 | **Reusable approval chains, or steps per form?** | **Both: a form uses a named chain or its own steps. In the first build.** *Decided 23 Nov 2026* |
+| 8 | **A reminder from the requester** | **Remind**, at most once a day per step; a setting switches it off. *Decided 23 Nov 2026* |
+| 9 | **Steps one at a time, or side by side?** | One at a time - confirmed by @bigtrodat |
 
 ### Decision 5: what kind of thing is an owner?
 
@@ -252,17 +266,23 @@ Had Tom asked for 4 Pro laptops, the total would have been 6,000 and step 4 woul
 | **An analyst** | Forms -> Approvals already works for them | Most budget holders are not service desk staff, so they would each need an analyst account |
 | **A team** | The vote counting already exists, and it suits a finance team sharing the job | Teams hold analysts only, so it has the analyst problem. A team has no single person to answer for the money, which is what "responsible" means here |
 
-I am leaning towards **a person, with a deputy**, because a cost centre needs one named person who answers for it. A step set to *A team* already covers a finance team deciding together, for every request on that form. What a person-only owner cannot do is send cost centre 0010 to one team and 0020 to another. If anyone needs that, a **Team** box can be added beside Owner later, without changing what is built here.
+**Decided (23 Nov 2026): a person or a people group, with a deputy.** @bigtrodat's cost centres are usually owned by one person, but third-party funding and controlling are owned by a team - and not every owner has an analyst account, which rules out FreeITSM's teams (they hold analysts only). **People groups** (`knowledge_user_groups`) already hold analysts and portal users alike, so they are the owner when a team is. Any member of the group can decide for it.
 
-## 11. Questions for @bigtrodat
+## 11. Questions for @bigtrodat, and the answers
 
-1. **What does a catalogue item look like for you:** one form per thing, one form offering several things, or one form as a basket? Part D handles all three, but it tells me which to build first.
-2. **Is a form-level price enough?** Or do you keep prices that change often and appear on many forms?
-3. **After approval, what should the cost centre do?** Today it would be an answer on the request and on the ticket's text. Tickets have no cost centre of their own. Should an asset bought this way pick it up, or is the record of the approval enough?
-4. **Is your manager and budget holder data in Active Directory or another directory?** If so, the Manager field fills itself, and the portal sign-in is ready for them.
-5. **Should the deputy decide at any time,** or only when the owner cannot? This design says any time.
-6. **Does the fixed order work for you,** one step at a time? Or do some of your approvals need to run side by side?
-7. **Who owns your cost centres:** always one named person, or sometimes a team? Are any of them people who only have an analyst account?
+Answered on 22 November 2026.
+
+| # | Question | Answer | What it changed |
+|---|---|---|---|
+| 1 | One form per thing, one form offering several things, or a basket? | **Both**: a form for a whole workplace set, and each item on its own as well | [Bundles](#7-part-d---calculated-answers) add up the prices of the items they contain |
+| 2 | Is a form-level price enough? | Prices rarely change, but appear on many forms | Decision 2: the price lives on the item, and bundles follow it |
+| 3 | What should the cost centre do after approval? | The record of the approval is enough. Purchase happens outside FreeITSM; the analyst assigns the arriving asset using the ticket | Nothing to build on assets ([not in this design](#9-not-in-this-design)) |
+| 4 | Is manager and budget holder data in a directory? | Managers are in AD / Entra; cost centre owners come from the finance system. Some people have no manager - a fallback approver (e.g. the Controlling team) should decide, and the same whenever a chain gets stuck | Decision 4: a fallback approver. Owners arrive by the cost centre import's new owner columns (Part B) |
+| 5 | Deputy at any time, or only when the owner cannot? | Only when the owner cannot | Decision 6: a setting |
+| 6 | One step at a time? | Yes | No change |
+| 7 | One named person, or sometimes a team? Analyst accounts? | Usually a person; a team in third-party funding and controlling. Not every owner has an analyst account | Decisions 1 and 5 |
+
+**Also from @bigtrodat:** a reusable approval design rather than the same steps on many forms (decision 7), and a "poke" button for a request that has stalled (decision 8).
 
 ## 12. Build order
 
@@ -272,9 +292,9 @@ Each piece ships and is useful alone.
 |---|---|---|
 | 1 | **A:** cost centre lookup | Nothing |
 | 2 | **B:** owner and deputy, screens, import, API | Nothing |
-| 3 | **C1:** steps with *A person* and *A team*, Only when, telling staff approvers | Nothing. Already gives "IT manager, then finance" |
-| 4 | **C2:** the portal Approvals page, then the manager and owner choices | C1, and B for the owner choice |
-| 5 | **D:** option values and Calculated answers | Nothing, but it is what makes a money threshold possible. A plain number question works until then |
+| 3 | **C1:** steps with *A person* and *A team*, Only when, telling staff approvers, **approval chains**, **If nobody can decide** | Nothing. Already gives "IT manager, then finance" |
+| 4 | **C2:** the portal Approvals page, then the manager and owner choices (owner = person or people group), the deputy setting, **Remind** - together with [#348](Catalogue-Shop-Design) slices 2 to 4 | C1, and B for the owner choice |
+| 5 | **D:** option values, Calculated answers and bundles | Nothing, but it is what makes a money threshold possible. A plain number question works until then |
 
 ---
 
@@ -286,7 +306,8 @@ The shape, so the size can be challenged. Exact names are settled in the build.
 
 | Where | What | Why |
 |---|---|---|
-| `cost_centres` | `owner_user_id`, `deputy_user_id`, foreign keys to `users` | People, not analysts. See [section 6.3](#63-who-can-approve) |
+| `cost_centres` | `owner_user_id`, `owner_group_id` (a people group - exactly one of the two), `deputy_user_id` | People, not analysts. See [section 6.3](#63-who-can-approve) |
+| `form_approval_chains` | id, name, `steps` JSON | A named chain; `forms.approval_chain_id` chooses one, or `forms.approval_steps` holds the form's own |
 | `forms` | `approval_steps` JSON, NULL by default | **NULL means today's single policy**, so no migration and nothing half-migrated. The lesson of [`submission_actions`](Form-Submission-Actions-Developer-Guide). JSON so a new *Who decides* needs no schema change |
 | `form_submissions` | `approval_steps` snapshot, `approval_step_no`, `approver_user_id`, `approval_decided_by_user_id` | Exactly one of each analyst or user pair is set, as `submitted_by` and `submitted_by_user_id` already work |
 | `form_submission_votes` | `analyst_id` nullable, new `user_id`, a second unique key | ⚠️ **TRAP: a unique key treats NULLs as different.** With `analyst_id` NULL, the existing key stops nothing, so user votes need their own unique key on submission, round and user |

@@ -43,9 +43,9 @@ A cancelled request is kept as cancelled with its reason, never deleted, and lea
 | Slice | What | Status |
 |---|---|---|
 | 1 | The shop card: short description, price and picture; items with no questions; the price kept on the request; *Your requests* listing every request; cancelling a pending request with a reason | [PR #349](https://github.com/edmozley/freeitsm/pull/349) - merged (5.4.0), with the two changes above - [review](Catalogue-Card-PR-Review) |
-| 2 | The manager as approver: approving in the portal (and by email link), the fallback, the rejection notice | To come |
+| 2 | The manager as approver: approving in the portal (and by email link), the fallback, the rejection notice | To come - **built together with [#160](Financial-Approvals-Design) Part C2** (23 Nov 2026), which needs the same portal approvals and fallback approver |
 | 3 | The item's responsible team / analyst (and ticket type) for the ticket an approval raises | To come |
-| 4 | The requester's cost centre kept with the request, shown to the approver and in the ticket | To come |
+| 4 | The requester's cost centre kept with the request, shown to the approver and in the ticket | To come - built with [#160](Financial-Approvals-Design) Parts A and C |
 
 ## Not in this
 
