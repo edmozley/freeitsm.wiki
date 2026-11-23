@@ -294,7 +294,7 @@ Each piece ships and is useful alone.
 | 2 | **B:** owner and deputy, screens, import, API - **built 23 Nov 2026 for 5.10.0** | Nothing |
 | 3 | **C1:** steps with *A person* and *A team*, Only when, telling staff approvers, **approval chains**, **If nobody can decide** - **built 23 Nov 2026 for 5.10.0** ([developer guide](Catalogue-Approval-Steps-Developer-Guide)) | Nothing. Already gives "IT manager, then finance" |
 | 4 | **C2:** the portal Approvals page, then the manager and owner choices (owner = person or people group), the deputy setting, **Remind** - together with [#348](Catalogue-Shop-Design) slices 2 to 4 - **built 23 Nov 2026 for 5.10.0** with slices 2 and 4 ([developer guide](Catalogue-Portal-Approvals-Developer-Guide)). Who decides is worked out at each decision rather than stored as `approver_user_id`, and a people group decides like one person, so no user votes were needed. The per-form "different person at each step" setting is not built | C1, and B for the owner choice |
-| 5 | **D:** option values, Calculated answers and bundles | Nothing, but it is what makes a money threshold possible. A plain number question works until then |
+| 5 | **D:** option values, Calculated answers and bundles - **built 23 Nov 2026 for 5.10.0** ([developer guide](Form-Calculated-Totals-Developer-Guide)). A bundle is a Calculated total with *catalogue item* lines rather than a separate list on the form; a table line adds a number column × a number column | Nothing, but it is what makes a money threshold possible. A plain number question works until then |
 
 ---
 

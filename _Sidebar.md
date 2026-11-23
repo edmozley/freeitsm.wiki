@@ -472,6 +472,7 @@
   - [↳ ⚡ What happens next — a form's own actions](Form-Submission-Actions-Developer-Guide)
   - [↳ 🛠️ Sections & conditional logic — Developer Guide](Form-Sections-and-Conditional-Logic-Developer-Guide)
   - [↳ 🛠️ Lookup fields — Developer Guide](Forms-Lookup-Fields-Developer-Guide)
+  - [↳ 🛠️ Calculated totals — Developer Guide](Form-Calculated-Totals-Developer-Guide)
   - [↳ 🛡️ Catalogue request approvals](Catalogue-Request-Approvals)
     - [↳ 🛠️ Catalogue approvals — Developer Guide](Catalogue-Request-Approvals-Developer-Guide)
     - [↳ 🛠️ Approval steps and chains — Developer Guide](Catalogue-Approval-Steps-Developer-Guide)

@@ -60,7 +60,7 @@ Being in a team that approves a form is enough to open **Forms → Approvals**, 
 
 ## Approval in steps (5.10.0)
 
-Some requests need more than one yes, in order: the IT manager, then finance, then the board when the total is over 5,000. In **Approval settings**, **Add** puts another step under the last one; the arrows reorder, the cross removes.
+Some requests need more than one yes, in order: the IT manager, then finance, then the board when the total is over 5,000. The total can be a [Calculated total](Forms#calculated-totals-5100) the form works out itself. In **Approval settings**, **Add** puts another step under the last one; the arrows reorder, the cross removes.
 
 | On each step | What it does |
 |---|---|
@@ -231,7 +231,6 @@ Had Priya clicked **Reject**, Tom would see *Declined* and no ticket would exist
 
 ## What this version does not do (yet)
 
-- **Totals worked out from the answers.** A money threshold works today on a number question; calculated totals, option values and bundles are the next part of [financial approvals](Financial-Approvals-Design) (D).
 - **A per-form "a different person at each step".** Somebody at two steps approves once.
 - **A staff approver's reason is not shown to the customer** (see above).
 

@@ -46,6 +46,7 @@ Ten question types plus a section heading, each with its own colour-coded badge 
 | `datetime` | A real date and/or time picker. One type with a **mode** — see *Date and time fields* |
 | `lookup` | Searches FreeITSM's own records — *which laptop, which server, which person*. See *Lookup fields* |
 | `section` | **Not a question** — a heading that groups everything below it. See *Sections* |
+| `calculated` | **Worked out, not typed** — an order total from option values, a quantity, a basket table or a bundle of catalogue items. See *Calculated totals* (5.10.0) |
 
 ### Lookup fields
 
@@ -335,6 +336,23 @@ The author defines the columns once; each is text, number, dropdown, choose-one,
 🔑 **Columns carry a stable id, so they can be renamed, reordered *and* retired without orphaning an answer.** A retired column still labels its old answers on the submissions that used it, marked as removed, and its id is never reused — which is what stops last year's answers reappearing under this year's heading.
 
 Answers appear as a real table on the submission, in the PDF and in a collection. The submissions *list* shows a count ("3 rows"), because that list is one line per submission. The CSV gets **one column per table column**, values joined down the rows — a spreadsheet needs the same headings for every row in the file, and rows are unbounded.
+
+## Calculated totals (5.10.0)
+
+A **Calculated total** is a question nobody types into: it adds up a list of lines and shows the total as the person answers. Each line is one of:
+
+| Line | Worked out as |
+|---|---|
+| **A fixed amount** | the amount × a quantity question (or × 1) |
+| **The value of the option chosen in** a dropdown or choose-one question | each option can carry a **Value** - *Standard 900, Pro 1500* - set in the small box beside it |
+| **A table: amount × quantity, down the rows** | a basket: each row's amount column × its quantity column |
+| **A catalogue item at its own price** | a **bundle**: the item's price on its catalogue card × a quantity; the bundle follows the item's newest version |
+
+One currency per total, never converted. **Show the total to the person filling in the form** can be unticked; it is still worked out and kept.
+
+🔑 **The server works it out when the form is sent** and ignores what the browser sends, so nobody can post a total of 1 to go round an approval. Hidden questions add nothing; an answer that cannot be read (an item with no price, or in another currency) leaves the total **blank**, and a blank total makes an *Only when* approval step **run**. The total is frozen on the request like any other answer: the approver, the ticket, the PDF, the CSV (plain number) and `{{submission.fields.Order total}}` all see it.
+
+Use it with [approval steps](Catalogue-Request-Approvals#approval-in-steps-5100): *Only when Order total is more than 5000* sends big orders to the board. Under the hood: [Calculated totals - Developer Guide](Form-Calculated-Totals-Developer-Guide).
 
 ## Drafts
 
