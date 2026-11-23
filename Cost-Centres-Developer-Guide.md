@@ -24,6 +24,7 @@
 - **The code is the sync key.** `sync()` matches on lower-cased code, so the same file or API call can be sent every night without duplicating anything.
 - **Inactive means "not for new assignments".** Whatever is already charged keeps it (stage 2). Delete is refused while a cost centre has children.
 - **A parent is in the same company**, and is never the cost centre itself or anything below it — `sync()` and `update()` both refuse a loop.
+- **Owner and deputy (5.10.0, #160 Part B)** - `owner_user_id` / `owner_group_id` (a person OR a people group, `knowledge_user_groups`) and `deputy_user_id`, all through **`resolvePeopleInput()`**, which `create()`, `update()` and `sync()` share: by id or by email / group name, a person active and in the cost centre's company, never both owner kinds, the deputy not the owner, an unknown one refused. An ABSENT key changes nothing - a sync file without the columns must never wipe owners. `peopleReady()` guards every read and write until Database Verification has added the columns. `responsibleFor($userId)` feeds the People page. Tests: `tests/cost-centre-owners.php` (18, the service), `tests/api-cost-centre-owners.php` (7, REST over HTTP).
 
 ## `sync()` — the import and the API share it
 

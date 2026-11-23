@@ -58,11 +58,16 @@ curl -s -H "$K" -H "Content-Type: application/json" -X POST "$B/cost-centres/syn
   "is_active": true,
   "company": { "id": 1, "name": "Default" },
   "child_count": 0,
+  "owner": { "id": 30, "name": "Alice Johnson", "email": "alice.johnson@example.com", "active": true },
+  "owner_group": null,
+  "deputy": { "id": 31, "name": "Bob Taylor", "email": "bob.taylor@example.com", "active": true },
   "created_at": "2026-10-03T09:12:00Z", "updated_at": "2026-10-03T09:12:00Z"
 }
 ```
 
 Writes take `code`, `name`, `description`, `parent_id` (same company; never itself or anything below it), `is_active`, and on create `company_id`.
+
+**Owner and deputy** *(5.10.0, [#160](Financial-Approvals-Design))*: `owner_user_id` or `owner_email` (a person), `owner_group_id` or `owner_group` (a people group, by exact name), `deputy_user_id` or `deputy_email`. A person must be active and in the cost centre's company; setting a person clears the group and the reverse; the deputy cannot be the owner; `null` or `""` clears. `owner.active` / `deputy.active` false means the person has since left. `POST /cost-centres/sync` items take `owner_email`, `owner_group` and `deputy_email` the same way - absent leaves them alone, which matters for a nightly sync that only knows codes.
 
 ## The sync
 

@@ -35,6 +35,21 @@ Each **asset**, **contract** and **person** can be charged to one cost centre - 
 - **Contracts from before 3.5.0** had a free-text box. Text matching a cost centre's code was linked on upgrade; anything else shows as *Previously recorded: …* until a cost centre is chosen.
 - The **REST API** takes `cost_centre_id` on assets, contracts, requesters and domains; contracts and domains also take the code as `cost_centre` ([domains](REST-API-Domains)).
 
+## An owner and a deputy *(5.10.0, [#160](Financial-Approvals-Design))*
+
+Each cost centre can say **who answers for it** - the people who will approve requests charged to it once [financial approvals](Financial-Approvals-Design) arrive.
+
+| | |
+|---|---|
+| **Owner** | One **person**, or a **people group** when a team shares the budget - controlling, or a third-party funded project. People groups can include portal users, so members need no service desk account |
+| **Deputy** | A person who covers for the owner |
+
+Set them in the cost centre's **Edit** window (search for a person by name or email). A named person must be **active** and in the cost centre's own company - someone with no company counts as the Default company's - and the deputy cannot be the owner. People groups belong to the whole install.
+
+The **Owner** column shows both. A person who has since left is **kept and marked *left***, never quietly removed, so you can see what needs a new owner. A person's People page lists what they are **Responsible for**.
+
+**From your finance system:** the import and the [API](REST-API-Cost-Centres) take **Owner email**, **Owner group** (the people group's name) and **Deputy email**, and the export writes them. An address that matches nobody in that company stops the whole import and is listed. Leave the columns out and the owners stay as they are; an empty cell clears that owner. German headings work too - *Verantwortlicher*, *Stellvertreter*.
+
 ## Importing and exporting
 
 - **Export** downloads the list as an **Excel workbook (.xlsx)** or **CSV**: Code, Name, Description, Parent code, Active. The easiest way to prepare an import is to export, edit, and import again.

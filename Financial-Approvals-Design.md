@@ -291,7 +291,7 @@ Each piece ships and is useful alone.
 | Order | Piece | Depends on |
 |---|---|---|
 | 1 | **A:** cost centre lookup - **built 23 Nov 2026 for 5.10.0** | Nothing |
-| 2 | **B:** owner and deputy, screens, import, API | Nothing |
+| 2 | **B:** owner and deputy, screens, import, API - **built 23 Nov 2026 for 5.10.0** | Nothing |
 | 3 | **C1:** steps with *A person* and *A team*, Only when, telling staff approvers, **approval chains**, **If nobody can decide** | Nothing. Already gives "IT manager, then finance" |
 | 4 | **C2:** the portal Approvals page, then the manager and owner choices (owner = person or people group), the deputy setting, **Remind** - together with [#348](Catalogue-Shop-Design) slices 2 to 4 | C1, and B for the owner choice |
 | 5 | **D:** option values, Calculated answers and bundles | Nothing, but it is what makes a money threshold possible. A plain number question works until then |
