@@ -419,7 +419,50 @@ None of this is protection - a View-only person's browser holds the bytes. It is
 
 ---
 
-## 9. The desktop page
+### The gallery: `openList()` and `gallery()` *(5.11.0, GH #424)*
+
+One window stepping through several files. `gallery(host, list, index, opts)` owns the window body; every step calls `renderInto()` again on the same host, so each kind of file is drawn by exactly the code that draws it on its own.
+
+| Piece | Where | What |
+|---|---|---|
+| `open(id, version, {list})` | `files-viewer.js` | With a `list` of the folder's files (`[{id, name}]`), the current version and not a phone, opens a gallery at that file. Window key `'f' + id`, **single** - opening the same file from its folder again focuses that window |
+| `openList(list, index, opts)` | `files-viewer.js` | A selection opened together. Its own window every time (key `'g' + counter + time`, not single) |
+| `gallery()` | `files-viewer.js` | Previous / next, arrow keys, Home / End, the slideshow, the window title via `opts.onShow(info)` |
+| `renderInto(..., {nav: true})` | `files-viewer.js` | Leaves a `<span class="fdv-nav">` at the start of the bar for the gallery to fill |
+| `Explorer.prototype.fileList(keys)` | `files-desktop.js` | The files among some entry keys, in that order - `this.order` is the folder as shown (sorted and filtered) |
+| `Explorer.prototype.openSelection(how)` | `files-desktop.js` | Enter / **Open** on several: `'viewer'`, or `'windows'` for up to `SEPARATE_MAX` (10) |
+| `files_multi_open` | `user_preferences` via `api/files/prefs.php` | `viewer` (default) or `windows`; read by `filesGetPrefs()` into `FILES_BOOT.prefs.multi_open` |
+
+Each step is a real open:
+
+```js
+// assets/js/files-viewer.js - gallery()
+function go(i) {
+    cur = i;
+    var mine = ++seq;
+    return api({ action: 'open', id: list[i].id, version: 0 }).then(function (info) {
+        if (mine !== seq || destroyed) return;   // a later step overtook this one
+        info.id = list[i].id;
+        if (viewer) viewer.destroy();
+        host.classList.remove('fdv-viewonly', 'fdv-in-entry');
+        viewer = renderInto(host, info, { nav: true, onProperties: ... });
+        if (opts.onShow) opts.onShow(info);
+        nav();
+    }).catch(/* say why on the stage, keep the nav so they can step on */);
+}
+```
+
+`view.php` checks View on the file's folder, issues the token, resolves the watermark and writes the `view` row in `files_audit` - for every step, with no new server code. Nothing is prefetched: a prefetched file would be an audited open of something the person never looked at.
+
+**TRAP: `renderInto()` only ever ADDS classes to its host.** On its own that was fine - one host, one file. In a gallery a View only file followed by a downloadable one left `fdv-viewonly` on the host: no text selection on a file they may download. `go()` removes `fdv-viewonly` and `fdv-in-entry` before each render.
+
+**TRAP: the slideshow plays once.** Every picture shown is an audited open. A looping slideshow left on a screen would add a `view` row every four seconds for as long as it ran, burying the real opens - so it runs from the current picture to the last and stops.
+
+**TRAP: Escape in a slideshow must not close the window.** The page's window manager closes the active window on Escape (`FloatWin.page()`), from a `keydown` listener on `document`. The gallery's listener is on the window body, so it runs first; it calls `stopPropagation()` only while a slideshow is running. In full screen the browser eats Escape itself to leave full screen - `fullscreenchange` stops the slideshow then.
+
+The arrow keys are ignored while focus is in an input, a `<video>` or an `<audio>` element, where they already mean something (seeking, for media).
+
+
 
 `files/index.php` renders the shell and hands the client `window.FILES_BOOT`: the API base, the person, their prefs (`filesGetPrefs()`), the logo (`filesDesktopLogo()`), the two capabilities, the chunk size, the largest upload, the modules for the start menu (filtered the same way the waffle is, so the two cannot disagree) and the help, settings and sign-out URLs.
 
@@ -588,7 +631,7 @@ $ok = $webp ? imagewebp($out, null, 75) : imagejpeg($out, null, 80);
 
 ## 15. Testing
 
-`tests/files-*.php` cover versions, the recycle bin, storage, attaching and thumbnails (`tests/files-thumbnails.php`: 29 checks over HTTP). The module was first tested against a running install:
+`tests/files-*.php` cover versions, the recycle bin, storage, attaching and thumbnails (`tests/files-thumbnails.php`: 29 checks over HTTP). The gallery (5.11.0) was checked in headless Chrome on a test install: Enter on nine selected files opening one window, stepping through pictures, PDFs and a text file with the title following, the ends disabled, Home, the slideshow advancing by itself, Space and Escape, opening one file stepping through its folder, a second open focusing the same window, **Open separately**, and the menu - with `files_audit` showing exactly one `view` per file shown (16 for 16). The module was first tested against a running install:
 
 - **The API over HTTP, as each person.** Sessions were forged by writing PHP session files into the WAMP session folder (`c:/wamp64/tmp/sess_<id>`) for different analysts, then calling `api/files/*.php` with that session's cookie. That exercises the real endpoints - the bootstrap, module access and `filesNeed()` - rather than the functions on their own. A POST from a signed-in session needs the session's CSRF token (`csrf_token` in the session, sent as `X-CSRF-Token`), so put one in the forged session. Rules like "hidden means not found", the finish-time re-check, the view token refusing another session and shortcuts never widening access want two requests each: the person who must be refused, and a positive control - the same request from someone who *is* allowed - so a refusal for the wrong reason does not pass.
 - **The desktop and viewer in headless Chrome.** One catch: with `--virtual-time-budget`, the pdf.js worker never gets its turn and the PDF stalls at "Loading...". The tests set `window.Worker = undefined` before the viewer loads, so pdf.js runs its fake worker on the main thread.

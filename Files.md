@@ -52,10 +52,11 @@ The button at the bottom left (or **Ctrl+Esc**) opens the start menu: every app,
 
 ### Personalise
 
-Right-click the desktop and choose **Personalise** (it is in the start menu too). Two choices, and they are yours alone:
+Right-click the desktop and choose **Personalise** (it is in the start menu too). Three choices, and they are yours alone:
 
 - **Desktop colour** - a swatch, or **Choose any colour**.
 - **Top navigation bar** - **Always show**, **Show when the mouse reaches the top**, or **Hide - use the start menu instead**.
+- **Opening several files** *(5.11.0)* - what **Enter** does with several files selected: **In one viewer** (the default - step through them with the arrow keys) or **In separate windows** (up to 10; more than that still open in one viewer). See [Several files at once](#several-files-at-once-5110).
 
 The logo in the corner of the desktop is not a personal choice: an administrator sets it under System -> Branding (see [Settings](#settings)).
 
@@ -153,6 +154,22 @@ PDFs, Word documents and images have **Zoom in**, **Zoom out** and **Fit to widt
 A zip opens as a list of the files and folders inside it. Click into the folders, and open any file in the same viewer - including another zip inside the zip. **Back to** returns you to the list.
 
 The zip is unpacked in your own browser, so nothing is extracted on the server. Opening or downloading something inside a zip is still recorded in the audit trail, with the name of the file inside it.
+
+### Several files at once *(5.11.0)*
+
+Asked for in [#424](https://github.com/edmozley/freeitsm/issues/424) by @proseriox: open a folder of photos and go through them without closing and reopening each one.
+
+**Stepping through a folder.** Open any file and the viewer's toolbar starts with **‹ 3 of 12 ›**. **Previous** and **Next** - or the **left and right arrow keys** - move to the file before or after it in the folder, in the order the folder is sorted and filtered. **Home** and **End** go to the first and the last. A PDF, a spreadsheet or a zip is shown exactly as it would be on its own; the window's title follows the file.
+
+**Opening a selection.** Select several files and press **Enter**, or right-click and choose **Open**: just those files open in **one** viewer, in the order they are listed. Folders and shortcuts in the selection are left out.
+
+**Side by side.** Right-click a selection of 2 to 10 files and choose **Open separately** for a window each - handy with [snapping](#windows) to compare two. If you would rather **Enter** always did that, change **Opening several files** in [Personalise](#personalise). More than 10 files open in one viewer whatever the setting: 50 windows is a mess, not a comparison.
+
+**Slideshow.** When the files include pictures, the toolbar has **Slideshow**. It shows the pictures one after another, full screen where the browser allows it, about four seconds each, skipping anything that is not a picture. **Space** (or **Pause**) pauses it, **Escape** (or **Stop**) stops it and leaves you on the picture you were looking at. It plays **once**, from the picture you are on to the last - see below for why.
+
+**The same rules as opening a file.** Every file you step to is opened through the server as if you had double-clicked it: it needs **View** on its folder, View only and the watermark apply to it, and it is recorded in the audit trail. A file you lost access to, or one deleted since you selected it, shows why it cannot be opened, and you can step on past it. Nothing is fetched ahead of time, so the audit trail only shows what you actually looked at - which is also why the slideshow does not go round and round: left running over lunch, it would add an entry every four seconds.
+
+On a phone, a file still opens on its own, full screen.
 
 ## Thumbnails *(5.10.0)*
 

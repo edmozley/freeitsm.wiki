@@ -1,6 +1,6 @@
 # Thumbnails, a gallery viewer and pictures in Knowledge - design
 
-**Status: design agreed by Ed, 22 November 2026 ([decisions](#8-decisions)). Thumbnails BUILT on 23 November 2026 for 5.10.0 (pictures, PDFs, Make thumbnail, the Thumbnails tab, the Thumbnails view); the gallery viewer and Knowledge are next.** Built differently from the design in two places - see [What changed while building](#what-changed-while-building). Issue: [#424](https://github.com/edmozley/freeitsm/issues/424) from @proseriox - open several files and step between them, thumbnails and a thumbnail view, and using Files from Knowledge.
+**Status: design agreed by Ed, 22 November 2026 ([decisions](#8-decisions)). Thumbnails BUILT on 23 November 2026 for 5.10.0 (pictures, PDFs, Make thumbnail, the Thumbnails tab, the Thumbnails view). The gallery viewer BUILT on 23 November 2026 for 5.11.0 (previous / next, arrow keys, opening a selection together, Open separately, the slideshow) - see [Files: Several files at once](Files#several-files-at-once-5110). Knowledge and the filmstrip are next.** Built differently from the design in two places - see [What changed while building](#what-changed-while-building). Issue: [#424](https://github.com/edmozley/freeitsm/issues/424) from @proseriox - open several files and step between them, thumbnails and a thumbnail view, and using Files from Knowledge.
 
 **In one paragraph:** every picture and PDF in Files gets a **thumbnail** - a small WebP picture, about 256 pixels on its longest side and typically 5-15 KB - made **once**, stored, and shared by every copy of the same file. Pictures are shrunk by the server; a PDF's first page is drawn by the browser of the person uploading it, who already has the file. Opening a folder of 100 photos or 100 PDFs then loads 100 small pictures that already exist. A **Thumbnails** tab in Files settings shows any backlog and clears it with a progress display, and **Make thumbnail** on a file's right-click menu fixes stragglers. The viewer gains **previous / next** and a **slideshow**, Documents gains a **Thumbnails** view, and the Knowledge editor can **insert a picture from Files**.
 
@@ -149,6 +149,8 @@ Each step is useful on its own and shippable alone:
 | Who may clear PDFs: folders the administrator can **open** | Folders they can **upload** to | The same rule as everywhere else a browser sends a thumbnail, so there is one rule, not two. |
 | A PDF drawn from the viewer's `view.php` | Its own byte source, `thumbnail.php?source=1` | `view.php` records every read as the file being opened; drawing 100 thumbnails would have buried the real opens. The new source answers only someone with Upload, only while the PDF has no thumbnail, and is recorded once as `thumbnail`. |
 | (not in the design) | A permission of its own, `files.thumbnails`, for the tab | Every Files settings tab has one; not sensitive, because it never shows a file the person could not open. |
+| Enter on a selection always opens one viewer | A personal setting, **Opening several files** in Personalise: one viewer (default) or a window each, up to 10 - plus **Open separately** on the right-click menu | Ed asked whether Enter should offer a choice. A question on every Enter gets old fast; separate windows still have a real use (two side by side, with snap assist) - so a setting, today's design as the default, and a menu item for the one-off |
+| The slideshow runs "a few seconds each" | Plays **once**, from the current picture to the last | Every picture shown is an audited open; a looping slideshow left running would add an entry every four seconds |
 | (not in the design) | `exif` in the Docker image too | Phone photos are stored sideways with an EXIF note saying so; without it their thumbnails would be sideways. |
 
 ## 8. Decisions
@@ -161,6 +163,8 @@ Each step is useful on its own and shippable alone:
 | 22 Nov 2026 | **Keep the privacy promise:** clearing the backlog never opens a PDF in a folder the administrator has not been given; those wait for someone with access |
 | 22 Nov 2026 | **Make thumbnail** on a file's right-click menu, to fix stragglers |
 | 22 Nov 2026 | No background job needed |
+| 23 Nov 2026 | Several files selected + Enter: **one viewer by default; a personal setting** to open a window each instead (Ed: "can we make it a setting?"). Above 10 files, always one viewer. **Open separately** on the right-click menu for 2 to 10 |
+| 23 Nov 2026 | 5 pictures and 1 PDF open as **one** viewer of 6 items; the PDF shows as a PDF when stepped to; the slideshow plays only the pictures |
 
 ## 9. How it will be tested
 
