@@ -224,6 +224,36 @@ On the canvas a branch is one box with its paths side by side; each path has **+
 **Example - route new tickets by the requester's company:** Choose by value on *Requester email*, contains: case `abc.com` assigns Team A, case `xyz.com` / `xyz.co.uk` assigns Team B, Default assigns the general team. A ticket from someone new lands with the general team instead of nowhere.
 
 After a branch, `{{last...}}` - and the branch's own `{{steps.N...}}` - is what the path that ran produced last. The **execution log** shows which path each branch took and why, with that path's actions indented beneath; **Dry run** decides the path for real and runs nothing.
+## Run order and Stop here *(5.11.0)*
+
+*[Discussion #304](https://github.com/edmozley/freeitsm/discussions/304), asked for by @Shadowtech87. Design and decisions: [Workflows that run in order](Workflow-Order-Design).*
+
+When several workflows start on the **same trigger** - say four on *Ticket created* - they run one after another. **Run order** on the Workflows list sets that order: pick the trigger, then move the workflows by dragging the grip, with the **↑ / ↓** buttons (on a phone), or with **Alt + ↑ / ↓** on the keyboard, and **Save**.
+
+- A workflow you have never placed runs **after** the placed ones, oldest first - which is exactly how every workflow ran before 5.11.0, so nothing changes until you set an order.
+- Moving a workflow to a different trigger puts it at the end of that trigger's order.
+- Inactive workflows are in the list too (marked **Off**), so switching one back on puts it where you left it.
+- On a multi-company install, only someone who can edit **every** workflow on that trigger can change its order - otherwise moving a shared workflow, or another company's, would change when it runs for somebody else.
+
+**Stop here when this one runs** is a tick in the editor, under *Active*. When a ticked workflow's conditions match and it runs, the workflows **after it** on that trigger are not run for that event. A workflow with the tick shows **Stops the rest** in the list.
+
+**Example - a catch-all.** Three workflows on *Ticket created*, each with a condition on the category and an action that assigns a team, each with **Stop here** ticked; then, last, a fourth with no conditions that assigns the general team. A Hardware ticket is taken by the first, which stops the rest; a ticket nobody planned for falls through to the catch-all.
+
+What counts as "runs":
+
+| The ticked workflow... | Stops the ones after it? |
+|---|---|
+| Matched and ran its actions | **Yes** |
+| Matched, but one of its actions failed | **Yes** - it still acted on the record |
+| Its conditions did not match | No - the next one gets its turn |
+| Is switched off | No |
+
+A workflow that was stopped still gets a line in the **execution log**: status *Skipped*, with *Not run: "Hardware to Desktop team" ran first and stops the workflows after it for this event (Run order).* - so nobody has to wonder why it never fired.
+
+> Each workflow reads the ticket **as it was when the event happened**, not as the workflow before it left it. So a catch-all cannot ask "is the team still empty?" - use Stop here for that. (Letting later workflows see earlier changes is item 3 of the [design](Workflow-Order-Design), not built.)
+
+The REST API returns `run_order` and `stop_after` on every workflow and accepts `stop_after` on create and update; the order itself is set in the app.
+
 ## Starter templates
 
 A blank canvas is a bad first experience. **New from template** on the Workflows list opens a gallery of **27 ready-made recipes** for the jobs most service desks automate first, across 15 categories — filterable by category and searchable (the search reaches the description, trigger and actions too, so *expiry*, *slack* or *wipe* find the right card even when the name doesn't contain the word).

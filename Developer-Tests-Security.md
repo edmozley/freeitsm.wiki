@@ -32,6 +32,7 @@ half failed before deciding how worried to be.
 | [`workflow-set-ticket-field.php`](#testsworkflow-set-ticket-fieldphp) | The throwaway database config.php uses (two ZZ fields, removed) |
 | [`workflow-task-actions.php`](#testsworkflow-task-actionsphp) | The throwaway database config.php uses (two ZZ tasks, a workflow, notes, comments and runs, removed) |
 | [`workflow-attach-checklist-scope.php`](#testsworkflow-attach-checklist-scopephp) | The throwaway database config.php uses (two ZZ checklist templates, the checklist attached to the oldest ticket, a ZZ note and the runs, removed) |
+| [`workflow-run-order.php`](#testsworkflow-run-orderphp) | A scratch database it creates and drops; the mysql client |
 | [`workflow-category-routing.php`](#testsworkflow-category-routingphp) | The throwaway database config.php uses (ZZ categories, workflows, tickets and runs, removed; other workflows on the same triggers paused and put back) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
@@ -482,6 +483,25 @@ Each app call runs the **real endpoint file** in its own process (endpoints exit
 
 ```
 php tests/workflow-company-scope.php
+```
+
+---
+
+## `tests/workflow-run-order.php`
+
+**5.11.0, [discussion #304](https://github.com/edmozley/freeitsm/discussions/304).** Run order and *Stop here when this one runs*, 38 checks, on a scratch `zz_wforder_*` database it drops at the end, pass or fail. Four workflows on *Ticket created* (three that always match, one that never does):
+
+1. **The engine's order** - nothing placed runs oldest first; placed ones run by `run_order`; one placed runs first, then the rest oldest first.
+2. **Stop here** - the ones after a ticked workflow get a `skipped` run naming it, and `last_run_status` says skipped; a ticked one whose conditions do not match, one with nothing after it and one switched off stop nothing.
+3. **`api/workflow/save_order.php`** - numbers 10, 20, 30, 40; refuses a list missing one, with a stranger in it, with one twice, and an empty trigger, changing nothing; on a multi-company install refuses an analyst who cannot edit the shared workflow **beside** an analyst who can, and allows one whose company owns them all.
+4. **`api/workflow/save.php`** - stop_after saved and cleared, same trigger keeps its place, another trigger resets to 0, a new workflow saved ticked; the list carries both fields.
+5. **REST** - get, PATCH stop_after (and PATCH without it leaves it), PATCH to another trigger, create with stop_after.
+6. **Before Database Verification** - the columns dropped: every workflow runs oldest first, list / save / REST work, save_order says to run Database Verification.
+
+The engine phases run in their own process (`runOrderReady()` is cached per process), and each endpoint call is its own process with the session written first and `php://input` fed through a stream wrapper.
+
+```
+php tests/workflow-run-order.php
 ```
 
 ---

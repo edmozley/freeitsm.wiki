@@ -82,7 +82,46 @@ There are four ways in, and they all end at `dispatch()`:
 
 1. `notificationsHandleEvent($event, $payload)` (`includes/notifications_router.php`) - the notification bell subscribes here rather than at each call site.
 2. `searchIndexHandleEvent($event, $payload)` (`includes/search/indexer.php`) - the search corpus does the same ([Search corpus](Search-Corpus-Developer-Guide)).
-3. `SELECT * FROM workflows WHERE trigger_event = ? AND is_active = 1`, then `run()` for each row.
+3. `SELECT * FROM workflows WHERE trigger_event = ? AND is_active = 1 ORDER BY (run_order = 0), run_order, id`, then `run()` for each row - stopping early when a *Stop here* workflow ran (below).
+
+### Run order and Stop here (5.11.0, discussion #304)
+
+Two columns on `workflows`, both added by Database Verification:
+
+| Column | Meaning |
+|---|---|
+| `run_order INT NOT NULL DEFAULT 0` | Place on its trigger. **0 = not placed**: sorts after every placed one (`(run_order = 0)` is 0 for placed rows, 1 for unplaced), then `id` - so an install that never sets an order runs exactly as before. `api/workflow/save_order.php` numbers a trigger's workflows 10, 20, 30... |
+| `stop_after TINYINT(1) NOT NULL DEFAULT 0` | When this workflow's run comes back `success` or `failed` (conditions matched, actions ran), the rest of the loop writes a `skipped` run for each remaining workflow instead of running it |
+
+In `dispatch()`:
+
+```php
+$ordered = self::runOrderReady($conn);          // the columns exist yet? cached per process
+$sql .= $ordered ? " ORDER BY (run_order = 0), run_order, id" : " ORDER BY id";
+$stoppedBy = null;
+foreach ($rows as $wf) {
+    if ($stoppedBy !== null) {
+        self::recordAbortedRun($wf, $event, $payload, false, false,
+            'Not run: "' . $stoppedBy['name'] . '" ran first and stops the workflows after it for this event (Run order).',
+            'skipped', 'stopped_by');
+        continue;
+    }
+    $res = self::run($wf, $event, $payload, false);
+    if ($ordered && !empty($wf['stop_after']) && in_array($res['status'] ?? '', ['success', 'failed'], true)) {
+        $stoppedBy = $wf;
+    }
+}
+```
+
+`recordAbortedRun()` grew two optional parameters - the status (`'aborted'` by default, so loop protection is unchanged) and the step-log kind - and only writes to `error_log` for a real abort. A stopped run is an ordinary `workflow_executions` row with status `skipped`, `workflows.last_run_status` set to match, and the message in `error_message`, so the execution log, the editor's *Recent runs* and the Watchtower card show it without any change.
+
+Why `failed` stops and `skipped` / `aborted` do not: a failed run still matched and acted on the record (a note added, then an email that bounced); a skipped one never matched, and an aborted one (loop protection, a switched-off module) never got to act.
+
+**Saving.** `api/workflow/save_order.php` takes `{trigger_event, ids}` and refuses unless `ids` is **exactly** the trigger's workflows, active or not, each once - the order saved is always a whole order. It also refuses unless `analystCanWriteWorkflowFor()` passes for **every** one of them (`includes/workflow_tenancy.php`). `api/workflow/save.php` writes `stop_after` and, when the trigger changed, sets `run_order = 0` - the workflow joins the end of its new trigger's order. The REST `PATCH /workflows/{id}` does the same. Both are guarded by `runOrderReady()`, so an install that has not run Database Verification saves as before.
+
+**The dialog** (`workflow/index.php`, *Run order*) uses the shared `ReorderList` control (`assets/js/reorder-list.js`, [Display order - Developer Guide](Display-Order-Developer-Guide)): drag by the grip, ↑ / ↓ buttons, Alt + arrows. When the analyst cannot edit every workflow on the trigger, or there is only one, it draws a plain numbered list and Save is disabled.
+
+Tests: `tests/workflow-run-order.php` ([Developer tests - Security](Developer-Tests-Security#testsworkflow-run-orderphp)).
 
 **Matching is an exact string match on `trigger_event`.** There are no wildcards, and the editor can only offer what `availableTriggers()` lists, so a new event needs both halves - an entry in `availableTriggers()` and a `dispatch()` call. Adding one, step by step: [Extending the catalogue](Webhooks#extending-the-catalogue-for-contributors).
 

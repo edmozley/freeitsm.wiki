@@ -1,6 +1,6 @@
 # ⚙️ Workflows that run in order, and child tickets - design
 
-**[Discussion #304](https://github.com/edmozley/freeitsm/discussions/304), asked by @Shadowtech87** · Status: **design - to be built after 5.4.0** (Ed, 16 Nov 2026) · How workflows run today: [Workflows](Workflows), [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide)
+**[Discussion #304](https://github.com/edmozley/freeitsm/discussions/304), asked by @Shadowtech87** · Status: **1 and 2 built for 5.11.0** (24 Nov 2026); 3, 4 and 6 not started; 5 built in 5.8.0 · How workflows run today: [Workflows](Workflows), [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide)
 
 ## The ask
 
@@ -26,8 +26,8 @@
 
 Each is separate, so they can ship one at a time. **Nothing here changes a workflow that exists today** - the defaults reproduce today's behaviour.
 
-1. **An order you set.** Drag workflows into order in the list (per trigger), as ticket type rules already are. Stored as `workflows.run_order`; `dispatch()` runs them `ORDER BY run_order, id`. Existing workflows keep their current (creation) order.
-2. **"Stop here when this one runs"** - a tick per workflow. When a workflow with it ticked matches and runs, the workflows after it for that event are skipped (and say so in their run log). This is the catch-all pattern, done directly: the category workflows tick it; the catch-all, last, catches the rest.
+1. **An order you set.** Drag workflows into order in the list (per trigger), as ticket type rules already are. Stored as `workflows.run_order`; `dispatch()` runs them `ORDER BY run_order, id`. Existing workflows keep their current (creation) order. **Built for 5.11.0** - Workflows -> **Run order**; see [Workflows - Run order and Stop here](Workflows#run-order-and-stop-here-5110).
+2. **"Stop here when this one runs"** - a tick per workflow. When a workflow with it ticked matches and runs, the workflows after it for that event are skipped (and say so in their run log). This is the catch-all pattern, done directly: the category workflows tick it; the catch-all, last, catches the rest. **Built for 5.11.0.**
 3. **Later workflows see earlier changes.** Between workflows, the ticket is read again, so a later condition sees the team an earlier one assigned. *Open question:* on by default, or a setting? Today's behaviour is the snapshot, and an install could rely on it, so the safe default is a setting (*Each workflow sees the ticket as the one before left it*), off for existing installs and on for new ones.
 4. **Create a ticket - as a child.** An option on *Create a ticket*: **Link it as a child of this ticket** (the same parent/child link the ticket screen makes). Optionally, *Run the Ticket created workflows for it* - off by default, because it could start a chain; the engine's loop protection (chain depth 10, 100 runs per request) still applies.
 5. **The parent's custom fields in merge codes.** `{{ticket.custom.<field name>}}` (and in `{{ticket.full}}`), so a child's description can say *"New starter: {{ticket.custom.Start date}}"*. **Built in 5.8.0** as `{{ticket.custom.<field name>}}` (`WorkflowEngine::enrichWithTicketCustom()`, `tests/workflow-ticket-custom.php`); not yet inside `{{ticket.full}}`.
@@ -39,6 +39,13 @@ Each is separate, so they can ship one at a time. **Nothing here changes a workf
 |---|---|
 | 16 Nov 2026 | Design now and reply; **build after 5.4.0** (Ed). |
 | 16 Nov 2026 | A workflow's several **Create a ticket** steps on one form submission each raise their own ticket - fixed in 5.4.0 (the shipped *New starter onboarding fan-out* raised only the first). |
+| 24 Nov 2026 | Build **1 and 2** now, after @Shadowtech87 came back to the discussion; 3 and 4 wait (Ed). |
+| 24 Nov 2026 | **Unplaced = 0**, sorted after the placed ones, oldest first: no migration, and today's order is kept for every install that never opens Run order. |
+| 24 Nov 2026 | **Stop here counts a failed run as having run** - it matched and acted on the record. Skipped (conditions not met), aborted and switched-off workflows stop nothing. |
+| 24 Nov 2026 | A **stopped** workflow writes a `skipped` run naming the one that stopped it, so its log is never silent. |
+| 24 Nov 2026 | **Reordering needs edit rights on every workflow on the trigger**: moving a shared workflow, or another company's, would change when it runs for somebody else. |
+| 24 Nov 2026 | A workflow **moved to another trigger** goes to the end of that trigger's order. |
+| 24 Nov 2026 | The order is set in the app only; the REST API reads `run_order` and reads/writes `stop_after`. |
 
 ---
 
