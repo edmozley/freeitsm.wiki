@@ -35,6 +35,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
 | [`intune-primary-user.php`](#testsintune-primary-userphp) | `ZZ` | Database (rolled back) |
 | [`intune-last-seen.php`](#testsintune-last-seenphp) | `ZZ-LS-` | Database (rolled back) |
+| [`software-licence-term.php`](#testssoftware-licence-termphp) | `zz_lterm_` | A scratch database it creates and drops; the mysql client |
 | [`network-mapper-node-style.php`](#testsnetwork-mapper-node-stylephp) | `ZZ node style` | Database, two CMDB objects |
 | [`network-mapper-shapes.php`](#testsnetwork-mapper-shapesphp) | `ZZ shapes` | Database, two CMDB objects |
 | [`network-mapper-pages.php`](#testsnetwork-mapper-pagesphp) | `ZZ pages` | Database, two CMDB objects |
@@ -496,4 +497,19 @@ An asset's Last seen follows its Intune device's last check-in ([#436](Issue-436
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-last-seen.php
+```
+
+## `tests/software-licence-term.php`
+
+Software licences: **Counted by** (`licence_type`) and **Term** (`licence_term`), 5.11.0 ([Software](Software#counted-by-and-term-5110)). 32 checks on a scratch `zz_lterm_*` database it drops at the end, pass or fail:
+
+1. **`SoftwareService`** - per device + perpetual saved; perpetual clears the renewal date and notice period; perpetual with maintenance keeps them; an unknown term and "neither" refused; a term alone is enough; an update that does not send the term keeps it, `null` clears it.
+2. **The old types, sent** - `"Subscription"` becomes the term; `"Perpetual"` with a date becomes perpetual with maintenance, without one perpetual; a term sent as well wins.
+3. **`migrateLegacyTerms()`** - stored Subscription / Perpetual rows moved (with odd case and spaces), other types (`Per User`, `Volume (MAK)`) untouched, a second run moves nothing.
+4. **The endpoints** - `api/software/get_licences.php`, REST get / create / PATCH (to perpetual clears the date, a bad term refused) and the app's licence list.
+5. **Report Packs** - `rpSoftwareLicenceTypeText()`: "Per device · Perpetual", unknown types as they are, a term alone.
+6. **Before Database Verification** - the column dropped: saving, the list and REST still work, the migration does nothing.
+
+```
+php tests/software-licence-term.php
 ```
