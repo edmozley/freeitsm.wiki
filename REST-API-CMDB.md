@@ -108,14 +108,22 @@ The blast radius before you touch something:
 ```json
 { "data": { "descendants": [ { "id": 45, "name": "NODE1", "class_name": "Server", "depth": 1 } ],
     "referenced_by_property": [ { "id": 7, "name": "Payroll", "class_name": "Application", "property": "Runs on" } ],
-    "incoming_relationships": [ { "id": 45, "name": "NODE1", "class_name": "Server", "relationship": "is depended on by" } ] } }
+    "incoming_relationships": [ { "id": 45, "name": "NODE1", "class_name": "Server", "relationship": "is depended on by" } ],
+    "blast_radius": [ { "id": 312, "name": "CRM", "class_name": "Application",
+        "via_from": 308, "via_kind": "relationship", "via_label": "depends on", "via_rel_id": 94, "via_type_id": 1,
+        "via_name": "CRM_DB", "depth": 1, "grade": "affected", "grade_via": null, "unknown_via": [] } ],
+    "blast_radius_truncated": false,
+    "blast_radius_grades": { "used": false,
+        "counts": { "affected": 1, "may_be_interrupted": 0, "redundancy_reduced": 0, "unknown": 0 }, "limits": [] } } }
 ```
+
+The first three lists are what is attached **directly**. `blast_radius` is everything ultimately affected - each object once, at its shortest `depth`, with the hop that reached it (`via_kind`: `child`, `relationship` or `property`; `via_label` is the verb or property label). If `blast_radius_truncated` is `true` the walk hit its depth or size limit and the list is incomplete - say so rather than presenting it as the whole picture.
+
+**Grades (#199):** when a relationship type is marked as redundant membership or placement with failover, each `blast_radius` entry also has `grade` (`affected`, `may_be_interrupted`, `redundancy_reduced`, `unknown`), `grade_via` and `unknown_via`, and `blast_radius_grades` gives `used`, `counts` and `limits` - see [CMDB](CMDB#clusters-failover-and-the-four-grades-199).
 
 ### 🟢 `GET /cmdb/objects/{id}/asset-link` — the linked asset &nbsp; `🔑 asset_ci_links.read`
 
 The asset this CI is the same equipment as ([#201](Asset-CI-Link)), and every earlier period, the same shape as [`GET /assets/{id}/ci-link`](REST-API-Assets#-the-configuration-item-link-gh-201). With `assets.read`, `current` includes `details` read live from the asset (which ones: CMDB → Settings → Asset card). Without it, the asset end is `{"restricted": true}`. `GET /cmdb/objects/{id}` also carries a read-only `linked_asset`: `{id, name}`, restricted, or `null`. Linking and unlinking are on the asset: `POST` / `DELETE /assets/{id}/ci-link`.
-
-**Grades (#199):** when a relationship type is marked as redundant membership or placement with failover, each `blast_radius` entry also has `grade` (`affected`, `may_be_interrupted`, `redundancy_reduced`, `unknown`), `grade_via` and `unknown_via`, and `blast_radius_grades` gives `used`, `counts` and `limits` - see [CMDB](CMDB#clusters-failover-and-the-four-grades-199).
 
 ---
 
