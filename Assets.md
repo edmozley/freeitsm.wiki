@@ -171,7 +171,7 @@ Both endpoints authenticate with an API key generated at **Software → Settings
 
 ## Is this asset still reporting?
 
-Every agent report stamps **First seen** and **Last seen** on the asset, and both are shown on the **Key info** tab alongside how long ago that was — *"20.08.2026 16:29 · 21 days ago"*, in your own timezone. Once a machine has gone more than **seven days** without reporting the relative phrase turns amber, which is the same seven days the Watchtower dashboard counts as *"not seen"*.
+Every agent report stamps **First seen** and **Last seen** on the asset - and so does the [Intune](Intune-Primary-User-PR-Review) sync, from each device's last check-in in Intune (it only ever moves Last seen forward, so a newer agent report is kept; [#436](Issue-436-Intune-Last-Seen-Not-Updating)) - and both are shown on the **Key info** tab alongside how long ago that was — *"20.08.2026 16:29 · 21 days ago"*, in your own timezone. Once a machine has gone more than **seven days** without reporting the relative phrase turns amber, which is the same seven days the Watchtower dashboard counts as *"not seen"*.
 
 An asset that no agent will ever report — a television, a SIM card, anything added by hand — says **Never reported** rather than showing a blank, so the two cases are distinguishable at a glance.
 

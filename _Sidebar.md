@@ -682,6 +682,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 💻 #436 Intune Last seen not updating](Issue-436-Intune-Last-Seen-Not-Updating)
   - [↳ 🔐 #429 Trust duration ignored](Issue-429-Trust-Duration-Ignored)
   - [↳ 📄 #423 Knowledge PDF lost formatting](Issue-423-Knowledge-PDF-Lost-Formatting)
   - [↳ 🧾 #427 SOP checklist picker always empty](Issue-427-SOP-Checklist-Picker-Always-Empty)

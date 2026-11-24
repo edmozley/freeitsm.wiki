@@ -1,6 +1,6 @@
 # 🧪 Developer Tests — Assets & CMDB
 
-Part of [Developer Tests](Developer-Tests). Twenty-five suites covering the asset
+Part of [Developer Tests](Developer-Tests). Twenty-six suites covering the asset
 estate: importing it, extending it with custom fields, what the inventory agent
 reports, recognising a renamed machine, numbering and labelling it (label designs
 from 4.8.0), the CMDB's typed properties, the Proxmox and Cloud Director syncs,
@@ -34,6 +34,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
 | [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
 | [`intune-primary-user.php`](#testsintune-primary-userphp) | `ZZ` | Database (rolled back) |
+| [`intune-last-seen.php`](#testsintune-last-seenphp) | `ZZ-LS-` | Database (rolled back) |
 | [`network-mapper-node-style.php`](#testsnetwork-mapper-node-stylephp) | `ZZ node style` | Database, two CMDB objects |
 | [`network-mapper-shapes.php`](#testsnetwork-mapper-shapesphp) | `ZZ shapes` | Database, two CMDB objects |
 | [`network-mapper-pages.php`](#testsnetwork-mapper-pagesphp) | `ZZ pages` | Database, two CMDB objects |
@@ -487,4 +488,12 @@ The REST API and the drawing features, over real HTTP with a temporary key (`net
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/api-network-mapper-drawing.php
+```
+
+## `tests/intune-last-seen.php`
+
+An asset's Last seen follows its Intune device's last check-in ([#436](Issue-436-Intune-Last-Seen-Not-Updating)). `intuneRefreshLastSeen()`: a stale Last seen moves up to the check-in (positive control - the reported bug), an empty one is filled, a **newer agent report is never pulled back**, two devices give the later check-in, a check-in in the future is ignored, a device with no check-in or no asset changes nothing, a second run changes nothing more - and the same through the sync's real `intuneLinkDevicesToAssets()` (skipped, with a note, on a database holding unlinked Intune devices it would link). 11 checks, all inside a transaction that is rolled back.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-last-seen.php
 ```
