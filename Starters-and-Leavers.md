@@ -30,7 +30,7 @@ Import **Core, Assets, Checklists, Forms and Tasks** first: a case's steps are t
 **New** asks:
 
 1. **What is happening?** - a **starter** (someone joining), a **mover** (a new role, team or office) or a **leaver**.
-2. **Who?** - a starter can be somebody **not in Users yet**: give their name and, if you know it, their email and job title. Movers and leavers are always somebody **already in Users**, found by name or email.
+2. **Who?** - a starter can be somebody **not in Users yet**: give their name and, if you know it, their email and job title. A mover or leaver is usually **already in Users**, found by name or email - but need not be *(5.11.0, asked for by a supporter of the project)*: choose **Not in Users** for someone who never had a record there and type their name. That case is just its steps: Kit says it only knows people in Users, there is no account to switch off, and **Link** joins it to them if they are ever added.
 3. **The date** - the first day, the move date or the last day.
 4. **Owner** - who looks after the case (you, by default).
 5. **Template** - the steps to add (see below). **None** opens just the case.

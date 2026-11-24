@@ -14,7 +14,7 @@ It owns only what nothing else holds - **who, which kind, which date, which temp
 |---|---|
 | `jml_templates` | A template: kind (`starter` / `mover` / `leaver`), name, on/off, the questions (`form_id`) and the rule that picks it from a form's answers (`match_rule`). |
 | `jml_template_steps` | Its steps: title, team, analyst, `due_offset_days`, `checklist_template_id`, "only if" (`condition_rule`), order. |
-| `jml_cases` | A case: kind, the person (`user_id`, or a name and email for a starter not in Users yet), `effective_date`, status, owner, template, **`parent_task_id`**, the answers (`form_submission_id`), `steps_pending`, company. |
+| `jml_cases` | A case: kind, the person (`user_id`, or a name and email for someone not in Users - a starter not added yet, or since 5.11.0 a mover or leaver who never was; `StartersService::createCase()` no longer refuses those, `tests/starters.php` covers it), `effective_date`, status, owner, template, **`parent_task_id`**, the answers (`form_submission_id`), `steps_pending`, company. |
 | `jml_audit` | The case's history. |
 
 Everything else is borrowed:
