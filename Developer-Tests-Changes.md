@@ -52,3 +52,13 @@ Run Part 2 from the test install's directory, so `config.php` points at the thro
 - **"its approval fingerprint is unchanged"** - `changeApprovalMaterialValues()` is adding the policy version for built-in changes. Every existing approval would read as out of date. See the TRAP in `includes/changes/approvals.php`.
 - **"saving an older change with its ratings unchanged leaves them on the built-in"** - the untouched-stays-put rule in `updateChange()` is broken, and every edit of an old change would re-read its numbers on the new scale.
 - **SKIP** - set `FREEITSM_TEST_DATABASE`, or run Database Verification on that database.
+
+## `tests/change-field-labels.php`
+
+A change form field's own name ([#435](https://github.com/edmozley/freeitsm/issues/435), `includes/changes/field_labels.php`). With no names set every field shows its standard translated name; a name set replaces it, and is found by the other keys screens use for the same field (`priority_id`, `test_plan`...); a field without one keeps its standard name; only named fields go into `window.CM_FIELD_LABELS`; CAB and Attachments are not renamable; every renamable field is on the form catalogue and every alias points at one; the script the pages print defines `cmLabel()`. 10 checks.
+
+Part of it commits (a second PHP process has to read the names, as the next page load would), so the test saves every name the database already has first and puts them all back, and checks it did.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/change-field-labels.php
+```

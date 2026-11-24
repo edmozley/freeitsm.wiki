@@ -162,6 +162,17 @@ The change form itself is data-driven — sections and field placement are manag
 - **Unplaced fields** — catalogue keys that aren't in any section yet (e.g. after a future field-catalogue addition) surface as their own row under the section list so an admin can drag them into place.
 - **Empty sections auto-hide** on the change form, so toggling every field off in a section hides the section heading too.
 
+### Renaming a field *(5.11.0)*
+
+*([#435](https://github.com/edmozley/freeitsm/issues/435), asked for by @davecorda.)* If your organisation calls a field something else - *Implementation Plan* rather than *Description*, *Importance* rather than *Priority* - click the **pencil** beside the field in **Settings → Form fields** and type the name you use. Leave it blank to go back to the standard name.
+
+- **It is shown everywhere the field's name appears:** the change form, the detail view, the PDF, the column headings in the list and the table view, the change history, and the approval and template settings.
+- **Only the name changes.** It is the same field underneath, so everything that uses it keeps working: the calendar, approvals (editing it after approval still sends the change back), templates, filters and sorting, the REST API and workflows all use it exactly as before.
+- **One name, as typed, for everyone** - the same as status, type and section names. The standard names are translated into each person's language; a name you type is shown as you typed it. Most installs work in one language, so you simply type the word your team uses.
+- **CAB** and **Attachments** cannot be renamed: they are composite parts of the form rather than a box with a name.
+
+**Rename, or add a field?** Renaming is for *the same thing, called something else*. If you need something the form does not have - an implementation plan **as well as** a description - renaming *Description* would lose the description; that needs a new field, which the change form does not support yet. Hiding a built-in field and using a look-alike is not a substitute either: the calendar, approvals and templates only know the built-in fields.
+
 ### Field width pairing
 
 Each field in the catalogue has a fixed **width**: `half` or `full`. Dropdowns, datetime pickers and short text fields are `half`; textareas, composite widgets (CAB, risk-scoring) and headline fields like *Title* are `full`. The change form is a flex-wrap row per section, so:
