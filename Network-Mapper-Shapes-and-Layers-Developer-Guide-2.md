@@ -883,7 +883,31 @@ There is one `TRAP:` comment in this code (in `resolveRelationshipId()`, about t
 - ⚠️ **Sending `pages` without `layers` deletes every layer row.** `api/network-mapper/save_diagram.php` turns a missing `layers` into `[]` when `pages` is present.
 - ⚠️ **The server does not check that a connector's shape uid exists, or that an item's page or layer exists.** Both are repaired in the browser by `ensurePagesLayers()` on load, not refused on save. Code that reads diagrams server-side (a report, an export) must tolerate a connector to a uid with no shape and an item on a page with no row.
 - ⚠️ **Autosave must wait for every gesture.** The reload after a save replaces `nodes`, `shapes` and `connectors` under whatever is in progress, so `scheduleAutosave()` reschedules while any of `nodeDrag`, `nodeResize`, `shapeDrag`, `shapeResize`, `shapeEditKey`, `multiDrag`, `band` or `connectDrag` is set, or focus is in a connector label, page or layer rename box. Until 5.11.0 the last four were missing and a rubber band could be cut short by a save. **Add any new drag or inline editor to that list.**
-- ⚠️ **Edits made while a save is in flight are lost.** `save()` sets `dirty = false` and replaces `nodes`, `shapes`, `connectors`, `pages` and `layers` from the reload, so a change made between the POST and the reload's arrival disappears without marking the diagram unsaved. Not new, but there is much more to change now.
+- 🔴 **An edit made while a save is in flight must survive the reload.** The request carries the diagram as it was when Save started; the reload afterwards replaces `nodes`, `shapes`, `connectors`, `pages` and `layers` with what the server has. Until 5.11.0 anything changed in between was silently lost, with the status reading Saved. `markDirty()` now bumps `editSeq`, and `save()` compares it twice - after the POST and after the reload fetch:
+
+```js
+        const seqAtStart = editSeq;
+        // TRAP: anything changed after this point is NOT in the request. The reload below would
+        // replace nodes / shapes / connectors with what the server has and quietly lose it, so
+        // if editSeq moves on we keep the editor's own state and save again (GH #433). Ids in a
+        // save are only keys that wire connectors to nodes, so re-sending them is safe.
+        const editedSince = () => editSeq !== seqAtStart;
+```
+
+```js
+            if (editedSince()) { saveAgainAfterEdits(); return; }
+```
+
+```js
+    function saveAgainAfterEdits() {
+        dirty = true;
+        setStatus('unsaved');
+        if (autosaveOn) scheduleAutosave();
+        else setTimeout(() => { if (dirty && !saveInFlight) save(true); }, 0);   // a manual save: finish the job it started
+    }
+```
+
+Skipping the reload is safe because the ids in a save are only keys that wire connectors to nodes (`api/network-mapper/save_diagram.php` uses `id ?? tempId` as the `ref`), so the next save can send the editor's stale ids. Proven in the browser with a save slowed to 1.5 s: the old code kept 1px of a 31px move, the new one saves all 31 in two saves.
 - ⚠️ **A copy of one member is not in the group.** `duplicateSelectedShape()` sets `group_key: null` on the copy; paste gives copied groups a fresh key of their own. Until 5.11.0 Duplicate kept the key, so the copy silently joined the original's group.
 - 🔴 **No `marker-end` in the export CSS.** `captureCanvas()` clears the selection and redraws the connectors before html2canvas runs, so each line already carries its own markers. An old rule, `.nm-canvas-inner.is-exporting .nm-connector-line { marker-end: url(#nm-arrow) !important; }`, beat them (a CSS property wins over the `marker-end` attribute) and put the default arrow on every line in PNG / PDF - diamonds, open arrows and lines set to no arrow alike. Removed in 5.11.0; a `TRAP:` comment marks the spot in `network-mapper/diagram.php`.
 - ⚠️ **A locked item is out of reach twice over.** CSS gives `.is-locked` `pointer-events: none`, which covers clicks and right-clicks, but every hit test done in JavaScript (`findNodeAt()`, `findShapeAt()`, the band, Select all, `groupOf()`) filters with `itemLocked()` by hand. A new hit test that forgets it lets a connector or a selection reach a locked item.

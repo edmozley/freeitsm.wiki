@@ -184,25 +184,37 @@ Everything in this feature reads titles through one function, `NetworkArticleSer
 ```php
     public static function readable(PDO $conn, int $analystId, array $ids): array
     {
+        return array_map(fn($r) => $r['title'], self::readableRows($conn, $analystId, $ids));
+    }
+
+    public static function readableRows(PDO $conn, int $analystId, array $ids): array
+    {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0)));
         if (!$ids || $analystId <= 0 || !analystCanAccessModule($conn, $analystId, 'knowledge')) return [];
-        [$vis, $args] = knowledgeVisibilitySql($conn, KnowledgeViewer::forAnalyst($conn, $analystId), 'a');
+        [$vis, $args] = knowledgeVisibilitySql($conn, KnowledgeViewer::forAnalyst($conn, $analystId), 'a', ['lifecycle' => 'any']);
         $ph = implode(',', array_fill(0, count($ids), '?'));
-        $st = $conn->prepare("SELECT a.id, a.title FROM knowledge_articles a WHERE a.id IN ($ph)" . $vis);
+        $st = $conn->prepare("SELECT a.id, a.title, a.is_published, a.is_archived FROM knowledge_articles a WHERE a.id IN ($ph)" . $vis);
         $st->execute(array_merge($ids, $args));
         $out = [];
-        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $out[(int)$r['id']] = (string)$r['title'];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $out[(int)$r['id']] = ['title' => (string)$r['title'], 'state' => self::stateOf($r)];
         return $out;
+    }
+
+    private static function stateOf(array $r): string
+    {
+        if ((int)($r['is_archived'] ?? 0) === 1) return 'archived';
+        return (int)($r['is_published'] ?? 1) === 1 ? 'live' : 'draft';
     }
 ```
 
 Why it is built this way:
 
 - **No Knowledge module, no titles at all.** `analystCanAccessModule($conn, $analystId, 'knowledge')` is checked first. Someone who only has Network Mapper sees every link as "An article you don't have access to". This matters because diagrams are install-wide: everyone with Network Mapper opens the same diagram.
-- **`knowledgeVisibilitySql()` is the same clause the Knowledge list uses.** It applies the lifecycle (`live` by default: published and not archived), the company scope (`tenant_id IS NULL` means shared with every company in Knowledge), the audience rung, and the folder access lists. Re-deriving any of that here would be the classic way for two readers of one table to disagree. The design of that clause, and why `knowledgeCanRead()` is built on it, is on [Knowledge folders and security - Developer Guide](Knowledge-Folders-and-Security-Developer-Guide).
+- **`knowledgeVisibilitySql()` is the same clause the Knowledge list uses** - with one deliberate difference: `lifecycle => 'any'`. The default, `live` (published and not archived), is right for a list of articles to read and wrong for a link that already exists: an analyst opens drafts (with their Draft badge) and archived articles in Knowledge, so calling them "no access" on a diagram was untrue. Lifting the lifecycle lifts nothing else - the clause still applies the company scope (`tenant_id IS NULL` means shared with every company in Knowledge), the audience rung, and the folder access lists. Re-deriving any of that here would be the classic way for two readers of one table to disagree. The design of that clause, and why `knowledgeCanRead()` is built on it, is on [Knowledge folders and security - Developer Guide](Knowledge-Folders-and-Security-Developer-Guide).
 - **The administrator floor applies.** `knowledgeVisibilitySql()` is called without `no_admin_floor`, so an analyst with `Cap::KNOWLEDGE_MANAGE` passes the access-list part and sees every title. This is a list read, so (as in Knowledge's own list) no `admin_override` audit row is written; the audit row belongs to `knowledgeCanRead()`, the single-article open, which Knowledge itself does when the person actually opens the article.
 - **One query for all ids.** A diagram can carry dozens of links; `IN (...)` plus the visibility clause keeps it to one round trip.
 - **The answer is a map of readable ids only.** An id the viewer cannot read is simply missing. Callers turn "missing" into `null`, never into a title.
+- **The state travels with the title.** `forDiagram()` adds `states` (`{id: 'draft' | 'archived'}`, published ones left out) and `search()` gives each row a `state`; the editor's `kbLabel()` appends " (Draft)" / " (Archived)" (`network-mapper.kb.state_draft` / `state_archived`, in every language), so a reader knows before clicking.
 
 ## `NetworkArticleService`, method by method
 
@@ -385,21 +397,22 @@ Versioning is a server-side copy, not a save, so `allowedForSave()` is not invol
     public static function search(PDO $conn, int $analystId, string $q): array
     {
         if ($analystId <= 0 || !analystCanAccessModule($conn, $analystId, 'knowledge')) return [];
-        [$vis, $args] = knowledgeVisibilitySql($conn, KnowledgeViewer::forAnalyst($conn, $analystId), 'a');
+        [$vis, $args] = knowledgeVisibilitySql($conn, KnowledgeViewer::forAnalyst($conn, $analystId), 'a', ['lifecycle' => 'unarchived']);
         $q = trim($q);
         $where = '';
         if ($q !== '') {
             $where = ' AND a.title LIKE ?';
             $args[] = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
         }
-        $st = $conn->prepare("SELECT a.id, a.title FROM knowledge_articles a WHERE 1 = 1" . $vis . $where . "
+        $st = $conn->prepare("SELECT a.id, a.title, a.is_published, a.is_archived FROM knowledge_articles a WHERE 1 = 1" . $vis . $where . "
                                ORDER BY " . ($q !== '' ? 'a.title' : 'COALESCE(a.modified_datetime, a.created_datetime) DESC') . " LIMIT 40");
         $st->execute($args);
-        return array_map(fn($r) => ['id' => (int)$r['id'], 'title' => (string)$r['title']], $st->fetchAll(PDO::FETCH_ASSOC));
+        return array_map(fn($r) => ['id' => (int)$r['id'], 'title' => (string)$r['title'], 'state' => self::stateOf($r)], $st->fetchAll(PDO::FETCH_ASSOC));
     }
 ```
 
 - The picker can only offer what Knowledge would list for this person, so a Restricted article cannot even be found by title.
+- `lifecycle => 'unarchived'`: drafts are offered (a runbook is often linked while it is still being written) and marked Draft in the list; archived articles are not offered - an existing link to one keeps working, but nobody should pick one new.
 - `%`, `_` and `\` in what was typed are escaped, so typing `100%` searches for that text rather than "anything starting 100".
 - With nothing typed it shows the 40 most recently changed articles, which is usually the one just written for this diagram.
 - The `ORDER BY` is one of two fixed strings, never built from input.
@@ -978,7 +991,11 @@ The folder list, the filter box, the default folder and the name-clash buttons a
         $head = (string)file_get_contents($localPath, false, null, 0, 4096);
         $magic = self::EXPORT_TYPES[$ext];
         if ($magic !== '' && strncmp($head, $magic, strlen($magic)) !== 0) throw $bad;
-        if ($ext === 'csv' && ($head === '' || strpos($head, "\0") !== false)) throw $bad;   // text, not a binary renamed .csv
+        // text, not a binary renamed .csv - the whole file, not just its first 4 KB
+        if ($ext === 'csv' && ($head === '' || self::fileHas($localPath, ["\0"]) !== [])) throw $bad;
+        // TRAP: "PK\x03\x04" starts EVERY zip - a .docx, a .jar or any archive. A workbook also names
+        // [Content_Types].xml and xl/workbook.xml in its entries (stored uncompressed in the zip's headers).
+        if ($ext === 'xlsx' && count(self::fileHas($localPath, ['[Content_Types].xml', 'xl/workbook.xml'])) !== 2) throw $bad;
         return filesStoreLocalFile($conn, $analystId, $folderId, $localPath, $name, $onConflict) + ['folder_id' => $folderId];
     }
 ```
@@ -989,7 +1006,30 @@ The other two sources copy a file FreeITSM **already holds**, so the server can 
 
 - **Only formats a page exports.** Images, PDF, CSV and Excel: the things a report or diagram produces. Anything else, including `.html`, `.svg` and `.exe`, is refused whatever it holds. Real uploads still go through Files.
 - **The bytes must be what the name says.** Each binary format starts with fixed magic bytes. HTML renamed `x.png` fails the PNG check, so a file cannot be smuggled in under an innocent extension and later opened by the viewer as something else. Only the first 4 KB is read, which is plenty for a signature.
-- **CSV has no signature**, so it is checked the other way round: it must not be empty and must not contain a NUL byte, which plain text never does and almost every binary does. That stops an executable renamed `.csv`.
+- **CSV has no signature**, so it is checked the other way round: it must not be empty and must not contain a NUL byte, which plain text never does and almost every binary does. That stops an executable renamed `.csv`. The NUL check reads the **whole file** (`fileHas()`, below) - until 5.11.0 it read only the first 4 KB, so a binary behind 4 KB of commas got through.
+- **An `.xlsx` is a zip, and `PK\x03\x04` starts every zip** - a Word file, a `.jar`, any archive. So a workbook must also name the two entries every workbook has, `[Content_Types].xml` and `xl/workbook.xml`. Entry names are stored uncompressed in a zip's headers, so they can be found in the bytes without the zip extension:
+
+```php
+    private static function fileHas(string $path, array $needles): array
+    {
+        $found = [];
+        $keep = max(array_map('strlen', $needles)) - 1;
+        $fh = fopen($path, 'rb');
+        if (!$fh) return [];
+        $tail = '';
+        while (!feof($fh) && count($found) < count($needles)) {
+            $chunk = $tail . (string)fread($fh, 1048576);
+            foreach ($needles as $n) {
+                if (!in_array($n, $found, true) && strpos($chunk, $n) !== false) $found[] = $n;
+            }
+            $tail = $keep > 0 ? substr($chunk, -$keep) : '';
+        }
+        fclose($fh);
+        return $found;
+    }
+```
+
+The chunk overlap (`$keep`, one byte less than the longest needle) is what finds a name split across two 1 MB reads.
 - **After that, it is an ordinary save.** The Files module, Upload (`FilesAcl::UPLOAD`) on the folder, and then `filesStoreLocalFile()`: the same name cleaning, the same largest-upload limit, Overwrite needing Modify, the Files -> Settings -> Versions choices, the audit row (`upload` or `new_version`) and the storage move queue as a ticket attachment saved into Files. That function and its TRAP are on [Save to Files - Developer Guide](Save-To-Files-Developer-Guide#-writing-into-files).
 - **The checks run in order of cost**: module, then folder, then extension, then reading bytes. A refused folder never causes a file read.
 - **One message for every format failure.** "Not a format" and "bytes do not match" are the same error, so the endpoint does not tell anyone which check they nearly passed.
@@ -1017,7 +1057,7 @@ else { /* the existing download */ }
 
 That is the whole of it. The dialog lists the folders the person can upload to, handles the name clash, and links to the saved file. Things to know:
 
-- **The extension in `name` must match the bytes.** A CSV called `.xlsx` is refused. An XLSX must be a real one (it starts `PK\x03\x04`).
+- **The extension in `name` must match the bytes.** A CSV called `.xlsx` is refused. An XLSX must be a real workbook (`PK\x03\x04`, plus `[Content_Types].xml` and `xl/workbook.xml` among its entries).
 - **Offer it only with the Files module**, as `exportMenu()` does with `window.NM_FILES`. The server refuses anyway; the check just avoids a dead end.
 - **A new format** means a new line in `FilesSave::EXPORT_TYPES` with its magic bytes, the wording of the `$bad` message, and a positive and negative check in `tests/files-save-export.php`. Do not add a text format other than CSV without its own text check, and never add `html`, `svg`, `js` or anything a browser would run.
 - **Load `assets/js/save-to-files.js` at the same `?v=`** as every other page that loads it (see [Traps](#traps)).
@@ -1030,7 +1070,7 @@ That is the whole of it. The dialog lists the folders the person can upload to, 
 - TRAP: **every title must come from `readable()`.** Do not add a `JOIN knowledge_articles` to `api/network-mapper/get_diagram.php` or anywhere else to "save a query". The title is the one thing that must not reach someone Knowledge would not show the article to.
 - TRAP: **an empty `titles` must encode as `{}`.** `api/network-mapper/get_diagram.php` swaps in `new stdClass()`, and `loadDiagram()` checks `!Array.isArray()`. An empty PHP array is `[]` in JSON, and `[]` with numeric keys set on it later behaves differently.
 - TRAP: **`GET articles.php?article_id=` sits above `requireModuleAccessJson('network-mapper')` on purpose.** The Knowledge reader calls it for people who may not have Network Mapper; they must get `{success: true, diagrams: []}`, not a 403. Do not move the module check up.
-- TRAP: **draft and archived articles show as "An article you don't have access to".** `readable()` uses `knowledgeVisibilitySql()`'s default lifecycle, `live` (published and not archived). An article that is archived after being linked, or a draft, has no title on the diagram even for its author or a Knowledge manager, and is not offered by the picker. That is the same as the customer-facing readers. If drafts should show to analysts, pass `['lifecycle' => 'unarchived']`, in `readable()` and `search()` together.
+- TRAP: **`knowledgeVisibilitySql()`'s default lifecycle is `live`.** Every call in `includes/services/network_articles.php` passes one on purpose: `any` for links that already exist (`readableRows()`), `unarchived` for the picker (`search()`). A new call that leaves it out brings back the 5.10 bug where a linked draft or archived article read "An article you don't have access to" - even to its author.
 - TRAP: **the related list writes straight away; item links wait for Save.** They look alike on screen. An item link set and then abandoned with "leave without saving" is lost; a related article is not.
 - TRAP: **the book's `mousedown` must stop propagation.** Without it, clicking the book selects the node and starts a drag. The `.is-exporting` rule keeps the book out of PNG and PDF exports; a new decoration on items needs the same rule.
 - TRAP: **`assets/js/save-to-files.js` is loaded once per page: `if (window.SaveToFiles) return;`.** The Documents panel (`includes/documents_panel.php`) and `tickets/index.php` load it too. If one page loads two different `?v=` values, whichever loads first wins, and `v=2` has no `blob` support. When the file changes, bump every `?v=` together (grep for `assets/js/save-to-files.js?v=`).
@@ -1055,26 +1095,31 @@ It works as an ordinary analyst (not an administrator) who has both Knowledge an
 1. POSITIVE CONTROL: `readable()` returns the open article with its title. Without this, the next check could pass because nothing is readable at all.
 2. ...but not the Restricted one.
 3. `search('ZZ ')` offers the open article and not the Restricted one.
+4. A draft and an archived article are readable, with their titles and states (`readableRows()`), not "no access".
+5. ...while a Restricted **draft** is still not readable: the lifecycle is lifted, not the permission.
+6. The picker offers the draft (state `draft`) but not the archived article, and the open one as `live`.
 
 **Related articles**
-4. The analyst can `addRelated()` the open article; adding the Restricted one throws, and the related list is just the open one.
-5. After a colleague's row for the Restricted article is put straight into `network_diagram_articles`, `forDiagram()` for the analyst has both ids in `titles`, the Restricted one with `null`.
-6. ...and the analyst may still `removeRelated()` it.
+7. The analyst can `addRelated()` the open article; adding the Restricted one throws, and the related list is just the open one.
+8. After a colleague's row for the Restricted article is put straight into `network_diagram_articles`, `forDiagram()` for the analyst has both ids in `titles`, the Restricted one with `null`.
+9. ...and the analyst may still `removeRelated()` it.
+10. A linked draft and a linked archived article come back from `forDiagram()` with their titles and `states`, and a published one has no state.
+11. ...and the draft lists the diagram back on its own page (`diagramsForArticle()`).
 
 **Links on shapes and nodes**
-7. A save by the analyst with two shapes keeps the open article's link and drops the Restricted id typed into the request.
-8. After a colleague links the Restricted article to that shape (direct `UPDATE`), the analyst's next save **keeps** it.
-9. A node keeps its article through `saveDiagram()` (when the database has a CMDB object to use).
+12. A save by the analyst with two shapes keeps the open article's link and drops the Restricted id typed into the request.
+13. After a colleague links the Restricted article to that shape (direct `UPDATE`), the analyst's next save **keeps** it.
+14. A node keeps its article through `saveDiagram()` (when the database has a CMDB object to use).
 
 **Versions and the way back**
-10. `createVersion()` copies the related list.
-11. ...and every shape's and node's `article_id`.
-12. `diagramsForArticle()` for the open article lists only the new current version, not the old one.
-13. ...and for the Restricted article lists nothing to the analyst who cannot read it.
-14. `addRelated()` on the old version throws (historical, read-only).
+15. `createVersion()` copies the related list.
+16. ...and every shape's and node's `article_id`.
+17. `diagramsForArticle()` for the open article lists only the new current version, not the old one.
+18. ...and for the Restricted article lists nothing to the analyst who cannot read it.
+19. `addRelated()` on the old version throws (historical, read-only).
 
 **When the article goes**
-15. Deleting the Restricted article removes its `network_diagram_articles` rows (CASCADE) and sets `article_id` to NULL on the shapes in both versions (SET NULL); the shapes themselves stay.
+20. Deleting the Restricted article removes its `network_diagram_articles` rows (CASCADE) and sets `article_id` to NULL on the shapes in both versions (SET NULL); the shapes themselves stay.
 
 Then **cleaned up**: no `ZZ % article` rows left.
 
@@ -1090,7 +1135,11 @@ It makes a top-level ZZ folder with its own permissions (Full for the administra
 6. A PDF renamed `.png` is refused: the bytes must match the name, not just be some allowed format.
 7. A format that is not an export (`.html`, `.svg`, `.exe`) is refused even when it holds valid PNG bytes.
 8. A binary (an `MZ` header with NULs) renamed `.csv` is refused.
-9. A folder that does not exist is refused.
+9. ...even when the binary part starts after 4 KB of CSV text (the whole file is checked).
+10. POSITIVE CONTROL: a workbook (a real zip from `ZipArchive` when the extension is there) saves as `.xlsx`.
+11. A Word file renamed `.xlsx` is refused - it starts `PK` like every zip.
+12. ...and so is any other zip.
+13. A folder that does not exist is refused.
 
 Then **cleaned up**: the stored bytes deleted from the active store, the version, item, permission and folder rows removed, and the temp files unlinked.
 

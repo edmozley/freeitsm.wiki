@@ -467,7 +467,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php
 
 ## `tests/network-mapper-articles.php`
 
-Knowledge links, from the side of an **ordinary analyst** (both modules, no `KNOWLEDGE_MANAGE` - an admin would see everything and prove nothing). Positive control first: they read the open article; the restricted one comes back with **no title**; the picker offers only the open one; they can add only the open one; a save keeps a link to a readable article and drops one **typed in** for a restricted article, but keeps a restricted link a colleague already made; a node keeps its article; a new version copies the related list and every item's link, and the article lists back only the current version. 16 checks.
+Knowledge links, from the side of an **ordinary analyst** (both modules, no `KNOWLEDGE_MANAGE` - an admin would see everything and prove nothing). Positive control first: they read the open article; the restricted one comes back with **no title**; the picker offers only the open one; a draft and an archived article are readable with their state (not "no access") while a restricted draft stays hidden, and the picker offers drafts but not archived articles; they can add only the open one; a save keeps a link to a readable article and drops one **typed in** for a restricted article, but keeps a restricted link a colleague already made; a node keeps its article; a new version copies the related list and every item's link, and the article lists back only the current version. 21 checks.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-articles.php
@@ -475,7 +475,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php
 
 ## `tests/files-save-export.php`
 
-Save to Files for an export a page made in the browser (`FilesSave::saveExport`), used by the Network Mapper's PNG / PDF and open to any page. Makes a top-level ZZ folder with a FULL grant for the admin. A real PNG, a PDF and a CSV save (positive controls); the same name again asks first, exactly as an upload does; HTML renamed `.png`, a PDF renamed `.png`, a non-export extension (`.html`, `.svg`, `.exe`) whatever it holds, a binary renamed `.csv` and a missing folder are all refused. Removes the folder, its files and their stored bytes in `finally`. 10 checks. See [Knowledge links and export - Developer Guide](Network-Mapper-Knowledge-and-Export-Developer-Guide).
+Save to Files for an export a page made in the browser (`FilesSave::saveExport`), used by the Network Mapper's PNG / PDF and open to any page. Makes a top-level ZZ folder with a FULL grant for the admin. A real PNG, a PDF and a CSV save (positive controls); the same name again asks first, exactly as an upload does; HTML renamed `.png`, a PDF renamed `.png`, a non-export extension (`.html`, `.svg`, `.exe`) whatever it holds, a binary renamed `.csv` (checked through the whole file, not its first 4 KB), any zip renamed `.xlsx` that is not a workbook (a real workbook is the positive control) and a missing folder are all refused. Removes the folder, its files and their stored bytes in `finally`. 14 checks. See [Knowledge links and export - Developer Guide](Network-Mapper-Knowledge-and-Export-Developer-Guide).
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/files-save-export.php
