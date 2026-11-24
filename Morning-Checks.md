@@ -95,6 +95,8 @@ Export the day's checks to a PDF with:
 
 Used for compliance evidence — audit trails of routine checks performed.
 
+For a **week or a month**, use [Report Packs](Report-Packs#the-morning-checks-blocks-5110) *(5.11.0)*: the Morning Checks summary (days at each status and days not checked, per check), the exceptions with their notes, and a chart by status - with the pack's own periods and PDF export.
+
 ## Settings
 
 Four tabs:

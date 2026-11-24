@@ -51,6 +51,7 @@ Right-click any block for cut, copy, paste, duplicate, move, width and delete.
 | **Change Management** *(4.5.0)* | Changes by status, type or risk (also priority and impact, under **Group by**) · a list of the period's changes - reference, title, type, status, risk, who has it and when it is scheduled. **Changes** in Properties picks *raised in the period* or *scheduled in the period*. A change records no completion date, so a status chart shows the period's changes as they stand now |
 | **Projects** | Project summary · project health (a doughnut in green, amber and red) · project status table · milestones in the period · top project risks |
 | **Starters & leavers** *(5.2.0)* | Starters & leavers summary · a chart of the period's cases by starter / mover / leaver, status or template · a list of the period's cases with their progress · overdue steps now - see [below](#the-starters--leavers-blocks-520) |
+| **Morning Checks** *(5.11.0)* | Morning Checks summary (per check, days at each status and days not checked) · the days that need a look, with their notes · a chart by status - see [below](#the-morning-checks-blocks-5110) |
 | **Layout** | Heading · text box · line · space · page break |
 
 A block can be turned into its neighbour without starting again: *Tickets by status* becomes *by priority* by changing **Group by**, and a doughnut becomes a bar chart by changing **Chart type**.
@@ -88,6 +89,22 @@ A case is **in the period when its date is** - the first day, move date or last 
 | **Overdue starter and leaver steps** | Every step of an **open** case that is past its due date: whose case, the step, who it is with, when it was due and how many days late (amber, red after a week) | now |
 
 Cancelled cases are left out of everything except the chart grouped by status. A case with no steps is not counted for *Ready on the day* either way. A pack shared with somebody who cannot open Starters & leavers shows them a placeholder in place of these blocks. How they work: [Starters & leavers blocks - Developer Guide](Report-Packs-Starters-Blocks-Developer-Guide).
+
+### The Morning Checks blocks *(5.11.0)*
+
+The week's or the month's [Morning Checks](Morning-Checks) in a pack - the page's own **Save to PDF** prints one day. Pick the pack's period (*Last week*, *Last month*...) and these three blocks cover it. Asked for by a supporter of the project.
+
+| Block | What it shows |
+|---|---|
+| **Morning Checks summary** | One row per check (with its group, which *Show the group* can hide): how many days it was given each status - a column per status, in your statuses' own names - and **Not checked**, the days it was due that nobody recorded |
+| **Morning Checks exceptions** | The days that need a look: every result whose status **asks for notes** (Amber and Red, as shipped), oldest first, with the notes and who set it, and - unless *Include days nobody checked* is unticked - the days missed |
+| **Morning Checks by status** | The period as a chart by status, each slice in that status's own colour, with *Not checked* in grey |
+
+**Which days count.** Only the days each check was **due** - its [schedule](Morning-Checks#schedules-580): every day, weekdays, a weekly day or a monthly date - from the day the check was made, **up to today**. A result recorded on a day the check was not due still counts (a weekly check done a day late is better counted than not). A check switched off keeps its results in the period, but its empty days are not held against it; one switched off with nothing in the period is left out.
+
+**What is an exception** is your own answer, not a colour guessed by the pack: a status that asks for notes when it is picked (**Settings -> Statuses**) is one that needs explaining, so it is listed.
+
+Morning Checks are not split by company, so the pack's company does not narrow them.
 
 ---
 
