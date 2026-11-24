@@ -81,6 +81,9 @@ CREATE TABLE IF NOT EXISTS `network_icon_library_icons` (
     `data`        MEDIUMBLOB NOT NULL,
     `w`           INT NOT NULL DEFAULT 64,
     `h`           INT NOT NULL DEFAULT 64,
+    -- GH #433: who added a My images picture (NULL for imported sets). Only they, or an
+    -- admin, may remove it from the shared group.
+    `uploaded_by_analyst_id` INT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_net_icon_lib_sort` (`library_id`, `sort`),
     CONSTRAINT `fk_net_icon_lib` FOREIGN KEY (`library_id`) REFERENCES `network_icon_libraries` (`id`) ON DELETE CASCADE
@@ -500,22 +503,33 @@ The declared `image/...` type is ignored after this point: the decoded bytes go 
 `used` counts shapes across **every** diagram and every version, and is what the browser shows beside Remove so nobody removes a set without knowing what it touches.
 
 ```php
-    public static function paletteIcons(PDO $conn): array
+    public static function paletteIcons(PDO $conn, int $analystId = 0): array
     {
         $rows = $conn->query(
-            "SELECT i.id, i.library_id, i.title, i.tags, i.w, i.h
+            "SELECT i.id, i.library_id, i.title, i.tags, i.w, i.h, i.uploaded_by_analyst_id
                FROM network_icon_library_icons i
                JOIN network_icon_libraries l ON l.id = i.library_id AND l.status = 'ready'
            ORDER BY i.library_id, i.sort"
         )->fetchAll(PDO::FETCH_ASSOC);
+        $admin = $analystId > 0 && analystIsAdmin($conn, $analystId);
+        foreach ($rows as &$r) {
+            foreach (['id', 'library_id', 'w', 'h'] as $k) $r[$k] = (int)$r[$k];
+            // whether this analyst may remove it (My images only - the palette shows the cross)
+            $r['can_delete'] = $admin || ($analystId > 0 && (int)$r['uploaded_by_analyst_id'] === $analystId);
+            unset($r['uploaded_by_analyst_id']);
+        }
 ```
 
-The palette list deliberately leaves out `data`: the editor loads a few hundred bytes per icon once, and each picture arrives separately through `api/network-mapper/icon.php` (lazily, as tiles scroll into view).
+`can_delete` replaces the uploader's id in the answer, so the browser learns only whether *this* analyst may remove the picture, not who added it. The palette list deliberately leaves out `data`: the editor loads a few hundred bytes per icon once, and each picture arrives separately through `api/network-mapper/icon.php` (lazily, as tiles scroll into view).
 
 ```php
     public static function deleteLibrary(PDO $conn, int $libraryId): void
     {
-        self::loadLibraryRow($conn, $libraryId);
+        $lib = self::loadLibraryRow($conn, $libraryId);
+        // My images is not an imported set: its pictures are removed one at a time, each by its uploader.
+        if ($lib['slug'] === self::MY_IMAGES) {
+            throw new ServiceError('validation', 'invalid_field', 'My images cannot be removed as a whole.');
+        }
         $conn->beginTransaction();
         try {
             $conn->prepare("UPDATE network_diagram_shapes s JOIN network_icon_library_icons i ON i.id = s.icon_id SET s.icon_id = NULL WHERE i.library_id = ?")
@@ -606,7 +620,7 @@ A failure leaves an empty section, never a broken editor. `renderShapePalette()`
                 html += '<div class="nm-shape-grid">' + hits.slice(0, 300).map(i =>
                     '<div class="nm-shape-tile nm-icon-tile" draggable="true" data-icon="' + i.id + '" title="' + escapeAttr((i.title || '') + ' - ' + t('network-mapper.shapes.tile_title')) + '">'
                     + '<img src="' + iconUrl(i.id) + '" alt="" loading="lazy" draggable="false">'
-                    + (mine && canEdit() ? '<button type="button" class="nm-icon-del" data-del="' + i.id + '" title="' + escapeAttr(t('network-mapper.iconlib.delete_image')) + '">&times;</button>' : '')
+                    + (mine && canEdit() && i.can_delete ? '<button type="button" class="nm-icon-del" data-del="' + i.id + '" title="' + escapeAttr(t('network-mapper.iconlib.delete_image')) + '">&times;</button>' : '')
                     + '</div>').join('') + '</div>';
 ```
 
@@ -729,28 +743,33 @@ Three checks in a row:
         $title = trim(preg_replace('/[^\p{L}\p{N} _.-]+/u', ' ', pathinfo($name, PATHINFO_FILENAME)));
         $title = mb_substr($title !== '' ? $title : 'Picture', 0, 255);
         $sort = (int)$conn->query("SELECT COALESCE(MAX(sort), -1) + 1 FROM network_icon_library_icons WHERE library_id = " . $libId)->fetchColumn();
-        $ins = $conn->prepare("INSERT INTO network_icon_library_icons (library_id, sort, title, tags, mime, data, w, h) VALUES (?, ?, ?, '', ?, ?, ?, ?)");
+        $ins = $conn->prepare("INSERT INTO network_icon_library_icons (library_id, sort, title, tags, mime, data, w, h, uploaded_by_analyst_id) VALUES (?, ?, ?, '', ?, ?, ?, ?, ?)");
 ```
 
 The shared library is created `ready` on first use, so it appears in the palette at once. `MY_IMAGES = 'my-images'` contains a hyphen and real set slugs on icons.diagrams.net can too, so if the site ever published a set called `my-images` the unique slug would make importing it fail with "already imported" - harmless, and unlikely. The title keeps only letters, digits, spaces, `_`, `.` and `-` from the file name without its extension ("ZZ server rack.png" becomes "ZZ server rack"; a pasted screenshot arrives as "pasted.png" and becomes "pasted"). `sort` is the next free position; the `$libId` concatenated into that query is an `(int)` from the database, not input.
 
-There is **one** My images library per install, shared by every analyst, and no column records who uploaded a picture: `$ctx` is passed in but not stored.
+There is **one** My images library per install, shared by every analyst. `uploaded_by_analyst_id` (bound from `$ctx->actorId`, NULL for the system) records who added each picture, because removing one is theirs to do - or an admin's. The column is in `includes/analyst_lifecycle.php` as history: a leaver's pictures stay, and an admin can remove them.
 
 ```php
-    public static function deleteUpload(PDO $conn, int $iconId): void
+    public static function deleteUpload(PDO $conn, int $iconId, int $analystId): void
     {
-        $st = $conn->prepare("SELECT i.library_id FROM network_icon_library_icons i JOIN network_icon_libraries l ON l.id = i.library_id
+        $st = $conn->prepare("SELECT i.library_id, i.uploaded_by_analyst_id FROM network_icon_library_icons i JOIN network_icon_libraries l ON l.id = i.library_id
                                WHERE i.id = ? AND l.slug = ?");
         $st->execute([$iconId, self::MY_IMAGES]);
-        $libId = (int)$st->fetchColumn();
-        if (!$libId) throw new ServiceError('not_found', 'not_found', 'Picture not found in My images.');
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$row) throw new ServiceError('not_found', 'not_found', 'Picture not found in My images.');
+        $libId = (int)$row['library_id'];
+        // My images is shared, so the picture is the uploader's to remove - or an admin's.
+        if ((int)$row['uploaded_by_analyst_id'] !== $analystId && !analystIsAdmin($conn, $analystId)) {
+            throw new ServiceError('forbidden', 'forbidden', 'Only the person who added this picture, or an administrator, can remove it.');
+        }
         $conn->prepare("UPDATE network_diagram_shapes SET icon_id = NULL WHERE icon_id = ?")->execute([$iconId]);
         $conn->prepare("DELETE FROM network_icon_library_icons WHERE id = ?")->execute([$iconId]);
         $conn->prepare("UPDATE network_icon_libraries SET icon_count = GREATEST(icon_count - 1, 0) WHERE id = ?")->execute([$libId]);
     }
 ```
 
-The join on `l.slug = 'my-images'` is the guard: `delete_image` can only remove a picture from My images, never one icon out of an imported set (sets are removed whole). Shapes that showed the picture are cleared first, in every diagram and **every version, including read-only history** - the same as the foreign key would do.
+Two guards. Ownership: the endpoint passes the session's analyst, and only the uploader or an admin gets past the check - before 5.11.0 any analyst with Network Mapper access could remove anyone's picture. And the join on `l.slug = 'my-images'`: `delete_image` can only remove a picture from My images, never one icon out of an imported set (sets are removed whole). Shapes that showed the picture are cleared first, in every diagram and **every version, including read-only history** - the same as the foreign key would do.
 
 ### 4.2 Browser: Upload, paste and delete
 
@@ -1100,7 +1119,9 @@ Pictures live in a `MEDIUMBLOB`, never in a folder under the web root. There is 
 |---|---|---|
 | Browse the catalogue, preview a set | Any analyst with Network Mapper access | `requireModuleAccessJson('network-mapper')` |
 | Import a set, remove a set | Any analyst with Network Mapper access | the same - there is no admin check and no finer capability |
-| Upload or paste a picture, delete any picture in My images | Any analyst with Network Mapper access | the same - pictures have no owner column, so one analyst can remove another's |
+| Upload or paste a picture | Any analyst with Network Mapper access | `requireModuleAccessJson('network-mapper')` |
+| Remove a picture from My images | The analyst who added it, or an admin | `deleteUpload()` checks `uploaded_by_analyst_id` / `analystIsAdmin()`; the palette only draws the × when `can_delete` |
+| Remove My images as a whole | Nobody | `deleteLibrary()` refuses the `my-images` slug (the UI never offered it; the API `delete` action could) |
 | See a stored icon | Any analyst with Network Mapper access | `api/network-mapper/icon.php` checks the session and module access |
 | Set a CMDB class icon | CMDB access plus `Cap::CMDB_CLASSES` | `api/cmdb/save_class.php` |
 
@@ -1182,6 +1203,10 @@ $evil = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/
 - POSITIVE CONTROL: a 1 MB picture goes in (not held to the 512 KB cap for library icons)
 - a diagram can use the picture
 - deleteUpload will not touch an icon from an imported set (runs only when an imported set exists)
+- the palette offers the cross to the uploader and an admin, not to a colleague (needs two non-admin analysts)
+- a colleague cannot remove someone else's picture
+- ...the uploader can
+- My images cannot be removed as a whole set
 - removing the picture keeps the shape, with no picture
 
 `tests/cmdb-schema-service.php` gained three checks for the class icon fix (they run when `cmdb_icons` has a row):

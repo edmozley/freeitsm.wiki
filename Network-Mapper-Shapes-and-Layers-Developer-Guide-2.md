@@ -81,6 +81,8 @@ Both `onNodeMouseDown()` and `onShapeMouseDown()` hand the event to `multiMouseD
 So Shift-click (or Ctrl / Cmd) toggles the item **and its group** in or out of the selection, starting from whatever single item was selected. Holding Alt as well toggles just the one item. Without a modifier:
 
 ```js
+        // Alt+click picks one item out of its group - even while the whole group is selected.
+        if (e.altKey) { if (multi.size) clearMulti(); return false; }
         let sel = null;
         if (multi.has(key)) sel = multiItems();
         else if (it.group_key && !e.altKey) {
@@ -94,7 +96,7 @@ So Shift-click (or Ctrl / Cmd) toggles the item **and its group** in or out of t
         multiDrag = { start: canvasModelCoords(e), items: sel.map(x => ({ kind: x.kind, it: x.it, x0: x.it.x, y0: x.it.y })), moved: false };
 ```
 
-A plain click on an item that is already in the selection starts moving the whole selection; a plain click on a grouped item selects and moves its group; Alt+click picks one item out of its group, and the normal single-item handler takes over. On a read-only version the selection still happens but no drag starts.
+A plain click on an item that is already in the selection starts moving the whole selection; a plain click on a grouped item selects and moves its group; Alt+click picks one item out of its group, and the normal single-item handler takes over - checked **before** `multi.has(key)`, because right after Ctrl+G the whole group is the selection and an Alt+click inside it would otherwise grab the group again (fixed in 5.11.0). On a read-only version the selection still happens but no drag starts.
 
 `onMultiDragMove()` moves every item by the same delta from where it **started** (`x0`, `y0`), not by the mouse movement since the last event, so rounding never accumulates:
 
@@ -802,6 +804,65 @@ The new version's shapes keep the **same uids** as the old version's. That is co
 
 `deleteDiagram()` deletes connectors, nodes, shapes, layers and pages explicitly before the diagram rows, rather than relying on `ON DELETE CASCADE`: a grown install may not have the foreign keys yet (see the long comment above the Network Mapper foreign keys in `api/system/db_verify.php`).
 
+## The REST API
+
+Before 5.11.0 the REST resource returned none of this, so an agent that read a diagram and wrote it back put every node on page 0 with the plain look and lost every connector that ended on a shape. `api/v1/resources/network_mapper.php` now returns each piece under the **same field name a full-replace PATCH accepts**, so "GET, change one thing, PATCH it back" keeps everything. The node serializer:
+
+```php
+        'icon_override' => $n['icon_override'],
+        // GH #433: the node's own look and place. Sent back unchanged in a full-replace PATCH,
+        // these keep it - leave them out and the node goes back to the plain look on page 0.
+        'colour_override' => $n['colour_override'] ?? null,
+        'w'             => isset($n['w']) ? (int)$n['w'] : null,
+        'h'             => isset($n['h']) ? (int)$n['h'] : null,
+        'style'         => apiNmJson($n['style'] ?? null),
+        'page_key'      => (int)($n['page_key'] ?? 0),
+        'layer_key'     => (int)($n['layer_key'] ?? 0),
+        'group_key'     => $n['group_key'] ?? null,
+        'article_id'    => isset($n['article_id']) ? (int)$n['article_id'] : null,
+```
+
+Connectors were read with an inner join on both nodes, which hid every connector with a shape end. The joins are `LEFT` now and each end says which kind it is:
+
+```php
+         LEFT JOIN network_diagram_nodes fn ON fn.id = k.from_node_id      -- LEFT: an end can be a shape (GH #433)
+         LEFT JOIN network_diagram_nodes tn ON tn.id = k.to_node_id
+         LEFT JOIN cmdb_objects fo  ON fo.id  = fn.cmdb_object_id
+         LEFT JOIN cmdb_objects to2 ON to2.id = tn.cmdb_object_id
+```
+
+```php
+        // GH #433: an end is a node (node_id, object_*) or a shape (shape_uid) - the others are null.
+        'from'         => [
+            'node_id'     => $k['from_node_id'] === null ? null : (int)$k['from_node_id'],
+            'object_id'   => $k['from_object_id'] === null ? null : (int)$k['from_object_id'],
+            'object_name' => $k['from_object_name'],
+            'shape_uid'   => $k['from_shape_uid'] ?? null,
+        ],
+```
+
+Everything else on the diagram comes from one helper, `apiNmExtrasForDiagram()`, added to both GET and every full response (create, PATCH, new version) with `$out += apiNmExtrasForDiagram($conn, $diagramId);`. It returns `shapes`, `pages`, `layers` and `related_article_ids`. Article **ids only**: a title is governed by Knowledge's own visibility, which an API key is not judged against here. Each query is wrapped so an install that has not run DB Verify since #433 answers with empty lists rather than a 500.
+
+To write a diagram back, a client maps the read into the PATCH shape - nodes carry a `ref`, and each connector end becomes `{from,to}_ref` or `{from,to}_shape_uid`. This is exactly what `tests/api-network-mapper-drawing.php` does:
+
+```php
+    $nodes = array_map(fn($n) => ['cmdb_object_id' => $n['object']['id'], 'ref' => 'n' . $n['id']]
+        + array_intersect_key($n, array_flip(['x', 'y', 'size', 'icon_override', 'colour_override', 'w', 'h', 'style', 'page_key', 'layer_key', 'group_key', 'article_id'])), $g['nodes']);
+    $end = fn(array $e, string $p) => $e['shape_uid'] !== null ? ["{$p}_shape_uid" => $e['shape_uid']] : ["{$p}_ref" => 'n' . $e['node_id']];
+    $connectors = array_map(fn($k) => $end($k['from'], 'from') + $end($k['to'], 'to') + ['label' => $k['label'], 'line_style' => $k['line_style'], 'style' => $k['style']], $g['connectors']);
+```
+
+The incremental endpoints learned the new fields too:
+
+| Endpoint | What changed |
+|---|---|
+| `PATCH .../nodes/{node_id}` | Takes `colour_override`, `w`, `h`, `style`, `page_key`, `layer_key`, `group_key`. A field not sent is left alone; `null` clears colour, size and style. Validated with the service's own `sanitiseStyle()`, `keyOf()` and `groupOf()` (now public) |
+| `POST .../connectors` | An end may be `from_shape_uid` / `to_shape_uid` (`apiNmResolveShapeEnd()` checks the shape is on the diagram, else 422); takes `style`; a CMDB relationship is only ever bound between two nodes |
+| `PATCH .../connectors/{id}` | Takes `style`; `cmdb_relationship_id` on a connector with a shape end is a 422 |
+| Both connector endpoints | `API_NM_LINE_STYLES` is `['solid', 'dashed', 'dotted']` |
+
+The OpenAPI schemas (`api/v1/lib/openapi_schemas.php`: `NetworkNode`, `NetworkConnector`, `NetworkConnectorEndpoint`, the new `NetworkShape`, `NetworkPage`, `NetworkLayer`) and the endpoint text in `api/v1/spec.json` were edited by hand - never through `api/v1/dev/openapi_fix.php`, which rewrites the file and strips its comments - then checked with `api/v1/dev/openapi_verify.php` against live responses holding every new field.
+
 ## Traps
 
 There is one `TRAP:` comment in this code (in `resolveRelationshipId()`, about the relationship linking the connector's two objects - it pre-dates #433 and still applies). These are the other things that will bite:
@@ -814,20 +875,19 @@ There is one `TRAP:` comment in this code (in `resolveRelationshipId()`, about t
 ```
 
 `tests/network-mapper-connectors.php` reads those two statements out of `api/system/db_verify.php`, runs each as a `SELECT COUNT(*)` against a diagram holding shape-end connectors, and fails if any would be deleted - so the test follows the real SQL rather than a copy of it.
-- 🔴 **The REST API does not return any of the #433 data, so a read-modify-write through it loses it.** `apiSerializeNmNode()` in `api/v1/resources/network_mapper.php` returns no `colour_override`, `w`, `h`, `style`, `page_key`, `layer_key` or `group_key`; `apiNmConnectorsForDiagram()` reads connectors with an inner `JOIN network_diagram_nodes fn ON fn.id = k.from_node_id`, so a connector with a shape end is silently missing from GET; shapes, pages and layers are not returned at all; and `API_NM_LINE_STYLES` is still `['solid', 'dashed']`, so the incremental connector PATCH refuses `dotted`. `PATCH /network-diagrams/{id}` passes its body straight to `NetworkMapperService::saveDiagram()`, so the service would accept the new fields if sent - but a caller that GETs a diagram, changes something and PATCHes `nodes` back re-inserts every node on page 0, layer 0 with the normal look, and drops every shape-end connector because it was never in the GET. Shapes, pages and layers themselves survive only because they are replaced solely when sent.
+- 🔴 **A REST client must send the new fields back.** A full-replace `PATCH` with `nodes` rebuilds every node from what is sent, so a client that drops `colour_override`, `style`, `page_key` and the rest resets those nodes. GET returns them under the names PATCH accepts (see [The REST API](#the-rest-api)); a client written before 5.11.0 that builds nodes from scratch should switch to the single-node `PATCH`, which leaves unsent fields alone.
 - ⚠️ **Rotation is visual only.** `x`, `y`, `w`, `h` are the unrotated box. Connector end points (`shapeBox()`), connection dots, `findShapeAt()`, the rubber band, align, distribute and the export bounds all use the unrotated box, and the resize handles turn with the shape while the resize maths does not. A shape at 0, 90, 180 or 270 degrees behaves; anything else is approximate.
 - ⚠️ **Never keep a row id across a save** - this was true for nodes before #433 and is now true for shapes, pages and layers. Use `uid`, `page_key`, `layer_key`, `group_key`; for nodes, the browser re-finds by `cmdb_object_id` on the current page.
 - ⚠️ **`shapes.sort()` in `renderShapes()` sorts the model in place**, and `save()` re-finds the selected shape by array index. Sorting a copy instead breaks shape re-selection after a save without any error.
 - ⚠️ **A node's `style` holds only changed keys; a shape's holds its full look.** Code that reads a style must resolve it the right way: `Object.assign({}, NODE_STYLE_SHOWN, n.style || {})` for a node, `nmShapeStyle(type, s.style)` for a shape. Reading `n.style.fill` directly gives `undefined` for most nodes.
 - ⚠️ **Sending `pages` without `layers` deletes every layer row.** `api/network-mapper/save_diagram.php` turns a missing `layers` into `[]` when `pages` is present.
 - ⚠️ **The server does not check that a connector's shape uid exists, or that an item's page or layer exists.** Both are repaired in the browser by `ensurePagesLayers()` on load, not refused on save. Code that reads diagrams server-side (a report, an export) must tolerate a connector to a uid with no shape and an item on a page with no row.
-- ⚠️ **Autosave waits for some drags, not all.** `scheduleAutosave()` holds off while `nodeDrag`, `nodeResize`, `shapeDrag`, `shapeResize` or `shapeEditKey` is set, because the reload after a save replaces the arrays under the drag. `multiDrag`, `band` and `connectDrag` are not in that list, so a timer started by an edit just before a multi-drag can fire during it. Add any new drag state to the list.
+- ⚠️ **Autosave must wait for every gesture.** The reload after a save replaces `nodes`, `shapes` and `connectors` under whatever is in progress, so `scheduleAutosave()` reschedules while any of `nodeDrag`, `nodeResize`, `shapeDrag`, `shapeResize`, `shapeEditKey`, `multiDrag`, `band` or `connectDrag` is set, or focus is in a connector label, page or layer rename box. Until 5.11.0 the last four were missing and a rubber band could be cut short by a save. **Add any new drag or inline editor to that list.**
 - ⚠️ **Edits made while a save is in flight are lost.** `save()` sets `dirty = false` and replaces `nodes`, `shapes`, `connectors`, `pages` and `layers` from the reload, so a change made between the POST and the reload's arrival disappears without marking the diagram unsaved. Not new, but there is much more to change now.
-- ⚠️ **Duplicate keeps the group.** `duplicateSelectedShape()` copies `group_key` as it is, so the copy joins the original's group, while paste gives copies a new group key. Probably unintended.
-- ⚠️ **The export stylesheet forces the default arrowhead.** `network-mapper/diagram.php` still has `.nm-canvas-inner.is-exporting .nm-connector-line { marker-end: url(#nm-arrow) !important; }` from before custom arrowheads. Where the browser applies it during capture it replaces a custom end marker (and gives a line set to "no arrow" one). Worth checking in a real export before relying on custom arrowheads in PNG / PDF.
+- ⚠️ **A copy of one member is not in the group.** `duplicateSelectedShape()` sets `group_key: null` on the copy; paste gives copied groups a fresh key of their own. Until 5.11.0 Duplicate kept the key, so the copy silently joined the original's group.
+- 🔴 **No `marker-end` in the export CSS.** `captureCanvas()` clears the selection and redraws the connectors before html2canvas runs, so each line already carries its own markers. An old rule, `.nm-canvas-inner.is-exporting .nm-connector-line { marker-end: url(#nm-arrow) !important; }`, beat them (a CSS property wins over the `marker-end` attribute) and put the default arrow on every line in PNG / PDF - diamonds, open arrows and lines set to no arrow alike. Removed in 5.11.0; a `TRAP:` comment marks the spot in `network-mapper/diagram.php`.
 - ⚠️ **A locked item is out of reach twice over.** CSS gives `.is-locked` `pointer-events: none`, which covers clicks and right-clicks, but every hit test done in JavaScript (`findNodeAt()`, `findShapeAt()`, the band, Select all, `groupOf()`) filters with `itemLocked()` by hand. A new hit test that forgets it lets a connector or a selection reach a locked item.
 - ⚠️ **Ctrl+V is handled by the `paste` event, not `keydown`.** Adding a paste shortcut in the `keydown` handler would stop pictures being pasted.
-- **Docblocks lag the code.** The header of `api/network-mapper/get_diagram.php` still lists the pre-#433 return fields; `replaceContents()`'s `@param` lists stop at `w, h`; `validateLineStyle()` says "'solid' or 'dashed'"; `createVersion()` says it clones "nodes + connectors". The code is right; trust the code.
 
 ## Tests
 
@@ -840,7 +900,7 @@ All four are CLI-only service tests (see `tests/README.md`): they refuse to run 
 | `tests/network-mapper-pages.php` | two pages save, a repeated key is dropped, a long name is cut to 100; layers save with hidden / locked and a layer of a missing page is dropped; nodes and shapes keep their page and layer; a group key is kept and a malformed one saves as no group; no pages at all is refused (with a single page as the positive control) and the refusal changes nothing; a metadata-only save keeps pages and layers; a new version copies pages, layers, groups and every item's page and layer; deleting a version removes them |
 | `tests/network-mapper-connectors.php` | node-node, shape-shape and shape-node connectors save; a shape end has no node id; `dotted` is a line style; the style JSON is kept with the colour lower-cased and unknown keys dropped; a CMDB relationship is never kept on a shape end; DB Verify's orphan sweep would not delete a shape-end connector; shapes keep their uid; a shape connected to itself, an end with no usable node or shape, and an unknown line style are refused while a good list saves; a new version copies both connectors (the shape one by uid with its style), the shapes keep their uids, and the node connector points at the **new** version's nodes |
 
-What no test covers yet: the REST API round trip with #433 data, and anything in the browser - multi-select, align, paste, the menus and layer locking are verified by hand only.
+The REST round trip is covered by `tests/api-network-mapper-drawing.php` (16 checks: GET returns everything, a read-then-write keeps it, the single-node and single-connector endpoints and their refusals). What no test covers yet: anything in the browser - multi-select, align, paste, the menus and layer locking are verified by hand only.
 
 ---
 

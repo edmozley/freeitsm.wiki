@@ -14,7 +14,7 @@ Not covered here: icon libraries and My images (`shape_type = 'icon'`) are in [N
 
 ## Files
 
-Key: 🗄️ schema · 📖 read · ✏️ write · 🖥️ UI · 🧪 test
+Key: 🗄️ schema · 📖 read · ✏️ write · 🔌 REST · 🖥️ UI · 🧪 test
 
 | 🎨 | File | What it does |
 |---|---|---|
@@ -26,7 +26,7 @@ Key: 🗄️ schema · 📖 read · ✏️ write · 🖥️ UI · 🧪 test
 | ✏️ | `api/network-mapper/save_diagram.php` | Thin adapter: maps the editor's payload onto `NetworkMapperService::saveDiagram()` and passes `shapes`, `pages` and `layers` straight through |
 | ✏️ | `includes/services/network_mapper.php` | `NetworkMapperService` - `replaceContents()`, `replaceShapes()`, `replacePages()`, `sanitiseStyle()`, `sanitiseConnectorStyle()`, `keyOf()`, `groupOf()`, and `createVersion()` copying all of it |
 | ✏️ | `api/network-mapper/create_version.php` | Calls `NetworkMapperService::createVersion()` - unchanged, but the service now copies shapes, pages and layers too |
-| ✏️ | `api/v1/resources/network_mapper.php` | The REST resource. Its reads return **none** of the #433 data - see Traps in Part 2 |
+| 🔌 | `api/v1/resources/network_mapper.php` | The REST resource: GET returns all of it (node look and place, shape ends, shapes, pages, layers), so a read-then-write keeps it - see [Part 2](Network-Mapper-Shapes-and-Layers-Developer-Guide-2#the-rest-api) |
 | 🖥️ | `assets/js/network-mapper.js` | The editor (one IIFE, `window.NM`). Every section below lives here |
 | 🖥️ | `assets/js/network-mapper-shapes.js` | The shape library (`window.NM_SHAPES`) and the style renderers `nmShapeStyle`, `nmShapeSvg`, `nmShapeTextBox`, `nmShapePreview`, `nmTextCss`, `nmNodeBoxCss` |
 | 🖥️ | `network-mapper/diagram.php` | Markup and inline CSS: the palette tabs, the page tab bar, the Layers dropdown, the node panel's Colour / Icon size / Box size / Layer / Style rows, the Format panel (`#shapeFormatPanel`), and the `.nm-shape*`, `.has-colour`, `.has-style`, `.nm-ctx-menu`, `.nm-band` rules |

@@ -180,7 +180,7 @@ Imported sets appear as groups on the Shapes tab; drag an icon onto the canvas l
 
 **Upload** on the Shapes tab adds your own pictures - PNG, JPEG, GIF or WebP, up to 4 MB each - to a shared **My images** group. Or copy a picture or a screenshot and press **Ctrl+V** on the diagram: it lands where the mouse is, at up to 240px, keeping its shape.
 
-Pictures are checked by their contents, not just their name, and SVG is never accepted from an upload. The small cross on an image in the palette removes it from the group; shapes already using it keep their place.
+Pictures are checked by their contents, not just their name, and SVG is never accepted from an upload. The small cross on a picture in the palette removes it from the group - it shows on your own pictures, and an admin sees it on all of them. Shapes already using the picture keep their place.
 
 ### Pages and Layers
 

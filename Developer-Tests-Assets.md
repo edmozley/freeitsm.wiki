@@ -1,6 +1,6 @@
 # 🧪 Developer Tests — Assets & CMDB
 
-Part of [Developer Tests](Developer-Tests). Twenty-four suites covering the asset
+Part of [Developer Tests](Developer-Tests). Twenty-five suites covering the asset
 estate: importing it, extending it with custom fields, what the inventory agent
 reports, recognising a renamed machine, numbering and labelling it (label designs
 from 4.8.0), the CMDB's typed properties, the Proxmox and Cloud Director syncs,
@@ -41,6 +41,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`network-mapper-icon-libraries.php`](#testsnetwork-mapper-icon-librariesphp) | `ZZ icons` library slug | Database, two CMDB objects |
 | [`network-mapper-articles.php`](#testsnetwork-mapper-articlesphp) | ZZ articles + ZZ diagram | Database, a non-admin analyst with Network Mapper + Knowledge |
 | [`files-save-export.php`](#testsfiles-save-exportphp) | `ZZ export test` folder | Database + file store, Files module on |
+| [`api-network-mapper-drawing.php`](#testsapi-network-mapper-drawingphp) | `ZZ api drawing` + a temporary API key | Database + local HTTP, two CMDB objects |
 
 ---
 
@@ -458,7 +459,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php
 
 ## `tests/network-mapper-icon-libraries.php`
 
-Icon libraries and My images without touching icons.diagrams.net. The SVG cleaner (script, `foreignObject`, every `on*` handler, `javascript:` and outside addresses go; a local `#ref` stays; an entity / DOCTYPE trick and non-SVG are refused); image types checked by their bytes; a retried import batch cannot duplicate an icon; an `icon` shape keeps only a real icon id and survives a new version; removing a library keeps the shapes with no picture. Then My images: a PNG goes in with its size, any SVG (even a clean one), HTML named `.png`, a fake PNG header and anything over 4 MB are refused while a 1 MB picture goes in; `deleteUpload` will not touch an icon from an imported set. 27 checks; the ZZ library is built by hand and removed in `finally`.
+Icon libraries and My images without touching icons.diagrams.net. The SVG cleaner (script, `foreignObject`, every `on*` handler, `javascript:` and outside addresses go; a local `#ref` stays; an entity / DOCTYPE trick and non-SVG are refused); image types checked by their bytes; a retried import batch cannot duplicate an icon; an `icon` shape keeps only a real icon id and survives a new version; removing a library keeps the shapes with no picture. Then My images: a PNG goes in with its size, any SVG (even a clean one), HTML named `.png`, a fake PNG header and anything over 4 MB are refused while a 1 MB picture goes in; `deleteUpload` will not touch an icon from an imported set; only the uploader or an admin can remove a picture, and My images can't be removed as a set. 31 checks; the ZZ library is built by hand and removed in `finally`.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-icon-libraries.php
@@ -478,4 +479,12 @@ Save to Files for an export a page made in the browser (`FilesSave::saveExport`)
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/files-save-export.php
+```
+
+## `tests/api-network-mapper-drawing.php`
+
+The REST API and the drawing features, over real HTTP with a temporary key (`network_diagrams` read / create / update). A ZZ diagram holds a styled node on a second page and layer in a group, two shapes, a dotted shape-to-shape connector with its own look, and a locked layer. GET must return all of it (the shape connector used to be hidden by an inner join); then the test **reads the diagram and writes it back** through a full-replace PATCH, the way an agent would, and checks nothing was lost - the bug it was written for. Then the single-node PATCH (new fields set, unsent fields left alone, a bad colour and a width under 20 are 422s, `null` clears) and the connector endpoints (a shape-to-node connector with its style cleaned, an unknown shape uid is a 422, no CMDB relationship on a shape end, label and style can change). 16 checks; against the pre-5.11.0 resource 12 of them fail. See [Shapes, pages and layers - Developer Guide, part 2](Network-Mapper-Shapes-and-Layers-Developer-Guide-2#the-rest-api).
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/api-network-mapper-drawing.php
 ```
