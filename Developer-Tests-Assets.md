@@ -1,10 +1,10 @@
 # 🧪 Developer Tests — Assets & CMDB
 
-Part of [Developer Tests](Developer-Tests). Seventeen suites covering the asset
+Part of [Developer Tests](Developer-Tests). Twenty-four suites covering the asset
 estate: importing it, extending it with custom fields, what the inventory agent
 reports, recognising a renamed machine, numbering and labelling it (label designs
 from 4.8.0), the CMDB's typed properties, the Proxmox and Cloud Director syncs,
-and holders from Intune.
+and holders from Intune - plus the Network Mapper's drawing features from GH #433 (see [Network Mapper suites](#network-mapper-suites) at the end).
 
 **Almost all touch the database** (`asset-label-designs.php` only from its part 2). The older suites create only rows with their own
 prefix and sweep them before *and* after, including on failure, because the
@@ -34,6 +34,13 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
 | [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
 | [`intune-primary-user.php`](#testsintune-primary-userphp) | `ZZ` | Database (rolled back) |
+| [`network-mapper-node-style.php`](#testsnetwork-mapper-node-stylephp) | `ZZ node style` | Database, two CMDB objects |
+| [`network-mapper-shapes.php`](#testsnetwork-mapper-shapesphp) | `ZZ shapes` | Database, two CMDB objects |
+| [`network-mapper-pages.php`](#testsnetwork-mapper-pagesphp) | `ZZ pages` | Database, two CMDB objects |
+| [`network-mapper-connectors.php`](#testsnetwork-mapper-connectorsphp) | `ZZ connectors` | Database, two CMDB objects |
+| [`network-mapper-icon-libraries.php`](#testsnetwork-mapper-icon-librariesphp) | `ZZ icons` library slug | Database, two CMDB objects |
+| [`network-mapper-articles.php`](#testsnetwork-mapper-articlesphp) | ZZ articles + ZZ diagram | Database, a non-admin analyst with Network Mapper + Knowledge |
+| [`files-save-export.php`](#testsfiles-save-exportphp) | `ZZ export test` folder | Database + file store, Files module on |
 
 ---
 
@@ -410,3 +417,65 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-primary-user.php
 ```
 
 See [Asset reconciliation - Developer Guide §6b](Asset-Reconciliation-Developer-Guide#6b-%EF%B8%8F-holders-from-intune--intuneassignprimaryusers).
+
+---
+
+## Network Mapper suites
+
+Added with GH #433 (5.11.0). Each goes through `NetworkMapperService` the way the editor's save does, makes only ZZ rows and removes them in `finally`, and pairs every refusal with a positive control. How the features work: [Shapes, pages and layers](Network-Mapper-Shapes-and-Layers-Developer-Guide) · [Icon libraries and images](Network-Mapper-Icon-Libraries-Developer-Guide) · [Knowledge links and export](Network-Mapper-Knowledge-and-Export-Developer-Guide).
+
+## `tests/network-mapper-node-style.php`
+
+A node's own colour and box size (`colour_override`, `w`, `h` on `network_diagram_nodes`), saved through `NetworkMapperService::saveDiagram`. A colour must be `#rrggbb` (an `rgba()` is refused, `#0d9488` passes), a width under 20 or a height over 2000 is refused while 20 and 2000 pass, an empty colour means none, and `createVersion` carries both across. 11 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-node-style.php
+```
+
+## `tests/network-mapper-shapes.php`
+
+Freestanding shapes (`network_diagram_shapes`) and the style JSON. `sanitiseStyle` keeps only known keys with sane values (colour lower-cased, width rounded, unknown keys and bad values dropped, nothing usable = NULL); shapes save in z order with text, rotation and layer; a `shape_type` with capitals or spaces is refused and the refused save changes nothing. The key rule: a save that does not send `shapes` (metadata only, or nodes and connectors only) **leaves them alone**, while an empty list clears them. `createVersion` copies shapes and node styles, `deleteDiagram` removes them. 21 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-shapes.php
+```
+
+## `tests/network-mapper-pages.php`
+
+Pages and layers (`network_diagram_pages`, `network_diagram_layers`) and the `page_key` / `layer_key` / `group_key` every node and shape carries. A repeated page key is dropped, a long name cut to 100, a layer of a missing page dropped, a malformed group key saves as no group; a diagram with **no pages at all** is refused (single page = positive control). A metadata-only save keeps them; a new version copies pages, layers, groups and every item's placement; deleting a version removes them. 14 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-pages.php
+```
+
+## `tests/network-mapper-connectors.php`
+
+Connectors between anything: an end is a node (`from_node_id` / `to_node_id`) or a shape (`from_shape_uid` / `to_shape_uid`). Node-node, shape-shape and shape-node all save; dotted is a line style; the connector style JSON is cleaned; a CMDB relationship is never kept on a shape end; DB Verify's own orphan sweep (read from `api/system/db_verify.php` and run as a SELECT) would not delete a shape-end connector; a shape connected to itself, an end with nothing usable and an unknown line style are refused (good list = positive control). A new version copies both kinds - the shape one by uid - and the node connector points at the **new** version's node. 14 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-connectors.php
+```
+
+## `tests/network-mapper-icon-libraries.php`
+
+Icon libraries and My images without touching icons.diagrams.net. The SVG cleaner (script, `foreignObject`, every `on*` handler, `javascript:` and outside addresses go; a local `#ref` stays; an entity / DOCTYPE trick and non-SVG are refused); image types checked by their bytes; a retried import batch cannot duplicate an icon; an `icon` shape keeps only a real icon id and survives a new version; removing a library keeps the shapes with no picture. Then My images: a PNG goes in with its size, any SVG (even a clean one), HTML named `.png`, a fake PNG header and anything over 4 MB are refused while a 1 MB picture goes in; `deleteUpload` will not touch an icon from an imported set. 27 checks; the ZZ library is built by hand and removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-icon-libraries.php
+```
+
+## `tests/network-mapper-articles.php`
+
+Knowledge links, from the side of an **ordinary analyst** (both modules, no `KNOWLEDGE_MANAGE` - an admin would see everything and prove nothing). Positive control first: they read the open article; the restricted one comes back with **no title**; the picker offers only the open one; they can add only the open one; a save keeps a link to a readable article and drops one **typed in** for a restricted article, but keeps a restricted link a colleague already made; a node keeps its article; a new version copies the related list and every item's link, and the article lists back only the current version. 16 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/network-mapper-articles.php
+```
+
+## `tests/files-save-export.php`
+
+Save to Files for an export a page made in the browser (`FilesSave::saveExport`), used by the Network Mapper's PNG / PDF and open to any page. Makes a top-level ZZ folder with a FULL grant for the admin. A real PNG, a PDF and a CSV save (positive controls); the same name again asks first, exactly as an upload does; HTML renamed `.png`, a PDF renamed `.png`, a non-export extension (`.html`, `.svg`, `.exe`) whatever it holds, a binary renamed `.csv` and a missing folder are all refused. Removes the folder, its files and their stored bytes in `finally`. 10 checks. See [Knowledge links and export - Developer Guide](Network-Mapper-Knowledge-and-Export-Developer-Guide).
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/files-save-export.php
+```

@@ -2,6 +2,14 @@
 
 **What it does for the analyst: [Network Mapper](Network-Mapper)** · on a phone: [Mobile-Friendly: Network Mapper](Mobile-Friendly-Network-Mapper) · over the API: [REST API: Network Mapper](REST-API-Network-Mapper)
 
+> **This page is the foundation: nodes, connectors, saving and versions.** The drawing features added for GH #433 (5.11.0) each have their own deep dive:
+>
+> | Guide | Covers |
+> |---|---|
+> | [Shapes, pages and layers](Network-Mapper-Shapes-and-Layers-Developer-Guide) | Node colour / size / style, shapes, pages and layers, multi-select and groups, connectors between anything, right-click menus, and how save and new versions carry all of it |
+> | [Icon libraries and images](Network-Mapper-Icon-Libraries-Developer-Guide) | icons.diagrams.net import, the SVG cleaner, My images upload and Ctrl+V paste, CMDB class icons |
+> | [Knowledge links and export](Network-Mapper-Knowledge-and-Export-Developer-Guide) | Articles on items and diagrams under Knowledge's visibility rules, and PNG / PDF to Download or Save to Files |
+
 ## In plain words
 
 A diagram is a set of **nodes**, each one a pointer to a real CMDB object (`cmdb_objects`), plus **connectors** between them. The editor is one hand-written JavaScript module (`window.NM`) that keeps the whole diagram in memory, draws nodes as positioned `<div>`s and connectors in an SVG layer, and saves by sending **the whole diagram** back. The server deletes the old nodes and connectors and inserts the new ones, so **every save gives every node a new id**. Versions are a linked list of `network_diagrams` rows; only the newest one (the leaf) can be written to.
@@ -19,14 +27,16 @@ The user page already covers every feature. This page is about how the code is p
 | `assets/js/network-mapper.js` | The editor - everything live. One IIFE, public surface on `window.NM` |
 | `assets/js/network-mapper-icons.js` | `window.NM_ICONS`, `NM_ICON_META`, `NM_ICON_CATEGORIES` and `nmRenderIcon(key, size, extra)` |
 | `assets/js/vendor/html2canvas.min.js`, `assets/js/pdf-writer.js` | PNG / PDF export: html2canvas takes the picture, the shared PDF writer (PDFKit, vendored) places it in the PDF - see [PDF writer - Developer Guide](PDF-Writer-Developer-Guide) |
+| `includes/services/network_icons.php` | `NetworkIconService` - icon library import, the SVG cleaner, My images. See [Icon libraries and images](Network-Mapper-Icon-Libraries-Developer-Guide) |
+| `includes/services/network_articles.php` | `NetworkArticleService` - Knowledge links under Knowledge's read rule. See [Knowledge links and export](Network-Mapper-Knowledge-and-Export-Developer-Guide) |
 | `includes/services/network_mapper.php` | `NetworkMapperService` - the write rules, shared by the UI endpoints, the REST API and the CMDB blast-radius handoff |
-| `api/network-mapper/*.php` | Eight UI endpoints (below) |
+| `api/network-mapper/*.php` | The UI endpoints (below), plus `articles.php`, `icon_libraries.php` and `icon.php` from GH #433 |
 | `api/v1/resources/network_mapper.php` | The REST resource, including the API-only incremental node / connector endpoints |
 | `api/cmdb/create_impact_diagram.php` | "Open as diagram" from the CMDB blast radius - creates a diagram through `NetworkMapperService::createDiagram()` |
 
 ## The tables
 
-Three tables, all install-wide (no `tenant_id`). Columns from `includes/db_verify_schema.php`; foreign keys from `database/freeitsm.sql`.
+The three original tables are below, all install-wide (no `tenant_id`). GH #433 added columns to nodes and connectors and six more tables (`network_diagram_shapes`, `network_diagram_pages`, `network_diagram_layers`, `network_diagram_articles`, `network_icon_libraries`, `network_icon_library_icons`) - their schema is in the guides linked at the top, and the full list is on the [user page](Network-Mapper#data-model). Columns from `includes/db_verify_schema.php`; foreign keys from `database/freeitsm.sql`.
 
 | Table | Columns |
 |---|---|

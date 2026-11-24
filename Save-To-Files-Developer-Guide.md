@@ -69,6 +69,26 @@ In order:
 3. The item and version rows are written in one transaction. If that fails, the bytes just written are deleted.
 4. `queueIfMoved()` runs, then the audit (`upload` or `new_version`, `saved_from: freeitsm`), then **overwrite** or **keep-N**.
 
+## 📤 A file the page has just made (`export`)
+
+Since [#433](https://github.com/edmozley/freeitsm/issues/433) (November 2026) the dialog also takes something the browser has just built, such as a Network Mapper PNG or PDF, instead of a file FreeITSM already holds:
+
+```js
+window.SaveToFiles.open({ blob: blob, name: 'head-office-v2.png' });
+```
+
+The dialog is the same (folders, filter, name-clash choices). Only the send differs: `sendExport()` posts multipart `source`, `name`, `folder_id`, `on_conflict` and `file`, and `api/files/save_from.php` sends any POST carrying `$_FILES['file']` (after `is_uploaded_file()`) to `FilesSave::saveExport()`:
+
+```php
+// FilesSave::saveExport() - export formats only, and the bytes must match the name
+if (!analystCanAccessModule($conn, $analystId, 'files')) throw ...;                 // the Files module
+if (FilesAcl::level($conn, $analystId, $folderId) < FilesAcl::UPLOAD) throw ...;   // Upload on the folder
+// EXPORT_TYPES: png, jpg, jpeg, pdf, xlsx by their magic bytes; csv must be non-empty with no NUL byte
+return filesStoreLocalFile($conn, $analystId, $folderId, $localPath, $name, $onConflict) + ['folder_id' => $folderId];
+```
+
+It is a whitelist checked by bytes so it cannot become a second Upload that puts any file (HTML, SVG, an executable) into Files under any name. After the checks it is an ordinary save through `filesStoreLocalFile()`. Tests: `tests/files-save-export.php`. The full walk-through, and how another page adds Save to Files to its own export in a few lines, is on [Network Mapper - Knowledge links and Export - Developer Guide](Network-Mapper-Knowledge-and-Export-Developer-Guide).
+
 ## ⚠️ Traps
 
 - TRAP: **`filesStoreLocalFile()` and `api/files/upload.php`'s finish step write a file the same way.** Bytes, rows, `queueIfMoved`, then keep-N or overwrite. Change one and you change the other.

@@ -54,6 +54,10 @@ The same rules apply to analysts, the self-service portal, the AI assistant, the
 
 → **[Knowledge — folders and security](Knowledge-Folders-and-Security)** · **[Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)**
 
+## Network diagrams
+
+An article can be linked from a [Network Mapper](Network-Mapper#knowledge-articles) diagram - from one node or shape on it, or from the diagram as a whole. When it is, the article shows a **Network diagrams** panel listing them, so a reader can jump from the runbook to the picture. The panel only lists the current version of each diagram, and only shows when the reader has Network Mapper access. The link respects this article's own visibility: someone who cannot read the article sees it on the diagram as *an article you don't have access to*, never its title.
+
 ## Attached documents
 
 Files and links can be attached to an article — the manuals, procedures and PDFs an article refers to. The article **lists** them; adding and removing lives in the **editor**, because reading an article is not editing it.

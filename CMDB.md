@@ -232,6 +232,7 @@ Three tabs:
 ### Classes
 Define types of things (e.g. *Server*, *Database*, *Application*).
 
+- Each class can have an **icon**, picked from the same set asset types use. The classes list shows it, the object pages show it, and every node of that class on a [network diagram](Network-Mapper) uses it unless the node picks its own - so a diagram drawn by hand does not need hundreds of icons changed one at a time
 - Each class has its own auto-generated immutable `class_key` plus an editable display name (so renaming labels never breaks references)
 - Click the property-count badge to manage that class's properties:
   - **Property fields**: label, immutable key, type (`text` / `number` / `date` / `boolean` / `dropdown` / `object_ref`, or a [record](#properties-that-point-at-real-records): Person, Analyst, Team, Location, Company, Supplier, Contract), target class for object references, required flag, dropdown options, display order
