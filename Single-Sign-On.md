@@ -49,6 +49,7 @@ Click **Add** and fill in:
 | **Client secret** | The client's secret — **stored encrypted** (AES-256-GCM) and never returned to the browser |
 | **Scopes** | OIDC scopes; default `openid email profile` |
 | **Enabled** | Show this provider's button on the login page |
+| **Show the button on the analyst login** *(5.11.0, Signing in tab)* | Untick to keep the button off the analyst sign-in page while the analysts assigned to it still reach it through the email box - see [Trying a new provider with a few analysts](#trying-a-new-provider-with-a-few-analysts-5110). Ticked by default |
 | **Profile attribute sync** | Whether name, job title, department, office and phones are filled in from the provider - **Never** (default), **on account creation**, or **Always**. See [Profile sync](#profile-sync) |
 | **Auto-create portal requesters (JIT)** | Create a self-service portal account the first time a customer signs in on the portal |
 | **Auto-create IT analysts (JIT)** | Create an analyst the first time someone signs in on the analyst login (see below) |
@@ -104,6 +105,20 @@ An OIDC provider can keep people's **name, job title, department, office, phone 
 
 ### Strict isolation
 An analyst may **only** sign in via the provider they're assigned to (`analysts.auth_provider_id`). An SSO login can never silently take over a local account or an account assigned to a different provider. This keeps parallel pilots cleanly separated.
+
+### Trying a new provider with a few analysts (5.11.0)
+Say everyone signs in with Microsoft and you want three analysts to try Okta first.
+
+1. **Add** the Okta provider. On its **Signing in** tab, untick **Show the button on the analyst login**, then **Save**.
+2. Assign the three analysts to it - on each analyst, or on a team ([Setting the method on a team](#setting-the-method-on-a-team)).
+3. They type their email on the analyst login and **Continue** takes them to Okta. Everyone else sees exactly what they saw before: the Microsoft button, no Okta.
+
+When the pilot is over, tick the box again (or move everyone across and switch the old provider's button off).
+
+- With **every** button hidden the email box still shows, so assigned analysts can always get in. The "or" line under it goes, because there is nothing under it.
+- Hiding the button is not a lock. Anyone who is not assigned to the provider is refused by it anyway ([Strict isolation](#strict-isolation)); this only tidies the page.
+- The portal has its own tick (**Show the button on the portal login**, Portal and company tab). One does not change the other.
+- Only a **Global** provider ever shows on the analyst login, so the tick does nothing for a provider owned by a company.
 
 ## Companies for auto-created analysts (3.5.0)
 
@@ -292,6 +307,7 @@ Provider-specific concepts (Entra tenant + app registration, Keycloak realm, Okt
 - **`analysts.auth_follow_team`** — `1` = take the method from their teams; `auth_provider_id` then holds the result. See [Setting the method on a team](#setting-the-method-on-a-team).
 - **`teams.auth_method`** / **`teams.auth_provider_id`** — a team's default method: `NULL` = not set, `local`, or `provider` with the provider's id.
 - **`auth_providers.portal_email_domains`** / **`portal_show_button`** — portal routing by email domain (newline-separated, lowercase, `NULL` = none) and whether the provider's button shows on the portal login (default `1`). See [Sending portal users straight to SSO](#sending-portal-users-straight-to-sso-by-email-domain).
+- **`auth_providers.analyst_show_button`** *(5.11.0)* — whether the button shows on the analyst login (default `1`). `auth/login.php` reads it once `ssoAnalystButtonColumnReady()` says Database Verification has added it. Always `1` for a directory or an address book. Test: `tests/sso-analyst-button.php`.
 - **`auth_providers.tenant_id`** — on a multi-company install, the client company that owns a provider (`NULL` = global / MSP-internal). See [Multi-company (MSP) SSO routing](#multi-company-msp-sso-routing).
 - **`user_sso_identities`** / **`users.auth_provider_id`** — the self-service requester equivalents of the two analyst tables above. See [Self-service portal SSO](#self-service-portal-sso).
 

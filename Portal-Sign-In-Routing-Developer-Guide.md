@@ -187,7 +187,7 @@ Before 2.10.0, `$ssoActive` was `$ssoOn && ($multiTenant || !empty($ssoProviders
 
 Company-owned providers still never get a button on a multi-company portal. That is the privacy rule from #156 and is unchanged.
 
-The **analyst login (`auth/login.php`) does not read `portal_show_button`.** It still shows every enabled global OIDC provider.
+The **analyst login (`auth/login.php`) does not read `portal_show_button`.** Since 5.11.0 it has its own column, `analyst_show_button`, and the same trap: it fetches every enabled global OIDC provider, draws buttons only for the ticked ones, and keeps the email box whenever there is ANY provider (`$ssoRouterNeeded`), so analysts assigned to a hidden one still get there. See [Single Sign-On](Single-Sign-On#trying-a-new-provider-with-a-few-analysts-5110).
 
 ---
 
