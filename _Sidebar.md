@@ -491,6 +491,7 @@
 - [Starters & leavers](Starters-and-Leavers)
   - [↳ 🛠️ Starters & leavers — Developer Guide (building a module from other modules)](Starters-and-Leavers-Developer-Guide)
   - [↳ 🎫 Starters & leavers: steps as tickets - Developer Guide](Starters-Steps-As-Tickets-Developer-Guide)
+  - [↳ 👥 Starters & leavers on the portal (HR)](Starters-and-Leavers-on-the-Portal)
     - [↳ Text transforms in placeholders](Text-Transforms-Developer-Guide)
 - [Domains](Domains)
   - [↳ 🛠️ Domains — Developer Guide](Domains-Developer-Guide)

@@ -99,6 +99,8 @@ Rules and `{Question}` use the question's **wording**, so a new version of the f
 
 **Two ways the questions get answered:**
 
+HR can follow the cases from the portal too - read-only, for People groups you choose: [Starters & leavers on the portal](Starters-and-Leavers-on-the-Portal).
+
 1. **A manager in the portal.** Publish the form in the request catalogue, and in Forms add the action **Open a Starters & leavers case** to the form's actions - *on submit*, or *on approval* if HR signs off first ([request approvals](Catalogue-Request-Approvals) work as usual). The case opens itself: the name, email, date and job title are read from the answers (a question called *Name*, the first email question, the first date question, *Job title* / *Role*), or from the action's own boxes, which take `{{submission.fields.Start date}}` style values. A mover or leaver is matched to Users by email; if nobody matches, the case opens with the typed name and **Link** joins it up. No template matched? The case asks the analyst to **Use** one.
 2. **An analyst on the case's task.** Choose a template with questions in **New**, and the form goes on the case's task ([forms on tasks](Forms-on-Tasks)) - its steps arrive as soon as the questions are answered there. Needs **Tasks → Settings → Checklists → Forms on tasks**; the case says so if it is off.
 

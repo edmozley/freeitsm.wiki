@@ -32,6 +32,12 @@ Off by default because what equipment somebody holds is not a thing every organi
 
 An **Organisation** page showing who reports to whom in their own company - names, job titles and departments only, current staff only. The whole story: [Organisation chart on the portal](Organisation-Chart-on-the-Portal).
 
+## Following starters and leavers (HR)
+
+*Off by default, and never for everyone.* Choose **Only members of chosen People groups** under **Starters & leavers cases** *(5.11.0)*.
+
+A read-only **Starters & leavers** page: their own company's open cases and those finished in the last 60 days - who, starter / mover / leaver, the date, how many steps are done and who owns it. The whole story: [Starters & leavers on the portal](Starters-and-Leavers-on-the-Portal).
+
 ## Reading the knowledge base their way
 
 Four layouts, chosen from the toolbar and **remembered for that person**:
