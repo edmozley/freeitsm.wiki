@@ -243,6 +243,23 @@ problem. Two things now guard against it:
   A model that does not reason out loud stops at its own natural end, so the
   higher ceiling costs it nothing.
 
+### Asked again, with room to think *(5.12.0, [#444](Issue-444-Teams-Package-Self-Test-And-Thinking-Models))*
+
+Those nameable cases still reached people as "the AI returned an empty summary" wherever a feature kept a small cap - the Teams **summary** and **suggested reply** ask for 400 tokens, and qwen3 on Ollama spent all of them thinking. The settings **Test** passed throughout, because "OK" fits in 16 tokens even after thinking.
+
+`aiProviderChat()` now handles it once, for every feature:
+
+```php
+// empty content + finish_reason length/max_tokens -> once more with room to think
+$opts['max_tokens'] = min(16384, max(4096, $first * 4));
+// still empty -> RuntimeException: "The model used its whole budget of N tokens thinking and wrote no answer ..."
+```
+
+- The second answer carries **`retried_for_thinking: true`**, and the AI settings **Test** says so in a line under *Connection OK* - the model works, but each answer costs more and takes longer.
+- `'no_thinking_retry' => true` turns it off for a caller that wants the raw answer.
+- Tool-calling (`aiProviderChatTools()`) is not changed.
+- Test: `tests/ai-thinking-budget.php` - a stand-in OpenAI-compatible server that "thinks" for 1500 tokens: 400 then 4096 gives the answer; a budget big enough the first time is one request; a model that never gets there explains itself after exactly one retry.
+
 **A truncated answer is worse than an empty one**, because it reads almost like a
 complete one and the section it loses is the last. Where an answer is stored
 (`ticket_ai_summaries.truncated`), whether it was cut off is stored with it and

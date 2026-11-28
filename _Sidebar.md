@@ -692,6 +692,7 @@
 - [🐞 Bugs resolved](Bugs-Resolved)
   - [↳ 🛠️ PR #431 Refused deletes retried hourly for ever](Files-Recycle-Bin-Follow-Ups-PR-Review)
   - [↳ 🛠️ PR #448 Knowledge folder lock meant the wrong thing](Knowledge-Folder-Lock-Badges-PR-Review)
+  - [↳ 💬 #444 Teams package, self-test and thinking models](Issue-444-Teams-Package-Self-Test-And-Thinking-Models)
   - [↳ 💻 #436 Intune Last seen not updating](Issue-436-Intune-Last-Seen-Not-Updating)
   - [↳ 🔐 #429 Trust duration ignored](Issue-429-Trust-Duration-Ignored)
   - [↳ 📄 #423 Knowledge PDF lost formatting](Issue-423-Knowledge-PDF-Lost-Formatting)

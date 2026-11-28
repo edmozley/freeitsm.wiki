@@ -60,6 +60,7 @@ Find the bot under **Chat** in Teams and send a message. A ticket appears with t
 - **Images only, outbound.** A picture you attach is sent to Teams; other files are refused with a clear message. Microsoft fetches the picture from `/api/messaging/media.php`, so that path must be reachable from the internet with no login in front of it.
 - **Ratings.** If **Tickets → Settings → CSAT → Ask chat customers in their chat** is on, the customer gets their rating question in Teams with five buttons.
 - **No read receipts.**
+- **Testing it without a work tenant:** a one-person Microsoft 365 Business Basic tenant (or a Teams licence on an existing one) with a free Azure Bot is enough for everything here except someone from another organisation being refused.
 
 ## Troubleshooting
 
@@ -71,6 +72,9 @@ Find the bot under **Chat** in Teams and send a message. A ticket appears with t
 | Messages are refused (403) | The App ID or Tenant ID in FreeITSM doesn't match the Azure Bot — or the person writing is in another organisation. |
 | Images show as broken | `/api/messaging/media.php` isn't reachable from the internet, or a proxy blocks Microsoft. |
 | People can't find the app | It isn't published or available to them (Teams Admin Center → Manage apps). |
+| Uploading the package: *Property "packageName" has not been defined* | A package downloaded from FreeITSM before 5.12.0. Download it again - see [#444](Issue-444-Teams-Package-Self-Test-And-Thinking-Models). |
+| Test connection: *Inbound handling: no usable sender identifier* | FreeITSM before 5.12.0 - the self-test's made-up sender was phone-shaped. Real messages were never affected. |
+| The thread shows `Name <a:1K_...>` | FreeITSM before 5.12.0. Since then a chat id is not shown beside a name. |
 
 ---
 
