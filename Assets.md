@@ -123,6 +123,30 @@ Virtual machine inventory synced from the VMware vCenter REST API and, since 3.1
 4. Builds host / cluster maps by querying the VMs per host and per cluster
 5. Stores everything, including the raw JSON, in the `servers` table
 
+### Testing the vCenter connection (5.12.0)
+
+*([#445](https://github.com/edmozley/freeitsm/issues/445))* **Settings → vCenter → Test** checks the connection before you save it, one step at a time, and stops at the first one that fails so the first red line is the one to fix:
+
+| Step | What it checks | When it fails, it tells you |
+|---|---|---|
+| **Address** | What is in the box is a server name. A pasted `https://vc.example.com/ui/` is cut back to `vc.example.com` (a warning) | Type the name or IP address only |
+| **Name lookup** | The name resolves **from the FreeITSM server** | Check the spelling, or use the IP address |
+| **Connection** | Port 443 (or the port you typed) answers | A firewall is probably in the way |
+| **Certificate** | The certificate is trusted, and whose it is | vCenter's own authority (VMCA) is not trusted yet - where to download its root certificate (`https://<vcenter>/certs/download.zip`) and how to point `curl.cainfo` at a bundle that holds it |
+| **vCenter API** | The `/api` the sync uses (vSphere 7.0 Update 2 or later), or only the older `/rest` | vCenter needs updating before it can sync |
+| **Sign in** | The user name and password | Use the `user@domain` form, e.g. `administrator@vsphere.local` |
+| **Version** | Product, version and build (a warning only - the sync does not need it) | The user may not read the appliance's details |
+| **Inventory** | Hosts, clusters, datastores and VMs the user can see, with totals (VMs, running, vCPUs, memory, storage) | A user who sees no VMs needs the Read-only role on the whole vCenter, with *Propagate to children* |
+| **Sign out** | The test leaves no session open on vCenter | - |
+
+Each step has a **Response** link that shows the requests it made - method, address, status, time, headers and the start of vCenter's answer. **Copy** puts the whole result on the clipboard for a support request. The password, the `Authorization` header and vCenter's session id are always shown as *(hidden)*.
+
+- **The test writes nothing**, in vCenter or in FreeITSM.
+- **It tests what is in the form**, saved or not. An empty password means the saved one, but **only for the saved server and user**: change either and the test asks for the password. **Save** has the same rule since 5.12.0 - changing the server or the user needs the password typed again, so a saved password is never sent to an address it was not typed for.
+- **A pasted address also works for the sync now.** Before 5.12.0 the sync put `https://` in front of whatever was saved, so a pasted `https://vc.example.com` became `https://https://vc.example.com` and failed on a name lookup for a host called *https*.
+
+How it works: `includes/vcenter_diagnose.php` (`vcenterDiagnose()`, `vcenterNormaliseServer()`, `vcenterBaseUrl()`), called by `api/assets/test_vcenter.php`. Test: `tests/vcenter-connection-test.php` runs a stand-in vCenter over real HTTPS with a throwaway certificate authority - one like vSphere 8, one with only `/rest` - and checks every failure above, and that no password or session id ever appears in a result.
+
 **Hyper-V and Failover Clusters** (#199) are pushed by a read-only collector instead of synced: the page shows when each connection last reported (On time, Late, Overdue), the hosts and clusters, and which VMs are highly available. Since 5.4.0 ([PR #351](Hyper-V-Cluster-Shared-Volumes-PR-Review)) it also lists each cluster's **Cluster Shared Volumes** - path, filesystem, state, coordinator, total / free / used - when the collector runs with `-IncludeStorage`, and says *No report for N hours* when a collector goes quiet, with one notification to the people who manage Hyper-V. See [Hyper-V and Failover Cluster discovery](Hyper-V-Discovery#cluster-shared-volumes).
 
 The **Hosts** and **Clusters** cards count every source and open a tree of clusters and their hosts, with the VMs on each; clicking a host filters the table to its VMs. Hosts are Hyper-V's own host records, Proxmox nodes, and the distinct ESXi hosts named on vCenter VMs (its sync records hosts only there). Cloud Director shows a tenant no hosts, so its virtual data centres are listed and never counted as clusters. Built by `serversEstate()` in `api/assets/get_servers.php`. Before #2631 the Hosts card counted only VMs whose guest OS was "VMware ESXi", so it nearly always read 0, and Clusters counted Cloud Director data centres.
@@ -212,7 +236,7 @@ Every asset has a **Tickets** tab listing what has been reported against it — 
 
 ## Settings
 
-- **vCenter**: server URL, username, password (all encrypted at rest)
+- **vCenter**: server URL, username, password (all encrypted at rest), and **Test** — see [Testing the vCenter connection](#testing-the-vcenter-connection-5120)
 - **Intune**: since 5.4.0 a link to **System → Integrations → Microsoft 365 → Intune**, where it is set up now - **Connection** (tenant ID, client ID, client secret, sensitive values encrypted) and **Import** (Devices, Asset types, Software, with the **Sync** buttons). Both Intune syncs also run on a schedule (see [Intune Integration](#intune-integration))
 - **Warranty alerts**: choose where to surface assets whose warranty has expired or is expiring within a configurable number of days — a red card on the Watchtower dashboard, events on the [Calendar](Calendar) (auto-synced into a *"Warranty"* category), both, or off. Calendar events are regenerated whenever a warranty date changes or the setting is saved, so they stay in step without a cron job
 - **Suppliers**: the asset supplier is normalised against the shared `suppliers` registry (the same one the [Contracts](Contracts) module uses) via a `supplies_assets` flag. The tab searches the registry and toggles which suppliers are *available for assets*, and can quick-add a new supplier by name (creating a minimal registry row you can flesh out later in Contracts). Only flagged, active suppliers appear in the asset supplier dropdown

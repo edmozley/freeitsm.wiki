@@ -44,6 +44,34 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`network-mapper-articles.php`](#testsnetwork-mapper-articlesphp) | ZZ articles + ZZ diagram | Database, a non-admin analyst with Network Mapper + Knowledge |
 | [`files-save-export.php`](#testsfiles-save-exportphp) | `ZZ export test` folder | Database + file store, Files module on |
 | [`api-network-mapper-drawing.php`](#testsapi-network-mapper-drawingphp) | `ZZ api drawing` + a temporary API key | Database + local HTTP, two CMDB objects |
+| [`vcenter-connection-test.php`](#testsvcenter-connection-testphp) | — | Nothing: no database, no real vCenter. Ports 28443-28445 and 28449 free on 127.0.0.1 |
+
+---
+
+## `tests/vcenter-connection-test.php`
+
+### What it tests
+The **Settings → vCenter → Test** steps in `includes/vcenter_diagnose.php` ([#445](https://github.com/edmozley/freeitsm/issues/445), 5.12.0) - eight scenarios, 33 checks:
+
+1. Everything works - all nine steps ok, the totals (VMs, running, vCPUs, memory, storage), the version, the certificate's issuer
+2. A pasted `https://host:port/ui/` - a warning, the right URL, and still signs in; `vcenterBaseUrl()`, which the sync uses, strips the same
+3. A name that does not resolve, 4. a closed port, 5. a certificate this server does not trust, 6. an older vCenter with only `/rest`, 7. a wrong password, 8. a user who sees no VMs
+
+**The control:** each failure scenario asserts the step that should fail *and* that every step after it was skipped and none before it failed - a check that silently passed would show up as the wrong first red line. Every scenario also asserts that neither the password, the session id nor an `Authorization` value appears anywhere in the result.
+
+### How it works
+It makes a throwaway certificate authority (`ZZ Test VMCA`) and a server certificate for `localhost` with PHP's openssl functions, then starts three small TLS servers on 127.0.0.1 with `proc_open`: one answers like vSphere 8 (`/api`), one like 6.7 (`/rest`, answers wrapped in `{"value": ...}`), one returns no VMs. `SSL_CA_BUNDLE` points at the throwaway CA, so certificates are verified as an install would verify them. Scenario 5 runs in a child process that keeps the shipped bundle, because constants cannot be redefined.
+
+### Run it
+```
+php tests/vcenter-connection-test.php
+```
+Needs only PHP with openssl. Removes its certificates and stops its servers in a `finally`.
+
+### If it fails
+- *stub on 28443 did not start* - something is using the port.
+- *first red line is the certificate* fails in scenario 1 - the throwaway CA was not used; check `SSL_CA_BUNDLE` handling in `sslApplyCurl()`.
+- *session id never appears* fails - `vcDiagRedact()` missed a header or the body; that is a leak to whoever pastes the result into an issue.
 
 ---
 
