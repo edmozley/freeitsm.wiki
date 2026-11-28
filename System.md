@@ -59,6 +59,10 @@ Guided interface for managing the AES-256-GCM encryption key.
 
 See [Security](Security) for what's encrypted and how.
 
+## Security (`system/security/`)
+
+Trusted device (skip the one-time code), **[Keep me signed in](Keep-Me-Signed-In)** *(5.12.0, #443)* - stay signed in on a browser for 1 to 30 days, Off by default - password expiry, account lockout, IP ban and attachment limits. Each card is explained in the page's help.
+
 ## Branding (`system/branding/`)
 
 Organisation-wide logo and default header/footer text used by [Network Mapper](Network-Mapper) diagrams (and future PDF/PNG exporters).

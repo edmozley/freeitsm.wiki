@@ -612,6 +612,7 @@
 - [📞 3CX (phone system)](3CX-Integration)
   - [↳ 🛠️ 3CX — Developer Guide](3CX-Integration-Developer-Guide)
 - [System](System)
+  - [↳ 🔐 Keep me signed in (#443)](Keep-Me-Signed-In)
   - [↳ 🛠️ System cards by topic - review (#347)](System-Cards-By-Topic-PR-Review)
   - [↳ 🟦 Microsoft 365 (Entra ID and Intune)](System#microsoft-365-systemintegrationsmicrosoft365)
     - [↳ 🛠️ Microsoft 365 in Integrations - review (#352)](Microsoft-365-Integrations-PR-Review)
