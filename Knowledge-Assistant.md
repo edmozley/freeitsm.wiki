@@ -121,13 +121,13 @@ The button only appears when:
 | How close an existing article must be to count as covering a ticket | 0.75 | Higher is stricter, so more tickets count as gaps. |
 | How alike two tickets must be to count as the same question | 0.82 | Higher makes tighter groups. Too low and unrelated tickets get lumped together. |
 
-The last two only apply when an OpenAI key is set — see below.
+The last two only apply when an embedding model is set up — see below.
 
 ### Finding the gaps does not need an AI budget
 
 The assistant runs in one of two modes, and it tells you which:
 
-- **Matching on meaning** — with an OpenAI key set (the same one Knowledge already uses for search), it compares what tickets and articles are actually *about*. Better, and it costs a small amount per ticket, once.
+- **Matching on meaning** — with an embedding model set up (the same one Knowledge uses for search, on Knowledge → Settings → Embeddings: OpenAI, Azure OpenAI or your own server since 5.12.0), it compares what tickets and articles are actually *about*. Better, and it costs a small amount per ticket, once.
 - **Matching on wording** — with no key at all, it compares the words in ticket subjects. Cruder, free, and still perfectly capable of telling you that you have answered "printer on the second floor keeps jamming" eleven times.
 
 Only **drafting** needs a language model, and it reuses the Knowledge AI provider and key you have already set up rather than asking for a second one. You can give it its own key if you want its spend on a separate line.

@@ -123,9 +123,11 @@ Asked for in [GH #192](https://github.com/edmozley/freeitsm/issues/192): organis
 
 `aiSettingsSave()` keeps a saved key when the key box is left blank - which is right between Anthropic and OpenAI, and would be wrong here. Switching a feature from OpenAI to a custom endpoint without typing a key would send the **OpenAI key, as a Bearer token, to whatever server the base URL names**; switching back would send a local server's key to OpenAI. So when the provider changes **to or from** `openai_compatible` and no key is typed, the saved key is dropped. Between the other providers nothing changed.
 
+*5.12.0 ([#449](Issue-449-Knowledge-Embeddings-Any-Provider)):* a feature that has never had its provider saved is using its **default** provider, and now counts as that. Before, the missing row read as "no provider", the boundary was not seen, and the key went with the feature to the custom server.
+
 ### What does not use it
 
-- **Knowledge's search by meaning** creates embeddings with OpenAI (`text-embedding-3-small`) using the separate key on Knowledge → Settings → Embeddings. With that key empty, Knowledge searches by words and sends nothing to OpenAI. The embedding model is deliberately not a setting: stored vectors only compare within one model.
+- **Knowledge's search by meaning** has its own embedding model on Knowledge → Settings → Embeddings - OpenAI, Azure OpenAI or your own server *(5.12.0, [#449](Issue-449-Knowledge-Embeddings-Any-Provider); before that it was always OpenAI `text-embedding-3-small`)*. Each vector records its model, so stored vectors are only compared within one: [Knowledge embeddings - developer guide](Knowledge-Embeddings-Developer-Guide).
 - **The RFP Builder** (Contracts) keeps its own settings, as below.
 
 ### TRAP: "is AI set up?" is `aiConfigured()`, not "is there a key?"

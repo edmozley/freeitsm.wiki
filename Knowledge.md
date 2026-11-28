@@ -91,7 +91,26 @@ Pictures you paste into the editor are still kept inside the article itself; pic
 
 - **Full-text search** on title + body across all active articles
 - **Tag filtering** in the sidebar
-- **Vector / semantic search** — articles are auto-embedded via the OpenAI Embeddings API on save; queries find conceptually related articles even when the words don't match
+- **Vector / semantic search** — articles are embedded on save with the embedding model you choose (below); queries find conceptually related articles even when the words don't match
+
+### Embeddings *(5.12.0, [#449](https://github.com/edmozley/freeitsm/issues/449))*
+
+Two models are involved in Ask AI, and they are set in two places:
+
+| Step | What it does | Set on |
+|---|---|---|
+| **Finding** the articles | Turns each article, and the question, into numbers (an *embedding*), so the closest articles are found by meaning | **Knowledge → Settings → Embeddings** |
+| **Writing** the answer | Reads those articles and answers | **Knowledge → Settings → AI** |
+
+The embedding model can be **OpenAI**, **Azure OpenAI** or **your own server** (anything OpenAI-compatible: Ollama with `nomic-embed-text`, LM Studio, vLLM), whatever writes the answers. OpenRouter and Anthropic cannot make embeddings. Choose your own server and no article text leaves your network.
+
+- **Provider, address or key, model** (listed by the server), **Save**, **Test** - Test embeds one sentence and says how long it took.
+- **Changing the model** means the articles need embedding again: vectors from different models cannot be compared, so the old ones stop counting and **Generate** redoes them. Until it has, Ask AI and the web chat use every article instead of the closest few.
+- **Generate** is greyed out, with the reason, until an embedding model can work. A run that meets an error that would stop every article (no key, a key refused, no connection, an unknown model, a quota) stops at once and says why on the page; articles already done are kept.
+- **Upgrading**: an install that had an OpenAI key keeps OpenAI `text-embedding-3-small` and every vector it has. Nothing to do.
+- The Knowledge **assistant**'s gap analysis uses the same model for tickets, and starts its ticket cache again when the model changes.
+
+Developers: [Knowledge embeddings - developer guide](Knowledge-Embeddings-Developer-Guide).
 
 ## Ask AI
 
@@ -128,7 +147,8 @@ Articles can be emailed externally via the configured mail provider — handy fo
 ## Settings
 
 - **Email settings**: SMTP / Graph configuration for outbound article emails
-- **AI settings**: provider / model / key for Ask AI (Anthropic, OpenAI or OpenRouter — see [AI Providers](AI-Providers)), plus a separate OpenAI API key for embeddings (semantic search)
+- **AI settings**: provider / model / key for Ask AI (Anthropic, OpenAI or OpenRouter — see [AI Providers](AI-Providers))
+- **Embeddings**: the embedding model that finds the articles - OpenAI, Azure OpenAI or your own server - and Generate ([above](#embeddings-5120-449)). Before 5.12.0 this was an OpenAI key on the AI tab.
 
 - **Images** (5.9.0, [#417](https://github.com/edmozley/freeitsm/issues/417)): the largest picture an integration may upload through the REST API - 5, 10 (the default), 20, 25 or 50 MB. For each size it shows whether this server's PHP can take it, and what to raise if not; FreeITSM never changes server settings itself. Pictures added in the article editor are not affected. See [REST API - Knowledge](REST-API-Knowledge).
 
@@ -146,7 +166,7 @@ Interactive guide at `knowledge/help.php` covering article creation, review work
 | `knowledge_article_versions` | Version history with archived content |
 | `knowledge_article_tags` | Many-to-many tags |
 | `knowledge_tags` | Tag definitions |
-| `knowledge_embeddings` | Vector embeddings for semantic search |
+| `knowledge_articles.embedding` / `embedding_model` | The article's vector (JSON) and which model made it (`openai:text-embedding-3-small`, `compatible:nomic-embed-text`). *Corrected 28 Nov 2026: this row used to name a `knowledge_embeddings` table, which has never existed.* |
 | `knowledge_images` | Pictures uploaded to an article through the REST API (5.7.0); files in `uploads/knowledge/` |
 | `knowledge_api_references` | A migration script's `client_reference` for each create, so a retry finds the original (5.7.0) |
 
