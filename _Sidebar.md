@@ -435,6 +435,7 @@
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
   - [↳ 🔒 Folders and security](Knowledge-Folders-and-Security)
     - [↳ 🛠️ Folders and security — Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)
+    - [↳ 🛠️ Folder lock badges - review (#448)](Knowledge-Folder-Lock-Badges-PR-Review)
   - [↳ 📐 Folders and permissions](Knowledge-Folders-and-Permissions)
 - [Change Management](Change-Management)
   - [↳ 🛠️ Change Management — Developer Guide](Change-Management-Developer-Guide)
@@ -684,6 +685,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🛠️ PR #448 Knowledge folder lock meant the wrong thing](Knowledge-Folder-Lock-Badges-PR-Review)
   - [↳ 💻 #436 Intune Last seen not updating](Issue-436-Intune-Last-Seen-Not-Updating)
   - [↳ 🔐 #429 Trust duration ignored](Issue-429-Trust-Duration-Ignored)
   - [↳ 📄 #423 Knowledge PDF lost formatting](Issue-423-Knowledge-PDF-Lost-Formatting)
