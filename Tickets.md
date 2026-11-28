@@ -185,6 +185,21 @@ Icon button on the ticket subject row toggles a popout mode where the folder lis
 
 **Whatever has focus owns the keys.** The list's keys (arrows, Space, Ctrl+A) used to listen across the whole page, so in full screen they moved between tickets you could not see, and in a picture or PDF window they changed the ticket underneath instead of scrolling. Now they stand aside in full screen, inside a floating window, and whenever you have clicked into the ticket - in the three-pane view too, so a click in the conversation lets the arrows scroll it, and a click on the list hands them back to the list. Going full screen puts focus on the ticket's scrolling area - the conversation, or the open tab in the [workspace](Ticket-Workspace) - so the arrows, Page Up / Page Down and Space scroll it straight away, and a scroll key pressed with nothing focused (just after a window closes) hands focus back to it. How: `applyPopoutChrome()` and `focusTicketScroller()` in `inbox.js`, beside `toggleTicketPopout()`.
 
+## Participants *(5.12.0, [#432](https://github.com/edmozley/freeitsm/issues/432))*
+
+Other people who should be kept in the loop on a ticket - the requester's manager, a colleague, a supplier - without someone retyping them into Cc on every reply. Built by @cloudcogsio ([PR review](Ticket-Participants-PR-Review)).
+
+- **Add** on the **Participants** row of the ticket header (after To and the date). Search People, or type an address: it matches a person's main or linked address, or creates the person. Before you add, the dialog says whose the address is and whether they are in another company.
+- **× ** beside a name takes them off. Every change is in the ticket's history.
+- **Reply** puts the participants in Cc, once each, and never someone already in To. When you reply to someone other than the requester, the requester goes in Cc too. **Forward** never adds them.
+- **Automatic emails** copy them only if you choose: **Tickets → Settings → General → Participants are copied on** - assigned, closed, note shared. **Nothing is ticked** after the upgrade. Satisfaction surveys, the new-ticket acknowledgement and analyst emails never copy them; a muted requester still means no email to anyone.
+
+**Who cannot be a participant:** the requester (they get everything already), someone who has left, one of your own mailbox addresses, an analyst (analysts use **Watch**), and anyone at all on a **trashed** or **confidential** ticket. Making a ticket confidential - by hand, by its department or mailbox, from the portal, by a split or merge - removes its participants, each with a history row.
+
+**What does not change:** what a requester sees on the self-service portal; who a new email from a Cc'd person is filed under (being in Cc on an incoming email never adds anyone); merging moves participants once each, and **Undo merge** puts back any it dropped.
+
+**REST API:** `GET` / `POST /tickets/{id}/participants`, `DELETE /tickets/{id}/participants/{user_id}`, with `ticket_participants.read/create/delete`. A key limited to some companies can only add people in those companies.
+
 ## AI Reply Cleanup
 
 When typing a reply, click the **✨ Cleanup** button to have the AI rewrite the rough draft as a properly formatted email — adds a *Dear [Name],* greeting from the requester, fixes grammar, applies the configured tone, and signs off *Kind regards,*. The built-in prompt is written so it won't invent technical details, fabricate apologies, or pad the content beyond what was written. Streams live into the editor; an Undo link appears for 30 seconds in case the rewrite goes wrong.
@@ -298,6 +313,15 @@ It **warns and never blocks**: two people may legitimately both need to write (a
 - **Mailbox whitelist** — per-mailbox domain and email-address whitelisting; non-whitelisted senders are rejected and logged
 - **Email actions** — configurable per-mailbox: reject actions (delete / move to Deleted Items / mark as read) and import actions (delete / move to folder / **mark as read and leave it in the folder** - for a mailbox people also read in Outlook or Thunderbird, [#269](https://github.com/edmozley/freeitsm/issues/269)) with folder verification
 - **Email templates** — automated responses triggered by ticket events (new ticket from email, assigned, closed) with merge codes: `[ticket_reference]`, `[requester_name]`, `[analyst_name]`, etc. The editor has an **Edit / Preview** tab so you can see the rendered email with sample merge values — HTML bodies are supported, so templates can include styled buttons. `[ticket_url]` links straight to the requester's own view of the ticket, which needs the [public web address](Public-Web-Address) set. Each template can be [limited to particular senders](Email-Template-Sender-Rules) — an address or a whole domain — with the most specific template winning, never the order they are listed in.
+
+### Automatic replies are recognised *(5.12.0, [PR #440](Ticket-Participants-PR-Review))*
+
+An out-of-office or other automatic reply is kept on its ticket, shown folded in the thread, and flagged - but it **never acts like the requester coming back**: it does not reopen a closed ticket, wake a snoozed one, move it up the list or fire *reply received* (no bell, no watchers, no workflows).
+
+- **An automatic reply** carries `Auto-Submitted: auto-replied`, `X-Autoreply`, `X-Autorespond` or `Precedence: auto_reply`. Basic IMAP, Gmail and Microsoft 365 all read these headers.
+- **Any automated mail** (those, or `Auto-Submitted` with any value but `no`) never gets the new-ticket acknowledgement or the too-large auto-reply, so two systems cannot answer each other for ever.
+- **Not counted:** `Auto-Submitted: auto-generated` alone still reopens - another service desk or Jira stamps it on mail carrying what a person wrote. Nor are `Precedence: bulk` / `list`, or the subject line.
+- An automatic reply that matches no ticket still becomes a ticket, so nothing is lost.
 
 ### Email import flow
 
