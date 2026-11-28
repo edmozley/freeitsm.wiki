@@ -157,6 +157,38 @@ The strict direction is something an admin **chooses**, never something the code
 
 ---
 
+### Who may sign up
+
+*5.12.0. The user's view: [Self-Service Portal § Who may sign up](Self-Service-Portal#who-may-sign-up-5120).*
+
+One rule, in `includes/portal_registration.php`, asked from three places:
+
+```php
+[$verdict, $why] = portalRegistrationDecision($conn, $email, $existingRow);   // ['ok'|'pending'|'refuse', reason]
+```
+
+1. An account an administrator already decided keeps it (`users.portal_approval`: `approved` / `declined` / `pending`).
+2. An existing account with a company (`tenant_id` not NULL) -> `ok`, reason `company_known`.
+3. The domain is on `self_service_registration_domains`, or (`self_service_registration_company_domains` on) in `tenant_domains` and not freemail -> `ok`.
+4. Otherwise `self_service_registration_unapproved`: `pending` (default; anything unrecognised reads as this) or `refuse`.
+
+| Where | What it does with the answer |
+|---|---|
+| `api/self-service/register.php` | `refuse` -> refused **before** a token is parked, so no email goes out; logged. The limits are counted first (`portalRegistrationThrottle()`, 429) |
+| `self-service/verify-email.php` | `pending` -> the account is made (the mailbox is now proven), `portal_approval = 'pending'`, logged, administrators belled, **no session**. `ok` -> logged as `approved`, signed in as before |
+| `api/self-service/reset_password.php` | Only for a **first** password (`password_hash` empty): `pending` -> password set, held; `refuse` -> token spent, nothing set. Every other reset is untouched |
+| `api/self-service/request_password_reset.php` | The limits only - over them is the same silent success as everything else there |
+
+**The gate is `requesterIsActive()`** (`includes/functions.php`), which every portal sign-in path already asked for "marked as left" (password, TOTP, OIDC, `self-service/includes/auth.php`, help-centre documents). It now also answers no for `pending` / `declined`; `requesterPortalHold()` says which, for the message. So a new sign-in route that calls `requesterIsActive()` - as it must - gets the hold for free.
+
+- **TRAP: `requesterPortalHold()` swallows a query error as "not held".** Before Database Verification adds the column, every portal user would otherwise be locked out by the upgrade itself.
+- **TRAP: the record never blocks.** `portalRegistrationLog()` catches everything - a missing table must not stop a sign-up that is otherwise fine.
+- **One refusal message.** "We can't create a portal account for this address" whatever the reason; it says nothing about the domain list.
+- **The bell** is `portal.registration_pending`, `admin_only`, entity `portal_registration` id 1 - so a busy morning coalesces into one row with a count, as `help.unanswered` does. It links to `system/security/#portal-registrations`.
+- **Deciding**: `api/system/portal_registrations.php` (administrators only, CSRF on POST) -> `portalRegistrationDecide()`. Approve may set the company, checked with `analystCanAssignTenant()`. The decision is written on the latest undecided `pending` attempt, so the record reads "held, then approved by X".
+- `portal_registration_attempts.decided_by` is on the `analystReferenceRegistry()` as history.
+- Test: `tests/portal-registration.php` (52 checks, through the real endpoints on a test install).
+
 ## 3. 🪤 The traps
 
 ### The nowdoc trap

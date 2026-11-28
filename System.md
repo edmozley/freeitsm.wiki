@@ -61,7 +61,7 @@ See [Security](Security) for what's encrypted and how.
 
 ## Security (`system/security/`)
 
-Trusted device (skip the one-time code), **[Keep me signed in](Keep-Me-Signed-In)** *(5.12.0, #443)* - stay signed in on a browser for 1 to 30 days, Off by default - password expiry, account lockout, IP ban and attachment limits. Each card is explained in the page's help.
+**Self-service registration** and, from 5.12.0, **who may sign up** - approved domains, and whether anybody else waits for approval or is refused - with a **Portal sign-ups** card to approve or decline whoever is waiting and see every attempt ([Self-Service Portal § Who may sign up](Self-Service-Portal#who-may-sign-up-5120)). Trusted device (skip the one-time code), **[Keep me signed in](Keep-Me-Signed-In)** *(5.12.0, #443)* - stay signed in on a browser for 1 to 30 days, Off by default - password expiry, account lockout, IP ban and attachment limits. Each card is explained in the page's help. The IP ban counts through the shared [rate guard](Rate-Guard-Developer-Guide) since 5.12.0.
 
 ## Branding (`system/branding/`)
 

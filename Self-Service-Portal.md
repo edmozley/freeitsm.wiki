@@ -92,10 +92,28 @@ Colour key: 🖥️ page · 🔌 API · 🧩 shared chrome · ⚙️ shared logi
 
 ## Authentication
 
-- **Registration** is **off by default** and, when on, **confirmed by email**: submitting the form sets no password and signs nobody in — a one-time link is sent to the address, and the password is applied only when that link is opened. This closes an account-takeover hole: many `users` rows are auto-created *without a password* by inbound email, web chat or ticket creation, and the old "claim a passwordless account" flow let anyone who knew such an address take it over. The switch lives in **System → Security** (`self_service_registration_enabled`); while off, the register page redirects to login and the *create an account* link is hidden, so only accounts an admin creates can use the portal. Sending the confirmation email requires a configured mailbox — registration fails closed with a clear message if none is set — and a genuinely new account is likewise only created when the link is opened, never on form submit.
+- **Registration** is **off by default** and, when on, **confirmed by email**: submitting the form sets no password and signs nobody in — a one-time link is sent to the address, and the password is applied only when that link is opened. This closes an account-takeover hole: many `users` rows are auto-created *without a password* by inbound email, web chat or ticket creation, and the old "claim a passwordless account" flow let anyone who knew such an address take it over. The switch lives in **System → Security** (`self_service_registration_enabled`); while off, the register page redirects to login and the *create an account* link is hidden. That does **not** mean only accounts an admin creates can use the portal: anybody with an account - including the passwordless ones made when someone emails the desk - can set a first password with *Forgot your password?* ([#134](https://github.com/edmozley/freeitsm/issues/134), deliberately). [Who may sign up](#who-may-sign-up-5120) below decides what happens to people you do not know. Sending the confirmation email requires a configured mailbox — registration fails closed with a clear message if none is set — and a genuinely new account is likewise only created when the link is opened, never on form submit.
 - **Separate session key** — `$_SESSION['ss_user_id']`, so a requester and an analyst can be signed in at once.
 - **MFA (TOTP)** — same libraries as the analyst side, optional per user, secrets encrypted at rest.
 - **Single sign-on** — the same identity providers as the analyst login, with an email-first router, provider buttons and a local break-glass. See [Single Sign-On](Single-Sign-On).
+
+### Who may sign up *(5.12.0)*
+
+Until 5.12.0, with registration on, **anybody** could create an account and see the portal's knowledge and forms. Now only addresses you approve are let straight in:
+
+| Setting (System → Security) | What it does |
+|---|---|
+| **Approved domains** | Let in as soon as they confirm the email link |
+| **Also approve companies' own domains** *(on)* | A company's registered domains count, and the person is filed under that company. Freemail never counts this way |
+| **Anyone else** | *Waits for approval* (default) - the account is made but cannot sign in until an administrator approves it - or *Is refused*: told no account can be made, and sent nothing |
+
+- **Already known = never held.** An existing account with a company is let in whatever its domain. On a single-company install that is every existing account, so the rule only meets new addresses.
+- **Forgot password follows the rule.** A *first* password on an account with **no company** is held (or refused) the same way, so the reset link is not a way round it. An account with a company, or one that already has a password, is unchanged.
+- **System → Security → Portal sign-ups** lists who is waiting (**Approve** / **Decline**; on a multi-company install, choose the company as you approve) and a record of every attempt: who, which address, IP address, browser, and what happened. Administrators get a bell when somebody starts waiting.
+- **Limits:** 10 tries an hour per IP address, 3 per email address, then an hour's wait - for sign-up and for reset requests (which answer the same either way).
+- A held or declined account cannot sign in by any route - password, two-factor, single sign-on - and a declined one is signed out of an open portal session on its next page.
+
+The rules and where each is enforced: [Self-Service Developer Guide § Who may sign up](Self-Service-Developer-Guide#who-may-sign-up). The counting: [Rate guard](Rate-Guard-Developer-Guide).
 
 ### Multi-company (MSP)
 
@@ -334,6 +352,9 @@ An initials circle in the header opens a dropdown: **My Account**, **MFA setup**
 |---|---|
 | `users` | Requesters — shared with Tickets. `password_hash` NULL = auto-created by inbound email and not yet claimed. Also carries **`tenant_id`** (their company) and **`theme_preference`** (their palette) |
 | `user_verification_tokens` | Pending email-confirmed registrations: hashed token (SHA-256), hashed password, 24-hour single use |
+| `users.portal_approval` *(5.12.0)* | NULL = nothing held; `pending` = waiting for an administrator; `declined`; `approved` |
+| `portal_registration_attempts` *(5.12.0)* | Every sign-up, and every first password on an account with no company: email, name, domain, IP, browser, outcome (`approved` / `pending` / `refused` / `throttled`), and the administrator's decision |
+| `rate_guard` *(5.12.0)* | Attempt counts for the sign-up and reset limits (and the analyst sign-in's IP ban) - see [Rate guard](Rate-Guard-Developer-Guide) |
 | `user_sso_identities` | Requester ↔ identity-provider links (the mirror of `analyst_sso_identities`) |
 | `ticket_recordings` | Screen recording metadata; files on disk under `recordings/{ticket_id}/`. **`email_id`** says which message it came with (NULL = the opening one); `ticket_id IS NULL` means still pending |
 | `tickets` / `emails` | The portal writes tickets and messages here like any other channel — a portal reply is an `emails` row with `direction = 'Portal'` |

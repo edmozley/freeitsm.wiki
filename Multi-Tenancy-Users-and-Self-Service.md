@@ -33,4 +33,6 @@ A requester should see their company's *published* articles **plus** any *global
 
 ## Self-registration
 
-If end users can self-register, accounts are bound to a company by their verified email domain — so **email verification is essential**, and people on free-email or unrecognised domains can't be placed automatically (they'd be invited by your team instead).
+If end users can self-register, accounts are bound to a company by their verified email domain — so **email verification is essential**. People on free-email or unrecognised domains can't be placed automatically.
+
+*(Corrected 28 Nov 2026.)* This page used to add "they'd be invited by your team instead". There was never an invite: until 5.12.0 such a person got an account with **no company** and could sign in, read the shared knowledge and use the shared forms. Since 5.12.0 they **wait for an administrator** (or are refused, as set), and the administrator can file them under a company as they approve - see [Self-Service Portal § Who may sign up](Self-Service-Portal#who-may-sign-up-5120).
