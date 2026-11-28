@@ -113,7 +113,7 @@ A slide-in panel; every field auto-saves the moment it changes (no save button):
 - **Start Date** and **Due Date** — together they define the span shown on the calendar and timeline
 - **Estimate (hours)** *(3.3.0)* — how long the work should take. Optional; [Projects](Projects#estimates-and-capacity) reads it for estimate-against-logged and the Capacity page
 - **Tags** — a type-to-filter picker (see below)
-- **Description** — TinyMCE rich text
+- **Description** — TinyMCE rich text. *(5.12.0, [PR #450](Task-Description-Article-Picker-PR-Review))* To link a Knowledge article, select the words, click **Link**, then the folder icon beside *URL*, and pick the article - only articles you may read are listed, and the icon is there only if you can open Knowledge. The link works from the board, the Table, Calendar and Timeline, and inside a ticket's Work tab
 - **Links** — searchable attach of related tickets / changes
 - **Subtasks** and **Comments**
 - **Work starts / Work ends** and **All day** — when the task is *planned* for. Naive wall-clock values: a 2pm slot reads 2pm for everybody, exactly like a ticket's scheduled work

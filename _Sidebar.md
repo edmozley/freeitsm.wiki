@@ -340,6 +340,7 @@
     - [↳ 🛠️ Calendar sync — Developer Guide](Ticket-Calendar-Sync-Developer-Guide)
 - [Problem Management](Problem-Management)
 - [Tasks](Tasks)
+  - [↳ 🛠️ Knowledge articles in a task's Link dialog - review (#450)](Task-Description-Article-Picker-PR-Review)
   - [↳ 🛠️ Task ID and hover card - review (#405)](Tasks-ID-And-Hover-Card-PR-Review)
   - [↳ 🛠️ Task ID, Company column and hover card — Developer Guide](Tasks-ID-And-Hover-Card-Developer-Guide)
   - [↳ 🛠️ Task board and subtasks — Developer Guide](Task-Board-and-Subtasks-Developer-Guide)
