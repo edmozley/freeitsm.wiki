@@ -29,11 +29,24 @@ Once it is on, the analyst sign-in page shows **Keep me signed in for N days** u
 | their password changes | by them, or reset by an administrator - every browser |
 | they are deactivated or locked | every browser |
 | the setting is turned Off, or shortened | shortening applies to browsers already kept signed in |
-| they press **Remove** in **avatar menu → Kept signed in** | one browser, or **Remove all** |
+| they sign that browser out in **avatar menu → Signed-in devices** | one browser, or **Sign out of all other devices** |
 
 - **Two-factor:** the code is asked once, when they tick the box. After that the browser counts as having passed it.
 - **A copied cookie** that is used after the owner's is noticed, and every browser of that analyst stops being kept signed in.
 - **Not covered:** single sign-on (the identity provider decides how long that lasts) and the self-service portal.
+
+## Signed-in devices
+
+**Avatar menu → Signed-in devices** - every analyst has it, whether or not Keep me signed in is on. Like Netflix's list of devices:
+
+| Shows | |
+|---|---|
+| The browser | *Chrome on Windows*, *Safari on iOS* - the full user agent on hover |
+| IP address, when it signed in, when it was last active | last active moves on at most every 5 minutes |
+| **This device** | the browser you are looking from - it has no Sign out here (use Sign out) |
+| **Kept signed in until …** | Keep me signed in was ticked there |
+
+**Sign out** beside a device, or **Sign out of all other devices**: that browser is asked to sign in again at its **next click**, wherever it is - and its Keep me signed in goes too, so it cannot quietly sign back in. A device stays on the list while its session is open, or while it is kept signed in.
 
 ## How it works (developers)
 
@@ -63,7 +76,25 @@ WHERE t.selector = ? AND t.expires_datetime > UTC_TIMESTAMP()
 - **Sign out must forget the token *before* the session is wiped.** Afterwards, the next page would sign straight back in from the cookie.
 - A known selector with the wrong validator (outside the grace window) deletes **every** token of that analyst.
 
-Test: `tests/keep-signed-in.php` - 20 checks over real HTTP against a disposable install: the tick only when on; signing in with it; the inbox opening from the cookie alone with the session gone, and the control without it; rotation and the race window; a copied cookie; Off, shortened, password changed, deactivated; sign out; no tick, no cookie.
+**Signed-in devices** is `includes/analyst_sessions.php`:
+
+| Piece | Where |
+|---|---|
+| The rows | `analyst_sessions`: `analyst_id`, IP, user agent, `signed_in_how` (sign_in / sso / kept), `kept_token_id`, `signed_in_datetime`, `last_seen_datetime`, `revoked_datetime` |
+| Recorded | `analystSessionTrack()`, at the end of `includes/functions.php` right after the restore: a signed-in session with no `$_SESSION['session_row_id']` gets a row - whatever signed it in |
+| Signed out | the same call, every request: one primary-key lookup; `revoked_datetime` set means the session is destroyed there and then (as `analyst_active_gate.php` does for a deactivated analyst) |
+| The list and the buttons | `analystSessionList()` / `analystSessionRevoke()` behind `api/myaccount/sessions.php`; the modal is in `includes/waffle-menu.php` |
+
+- **TRAP: signing a device out must end its Keep me signed in token as well** (`kept_token_id`), or its next request signs straight back in from the cookie. `analystSessionRevoke()` deletes both.
+- **TRAP: a missing row is not a sign-out.** It is a session from before the table existed, or one tidied away, and is simply recorded again. Only `revoked_datetime` signs anyone out, so a database problem can never sign everybody out.
+- A browser kept signed in gets a new session (and row) each time it signs back in; the older rows with the same `kept_token_id` are removed, so it shows once.
+
+## Related
+
+- **[Back to the page you were on after signing in](Login-Return-PR-Review)** (#407, 5.8.0) - when a session *does* end, signing in takes you back to the page you were on. With Keep me signed in, the restore happens before any page sends you to the sign-in page, so you simply stay where you were.
+- **[Signed out in the middle of working](Issue-107-Signed-Out-While-Still-Working)** (#107) - why *active* analysts were signed out (API calls never refreshed the session file). This page is the other half: idle time, a closed browser, a restart.
+
+Test: `tests/keep-signed-in.php` - 32 checks over real HTTP against a disposable install: the tick only when on; signing in with it; the inbox opening from the cookie alone with the session gone, and the control without it; rotation and the race window; a copied cookie; Off, shortened, password changed, deactivated; sign out; no tick, no cookie; and Signed-in devices - two browsers listed with this device and kept-until marked, one signed out from the other (refused at its next click, the other carries on), *Sign out of all other devices* ending a third browser's Keep me signed in too, and this device unable to sign itself out from the list.
 
 ---
 

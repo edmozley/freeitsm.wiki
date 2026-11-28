@@ -141,6 +141,10 @@ The riskiest case is an install at the web root, where `BASE_URL` is just `/` an
 
 ---
 
+## With Keep me signed in (5.12.0)
+
+[Keep me signed in](Keep-Me-Signed-In) signs a returning browser back in at the end of `includes/functions.php` - before the page checks the session, so before it would redirect here. The two do not meet: with a kept sign-in nobody reaches the sign-in page to need returning; without one, this works exactly as before.
+
 ## Traps
 
 - **TRAP: PHP keeps ONE header callback per request.** A second `header_register_callback()` anywhere replaces this one silently, and the return address quietly stops working. Nothing else registers one; anything that ever needs to must chain to this one.

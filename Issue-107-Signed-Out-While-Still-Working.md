@@ -1,5 +1,7 @@
 # Signed out in the middle of working (issue #107)
 
+> **See also (5.12.0):** [Keep me signed in](Keep-Me-Signed-In) - the other half: being signed out after idle time, a closed browser or a server restart (#443), and **Signed-in devices** to see and sign out every browser.
+
 Editing a task and saving it dropped you back at the login screen. Tickets and assets were fine; only tasks did it. It could not be reproduced by two other people running the same version.
 
 Reported in [issue #107](https://github.com/edmozley/freeitsm/issues/107) by **tjedelhauser**, who narrowed it to tasks and established that an older instance of theirs did not do it. **mbsouth** did the equally valuable work of showing it did *not* happen on a native Debian install, which is what made it clear the difference was environmental rather than in the tasks code.
