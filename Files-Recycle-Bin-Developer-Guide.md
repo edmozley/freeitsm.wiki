@@ -55,6 +55,21 @@ Deleting stays a soft delete (`deleted_by`, `deleted_datetime`), exactly as befo
 4. Delete documents' links (`files_item_id = NULL`, the row stays), shortcuts, uploads, versions, items, permissions, folders (deepest first).
 5. Commit. Then delete each key's bytes through `filesPurgeBytesIfUnused()`; a key a copy still uses is only forgotten. Storage down, or out of time (`PURGE_BYTES_SECONDS`, 20) - the rest stays recorded for the job.
 
+### Refused, or just unreachable *(5.12.0, [PR #431](Files-Recycle-Bin-Follow-Ups-PR-Review))*
+
+`retryPendingBytes()` (the hourly `files_recycle_purge` job) treats the two differently, because they mean different things:
+
+| What storage did | `filesPurgeBytesIfUnused()` says | `files_purge_pending.attempts` | Tried again |
+|---|---|---|---|
+| Could not be reached, timed out, 5xx, 429, bad credentials | `unavailable` | unchanged | every run, for as long as it takes |
+| Answered and said no (a bucket policy, a read-only folder) | `failed` | +1 | every run for `PURGE_MAX_REFUSALS` (24) refusals, then once a day, logged once; never dropped |
+
+The difference comes from the driver: S3 throws **`StorageRefused`** for a 4xx other than 404, 408 and 429 that is not a credentials error (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `ExpiredToken`, `InvalidToken`, `RequestTimeTooSkewed`, `AuthorizationHeaderMalformed`); the local driver's failed `unlink()` is a plain exception. `StorageRefused` *extends* `StorageUnavailable`, so everything else still answers 503. While any key waits as refused, the job ends its run as partial and the Recycle bin settings tab shows the count (`describe()['refused_bytes']`).
+
+"Once a day" is `updated_datetime < UTC_TIMESTAMP() - INTERVAL (24 * 60 - 10) MINUTE` - ten minutes short, so an hourly job that starts a few seconds early still catches it every 24 hours, not 25.
+
+**The bin's size** on the settings tab (`binUsage()`) is one SQL query since 5.12.0: a recursive CTE over the live folders (the same rule as `FilesAcl::tree()`: a folder is live only through a live parent), grouped by stored key so bytes a live file shares are not counted, instead of loading every `files_versions` row into PHP.
+
 ```php
 $st = $conn->prepare("SELECT deleted_datetime FROM files_folders WHERE id = ? FOR UPDATE");
 $st->execute([$id]);
@@ -138,6 +153,8 @@ Whatever `S` holds goes with it, hidden subfolders included - their access is un
 | Never pass `0` for "the system" | §4 - use `purgeAs(null, ...)` |
 | A rescue row's `parent_id` is `null` and its `location` is `''` | The UI shows *Deleted along with a folder above it*. Never fill in the real parent - it is hidden from them |
 | Copies share stored bytes | Always delete through `filesPurgeBytesIfUnused()` |
+| Catch `StorageRefused` **before** `StorageUnavailable` | It is one; caught second, a refusal reads as an outage and is never counted (the S3 bug fixed when PR #431 was merged) |
+| `attempts` before 5.12.0 counted outages too | A key that sat through a day-long outage on 5.11.0 or earlier is read as refused after the upgrade and tried daily; it clears itself the first time storage lets it go |
 | Sed on these files on Windows | Turns CRLF into LF. Patch with a CRLF-aware script or the Edit tool |
 
 ---

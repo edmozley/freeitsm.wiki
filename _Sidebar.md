@@ -513,6 +513,7 @@
     - [↳ 📐 Recycle bin - design](Files-Recycle-Bin-Design)
       - [↳ 🧭 How the design evolved](Files-Recycle-Bin-Design-Evolution)
     - [↳ 🔍 Recycle bin - PR review](Files-Recycle-Bin-PR-Review)
+    - [↳ 🔍 Recycle bin follow-ups - review (#431)](Files-Recycle-Bin-Follow-Ups-PR-Review)
     - [↳ 🔒 Deleting or moving a folder](Files-Folder-Control-Developer-Guide)
     - [↳ 📋 Storage series - follow-ups](Storage-Series-Follow-Ups)
   - [↳ 🛠️ Floating windows & the file viewer — Developer Guide](Floating-Windows-Developer-Guide)
@@ -686,6 +687,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🛠️ PR #431 Refused deletes retried hourly for ever](Files-Recycle-Bin-Follow-Ups-PR-Review)
   - [↳ 🛠️ PR #448 Knowledge folder lock meant the wrong thing](Knowledge-Folder-Lock-Badges-PR-Review)
   - [↳ 💻 #436 Intune Last seen not updating](Issue-436-Intune-Last-Seen-Not-Updating)
   - [↳ 🔐 #429 Trust duration ignored](Issue-429-Trust-Duration-Ignored)
