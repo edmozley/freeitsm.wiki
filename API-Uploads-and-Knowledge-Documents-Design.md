@@ -1,6 +1,6 @@
 # Large files through the REST API, and documents on Knowledge articles - design
 
-**Status: design agreed by Ed, 21 November 2026 ([decisions](#7-decisions)); waiting for @Dr4inder's view on #416; to be built in 5.10.0.** Issues: [#417](https://github.com/edmozley/freeitsm/issues/417) (picture size) and [#416](https://github.com/edmozley/freeitsm/issues/416) (article documents), both from @Dr4inder. #417's first part - the size setting, `GET /knowledge/images/constraints` and `413 image_too_large` - is already built for 5.9.0 ([REST API - Knowledge](REST-API-Knowledge)); this page is what comes after it.
+**Status: BUILT - 5.12.0, by @Dr4inder: [PR #446](https://github.com/edmozley/freeitsm/pull/446) (article documents, §4) and [PR #447](https://github.com/edmozley/freeitsm/pull/447) (the upload API, §2-3, §5). Review: [API uploads and article documents - PR review](API-Uploads-and-Knowledge-Documents-PR-Review). How to use it: [REST API - Knowledge](REST-API-Knowledge#-documents-5120-416).** Design agreed by Ed, 21 November 2026 ([decisions](#7-decisions)). Issues: [#417](https://github.com/edmozley/freeitsm/issues/417) (picture size) and [#416](https://github.com/edmozley/freeitsm/issues/416) (article documents), both from @Dr4inder. #417's first part - the size setting, `GET /knowledge/images/constraints` and `413 image_too_large` - is already built for 5.9.0 ([REST API - Knowledge](REST-API-Knowledge)); this page is what comes after it.
 
 **In one paragraph:** files up to now reach the API in one request - a picture as base64 inside JSON, a project document as a multipart form. Both hit limits the integration cannot see or change: PHP's `upload_max_filesize` (2 MB by default), `post_max_size` (8 MB by default), PHP's memory, and any proxy in front (nginx refuses anything over 1 MB by default). This design adds **one upload API for every file**: start an upload, send it in pieces, then hand it to the record that wants it. Pieces fit under every one of those limits, a dropped connection resumes instead of starting again, and the server holds a piece at a time instead of the whole file. Article documents (#416) are the first new thing built on it.
 
@@ -154,6 +154,15 @@ Nothing breaks. The base64 picture upload keeps working for small pictures; proj
 3. **Help Centre through the API** - `show_in_help_centre` can be set on create and PATCH; a migration otherwise needs a person to click through every article.
 4. **Expiry** - 24 hours after the last piece, fixed; revisited if anyone asks.
 5. **Release** - 5.9.0 ships first, as it is; this goes in 5.10.0.
+
+**Decided when the PRs were built and merged - 28 November 2026** (the four clarifications from #416 were the PR's proposal; accepted as built):
+
+6. **Help Centre off by default** for a document added through the API, set in the same insert, per article - showing it on A never shows it on B.
+7. **A shared document's title and description** cannot be changed through one article (**409** `document_shared`); only that article's `show_in_help_centre` can. Changing a shared document's title from a project or contract moves the revision of every article it is on - correct, since the article shows it.
+8. **Retries:** `client_reference` is scoped to the analyst, the article and the operation; the same content replays and writes nothing, different content is 409, removed since is 404. For pictures from an upload, "the same content" means the same bytes (filename + sha256), not the same `upload_id` - fixed when #447 was merged.
+9. **Finished-but-unused uploads** count toward the key's ten and expire 24 hours after the last piece; receipts of used uploads expire separately.
+10. **A company-scoped key** attaches only what it reaches through articles in its companies (fixed when #446 was merged).
+11. **Known gap:** `upload_id` on project documents (§6) is not built yet.
 
 **Not affected: the one-request limit.** The size an administrator chooses (Knowledge → Settings → Images, up to 50 MB) applies to the one-request base64 route too - a 50 MB picture went up in one request, replayed and downloaded byte for byte on the test install (21 Nov 2026) once its PHP allowed it (`memory_limit` 512M, `post_max_size` 128M). Chunks are for when the server's limits are smaller, not a requirement.
 

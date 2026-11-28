@@ -229,6 +229,45 @@ Each picture belongs to **one article**, and every read re-checks that article: 
 
 `required_image_ids` on the publishing PATCH lists the pictures the article must have; if one is missing, damaged or belongs to another article you get **422** `missing_image` and the article stays a draft.
 
+### 📄 Documents (5.12.0, [#416](https://github.com/edmozley/freeitsm/issues/416))
+
+The files and links in an article's **Documents** panel - the runbook PDF, the vendor's guide, a link into your DMS. Their own permissions: **`knowledge_documents.read`**, **`.create`**, **`.delete`**; downloading also needs **`documents.download`**.
+
+| | |
+|---|---|
+| 🟢 `GET /knowledge/articles/{id}/documents` | The article's documents. `?client_reference=` finds the one a retry made |
+| 🔵 `POST /knowledge/articles/{id}/documents` | Add one: a multipart `file`, an `upload_id` (a file sent in pieces, below), or `external_url` for a link. Optional `title`, `description`, `show_in_help_centre` (default **false**), `client_reference`, `expected_revision` |
+| 🔵 `POST /knowledge/articles/{id}/documents/{document_id}/link` | Attach a document that is already somewhere else - on another article you can read. Already attached = 200, nothing changes |
+| 🟠 `PATCH /knowledge/articles/{id}/documents/{document_id}` | `title`, `description`, `show_in_help_centre`. A document attached anywhere else refuses a new title or description (**409** `document_shared`) - they would change on every record that shows it; `show_in_help_centre` is per article and always allowed |
+| 🔴 `DELETE /knowledge/articles/{id}/documents/{document_id}` | Detach it from **this** article. The same document stays on any other record it is on. `?expected_revision=` |
+| 🟢 `GET /knowledge/articles/{id}/documents/{document_id}/content` | The bytes, for your key, logged with the key and the size. A link answers with its `external_url` |
+
+- **Access is the article's, as your key sees it** - company, audience, access list, published or draft. An article you cannot reach is 404, and so is a document that is not on *that* article, even if another article you can read has it.
+- **A key limited to some companies** can only attach a document it reaches through an article in those companies.
+- **Retries are safe:** the same `client_reference` with the same content returns the document as it is now (200, `replayed: true`) and writes nothing; different content is **409** `reference_conflict`; a document removed since is 404 and is not attached again.
+- **The article's revision covers its documents** - every change returns `article_revision`. Articles that already had documents before 5.12.0 get a new revision once, so an integration holding an old one sees one `revision_conflict` after the upgrade.
+- Archived articles take no new documents (**409** `archived`).
+
+### 📦 Big files: send them in pieces (5.12.0)
+
+A picture or a document can also go up **in pieces**, so a file of any size the install allows gets past PHP's `upload_max_filesize` (2 MB by default) and `post_max_size` (8 MB), and past a proxy's body limit - and a dropped connection carries on instead of starting again. The same idea as Microsoft Graph upload sessions or S3 multipart. Small files can still go in one request.
+
+| | |
+|---|---|
+| 🔵 `POST /uploads` | `{ "purpose": "knowledge_document", "filename": "runbook.pdf", "size": 31457280, "sha256": "…" }` (`sha256` optional). Size and type are checked now: **413** `too_large`, **422** `invalid_type`. Returns `upload_id` and `chunk_bytes` |
+| 🟠 `PUT /uploads/{upload_id}?offset=N` | The next piece, as raw bytes (`application/octet-stream`), at most `chunk_bytes`. A wrong offset is **409** `offset_mismatch` with `received`. Clients that can only POST: `POST` with `X-HTTP-Method-Override: PUT` |
+| 🟢 `GET /uploads/{upload_id}` | How much arrived (`received`, `size`, `complete`) - to resume after a drop |
+| 🔴 `DELETE /uploads/{upload_id}` | Give up |
+| 🟢 `GET /uploads/limits` | `chunk_bytes`, how many unfinished uploads a key may have, expiry, and each purpose's `max_bytes` and formats |
+
+Then hand it over: `POST /knowledge/articles/{id}/images` or `/documents` with `{ "upload_id": "u_…" }`. The type is checked again from the content itself (never SVG; a PHP file named `.png` is refused), and the limit in force *then* applies.
+
+- **No new permission** - an upload needs its purpose's create permission (`knowledge_images.create` or `knowledge_documents.create`); `GET /uploads/limits` needs either.
+- **An upload is your key's** - another key gets 404, even one acting as the same analyst.
+- A wrong `sha256` at the last piece is **422** `sha256_mismatch` and the upload is discarded. Two pieces of the same upload at once: the second waits, or gets **409** `upload_busy`.
+- **Unfinished uploads expire** 24 hours after their last piece; finished ones not yet handed over count toward the key's limit until they do.
+- Not yet: project documents still take a multipart `file` only.
+
 ### 🔒 Access lists
 
 `GET` / `PATCH /knowledge/articles/{id}/access` and `/knowledge/folders/{id}/access`:
