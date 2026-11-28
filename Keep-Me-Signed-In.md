@@ -46,6 +46,8 @@ Once it is on, the analyst sign-in page shows **Keep me signed in for N days** u
 | **This device** | the browser you are looking from - it has no Sign out here (use Sign out) |
 | **Kept signed in until …** | Keep me signed in was ticked there |
 
+**Who can sign out what:** an analyst only ever their own devices - the list and the buttons are keyed on the signed-in analyst, so another analyst's device id signs out nothing; nobody signed in gets 401; a POST without the page's CSRF token (a link or form on another site) is refused. **An administrator** can sign out anyone's: **System → Analysts → edit → Signed-in devices**, one device or **Sign out everywhere** (`api/system/analyst_sessions.php`, `requireAdminJson()`; never the administrator's own current session).
+
 **Sign out** beside a device, or **Sign out of all other devices**: that browser is asked to sign in again at its **next click**, wherever it is - and its Keep me signed in goes too, so it cannot quietly sign back in. A device stays on the list while its session is open, or while it is kept signed in.
 
 ## How it works (developers)
@@ -94,7 +96,7 @@ WHERE t.selector = ? AND t.expires_datetime > UTC_TIMESTAMP()
 - **[Back to the page you were on after signing in](Login-Return-PR-Review)** (#407, 5.8.0) - when a session *does* end, signing in takes you back to the page you were on. With Keep me signed in, the restore happens before any page sends you to the sign-in page, so you simply stay where you were.
 - **[Signed out in the middle of working](Issue-107-Signed-Out-While-Still-Working)** (#107) - why *active* analysts were signed out (API calls never refreshed the session file). This page is the other half: idle time, a closed browser, a restart.
 
-Test: `tests/keep-signed-in.php` - 32 checks over real HTTP against a disposable install: the tick only when on; signing in with it; the inbox opening from the cookie alone with the session gone, and the control without it; rotation and the race window; a copied cookie; Off, shortened, password changed, deactivated; sign out; no tick, no cookie; and Signed-in devices - two browsers listed with this device and kept-until marked, one signed out from the other (refused at its next click, the other carries on), *Sign out of all other devices* ending a third browser's Keep me signed in too, and this device unable to sign itself out from the list.
+Test: `tests/keep-signed-in.php` - 43 checks over real HTTP against a disposable install: the tick only when on; signing in with it; the inbox opening from the cookie alone with the session gone, and the control without it; rotation and the race window; a copied cookie; Off, shortened, password changed, deactivated; sign out; no tick, no cookie; and Signed-in devices - two browsers listed with this device and kept-until marked, one signed out from the other (refused at its next click, the other carries on), *Sign out of all other devices* ending a third browser's Keep me signed in too, and this device unable to sign itself out from the list; and the guards - 401 signed out, refused without the CSRF token, another analyst's device id signing out nothing, a non-administrator refused on the admin endpoint, and an administrator signing another analyst out everywhere while staying signed in.
 
 ---
 
