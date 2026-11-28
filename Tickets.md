@@ -189,10 +189,14 @@ Icon button on the ticket subject row toggles a popout mode where the folder lis
 
 Other people who should be kept in the loop on a ticket - the requester's manager, a colleague, a supplier - without someone retyping them into Cc on every reply. Built by @cloudcogsio ([PR review](Ticket-Participants-PR-Review)).
 
-- **Add** on the **Participants** row of the ticket header (after To and the date). Search People, or type an address: it matches a person's main or linked address, or creates the person. Before you add, the dialog says whose the address is and whether they are in another company.
+- **Add** on the **Participants** row of the ticket header, beside the requester. Search People, or type an address: it matches a person's main or linked address, or creates the person. Before you add, the dialog says whose the address is and whether they are in another company.
 - **× ** beside a name takes them off. Every change is in the ticket's history.
 - **Reply** puts the participants in Cc, once each, and never someone already in To. When you reply to someone other than the requester, the requester goes in Cc too. **Forward** never adds them.
 - **Automatic emails** copy them only if you choose: **Tickets → Settings → General → Participants are copied on** - assigned, closed, note shared. **Nothing is ticked** after the upgrade. Satisfaction surveys, the new-ticket acknowledgement and analyst emails never copy them; a muted requester still means no email to anyone.
+
+**Someone Cc'd on an email** *(5.12.0, Ed 28 Nov 2026 - one rule)*: **a Cc is shown, never acted on.** Each message in the thread says who it went to - *To* and *Cc*, one line, click to open it out - and beside every Cc'd address is **+ Participant**. Nobody is ever added because they were Cc'd: anyone can be, from a supplier to a mailing list or a system that answers automatically, and a participant gets every reply from then on. When you press **Reply** on an email that had Cc'd people who are not participants, a note in the reply box says *Cc'd on this email - will not get your reply*, each with **+ Participant**; adding one puts them in this reply's Cc as well. Forward never shows the note. So nobody is dropped without the analyst seeing it, and there is still only one way onto a ticket.
+
+**The ticket header** says who the **ticket** is for: **Requester** (with *Change requester*), **Participants** and **Opened**. Before 5.12.0 it showed one message's From / To / Cc / Date - usually the latest, often our own acknowledgement - so *From* was the service desk, *Change requester* sat beside someone who was not the requester, and the first email's Cc could not be seen anywhere.
 
 **Who cannot be a participant:** the requester (they get everything already), someone who has left, one of your own mailbox addresses, an analyst (analysts use **Watch**), and anyone at all on a **trashed** or **confidential** ticket. Making a ticket confidential - by hand, by its department or mailbox, from the portal, by a split or merge - removes its participants, each with a history row.
 
