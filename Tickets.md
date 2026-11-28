@@ -196,6 +196,15 @@ Other people who should be kept in the loop on a ticket - the requester's manage
 
 **Someone Cc'd on an email** *(5.12.0, Ed 28 Nov 2026 - one rule)*: **a Cc is shown, never acted on.** Each message in the thread says who it went to - *To* and *Cc*, one line, click to open it out - and beside every Cc'd address is **+ Participant**. Nobody is ever added because they were Cc'd: anyone can be, from a supplier to a mailing list or a system that answers automatically, and a participant gets every reply from then on. When you press **Reply** on an email that had Cc'd people who are not participants, a note in the reply box says *Cc'd on this email - will not get your reply*, each with **+ Participant**; adding one puts them in this reply's Cc as well. Forward never shows the note. So nobody is dropped without the analyst seeing it, and there is still only one way onto a ticket.
 
+**Participant, or Cc in the reply box?**
+
+| Make them a **participant** when... | Type them into **Cc** in the reply box when... |
+|---|---|
+| they should follow the whole ticket - a manager who wants every update, a colleague with the same problem, a supplier working on the fix | this one email is all they need - one question for them, one thing to let them know, or someone copied in only as a courtesy |
+| *they get every reply from then on, and the automatic emails ticked in Settings* | *they get that email and nothing after it* |
+
+If you are unsure, ask: would they want the next reply too? And never make someone a participant if they should not read everything on the ticket - every reply goes to them. (The same guidance is in Tickets → Help → Participants.)
+
 **The ticket header** says who the **ticket** is for: **Requester** (with *Change requester*), **Participants** and **Opened**. Before 5.12.0 it showed one message's From / To / Cc / Date - usually the latest, often our own acknowledgement - so *From* was the service desk, *Change requester* sat beside someone who was not the requester, and the first email's Cc could not be seen anywhere.
 
 **Who cannot be a participant:** the requester (they get everything already), someone who has left, one of your own mailbox addresses, an analyst (analysts use **Watch**), and anyone at all on a **trashed** or **confidential** ticket. Making a ticket confidential - by hand, by its department or mailbox, from the portal, by a split or merge - removes its participants, each with a history row.
