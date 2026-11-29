@@ -221,6 +221,19 @@ Every view shares the sidebar filters:
 - **Tag** (when the sidebar-filter tag option is enabled)
 - **Project** (3.2.0) - All projects, Not in a project, or one project; shown only when a task on the board belongs to a project
 
+**Hide done** leaves out every task in a closed status. On the board the Done columns stay, empty, with a count of what is hidden, so a card can still be dragged into them *([#442](https://github.com/edmozley/freeitsm/issues/442))*.
+
+## Archiving done tasks *([#442](https://github.com/edmozley/freeitsm/issues/442))*
+
+A done or cancelled task can leave the board without being deleted:
+
+- **By hand:** **Archive** from its right-click menu, or the archive button on a Done column, which archives every task the column shows (it asks first, with the count).
+- **By itself:** a set number of days after it was finished - **Tasks → Settings → Archive**: Never, or 7 to 365 days (30 unless you change it).
+
+**Archived** in the sidebar lists them for the current filter, searchable by number or title, with **Restore** to put one back. A restored task stays on the board for another full period. Reopening a task brings it back too.
+
+Archiving only tidies the board and the list (and the table, calendar and timeline). The task keeps its history, still counts in the evidence report and its project, and its links and follow-ups still open it. How it works: [Archiving done tasks - Developer Guide](Tasks-Archive-Developer-Guide).
+
 ## Projects (3.2.0)
 
 A [project](Projects)'s work items are ordinary tasks, so they stay on this board for the people doing them. A card that belongs to a project shows a chip with the project's name in its colour, and the task window has a **Project** field for top-level tasks (a picker for analysts who can open Projects, plain text for everyone else). Deleting a project never deletes its tasks. See [Projects](Projects#project-tasks-are-ordinary-tasks).
@@ -245,7 +258,7 @@ Where the time ended up shows on the project's Budget tab, under **Time by accou
 
 ## Settings
 
-`tasks/settings/` has nine tabs:
+`tasks/settings/` has these tabs:
 
 | Tab | Configures |
 |-----|-----------|
@@ -257,9 +270,10 @@ Where the time ended up shows on the project's Budget tab, under **Time by accou
 | **Time** | Where scheduled work and time entries are offered: tasks, subtasks, both, or nowhere |
 | **Involved** | Whether each person on a task ticks off their own part (GH #89) |
 | **Checklists** | Whether tasks can carry checklists from the Checklists module (off by default, 2.10.0) - see [Checklists on tasks](Checklists-and-SOPs#-using-one-on-a-task) |
+| **Archive** | When done tasks archive themselves - Never, or 7 to 365 days after they were finished (#442) - see [Archiving done tasks](#archiving-done-tasks) |
 | **Evidence** | Whether a completed task's checklist can still change, whether an occurrence of a repeat can be deleted, the status a skipped occurrence moves to, and who can run the evidence report (#181) - see [Repeating task evidence](Repeating-Task-Evidence#6-settings---tasks--settings--evidence) |
 
-Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`, `tasks_time_scope`, `tasks_collaborator_completion`, `tasks_checklists_enabled`, `tasks_evidence_*`) are stored as keys in the shared `system_settings` table.
+Module options (`tasks_calendar_span_mode`, `tasks_card_fields`, `tasks_tag_settings`, `tasks_time_scope`, `tasks_collaborator_completion`, `tasks_checklists_enabled`, `tasks_evidence_*`, `tasks_archive_after_days`) are stored as keys in the shared `system_settings` table.
 
 ## Read only access *(#181)*
 
@@ -292,6 +306,7 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 | `task_tags` | Tag lookup (name, colour) |
 | `task_tag_map` | Task ↔ tag many-to-many junction |
 | `task_time_entries` | Time recorded against a task — one row per sitting. Mirrors `ticket_time_entries` |
+| `tasks.archived_datetime` / `restored_datetime` | *(#442)* Archived by hand / brought back - [developer guide](Tasks-Archive-Developer-Guide) |
 | `tasks.assigned_supplier_id` / `assigned_contact_id` | *(3.3.0)* The contractor doing the task - a supplier and a person there (`suppliers`, `contacts`); `includes/task_contractors.php` |
 
 ---

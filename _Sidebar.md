@@ -346,6 +346,7 @@
   - [↳ 🛠️ Task ID and hover card - review (#405)](Tasks-ID-And-Hover-Card-PR-Review)
   - [↳ 🛠️ Task ID, Company column and hover card — Developer Guide](Tasks-ID-And-Hover-Card-Developer-Guide)
   - [↳ 🛠️ Task board and subtasks — Developer Guide](Task-Board-and-Subtasks-Developer-Guide)
+  - [↳ 🗄️ Archiving done tasks — Developer Guide](Tasks-Archive-Developer-Guide)
   - [↳ 🧑‍🤝‍🧑 People on a task ("Involved")](People-on-a-Task)
     - [↳ 🛠️ People on a task — Developer Guide](People-on-a-Task-Developer-Guide)
   - [↳ 🔁 Repeating tasks](Recurring-Tasks)
