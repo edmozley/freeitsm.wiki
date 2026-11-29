@@ -591,6 +591,7 @@
     - [↳ 🛠️ Shapes, pages and layers](Network-Mapper-Shapes-and-Layers-Developer-Guide)
     - [↳ 🛠️ Icon libraries and images](Network-Mapper-Icon-Libraries-Developer-Guide)
     - [↳ 🛠️ Knowledge links and export](Network-Mapper-Knowledge-and-Export-Developer-Guide)
+  - [↳ 🖼️ A background picture on a page - design](Network-Mapper-Background-Design)
 - [Workflows](Workflows)
   - [↳ 🔀 Branches: If / Otherwise and Choose by value](Workflow-Branching-Design)
     - [↳ 🛠️ Branching - Developer Guide 1: the engine](Workflow-Branching-Developer-Guide-1-Engine)
