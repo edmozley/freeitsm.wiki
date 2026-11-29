@@ -207,6 +207,7 @@ A fourth tab beside **Fields**, **Preview** and **What happens next** ([#348](ht
 - **A request keeps the price it was made at** (`form_submissions.catalogue_*`).
 - **An item may ask no questions** once it has a price, a picture or a short description; any other form still needs a question.
 - **Before Database Verification** the tab says verification is needed, and nothing else changes.
+- **Where an approved request's ticket goes** *([#348](https://github.com/edmozley/freeitsm/issues/348) slice 3)*: *When a request is approved, its ticket goes to* - a **Team**, an **Analyst** and a **Ticket type** for the ticket an approval raises (the analyst is assignee and owner). Nobody / the ticket type rules by default, which is the behaviour before. Stored on the form (`forms.catalogue_ticket_team_id`, `_analyst_id`, `_type_id`), carried to each new version, and checked again when the ticket is raised: a team or analyst made inactive since is skipped, and a type belonging to another company than the requester's is not used. A form whose *What happens next → When approved* list raises the ticket keeps configuring it there.
 
 The whole of it for the people who run the catalogue: [Portal Request Catalogue → The catalogue card](Portal-Request-Catalogue#the-catalogue-card-540). How it works: [Catalogue approvals - Developer Guide §9](Catalogue-Request-Approvals-Developer-Guide#9-the-catalogue-card-and-cancelling-gh-348-540).
 
