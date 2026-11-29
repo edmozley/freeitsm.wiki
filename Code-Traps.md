@@ -35,6 +35,10 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **A war room column added in a release is read only through `warRoomHasCol()`** (`includes/warroom.php`). One unguarded clause in the channel list's unread count - `wm.thread_root_id` - returned HTTP 500 for the whole war room on an install that had not yet run Database Verification. Without the column, the feature switches off and administrators get a notice ([War Room - Developer Guide §7f](War-Room-Developer-Guide#7f--before-database-verification-590)). The same rule is worth following in any module: a page should never depend on a column that only Database Verification makes.
 
+- **The shared header (`includes/waffle-menu.php`) is on every analyst page, so one wrong tag in it breaks them all.** A stray `</div>` after a dialog closed each page's own layout box in 5.12.0: Tickets → Settings drew nothing ([#453 / #454](Issue-453-454-Stray-Div-Broke-Page-Layout)). `tests/template-div-balance.php` (CI) checks every template's divs balance; `tests/page-div-balance.php` checks 124 real pages on a test install.
+
+- **No `autofocus` on a page that is shown inside another page's frame.** The browser scrolls the outer page to show the focused field: System → Branding opened scrolled past its heading because its sign-in preview autofocused the email box. The sign-in pages skip it when `?preview=1`.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.
