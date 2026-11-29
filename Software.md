@@ -62,6 +62,22 @@ Term is optional: a licence with no term behaves as before.
 
 Searchable and sortable table with status badges. **CSV export** of all licence data for spreadsheet analysis.
 
+### Seats *(#437)*
+
+Open a licence: **Seats** says who uses it.
+- **Give a seat:** search for a **person** or a **device** to give them one, and use **Remove** to take it back. *Per user* licences take people, *Per device* take devices, and any other kind takes either.
+- **Used:** the list's **Used** column says *22 of 25 used*. Giving out more seats than the licence has is allowed, because the software is usually in use already while a true-up is ordered, and it shows in red.
+- **History:** a removed seat is kept under *Earlier holders*.
+
+Where seats show:
+- **A person's page** in People lists the licences they use, both their own seats and those on a device they hold.
+- **A device's Software tab** lists its seats.
+- **The portal:** with **System → Self-service portal → Show licences and software on My equipment** (off by default), people see their licences on My equipment. Only the names are shown, never a key or a cost.
+
+**Software by hand.** The inventory agent and Intune record what is installed and keep it up to date. For a machine they can't reach, a device's Software tab can **Add software by hand** from the applications in Software. It's marked *Added by hand*, stays until someone removes it, and only those rows can be removed there.
+
+How it works: [Licence seats - Developer Guide](Licence-Seats-Developer-Guide).
+
 ## Settings
 
 - **API Keys**: generate and revoke keys for the external software-inventory submission API and the [browser extension](Browser-Extension)
@@ -77,4 +93,5 @@ Interactive guide at `software/help.php` covering software inventory, dashboard 
 |-------|---------|
 | `software_inventory` | One row per machine × installed application |
 | `software_licences` | Licence records. `licence_type` = how it is counted; `licence_term` (5.11.0) = how long it lasts. `SoftwareService` (`includes/services/software.php`) is the one place they are written: `TERMS`, `legacyTerm()` (the old "Subscription" type, sent), `migrateLegacyTerms()` (Database Verification), `termReady()` (the column exists yet). Test: `tests/software-licence-term.php` |
+| `software_licence_assignments` | *(#437)* A licence's seats: a person (`user_id`) or a device (`asset_id`); `removed_datetime` set = an earlier holder. `SoftwareSeats` (`includes/services/software_seats.php`) |
 | `apikeys` | Generated API keys with usage tracking. ⚠️ Note the spelling: `apikeys`, **not** `api_keys`, which is the separate REST API v1 key store behind **System → API**. Two different key systems, and only this one authenticates the [inventory agent](Inventory-Agent) |
