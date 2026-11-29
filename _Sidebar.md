@@ -599,6 +599,7 @@
   - [↳ 🛠️ Workflow engine — Developer Guide](Workflow-Engine-Developer-Guide)
   - [↳ 🛠️ Workflows for tasks — Developer Guide](Task-Workflows-Developer-Guide)
   - [↳ 🛠️ Workflow notes on a ticket — Developer Guide](Workflow-Ticket-Notes-Developer-Guide)
+  - [↳ ✉️ The requester's reply in a workflow - design](Workflow-Reply-Text-Design)
   - [↳ 🛠️ Workflow category routing — Developer Guide](Workflow-Category-Routing-Developer-Guide)
   - [↳ 📐 Workflows in order, child tickets - design (#304)](Workflow-Order-Design)
   - [↳ ⏰ Time-Based Triggers](Time-Based-Triggers)

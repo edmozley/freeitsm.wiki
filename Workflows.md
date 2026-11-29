@@ -430,6 +430,21 @@ Common variables for ticket triggers:
 - For `ticket.created`: also `{{ticket.assigned_team_id}}` / `{{ticket.assigned_team_name}}` — the team it arrived with
 - For `ticket.team_assigned`: also `{{team_id}}` / `{{team_name}}` — the team it was handed to. ⚠️ Not `ticket.assigned_team_id`: this event does not carry it, and a condition on it never matches.
 
+### The requester's reply *([discussion #451](https://github.com/edmozley/freeitsm/discussions/451))*
+
+On **The requester replies to a ticket**, the reply itself is offered too, for email and portal replies alike. Put `{{reply.new_text}}` in a **Send email** and you can read, and answer, what they wrote from your phone, without a shared mailbox.
+
+| Code | Gives |
+|---|---|
+| `{{reply.new_text}}` | Only what they just wrote, without the quoted emails underneath. When the quoted part can't be found it's the whole reply, so nothing is ever lost. |
+| `{{reply.body}}` | The reply as it shows on the ticket. |
+| `{{reply.from}}`, `{{reply.from_name}}` | Who sent it |
+| `{{reply.received}}` | When it arrived |
+| `{{reply.subject}}` | Its subject line |
+| `{{reply.has_attachments}}` | `Yes` or `No`. The files stay on the ticket. |
+
+Both text codes are **plain text**, cut short after about 10,000 characters. In an HTML email body they go in escaped with their line breaks kept, so what a requester types can only ever be text. On a **confidential** ticket the text is filled in only for **Send email** (which only sends a confidential ticket to its requester or analysts); in every other action it's empty, and webhooks, Slack and Teams never get it. The text isn't copied into the run history either. How it all works, and the decisions behind it: [The requester's reply in a workflow - design](Workflow-Reply-Text-Design).
+
 In `ticket_id` fields, the default `{{ticket.id}}` is pre-filled — leave it as-is so the workflow operates on whichever ticket triggered it. Specifying a literal id hard-codes the workflow to one ticket.
 
 **Key methods:** `WorkflowEngine::availableVariables($trigger)` (the merge-code catalogue), `variablePrefixes($trigger)` (open-ended shapes like `submission.fields.`).
