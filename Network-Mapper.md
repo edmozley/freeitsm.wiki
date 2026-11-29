@@ -204,6 +204,23 @@ One diagram can have several **pages** - an overview, then a page per site or pe
 
 To move something to another layer, select it and pick the **Layer** in its side panel, or right-click it. Each page has its own CMDB objects, so the same server can appear on the overview and on its site page. Export and Present show the page you are on, without its hidden layers.
 
+### Background Picture *([discussion #434](https://github.com/edmozley/freeitsm/discussions/434))*
+
+Each page can have a **background**: a floor plan, a site map or a photo of a rack, so icons and CMDB objects go where they really are.
+
+| | |
+|---|---|
+| Set it | **Layers** → **Set background**, or right-click an empty part of the page → **Background...** |
+| From | A PNG, JPEG, GIF or WebP upload, **a page of a PDF** (you pick which), or one of **My images** |
+| From Visio | File → Save As → **PDF** or **PNG** in Visio first; .vsdx files aren't read |
+| Where it goes | Its own **Background** layer, always at the bottom and **locked**, so clicking on the plan never moves it. Fitted to the paper when one is set, otherwise to what is on the page |
+| Adjust it | **Layers** → **Adjust**, or right-click → **Adjust background**: drag to move, corners keep its shape (**Shift** stretches), and a bar with **Opacity**, **Fit**, **Original**, **Remove** and **Done** (or Esc) |
+| Change or remove | **Layers** → **Change** / **Remove**. The picture stays in My images |
+
+A big picture is made smaller in the browser (up to 4,000 pixels across, as WebP) before it's uploaded, so it works whatever the server's upload limit. A PDF page is drawn in the browser with the same pdf.js the Files module uses. **Corner handles keep every picture's proportions now, not only a background's**; the side handles still stretch it one way.
+
+**A read-only map for other people:** export the page as **PNG** or **PDF** and **Save to Files** into a folder their team can open (saving again with the same name adds a new version), or put it in a Knowledge article with **Insert picture from Files** so requesters see it in the Help Centre. Both are snapshots. The design and what might follow: [A background picture on a diagram page - design](Network-Mapper-Background-Design).
+
 ### Selecting Several Things and Groups
 
 - **Shift+click** or **Ctrl+click** adds or removes an item; **drag on empty space** draws a selection box; **Ctrl+A** selects everything on the page

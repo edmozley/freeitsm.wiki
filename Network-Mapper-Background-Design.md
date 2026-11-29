@@ -1,6 +1,6 @@
 # A background picture on a diagram page - design (discussion #434)
 
-> **Status: design agreed 29 November 2026, being built.**
+> **Status: built 29 November 2026** (#3256-#3257), not yet released. Code: `assets/js/network-mapper-background.js` (PDF page, shrinking) and `assets/js/network-mapper.js` (dialog, layer, Adjust); server: `NetworkMapperService::replacePages()`; test: `tests/network-mapper-background.php`.
 
 **The request**, from @Shadowtech87 on [discussion #434](https://github.com/edmozley/freeitsm/discussions/434):
 
@@ -32,7 +32,7 @@ So a background can be done by hand today: add a layer, move it to the bottom, p
 
 ## 2. Set background
 
-**Layers → Background**, and **Background** on the right-click menu of an empty part of the canvas. It opens a dialog with:
+**Layers → Set background**, and **Background...** on the right-click menu of an empty part of the canvas. It opens a dialog with:
 
 - **Upload a picture or a PDF**: PNG, JPEG, GIF, WebP or PDF.
 - **Or pick one of My images.**
@@ -48,9 +48,9 @@ So a background can be done by hand today: add a layer, move it to the bottom, p
 
 ## 3. Adjust background
 
-**Layers → Background → Adjust**, or right-click → **Adjust background**:
+**Layers → Adjust**, or right-click → **Adjust background**:
 
-- The Background layer unlocks and the picture is selected, with a small bar over the canvas: **Opacity**, **Fit**, **Original size**, **Remove** and **Done**.
+- The Background layer unlocks and the picture is selected, with a small bar over the canvas: **Opacity**, **Fit**, **Original**, **Remove** and **Done**.
 - Drag it to move it. Corner handles **keep its proportions**; hold **Shift** to stretch it.
 - **Done** (or Esc) locks the layer again.
 
