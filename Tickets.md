@@ -372,6 +372,12 @@ Laid out to give the message the room *(2.10.0)*:
 
 For developers: the markup is in `tickets/index.php` (the reply modal), the menus and their mutual exclusion in `assets/js/inbox.js`, the look in `assets/css/inbox.css`.
 
+### Who sent each reply *([#452](https://github.com/edmozley/freeitsm/issues/452))*
+
+A reply from a ticket - email or any chat channel - records the analyst who sent it. The thread shows *by Jane* beside it, and the ticket's **Audit** says *Reply sent*. What FreeITSM sends by itself (acknowledgements, CSAT, workflows) has no name.
+
+In a chat, the reply comes from the channel, as before, unless the channel's **Replies say who sent them** (Settings → Messaging) starts each reply with the analyst's name, or their name and the ticket's team: *Jane (Service Desk): Thanks, we are on it.* A pre-approved WhatsApp template is always sent as approved. How it works: [Who sent a reply - Developer Guide](Who-Sent-A-Reply-Developer-Guide).
+
 ### Changing the requester *(5.2.0)*
 
 **Change requester**, beside the sender at the top of a ticket, makes it someone else's - a colleague who logged it on their behalf, a mistake at intake ([#308](https://github.com/edmozley/freeitsm/issues/308)). Search by name or address (linked addresses count) and pick. The change is always in the ticket's history. The new requester must be in the ticket's company - move the ticket first if not.
