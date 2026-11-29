@@ -1,6 +1,6 @@
 # A background picture on a diagram page - design (discussion #434)
 
-> **Status: built 29 November 2026** (#3256-#3257), not yet released. Code: `assets/js/network-mapper-background.js` (PDF page, shrinking) and `assets/js/network-mapper.js` (dialog, layer, Adjust); server: `NetworkMapperService::replacePages()`; test: `tests/network-mapper-background.php`.
+> **Status: built 29 November 2026** (#3256-#3257), not yet released. Code: `assets/js/network-mapper-background.js` (PDF page, shrinking) and `assets/js/network-mapper.js` (dialog, layer, Adjust); server: `NetworkMapperService::replacePages()`; test: `tests/network-mapper-background.php`. How it works underneath: [Network Mapper Background - Developer Guide](Network-Mapper-Background-Developer-Guide).
 
 **The request**, from @Shadowtech87 on [discussion #434](https://github.com/edmozley/freeitsm/discussions/434):
 

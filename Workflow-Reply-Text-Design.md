@@ -1,6 +1,6 @@
 # The requester's reply in a workflow - design (discussion #451)
 
-> **Status: step 1 (the reply merge codes) built 29 November 2026** (#3253-#3255), not yet released. Step 2, the optional AI clean-up (section 6), comes later. The code is in `includes/workflow_reply.php` and `workflow/includes/engine.php`; the test is `tests/workflow-reply-text.php`.
+> **Status: step 1 (the reply merge codes) built 29 November 2026** (#3253-#3255), not yet released. Step 2, the optional AI clean-up (section 6), comes later. The code is in `includes/workflow_reply.php` and `workflow/includes/engine.php`; the test is `tests/workflow-reply-text.php`. How it works underneath: [Workflow Reply Text - Developer Guide](Workflow-Reply-Text-Developer-Guide).
 
 **The request**, from @marek557 on [discussion #451](https://github.com/edmozley/freeitsm/discussions/451):
 
