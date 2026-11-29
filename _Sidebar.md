@@ -362,6 +362,7 @@
         - [↳ 🛠️ Forms on tasks — Developer Guide](Task-Forms-Developer-Guide)
       - [↳ 📐 Task work view - design (#190)](Task-Work-View-Design)
   - [↳ 📐 Complete history for tasks and tickets - design (#430)](Complete-History-Design)
+    - [↳ 🕘 Complete history - Developer Guide](Complete-History-Developer-Guide)
   - [↳ 🏢 Moving a task between companies](Moving-a-Task-Between-Companies)
     - [↳ 🛠️ Moving a task between companies — Developer Guide](Moving-a-Task-Between-Companies-Developer-Guide)
 - [🚀 Projects](Projects)

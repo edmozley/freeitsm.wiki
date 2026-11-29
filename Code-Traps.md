@@ -39,6 +39,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **No `autofocus` on a page that is shown inside another page's frame.** The browser scrolls the outer page to show the focused field: System → Branding opened scrolled past its heading because its sign-in preview autofocused the email box. The sign-in pages skip it when `?preview=1`.
 
+- **Ticket audit lines are written by the server, in the save - never from the browser.** `logAudit()` in `inbox.js` is a deliberate no-op and `log_ticket_audit.php` writes nothing ([#430](Complete-History-Developer-Guide)). Bringing either back writes every line twice; a new ticket field is audited in `TicketsService::updateTicket()`'s `$audits`.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

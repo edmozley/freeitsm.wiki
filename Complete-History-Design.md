@@ -1,6 +1,6 @@
 # Complete history for tasks and tickets - design (#430)
 
-> **Status: design, waiting for @Dr4inder to confirm before anything is built.** Proposed 24 November 2026. Questions for him are in [section 9](#9-questions-for-dr4inder); decisions taken with Ed are in [section 8](#8-decisions).
+> **Status: built 29 November 2026, after 5.12.1** (#3247-#3250), all three steps - [Complete history - Developer Guide](Complete-History-Developer-Guide). @Dr4inder confirmed the design on 25 November with two clarifications, both built (section 8).
 
 **The request**, from @Dr4inder on [issue #430](https://github.com/edmozley/freeitsm/issues/430):
 
@@ -106,6 +106,10 @@ Every entry says who: an analyst by name, or **API** with the key's name, **Work
 - **24 November 2026 (Ed):** a History button with a filterable timeline modal, rather than a longer section in the task window. Tasks and tickets share the component.
 - **24 November 2026 (Ed):** comments, notes and time entries are read into the timeline, not copied into the history tables.
 - **24 November 2026 (Ed):** ticket auditing moves into the service, so every path records the same way in the same save.
+- **25 November 2026 (@Dr4inder's review):** the timeline, the History button and the time-entry granularity are right, and "saved together" means one transaction in the common service path. Two clarifications:
+  - **A time entry's creation history must not change or disappear later.** Built as stored *logged / changed / removed* lines. Reading an entry in is only for one logged before this, and it says *as it is now*. The description's "every existing record is complete immediately" was too strong and is not claimed.
+  - **Visibility applies to the timeline response itself.** Both readers answer only after the record's company check, and a line never carries a comment's or note's text.
+- **29 November 2026:** the time-entry note's text is not put in the history; a note-only edit is one line. Views stay in the ticket Audit as before.
 
 ## 9. Questions for @Dr4inder
 
