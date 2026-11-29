@@ -378,6 +378,7 @@
     - [↳ 9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps)
     - [↳ 10 Contractors](Projects-Internals-10-Contractors)
   - [↳ 📐 A chart of accounts - design (#282)](Project-Chart-Of-Accounts-Design)
+  - [↳ 🛠️ Costs on tasks - Developer Guide](Project-Task-Costs-Developer-Guide)
 - [Assets](Assets)
   - [↳ 🛠️ Asset list by type - review (#340)](Assets-Group-By-Type-PR-Review)
   - [↳ 🏢 Moving an asset between companies](Moving-an-Asset-Between-Companies)

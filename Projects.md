@@ -1095,6 +1095,26 @@ The table shows **Planned**, **Actual**, **Forecast** and **Variance** - planned
 
 Click a line to change or delete it. Every change goes into the project's history.
 
+### Costs on tasks
+
+When a supplier quotes a price for one piece of work (a licence renewal, a server, a configuration job), put the amount **on that task** instead of adding everything up and dividing it between tasks by percentage.
+
+| | |
+|---|---|
+| **From the Plan tab** | Point at a task and click **+ cost**. The dialog opens with the task chosen and its name filled in: type the amount and pick the account |
+| **From the Budget tab** | In any budget line, **A cost of** picks the task (grouped by stage), or **The whole project** |
+| **On the Plan tab** | Each task shows what its costs add up to; click it to jump to them on the Budget tab. Each lane's header adds up its tasks: *£8,750.66 costs* |
+| **On the Budget tab** | Once a line names a task, the lines are grouped: each stage with a subtotal, tasks in no stage, then **The whole project** |
+
+A cost on a task **is a budget line**, so everything on this page applies to it: its account or split, planned and spent dates, forecast, contract and cost centre. The tiles, the forecast, **Spend over time**, **Costs and income by account**, report packs and the REST API all include it, **once**.
+
+- **Both ways together.** Costs that belong to no one task stay as costs of the whole project. Use whichever fits each cost.
+- **Time is unchanged.** The hours logged on a task still count in the task's own account, split by percentage ([Accounts](#accounts-510)). A cost on a task is money you type in; time is hours someone logs.
+- **A task that leaves the project, or is deleted, leaves its cost behind** as a cost of the whole project, so the budget never loses money. Putting the task back doesn't re-attach it: pick the task again under **A cost of**.
+- **Only top-level tasks.** A subtask's cost goes on its parent task.
+
+How it works underneath: [Costs on tasks - Developer Guide](Project-Task-Costs-Developer-Guide).
+
 ### Labour
 
 The time logged on the project's tasks. **Projects → Settings → Budget** decides how it is costed:
