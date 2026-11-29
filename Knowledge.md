@@ -112,6 +112,15 @@ The embedding model can be **OpenAI**, **Azure OpenAI** or **your own server** (
 
 Developers: [Knowledge embeddings - developer guide](Knowledge-Embeddings-Developer-Guide).
 
+
+## A picture from Files *([#424](https://github.com/edmozley/freeitsm/issues/424))*
+
+The article editor's **Insert picture from Files** button (under **...** on a narrow window) opens the Files picker, showing only pictures. The chosen picture goes into the article **as a copy**:
+- it's fetched through Files with your own rights, so you need **Download** on the folder;
+- it's scaled and capped like a picture from your computer;
+- its name becomes the alt text.
+
+**Why a copy, not a link:** most readers of an article can't open the Files folder it came from, whether they're other analysts or portal users. A linked picture would be blank for them. A document you want kept in one place belongs in the article's **Documents**, attached **From Files** as a link. The code is `kbInsertPictureFromFiles()` in `assets/js/knowledge.js`, and the picker's `accept: 'image'` is in `assets/js/files-picker.js`.
 ## Ask AI
 
 AI chat panel powered by your chosen provider — **Anthropic Claude, OpenAI, or any model via OpenRouter** (see [AI Providers](AI-Providers)). The user asks a question; the model searches the knowledge base via vector similarity, picks relevant articles, and answers grounded in those articles' content. Sources are cited so the user can verify and read deeper.
