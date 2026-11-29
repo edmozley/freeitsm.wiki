@@ -1,6 +1,6 @@
 # 🧱 #453 / #454 One stray `</div>` broke the layout of every analyst page
 
-*[GitHub #453](https://github.com/edmozley/freeitsm/issues/453) and [#454](https://github.com/edmozley/freeitsm/issues/454), reported by @pappas81 · every module · broke in 5.12.0, fixed after 5.12.0 (#3229-#3231)*
+*[GitHub #453](https://github.com/edmozley/freeitsm/issues/453) and [#454](https://github.com/edmozley/freeitsm/issues/454), reported by @pappas81 · every module · broke in 5.12.0, fixed in 5.12.1 (#3229-#3231)*
 
 ## What you saw
 
@@ -53,7 +53,7 @@ The second part of #453, mail checking that spins for ever, is not explained by 
 
 ## What this means for you
 
-Upgrade to the release after 5.12.0 and hard-refresh (Ctrl-F5). There is nothing to change in the database.
+Upgrade to 5.12.1, run Database Verification (it finds nothing to change) and hard-refresh (Ctrl-F5).
 
 ## Related
 
