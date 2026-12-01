@@ -152,6 +152,18 @@ An open article now says where it lives, who looks after it and whether it is cu
 
 Developer view: [Knowledge - reading and lists: Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide).
 
+## Versions (5.17.0)
+
+*From [#465](https://github.com/edmozley/freeitsm/issues/465), by @Dr4inder.* Saving with **Save as new version** has always kept the text as it was before, but until 5.17.0 only the REST API could read it. Now **Versions**, in an article's **⋯** menu, lists them - the current text first, then each saved one with who saved it and when.
+
+- **Open** a version to read it as it was.
+- **Compare with** any other version - the current one is chosen for you - to see what changed: added words in green, removed ones struck through in red. It compares the words, so a change of formatting alone does not show.
+- **Restore** puts it back. The current text is kept as a version **first**, so a restore never loses anything and can itself be undone. It is recorded in the article's History as *Earlier version restored*, with the version number.
+- **Who:** anyone who can open and save the article - the same people. An old version can hold text that was taken out on purpose, so it is never shown more widely than the article itself.
+- **Every save, or only when asked:** **Knowledge → Settings → Versions → Keep a version** - *Only when Save as new version is ticked* (the default, as before) or *Every time the title or text changes*. With every time on, a bad edit can always be undone; a save that changes neither (a review date, say) keeps nothing.
+
+**For developers:** `KnowledgeService::listVersions()`, `getVersion()`, `restoreVersion()` and `autoVersionOn()` (`includes/services/knowledge.php`), served by `api/knowledge/versions.php`. A row in `knowledge_article_versions` holds the text **as it was before** the save that kept it, under the number it had then; the article row is always the current version. A restore is an ordinary `saveArticle()` with `save_as_version`, so it takes the same locks, size checks and events, plus the `version_restore` audit action. The comparison is in `assets/js/knowledge.js` - `kbVersionText()` turns each version into plain text, `kbDiff()` is Myers' algorithm on words. Tested by `tests/knowledge-versions.php`.
+
 ## Drafts and Publish (5.7.0)
 
 Some articles start as **drafts**: anything the AI writes for you (the [Assistant](#assistant), **Write up** on a ticket, a project's document) and anything a migration script imports with `is_published: false`. A draft shows a **Draft** badge in the article list and under its title - *"Only analysts can see this article until it is published"* - and requesters, the Help Centre, web chat and AI answers ignore it.
@@ -285,7 +297,7 @@ Interactive guide at `knowledge/help.php` covering article creation, publishing 
 | Table | Purpose |
 |-------|---------|
 | `knowledge_articles` | Core article record — including `tenant_id` (owning company; **NULL = shared with all**) and `audience` (`internal` / `customer` / `public`) |
-| `knowledge_article_versions` | Version history with archived content |
+| `knowledge_article_versions` | Earlier versions - the text before each versioned save ([Versions](#versions-5170)) |
 | `knowledge_article_tags` | Many-to-many tags |
 | `knowledge_tags` | Tag definitions |
 | `knowledge_articles.embedding` / `embedding_model` | The article's vector (JSON) and which model made it (`openai:text-embedding-3-small`, `compatible:nomic-embed-text`). *Corrected 28 Nov 2026: this row used to name a `knowledge_embeddings` table, which has never existed.* |
