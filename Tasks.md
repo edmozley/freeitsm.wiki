@@ -314,11 +314,11 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 
 ## Completing a task (5.15.1)
 
-Three things finish a task in one click: **Mark complete** on the right-click menu, the **Complete** button in a task's Work view, and the **tick box** on a subtask. All three set the status chosen under **Tasks → Settings → Statuses → Completing a task sets**.
+Two things finish a task in one click: the **Complete** button in a task's Work view, and the **tick box** on a subtask. Both set the status chosen under **Tasks → Settings → Statuses → Completing a task sets**.
 
-Left on **Automatic** it is the first closed status in your order - *Done* on a standard install, as it always was. Choose one if you reorder your statuses: before this setting, moving *Cancelled* above *Done* made all three cancel tasks instead (GH [#495](https://github.com/edmozley/freeitsm/issues/495)). **Status** on the right-click menu still sets exactly the status you pick.
+Left on **Automatic** it is the first closed status in your order - *Done* on a standard install, as it always was. Choose one if you reorder your statuses: before this setting, moving *Cancelled* above *Done* made them cancel tasks instead (GH [#495](https://github.com/edmozley/freeitsm/issues/495)). The board's right-click menu used to have **Mark complete / Reopen** too; it was removed, because it saved the same field as **Status**, which lists every status with the current one ticked - as the table and timeline menus always did.
 
-For developers: `TasksService::completeStatusId()` is the one rule (chosen, if still an active closed status; otherwise the first closed by `display_order`). `get_task_statuses.php` flags that status `is_completion`, which the menu (`tasks-ctx-menu.js`) and the Work view (`completeFromWork()` in `tasks.js`) look for; `api/tasks/toggle_subtask.php` asks the service directly. Tested by `tests/tasks-complete-status.php`.
+For developers: `TasksService::completeStatusId()` is the one rule (chosen, if still an active closed status; otherwise the first closed by `display_order`). `get_task_statuses.php` flags that status `is_completion`, which the Work view (`completeFromWork()` in `tasks.js`) looks for; `api/tasks/toggle_subtask.php` asks the service directly. Tested by `tests/tasks-complete-status.php`.
 
 ## Related pages
 
