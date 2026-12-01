@@ -125,6 +125,8 @@ Articles brought across from another knowledge base often wrap every picture in 
 
 On a phone the picture opens full screen, as a file in Files does.
 
+**In the Help Centre too (5.17.0).** Customers reading an article in the self-service portal get the same: a picture opens enlarged in the same viewer, with the article's other pictures to step through, and a picture wrapped in a link to itself opens there instead of leaving the article. The code is shared - `assets/js/article-pictures.js` (`ArticlePictures.init(body, nameFor)`), loaded by the Knowledge page and, through `$needsPictureViewer` in `self-service/includes/footer.php`, by `self-service/help-centre.php`. The viewer is handed only the article's own picture addresses, so the portal needs no Files access for it.
+
 ## More actions above an article (5.15.0)
 
 Above an article, **Share** and **Edit** are always there - and **Publish** while it is a draft. The actions used less often are in the **...** menu ([#479](https://github.com/edmozley/freeitsm/issues/479)):
