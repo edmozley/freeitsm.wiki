@@ -1,6 +1,6 @@
 # Knowledge and Tasks follow-ups - PR review (#494, #498, #499, #500)
 
-Three pull requests from @Dr4inder, all opened the day 5.15.0 shipped and merged the same evening. They will be in the next release.
+Four pull requests from @Dr4inder, all opened the day 5.15.0 shipped. Three were merged the same evening; the fourth was closed in favour of fixing its cause. All of it will be in the next release.
 
 | PR | What it does | Verdict |
 |---|---|---|
