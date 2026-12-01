@@ -1,4 +1,4 @@
-# Knowledge and Tasks follow-ups - PR review (#494, #498, #500)
+# Knowledge and Tasks follow-ups - PR review (#494, #498, #499, #500)
 
 Three pull requests from @Dr4inder, all opened the day 5.15.0 shipped and merged the same evening. They will be in the next release.
 
@@ -7,6 +7,7 @@ Three pull requests from @Dr4inder, all opened the day 5.15.0 shipped and merged
 | [#498](https://github.com/edmozley/freeitsm/pull/498) | Tasks sidebar toggles fit the sidebar in every language | Merged as sent |
 | [#500](https://github.com/edmozley/freeitsm/pull/500) | German: the 77 Tasks strings added since 5.13.0 | Merged as sent |
 | [#494](https://github.com/edmozley/freeitsm/pull/494) | Knowledge: focus after a dialog, one Esc handler, the Delete label | Merged with one fix |
+| [#499](https://github.com/edmozley/freeitsm/pull/499) | Forms settings: the approval questions are headings, not click targets | Closed - the cause fixed one level up |
 
 ## #498 - the Tasks sidebar toggles
 
@@ -48,3 +49,19 @@ Three of the four follow-ups listed under "Left as it is" in [Knowledge batch - 
 **Not taken, and the PR said why:** counting deleted folders in `analyst_lifecycle.php`. A fixed `is_deleted = 0` there would fail on an install that has not yet run Database Verification, and the hint would vanish - worse than the harmless overcount.
 
 `tests/knowledge-dialogs-focus.php` checks the focus return, nested dialogs, a close that moved the focus on purpose, an opener that has gone, and Esc - 4 of its 6 checks fail on the old code.
+
+## #499 - Forms settings questions
+
+**The symptom, rightly spotted.** In **Forms → Settings → Approvals**, "When may a cost centre's deputy decide?" and "Email approvers from" looked like fields: full-width bordered boxes with a coloured border on hover. Clicking one opened the dropdown below it.
+
+**Why the PR was not merged.** It removed `for=` from the two labels so a click did nothing. That treats the click, not the look: the questions would still be boxes that look clickable, and the page would behave unlike every other settings page, where clicking a question focuses its field.
+
+**The cause.** The section (GH #160 Part C2) reuses the `.coll-effect` wrapper from Collections, whose rule turns **every** label inside it into a bordered option card. It was written for the radio cards that sit directly in the wrapper. The same rule had also boxed "Approvals needed" in the default-chain section.
+
+**The fix** (one rule): the card style is for the cards only.
+
+```css
+.coll-effect > label { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); ... }
+```
+
+The questions fall back to `.form-group label` - a plain heading above the field, as on every other settings page - and keep their `for=`, so clicking a question still focuses its field and a screen reader still reads the question as the field's name. Checked in light and dark, with the Collections cards unchanged.
