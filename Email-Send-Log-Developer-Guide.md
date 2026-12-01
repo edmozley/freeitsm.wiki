@@ -78,7 +78,7 @@ The placement varies because the surrounding code varies. What is constant is th
 |---|---|---|
 | `reply` | wrapped `try`/`catch` around the send, **rethrows** | the analyst must still be told it failed; the log records, it does not swallow |
 | `template` | after the send, plus the outer `catch`, plus **two early returns** | the early returns previously just `return`ed on a token failure — silent by construction |
-| `workflow` | wrapped `try`/`catch`, **rethrows** | the workflow run must still be marked failed |
+| `workflow` | **per batch** inside the send loop, plus a `catch` around the mailbox/token lookup that logs once per batch and rethrows | every batch is tried even after one fails (a team emailed *each*, [#502](https://github.com/edmozley/freeitsm/issues/502)); the action then throws naming who missed out, so the run is still marked failed |
 | `sla` | **inside** the per-recipient loop, rethrows | one bad address must not read as the whole alert failing |
 | `portal` | every `return false` branch, plus the outer `catch` | includes "no mailbox could send" with a NULL mailbox |
 | `password_reset` | both the Graph HTTP-status branch and the Gmail `catch` | two providers, two failure shapes |
