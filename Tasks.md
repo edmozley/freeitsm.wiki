@@ -311,6 +311,15 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 
 ---
 
+
+## Completing a task (5.15.1)
+
+Three things finish a task in one click: **Mark complete** on the right-click menu, the **Complete** button in a task's Work view, and the **tick box** on a subtask. All three set the status chosen under **Tasks → Settings → Statuses → Completing a task sets**.
+
+Left on **Automatic** it is the first closed status in your order - *Done* on a standard install, as it always was. Choose one if you reorder your statuses: before this setting, moving *Cancelled* above *Done* made all three cancel tasks instead (GH [#495](https://github.com/edmozley/freeitsm/issues/495)). **Status** on the right-click menu still sets exactly the status you pick.
+
+For developers: `TasksService::completeStatusId()` is the one rule (chosen, if still an active closed status; otherwise the first closed by `display_order`). `get_task_statuses.php` flags that status `is_completion`, which the menu (`tasks-ctx-menu.js`) and the Work view (`completeFromWork()` in `tasks.js`) look for; `api/tasks/toggle_subtask.php` asks the service directly. Tested by `tests/tasks-complete-status.php`.
+
 ## Related pages
 
 - [Projects](Projects) - plans, phases and health built on top of tasks
