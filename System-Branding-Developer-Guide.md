@@ -40,6 +40,10 @@ On layout: the analyst navbars are full, so below **1700px** the analyst link sh
 
 `save_branding.php` validates the three fields **before writing anything**, because the endpoint has no transaction. Text without an address, or an address without text, is refused.
 
+## Header and footer on Knowledge PDFs (5.15.0)
+
+The six header / footer slots were read only by Network Mapper. Since 5.15.0 Knowledge article PDFs use them too ([#493](https://github.com/edmozley/freeitsm/issues/493)), through the same `api/system/get_branding.php`, and two tokens were added: `{{page}}` and `{{pages}}`. Network Mapper prints both as `1`. How the PDF lays them out: [Knowledge - reading and lists: Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide), section "The branded PDF".
+
 ## Tests
 
 The link was checked over HTTP (9 checks), with every branding setting snapshotted and restored exactly afterwards:

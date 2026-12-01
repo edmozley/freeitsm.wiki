@@ -42,6 +42,16 @@ The main pane offers **four views** — **List**, **Cards**, **Tree** and **Deta
 
 In **Tree**, choosing a folder in the left panel keeps the tree where it is and scrolls the folder into view if it is off screen; **Up a level** and the breadcrumb do the same.
 
+### Folding the tree (5.15.0)
+
+In **Tree**, every folder with something inside it has an arrow beside it ([#464](https://github.com/edmozley/freeitsm/issues/464), raised by @Dr4inder). Click it to fold the folder away - its subfolders and articles disappear and the folder row stays - and click again to open it. **Collapse all** and **Expand all** sit above the tree: Collapse all leaves only the top-level folders (and the unfiled articles), Expand all opens everything. Folding never selects a folder, opens an article or ticks a box.
+
+- **Remembered in this browser**, so the tree comes back the way you left it.
+- **Filters stay on.** With a search or a tag filter, Expand all opens only what the filter found.
+- **Choosing a folder inside a folded branch** - from the left panel or the breadcrumb - unfolds the folders above it, so it is on screen and highlighted.
+- **A folded article cannot be selected by accident.** Shift-click ranges and Ctrl+A take only the rows you can see.
+- **Keyboard:** the arrows and both buttons are ordinary buttons - Tab reaches them, Enter or Space works them, and a screen reader hears "Collapse Networking" or "Expand Networking".
+
 Several articles can be **ticked** and then moved into a folder or given a new audience in one go. A plain click always opens a document, so the tick box is the selection mechanism; **Shift** and a tick takes a range, and the arrow keys, **Space**, **Ctrl+A** and **Escape** all work. The tick always matches the selection, in every view and with a tag filter on.
 
 **Delete from the right-click menu.** Right-click an article, in any view, and choose **Delete** to send it to the **Recycle Bin** without opening it first. It is the same action as **Archive** on an open article (the confirmation, the Recycle Bin, Restore), only quicker. A shortcut still has **Remove shortcut**, which takes away the pointer and leaves the article alone.
@@ -49,6 +59,30 @@ Several articles can be **ticked** and then moved into a folder or given a new a
 **Deleting a folder.** Right-click → **Delete**. A folder still has to be empty of articles and subfolders, but **articles in the Recycle Bin do not count**: once everything in a folder has been deleted, the folder can go too. Those articles stay in the Recycle Bin, and **restoring one brings its folder back** - and any parent folders that were deleted with it - in the same place, with the same permissions.
 
 **Esc closes the open Knowledge dialog** (History, Permissions, Move, Tags, Share by email, name prompts, Archived article, Exceptions), exactly as its Close or Cancel button would. And typing a search while an article is open now takes you to the results, as choosing a folder does; an unsaved edit is never hidden.
+
+### Badges, folder paths and owners in the list (5.15.0)
+
+Cards and list rows say more about each article ([#481](https://github.com/edmozley/freeitsm/issues/481), raised by @Dr4inder):
+
+| Beside the title | When |
+|---|---|
+| **Review overdue** (red) | its next review date has passed |
+| **Review due soon** (amber) | its review is due within 30 days - the same window as Knowledge → Review |
+| **Customers** / **Public** (blue) | customers, or anyone on the internet, can read it |
+
+An internal article with nothing due carries no badge. **Details** shows the same badges, and the Draft badge, after the name.
+
+**The folder path.** Whenever a list holds articles from more than one folder - a search, a tag filter, a folder with shortcuts in it - each article shows its folder as a path, *Service Desk › Runbooks*, so two articles with the same title in different folders can be told apart. A long path loses its middle (*Product › … › Client › Install*), and the whole path is in the tooltip. Browsing a single folder, every article is in that folder, so nothing is shown.
+
+**Author or owner.** After an import every article has the same author - whoever ran the import - while the owner is the person to ask. **Knowledge → Settings → Display** chooses what cards and rows name, for everyone:
+
+| Name on each card and row | Shows |
+|---|---|
+| **The author** (the default) | *By ...* - as before |
+| **The owner** | *Owner: ...*, or the author when an article has no owner |
+| **The author and the owner** | both, and the name once when they are the same person |
+
+*Decided with Ed, 1 December 2026: an install setting rather than a personal one, defaulting to the author so nothing changes until someone chooses; "due soon" is 30 days so a badge never disagrees with the Review page.*
 
 → **[Knowledge — folders and security](Knowledge-Folders-and-Security)**
 
@@ -103,6 +137,18 @@ Above an article, **Share** and **Edit** are always there - and **Publish** whil
 | **Archive** | last, apart from the rest and in red - sends it to the Recycle Bin |
 
 Archive used to be a large red button right beside Edit; now the button that removes an article is never the one beside the one you use every day. The menu works from the keyboard: the first item takes the focus, the **Up** and **Down** arrows move between items, and **Esc** closes it and puts the focus back on **...**. On a phone the bar at the bottom of the screen has three buttons - Share, Edit and ... - and the menu opens as a sheet from the bottom, like Share.
+
+## Reading an article (5.15.0)
+
+An open article now says where it lives, who looks after it and whether it is current ([#478](https://github.com/edmozley/freeitsm/issues/478), raised by @Dr4inder).
+
+- **Where it is filed.** Above the title: *Home › Service Desk › Runbooks*. Each part opens that folder. The left panel highlights the article's own folder while you read it - not wherever you came from - and goes back to your list's folder when you return to the list.
+- **Owner, review date and audience** join the line under the title: *Owner: ...*, *Review by 12 Jan 2027* (red - *Review overdue since ...* - once the date has passed, amber when it is within 30 days) and *Audience: Analysts only / Customers / Public*. All three are set in the editor; an article with no owner or no review date simply leaves that part out. On a phone they wait behind the tap that opens the rest of the details, except an overdue review, which stays in view beside *Modified*.
+- **A table of contents.** An article with **three or more** H2 and H3 headings gets a list of them. On a wide screen it sits in a column beside the text and **stays in view as you scroll**; in a narrower window or on a phone it is a folded **Contents** block above the text. Click an entry to jump to that heading (the heading takes the keyboard focus too). Each person can switch it off in **Knowledge → Settings → Left panel → Table of contents** - *Hide* gives the text the full width back.
+
+*Decided with Ed, 1 December 2026: the table of contents is a personal choice, on unless switched off - some people read top to bottom and want the width back.*
+
+Developer view: [Knowledge - reading and lists: Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide).
 
 ## Drafts and Publish (5.7.0)
 
@@ -204,6 +250,17 @@ Articles can be emailed externally via the configured mail provider — handy fo
 
 **Share → PDF** downloads the article as a searchable PDF, and an emailed article can carry one. It prints every language FreeITSM ships — Polish, Hindi, Tamil and the rest — wraps within the margins, prints the article's tables as tables, and carries your organisation's logo (**System → Branding**), or none if you have not set one. Chinese, Japanese and Korean are not covered yet. Since [#254](Issue-254-PDFs-Could-Not-Print-Polish); how PDFs are made: [PDF exports moved to PDFKit](PDF-Exports-Move-To-PDFKit).
 
+### The Branding header and footer (5.15.0)
+
+Every page of an article PDF - downloaded, or attached to an email - carries the **header and footer set in System → Branding** ([#493](https://github.com/edmozley/freeitsm/issues/493), raised by @Dr4inder): the same left, centre and right boxes Network Mapper diagrams use, so there is one place to brand output. The tokens are filled in for the article - `{{logo}}`, `{{title}}`, `{{author}}`, `{{version}}` (*Version 4*) and `{{modified}}` - and an empty box stays empty.
+
+- **Page numbers.** Every page says **Page 1 of 3** in the reader's language (*Seite 1 von 3* in German), always with the final total. It goes in the first empty footer box, right first; when all three are in use, on a second line under the right one. To put it somewhere else, use the new `{{page}}` and `{{pages}}` tokens in any box - `{{page}} / {{pages}}` prints *1 / 3* - and then no second counter is added.
+- **The article never runs into the header or footer**, on any page: paragraphs, pictures and tables that cross a page all stop above the footer and start below the header.
+- **A clear gap between the logo and the title**, even with a logo that carries a tagline or a title that wraps.
+- **No logo uploaded, or empty boxes:** nothing is printed in their place - no placeholder text and no broken picture. If the Branding settings cannot be read, the PDF still prints, with its page numbers.
+
+*Decided with Ed, 1 December 2026: the page counter places itself unless a box asks for it with `{{page}}`, so it appears without anyone editing Branding.*
+
 ## Settings
 
 - **Email settings**: SMTP / Graph configuration for outbound article emails
@@ -211,6 +268,8 @@ Articles can be emailed externally via the configured mail provider — handy fo
 - **Embeddings**: the embedding model that finds the articles - OpenAI, Azure OpenAI or your own server - and Generate ([above](#embeddings-5120-449)). Before 5.12.0 this was an OpenAI key on the AI tab.
 
 - **Reviews** (5.15.0, [#469](https://github.com/edmozley/freeitsm/issues/469)): review reminders to article owners - [above](#reviews-and-reminders-5150).
+- **Display** (5.15.0, [#481](https://github.com/edmozley/freeitsm/issues/481)): whether cards and rows name the author, the owner or both - [above](#badges-folder-paths-and-owners-in-the-list-5150).
+- **Left panel** (personal): the sidebar's behaviour, where you browse folders, and - since 5.15.0 - the **table of contents** beside long articles ([above](#reading-an-article-5150)). *5.15.0 fix: someone without Knowledge settings rights lands straight on this tab, and its choices used to show nothing ticked; they now load with the page.*
 - **Images** (5.9.0, [#417](https://github.com/edmozley/freeitsm/issues/417)): the largest picture an integration may upload through the REST API - 5, 10 (the default), 20, 25 or 50 MB. For each size it shows whether this server's PHP can take it, and what to raise if not; FreeITSM never changes server settings itself. Pictures added in the article editor are not affected. See [REST API - Knowledge](REST-API-Knowledge).
 
 API keys are encrypted at rest and masked in API responses.
@@ -253,6 +312,7 @@ Other notes:
 - The service layer unified **writes**, not reads — one place to write these columns, ~20 hand-rolled SELECTs to filter. Adding a new reader? Add the filter, and a case to `tests/knowledge-visibility/`.
 - `php tests/knowledge-visibility/run.php` — 88 integration checks (dev installs only).
 - **The article picker** (PR #253) is TinyMCE's own file picker, not a custom dialog. `file_picker_types: 'file'` puts a browse button only on the Link dialog's URL (the image and media dialogs keep their own flow), and `file_picker_callback` opens `kbOpenArticleLinkPicker()` - a TinyMCE `windowManager` dialog with a search box and a `tree` of results, so keyboard focus stays inside TinyMCE's focus trap. It searches the same permission-filtered list as the browser, `api/knowledge/knowledge_articles.php?limit=40&search=...` (`limit` is validated to 1-50, anything else is a 400), and returns `?article=N` with `{ text }` so display text the author already typed survives. TinyMCE stores the link as written (`href="?article=21"`). **TRAP:** that relative link resolves against wherever the article is read - the analyst page (`knowledge/?article=N`, opened by the link handler in `knowledge.js`) and the portal (`self-service/help-centre.php`, which takes `?article=N` as an alias of `?id=N` for exactly this reason). A new place that renders article bodies must handle `?article=N` too, or such links lead nowhere. `tests/knowledge-link-picker-editor.php` drives the real TinyMCE dialog in Chrome (12 checks).
+- Reading an article and the lists (5.15.0) - the folding tree, the breadcrumb, owner / review / audience, the table of contents, card badges and owners, and the branded PDF: **[Knowledge - reading and lists: Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide)**.
 - Folders and the access model have their own page: **[Knowledge — folders and security: Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)**. The short version: `includes/knowledge/visibility.php` is the one choke point, `knowledgeCanRead()` is built on the same clause the list uses so the two cannot drift, and `knowledge_acl` has **no allow/deny column** — polarity lives on the object, which is what makes a contradictory list unstorable.
 
 ## On a phone

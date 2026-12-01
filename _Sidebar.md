@@ -440,6 +440,7 @@
   - [↳ 🚚 PR #378 Migration API and its review](PR-378-Knowledge-Migration-API)
   - [↳ 🛠️ Knowledge embeddings - Developer Guide (5.12.0)](Knowledge-Embeddings-Developer-Guide)
   - [↳ 🔔 Review reminders - Developer Guide (5.15.0)](Knowledge-Review-Reminders-Developer-Guide)
+  - [↳ 📖 Reading and lists - Developer Guide (5.15.0)](Knowledge-Reading-and-Lists-Developer-Guide)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
     - [↳ 🛠️ Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
   - [↳ 🔒 Folders and security](Knowledge-Folders-and-Security)

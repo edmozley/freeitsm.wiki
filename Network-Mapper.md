@@ -279,6 +279,7 @@ Org-wide defaults configured at **System → Branding** (logo upload + the six t
 | `{{author}}` | Author's full name |
 | `{{version}}` | Version label |
 | `{{modified}}` | Locale-formatted updated datetime |
+| `{{page}}`, `{{pages}}` | `1` - a diagram is one page. The tokens exist for Knowledge article PDFs (5.15.0, [#493](https://github.com/edmozley/freeitsm/issues/493)); before then a diagram would have printed them as typed |
 
 Tokens are HTML-escaped at substitution so a diagram named `<script>` can't break out into JS. The logo renders as an `<img>` with max-height 28px so it sits neatly inside the strip. **Requires a page size** to be set (the page outline gives the strip its anchor points). Empty slots in the override modal mean *explicit blank* (overrides the org default with nothing); **Reset** clears all six overrides back to NULL so they inherit again. Per-diagram overrides live on six nullable `VARCHAR(200)` columns on `network_diagrams` and are carried forward on save-as-new-version.
 
