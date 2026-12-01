@@ -34,9 +34,21 @@ Articles are organised into folders, one folder per document, so there is always
 
 **Home** shows what is filed at the top level, plus the folders — not every article you own, any more than opening a disk lists every file on it. Searching and tag filters still look everywhere, and say which folder each result came from.
 
-The main pane offers **four views** — **List**, **Cards**, **Tree** and **Details** — remembered per analyst. Documents sort alphabetically with folders above them.
+The main pane offers **four views** — **List**, **Cards**, **Tree** and **Details** — remembered per analyst. Documents sort alphabetically with folders above them. Switching away from Tree shows the same thing as opening that view fresh (the top level, not every article flattened out).
 
-Several articles can be **ticked** and then moved into a folder or given a new audience in one go. A plain click always opens a document, so the tick box is the selection mechanism; **Shift** and a tick takes a range, and the arrow keys, **Space**, **Ctrl+A** and **Escape** all work.
+**A folder's count includes everything beneath it** - the articles in it and in all its subfolders, so a folder that only holds subfolders no longer reads 0. Only folders you can open are counted. In **Details** the count sits beside the folder's name.
+
+**The folder panel can be resized.** Drag the edge between the panel and the articles to make it wider (for long folder names) or narrower, or click the edge and use the **Left** / **Right** arrow keys (**Home** / **End** for narrowest / widest). It stays between 200px and half the window, and the width is remembered in this browser. If the panel is set to open on hover, it stays open while you are typing or tabbing inside it.
+
+In **Tree**, choosing a folder in the left panel keeps the tree where it is and scrolls the folder into view if it is off screen; **Up a level** and the breadcrumb do the same.
+
+Several articles can be **ticked** and then moved into a folder or given a new audience in one go. A plain click always opens a document, so the tick box is the selection mechanism; **Shift** and a tick takes a range, and the arrow keys, **Space**, **Ctrl+A** and **Escape** all work. The tick always matches the selection, in every view and with a tag filter on.
+
+**Delete from the right-click menu.** Right-click an article, in any view, and choose **Delete** to send it to the **Recycle Bin** without opening it first. It is the same action as **Archive** on an open article (the confirmation, the Recycle Bin, Restore), only quicker. A shortcut still has **Remove shortcut**, which takes away the pointer and leaves the article alone.
+
+**Deleting a folder.** Right-click → **Delete**. A folder still has to be empty of articles and subfolders, but **articles in the Recycle Bin do not count**: once everything in a folder has been deleted, the folder can go too. Those articles stay in the Recycle Bin, and **restoring one brings its folder back** - and any parent folders that were deleted with it - in the same place, with the same permissions.
+
+**Esc closes the open Knowledge dialog** (History, Permissions, Move, Tags, Share by email, name prompts, Archived article, Exceptions), exactly as its Close or Cancel button would. And typing a search while an article is open now takes you to the results, as choosing a folder does; an unsaved edit is never hidden.
 
 → **[Knowledge — folders and security](Knowledge-Folders-and-Security)**
 

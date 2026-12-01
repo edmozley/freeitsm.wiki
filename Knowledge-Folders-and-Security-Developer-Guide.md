@@ -379,7 +379,7 @@ Run: `php tests/knowledge-visibility/run.php` — 88 checks, dev installs only.
 
 | Table | Purpose |
 |---|---|
-| `knowledge_folders` | `parent_id`, `name`, `is_restricted`, `inherit_permissions` |
+| `knowledge_folders` | `parent_id`, `name`, `is_restricted`, `inherit_permissions`, `is_deleted` (a deleted folder kept for its recycled articles - see **[Folder soft delete: Developer Guide](Knowledge-Folder-Soft-Delete-Developer-Guide)**) |
 | `knowledge_acl` | `object_type` (`folder`/`article`), `object_id`, `principal_type`, `principal_id` — **no allow/deny column** |
 | `knowledge_shortcuts` | `article_id`, `folder_id` — a pointer with no permissions of its own |
 | `knowledge_user_groups` / `_members` | ad-hoc groups, membership carries `expires_at` |
@@ -399,6 +399,7 @@ Run: `php tests/knowledge-visibility/run.php` — 88 checks, dev installs only.
 - **[Folders and permissions](Knowledge-Folders-and-Permissions)** — design reasoning, and what was ruled out
 - **[Knowledge](Knowledge)** — the module overall
 - **[Mobile: Knowledge](Mobile-Friendly-Knowledge)** — the phone layer
+- **[Folder soft delete, resizable panel and folder totals: Developer Guide](Knowledge-Folder-Soft-Delete-Developer-Guide)** — `knowledge_folders.is_deleted`, its readiness probe, `initSidebarResize()`, `folderTotal()`
 
 ### 🟢 The editor pop-out has two columns, and everything on the right lives in `.kb-editor-side`
 

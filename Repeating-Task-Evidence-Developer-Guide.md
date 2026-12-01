@@ -134,6 +134,10 @@ So if creation fails, the expectation is still on the record, and the report sho
 
 **Read only** - `analystModuleLevel($conn, $id, 'tasks') === 'read'`: `TasksService::assertCanWrite()` throws `read_only` on every write method; every `api/tasks/*` writer calls `requireModuleWriteJson('tasks')` (`tests/module-access-coverage.php` fails if one does not); the pages get `body.module-read-only` and hide their writes; drags do not start.
 
+### Over the REST API *(5.15.0)*
+
+The history is served read-only by `GET /api/v1/tasks/{id}/history` (permission `task_history.read`) and a description change's before and after by `GET /api/v1/tasks/{id}/history/revisions/{revision}` (also `tasks.read`) - `apiTaskHistoryList()` / `apiTaskHistoryRevision()` in `api/v1/resources/tasks.php`, contributed by @cloudcogsio in [PR #457](https://github.com/edmozley/freeitsm/pull/457) ([#438](https://github.com/edmozley/freeitsm/issues/438)). Both read through `TaskHistory::forTask()` / `TaskHistory::revision()` with `$strict = true`: a table Database Verification has not created yet is no entries, any other failure is thrown (500), never an empty history. `forTask()`'s `$steps` argument includes checklist step entries only when the key also has `task_checklists.read` and Checklists is on. The History tab calls both with the defaults (lenient, steps included), so its behaviour did not change. Usage: [REST API: Tasks](REST-API-Tasks#-history-438). Test: `tests/api-task-history.php` (52 checks).
+
 ---
 
 ## 7. Traps

@@ -14,7 +14,7 @@ The complete usage guide for the **Tasks (kanban) module** of the [REST API](RES
 | 🔗 **Links respect company scope** | A task can link to a ticket, change or contract. Ticket, change *(5.5.0)* and parent-task links are validated against the key's **company scope** (one outside it is "unknown", exactly like one that does not exist), and a linked ticket's details only appear in responses when the key could read that ticket directly — tighter than the UI. |
 | 🏷️ **Tags are curated** | Task tags are a managed list (Tasks → Settings) — the API accepts existing names or ids and returns `422` for unknown ones rather than creating tags on the fly. |
 | 🏢 **Company-scoped** | Tasks belong to a company. A key sees and changes only tasks in its companies. *(This page said tasks were install-wide until #181; they have been scoped since tasks gained companies.)* |
-| 🧾 **History is recorded, not served** | Every write through the API is recorded on the task's history (#181) - who, when, what - shown in the task window and the [evidence report](Repeating-Task-Evidence). The API does not serve the history itself. |
+| 🧾 **History is recorded and served** | Every write through the API is recorded on the task's history (#181) - who, when, what - shown in the task window and the [evidence report](Repeating-Task-Evidence). Since [#438](https://github.com/edmozley/freeitsm/issues/438) the API serves it too: `GET /tasks/{id}/history`, with the `task_history.read` permission ([below](#-history-438)). |
 | 🔒 **Read only is enforced** | A key whose analyst has Read only access to Tasks is refused every write (`403`, code `read_only`). |
 
 ---
@@ -237,6 +237,57 @@ Send **either** `completed` **or** `result`:
 | `{ "result": "fail", "note": "Job 42 failed overnight" }` | A fail, with what went wrong (required) |
 
 Returns the step as it now stands. Errors: `404` - the task or step does not exist, is outside the key's companies, or the step is on another task; `422 missing_field` - a value or a fail's note is missing, or a `result` step was sent `completed`; `422 invalid_field` - neither or both of `completed` and `result`, a `completed` that is not `true` / `false`, or an unknown result.
+
+---
+
+## 🧾 History *(#438)*
+
+What the task window's **History** tab shows, newest first - status changes, who completed it, date and assignee changes, title, description, priority, estimate, tag and link edits, scheduled work, comments and time logged, company moves. Contributed by @cloudcogsio in [PR #457](https://github.com/edmozley/freeitsm/pull/457).
+
+- **The same reader as the History tab** (`TaskHistory::forTask()`), so anything the History tab gains appears here with no API change.
+- **Its own permission**, `task_history.read` (*Task history* on the key's permission list), the same as the ticket, problem and change audit endpoints. Existing keys do not get it until it is ticked.
+- **Company scope** as everywhere: a task outside the key's companies is `404`, the same as one that does not exist.
+- **Checklist step entries** carry a step's result, value and exception note, so they are included only when the key also has `task_checklists.read` and Checklists is switched on - the same rule as `GET /tasks/{id}/checklists`.
+- **Comments are one line, never their text**, so no `task_comments.read` is needed.
+- **A failed read is an error.** A history table that Database Verification has not created yet is no entries; any other database error is a `500`, never an empty list that looks like "nothing happened".
+- **No paging.** Up to the newest 500 entries of each of `event`, `audit` and `step`, plus every comment and time entry.
+
+### 🟢 `GET /tasks/{id}/history` &nbsp; `🔑 task_history.read`
+
+```json
+{ "data": [
+    { "at": "2026-11-30T14:05:00Z", "kind": "event", "type": "status_changed", "who": "Sam Patel",
+      "actor_kind": "analyst", "from": "In Progress", "to": "Done", "detail": {}, "job_run_id": null },
+    { "at": "2026-11-30T13:40:00Z", "kind": "read", "type": "comment_added", "who": "Sam Patel",
+      "actor_kind": "analyst", "from": null, "to": null, "detail": { "comment_id": 812 }, "job_run_id": null },
+    { "at": "2026-11-29T09:12:00Z", "kind": "event", "type": "description_changed", "who": "Alex Moore",
+      "actor_kind": "analyst", "from": null, "to": null, "detail": { "revision": 57 }, "job_run_id": null }
+] }
+```
+
+| Field | Meaning |
+|---|---|
+| `at` | When, ISO 8601 UTC |
+| `kind` | Which record the entry came from: `event` (the task's history), `audit` (older audit rows - company moves, checklist overrides, calendar sync), `step` (a checklist step's change) or `read` (a comment or time entry read in from its own table) |
+| `type` | What happened, e.g. `status_changed`, `completed`, `description_changed`, `time_logged`, `comment_added` |
+| `who`, `actor_kind` | The person, and whether it was an `analyst`, a `workflow`, the API and so on |
+| `from`, `to` | The value before and after, where the change has one |
+| `detail` | Extra facts for the type - **always an object**, `{}` when there are none. A `time_logged` entry marked `"as_now": true` was read from the time entry as it stands today, because its original logging was never recorded |
+| `job_run_id` | The scheduled run that made the change, when one did |
+
+Errors: `403` without `task_history.read`; `404` - no such task, or one outside the key's companies.
+
+### 🟢 `GET /tasks/{id}/history/revisions/{revision}` &nbsp; `🔑 task_history.read` + `tasks.read`
+
+A description change's text before and after - the History tab's **View**. The `revision` is the `detail.revision` of a `description_changed` entry. The text is the task's description, so the key also needs `tasks.read`, as `GET /tasks/{id}` does.
+
+```json
+{ "data": { "id": 57, "at": "2026-11-29T09:12:00Z", "who": "Alex Moore",
+            "before": "<p>Renew the certificate.</p>",
+            "after": "<p>Renew the certificate and update the load balancer.</p>" } }
+```
+
+Errors: `403` without either permission; `404` - no such revision, a revision of another task, or a task outside the key's companies (none of the text is in the answer).
 
 ---
 

@@ -9,7 +9,7 @@ The series, proposed and built by [cloudcogsio](https://github.com/cloudcogsio),
 | [#283](https://github.com/edmozley/freeitsm/issues/283) / PR [#318](https://github.com/edmozley/freeitsm/pull/318) | Files in S3-compatible storage, and safe moves | ✅ Merged with fixes in 5.2.0 - [PR review](Files-S3-Storage-PR-Review) · [developer guide](Files-Storage-Developer-Guide) |
 | [#284](https://github.com/edmozley/freeitsm/issues/284) | **System → Storage**: ticket and change attachments, documents, screen recordings and War Room files, each with its own Server folder / S3 switch | ⏳ Design agreed, his to build |
 | [#293](https://github.com/edmozley/freeitsm/issues/293) | Files recycle bin | ⏳ Waiting |
-| [#285](https://github.com/edmozley/freeitsm/issues/285) | Files: make available offline | ⏳ Waiting |
+| [#285](https://github.com/edmozley/freeitsm/issues/285) / PR [#488](https://github.com/edmozley/freeitsm/pull/488) | Files: make available offline | ✅ Merged with fixes for 5.15.0 - [PR review](Files-Offline-PR-Review) · [developer guide](Files-Offline-Copies-Developer-Guide) |
 | [#286](https://github.com/edmozley/freeitsm/issues/286) | **System → Backups** and restore, with S3 as the offsite target | ⏳ Built on his fork, waits for #284 |
 
 **When to use this page:** when the last of these is merged, go down the list below. Tick off what the series covered, and build what is left. Until then, check each new PR against it, so nothing here gets built twice.

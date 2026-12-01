@@ -129,6 +129,17 @@ Every row in the bell has an **(i)** beside its **x**. Click it and the row open
 
 It only ever explains **your own** notifications, and if you can no longer see the ticket it says so instead of showing its history. A row that stands for several merged updates explains the latest. Rows from before 5.8.0 say *only a name was kept*, and still show the matching history line. An administrator looking into a ticket for somebody else uses debug tool **D021**, which gives the same answer from the same code.
 
+## Working down a long list *(5.15.0)*
+
+Contributed by @cloudcogsio in [PR #455](https://github.com/edmozley/freeitsm/pull/455) ([#439](https://github.com/edmozley/freeitsm/issues/439)).
+
+- **The bell stays open while you clear.** Clearing a row with its **x** - Clear or Cancel in the box that asks - no longer closes the list, so you can work down it without reopening the bell each time. Clearing the **last** row closes it, because nothing is left. A row's open **(i)** explanation goes with it.
+- **Keyboard users keep their place.** After a clear, focus moves to the next row's **x** - or back to the bell when the list is empty - instead of jumping to the top of the page.
+- **Jump to the end.** When the list is longer than the panel, a small round button sits at the bottom centre: an arrow down (**Jump to the end**) while there is more below, and an arrow up (**Back to the top**) once you reach the end. It is hidden when everything fits, and it sits in the middle so it never covers a row's **(i)** or **x**. If your computer is set to reduce motion, it jumps straight there instead of scrolling smoothly.
+- **Clear all** is unchanged: it empties the list and the bell stays open.
+
+Both bells get this - the analyst bell and the self-service portal's.
+
 ## The portal has one too
 
 Since [portal managers](Portal-Managers), the self-service portal has the same bell for every manager - telling them, when **System → Managers** says to, that someone on their team has raised a ticket. It looks and works exactly like this one, because it *is* this one.

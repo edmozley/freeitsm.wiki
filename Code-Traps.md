@@ -41,6 +41,10 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **Ticket audit lines are written by the server, in the save - never from the browser.** `logAudit()` in `inbox.js` is a deliberate no-op and `log_ticket_audit.php` writes nothing ([#430](Complete-History-Developer-Guide)). Bringing either back writes every line twice; a new ticket field is audited in `TicketsService::updateTicket()`'s `$audits`.
 
+- **A folder that holds stored files is created through the function that guards it, even when it is only a cache.** On an S3 install a custom Files storage folder may never have been created, so the first offline copy's plain `mkdir` made `<root>/offline` with no `.htaccess` or `web.config`. `copyKey()` and `keepUploadCopy()` now call `filesStorageRoot()` first, which runs `uploadPrepareDir()` ([PR #488](Files-Offline-PR-Review)). `filesOfflineRoot()` must stay side-effect free - every S3 download calls it.
+
+- **"Live folders only" in Knowledge goes through `knowledgeLiveFolderSql()`**, never a hand-written `is_deleted = 0` (`includes/knowledge/visibility.php`). `knowledge_folders.is_deleted` arrives with Database Verification but the code arrives with the upgrade, so one bare `is_deleted = 0` fails every Knowledge request on an install that has not verified yet. The helper adds the clause only once the column exists ([#492](Knowledge-Folder-Soft-Delete-Developer-Guide#the-readiness-probe)).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

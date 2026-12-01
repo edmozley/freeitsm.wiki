@@ -198,6 +198,18 @@ The panel is built with `textContent` only and opens as a sibling **after** the 
 
 > **TRAP:** the row's x was the `&times;` glyph, which fonts place low and off-centre, so it never sat true in its circle. It is a drawn SVG cross now - keep it that way.
 
+## 4c. 🧹 Clearing in place and the jump button (5.15.0, [#439](https://github.com/edmozley/freeitsm/issues/439))
+
+Contributed by @cloudcogsio in [PR #455](https://github.com/edmozley/freeitsm/pull/455), with a keyboard follow-up. All of it is in **`assets/js/notification-bell.js`** (now `?v=10` in `includes/notification_bell.php` - bump it on any change, both bells load it from there), `assets/css/notification-bell.css` and two strings in `lang/en/common.php` (`notifications.jump_end`, `notifications.jump_top`). No new endpoint: a row's x still posts `{ ids: [id] }` to the `clear` URL from `NotificationBell.init()`.
+
+**Staying open.** The document click-outside handler closed the panel on any click outside it - and the shared confirm dialog (`.fitsm-confirm-overlay`) *is* outside it, so its OK and Cancel shut the list they were asking about. The handler now returns early for a click inside `.fitsm-confirm-overlay`. In `clearOne()` the row is removed **after** the server agrees (awaited, unlike mark-read), with its `.nb-explain` sibling; when no `.nb-item` is left the empty message is drawn and the panel closes.
+
+**Focus after a clear.** The removed row held focus, so without help a keyboard user landed on `<body>`. Before removing, `clearOne()` notes the element after the row (or after its explanation); afterwards it focuses that row's `.nb-clear`, falling back to the first row, or `btn.focus()` (the bell) when the list is empty.
+
+**The jump button.** `#nbJump` sits in `.nb-jump-wrap`, which is `position: sticky` with no height, so it floats at the bottom centre without adding space under the list. `paintJump()` hides it unless `scrollHeight - clientHeight > 8`, and flips it to `.up` ("Back to the top") within 8px of the end, updating `title` and `aria-label`. It runs on open, on scroll (passive), when an explanation opens or closes, and after a clear - anything that changes the list's height. The click scrolls with `behavior: 'smooth'`, or `'auto'` when `prefers-reduced-motion: reduce` matches. Colours are existing tokens only (`--surface`, `--surface-hover`, `--border`, `--accent`, `--shadow`), so the CSS colour guard is unchanged.
+
+> **TRAP:** anything that opens a dialog from inside the bell must keep the `.fitsm-confirm-overlay` early return in the click-outside handler, or the panel closes underneath it again.
+
 ## 5. ⚠️ Verifying this feature
 
 **Every failure mode looks identical to success.** A suppressed notification, a rejected one, a thrown-and-swallowed one and a correctly-quiet one all present as an empty table. So every rule needs a **positive control**, not just a negative one:

@@ -22,6 +22,8 @@ A document lives in **exactly one folder**. There is always a single honest answ
 
 A folder must be **empty before it can be deleted**. That is deliberate: deleting a folder full of documents is not a tidying-up action and should not be one click.
 
+**Articles in the Recycle Bin do not count** *(PR [#492](https://github.com/edmozley/freeitsm/pull/492))*. A folder whose only articles are in the Recycle Bin can be deleted. Its articles stay restorable: restoring one brings the folder back - and any deleted folders above it - where it was, with the permissions it had. Until an administrator runs **Database Verification** after the upgrade, folder delete says so and does nothing.
+
 ### Shortcuts
 
 Some documents genuinely belong in two places. Ctrl-drag leaves the document where it lives and puts a **pointer** to it in the folder you dropped it on.

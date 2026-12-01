@@ -20,6 +20,18 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| Dec 2026 | [#488](https://github.com/edmozley/freeitsm/pull/488) | Files: Make available offline - with S3 storage, chosen files and folders keep a copy on the server, made by a background job within a limit | cloudcogsio | Merge, with fixes | [Files offline copies](Files-Offline-PR-Review) |
+| Dec 2026 | [#492](https://github.com/edmozley/freeitsm/pull/492) | Knowledge: an empty folder can be deleted while its recycled articles keep their folder and permissions; restoring one brings the folder back | Dr4inder | Merge, with fixes | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#471](https://github.com/edmozley/freeitsm/pull/471) | Knowledge: the folder panel can be resized by dragging or with the arrow keys | Dr4inder | Merge, with fixes | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#491](https://github.com/edmozley/freeitsm/pull/491) | Knowledge: Delete on an article's right-click menu | Dr4inder | Merge | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#485](https://github.com/edmozley/freeitsm/pull/485) | Knowledge: Esc closes the dialogs (#476) | Dr4inder | Merge | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#484](https://github.com/edmozley/freeitsm/pull/484) | Knowledge: searching while an article is open shows the results (#475) | Dr4inder | Merge | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#483](https://github.com/edmozley/freeitsm/pull/483) | Knowledge: leaving Tree reloads the list; Details shows a folder's count by its name (#473) | Dr4inder | Merge, with fixes | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#482](https://github.com/edmozley/freeitsm/pull/482) | Knowledge: folder counts include their subfolders (#472) | Dr4inder | Merge, with fixes | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#461](https://github.com/edmozley/freeitsm/pull/461) | Knowledge: the tree keeps its scroll and shows the folder you pick in the sidebar | Dr4inder | Merge, with fixes | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#462](https://github.com/edmozley/freeitsm/pull/462) | Knowledge: checkboxes stay in step with the selection | Dr4inder | Merge | [Knowledge batch](Knowledge-Batch-PR-Review) |
+| Dec 2026 | [#457](https://github.com/edmozley/freeitsm/pull/457) | REST API: a task's history - GET /tasks/{id}/history (#438) | cloudcogsio | Merge | [REST API: Tasks](REST-API-Tasks) |
+| Dec 2026 | [#455](https://github.com/edmozley/freeitsm/pull/455) | Notification bell: stays open while you clear, with a jump to the end of a long list (#439) | cloudcogsio | Merge, then polish | [Notifications](Notifications) |
 | Nov 2026 | [#350](https://github.com/edmozley/freeitsm/pull/350) | Docker: every folder FreeITSM stores files in on a volume, so a rebuild no longer deletes them | vsc55 | Merge, with fixes | [Docker volumes](Docker-Volumes-PR-Review) |
 | Nov 2026 | [#349](https://github.com/edmozley/freeitsm/pull/349) | The catalogue card - a picture, a short description and a price; Your requests lists every request; the requester can cancel one awaiting approval (slice 1 of #348) | vsc55 | Merge, with fixes | [Catalogue card](Catalogue-Card-PR-Review) |
 | Nov 2026 | [#352](https://github.com/edmozley/freeitsm/pull/352) | Microsoft 365 in System → Integrations: Entra ID and Intune together, Intune set up there in two halves | vsc55 | Merge, with fixes | [Microsoft 365 in Integrations](Microsoft-365-Integrations-PR-Review) |

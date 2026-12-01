@@ -17,6 +17,7 @@ It looks and works like a Windows desktop on purpose: everybody already knows ho
 | 👁️ **Open without downloading** | PDFs, Word documents, spreadsheets, images, video, audio, text - and zip files, browsed like a folder. |
 | 🖋️ **View only and watermarks** | Let someone read a file without taking a copy, and stamp their name, the time and their IP address across it. |
 | 🧾 **Everything audited** | Opening a folder, viewing, downloading, uploading, renaming, moving, deleting, permission changes, and every refusal. |
+| 📴 **Make available offline** | With S3-compatible storage, keep chosen files and folders on the server as well, so they open while S3 cannot be reached. See [below](#make-available-offline-5150). |
 
 ---
 
@@ -347,6 +348,51 @@ If the storage cannot be reached, people see a clear "storage can't be reached" 
 - The default **Storage folder** is `uploads/files/` inside FreeITSM. On Docker it is the `files` volume, so it survives updates. Somewhere outside the web root is better still.
 - The tab shows where files are now, how many are stored, how much space they use and how much is free on that disk, and warns if the web server cannot write there.
 - **Changing the storage folder moves the files** (above) - you no longer copy them by hand first. *(Before 5.2.0 it moved nothing.)*
+
+### Make available offline *(5.15.0)*
+
+When Files is kept in **S3-compatible storage**, a file or folder can also be kept as a copy on the FreeITSM server. Opening or downloading it then uses that copy first, so it opens faster - and **it still opens while the storage provider cannot be reached**. The copy in S3 stays the master. Think of the runbook, the network diagram or the disaster recovery plan: the things you need most on the day the storage is down.
+
+Nothing changes for an install that keeps Files in a folder on the server - everything is local already, so the options are not shown.
+
+**Right-click a file or folder** for:
+
+| Option | What it does |
+|---|---|
+| **Make available offline** | Keeps a copy on the server. A file up to 64 MB is copied straight away; bigger files, and everything in a folder, are copied by the background job within a few minutes. |
+| **Remove offline copy** | Stops keeping it offline. The copy is deleted unless something else still keeps it - a folder above it, or another file sharing the same stored bytes. |
+| **Don't keep offline** | Leaves one file or subfolder out of a folder that is kept offline. |
+| **Keep offline again** | Undoes Don't keep offline. |
+
+With several items selected, the menu offers each option that fits at least one of them, and acts on those.
+
+**A folder covers everything in it** - subfolders, and files added later. The nearest mark wins, the same way permissions inherit: a folder kept offline inside one that was left out is kept again. Only the current version of each file is kept, and files in the recycle bin are not (they are again if restored).
+
+**The ticks** on the icons:
+
+- **Solid green** - available offline.
+- **Hollow** - still being copied. For a folder, something in it that you can see is still being copied.
+- **Amber** - a copy failed (for example the file is missing from S3). It is tried again a day later.
+- **Grey** - the state could not be read.
+
+A folder's tick only reflects what you can see in it. **Properties** has an **Offline** row too.
+
+**Who can do it.** Every option needs **Modify** on the folder (for a file, the folder it is in), or the **Files → Storage** permission. Everything is recorded in the audit trail.
+
+**A mark covers only what the person who made it can open.** The background job never copies anything that person could not have opened by hand: a subfolder closed to them is not copied. If they lose access to something, or **their account is deactivated, their mark stops counting** - a mark further up takes over, and anyone with Modify can mark it again as their own. The Storage tab says how many marks belong to people who are no longer active.
+
+**Files → Settings → Storage** shows:
+
+- how many copies there are and how much disk they use, and what is marked (folders, files, left out, and by how many people);
+- a **Limit for offline copies** (no limit by default, or 10 GB up to 2 TB). Marking something that would go past it is refused, an upload past it keeps no copy, and the job stops copying at it and says so on this tab;
+- **Clear**, which removes every mark for everyone - the job then deletes the copies;
+- after the storage folder is changed, an old folder that **could not be confirmed** to be a different place, with **Remove**. Remove checks again first, and deletes nothing if the two turn out to be the same place.
+
+The job also always leaves at least 1 GB of the disk free, so offline copies can never fill the disk that uploads need.
+
+**The background job** is **Files offline copies** (`files_offline_sync`, Reporting → System logs → Background jobs). It runs every five minutes, and only while something is marked or copies are left to tidy. It copies what is missing, deletes copies nothing covers any more, and carries a very large file over several runs. Copies are checked against their size and SHA-256 before they are used, so a half-written copy is never served.
+
+How it works: [Files offline copies - Developer Guide](Files-Offline-Copies-Developer-Guide). Contributed by @cloudcogsio ([PR #488](https://github.com/edmozley/freeitsm/pull/488), [review](Files-Offline-PR-Review)).
 
 ### The logo on the desktop
 
