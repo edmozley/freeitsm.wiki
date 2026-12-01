@@ -837,3 +837,11 @@ SLA-related tables (`sla_calendars`, `sla_calendar_hours`, `sla_calendar_holiday
 - [🛠️ CSAT delay and reminder - Developer Guide](CSAT-Delay-and-Reminder-Developer-Guide)
 - [🛠️ Watching a ticket - Developer Guide](Ticket-Watchers-Developer-Guide)
 - [Record previews](Record-Previews) — the **ⓘ** beside every linked record, and what each card shows
+
+## Analysts without Tickets access (5.15.1)
+
+An analyst who cannot open the Tickets module - for example a manager given **Forms** only, so they can approve requests - is **not** listed as an analyst folder in the inbox and is **not** offered in any assign list: a ticket given to them could never be worked.
+
+One exception, so nothing disappears: if such an analyst still holds tickets (assigned before their access changed), their folder stays, marked **no Tickets access**. Move those tickets to someone who can work them, or give the analyst Tickets access under **System → Analysts**.
+
+Who can open Tickets is decided exactly as everywhere else - the module switches, the analyst's own modules and their teams'. Raised in [#497](https://github.com/edmozley/freeitsm/issues/497).
