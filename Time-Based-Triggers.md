@@ -26,6 +26,7 @@ There is no save, no request, no actor — so there is nothing to hang a `dispat
 | `sla.breached` | `cron/sla_breach_check.php` | every 5 min |
 | `contract.expiring` | `cron/workflow_scheduled.php` | hourly |
 | `asset.warranty_expiring` | `cron/workflow_scheduled.php` | hourly |
+| `ticket.waiting` | `cron/workflow_scheduled.php` - [#504](https://github.com/edmozley/freeitsm/issues/504), on the days the workflows' `waiting.days` conditions name; see [Reminders](Workflows#reminders-a-ticket-that-has-waited-a-number-of-days-504) | every 5 min |
 | `project.stage_due` | `cron/workflow_scheduled.php` (and opening the Projects portfolio) | hourly |
 | `project.milestone_due` / `project.milestone_missed` | `cron/workflow_scheduled.php` (and opening the Projects portfolio) - 3.3.0 | hourly |
 | *Planned maintenance start / end* | `cron/workflow_scheduled.php` (and opening Service Status, the portal or Watchtower) | hourly - not a trigger itself: at its start it becomes an incident, which fires `service_status.incident_created` |

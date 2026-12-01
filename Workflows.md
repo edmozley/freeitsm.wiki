@@ -62,6 +62,51 @@ A fire-once ledger (`workflow_scheduled_emissions`, unique key + `INSERT IGNORE`
 
 📖 **Full write-up: [Time-Based Triggers](Time-Based-Triggers)** — the triggers and their crons, the ledger, the fingerprint, the four starter recipes, cron setup, and how to test the whole thing by hand without waiting for a scheduler.
 
+## Reminders: a ticket that has waited a number of days (#504)
+
+*From [#504](https://github.com/edmozley/freeitsm/issues/504), by @bigtrodat.* The time-based trigger **A ticket has waited a number of days in its status** chases tickets nobody answers. The usual shape is three workflows:
+
+| Workflow | Conditions | Actions |
+|---|---|---|
+| First reminder | Status **is** Awaiting Response · `waiting.days` **equals** 3 | Send an email to the requester |
+| Second reminder | Status **is** Awaiting Response · `waiting.days` **equals** 7 | Send an email to the requester |
+| Close | Status **is** Awaiting Response · `waiting.days` **equals** 14 | Send a closing email · Set the ticket's status to Closed |
+
+A reminder can quote what the analyst asked:
+
+```
+Hello,
+
+we are still waiting for your answer to our question of {{last_message.sent}}:
+
+{{last_message.text}}
+
+{{last_message.from_name}}
+```
+
+**How the days work**
+
+- **The days come from the workflows.** Each `waiting.days` condition names a day - *equals 3* is day 3, *is one of 3, 7* is days 3 and 7, *is greater than 6* is day 7. There is nothing else to set, and an **active** workflow on this trigger cannot be saved without one (a draft can).
+- **Use *equals* for each step.** *Is greater than 6* also matches the 14-day step, so a "second reminder" written that way would go out again with the closing email.
+- **What the wait counts from:** the later of when the ticket entered its status and the last message **a person** wrote on it - the requester (an email or a portal reply, but not an out-of-office) or an analyst. So an answer starts the wait again, and FreeITSM's own messages - acknowledgements, these reminders - do not. Whole 24-hour days, the same in every time zone.
+- **Each step fires once per wait.** A new status, or a new message, starts a new wait, and the steps can fire again.
+- **Catching up:** a ticket that has already passed several steps - you have just switched the workflows on, or the scheduled job was not running - gets only the **latest** step it has reached. A ticket waiting 20 days is closed with its closing message, not sent two reminders in the same minute first.
+- Closed and deleted tickets are never looked at.
+- It needs the **workflow_scheduled** job (System → Background jobs), like every time-based trigger.
+
+**Merge codes:** `{{waiting.days}}` is the step that fired, `{{waiting.actual}}` how many days it has really waited (more than the step after a catch-up), `{{waiting.since}}` when the wait began, plus every `{{ticket.*}}` code and `{{last_message.*}}` (below).
+
+**For developers**
+
+| File | What it does |
+|---|---|
+| `includes/ticket_waiting.php` | `ticketWaitingThresholds()` reads the days from active workflows' conditions (anywhere in the JSON, so branch conditions count); `ticketWaitingSinceSql()` is when a wait began; `workflowEmitTicketsWaiting()` fires through `workflowEmitOnce()` - entity `ticket:<id>:waiting:<days>`, fingerprint = when the wait began - and records skipped earlier steps with `ticketWaitingMarkDone()` |
+| `includes/ticket_status_since.php` | `ticketStatusSinceReady()` - `tickets.status_changed_datetime` is written only once Database Verification has added it |
+| `includes/services/tickets.php`, `includes/ticket_reply.php`, `workflow/includes/engine.php` | the three places a ticket's status changes - `updateTicket()` (screen, REST API, bulk), reopening on a requester's reply, and the Set status action - stamp `status_changed_datetime`. A new ticket leaves it NULL: it has been in its status since it was created. Before the column, the wait falls back to the last `Status` row in `ticket_audit` |
+| `includes/workflow_scheduled.php` | part `tickets_waiting` of the job (its own source in job health), only while Tickets is switched on |
+| `api/workflow/save.php` | refuses an active `ticket.waiting` workflow with no day |
+| `tests/workflow-ticket-waiting.php` | 17 checks against a real database |
+
 ## Anatomy
 
 | Part | What it is |
@@ -442,6 +487,17 @@ On **The requester replies to a ticket**, the reply itself is offered too, for e
 | `{{reply.received}}` | When it arrived |
 | `{{reply.subject}}` | Its subject line |
 | `{{reply.has_attachments}}` | `Yes` or `No`. The files stay on the ticket. |
+
+On **every ticket trigger**, the last message an analyst sent on the ticket is offered as well ([#504](https://github.com/edmozley/freeitsm/issues/504)) - the other half of the conversation. It is what a reminder quotes:
+
+| Code | Gives |
+|---|---|
+| `{{last_message.text}}` | The last reply an analyst sent (by email or chat), plain text, without quoted emails - cut the same way as `{{reply.new_text}}` |
+| `{{last_message.from_name}}` | The analyst who sent it |
+| `{{last_message.sent}}` | When |
+| `{{last_message.subject}}` | Its subject line |
+
+FreeITSM's own messages - acknowledgements, workflow emails, the reminders themselves - are never the last message, because only a message with `emails.sent_by_analyst_id` counts ([who sent a reply](Who-Sent-A-Reply-Developer-Guide)). So the second reminder quotes the analyst's question, not the first reminder. Blank when no analyst has written. Loaded only for a workflow that uses them, after the run's snapshot (like the reply text), and on a confidential ticket `{{last_message.text}}` is filled in only for Send email. Code: `workflowLastAnalystMessage()` in `includes/workflow_reply.php`, `WorkflowEngine::enrichWithLastMessage()`.
 
 Both text codes are **plain text**, cut short after about 10,000 characters. In an HTML email body they go in escaped with their line breaks kept, so what a requester types can only ever be text. On a **confidential** ticket the text is filled in only for **Send email** (which only sends a confidential ticket to its requester or analysts); in every other action it's empty, and webhooks, Slack and Teams never get it. The text isn't copied into the run history either. How it all works, and the decisions behind it: [The requester's reply in a workflow - design](Workflow-Reply-Text-Design).
 
