@@ -92,7 +92,7 @@ She opens the first, follows it, and closes the tab without raising a ticket. No
 
 ## Pictures in an article
 
-Clicking a picture opens it enlarged in the same viewer analysts use - zoom, Fit, full screen, **Download**, previous / next with the arrow keys when there is more than one, and **Esc** to close, back where you were in the article. A picture wrapped in a link to itself (common in articles imported from another knowledge base) opens there too instead of leaving the page; every other link stays a link. *5.17.0, [#474](https://github.com/edmozley/freeitsm/issues/474), by @Dr4inder.* How it works: [Knowledge - pictures](Knowledge).
+Clicking a picture opens it enlarged in the same viewer analysts use - zoom, Fit, full screen, **Download**, previous / next with the arrow keys when there is more than one, and **Esc** to close, back where you were in the article. On a phone the picture you tap opens full screen on its own. A picture wrapped in a link to itself (common in articles imported from another knowledge base) opens there too instead of leaving the page; every other link stays a link. *5.17.0, [#474](https://github.com/edmozley/freeitsm/issues/474), by @Dr4inder.* How it works: [Knowledge - pictures](Knowledge).
 
 ## Documents on an article
 

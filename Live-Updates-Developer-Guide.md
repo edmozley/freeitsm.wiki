@@ -387,7 +387,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 
 **Next: [page 2 - the browser side](Live-Updates-Developer-Guide-2).**
 
-## A background tab and the session (GH #501, 5.15.1)
+## A background tab and the session (GH #501, 5.16.0)
 
 `live-pulse.js` used to make **no** request while `document.hidden`. That was the cause of #501: PHP deletes a session file untouched for `session.gc_maxlifetime` (24 minutes), and a request is the only thing that touches it (`includes/session_keepalive.php`). A tab left in the background was therefore signed out while open, and when the user came back every beat got a 401 that the `catch` swallowed - the page looked live and nothing arrived.
 

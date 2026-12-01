@@ -146,7 +146,6 @@ Most of the panel is reachable without opening the task:
 | **Involve me** / **Stop being involved** | Follow a task without owning it ([People on a task](People-on-a-Task)); not shown on your own tasks |
 | **Assign analyst / team**, **Change status / priority** | Submenus built from the configured lookups |
 | **Due date** | Today, tomorrow, next Monday, or clear it |
-| **Mark complete** / **Reopen** | Decided by the status's *Closed* flag, so it still works if you rename *Done* |
 | **Log time** | Opens the task with the cursor in the minutes box. Absent where Settings → Time excludes that kind of task |
 | **Create subtask**, **Copy link**, **Delete** | Delete names the task and asks first |
 
@@ -221,7 +220,7 @@ Every view shares the sidebar filters:
 - **Tag** (when the sidebar-filter tag option is enabled)
 - **Project** (3.2.0) - All projects, Not in a project, or one project; shown only when a task on the board belongs to a project
 
-**Hide done** leaves out every task in a closed status. On the board the Done columns stay, empty, with a count of what is hidden, so a card can still be dragged into them *([#442](https://github.com/edmozley/freeitsm/issues/442))*. Where those empty columns cost the open work its width, **Tasks → Settings → Archive → With Hide done on, the Done and Cancelled columns** can be set to **Leave the board**: Hide done then drops them, and the number of hidden tasks shows beside the switch - *Hide done (12)*. A task is still finished from its right-click menu (**Status**) or its panel. The setting is for everyone; **Stay on the board** is the default *([#460](https://github.com/edmozley/freeitsm/issues/460), by @Dr4inder)*. Code: `taskHideDoneColumns()` in `includes/task_archive.php`, `hideDoneDropsColumns()` and `updateHideDoneCount()` in `assets/js/tasks.js`; test `tests/tasks-hide-done-columns.php`.
+**Hide done** leaves out every task in a closed status. On the board the Done columns stay, empty, with a count of what is hidden, so a card can still be dragged into them *([#442](https://github.com/edmozley/freeitsm/issues/442))*. Where those empty columns cost the open work its width, **Tasks → Settings → Archive → With Hide done on, the Done and Cancelled columns** can be set to **Leave the board**: Hide done then drops them, and the number of hidden tasks shows beside the switch - *Hide done (12)*. A task is still finished from its right-click menu (**Status**) or its panel. The setting is for everyone; **Stay on the board** is the default *([#460](https://github.com/edmozley/freeitsm/issues/460), by @Dr4inder)*. Code: `taskHideDoneColumns()` in `includes/task_archive.php`, `hideDoneDropsColumns()` and `updateHideDoneCount()` in `assets/js/tasks.js`; test `tests/tasks-hide-done-columns.php`. Full detail: [Tasks: what Complete sets, and Hide done's columns - Developer Guide](Tasks-Board-Settings-5-16-Developer-Guide).
 
 ## Archiving done tasks *([#442](https://github.com/edmozley/freeitsm/issues/442))*
 
@@ -312,7 +311,9 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 ---
 
 
-## Completing a task (5.15.1)
+## Completing a task (5.16.0)
+
+*Developers: [Tasks: what Complete sets, and Hide done's columns - Developer Guide](Tasks-Board-Settings-5-16-Developer-Guide).*
 
 Two things finish a task in one click: the **Complete** button in a task's Work view, and the **tick box** on a subtask. Both set the status chosen under **Tasks → Settings → Statuses → Completing a task sets**.
 

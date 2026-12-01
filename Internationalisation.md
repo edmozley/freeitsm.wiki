@@ -18,6 +18,8 @@ The active language follows the logged-in analyst's preference (set in **System 
 
 **Greek (`el`)** was added in 5.0.0, translated from nothing to 100% in one pass - see [Adding a language §11](Adding-a-Language-Developer-Guide#11-a-brand-new-locale-greek-2026-11-11).
 
+**German (`de`) says _Agent_ for a staff account** (5.16.0, [#496](https://github.com/edmozley/freeitsm/issues/496), raised by @Dr4inder) - *Agent* / *Agenten*, *Supportagent*, and so on, wherever English says *Analyst*. In German *Analyst* reads as a business or data analyst, not as the person who works the tickets. Only the German words changed: the field names, permissions and the REST API still say `analyst`, and `scripts/i18n_instructions.php` tells the translation pipeline to keep using *Agent* for German. A per-string choice of *Bearbeiter* where it reads better is left to a native speaker.
+
 Norwegian ships as **both** written standards. Bokmål and Nynorsk are separate
 locales rather than one "Norwegian", and they are listed under their native names
 because a Nynorsk reader offered only "Norsk" cannot tell which one they will get.

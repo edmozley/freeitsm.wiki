@@ -123,9 +123,9 @@ Click a picture in an article and it opens enlarged in the same viewer Files use
 
 Articles brought across from another knowledge base often wrap every picture in a link to the picture itself. Before 5.15.0 clicking one left the article for the bare image, and **Back** was the only way home. A link that holds nothing but a picture, and points at a picture, now opens in the viewer instead - at the link's address, which is often the full-size version. **Every other link stays a link**, and Ctrl-click or middle-click still opens a new tab.
 
-On a phone the picture opens full screen, as a file in Files does.
+On a phone the picture you tapped opens full screen, as a file in Files does - one picture, without previous / next.
 
-**In the Help Centre too (5.17.0).** Customers reading an article in the self-service portal get the same: a picture opens enlarged in the same viewer, with the article's other pictures to step through, and a picture wrapped in a link to itself opens there instead of leaving the article. The code is shared - `assets/js/article-pictures.js` (`ArticlePictures.init(body, nameFor)`), loaded by the Knowledge page and, through `$needsPictureViewer` in `self-service/includes/footer.php`, by `self-service/help-centre.php`. The viewer is handed only the article's own picture addresses, so the portal needs no Files access for it.
+**In the Help Centre too (5.17.0).** Customers reading an article in the self-service portal get the same: a picture opens enlarged in the same viewer, with the article's other pictures to step through, and a picture wrapped in a link to itself opens there instead of leaving the article. The code is shared - `assets/js/article-pictures.js` (`ArticlePictures.init(body, nameFor)`), loaded by the Knowledge page and, through `$needsPictureViewer` in `self-service/includes/footer.php`, by `self-service/help-centre.php`. The viewer is handed only the article's own picture addresses, so the portal needs no Files access for it. Full detail: [Pictures in an article - Developer Guide](Article-Pictures-Viewer-Developer-Guide).
 
 ## More actions above an article (5.15.0)
 
@@ -158,11 +158,11 @@ Developer view: [Knowledge - reading and lists: Developer Guide](Knowledge-Readi
 
 - **Open** a version to read it as it was.
 - **Compare with** any other version - the current one is chosen for you - to see what changed: added words in green, removed ones struck through in red. It compares the words, so a change of formatting alone does not show.
-- **Restore** puts it back. The current text is kept as a version **first**, so a restore never loses anything and can itself be undone. It is recorded in the article's History as *Earlier version restored*, with the version number.
+- **Restore** puts back the version's **title and text** - the owner, folder, tags, audience and access stay as they are now. The current text is kept as a version **first**, so a restore never loses anything and can itself be undone. It is recorded in the article's History as *Earlier version restored*, with the version number.
 - **Who:** anyone who can open and save the article - the same people. An old version can hold text that was taken out on purpose, so it is never shown more widely than the article itself.
 - **Every save, or only when asked:** **Knowledge → Settings → Versions → Keep a version** - *Only when Save as new version is ticked* (the default, as before) or *Every time the title or text changes*. With every time on, a bad edit can always be undone; a save that changes neither (a review date, say) keeps nothing.
 
-**For developers:** `KnowledgeService::listVersions()`, `getVersion()`, `restoreVersion()` and `autoVersionOn()` (`includes/services/knowledge.php`), served by `api/knowledge/versions.php`. A row in `knowledge_article_versions` holds the text **as it was before** the save that kept it, under the number it had then; the article row is always the current version. A restore is an ordinary `saveArticle()` with `save_as_version`, so it takes the same locks, size checks and events, plus the `version_restore` audit action. The comparison is in `assets/js/knowledge.js` - `kbVersionText()` turns each version into plain text, `kbDiff()` is Myers' algorithm on words. Tested by `tests/knowledge-versions.php`.
+**For developers:** `KnowledgeService::listVersions()`, `getVersion()`, `restoreVersion()` and `autoVersionOn()` (`includes/services/knowledge.php`), served by `api/knowledge/versions.php`. A row in `knowledge_article_versions` holds the text **as it was before** the save that kept it, under the number it had then; the article row is always the current version. A restore is an ordinary `saveArticle()` with `save_as_version`, so it takes the same locks, size checks and events, plus the `version_restore` audit action. The comparison is in `assets/js/knowledge.js` - `kbVersionText()` turns each version into plain text, `kbDiff()` is Myers' algorithm on words. Tested by `tests/knowledge-versions.php`. Full detail: [Knowledge versions - Developer Guide](Knowledge-Versions-Developer-Guide).
 
 ## Drafts and Publish (5.7.0)
 

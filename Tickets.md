@@ -838,7 +838,9 @@ SLA-related tables (`sla_calendars`, `sla_calendar_hours`, `sla_calendar_holiday
 - [🛠️ Watching a ticket - Developer Guide](Ticket-Watchers-Developer-Guide)
 - [Record previews](Record-Previews) — the **ⓘ** beside every linked record, and what each card shows
 
-## Analysts without Tickets access (5.15.1)
+## Analysts without Tickets access (5.16.0)
+
+*Developers: [Analysts without Tickets access - Developer Guide](Tickets-Module-Access-Analysts-Developer-Guide).*
 
 An analyst who cannot open the Tickets module - for example a manager given **Forms** only, so they can approve requests - is **not** listed as an analyst folder in the inbox and is **not** offered in any assign list: a ticket given to them could never be worked.
 
