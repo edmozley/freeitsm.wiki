@@ -21,7 +21,7 @@ Before 5.0.0 each part of the app kept itself current in its own way, or not at 
 | Tasks board, open task | nothing | stale until reload |
 | Bell | its own 60 s loop | up to a minute late |
 
-One more loop per screen would have made it worse. So instead there is **one mechanism** that sends one request per page per beat, stops entirely in a background tab, and leaves the "never wipe work in progress" decision with the part that owns the screen, using one shared prompt.
+One more loop per screen would have made it worse. So instead there is **one mechanism** that sends one request per page per beat, slows to one every 10 minutes in a background tab, and leaves the "never wipe work in progress" decision with the part that owns the screen, using one shared prompt.
 
 **Why polling, not websockets.** FreeITSM installs are plain PHP + MySQL behind Apache or nginx, often on shared or locked-down hosting. A socket server is a second long-running process to install, secure, keep alive and proxy. Short polling needs nothing new. At 15 seconds and one cheap request per visible tab, the load is negligible (section 7).
 
@@ -386,3 +386,25 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ```
 
 **Next: [page 2 - the browser side](Live-Updates-Developer-Guide-2).**
+
+## A background tab and the session (GH #501, 5.15.1)
+
+`live-pulse.js` used to make **no** request while `document.hidden`. That was the cause of #501: PHP deletes a session file untouched for `session.gc_maxlifetime` (24 minutes), and a request is the only thing that touches it (`includes/session_keepalive.php`). A tab left in the background was therefore signed out while open, and when the user came back every beat got a 401 that the `catch` swallowed - the page looked live and nothing arrived.
+
+Two changes, both in `assets/js/live-pulse.js`:
+
+```js
+const HIDDEN_EVERY_MS = 10 * 60 * 1000;
+...
+if (seconds <= 0 || !watchers.size) return;   // off means off
+if (document.hidden && Date.now() - lastBeat < HIDDEN_EVERY_MS) return;
+```
+
+- **Hidden: one beat every 10 minutes.** Well inside the 24, and above browsers' throttling of background timers (at most one a minute). **Live updates: off** still means no requests at all.
+- **A 401 shows a notice.** `signedOut(true)` adds one fixed `#livePulseSignedOut` pill (warning palette, bottom centre, `role="alert"`) with **Sign in** to `auth/login.php?return=<this page>` (the #407 return). Every later beat carries on; the first good answer removes it, so signing in from another tab clears it by itself.
+
+"Keep me signed in" (#443) restores the session inside `pulse.php` itself (it loads `includes/functions.php`), so with that setting on the 401 never happens.
+
+Every analyst page has the bell, which watches `notifications`, so every analyst page beats - the keep-alive covers them all, not only Tickets and Tasks.
+
+**Test:** `tests/live-pulse-signed-out.php` runs the shipped script with a stand-in server, a clock it moves and a tab it hides (9 checks; the hidden and notice checks fail on the old code).

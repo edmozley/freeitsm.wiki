@@ -37,7 +37,9 @@ New messages and replies still appear in the conversation while you write, becau
 
 **Preferences → Live updates**: every **15 seconds** (the default), **30 seconds**, **every minute**, or **off**. It applies from the next page you open.
 
-It only checks while the tab is in front of you. A tab in the background makes no requests at all, and catches up the moment you come back to it or to the window.
+It checks while the tab is in front of you. A tab in the background checks in only once every 10 minutes - enough to keep your session alive, so a tab left open behind others is still signed in when you come back - and catches up the moment you return to it or to the window.
+
+**Signed out anyway?** If the session has ended regardless - the browser restored the tab after a restart, or the server restarted - the page shows *"You have been signed out, so this page has stopped updating"* at the bottom with **Sign in**, which brings you back to the same page. Before 5.15.1 the page went quiet instead: it looked live but nothing arrived (GH #501). With **System → Security → Keep analysts signed in** switched on, the session is restored on that same check and the notice never shows.
 
 With live updates off, the ticket list still refreshes when new mail arrives (once a minute), and a chat ticket's conversation still refreshes every 15 seconds - as before 5.0.0.
 
@@ -45,7 +47,7 @@ With live updates off, the ticket list still refreshes when new mail arrives (on
 
 ## Is it heavy on the server?
 
-No. One request per open page per check, whatever the page shows, and each value it reads is one indexed query that stops at the newest row. A page in a background tab sends nothing. Two indexes were added for it (`tickets.updated_datetime`, `tasks.updated_datetime`); **System → Database Verify** adds them.
+No. One request per open page per check, whatever the page shows, and each value it reads is one indexed query that stops at the newest row. A page in a background tab sends one request every 10 minutes. Two indexes were added for it (`tickets.updated_datetime`, `tasks.updated_datetime`); **System → Database Verify** adds them.
 
 ---
 
