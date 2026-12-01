@@ -472,6 +472,27 @@ The menus, buttons and greyed-out items in `files-desktop.js` are a courtesy: th
 
 ---
 
+### Files by address in the gallery: `openUrls()` *(5.15.0, GH #474)*
+
+The gallery used to step only through **Files items** - each step asked `view.php` for a token. A page that holds its own addresses (a Knowledge article's pictures) can now use the same window:
+
+```js
+FilesViewer.openUrls(list, index, opts)
+// list:  [{ name, src, kind?, downloadUrl?, size? }, ...]   opened at list[index]
+// opts:  { key? }                                           window key, as openList()
+```
+
+- **One item, or a phone:** `openUrl()` (one window), or `openPhone(urlInfo(item))` full screen.
+- **Several:** `openList(list, index, {key})` - the ordinary gallery, so previous / next, "n of total", the arrow keys and the slideshow all come for free.
+- **`urlInfo(o)`** builds what `renderInto()` needs from an address; `openUrl()` now uses it too. `o.kind` wins over the name's extension - a picture served by a script (`image.php?id=381`) has none, and `kindOf()` would answer `'none'`.
+- **In `gallery()`, an item with `src` skips `view.php`:**
+  ```js
+  var load = list[i].src ? Promise.resolve(urlInfo(list[i])) : api({ action: 'open', id: list[i].id, version: 0 });
+  ```
+  and the slideshow's picture list reads `(f.kind || kindOf(f.name)) === 'image'`.
+- **`FilesIcons` may be absent outside Files.** `openList()` used to call `FI.file(...)` unguarded for the window icon; it now passes `''` (and skips `setIcon`) when `window.FilesIcons` is not on the page.
+- The caller has already decided the person may see each address - as with `openUrl()`, nothing here checks access. `files-viewer.js?v=13` on Files, Tickets, War room and `documentsPanelAssets()`.
+
 ## 10. The window manager
 
 `assets/js/files-wm.js` is written for Files rather than taken from a library (WinBox and friends), because the taskbar and its previews have to know everything about every window, and that coupling is most of the work. The apps in `files-desktop.js` only talk to it through `window.FilesWM`: `open`, `windows`, `active`, `menu`, `closeMenus`, `dialog`, `notify`, `setNavbar`, `onGeometry`, `hidePreview`, `esc`, `L`.

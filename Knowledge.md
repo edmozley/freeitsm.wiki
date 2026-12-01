@@ -83,6 +83,27 @@ Files and links can be attached to an article — the manuals, procedures and PD
 - Article versioning — save as a new version to archive the previous content with full version history
 - Article archiving with a recycle bin (soft delete, restore, configurable auto-purge after N days)
 
+## Pictures in an article (5.15.0)
+
+Click a picture in an article and it opens enlarged in the same viewer Files uses ([#474](https://github.com/edmozley/freeitsm/issues/474)): zoom in and out, Fit, full screen, **Download**, and - when the article has more than one picture - previous / next (or the **Left** and **Right** arrow keys) and a **Slideshow**. **Esc** closes it and you are back where you were in the article. The pointer turns into a magnifier over a picture, so it is obvious it can be clicked.
+
+Articles brought across from another knowledge base often wrap every picture in a link to the picture itself. Before 5.15.0 clicking one left the article for the bare image, and **Back** was the only way home. A link that holds nothing but a picture, and points at a picture, now opens in the viewer instead - at the link's address, which is often the full-size version. **Every other link stays a link**, and Ctrl-click or middle-click still opens a new tab.
+
+On a phone the picture opens full screen, as a file in Files does.
+
+## More actions above an article (5.15.0)
+
+Above an article, **Share** and **Edit** are always there - and **Publish** while it is a draft. The actions used less often are in the **...** menu ([#479](https://github.com/edmozley/freeitsm/issues/479)):
+
+| In the ... menu | |
+|---|---|
+| **Move** | file it in another folder |
+| **History** | who read and changed it (only for someone who may change its access) |
+| **Permissions** | who may read it (only for someone who may change its access) |
+| **Archive** | last, apart from the rest and in red - sends it to the Recycle Bin |
+
+Archive used to be a large red button right beside Edit; now the button that removes an article is never the one beside the one you use every day. The menu works from the keyboard: the first item takes the focus, the **Up** and **Down** arrows move between items, and **Esc** closes it and puts the focus back on **...**. On a phone the bar at the bottom of the screen has three buttons - Share, Edit and ... - and the menu opens as a sheet from the bottom, like Share.
+
 ## Drafts and Publish (5.7.0)
 
 Some articles start as **drafts**: anything the AI writes for you (the [Assistant](#assistant), **Write up** on a ticket, a project's document) and anything a migration script imports with `is_published: false`. A draft shows a **Draft** badge in the article list and under its title - *"Only analysts can see this article until it is published"* - and requesters, the Help Centre, web chat and AI answers ignore it.
@@ -98,6 +119,12 @@ Anyone who can edit an article can publish it - the same people who can already 
 A script can recreate your old knowledge base through the REST API - folders, articles, access lists and the pictures inside articles - and can be stopped and run again without making duplicates. Restricted articles are restricted from the moment they arrive. See [REST API: Knowledge - Migrating a knowledge base in](REST-API-Knowledge#-migrating-a-knowledge-base-in).
 
 Pictures you paste into the editor are still kept inside the article itself; pictures a migration uploads are stored as protected files and checked against the article on every view. **Nobody who is not signed in can see either.**
+
+## Deleting unused tags (5.15.0)
+
+A tag stays in the sidebar after the last article using it has dropped it, showing **(0)**. A **Knowledge administrator** sees **Delete unused tags** under the tag list whenever a tag shows 0 ([#463](https://github.com/edmozley/freeitsm/issues/463)). It lists the tags no article uses **at all**, names them in the confirmation, and deletes those.
+
+**What counts as used:** any article that has the tag - **archived articles and drafts included**. The sidebar count leaves out archived articles and articles you cannot see, so a tag showing (0) may still be in use; it is kept, and if nothing is really unused you are told so. Deleting a tag never changes an article. A tag that was an active filter stops filtering.
 
 ## Search
 
@@ -153,9 +180,21 @@ Finding the gaps works with **no AI spend at all** (it matches on wording rather
 
 → [Knowledge Assistant](Knowledge-Assistant) · [Knowledge Assistant — Developer Guide](Knowledge-Assistant-Developer-Guide)
 
-## Review Workflow
+## Reviews and reminders (5.15.0)
 
-Articles can be flagged for periodic review (e.g. *"check this once a year"*). The Watchtower attention card surfaces articles whose review date has passed.
+An article is either a **draft** (only analysts can see it) or **published**. Anyone who may edit an article may publish it - **there is no separate approval step**. Before 5.15.0 the in-app help described one (Pending Review, Approved, Changes Requested); it never existed, and the help now describes what Knowledge does ([#466](https://github.com/edmozley/freeitsm/issues/466)).
+
+What keeps articles current is their **owner** (who to ask) and their **next review date** (when someone should look again), both set in the editor. **Knowledge → Review** lists every article by its review date, with tabs for overdue, due in the next 30 days and no review date, and the Watchtower attention card counts the overdue ones.
+
+**Review reminders** ([#469](https://github.com/edmozley/freeitsm/issues/469)) tell owners, so nobody has to remember to look. They are **off** until a Knowledge administrator turns them on in **Knowledge → Settings → Reviews**:
+
+| Setting | Choices |
+|---|---|
+| **Remind owners** | Off (the default), Weekly (the first run of each week), Daily |
+| **Include reviews coming up** | No - only due today or overdue; or due within 7 (the default), 14 or 30 days |
+| **Articles with no owner go to** | Nobody, or one analyst. Also used when an owner has left (is no longer active) |
+
+Each person gets **one** bell notification per day or week - *"3 Knowledge articles are due for review"*, with *"1 overdue, 2 due within 7 days"* - linked to Knowledge → Review. It gives **counts, never titles**: the Review page then shows each person only the articles they may read. Archived articles and articles with no review date never count. Each analyst can switch these notifications off in **Preferences → Notifications** (*Knowledge articles are due for review*). They are sent by the **Knowledge review reminders** background job, which shows in **Reporting → System logs → Background jobs** while reminders are on. Developer view: [Knowledge review reminders - Developer Guide](Knowledge-Review-Reminders-Developer-Guide).
 
 ## Email Sharing
 
@@ -171,13 +210,14 @@ Articles can be emailed externally via the configured mail provider — handy fo
 - **AI settings**: provider / model / key for Ask AI (Anthropic, OpenAI or OpenRouter — see [AI Providers](AI-Providers))
 - **Embeddings**: the embedding model that finds the articles - OpenAI, Azure OpenAI or your own server - and Generate ([above](#embeddings-5120-449)). Before 5.12.0 this was an OpenAI key on the AI tab.
 
+- **Reviews** (5.15.0, [#469](https://github.com/edmozley/freeitsm/issues/469)): review reminders to article owners - [above](#reviews-and-reminders-5150).
 - **Images** (5.9.0, [#417](https://github.com/edmozley/freeitsm/issues/417)): the largest picture an integration may upload through the REST API - 5, 10 (the default), 20, 25 or 50 MB. For each size it shows whether this server's PHP can take it, and what to raise if not; FreeITSM never changes server settings itself. Pictures added in the article editor are not affected. See [REST API - Knowledge](REST-API-Knowledge).
 
 API keys are encrypted at rest and masked in API responses.
 
 ## Help
 
-Interactive guide at `knowledge/help.php` covering article creation, review workflow, Ask AI, search and navigation, sharing and export. Scroll-spy sidebar.
+Interactive guide at `knowledge/help.php` covering article creation, publishing and reviews, Ask AI, search and navigation, sharing and export. Scroll-spy sidebar. *(5.15.0: the "Review workflow" section described an approval step that does not exist and was rewritten - [#466](https://github.com/edmozley/freeitsm/issues/466).)*
 
 ## Key Tables
 
@@ -217,7 +257,7 @@ Other notes:
 
 ## On a phone
 
-The knowledge base is one of the modules built to work properly on a phone. Search sits in a bar across the top of the article list rather than behind a menu, the tag filters move into a panel of their own, and an article's content — wide screenshots, tables, code blocks — is contained so it can be read without the page falling apart. An article's own actions — Share, Move, Permissions, Edit and Archive — sit in a row of icons pinned to the bottom of the screen, where a thumb is. Nothing changes on the desktop. See **[Mobile: Knowledge](Mobile-Friendly-Knowledge)**.
+The knowledge base is one of the modules built to work properly on a phone. Search sits in a bar across the top of the article list rather than behind a menu, the tag filters move into a panel of their own, and an article's content — wide screenshots, tables, code blocks — is contained so it can be read without the page falling apart. An article's own actions sit in a bar pinned to the bottom of the screen, where a thumb is - Share, Edit and, since 5.15.0, a **...** button whose Move, History, Permissions and Archive open as a sheet from the bottom. Nothing changes on the desktop. See **[Mobile: Knowledge](Mobile-Friendly-Knowledge)**.
 
 ## Domains (3.0.0)
 

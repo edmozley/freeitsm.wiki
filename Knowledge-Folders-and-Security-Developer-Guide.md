@@ -393,6 +393,73 @@ Run: `php tests/knowledge-visibility/run.php` — 88 checks, dev installs only.
 
 ---
 
+## 8. The article view: pictures, More actions, unused tags *(5.15.0)*
+
+### 🖼️ A picture opens in the Files viewer - `kbInitArticlePictures()` *(GH #474)*
+
+`renderArticleDetail()` ends with `kbInitArticlePictures(container.querySelector('.article-content-body'))`. Nothing new to maintain: it hands the article's pictures to the shared viewer's gallery.
+
+```js
+const list = pictures.map((p, i) => ({
+    kind: 'image',
+    name: (p.getAttribute('alt') || '').trim() || window.t('knowledge.detail.picture', { n: i + 1 }),
+    src: srcOf(p), downloadUrl: srcOf(p)
+}));
+window.FilesViewer.openUrls(list, pictures.indexOf(img));
+```
+
+- `kind: 'image'` because a Knowledge picture's address (`api/knowledge/image.php?id=381`) has no extension for the viewer to read.
+- The listener is on the body element, which `renderArticleDetail()` rebuilds per article, so it never stacks up.
+- Left click only, no modifier: Ctrl / middle click still opens a new tab. `.kb-pictures-zoomable img { cursor: zoom-in; }`.
+
+**TRAP: a link round a picture.** Imported articles wrap each picture in a link to itself (`<a href="image.php?id=374"><img src="image.php?id=381"></a>`); followed, it left the article. `linkIsPicture()` decides which links the viewer takes over: the link holds exactly one `img` and no text, **and** its `href` is `api/knowledge/image.php`, a picture file extension, or the picture's own `src`. The viewer then opens **the link's address** (often the full-size picture). Any other link round a picture stays a link - do not widen this to "any link that contains an image".
+
+### ⋯ More actions - `kbToggleMoreMenu()` *(GH #479)*
+
+Move, History, Permissions and Archive moved from the toolbar into a menu in `knowledge/index.php`:
+
+```html
+<div class="share-dropdown kb-more-dropdown">
+    <button class="btn btn-secondary" id="kbMoreBtn" onclick="kbToggleMoreMenu()" aria-haspopup="menu" aria-expanded="false" aria-controls="kbMoreMenu" ...>
+    <div class="share-dropdown-menu" id="kbMoreMenu" role="menu">
+        <a role="menuitem" onclick="kbMoreAction(kbMoveCurrentArticle); return false;">...
+        <a role="menuitem" id="kbArticleAuditBtn" style="display:none;" ...>   <!-- History -->
+        <a role="menuitem" id="kbArticlePermBtn" style="display:none;" ...>    <!-- Permissions -->
+        <div class="kb-more-sep" role="separator"></div>
+        <a role="menuitem" class="kb-more-danger" onclick="kbMoreAction(deleteCurrentArticle); ...">  <!-- Archive -->
+```
+
+- **It reuses the `.share-dropdown` shell on purpose.** `mobile.css` already turns `.share-dropdown-menu.active` into a bottom sheet and sizes `.article-actions` buttons for the phone bar, so the phone needed no new CSS. Share's own outside-click handler uses `document.querySelector('.share-dropdown')` - the FIRST one, which is still Share's, because it comes first in the markup.
+- **`kbArticleAuditBtn` and `kbArticlePermBtn` keep their ids**, now on menu items. `renderArticleDetail()` still shows or hides them with `style.display` (`kbCanManagePerms`), and the menu's keyboard code skips hidden items.
+- `kbToggleMoreMenu()` closes Share, opens the menu, focuses the first visible item and adds two listeners: `kbMoreMenuOutside` (click) and `kbMoreMenuKeys` (capture-phase keydown: Esc closes and returns focus to `#kbMoreBtn`; Up / Down cycle). `kbMoreAction(fn)` closes the menu first, then runs the action, so a dialog never opens under an open menu.
+- Strings: `knowledge.detail.more` ("More actions", the button's `aria-label` and `title`).
+
+### 🏷️ Delete unused tags *(GH #463)*
+
+Two actions on `api/knowledge/knowledge_tags.php`, Knowledge administrators only (`knowledgeViewerHasAdminFloor()`):
+
+| Call | Does |
+|---|---|
+| `GET ?action=unused` | `{tags: [{id, name}]}` - the tags no article uses |
+| `POST {action: 'delete_unused', ids: [...]}` | deletes those of the ids that are STILL unused; answers `{deleted, kept}` |
+
+```php
+$unusedSql = "FROM knowledge_tags t
+              WHERE NOT EXISTS (SELECT 1 FROM knowledge_article_tags kat WHERE kat.tag_id = t.id)";
+...
+$st = $conn->prepare("DELETE t $unusedSql AND t.id IN ($in)");
+```
+
+- **"Unused" is decided on the server, from `knowledge_article_tags` across every article** - archived and drafts included. Never from the sidebar's `article_count`, which uses the list's visibility clause (`lifecycle => 'unarchived'`) and so leaves out archived articles and ones the viewer cannot read.
+- **The delete re-checks each id**, so a tag that gained an article between the confirmation and the click is kept (`kept` counts it).
+- Tags have no company and no audit object type (`KNOWLEDGE_AUDIT_ACTIONS` covers articles and folders), so nothing is written to `knowledge_audit`.
+- Client: `renderTagFilters()` adds the `.kb-tags-tidy` button when `kbCanManagePerms` and some tag shows 0; `loadFolders()` re-renders the tags once `can_manage` is known. `kbDeleteUnusedTags()` asks for the list, confirms with the names (`knowledge.tags.*`), posts exactly those ids, drops any deleted tag from `activeTagFilters` and reloads.
+- Test: `tests/knowledge-delete-unused-tags.php` - through the real endpoint over HTTP (`FREEITSM_TEST_URL`, `FREEITSM_SESS_DIR`), committed ZZ fixtures deleted in `finally`, and it only ever sends its own tag ids. 11 checks, including a positive control that the sidebar really shows 0 for the archived-only tag.
+
+### 📝 The help no longer describes an approval workflow *(GH #466)*
+
+`knowledge/help.php` section 3 described Draft → Pending Review → Approved → Published, with Changes Requested. None of it existed: an article is `is_published` 0 or 1, and anyone who may edit it may publish it. The section now uses **new keys** (`knowledge.help.kbreview_*`, `overview_card2b_*`, `nav_reviews`), not reworded old ones, so the twelve other languages fall back to the correct English instead of keeping the old description until they are re-translated. The old `review_*` keys are unused except `review_drafts`. If an approval step is ever built ([#466](https://github.com/edmozley/freeitsm/issues/466) stays open as the request), the help is rewritten with it.
+
 ## Related pages
 
 - **[Knowledge — folders and security](Knowledge-Folders-and-Security)** — the user-facing page
@@ -400,6 +467,8 @@ Run: `php tests/knowledge-visibility/run.php` — 88 checks, dev installs only.
 - **[Knowledge](Knowledge)** — the module overall
 - **[Mobile: Knowledge](Mobile-Friendly-Knowledge)** — the phone layer
 - **[Folder soft delete, resizable panel and folder totals: Developer Guide](Knowledge-Folder-Soft-Delete-Developer-Guide)** — `knowledge_folders.is_deleted`, its readiness probe, `initSidebarResize()`, `folderTotal()`
+- **[Knowledge review reminders: Developer Guide](Knowledge-Review-Reminders-Developer-Guide)** — the `knowledge_review_reminders` job and the `knowledge.review_due` notification
+- **[Files - Developer Guide § 8](Files-Developer-Guide#8-the-viewer)** — `FilesViewer.openUrls()`, which the article pictures use
 
 ### 🟢 The editor pop-out has two columns, and everything on the right lives in `.kb-editor-side`
 
