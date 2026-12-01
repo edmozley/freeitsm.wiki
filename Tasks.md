@@ -76,7 +76,7 @@ The colour is the one set against each priority under **Settings → Priorities*
 
 A search box at the top of the sidebar filters the board and list **as you type**, matching task title and description (and tag names, if enabled). Multi-word queries are AND-matched. Filtering is client-side on the loaded task set, so it is instant.
 
-**Hide done** *(3.9.0, [#184](https://github.com/edmozley/freeitsm/issues/184))* — a tick in the sidebar's **Show** section leaves out every task in a closed status, on the board and the list. On the status board the closed columns (*Done*, *Cancelled*) go too, since they could only ever be empty. Remembered per analyst, like Board/List. A done task never shows **Overdue** or **Due today** anyway — before 3.9.0 the card and the list said *Overdue* for a task finished late.
+**Hide done** *(3.9.0, [#184](https://github.com/edmozley/freeitsm/issues/184))* — a tick in the sidebar's **Show** section leaves out every task in a closed status, on the board and the list. On the status board the closed columns (*Done*, *Cancelled*) went too until 5.13.0, which kept them ([#442](https://github.com/edmozley/freeitsm/issues/442)); 5.17.0 makes it a setting ([#460](https://github.com/edmozley/freeitsm/issues/460)) - see below. Remembered per analyst, like Board/List. A done task never shows **Overdue** or **Due today** anyway — before 3.9.0 the card and the list said *Overdue* for a task finished late.
 
 ### The task ID and the details card *(5.8.0)*
 
@@ -221,7 +221,7 @@ Every view shares the sidebar filters:
 - **Tag** (when the sidebar-filter tag option is enabled)
 - **Project** (3.2.0) - All projects, Not in a project, or one project; shown only when a task on the board belongs to a project
 
-**Hide done** leaves out every task in a closed status. On the board the Done columns stay, empty, with a count of what is hidden, so a card can still be dragged into them *([#442](https://github.com/edmozley/freeitsm/issues/442))*.
+**Hide done** leaves out every task in a closed status. On the board the Done columns stay, empty, with a count of what is hidden, so a card can still be dragged into them *([#442](https://github.com/edmozley/freeitsm/issues/442))*. Where those empty columns cost the open work its width, **Tasks → Settings → Archive → With Hide done on, the Done and Cancelled columns** can be set to **Leave the board**: Hide done then drops them, and the number of hidden tasks shows beside the switch - *Hide done (12)*. A task is still finished from its right-click menu (**Status**) or its panel. The setting is for everyone; **Stay on the board** is the default *([#460](https://github.com/edmozley/freeitsm/issues/460), by @Dr4inder)*. Code: `taskHideDoneColumns()` in `includes/task_archive.php`, `hideDoneDropsColumns()` and `updateHideDoneCount()` in `assets/js/tasks.js`; test `tests/tasks-hide-done-columns.php`.
 
 ## Archiving done tasks *([#442](https://github.com/edmozley/freeitsm/issues/442))*
 
