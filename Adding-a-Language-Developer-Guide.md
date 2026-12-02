@@ -278,6 +278,19 @@ Everything above was learnt topping up locales that already had a voice. Greek s
 - **Register the locale last**, as §10 says: Greek was added to `SUPPORTED_LOCALES` only after the gated merge, the audit at 100% and a headless render of the inbox in Greek.
 - **What 100% still does not fix:** strings the code glues together (`{count} {word}`, `{name}` with no gender, "(s)" plurals) cannot agree in Greek. The translators worked around each one (« » quotes, *του/της*, *-(ες)* forms) and listed them - they are code bugs, not translation ones.
 
+## 12. Two new locales for three modules: Korean and Vietnamese, 2026-12-02
+
+Asked for in [discussion #490](https://github.com/edmozley/freeitsm/discussions/490); Ed chose **Tickets, Assets and Knowledge** to start. 7,349 strings per locale (`common` included - without it every translated screen sits inside an English header and menu), 42 Korean and 37 Vietnamese chunks, 53 Sonnet bundles, run in waves of 6-10. 75 of 79 chunks passed the gate first time; the other four were one lost `<em>`, a repeated `{into}` and two `&mdash;` entities written where English has the character - each fixed by hand on the TSV and re-verified.
+
+What was different from Greek:
+
+- **A module subset.** `i18n_chunk.php` has no module filter, so the worklist was filtered to the four namespaces (`common`, `tickets`, `asset-management`, `knowledge`) between `i18n_chunk.php` and `i18n_pack.php`. An absent namespace file falls back to English cleanly, so nothing else is needed.
+- 🔴 **Screens outside the subset.** Translators asked what to do with "System → Database Verification" in a translated help text. The rule given (`INSTRUCTIONS.<loc>.md`, "Screens outside your modules"): a screen in an untranslated module keeps its **English** name, because that is what the reader sees. One Vietnamese translator over-applied it and left the Tickets buttons in English too; that chunk was re-run with the rule spelt out (*the four modules ARE translated, so their buttons are*).
+- **Measured expansion:** Korean **×1.19**, Vietnamese **×1.25** - far below the guesses (1.90, 1.45). Hangul is 3 bytes a character but Korean UI words are short. Both tables (`i18n_chunk.php` `EXPANSION` and `i18n_pack.php` `$exp`) now carry the measured figures.
+- **Glossary clashes settled during the run** (added to the glossary for later waves, and fixed on the earlier TSVs with a scoped script before the merge): Korean 관리자 means both *administrator* and *manager*, so **Administrator → 관리자, a person's Manager → 매니저**; Korean *Discovery* drifted three ways (→ 디스커버리); Vietnamese *Lease* (→ Hợp đồng thuê) and *Retired* (→ Đã ngừng sử dụng).
+- **Code-glued strings** the translators flagged (to fix in code, not translation): `review.kind_hostname_reused` reads garbled in English too; `bulk.partial` uses `%f` where `%d` looks meant; several `{name}` particles in Korean are written `(을)를` / `(으)로` so they read for any name.
+- 🔑 **Native review wanted.** No Korean or Vietnamese speaker has read these yet. The reply on #490 invites corrections.
+
 ## The drift problem, which never goes away
 
 100% is a snapshot, not a state. **Every feature that adds `lang/en` keys un-does

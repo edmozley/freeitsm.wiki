@@ -4,7 +4,7 @@ FreeITSM has native multi-language support built in &mdash; no framework, no bui
 
 The active language follows the logged-in analyst's preference (set in **System → Preferences**), so two analysts on the same install can use the product in different languages.
 
-## Supported locales (25)
+## Supported locales (27)
 
 | | | | |
 |---|---|---|---|
@@ -14,7 +14,9 @@ The active language follows the logged-in analyst's preference (set in **System 
 | `ms` Bahasa Melayu | `da` Dansk | `nb` Norsk bokmål | `nn` Norsk nynorsk |
 | `el` Ελληνικά | `hi` हिन्दी | `bn` বাংলা | `ta` தமிழ் |
 | `te` తెలుగు | `mr` मराठी | `kn` ಕನ್ನಡ | `ml` മലയാളം |
-| `gu` ગુજરાતી | `pa` ਪੰਜਾਬੀ | | |
+| `gu` ગુજરાતી | `pa` ਪੰਜਾਬੀ | `ko` 한국어 | `vi` Tiếng Việt |
+
+**Korean (`ko`) and Vietnamese (`vi`)** were added on 2 December 2026 for [discussion #490](https://github.com/edmozley/freeitsm/discussions/490), and cover **Tickets, Assets and Knowledge** plus the shared strings (the header, menus and common buttons) - 7,349 strings each. Every other module shows in English in these two languages, key by key, until it is translated: a locale may ship a subset of the modules. A help text that names a screen in an untranslated module (System → ..., Workflows, Forms) keeps that screen's English name, because that is what the reader sees on it. See [Adding a language §12](Adding-a-Language-Developer-Guide#12-two-new-locales-for-three-modules-korean-and-vietnamese-2026-12-02).
 
 **Greek (`el`)** was added in 5.0.0, translated from nothing to 100% in one pass - see [Adding a language §11](Adding-a-Language-Developer-Guide#11-a-brand-new-locale-greek-2026-11-11).
 
