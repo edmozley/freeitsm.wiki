@@ -1,6 +1,6 @@
 # Access through directory groups - design (#505)
 
-> **Status: PROPOSAL - nothing built yet (1 December 2026).** Waiting on @bigtrodat's answers to the [questions in section 9](#9-questions-for-bigtrodat). Anyone else who manages access through Entra ID or Active Directory groups is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505): this should fit more than one organisation.
+> **Status: DESIGN AGREED, nothing built yet (3 December 2026).** @bigtrodat answered the [questions in section 9](#9-questions-for-bigtrodat); where the honest answer was "it depends", the design now makes it a **choice on each access service** rather than one fixed behaviour - see [Decided](#decided). Two small checks are still open ([section 11](#11-still-open)). Anyone else who manages access through directory groups - Entra ID, Active Directory, or any other system - is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505).
 
 **The request**, from @bigtrodat on [issue #505](https://github.com/edmozley/freeitsm/issues/505):
 
@@ -21,7 +21,7 @@ It is built from five parts. Each one is useful on its own, and each reuses some
 | Part | What it does | Reuses | Size |
 |---|---|---|---|
 | **A. Access services** | A list of things people can have access to. Each has an owner, a deputy and a directory group | The owner and deputy of [cost centres](Financial-Approvals-Design#5-part-b---an-owner-and-a-deputy); the groups the [Entra import](Entra-Directory-Sync-Developer-Guide) already brings in | Medium |
-| **B. Writing to the directory** | Add a person to a group, or take them out, in Entra ID (and later Active Directory) | The Entra connection the import already uses, plus a permission it does not have today | Medium |
+| **B. Changing the group** | Add a person to a group, or take them out - in Entra ID, Active Directory, any other system through a workflow, or by hand | The Entra and LDAP connections, the workflow engine's `send_webhook`, and tasks | Medium |
 | **C. Who has what** | One record per person per service: granted when, by which request, removed when and why | The way [licence seats](Software#seats-437) keep their history | Small |
 | **D. The owner approves** | A catalogue item's approval step can be *the service's owner*, with the deputy standing in | The [approval steps](Catalogue-Approval-Steps-Developer-Guide) and the portal **Approvals** page from #160 | Small |
 | **E. The portal** | People see the access they have and ask for it to be removed (add-on 1); owners see who has their services and add or remove people (add-on 2) | The portal's *Your requests* and **Approvals** pages | Medium |
@@ -57,17 +57,43 @@ A new list, **Forms -> Access services** (beside the catalogue). Each row:
 | Field | Notes |
 |---|---|
 | **Name** and **description** | "Access to the finance share", "SAP - read only" |
-| **Owner** | A person from the people directory, or a people group - exactly as a cost centre's owner. Need not be IT staff: owners act from the portal |
+| **Owner** | A person from the people directory (the default), or a people group - the same picker as a cost centre's owner. Need not be IT staff: owners act from the portal |
 | **Deputy** | A person. Stands in for the owner the same way as on cost centres (any time, or only when the owner is away) |
-| **Directory group** | Picked from the groups the import brought in, with their member counts. One group per service to begin with ([question 5](#9-questions-for-bigtrodat)) |
+| **Groups** | One or more, each picked from a list, each with **how it is changed** (section 3). Most services have one; a service can also mean an application group *and* a VPN group, or groups in two directories |
+| **Removing access** | Who approves a removal - see [the removal choices](#removal-choices) below. Default: the owner (or deputy) |
+| **Keep at least** | A number of members, blank by default. A removal that would take the service below it is never automatic - it goes to the owner, whatever *Removing access* says. For a shared directory or a system that must never be left with nobody able to reach it |
+| **Owner changes** | When the owner adds or removes someone: **take effect straight away** (default) or **need a second approval** (the owner's manager, or a chosen approver) |
 | **Company** | On a multi-company install, the service belongs to one company; its owner, deputy and members must be in it |
 | **Active** | A retired service keeps its history; nobody can request it |
+
+<a id="removal-choices"></a>**Removing access** - one of:
+
+| Choice | Fits |
+|---|---|
+| **Nobody needs to approve** | Giving something up is always allowed - an unused subscription, say |
+| **The owner approves** (default) | The deputy stands in as everywhere else |
+| **Use a catalogue item's approval steps** | Pick a removal item; its ordered [approval steps](Catalogue-Approval-Steps-Developer-Guide) decide, with all the machinery that has (manager, cost centre owner, team, person) |
+
+*Keep at least* overrides the first choice: a removal below the minimum always goes to the owner.
+
+A service with **no valid owner** (the owner has left or been disabled, and there is no deputy) is shown as *needs an owner* on the list and on Watchtower, rather than its approvals silently going nowhere.
 
 A **catalogue item grants a service**: a new choice in the item's settings, *When approved, give access to: [service]*. The item keeps everything it has today - its questions, its approval steps, its ticket. Granting access is one more thing that happens on approval. One service can be granted by more than one item (an English and a German form, say).
 
 The service's page shows its members (part C), its open requests, and the history of every change.
 
-## 3. Part B - writing to the directory
+## 3. Part B - changing the group
+
+Each group on a service says **how membership is changed**. Four choices, so the feature works whatever an organisation runs - and so an organisation that will never give FreeITSM write access still gets the request, the approval and the record of who has what:
+
+| How it is changed | For | What happens on an approved add or remove |
+|---|---|---|
+| **Entra ID** | Cloud-only groups | Microsoft Graph, below |
+| **Active Directory / LDAP** | On-premises groups, including those synced to Entra | The LDAP connection's service account, below |
+| **Workflow** | Any other system - Okta, Google Workspace, an in-house script | Fires the trigger **Access change approved** with merge codes (person, their email and directory ids, service, group, add or remove). A workflow sends it on with the existing `send_webhook` action and its retries. The far end reports back through the REST API (`done` or `failed` with a reason); until then the grant shows *Waiting for the other system* |
+| **By hand** | No directory, or not automated yet | Creates a task for a chosen team: "Add Jane Smith to SG-Finance-Share". Ticking it done completes the grant |
+
+A service can move a group from *By hand* to *Entra ID* (or from one directory to another) at any time; the people using the portal see no difference.
 
 ### Entra ID
 
@@ -90,13 +116,13 @@ They need the application permission **`GroupMember.ReadWrite.All`**. That is a 
 >
 > Which kind MHB's access groups are decides whether Entra alone is enough ([question 1](#9-questions-for-bigtrodat)).
 
-### Active Directory (LDAP) - later stage
+### Active Directory (LDAP)
 
 1. **Import groups first.** Today an LDAP connection brings in people only. It gains *Import groups* (a base DN and a filter, like the existing ones), filling the same `directory_groups` table, so the picker works the same for both.
 2. **Writes** use the service account, with `ldap_mod_add` / `ldap_mod_del` on the group's `member` attribute and the person's DN from `source_ref`. The account needs *Write Members* on the groups (or the OU that holds them) - delegated in AD, and nothing more.
 3. Plain LDAP (`ldap://`) sends the change unencrypted. Directory writes require LDAPS or StartTLS.
 
-### Every write
+### Every change, whichever way
 
 - Runs **after** the approval is committed, never inside it - a slow or failing directory cannot undo a decision.
 - Is recorded in a **directory change log** (who, which group, add or remove, which request or which owner, the result and Microsoft's or AD's own error text) - like the [Email send log](Email-Send-Log).
@@ -128,12 +154,12 @@ So "the manager says they need it, then the service owner agrees" is two steps o
 
 ## 6. Part E - the portal
 
-**Add-on 1 - My access.** A new portal page lists the services the signed-in person has, with when and why. Each has **Ask to remove**. Removal is a request like any other, approved by whoever the service says ([question 3](#9-questions-for-bigtrodat)); once approved, they are taken out of the group, and the row shows it.
+**Add-on 1 - My access.** A new portal page lists the services the signed-in person has, with when and why. Each has **Ask to remove**. Removal follows the service's [removal choice](#removal-choices) and its *Keep at least* number: straight away, the owner, or a catalogue item's steps. Once approved, they are taken out of the group, and the row shows it.
 
 **Add-on 2 - Services I own.** The owner and deputy see their services, and for each one:
 
 - the members - from FreeITSM's rows and from the group itself, with *found in the directory* marked;
-- **Add a person** (picked from the people directory) and **Remove**, with a reason. The owner's action is the approval: nothing waits on anyone else ([question 4](#9-questions-for-bigtrodat));
+- **Add a person** (picked from the people directory) and **Remove**, with a reason. By default the owner's action is the approval and nothing waits on anyone else; a service set to *need a second approval* sends it on first. *Keep at least* applies here too;
 - the history.
 
 People who are not IT staff never need an analyst account for any of this - the same reason the #160 approvals were put on the portal.
@@ -148,33 +174,51 @@ People who are not IT staff never need an analyst account for any of this - the 
 4. Six months later they move team and press **Ask to remove**. The owner approves; they are taken out of the group.
 5. The head of finance opens **Services I own**, sees eleven members - one marked *found in the directory*, added by IT in Entra last year - and removes them with the reason "left the department".
 
-## 8. Not in this design
+## 8. Not in this design (yet)
 
-- **Time-limited access** ("for 90 days") and **access reviews** (the owner confirms every member each quarter). Both are common in access management and both fit on part C later; they are only worth building if they are wanted ([question 6](#9-questions-for-bigtrodat)).
+- **Time-limited access** ("for 90 days") and **access reviews** (the owner confirms every member each quarter). Wanted later ([answer 6](#9-questions-for-bigtrodat)). The grant record gets an empty *expires* column from the start, so both bolt on without a migration.
+- **Leavers.** Later, the [Starters & leavers](Starters-and-Leavers) case lists a leaver's access services, with an option to remove them all (a removal for a leaver skips *Keep at least* and goes to the owner as a warning instead).
 - **Creating groups** in Entra or AD. FreeITSM only changes the membership of groups that already exist.
 - **Licences, mailboxes, application roles.** Only group membership. Most of those are granted through groups anyway.
 
-## 9. Questions for @bigtrodat
+<a id="9-questions-for-bigtrodat"></a>
 
-1. **Where do your access groups live?** Cloud-only groups in Entra, or groups in your on-premises Active Directory that are synced to Entra? Entra cannot change a synced group, so this decides which part is built first.
-2. **The Graph permission.** Is `GroupMember.ReadWrite.All` on a separate app registration, used only for these writes, acceptable to your security team? (For Active Directory: a service account with *Write Members* on the groups' OU.)
-3. **Removing access (add-on 1): who approves?** The service owner; the same steps as granting it; or nobody, because giving access up is always allowed?
-4. **The owner adding or removing people (add-on 2):** should that need anyone else's approval, or is the owner's own action enough?
-5. **One group per service?** Or does a service sometimes mean two groups - an application group and a VPN group, say?
-6. **Time-limited access and regular access reviews:** wanted now, later, or not at all?
-7. **Who is the owner** - always a person, or sometimes a group of people (a team that owns a system together)?
+## 9. Questions for @bigtrodat - and the answers (2 December 2026)
 
-## 10. Build order (proposed)
+| # | Question | Answer | What the design does |
+|---|---|---|---|
+| 1 | Where do your access groups live? | Both: Entra and on-premises AD. Entra first, AD later | Each group says how it is changed (section 3); Entra and *By hand* in stage 1, AD in stage 2 |
+| 2 | `GroupMember.ReadWrite.All` on a separate app registration (or an AD account with *Write Members*)? | Yes | As designed |
+| 3 | Removing access: who approves? | It depends: free for a subscription, checked for shared directory access so someone can still reach it | A per-service [removal choice](#removal-choices), plus *Keep at least N members* |
+| 4 | The owner adding or removing people: anyone else's approval? | No - the owner's action is enough | The default; *need a second approval* is a setting for others |
+| 5 | One group per service? | Yes, 1:1 | Stored as a list from day one (other organisations will need two); MHB's services have one |
+| 6 | Time-limited access and access reviews? | Later | Not built; the grant record leaves room for them |
+| 7 | Owner: a person or a team? | Always a person | A person by default; a team is allowed because the cost-centre picker already does it |
+
+## 10. Build order
 
 | Stage | Parts | Why first |
 |---|---|---|
-| **1** | A, B (the directory your groups live in), C, D | The core: approve a request, the person is in the group, and it is on record |
-| **2** | E - My access and Services I own | Removal and owner management, on top of stage 1's records |
-| **3** | B for the other directory (with LDAP group import, if needed) | Only if both kinds of group are in use |
+| **1** | A (services, groups, removal choices), B for **Entra ID** and **By hand**, C, D | The core: approve a request, the person is in the group, and it is on record |
+| **2** | B for **Active Directory** (with LDAP group import) and **Workflow** | MHB's on-premises groups, and every other system |
+| **3** | E - My access and Services I own | Removal and owner management on the portal, on top of the records |
+| Later | Leavers, time-limited access, access reviews | When wanted |
+
+## 11. Still open
+
+1. For shared directory access: does *the owner approves + keep at least N members* cover it, or must someone other than the owner confirm? (A catalogue item's steps would also do it.)
+2. MHB's on-premises groups: synced to Entra (they show in the Entra import today, marked *synced*), or in AD only?
+
+## Decided
+
+- **2026-12-02** - @bigtrodat's answers to section 9 (table above).
+- **2026-12-03** - Where an answer is "it depends", it becomes a choice on each access service, with today's answer as the default: how each group is changed (Entra / AD / Workflow / By hand), who approves a removal, *Keep at least N members*, and whether owner changes need a second approval. Groups are stored as a list per service; the owner may be a person or a team.
+- **2026-12-03** - *Workflow* and *By hand* are first-class ways to change a group, so organisations with any other directory, or none, get the same requests, approvals and records.
+- **2026-12-03** - A service with no valid owner is shown as *needs an owner*, never left with approvals going nowhere.
 
 ## For developers
 
-**Schema (proposed):** `access_services` (`name`, `description`, `owner_user_id` / `owner_group_id`, `deputy_user_id`, `directory_group_id`, `tenant_id`, `is_active`); `access_grants` (`service_id`, `user_id`, `state`, `source` request / owner / directory, `submission_id`, `granted_*`, `removed_*`, `last_error`); `directory_change_log`; `forms.access_service_id` - which **must be carried by `createVersion()`** or saving an item drops it. Directory write credentials as new encrypted columns on `auth_providers`, apart from the import's.
+**Schema (proposed):** `access_services` (`name`, `description`, `owner_user_id` / `owner_group_id`, `deputy_user_id`, `removal_mode` none / owner / form, `removal_form_id`, `min_members`, `owner_change_mode` immediate / second_approval, `tenant_id`, `is_active`); `access_service_groups` (`service_id`, `directory_group_id`, `change_method` entra / ldap / workflow / manual, `manual_team_id`); `access_grants` (`service_id`, `user_id`, `state`, `source` request / owner / directory, `submission_id`, `granted_*`, `removed_*`, `expires_at` (unused until time limits), `last_error`); one row per grant per group in `access_grant_groups` so a two-group service can be half done; `directory_change_log`; `forms.access_service_id` - which **must be carried by `createVersion()`** or saving an item drops it. Directory write credentials as new encrypted columns on `auth_providers`, apart from the import's.
 
 **Reuse:** `entraConfig()` / `entraToken()` / `GraphHttpError` for Graph; `ldapOpen()` / `ldapBindService()` for AD; `catalogueStepPeople()` + `catalogueNormaliseStepPolicy()` for the owner step (as `cc_owner`); `catalogueAfterDecision()` (after commit) for the grant; the portal Approvals page for owners.
 
