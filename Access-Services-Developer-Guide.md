@@ -23,6 +23,7 @@ access_services        -- id, tenant_id (NOT NULL: one company's), name, descrip
                        -- owner_user_id | owner_group_id, deputy_user_id,
                        -- removal_mode none|owner|form, removal_form_id, min_members,
                        -- owner_change_mode immediate|manager   (read by stage 3)
+                       -- grant_without_approval: an item with NO approval gives it at once (default 0)
 access_service_groups  -- service_id, directory_group_id (NULL only for a by-hand label),
                        -- method entra|manual (ldap|workflow in stage 2), label, manual_team_id
 access_grants          -- one row per person per SPELL of access; removed rows are history

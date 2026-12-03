@@ -215,7 +215,7 @@ People who are not IT staff never need an analyst account for any of this - the 
 - **2026-12-03** - Where an answer is "it depends", it becomes a choice on each access service, with today's answer as the default: how each group is changed (Entra / AD / Workflow / By hand), who approves a removal, *Keep at least N members*, and whether owner changes need a second approval. Groups are stored as a list per service; the owner may be a person or a team.
 - **2026-12-03** - *Workflow* and *By hand* are first-class ways to change a group, so organisations with any other directory, or none, get the same requests, approvals and records.
 - **2026-12-03** - A service with no valid owner is shown as *needs an owner*, never left with approvals going nowhere.
-- **2026-12-03** - Stage 1 built: services and groups (Entra ID and By hand), grants and the change log, "The access service's owner" step, Directory writes, the comparison after each import, failures on the bell and Watchtower. **Access only ever follows an approval** - an item that asks for no approval gives nothing (the form designer's *When approved* section says so).
+- **2026-12-03** - Stage 1 built: services and groups (Entra ID and By hand), grants and the change log, "The access service's owner" step, Directory writes, the comparison after each import, failures on the bell and Watchtower. An item that asks for no approval gives the service at once only when the service has **Give it without approval** (off by default) - Ed: some will want it one way, some the other, so it is a setting.
 
 ## For developers
 

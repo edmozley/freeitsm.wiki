@@ -20,6 +20,7 @@ Nothing changes on upgrade. No group is touched until a catalogue item gives a s
 | **Owner** | A person or a people group (anyone in the group counts), or *Nobody yet*. Owners need no service desk account - they decide on the portal |
 | **Deputy** | A person who stands in for the owner, as a cost centre's deputy does (any time, or only as cover - **Forms -> Settings -> Approvals**) |
 | **Groups** | The group(s) whose members have the access, and **how each is changed** |
+| **Give it without approval** | Off (default): access only ever follows an approval. On: a catalogue item that asks for no approval gives it as soon as somebody asks |
 | **Active** | Off retires the service: history kept, nobody can be given it, no longer compared with the directory |
 
 The owner, deputy and members must belong to the service's company. A service with nobody who could decide shows **Needs an owner** on the list. Only a service that never gave anybody access can be deleted.
@@ -50,7 +51,7 @@ FreeITSM only ever changes groups chosen on an access service.
 In the form designer, **What happens next -> When approved -> Give access to**: choose the service.
 
 - When a request for the item is **approved**, the person who asked is added to the service's groups, with the request on the record.
-- **Access only ever follows an approval.** An item that asks for no approval gives nothing; if every approval step is skipped by its *Only when*, the request is approved at once and access is given.
+- **An item that asks for no approval** gives the access at once only when the service has **Give it without approval** ticked (off by default) - for something anyone may have, like a free subscription. Otherwise access only ever follows an approval. If every approval step is skipped by its *Only when*, the request is approved at once and access is given.
 - The service is fixed on the request when it is made, like the price.
 - A failed add never undoes the approval - see [When a change fails](#when-a-change-fails).
 
