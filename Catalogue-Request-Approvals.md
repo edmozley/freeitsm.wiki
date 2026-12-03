@@ -119,6 +119,10 @@ Under **Forms -> Settings -> Approvals**:
 
 The requester's cost centre at the time they asked is kept with the request. The approver sees it, and so does the ticket an approval raises.
 
+### The access service's owner (5.19.0)
+
+A step's **Who decides** can also be **The access service's owner**: the owner (a person or a people group) of the [access service](Access-Services) the item gives - chosen in *What happens next -> When approved -> Give access to* - with its deputy standing in, on the portal's **Approvals** page. The same rules as a cost centre's owner: never their own request, the deputy as an equal or only as cover. No service on the request means nobody can decide, so the step's fallback is used ([#505](https://github.com/edmozley/freeitsm/issues/505)).
+
 ## What happens when a customer submits
 
 Instead of the request sitting in **Forms → Submissions** waiting for someone to notice, it goes to the chosen approver as a **pending approval**. The approver — and only the approver (or an administrator) — can decide it.

@@ -217,6 +217,8 @@ The whole of it for the people who run the catalogue: [Portal Request Catalogue 
 
 A third tab beside **Fields** and **Preview**. Three sections — *when submitted*, *when approved*, *when rejected* — each an ordered list of actions. Stored on the form in `forms.submission_actions`; run by the workflow engine. See the [Catalogue Request Approvals developer guide](Catalogue-Request-Approvals-Developer-Guide) for the storage and execution contract, and [Workflows](Workflows) for what each action does.
 
+**Give access to** *(5.19.0, [#505](https://github.com/edmozley/freeitsm/issues/505))*: at the top of *When approved*, choose an [access service](Access-Services). When the request is approved, the person who asked is added to the service's group - in Entra ID, or as a task for your team - and the access is on record. Stored as `forms.access_service_id`, carried to each new version, snapshotted on the request. An approval step can be **The access service's owner**.
+
 **The catalogue is not described twice.** `forms/edit/index.php` exports `WorkflowEngine::availableActions()` as `FA_ACTION_DEFS` and resolves every `lookup` argument into `FA_ACTION_LOOKUPS`, exactly as `workflow/editor.php` does. What actions exist, what arguments each takes and which widget each argument gets all come from the engine — a second description here would drift the first time an action gained an option, and the two editors would then disagree about what the same feature can do.
 
 The list renderer is deliberately *not* shared with `workflow-editor.js`: that one is bound to the canvas node model. Sharing the **data** is what matters; sharing the drawing code would have meant loading a canvas to render a list.
