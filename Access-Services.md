@@ -6,6 +6,8 @@ An **access service** is something people can have access to - "Access to the fi
 
 Approving a catalogue request for an item that gives a service **adds the person who asked to its group**: in Entra ID, or as a task for your team to do by hand. FreeITSM keeps the record of who has which access, since when and why, and compares it with the directory after every import.
 
+**Testing it?** A step-by-step guide with screenshots: [Access services - how to test them (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Access-Services-Test-Guide.pdf).
+
 Nothing changes on upgrade. No group is touched until a catalogue item gives a service, and FreeITSM never writes to Entra ID until an administrator turns on **Directory writes** for the connection.
 
 ---
