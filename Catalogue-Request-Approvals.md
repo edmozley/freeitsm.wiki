@@ -123,6 +123,10 @@ The requester's cost centre at the time they asked is kept with the request. The
 
 A step's **Who decides** can also be **The access service's owner**: the owner (a person or a people group) of the [access service](Access-Services) the item gives - chosen in *What happens next -> When approved -> Give access to* - with its deputy standing in, on the portal's **Approvals** page. The same rules as a cost centre's owner: never their own request, the deputy as an equal or only as cover. No service on the request means nobody can decide, so the step's fallback is used ([#505](https://github.com/edmozley/freeitsm/issues/505)).
 
+### Seeing what waits (5.19.0)
+
+When a request is waiting for somebody's decision - as a manager, a cost centre owner or an access service owner - the top of their portal home page says so: **"1 request is waiting for your approval - Review"**, linking to **Approvals**. It is shown only when something is waiting, so an approver never has to know to look in the menu.
+
 ## What happens when a customer submits
 
 Instead of the request sitting in **Forms → Submissions** waiting for someone to notice, it goes to the chosen approver as a **pending approval**. The approver — and only the approver (or an administrator) — can decide it.
