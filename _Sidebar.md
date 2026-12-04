@@ -719,6 +719,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 👥 #529 Import preview stopped at 1,000 people](Issue-529-Import-Preview-Stopped-At-1000-People)
   - [↳ 🛠️ PR #431 Refused deletes retried hourly for ever](Files-Recycle-Bin-Follow-Ups-PR-Review)
   - [↳ 🛠️ PR #448 Knowledge folder lock meant the wrong thing](Knowledge-Folder-Lock-Badges-PR-Review)
   - [↳ 🧱 #453 / #454 Stray div broke page layout](Issue-453-454-Stray-Div-Broke-Page-Layout)

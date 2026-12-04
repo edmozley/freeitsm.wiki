@@ -45,6 +45,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **"Live folders only" in Knowledge goes through `knowledgeLiveFolderSql()`**, never a hand-written `is_deleted = 0` (`includes/knowledge/visibility.php`). `knowledge_folders.is_deleted` arrives with Database Verification but the code arrives with the upgrade, so one bare `is_deleted = 0` fails every Knowledge request on an install that has not verified yet. The helper adds the clause only once the column exists ([#492](Knowledge-Folder-Soft-Delete-Developer-Guide#the-readiness-probe)).
 
+- **A list that can be longer than one page is filtered, searched and paged by the server — never capped, then filtered in the browser.** The import preview loaded the first 1,000 rows and its chips hid or showed those, so on a 3,000-person directory the updates and skips sorted after row 1,000 could never be seen, though their counts were right ([#529](Issue-529-Import-Preview-Stopped-At-1000-People); `api/system/get_directory_sync_log.php`, `assets/js/directory-run-detail.js`).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.
