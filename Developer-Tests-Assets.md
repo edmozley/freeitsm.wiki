@@ -599,3 +599,11 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-device-filter.php
 ```
 
 See [Asset reconciliation - Developer Guide §6e](Asset-Reconciliation-Developer-Guide#6e-%EF%B8%8F-only-some-devices---the-intune-import-filter-gh-512).
+
+## `tests/cmdb-history.php`
+
+Each CI's change history ([#508](https://github.com/edmozley/freeitsm/issues/508)). Through the real `CmdbService` over a ZZ508 class and three CIs, removed at the end. 15 checks: created, rename, a property change with label and old/new, an unchanged save writes nothing, the four sources (app, api, discovery, assistant), a relationship stored once and read from both ends with each verb, removing it, a hidden CI not named, a delete row with the class and descendant count and the deleted CI's history still readable, and the REST route.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/cmdb-history.php
+```

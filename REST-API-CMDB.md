@@ -121,6 +121,10 @@ The first three lists are what is attached **directly**. `blast_radius` is every
 
 **Grades (#199):** when a relationship type is marked as redundant membership or placement with failover, each `blast_radius` entry also has `grade` (`affected`, `may_be_interrupted`, `redundancy_reduced`, `unknown`), `grade_via` and `unknown_via`, and `blast_radius_grades` gives `used`, `counts` and `limits` - see [CMDB](CMDB#clusters-failover-and-the-four-grades-199).
 
+### 🟢 `GET /cmdb/objects/{id}/history` — change history &nbsp; `🔑 cmdb_objects.read`
+
+*(after 5.19.0, [#508](https://github.com/edmozley/freeitsm/issues/508))* Every change to the object, newest first: `kind` (`created`, `deleted`, `name`, `parent`, `planned`, `property`, `relationship`), `when` (UTC), `who`, `source` (`app`, `api`, `discovery`, `assistant`, `workflow`), `field` / `label` (the property), `old` / `new`, and for a relationship `verb` (as read from this object), `other_id`, `other_name` and `action` (`added` / `removed`). Works for a **deleted** object too - its history is kept. Other objects are named only within the key's companies. Changes made through this API are recorded with `source: "api"`. Schema: `CmdbHistoryEntry`.
+
 ### 🟢 `GET /cmdb/objects/{id}/asset-link` — the linked asset &nbsp; `🔑 asset_ci_links.read`
 
 The asset this CI is the same equipment as ([#201](Asset-CI-Link)), and every earlier period, the same shape as [`GET /assets/{id}/ci-link`](REST-API-Assets#-the-configuration-item-link-gh-201). With `assets.read`, `current` includes `details` read live from the asset (which ones: CMDB → Settings → Asset card). Without it, the asset end is `{"restricted": true}`. `GET /cmdb/objects/{id}` also carries a read-only `linked_asset`: `{id, name}`, restricted, or `null`. Linking and unlinking are on the asset: `POST` / `DELETE /assets/{id}/ci-link`.

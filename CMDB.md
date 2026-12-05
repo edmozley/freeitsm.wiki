@@ -118,6 +118,21 @@ Without this, a verb could only ever be recorded pointing away from the item you
 
 At the foot of the page, in its own bordered area rather than the header. The confirmation counts the **whole subtree**, not just direct children, because the delete cascades all the way down.
 
+## History *(after 5.19.0, [#508](https://github.com/edmozley/freeitsm/issues/508))*
+
+The **History** card near the bottom of an object lists every change, newest first:
+
+- **What**: the name, the parent, *Planned*, every property (the old value and the new), and every relationship added or removed - which shows on **both** objects, each read its own way (*depends on HV02* on one, *is depended on by SQL01* on the other).
+- **Who and from where**: the person, the API key, the workflow or the discovery source, and whether it came from **FreeITSM**, the **REST API**, **discovery** (Hyper-V), the **CMDB assistant** or a **workflow** - so a value discovery overwrote can be told apart from one somebody typed.
+- An object since deleted reads *(removed)*; one in a company you cannot see reads *(not visible to you)*.
+- **A deleted object keeps its history**, with one last line naming its class and how many objects beneath it went with it. There is no page for a deleted object; the REST API returns its history (`GET /cmdb/objects/{id}/history`).
+
+It starts from the upgrade - changes made before it were never recorded. Needs Database Verification.
+
+![The History card: a rename, a relationship added by discovery, a property changed through the REST API, created](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/508-history.png)
+
+How it works and why: [CMDB history - Developer Guide](CMDB-History-Developer-Guide).
+
 ## AI Summary
 
 Pink-tinted card at the top of every detail page with a sparkle ✨ label. Click *Generate* (or *Regenerate*) to have Claude produce a 2-3 sentence prose synthesis covering class + hierarchy + owner + what depends on it.

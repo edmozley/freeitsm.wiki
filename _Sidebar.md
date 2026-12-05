@@ -604,6 +604,7 @@
   - [↳ 🧱 Designing your CMDB](Designing-your-CMDB)
   - [↳ 🛠️ CMDB — Developer Guide](CMDB-Developer-Guide)
   - [↳ 🛠️ Impact analysis — Developer Guide](CMDB-Impact-Analysis-Developer-Guide)
+  - [↳ 🕘 History — Developer Guide](CMDB-History-Developer-Guide)
   - [↳ 🛠️ Data quality — Developer Guide](CMDB-Data-Quality-Developer-Guide)
   - [↳ 🛠️ Record references — Developer Guide](CMDB-Record-References-Developer-Guide)
   - [↳ 🛠️ CMDB assistant - Developer Guide](CMDB-Assistant-Developer-Guide)
