@@ -82,7 +82,7 @@ A search box at the top of the sidebar filters the board and list **as you type*
 
 *[#405](https://github.com/edmozley/freeitsm/issues/405), built by @cloudcogsio.*
 
-- **Every task shows its number.** Board cards show `#ID` before the title, the List view has an ID column (sorted as a number), and the Table offers **ID** under Columns - so "can you look at task 214?" is quick to find and quick to quote back.
+- **Every task shows its number.** Board cards show `#ID` before the title, so does each row of a task's **Subtasks** list, the List view has an ID column (sorted as a number), and the Table offers **ID** under Columns - so "can you look at task 214?" is quick to find and quick to quote back.
 - **Company in the Table.** With more than one company, the Table's Columns drawer also offers **Company**, so "All companies" can show which company each task belongs to. Both are hidden until you turn them on.
 - **Hover for details.** Rest the pointer on a task in the Calendar (Month or Week) or on a Timeline bar or task name, and a card shows its number, status, priority, assignee, team, project, contractor, dates (with Overdue), subtask progress, tags and the start of the description. It stays inside the window, and does not appear while you drag a bar or on a touch screen. The Day view already lists these details, so it has no card.
 
@@ -173,8 +173,9 @@ Tags are managed in **Settings → Tags** (each a name + colour). Five **Display
 
 Two-level hierarchy (a subtask is a `tasks` row with a `parent_task_id`). Parent cards show a progress indicator (e.g. *3/5*) and, since 2.10.0, list the subtasks themselves (see *Cards* above).
 
-Inside the task, each subtask is a row: a **⋮⋮ handle**, the tick box, its priority and title, who has it, and its **Start** and **Due** dates in two columns that line up down the list. Where that does not fit — the side panel, a phone — each subtask takes two lines: its name across the full width, then who has it and the two dates under their headings ([#184](https://github.com/edmozley/freeitsm/issues/184): before 3.9.0 the side panel squeezed the name out entirely).
+Inside the task, each subtask is a row: a **⋮⋮ handle**, the tick box, its **number** (`#215`), its priority and title, who has it, and its **Start** and **Due** dates in two columns that line up down the list. Where that does not fit — the side panel, a phone — each subtask takes two lines: its name across the full width, then who has it and the two dates under their headings ([#184](https://github.com/edmozley/freeitsm/issues/184): before 3.9.0 the side panel squeezed the name out entirely).
 
+- **Each subtask shows its number** before its name, in the same small grey type as the `#ID` on a board card (PR #526, by @cloudcogsio, [#489](https://github.com/edmozley/freeitsm/issues/489)). A subtask is a task in its own right, with its own number, so that is the number to quote - "task 215 is waiting on the supplier" - without opening the subtask to find it.
 - **Tick** the box to complete it; **click** the row to open the subtask.
 - **Change a date in place.** Saving one does not rebuild the window, so you stay where you were (and on the *Subtasks* tab, if you use tabs).
 - **Drag a row by its handle** to change the order. The board lists them in the same order. Only the handle starts a drag, so clicking a row or selecting its text behaves as before.

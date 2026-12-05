@@ -46,6 +46,32 @@ $subject = ticketOutboundSubject((string)$subject, $ticketNumber);
 
 Inbound threading needed no change: `REF_PATTERN` finds `[SDREF:...]` anywhere in a subject, so a provider putting its own number first does not matter.
 
+### A long subject that already carries the reference *(PR [#518](https://github.com/edmozley/freeitsm/pull/518))*
+
+Step 3 promised "the reference is never cut", but the function kept that promise only when it had added the reference itself. When the subject **already** held this ticket's `[SDREF:...]`, it returned the subject cut at 255 characters:
+
+```php
+if ($hasOurs) return mb_substr($subject, 0, 255);
+```
+
+A subject over 255 with the reference at the end (the usual place, since `composeSubject()` puts it there) lost the reference, or half of it, and a reply to that email no longer threaded. Now a subject that fits is returned exactly as before, and a long one has the reference taken out so it goes through the same shorten-then-append code as a subject that never had it:
+
+```php
+    $subject = trim(preg_replace('/\s{2,}/u', ' ', $subject) ?? $subject);
+    if ($hasOurs) {
+        if (mb_strlen($subject) <= 255) return $subject;
+        // Too long: cutting at 255 could slice our reference off, so take it out
+        // (it is the only kind left) and let it be added back at the end below.
+        $subject = trim(preg_replace('/\s{2,}/u', ' ', preg_replace(TicketNumbering::REF_PATTERN, '', $subject)) ?? $subject);
+    }
+    $room = 255 - mb_strlen($ref) - 1;
+    $words = $room > 0 ? rtrim(mb_substr($subject, 0, $room)) : '';
+    return $words === '' ? $ref : $words . ' ' . $ref;
+```
+
+- **"It is the only kind left"**: the `preg_replace_callback()` above has already removed every other ticket's reference, so stripping `REF_PATTERN` here removes only this ticket's.
+- **Only a too-long subject changes shape.** It comes back with the reference at the **end**, in the canonical `[SDREF:<number>]` form, even if it was typed at the start or in another case (`[sdref: ABC-1 ]`). A subject of 255 or fewer characters keeps its reference exactly where and how it was - a provider's ticket number in front of it still survives.
+
 ## ⚠️ Traps
 
 - TRAP: **never send an analyst-typed subject without `ticketOutboundSubject()`.** A removed or foreign `[SDREF]` silently breaks threading, and the provider's reply lands as a new ticket.
@@ -53,7 +79,7 @@ Inbound threading needed no change: `REF_PATTERN` finds `[SDREF:...]` anywhere i
 
 ## 🧪 Tests
 
-- **`tests/ticket-outbound-subject.php`** (8, no database):
+- **`tests/ticket-outbound-subject.php`** (10, no database):
   - the provider's number kept;
   - a removed reference put back;
   - the reference found whatever its case and spacing;
@@ -61,6 +87,8 @@ Inbound threading needed no change: `REF_PATTERN` finds `[SDREF:...]` anywhere i
   - a CR LF + `Bcc:` injection flattened to text;
   - an empty subject;
   - a long subject kept within 255 with the reference whole;
+  - a long subject that already ends with the reference: within 255, still ending with it whole (PR #518; fails on the old code);
+  - the same with the reference at the start: within 255, the reference there exactly once (PR #518);
   - multi-byte text cut on a character.
 - **Checked in Chrome on the test install:**
   - `inbox.js` loads;

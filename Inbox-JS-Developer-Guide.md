@@ -229,6 +229,90 @@ Since the [ticket workspace](Ticket-Workspace) and the [ticket table](Ticket-Tab
 - **Find list rows with `ticketRowSelector()`**, never `'#emailList .email-item'`: in Table mode the rows are in `#ticketTableContainer`. The [Ticket table developer guide](Ticket-Table-Developer-Guide#5--rows-dressed-as-message-list-rows) explains why the table's rows carry `.email-item`.
 - **A write handler that re-draws after saving** goes through `trackTicketWrite()`, so a re-render of the same ticket waits for it.
 
+## The banners above the conversation
+
+`displayEmail()` builds one `bannersHtml` block and places it in both layouts: in the classic pane after the header and attachment bar, in the workspace as part of the `header` slot passed to `TicketWorkspace.render()`. A new banner goes in this block, once, and appears in both:
+
+```js
+    const bannersHtml = `        ${buildSnoozeBanner(email)}
+        ${buildMergeBanner(email)}
+        ${buildKnownErrorBanners(email)}
+        <!-- Collision detection (#934). Left empty by the render and filled by the
+             presence poll, so a re-render never flashes a stale set of faces. -->
+        <div class="presence-strip" id="presenceStrip" hidden></div>
+`;
+```
+
+The banners share one component, `.merge-banner` (icon, text, one button) in `assets/css/inbox.css`; each kind adds a modifier class for its colours. The snooze banner is described in [Snoozing tickets](Snoozing-Tickets-Developer-Guide), the merge banner in [Merging tickets](Merging-Tickets-Developer-Guide).
+
+### The known-error banner *(PR [#515](https://github.com/edmozley/freeitsm/pull/515))*
+
+A ticket linked to a problem that is a **known error** with a **workaround** shows the workaround above the conversation, so whoever works the ticket does not have to open the problem to find it. User page: [Problem Management → The workaround on the ticket](Problem-Management#the-workaround-on-the-ticket-pr-515). Review: [Tickets-Known-Error-and-Long-Subject-PR-Review](Tickets-Known-Error-and-Long-Subject-PR-Review).
+
+**The server** adds two columns to the problems `get_email_detail.php` already returns for the Links strip. Both are as old as the module, so no Database Verification is needed. The whole query is skipped while Problems is switched off for the install (GH #217):
+
+```php
+    $email['problems'] = [];
+    if (moduleIsEnabled($conn, 'problems')) try {   // GH #217: none while Problems is switched off
+        $pq = $conn->prepare(
+            "SELECT p.id, p.problem_number, p.title, ps.name AS status, p.is_known_error, p.workaround
+             FROM problem_tickets pt
+             JOIN problems p ON p.id = pt.problem_id
+             LEFT JOIN problem_statuses ps ON ps.id = p.status_id
+             WHERE pt.ticket_id = ? ORDER BY p.created_datetime DESC"
+        );
+```
+
+**The browser** draws one banner per linked problem that passes both tests - flagged a known error, and a workaround that is not blank once trimmed. A workaround typed into a problem still under investigation is not presented as the answer:
+
+```js
+function buildKnownErrorBanners(email) {
+    if (!ticketModuleOn('problems')) return '';
+    return (email.problems || []).filter(p => Number(p.is_known_error) === 1 && String(p.workaround || '').trim()).map(p => `
+        <div class="merge-banner merge-banner-known-error">
+            <span class="merge-banner-icon">⚠</span>
+            <div class="merge-banner-text">
+                <strong>${escapeHtml(t('tickets.known_error.title', { problem: p.problem_number || ('#' + p.id) }))}</strong> ${escapeHtml(p.title || '')}
+                <div class="known-error-workaround"><strong>${escapeHtml(t('tickets.known_error.workaround'))}</strong> ${escapeHtml(String(p.workaround).trim())}</div>
+            </div>
+            <a class="btn btn-secondary merge-banner-btn" href="../problem-management/index.php?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${escapeHtml(t('tickets.known_error.open'))}</a>
+        </div>`).join('');
+}
+```
+
+- **The module gate is `ticketModuleOn('problems')`**, the same test `buildLinksSection()` uses for the problem pills, so the banner is shown to exactly the people who see those pills. `window.TICKETS_MODULE_ON` comes from `tickets/index.php`, where each module's entry is `analystCanAccessModule()` for this analyst - false when the module is switched off for the install or not granted to them:
+
+```php
+foreach (['problems', 'changes', 'assets', 'cmdb', 'tasks', 'checklists', 'knowledge'] as $__m) {
+    try {
+        $ticketsModuleOn[$__m] = analystCanAccessModule(connectToDatabase(), (int)($_SESSION['analyst_id'] ?? 0), $__m);
+    } catch (Throwable $e) {
+        $ticketsModuleOn[$__m] = true;   // the endpoints still refuse; the button just fails
+    }
+}
+```
+
+- **The workaround is text, never HTML.** It goes through `escapeHtml()`, and the CSS keeps its line breaks instead of turning them into `<br>`:
+
+```css
+.merge-banner-known-error {
+    background: var(--warning-bg);
+    border-bottom: 1px solid var(--warning-border);
+    color: var(--text);
+}
+.merge-banner-known-error > .merge-banner-icon,
+.merge-banner-known-error .merge-banner-text > strong { color: var(--warning-text); }
+.known-error-workaround { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+```
+
+- **Strings** are `tickets.known_error.title` (`Known error {problem}:`), `.workaround` and `.open` in `lang/en/tickets.php`. `tickets/index.php` already sends the whole `tickets` namespace to the page, so they need no extra wiring.
+- **Open problem** uses `?id=`, which `assets/js/problem-management.js` accepts as an alias of `?problem_id=`.
+- **It is read live.** Nothing is copied onto the ticket: the next `displayEmail()` shows an edited workaround, and an unticked known error or an unlinked problem takes the banner away.
+- **The problem's status is not checked.** The query returns `ps.name AS status` but the filter tests only `is_known_error` and `workaround`, and nothing in Problem Management unticks `is_known_error` when a problem is resolved or closed. So a closed problem still flagged keeps its banner on every linked ticket; the help tells people to untick **Known error** once the permanent fix ships.
+- **Where it goes in the file:** directly above the merge banner's doc comment. The PR first put it between that comment and `buildMergeBanner()`, leaving the comment on the wrong function (follow-up `51a80b68d`).
+
+Test: [`tests/ticket-known-error-workaround.php`](Developer-Tests-Tickets#teststicket-known-error-workaroundphp) (10 checks, Chrome, no database).
+
 ## Traps
 
 The marked `TRAP:` comments in the file, and the other warnings that cost the most when ignored:

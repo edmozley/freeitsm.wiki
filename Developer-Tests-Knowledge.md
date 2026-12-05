@@ -24,6 +24,8 @@ still can"*. Without the second half the first proves nothing.
 | [`knowledge-back-to-list.php`](#testsknowledge-back-to-listphp) | Chrome or Edge, no database |
 | [`knowledge-article-preview.php`](#testsknowledge-article-previewphp) | Nothing |
 | [`knowledge-link-picker-editor.php`](#testsknowledge-link-picker-editorphp) | Chrome or Edge, no database |
+| [`knowledge-recycle-tags.php`](#testsknowledge-recycle-tagsphp) | A TEST database and that install over HTTP (ZZ rows, removed) |
+| [`knowledge-recycle-tags-browser.php`](#testsknowledge-recycle-tags-browserphp) | Chrome or Edge, no database |
 | [`ai-embeddings.php`](#testsai-embeddingsphp) | Nothing |
 | [`help-search.php`](#testshelp-searchphp) | Nothing; a throwaway database for the build, the access check and the question set |
 | [`help-assistant.php`](#testshelp-assistantphp) | Nothing; a throwaway install over HTTP for the rest (ZZ analysts, removed) |
@@ -367,6 +369,28 @@ Run: `php tests/knowledge-article-preview.php` - 13 checks, no database. Control
 The article picker in the editor's Link dialog (PR #253, by Dr4inder). It loads the bundled TinyMCE and the real `initTinyMCE()` and picker functions from `assets/js/knowledge.js` in headless Chrome, with a fake article list, and checks: the Link dialog has a browse button; it opens a nested, searchable dialog with focus in the search box; the search asks for `limit=40`; article titles render as text (a title containing `<img>` stays text); searching filters; choosing an article fills the URL with `?article=N`; Cancel leaves the URL alone; Save writes a relative `?article=N` link; and choosing another article keeps display text the author edited.
 
 Run: `php tests/knowledge-link-picker-editor.php` - 12 checks.
+
+---
+
+## `tests/knowledge-recycle-tags.php`
+
+### What it tests
+
+That the Knowledge Recycle Bin sends each archived article's tags (PR #517, by @Dr4inder), and only for articles the caller may see. First `KnowledgeService::tagsForArticles()` on its own: exact ids and names in name order, an untagged article absent from the result, an id it was not given never read, and an empty list giving `[]` without a query. Then the real `api/knowledge/knowledge_archive.php?action=list` over HTTP, with a forged session for a ZZ analyst who is not an administrator: an archived article with two tags and one with none are listed with the right `tags`; a restricted archived article, and its tag, are not in the answer at all (the positive control is the tagged article beside it); a live article is not in the bin.
+
+It writes committed ZZ rows, because the endpoint reads them over HTTP, and removes them in a `finally` by the ids it got back. Run it on a TEST install only. TRAP (in the file): never `eval()` a function out of an endpoint to test it - the first version of this test did, broke on any reformatting, and skipped the endpoint's own bootstrap.
+
+Run: `FREEITSM_TEST_DATABASE=<test db> FREEITSM_TEST_URL=http://localhost/<test install> php tests/knowledge-recycle-tags.php` - 10 checks. Control: without the tags lines in `knowledge_archive.php` the endpoint checks fail.
+
+---
+
+## `tests/knowledge-recycle-tags-browser.php`
+
+### What it tests
+
+The Recycle Bin card itself. It cuts the shipped `loadRecycleBin()` and `escapeHtml()` out of `assets/js/knowledge.js`, loads them with the real `theme.css` and `knowledge.css` in headless Chrome through `tests/support/ticket-workspace-browser.php`, and answers `knowledge_archive.php` with a fixed list. Checks: all four tags appear beside their article, including punctuation and Unicode; a tag named `<img src=x onerror=...>` stays text; an untagged article has no pills; the tags come after the title and before the *archived by* line; View, Restore and Delete are still there; on a 320px card long tags fit without sideways overflow and wrap onto a second line.
+
+Run: `php tests/knowledge-recycle-tags-browser.php` - 7 checks, no database.
 ---
 
 ## `tests/ai-embeddings.php`

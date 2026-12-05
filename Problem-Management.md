@@ -23,6 +23,26 @@ The incident↔problem link works from **either side**:
 
 Linked incidents are shown in a table (Reference / Subject / Status) with **open-in-new-tab** and **unlink** icons; unlinking asks for confirmation (the incident itself isn't deleted). On a multi-company install, an incident and a problem must belong to the **same company** to be linked.
 
+## The workaround on the ticket *(PR [#515](https://github.com/edmozley/freeitsm/pull/515))*
+
+When a ticket is linked to a problem that is ticked as a **known error** and has a **workaround** written, the ticket shows that workaround in a warning-coloured banner above the conversation, so whoever works the ticket can apply it without opening the problem first:
+
+> ⚠ **Known error PRB-00003:** VPN drops at night
+>
+> **Workaround:** Reconnect the VPN client. If that fails, restart it.
+>
+> [Open problem]
+
+- It shows in the classic reading pane and in the [ticket workspace](Ticket-Workspace), one banner for each linked known error.
+- The workaround is shown as plain text, with its line breaks kept.
+- **Open problem** opens the problem in a new tab.
+- There is no banner for a problem that is not a known error, or for a known error whose workaround is still empty - write the workaround and the banner appears the next time the ticket is opened.
+- Only analysts who see the problem pills in the ticket's Links strip see the banner: nobody while Problem Management is switched off, and not an analyst who has not been given the module.
+
+Nothing is copied onto the ticket. The banner reads the problem each time the ticket is opened, so an edited workaround shows straight away, and unticking **known error** (or unlinking the problem) takes the banner away.
+
+> **The problem's status does not matter.** A problem that is resolved or closed but still ticked as a known error keeps showing its workaround on the linked tickets. Once the permanent fix has shipped and the workaround should no longer be applied, untick **Known error** as well as resolving the problem.
+
 ## Linking the fix (a Change)
 
 Use **Link change** on a problem to connect the [Change Management](Change-Management) record that implements the permanent fix. Like the incident picker, this opens a searchable, multi-select list of changes. The fix is shown in a table with open/unlink icons (unlink confirms first). This makes the full chain visible — **incidents → problem → change** — and is stored in the shared `change_relations` table.
@@ -66,4 +86,4 @@ Each problem belongs to a company (taken from your active company when you creat
 - **SLA / ageing** on problems (time-in-status, target review dates) and a problem dashboard/report.
 - **Auto-suggest links** — surface likely-related open problems on a ticket, and likely-duplicate problems when creating one.
 - **Notify on link/resolve** — tell linked incidents' owners when the parent problem is resolved (and offer to close the incidents).
-- **Known Error database view** — a filtered list of known errors + workarounds for the service desk, surfaced in Tickets/Self-Service.
+- **Known Error database view** - the Tickets half is built: a ticket linked to a known error shows its workaround above the conversation (see [The workaround on the ticket](#the-workaround-on-the-ticket-pr-515)). Still to build: a list of every known error and its workaround for the service desk to browse, and showing known errors in Self-Service.

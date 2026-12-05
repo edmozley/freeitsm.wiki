@@ -37,6 +37,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **The shared header (`includes/waffle-menu.php`) is on every analyst page, so one wrong tag in it breaks them all.** A stray `</div>` after a dialog closed each page's own layout box in 5.12.0: Tickets → Settings drew nothing ([#453 / #454](Issue-453-454-Stray-Div-Broke-Page-Layout)). `tests/template-div-balance.php` (CI) checks every template's divs balance; `tests/page-div-balance.php` checks 124 real pages on a test install.
 
+- **An element id in `includes/waffle-menu.php` is an id on every analyst page, so no page may reuse one.** `getElementById()` finds the header's element first: the signed-in devices window named its list `devicesList`, and the asset page's Devices tab, which already had that id, drew into the hidden window and spun for ever from 5.12.0 ([PR #520](Asset-Type-Layouts-Developer-Guide#11--the-shared-headers-ids-are-every-pages-ids-pr-520)). `tests/header-ids-unique.php` (CI) fails on any page that shares an id with the header; give a new header id a prefix of its own (`signedInDevicesList`).
+
 - **No `autofocus` on a page that is shown inside another page's frame.** The browser scrolls the outer page to show the focused field: System → Branding opened scrolled past its heading because its sign-in preview autofocused the email box. The sign-in pages skip it when `?preview=1`.
 
 - **Ticket audit lines are written by the server, in the save - never from the browser.** `logAudit()` in `inbox.js` is a deliberate no-op and `log_ticket_audit.php` writes nothing ([#430](Complete-History-Developer-Guide)). Bringing either back writes every line twice; a new ticket field is audited in `TicketsService::updateTicket()`'s `$audits`.

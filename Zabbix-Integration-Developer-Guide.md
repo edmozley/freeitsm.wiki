@@ -40,16 +40,101 @@ Settings are `system_settings` rows: `zabbix_token` (encrypted — it is in `ENC
 
 The media type's parameters are `endpoint` and `token` (this install's), then Zabbix macros: `event_id` = `{EVENT.ID}`, `event_value` = `{EVENT.VALUE}` (1 problem, 0 recovery), `severity` = `{EVENT.NSEVERITY}`, `host` = `{HOST.NAME}`, `trigger` = `{EVENT.NAME}`, `message` = `{ALERT.MESSAGE}` and `url` = `{$ZABBIX.URL}/tr_events.php?…` — the link back, which is empty (and dropped) unless the `{$ZABBIX.URL}` macro is set in Zabbix. The last, `http_proxy`, is empty unless Zabbix must reach FreeITSM through a proxy; the script calls `req.setProxy()` only when it is filled in. The script posts the event to `endpoint` as JSON, renaming `event_id` to `problem_id`, and throws on any answer but 200, so a failure shows in Zabbix's action log with FreeITSM's own words.
 
-1. **`zabbixOpenTicketFor($problemId)`** — the latest logged event for this problem that has a ticket, if that ticket still exists, is not merged and is not closed.
-2. **Recovery** — a message on the thread, then `TicketsService::updateTicket(['status_id' => …])`. A closure rule may refuse; the ticket stays open and the refusal goes in the log's `detail`.
-3. **Repeat or update** (value 1, open ticket) — a message on the thread.
-4. **New problem** — CMDB match, company, then `TicketsService::createTicket()` with the mapped priority, the configured team and origin, then the CMDB link.
+1. **`zabbixTicketFor($problemId)`** - the ticket this problem already has: the latest logged event for it that has a ticket, followed through merges, with `closed` and `deleted` flags (see [One problem, one ticket](#one-problem-one-ticket-pr-516) below). Before PR #516 this was `zabbixOpenTicketFor()`, which returned only an open, unmerged, undeleted ticket.
+2. **Recovery** - a message on the thread, then `TicketsService::updateTicket(['status_id' => …])` - unless the ticket is already closed, when the status is left alone. A closure rule may refuse; the ticket stays open and the refusal goes in the log's `detail`. A deleted ticket (or none) is logged as `recovery_unmatched`.
+3. **Repeat or update** (value 1, the problem has a ticket) - a message on the thread, open or closed. A deleted ticket is logged as `ignored` and nothing is raised.
+4. **New problem** - CMDB match, company, then `TicketsService::createTicket()` with the mapped priority, the configured team and origin, then the CMDB link.
 
 Every outcome is logged. A `GET_LOCK` on the problem id serialises a problem and its first repeat arriving together, which would otherwise open two tickets.
 
 ### 🔑 Why recovery pairing works
 
 Zabbix sends a recovery with the **problem's** `{EVENT.ID}`, not a new one — that is the only reason a recovery can find its ticket. It is documented, but it is exactly the kind of thing worth proving rather than trusting, so `tests/zabbix/run.php` asserts it against a real Zabbix: the recovery's `problem_id` equals the problem's, and it resolves the ticket the problem opened.
+
+## One problem, one ticket *(PR [#516](https://github.com/edmozley/freeitsm/pull/516))*
+
+A Zabbix problem has **one** ticket, and every later event for it - a repeat, an acknowledgement, an escalation step, the recovery - belongs to that ticket. The first version looked only for an **open** ticket, so once somebody closed or merged it, the next acknowledgement raised a second ticket for the same problem. `zabbixTicketFor()` in `includes/integrations/zabbix.php` now returns the ticket whatever has happened to it, and says what has:
+
+```php
+function zabbixTicketFor(PDO $conn, string $problemId): ?array
+{
+    $s = $conn->prepare("SELECT ticket_id FROM zabbix_events WHERE problem_id = ? AND ticket_id IS NOT NULL ORDER BY id DESC LIMIT 1");
+    $s->execute([$problemId]);
+    $tid = (int)$s->fetchColumn();
+    if (!$tid) return null;
+    $t = $conn->prepare("SELECT t.merged_into_id, t.deleted_datetime, COALESCE(s.is_closed, 0) AS is_closed
+                           FROM tickets t LEFT JOIN ticket_statuses s ON s.id = t.status_id WHERE t.id = ?");
+    // A few hops at most: a merge chain is short, and a loop must not hang the alert.
+    for ($hop = 0; $hop < 10; $hop++) {
+        $t->execute([$tid]);
+        $row = $t->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return ['id' => $tid, 'closed' => true, 'deleted' => true];   // purged from the trash
+        if ($row['merged_into_id'] === null) {
+            return ['id' => $tid, 'closed' => (int)$row['is_closed'] === 1, 'deleted' => $row['deleted_datetime'] !== null];
+        }
+        $tid = (int)$row['merged_into_id'];
+    }
+    return ['id' => $tid, 'closed' => true, 'deleted' => true];
+}
+```
+
+- **`null` means the problem never raised a ticket** - the only case that opens a new incident. Anything else, even a deleted ticket, is an answer.
+- **The loop follows `merged_into_id`** to the surviving ticket, the same way a merged-away ticket's email is redirected. Ten hops is far more than any real merge chain; a chain that loops (or runs longer) gives up as `deleted`, so the alert is logged as `ignored` instead of hanging inside the `GET_LOCK`.
+- **The surviving ticket's own state counts**, not the merged-away one's (which is always closed by the merge). After the first event on the survivor, `zabbixLog()` records the survivor's id, so the next lookup finds it with no hops.
+- **A ticket purged from the trash** (no row at all) is treated as deleted. One still in the trash has `deleted_datetime` set; restore it and the problem's alerts go to it again.
+
+`zabbixHandleEvent()` turns that into the four outcomes:
+
+```php
+        $had = zabbixTicketFor($conn, $e['problem_id']);
+        $ticketId = ($had && !$had['deleted']) ? $had['id'] : null;
+
+        if ($e['value'] === 0) {
+            if (!$ticketId) {
+                zabbixLog($conn, $e, null, 'recovery_unmatched', $had ? 'the ticket was deleted' : '');
+                return ['ok' => true, 'action' => 'recovery_unmatched', 'ticket_id' => null];
+            }
+            zabbixAddThreadMessage($conn, $ticketId, "[Zabbix] Recovered: {$e['host']}: {$e['trigger']}", $text, $cfg['requester_email'], 'Zabbix');
+            $detail = '';
+            if ($had['closed']) {
+                $detail = 'the ticket was already closed';
+            } elseif ($cfg['resolve_status_id']) {
+```
+
+```php
+        if ($had && $had['deleted']) {
+            // Somebody deleted the ticket: raising it again on every acknowledgement would undo that.
+            zabbixLog($conn, $e, null, 'ignored', 'the ticket was deleted');
+            return ['ok' => true, 'action' => 'ignored', 'ticket_id' => null];
+        }
+        if ($ticketId) {
+            // Closed by hand while Zabbix still has the problem: the message goes on the
+            // record, and the ticket stays closed - that was somebody's decision.
+            zabbixAddThreadMessage($conn, $ticketId, "[Zabbix] {$e['host']}: {$e['trigger']}", $text, $cfg['requester_email'], 'Zabbix');
+            zabbixLog($conn, $e, $ticketId, 'updated', $had['closed'] ? 'the ticket is closed and was not reopened' : '');
+            return ['ok' => true, 'action' => 'updated', 'ticket_id' => $ticketId];
+        }
+```
+
+| The ticket | Problem event (value 1) | Recovery (value 0) |
+|---|---|---|
+| open | `updated` | `resolved`, status set to `zabbix_resolve_status_id` |
+| closed | `updated`, detail *the ticket is closed and was not reopened* | `resolved`, status untouched, detail *the ticket was already closed* |
+| merged | `updated` on the survivor | `resolved` on the survivor (closed or not, as above) |
+| deleted | `ignored`, detail *the ticket was deleted*, `ticket_id` NULL | `recovery_unmatched`, detail *the ticket was deleted* |
+| never had one | `created` | `recovery_unmatched` |
+
+**Why a closed ticket stays closed.** Somebody closed it on purpose while Zabbix still had the problem - fixed it by hand, or decided it was noise. `zabbixAddThreadMessage()` inserts the message straight into `emails` and touches `updated_datetime`; it does not go through the requester-reply path, so nothing reopens the ticket. The message is on the record, and the decision stands. The recovery likewise skips `TicketsService::updateTicket()`, which would otherwise move a Closed ticket back to Resolved.
+
+**Why a deleted ticket is not raised again.** Deleting a monitoring ticket is the clearest "not wanted" there is. A problem that keeps flapping, or a Zabbix action with an escalation step, sends events for hours; raising a fresh ticket on each one would undo the deletion every few minutes.
+
+**The `ignored` action.** A new value for `zabbix_events.action` (a `VARCHAR(30)`, so no schema change). The settings page's Recent alerts list maps it through `system.integrations.zabbix_act_ignored` - *Not added* - in the `act` map of `system/integrations/zabbix.php`:
+
+```php
+'ignored' => t('system.integrations.zabbix_act_ignored'), 'error' => t('system.integrations.zabbix_act_error'),
+```
+
+A new action needs both: the label in `lang/en/system.php` and the entry in that map, or the list shows the raw code.
 
 ## The media type: one definition, three uses
 
@@ -90,7 +175,7 @@ The contributed code worked in the production it was written for. It could not w
 
 ## Testing
 
-**Without Zabbix:** `php tests/zabbix-integration.php` — token required (and a GET refused), problem → incident with the mapped priority and the CMDB link, repeat → same ticket, recovery → resolved, unknown host, severity by name, markup stored as text, a bad link dropped, the log. Pauses `ticket.created` workflows so nobody is emailed, and removes everything it makes.
+**Without Zabbix:** `php tests/zabbix-integration.php` — token required (and a GET refused), problem → incident with the mapped priority and the CMDB link, repeat → same ticket, recovery → resolved, unknown host, severity by name, markup stored as text, a bad link dropped, the log, and (PR #516) what later alerts do once the ticket is closed (added, stays closed, no second ticket, recovery leaves the status alone), merged (they go to the surviving ticket, whose recovery resolves it) or deleted (`ignored`, then `recovery_unmatched`). Pauses `ticket.created` workflows so nobody is emailed, and removes everything it makes.
 
 **Against a real Zabbix:**
 

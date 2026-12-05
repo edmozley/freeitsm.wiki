@@ -78,6 +78,12 @@ Every property with a value, as cards. **Empty fields collapse behind a single l
 
 Click any value to edit in place. Saves on Enter / blur. Escape cancels. Required-field validation server-side.
 
+**Web addresses in a text property are links** (PR #522, by @Dr4inder). Put a documentation page, a vendor portal or a runbook address in a text property - *Documentation URL: https://docs.example.com/wiki/Server_01* - and the address shows as a link that opens in a new tab. Only addresses starting `http://` or `https://` become links; anything else stays plain text. A full stop or comma that ends a sentence is not part of the link, and nor is a closing bracket the address did not open, so *(see https://help.example/x).* links just the address. The text around the address stays as you typed it.
+
+Because a click on the link now opens it, a value with a link in it gets a small **pencil** beside it: click the pencil to edit the value, with the address exactly as you typed it. A click anywhere else on the field edits it too. A text value with no address in it works as before - click it to edit. The links show on the item's own page only; the list on the Browse page shows the text as it is.
+
+The class in the **breadcrumb** at the top of the page (*Browse › Servers › web-01*) opens the Browse page on that class (PR #532, by @Dr4inder). Before, it opened the Browse page with no class picked.
+
 A ⚙ cog appears on each card on hover, opening a **floating draggable modal** to edit the property's *definition* — label, key, type, dropdown options and colours, required, *this is a dependency* — without leaving the page. It edits the **class**, so the change applies to every object of that class.
 
 ### Connections

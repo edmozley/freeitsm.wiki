@@ -115,7 +115,7 @@ Files and links can be attached to an article — the manuals, procedures and PD
 - **Link to another article** - select the words, click **Link**, then the folder icon beside **URL**. A list of the articles you can see opens, each with its folder; type to search, click one, and the address (`?article=N`) is filled in. Whatever you typed in *Text to display* is kept. The link opens the article in its own folder, and in the self-service **Help Centre** it opens for requesters who may read it (an article they may not read says so, as any link would). *(PR #253)*
 - Tag-based organisation — assign multiple tags per article
 - Article versioning — save as a new version to archive the previous content with full version history
-- Article archiving with a recycle bin (soft delete, restore, configurable auto-purge after N days)
+- Article archiving with a recycle bin (soft delete, restore, configurable auto-purge after N days); each article in the bin shows its tags after its title, so you can see which archived article is keeping a tag in use
 
 ## Pictures in an article (5.15.0)
 
@@ -185,6 +185,8 @@ Pictures you paste into the editor are still kept inside the article itself; pic
 A tag stays in the sidebar after the last article using it has dropped it, showing **(0)**. A **Knowledge administrator** sees **Delete unused tags** under the tag list whenever a tag shows 0 ([#463](https://github.com/edmozley/freeitsm/issues/463)). It lists the tags no article uses **at all**, names them in the confirmation, and deletes those.
 
 **What counts as used:** any article that has the tag - **archived articles and drafts included**. The sidebar count leaves out archived articles and articles you cannot see, so a tag showing (0) may still be in use; it is kept, and if nothing is really unused you are told so. Deleting a tag never changes an article. A tag that was an active filter stops filtering.
+
+**Finding the article that keeps a tag.** Since PR #517 (by @Dr4inder) each article in the **Recycle Bin** shows its tags after its title, as the same small pills the article list uses. So when a tag shows **(0)** and **Delete unused tags** still keeps it, open the Recycle Bin and look for the tag: the archived article carrying it is the reason. Restore that article and the tag counts again; delete it permanently and the tag becomes truly unused, so the next **Delete unused tags** removes it. The Recycle Bin lists only the archived articles you could see when they were live - a tag held by an archived article you cannot see is still kept, and you will not find it there.
 
 ## Search
 

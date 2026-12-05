@@ -189,6 +189,88 @@ The page and dialog were checked live in headless Chrome against a temporary ZZ 
 
 ---
 
+## 10. 📏 CPU speed and memory: GHz and GB (PR #520)
+
+Not a layout change, but it lives in the same **hardware** section. PR [#520](https://github.com/edmozley/freeitsm/pull/520) by [Dr4inder](https://github.com/Dr4inder). `assets.speed` and `assets.memory` hold what the inventory sends - hertz and bytes - and the page used to print them raw (`3300000000`). They are now formatted for display only; nothing stored changes.
+
+`asset-management/index.php`, beside `escapeHtml()`:
+
+```js
+// CPU speed and memory are stored as the inventory sends them - Hz and bytes - and
+// shown as GHz and GB (GiB, as Windows and the disk sizes count). A small value has
+// no known unit and is shown as it is. Twin of the ones in assets/js/asset-table.js.
+function fmtUnit(v, min, div, digits, unit) {
+    if (v === null || v === undefined || v === '') return '';
+    return Number(v) >= min ? (Number(v) / div).toFixed(digits) + ' ' + unit : String(v);
+}
+function fmtCpuSpeed(v) { return fmtUnit(v, 1e6, 1e9, 2, 'GHz'); }
+function fmtMemory(v) { return fmtUnit(v, 1e6, 1073741824, 1, 'GB'); }
+```
+
+used in the info grid:
+
+```html
+<span class="info-value">${escapeHtml(fmtCpuSpeed(selectedAsset.speed)) || '-'}</span>
+...
+<span class="info-value">${escapeHtml(fmtMemory(selectedAsset.memory)) || '-'}</span>
+```
+
+And the twin in `assets/js/asset-table.js` (loaded as `?v=16` by `asset-management/table.php`), passed to the shared table engine as each column's `format`:
+
+```js
+const fmtUnit = (v, min, div, digits, unit) => (v === null || v === undefined || v === '') ? ''
+    : (Number(v) >= min ? (Number(v) / div).toFixed(digits) + ' ' + unit : String(v));
+const fmtCpuSpeed = v => fmtUnit(v, 1e6, 1e9, 2, 'GHz');
+const fmtMemory = v => fmtUnit(v, 1e6, 1073741824, 1, 'GB');
+// ...
+{ key: 'speed',             label: tt('field.cpu_speed'),           type: 'number', defaultVisible: false, defaultOrder: 10, format: fmtCpuSpeed },
+{ key: 'memory',            label: tt('field.memory'),              type: 'number', defaultVisible: false, defaultOrder: 11, format: fmtMemory },
+```
+
+**Sorting stays on the number**: `data-table.js` sorts by `colValue()` (the raw `row[key]`), and only `colDisplay()` calls `format`. `colDisplay()` is also what is searched, filtered on and exported, so a CSV of the table now holds `29.7 GB`, not the bytes.
+
+- **Why the 10^6 threshold.** A value under a million cannot be hertz or bytes of a real machine, so it was typed by hand (`3300` MHz, `16` GB) or came from an older source; it is shown exactly as stored rather than as `0.00 GHz`.
+- **Why GiB.** Windows' "Installed RAM" and the drive cards on the same page count in 1024s, so a machine with 32 GB of RAM reads just under 32 (the memory Windows can use), not 34.4.
+- TRAP: **the two copies are twins.** Change one, change the other - the comment in each names the other.
+
+---
+
+## 11. 🪪 The shared header's ids are every page's ids (PR #520)
+
+**What went wrong.** The signed-in devices window (**Signed-in devices** in the user menu, GH #443, 5.12.0) lives in the shared header, `includes/waffle-menu.php`, which is on every analyst page. Its list was `<div id="devicesList">` - the id the asset page's **Devices** tab already used (`<div class="devices-list" id="devicesList">`). The header comes first in the page, so every `document.getElementById('devicesList')` in `asset-management/index.php` found the header's hidden div: the Devices tab drew its rows into the closed dialog and its own box kept spinning, from 5.12.0 until PR #520.
+
+**The fix** - the header's list is renamed, with a comment so nobody renames it back:
+
+```php
+<?php /* Not "devicesList": this header is on every page, and the asset page's Devices tab has that id. */ ?>
+<div id="signedInDevicesList"><?php echo htmlspecialchars(t('common.loading')); ?></div>
+```
+
+```js
+async function openSignedInDevices() {
+    closeUserMenu();
+    document.getElementById('devicesModal').classList.add('active');
+    const box = document.getElementById('signedInDevicesList');
+```
+
+**The guard** - `tests/header-ids-unique.php`, files only, run in CI by `.github/workflows/web-exposure.yml` (*no page reuses the header's element ids*). It reads every `id="..."` in the header, then every other `.php` file outside `vendor/`, `node_modules/`, `tests/`, `engineering-wiki/`, `lang/` and `local/`, and fails on any id they share:
+
+```php
+$header = file_get_contents("$root/includes/waffle-menu.php");
+preg_match_all('/\bid="([A-Za-z][\w-]*)"/', $header, $m);
+$headerIds = array_fill_keys(array_unique($m[1]), true);
+// ... for every other page file:
+    foreach (array_unique($p[1]) as $id) {
+        if (isset($headerIds[$id])) $clashes[] = "$path uses id=\"$id\", which the shared header has";
+    }
+```
+
+`tests/duplicate-element-ids.php` could not catch it: it checks each page file on its own, and the clash only exists once the header is included. Its limits: it sees `id="..."` with double quotes in PHP files only - an id set from a `.js` file, built with `element.id = ...`, or written `id='...'` is not checked.
+
+TRAP: an element id in `includes/waffle-menu.php` is an id on every analyst page. Prefix a new header id with what it belongs to (`signedIn...`, `account...`), never a plain word a module may already use. See [Code traps](Code-Traps).
+
+---
+
 ## See also
 
 - [Asset type layouts](Asset-Type-Layouts)

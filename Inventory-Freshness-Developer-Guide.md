@@ -10,11 +10,12 @@ In one paragraph: every source that reports what it saw on a device - the agent,
 
 | File | What it does |
 |---|---|
-| `includes/services/asset_inventory.php` | `AssetInventoryService`: `submit()` (REST), `agentReport()` + `agentState()` (agent), `provenance()`, `staleDays()`, `hasOutcomeColumns()`; internally `applySection()`, `replaceAgentOnly()`, `recordOutcome()`, `agentItems()`, `bindAgent()` |
+| `includes/services/asset_inventory.php` | `AssetInventoryService`: `submit()` (REST), `agentReport()` + `agentState()` (agent), `provenance()`, `staleDays()`, `hasOutcomeColumns()`, `isRuntime()` (PR #519); internally `applySection()`, `replaceAgentOnly()`, `recordOutcome()`, `agentItems()`, `bindAgent()` |
 | `api/external/system-info/submit/index.php` | The agent's main report. Matches the asset as before, then hands volumes, physical drives, adapters and software to `agentReport()` |
 | `api/external/device-manager/submit/index.php` | The agent's Device Manager report, through `agentReport()` |
 | `api/external/software-inventory/submit/index.php` | The older software-only agent, through `agentReport()` |
-| `scripts/Invoke-AssetInventory.ps1` | The agent. `Get-Section`, `$collectionFailures`, `report_version = 2` |
+| `scripts/Invoke-AssetInventory.ps1` | The agent. `Get-Section`, `$collectionFailures`, `report_version = 2`; since PR #519 the device filter (`$deviceClasses`, `$notHardware`, `-AllDevices`) and one program per name (`Group-Object`) - [section 9](#9--what-the-agent-sends-devices-one-program-per-name-runtimes-pr-519) |
+| `script-library/powershell/send-this-pc-inventory.ps1`, `script-library/python/send-this-pc-inventory.py` | The REST senders in System → API → Scripts; the same one-program-per-name rule (PR #519) |
 | `api/assets/get_asset_inventory_status.php` | What the asset page reads: `provenance()` + rows per source + the stale setting |
 | `asset-management/index.php` | `loadInventoryStatus()`, `renderInventoryLines()`, `renderInventoryPanel()`, `invEmptyHtml()`, `invNeverCollected()`; the `inv-*` styles |
 | `asset-management/settings/index.php`, `manifest.php` | *Inventory counts as stale after (days)* on Discovery & reconciliation (`asset_inventory_stale_days`) |
@@ -23,6 +24,7 @@ In one paragraph: every source that reports what it saw on a device - the agent,
 | `tests/inventory-freshness.php` | The agent side (33 checks) |
 | `tests/asset-api-inventory.php` | The REST side, now also checking that a failed section is recorded |
 | `tests/agent-empty-report-guard.php` | Unchanged and still green: an older agent's empty list never wipes anything |
+| `tests/asset-inventory-runtimes.php` | `isRuntime()`: 13 real runtime names, 7 that stay applications (PR #519) |
 
 ---
 
@@ -191,6 +193,7 @@ An install that has pulled this code but not yet run Database Verification must 
 php tests/inventory-freshness.php          # the agent: outcomes, identity, old vs new agent, status endpoint, stale setting
 FREEITSM_TEST_URL=http://localhost/freeitsm-app php tests/asset-api-inventory.php   # REST, incl. failed sections recorded
 php tests/agent-empty-report-guard.php     # an older agent's empty list never wipes anything
+php tests/asset-inventory-runtimes.php     # files only: which program names are runtimes (PR #519)
 ```
 
 The checks to keep:
@@ -202,8 +205,133 @@ The checks to keep:
 
 ---
 
-## 9. ⬜ Not done yet
+## 9. 🧹 What the agent sends: devices, one program per name, runtimes (PR #519)
 
-- **Intune** still writes its own rows its own way (`includes/intune.php`) and records no outcomes. It is the next candidate for `agentReport()`-style treatment.
+PR [#519](https://github.com/edmozley/freeitsm/pull/519) by [Dr4inder](https://github.com/Dr4inder), with a follow-up of mine for `-AllDevices`. Three changes: two in the senders (they need the agents updated), one on the server (at once). User side: [The inventory agent § Which devices it sends](Inventory-Agent#which-devices-it-sends-pr-519).
+
+### 9.1 The device filter, and `-AllDevices`
+
+`scripts/Invoke-AssetInventory.ps1`, Device Manager section. A device is sent when `-AllDevices` was given, **or** Windows reports a problem with it (whatever its class), **or** it is in one of the classes people ask about **and** its instance id is real hardware:
+
+```powershell
+$deviceClasses = @('Display', 'Net', 'DiskDrive', 'Monitor', 'Printer', 'Camera', 'Image', 'Bluetooth', 'MEDIA',
+                   'Keyboard', 'Mouse', 'SmartCardReader', 'Biometric', 'SecurityDevices', 'Battery')
+$notHardware = '^(ROOT|SW|SWD|BTH\w*)\\|^\{'
+try {
+    $pnpDevices = Get-PnpDevice -PresentOnly -Status OK, Error, Degraded -ErrorAction Stop |
+        Where-Object { $_.Class -and $_.FriendlyName } |
+        Where-Object { $AllDevices -or $_.Status -ne 'OK' -or (($deviceClasses -contains $_.Class) -and $_.InstanceId -notmatch $notHardware) }
+```
+
+`$notHardware` leaves out devices Windows or a driver made up - `ROOT\`, `SW\`, `SWD\`, a `{GUID}\` bus (WAN miniports, print queues, virtual adapters) - and the services of paired Bluetooth devices (`BTHENUM\`, `BTHLE\` and the like: a phone brings a dozen). On a real laptop with a dock: 31 devices of 333.
+
+`-AllDevices` is a `[switch]` in the script's `param()` block and is documented in its comment-based help (`.PARAMETER AllDevices`), so `Get-Help .\Invoke-AssetInventory.ps1 -Parameter AllDevices` explains it.
+
+**Nothing changed on the server.** `api/external/device-manager/submit/` hands the list to `agentReport()`, which replaces the PC's whole device list (`replaceAgentOnly()` deletes the asset's `asset_devices` rows and inserts what was sent), so the devices a new agent stops sending are gone after that PC's first report with it. An older agent goes on sending everything.
+
+### 9.2 One program per name - in all three senders
+
+An installer bundle and the hidden MSI inside it (STARFACE App was the case) leave two uninstall entries of one name. The agent used to `Sort-Object DisplayName -Unique`, which kept whichever came first, so the program became a component whenever the hidden MSI won. Now **the entry Programs and Features shows wins**.
+
+The agent groups by the trimmed name:
+
+```powershell
+} | Group-Object { $_.DisplayName.Trim() } | Sort-Object Name | ForEach-Object {
+    # SystemComponent=1 or ParentKeyName set = hidden from Add/Remove Programs.
+    # One name twice - an installer bundle and the MSI inside it (STARFACE App) - is one
+    # program: the entry Programs and Features shows wins. Keeping whichever came first
+    # made it a component whenever the hidden MSI did.
+    $visible = @($_.Group | Where-Object { $_.SystemComponent -ne 1 -and -not $_.ParentKeyName })
+    $p = if ($visible.Count) { $visible[0] } else { $_.Group[0] }
+
+    @{
+        display_name      = $p.DisplayName
+        publisher         = $p.Publisher
+        display_version   = $p.DisplayVersion
+        install_date      = $p.InstallDate
+        install_location  = $p.InstallLocation
+        uninstall_string  = $p.UninstallString
+        estimated_size    = if ($p.EstimatedSize) { "$($p.EstimatedSize)" } else { $null }
+        system_component  = $visible.Count -eq 0
+    }
+}
+```
+
+The PowerShell script-library sender (`script-library/powershell/send-this-pc-inventory.ps1`) keys on name **and publisher**, and replaces a hidden entry it kept with a visible one that comes later:
+
+```powershell
+$key = $name.ToLower() + '|' + ([string]$publisher).ToLower()
+$item = [ordered]@{
+    display_name     = $name
+    publisher        = $publisher
+    display_version  = Get-Text $p.DisplayVersion 100
+    install_date     = Get-Text $p.InstallDate 50
+    system_component = [bool](($p.SystemComponent -eq 1) -or $p.ParentKeyName)
+}
+# One name twice - an installer bundle and the MSI inside it - is one program:
+# the entry Programs and Features shows wins over a hidden one that came first.
+if ($seen.ContainsKey($key)) {
+    if (-not $item.system_component -and $software[$seen[$key]].system_component) { $software[$seen[$key]] = $item }
+    continue
+}
+$seen[$key] = $software.Count
+$software += $item
+```
+
+The Python one (`script-library/python/send-this-pc-inventory.py`, `tidy()`) does the same; `seen` is now a dict of key -> index into `out`:
+
+```python
+if key in seen:
+    # One name twice - an installer bundle and the MSI inside it - is one program:
+    # the entry Programs and Features shows wins over a hidden one that came first.
+    if name == "software" and not item.get("system_component") and out[seen[key]].get("system_component"):
+        out[seen[key]] = item
+    continue
+seen[key] = len(out)
+out.append(item)
+```
+
+> **The key differs.** The agent folds on the name alone (`Group-Object` is case-insensitive); the two script-library senders fold on name + publisher, because a REST report is strict and the server refuses two items that resolve to one catalogue application (`appId()` is name + publisher). A bundle and its MSI with **different** publishers are one program to the agent but two to the script-library senders.
+
+### 9.3 Runtimes are components - on the server, for every source
+
+`AssetInventoryService::isRuntime()` in `includes/services/asset_inventory.php`:
+
+```php
+private const RUNTIMES = [
+    '/^Microsoft Visual C\+\+ .*\b(Redistributable|Runtime)\b/i',
+    '/^Microsoft (\.NET|ASP\.NET Core)\b.*\b(Runtime|Host|Shared Framework|Targeting Pack)\b/i',
+    '/^Microsoft Windows Desktop Runtime\b/i',
+    '/^Microsoft Edge WebView2\b/i',   // "WebView2 Runtime", "WebView2-Laufzeit" in German
+];
+
+/** Is this installed program one of the runtime libraries above? */
+public static function isRuntime(string $displayName): bool
+{
+    foreach (self::RUNTIMES as $pattern) {
+        if (preg_match($pattern, $displayName)) return true;
+    }
+    return false;
+}
+```
+
+It is applied in `applySection()`, which both front doors go through (the agent's `agentReport()` and REST `submit()`), before the catalogue lookup:
+
+```php
+foreach ($section['items'] as $item) {
+    if ($name === 'software') {
+        if (self::isRuntime($item['display_name'])) { $item['system_component'] = 1; }
+        $appId = self::appId($conn, $item['display_name'], $item['publisher'], $discovered, $catalogueSource);
+```
+
+So it needs no agent update: a PC's stored rows are corrected on its next report (the row is updated with `system_component = 1`). An SDK (`Microsoft .NET SDK ...`, `Microsoft .NET Framework 4.8 SDK`), a templates pack and a program that only mentions .NET (`Paint.NET`) stay applications - the test holds those as controls.
+
+TRAP: a new runtime pattern must be anchored on the publisher's own prefix (`^Microsoft ...`) and name a runtime word. A loose pattern such as `/\.NET/` would move `Paint.NET` and every SDK into the components, on every PC, at its next report.
+
+---
+
+## 10. ⬜ Not done yet
+
+- **Intune** still writes its own rows its own way (`includes/intune.php`) and records no outcomes. It is the next candidate for `agentReport()`-style treatment. Until then its software rows also miss `isRuntime()` (PR #519): `intuneUpsertSoftwareForAsset()` writes every app with `system_component` 0, so a runtime Intune reports is still an application.
 - **No alerting** on a failed or stale section. Watchtower counts machines that stopped reporting entirely.
 - Parts C and D followed in the same release: [Connected assets](Connected-Assets-Developer-Guide) and [Asset review](Asset-Review-Developer-Guide).

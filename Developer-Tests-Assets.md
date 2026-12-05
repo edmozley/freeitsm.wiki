@@ -24,6 +24,8 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-last-seen-repair.php`](#testsasset-last-seen-repairphp) | `ZZLS` | Database |
 | [`cmdb-typed-fields.php`](#testscmdb-typed-fieldsphp) | `zz_parity` | Database |
 | [`cmdb-relationship-direction.php`](#testscmdb-relationship-directionphp) | ZZ class, objects, relationship type, analyst | Database + HTTP |
+| [`cmdb-text-links.php`](#testscmdb-text-linksphp) | — | Chrome or Edge, no database |
+| [`cmdb-breadcrumb-class.php`](#testscmdb-breadcrumb-classphp) | — | Chrome or Edge, no database |
 | [`contract-assets.php`](#testscontract-assetsphp) | `ZZCA` | Database |
 | [`asset-reconciliation.php`](#testsasset-reconciliationphp) | `ZZREC-` | Database (rolled back) |
 | [`asset-tag-numbering.php`](#testsasset-tag-numberingphp) | `ZZTAG-` | Database (rolled back) |
@@ -45,6 +47,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`files-save-export.php`](#testsfiles-save-exportphp) | `ZZ export test` folder | Database + file store, Files module on |
 | [`api-network-mapper-drawing.php`](#testsapi-network-mapper-drawingphp) | `ZZ api drawing` + a temporary API key | Database + local HTTP, two CMDB objects |
 | [`vcenter-connection-test.php`](#testsvcenter-connection-testphp) | — | Nothing: no database, no real vCenter. Ports 28443-28445 and 28449 free on 127.0.0.1 |
+| [`asset-inventory-runtimes.php`](#testsasset-inventory-runtimesphp) | — | Nothing: files only |
 
 ---
 
@@ -72,6 +75,30 @@ Needs only PHP with openssl. Removes its certificates and stops its servers in a
 - *stub on 28443 did not start* - something is using the port.
 - *first red line is the certificate* fails in scenario 1 - the throwaway CA was not used; check `SSL_CA_BUNDLE` handling in `sslApplyCurl()`.
 - *session id never appears* fails - `vcDiagRedact()` missed a header or the body; that is a leak to whoever pastes the result into an issue.
+
+---
+
+## `tests/asset-inventory-runtimes.php`
+
+### What it tests
+`AssetInventoryService::isRuntime()` in `includes/services/asset_inventory.php` (PR [#519](https://github.com/edmozley/freeitsm/pull/519), Dr4inder): which installed programs are runtime libraries, kept with the **components** whatever the source says. Windows lists the Visual C++ redistributables and the .NET runtimes in Programs and Features, so every inventory source reported a dozen of them per PC as applications. 20 checks:
+
+1. **13 runtimes** - real names read from Windows 11 PCs: Visual C++ redistributables from 2010 to v14 (including a *Minimum Runtime*), the .NET Runtime, Host FX Resolver and Targeting Packs (.NET and .NET Framework 4.8), ASP.NET Core Shared Framework and Runtime, the Windows Desktop Runtime, and Edge WebView2 in English and German (*WebView2-Laufzeit*).
+2. **7 that stay applications** - the controls: an ordinary program (*STARFACE App*), a .NET SDK, a .NET templates pack, the .NET Framework 4.8 SDK, Visual Studio Code, Microsoft Edge and *Paint.NET*.
+
+**The control:** empty `AssetInventoryService::RUNTIMES` and every "is a runtime" check fails; a pattern loosened to match any `.NET` fails the *Paint.NET* and SDK checks.
+
+### How it works
+Loads the service file and calls `isRuntime()` on each name - no database, no class bootstrap. Where the result is used (`applySection()`, for the agent and REST alike) is described in [Inventory freshness - Developer Guide § 9](Inventory-Freshness-Developer-Guide#9--what-the-agent-sends-devices-one-program-per-name-runtimes-pr-519).
+
+### Run it
+```
+php tests/asset-inventory-runtimes.php
+```
+
+### If it fails
+- *is a runtime: ...* fails - a pattern in `RUNTIMES` was narrowed, or Microsoft renamed the product; add the new name to the test and a pattern anchored on `^Microsoft ...`.
+- *stays an application: ...* fails - a pattern is too loose. Every PC that reports that program would move it to the components at its next report, so fix the pattern, not the test.
 
 ---
 
@@ -283,6 +310,26 @@ CMDB relationships read the right way round wherever they are put into words (5.
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=<that install's URL> php tests/cmdb-relationship-direction.php
 ```
+
+## `tests/cmdb-text-links.php`
+
+A web address in a CMDB text property is a link, and the value can still be edited (PR #522, by @Dr4inder; [developer guide](CMDB-Developer-Guide)). Runs the shipped `propCard()`, `propValueHtml()`, `linkifiedText()`, `wireProps()` and `beginEdit()` from `cmdb/object.js` in headless Chrome through `tests/support/ticket-workspace-browser.php`, with a fake CI. Checks: a URL is a link to that exact address (query string and `&` intact), opening in a new tab with `rel="noopener noreferrer"`; a pencil beside it named for the field; plain text gets no link and no pencil; in a sentence the full stop and an unopened closing bracket stay outside the link and the text around it is kept; a bracket the address opened stays in it; `javascript:`, `data:` and markup stay text; a click on the link does not open the editor; the pencil opens it with the address as typed, and Enter saves the new one; a click on a plain value still edits it.
+
+```
+php tests/cmdb-text-links.php
+```
+
+12 checks, no database. Control: drop the `text` branch in `propValueHtml()` and the link and pencil checks fail.
+
+## `tests/cmdb-breadcrumb-class.php`
+
+The class in a CI's breadcrumb opens the CMDB list on that class (PR #532, by @Dr4inder). Runs the shipped `breadcrumbHtml()` from `cmdb/object.js` and `readUrlState()` from `cmdb/browse.js` in headless Chrome, so the link and the list are checked against each other: the class link points at the CMDB list, and when the list reads that address its `classId` is the CI's class.
+
+```
+php tests/cmdb-breadcrumb-class.php
+```
+
+2 checks, no database. Control: put the old `./#class-N` link back and the class check fails.
 
 ## `tests/cmdb-typed-fields.php`
 

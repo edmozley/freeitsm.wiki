@@ -11,6 +11,10 @@ The **Users** tab turns that last part around: rather than asking which person a
 
 Searchable asset list with user assignments (many-to-many — one machine can have multiple users, one user can be assigned to multiple machines). Asset detail panel shows hardware specs, network adapters, disks, GPU, TPM, BitLocker state, installed software, and (when matched) Intune device data.
 
+**CPU speed and memory in GHz and GB** *(PR [#520](https://github.com/edmozley/freeitsm/pull/520) by [Dr4inder](https://github.com/Dr4inder))*: the inventory stores them as it receives them - hertz and bytes - and Key info now shows them as people read them, e.g. **3.30 GHz** and **29.7 GB**. Memory counts as Windows does (1 GB = 1,024 MB, as the drive sizes do). A value too small to be hertz or bytes (under a million - typed by hand in MHz or GB, for example) is shown exactly as stored. The [Table View](#table-view-tablephp) shows its CPU speed and Memory columns the same way.
+
+**The Devices tab** lists the hardware from Windows Device Manager that people ask about - graphics, network, disks, monitors, printers, cameras, audio, Bluetooth, keyboards, mice, card readers, fingerprint readers, the TPM and the battery - plus any device Windows reports a problem with, grouped by category with driver details and status badges. With an inventory agent from before PR #519 it still holds the whole Device Manager list until that PC's agent is updated; an agent run with `-AllDevices` sends the whole list on purpose. See [The inventory agent § Which devices it sends](Inventory-Agent#which-devices-it-sends-pr-519). *(From 5.12.0 to 5.19.0 the tab kept spinning and never showed its list: the signed-in devices window in the header, added in 5.12.0, used the same element id. Fixed in PR #520.)*
+
 **Group by type** *(5.3.0, [PR #340](https://github.com/edmozley/freeitsm/pull/340) by [vsc55](https://github.com/vsc55))*: tick it beside *Show retired* and the list gets one heading per asset type - its icon, its name and how many there are - in the types' own order, then **No type** last. Click a heading to close or open its group. Search, Show retired, the right-click menu and Ctrl/Shift selection work within the groups, and the asset you have open is always shown. Your browser remembers the switch and which groups you closed. Off, the list is the plain A-Z list it always was. The **Table** is unchanged - it can already filter and sort by type. ([review](Assets-Group-By-Type-PR-Review))
 
 ## QR Labels
@@ -90,7 +94,7 @@ The default visible set is Hostname, Type, Status, Manufacturer, Model, OS, Assi
 - A checkbox per column for show/hide.
 - Drag handles (⋮⋮) to reorder. Drag-reorder also works directly on the table headers themselves.
 
-The available hidden-by-default columns include Feature release, Build, Service tag, CPU, CPU speed, Memory, BIOS and First seen. **Visible columns, column order and sort direction persist per analyst** — saved against the account via `user_preferences` (key: `asset_table_v1`) so the layout follows the user across browsers. Search and active filters are deliberately *transient* session state.
+The available hidden-by-default columns include Feature release, Build, Service tag, CPU, CPU speed, Memory, BIOS and First seen. **CPU speed** and **Memory** show GHz and GB *(PR #520)*, but still sort by the number underneath, so 16 GB sorts below 32 GB. **Visible columns, column order and sort direction persist per analyst** — saved against the account via `user_preferences` (key: `asset_table_v1`) so the layout follows the user across browsers. Search and active filters are deliberately *transient* session state.
 
 **Export**
 
@@ -179,7 +183,7 @@ Pulls all managed devices from **Microsoft Intune** (via Microsoft Graph `/devic
 `scripts/Invoke-AssetInventory.ps1` runs on Windows machines and posts to two external API endpoints:
 
 - `api/external/system-info/submit/` — hardware, disks, network, GPU, TPM, BitLocker, installed software
-- `api/external/device-manager/submit/` — Windows Device Manager devices (category, name, driver manufacturer, driver version, status), displayed grouped by device class on the asset detail screen
+- `api/external/device-manager/submit/` — Windows Device Manager devices (category, name, driver manufacturer, driver version, status), displayed grouped by device class on the asset detail screen. Since PR #519 the agent sends the hardware people ask about and every device with a problem, not all of Device Manager (`-AllDevices` sends everything); it also sends one entry per program name, and runtimes such as the Visual C++ redistributables, .NET runtimes and WebView2 are kept with the **Components** on the Software tab - see [The inventory agent](Inventory-Agent#which-devices-it-sends-pr-519)
 
 Both endpoints authenticate with an API key generated at **Software → Settings → API Keys**.
 

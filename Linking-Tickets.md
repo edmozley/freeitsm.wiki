@@ -12,6 +12,8 @@ Open a ticket and the reading pane shows a **Links** strip listing everything th
 - 🔁 **Changes** — click to open in [Change Management](Change-Management)
 - 🔗 **Tickets** — other tickets, prefixed with the relationship (Parent / Child / Duplicate of / Related); click to jump to them in the inbox
 
+When a linked problem is a **known error** with a workaround written, the ticket also shows that workaround in a banner above the conversation, with an **Open problem** button - see [Problem Management → The workaround on the ticket](Problem-Management#the-workaround-on-the-ticket-pr-515).
+
 Each pill has an ✕ to unlink. A single **Link to…** button opens a small chooser — **Problem**, **Change** or **Ticket** — and then the matching searchable picker.
 
 You can also start a link from the **right-click menu** on any ticket in the list (**Link to problem…**, **Link to change…**, **Link to ticket…**). The right-click actions target whichever ticket you clicked, even if a different one is open in the reading pane.

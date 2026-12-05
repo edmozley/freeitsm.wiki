@@ -42,7 +42,7 @@ All in `includes/db_verify_schema.php` and `database/freeitsm.sql`.
 | `service_impact_levels` | impact levels - `severity_order` (1 = worst), `is_default` (the healthy level), `counts_as_downtime`, colour, order, active |
 | `status_incident_updates` | the update log - one row per moment: `status_id`, `comment`, `is_internal`, `created_by_id`, `created_datetime` |
 | `status_incident_update_services` | the per-service impacts **at that moment** - a full snapshot per update |
-| `status_planned` | planned maintenance not yet an incident - `planned_start_datetime`, `planned_end_datetime`, `state`, `incident_id`, `project_id` |
+| `status_planned` | planned maintenance not yet an incident - `planned_start_datetime`, `planned_end_datetime`, `state`, `incident_id`, `project_id`, `change_id` |
 | `status_planned_services` | the services and impacts a plan will affect |
 
 The user page's table list uses short names (`services`, `incidents` and so on); the real names are the ones above.
@@ -114,13 +114,13 @@ scheduled ─(planned_start)→ started ─(planned_end)→ finished
 |---|---|
 | `statusPlannedSave($conn, $ctx, $in)` | Schedule, or change while still `scheduled`. Needs a title, at least one service (checked with `validateIncidentServices()`), and an end after the start. A start already passed starts at once (`statusPlannedRun($conn, $id)`). |
 | `statusPlannedCancel()` | Only while `scheduled`. |
-| `statusPlannedList($conn, $opts)` | `project_id`, `states` (default scheduled + started), `limit`. |
+| `statusPlannedList($conn, $opts)` | `project_id`, `change_id`, `states` (default scheduled + started), `limit`. |
 | `statusPlannedDue($conn)` | One cheap query: is anything due to start or end? If so, runs `statusPlannedRun()`. |
 | `statusPlannedRun($conn, $onlyId)` | Claims each due plan with a compare-and-set on `state` (so overlapping runs cannot start one twice), then starts or finishes it; on failure it gives the claim back. |
 | `statusPlannedStart()` | Makes an ordinary incident through `ServiceStatusService::saveIncident()`, external, with the first open non-default status (`statusPlannedStatusId()`), **as the person who scheduled it** (`statusPlannedActor()`), then backdates the incident and its opening update to the planned start. |
 | `statusPlannedFinish()` | Resolves it with the first resolved status and backdates the end - unless somebody already resolved it, in which case theirs stands. |
 
-Who calls `statusPlannedDue()`: the board (`get_dashboard.php`, `planned.php`), the portal (`api/self-service/get_dashboard.php`), Watchtower (`includes/watchtower_queries.php`) and Projects (`includes/services/project_tools.php`). The scheduled workflow job runs `statusPlannedRun()` from `includes/workflow_scheduled.php` (entry point `cron/workflow_scheduled.php` - see [Time-Based Triggers](Time-Based-Triggers)). A project attaches its `project_id` only through the Projects tools; `planned.php` strips it from the request.
+Who calls `statusPlannedDue()`: the board (`get_dashboard.php`, `planned.php`), the portal (`api/self-service/get_dashboard.php`), Watchtower (`includes/watchtower_queries.php`), Projects (`includes/services/project_tools.php`) and Changes (`ChangesService::announcements()` in `includes/services/changes.php`, when a change is opened). The scheduled workflow job runs `statusPlannedRun()` from `includes/workflow_scheduled.php` (entry point `cron/workflow_scheduled.php` - see [Time-Based Triggers](Time-Based-Triggers)). A project attaches its `project_id` only through the Projects tools, and a change its `change_id` only through `api/change-management/announce.php`; `planned.php` strips both from the request. How a change announces maintenance, and the `statusPlannedChangeReady()` guard every query naming `change_id` needs: [Change Service Status announcements - Developer Guide](Change-Service-Status-Announcements-Developer-Guide).
 
 ## Incidents raised by other modules
 
@@ -179,6 +179,7 @@ All need a session and `requireModuleAccessJson('service-status')`. The settings
 ## Related pages
 
 - [Service Status](Service-Status) - the user page
+- [Change Service Status announcements - Developer Guide](Change-Service-Status-Announcements-Developer-Guide) - a change's outage as planned maintenance
 - [Service uptime and history](Service-Uptime-and-History) · [its Developer Guide](Service-Uptime-and-History-Developer-Guide)
 - [REST API: Service Status](REST-API-Service-Status) · [Mobile: Service Status](Mobile-Friendly-Service-Status)
 - [Renaming an impact level (#70)](Issue-70-Renaming-an-Impact-Level) · [Self-Service Portal](Self-Service-Portal) · [Domains - Developer Guide](Domains-Developer-Guide) · [Service Layer Architecture](Service-Layer-Architecture)

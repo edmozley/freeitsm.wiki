@@ -180,6 +180,29 @@ Rebuilding the window resets its scroll to the top and puts tabs back on *Detail
 
 `subtaskRowHtml()` is now the one place a row is built: the window's render and `appendSubtaskRow()` (after adding) both use it, so the two can no longer drift — they had, slightly, before.
 
+### The subtask's ID in its row (PR #526, #489)
+
+*PR [#526](https://github.com/edmozley/freeitsm/pull/526) by @cloudcogsio, closing [#489](https://github.com/edmozley/freeitsm/issues/489).* Each row shows the subtask's own task number before its priority and title. Because `subtaskRowHtml()` builds every row, it is one line there, reusing the board card's class:
+
+```js
+<span class="subtask-name">
+    <span class="task-card-id">#${s.id}</span>
+    ${priorityHtml}
+    <span class="subtask-title ${s.status_is_closed ? 'completed' : ''}">${esc(s.title)}</span>
+</span>
+```
+
+`s.id` is the task's integer id, so it needs no escaping. The board card builds its title the same way (`<span class="task-card-id">#${t.id}</span>` in the card template), so the two read alike. The ID sits **inside** `.subtask-name`, not in a grid cell of its own, so the six-column grid above and its two-line container-query layout are unchanged - the number travels with the name.
+
+`.task-card-id` gives a monospace face, `--font-size-xs`, weight 600, `--text-muted` and a `margin-right: 6px` meant for the card title. `.subtask-name` is a flex row with its own `gap: 6px`, so `assets/css/tasks.css` takes the margin off there and stops the number shrinking:
+
+```css
+/* The subtask's ID, styled as on the board card; the row's gap does the spacing. */
+.subtask-name .task-card-id { margin-right: 0; flex: none; }
+```
+
+Cache-busters: `tasks.js?v=88` in `tasks/index.php` (the only page that loads it - `tasks/embedded.php` requires that page), and `tasks.css?v=65` on every Tasks page.
+
 ---
 
 ## 5. The tabs

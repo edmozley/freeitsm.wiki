@@ -419,13 +419,21 @@ php tests/threecx-integration.php
 
 The [Zabbix integration](Zabbix-Integration) through its real endpoint, with events shaped exactly as its media type sends them: the token is required (with no token made, everything is refused; a wrong one is refused; a GET is refused), a problem opens one incident at the mapped priority linked to the CMDB item named like the host, a repeat goes on the same ticket, a recovery resolves it, a recovery with no ticket opens nothing, an unknown host still raises an unlinked incident, a severity sent by name maps like its number, markup from Zabbix is stored as text and a non-web link is dropped, and every event is logged.
 
+**After the ticket was closed, merged or deleted** (PR [#516](https://github.com/edmozley/freeitsm/pull/516), 10 checks). A problem has one ticket, and the later alerts go there whatever happened to it:
+
+- **Closed by hand** - an acknowledgement goes to that ticket, which stays closed, and no second ticket is raised; the recovery goes to it too with its status left alone, and the thread ends with all three messages.
+- **Merged** - an update goes to the ticket it was merged into, no second ticket is raised, and the recovery resolves the surviving ticket.
+- **Deleted** - a further alert is answered `ignored` and raises nothing; its recovery is `recovery_unmatched`.
+
+See [One problem, one ticket](Zabbix-Integration-Developer-Guide#one-problem-one-ticket-pr-516).
+
 ### Run it
 
 ```
 php tests/zabbix-integration.php
 ```
 
-34 assertions. Needs the database and the app at `http://localhost/<folder>/` (or `FREEITSM_URL`). Pauses the `ticket.created` workflows while it runs, so the auto-acknowledgement emails nobody, and restores them, the Zabbix settings and the ticket counter at the end.
+44 assertions. Needs the database and the app at `http://localhost/<folder>/` (or `FREEITSM_URL`). Pauses the `ticket.created` workflows while it runs, so the auto-acknowledgement emails nobody, and restores them, the Zabbix settings and the ticket counter at the end.
 
 ---
 

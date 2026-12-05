@@ -288,6 +288,7 @@ Files records every action, and nothing is collapsed - every view is its own rec
 - shortcuts being created, moved, copied, renamed and deleted;
 - permission changes (each person or team added, changed or removed), inheritance changes and watermark changes;
 - taking ownership, and changes to the Storage settings;
+- a **Test** on the Storage tab that failed, as the person who pressed it, with the endpoint, the bucket, the step that failed and the error - never the secret, and never a user name or password typed into the address *(PR #528)*;
 - **every refusal** - someone trying to do something their level does not allow.
 
 Each record keeps the person's name, the path of the file or folder, the time, their IP address and their browser, as they were at the time - so the trail still reads correctly after a file is renamed or deleted, or a person leaves.
@@ -337,13 +338,26 @@ Files are stored as `yyyy/mm/dd/<random>.bin`, named by the day they were upload
 - **Server folder** - a folder on the FreeITSM server (the default, and what every install had before).
 - **S3-compatible storage** - a bucket at AWS S3, Backblaze B2, Wasabi, Cloudflare R2, MinIO or any other provider that speaks the S3 API: **Endpoint**, **Region**, **Bucket**, **Access key ID**, **Secret access key** (stored encrypted, never shown again - leave it as it is to keep it), an optional **Key prefix** (a folder inside the bucket) and **Use path-style addresses** (MinIO and some others need it). Keep the bucket **private**: downloads still go through FreeITSM, which checks the folder's permissions first, and video can still be scrubbed. **Test** writes, reads and deletes a small file and names the step that failed; S3 settings are only saved once it works.
 
+**Setting up S3** *(PR [#528](https://github.com/edmozley/freeitsm/pull/528))*:
+
+- **Give the access key permission to list the bucket** (`s3:ListBucket`), as well as to read, write and delete in it. Without it, S3 answers "access denied" rather than "not found" for a file that is missing, so **Skip** cannot tell that the file is missing.
+- **A plain `http://` endpoint to an address on the internet is warned about**, under the Endpoint box (after a Test, and whenever the tab opens) and in the summary at the top of the tab: the files themselves would cross the internet unencrypted. Use `https://` if the provider offers it. It is only a warning - nothing is refused. A server on your own network is fine and is not warned about: a private address, the server itself, `localhost`, a `.local` name, a name with no dot (a Docker service such as `minio`), the 100.64.0.0/10 range (carrier-grade NAT, Tailscale) and a name that does not resolve.
+- **A failed Test is recorded in the Files audit trail** (see [The audit trail](#the-audit-trail)), so repeated tries against odd addresses leave a trace.
+
+**Administrators are told** *(PR #528)*. Pointing storage somewhere new copies every stored file there, so every other active administrator gets a bell (*Files storage location changed* or *Files storage move finished*, which opens Files -> Settings -> Storage) and, when a mailbox can send, an email:
+
+- when the storage location really changes - changing only the **Largest upload**, or typing the same folder or bucket another way, tells nobody;
+- when a move between locations ends - the old copies removed, **Finish** pressed (the old copies kept), or the two places found to be one.
+
+The administrator who made the change, or pressed **Finish**, is not told about their own action. A move that ends after **Remove** is ended by the background job, so everyone is told then, including whoever pressed it. Each administrator can switch the bell off in Preferences (*Where stored files are kept changes...*), which offers it to administrators only.
+
 **Changing the location moves the files already stored**, in the background (the *Files storage move* job on Reporting → System logs → Background jobs):
 
 1. Each file is copied, checked against its size and the checksum recorded when it was uploaded, and checked again at the new place. Until then it is read from the old place, so nothing is ever unreadable.
-2. The tab shows the progress. **Retry** tries failed files again; **Skip** sets aside files whose old copy was already missing before the move, so they cannot hold it up for ever.
+2. The tab shows the progress. **Retry** tries failed files again; **Skip** sets aside files whose old copy was already missing before the move, so they cannot hold it up for ever. If one of these buttons (or **Remove** / **Finish**) fails, the reason shows beside the buttons on the tab.
 3. When every file is copied, choose **Remove** to delete the old copies, or **Finish** to end the move and keep them. Before removing anything, FreeITSM checks again that the old and new locations really are different places, and that each new copy is there - if it cannot be sure, it removes nothing and tries again later.
 
-If the storage cannot be reached, people see a clear "storage can't be reached" message within seconds rather than a long wait. Because S3 settings decide where every file is sent, give the **Files → Storage** permission (System → Roles, marked *sensitive*) only to people you would trust with every file. How it works: [Files storage - Developer Guide](Files-Storage-Developer-Guide).
+If the storage cannot be reached, people see a clear "storage can't be reached" message within seconds rather than a long wait. A stored file that is no longer the size it was uploaded at (cut short, or written over outside FreeITSM) is treated as missing: a download from the start answers "gone" rather than one that stops short *(PR #528)*. Because S3 settings decide where every file is sent, give the **Files → Storage** permission (System → Roles, marked *sensitive*) only to people you would trust with every file. How it works: [Files storage - Developer Guide](Files-Storage-Developer-Guide).
 
 - The default **Storage folder** is `uploads/files/` inside FreeITSM. On Docker it is the `files` volume, so it survives updates. Somewhere outside the web root is better still.
 - The tab shows where files are now, how many are stored, how much space they use and how much is free on that disk, and warns if the web server cannot write there.

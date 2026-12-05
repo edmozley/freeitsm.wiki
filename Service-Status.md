@@ -82,6 +82,8 @@ Maintenance does not count against uptime (the Maintenance level's own setting),
 
 A [project](Projects#announcing-disruption-on-service-status) can announce its disruption here from its Connections tab; the row then says which project it came from.
 
+A [change](Change-Management#announcing-a-changes-outage-on-service-status) can announce its outage the same way, with **Announce** in the change's own Service Status section (built by @Dr4inder, [PR #511](https://github.com/edmozley/freeitsm/pull/511)). The row then says **From the change CHG-0183**, linking back to it for anyone who can open Change Management. It is ordinary planned maintenance in every other way: **Edit** moves it and keeps the link to the change, and the change's section shows the new window.
+
 > **Why it is not simply an incident created early.** An incident is "open" from the moment it exists - about fifteen places (the board, the portal, Watchtower, uptime, Report Packs, the REST API) decide so from its status, and none of them knows a start time. Created on Tuesday for Saturday, it would show the phones under maintenance for four days and count from Tuesday. So a plan waits in its own table and only becomes an incident when the work starts.
 
 ## Status Derivation

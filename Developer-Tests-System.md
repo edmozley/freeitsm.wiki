@@ -26,6 +26,8 @@ purpose.
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
 | [`docker-storage-volumes.php`](#testsdocker-storage-volumesphp) | Nothing |
+| [`header-ids-unique.php`](#testsheader-ids-uniquephp) | Nothing - CI runs it |
+| [`files-s3-followups.php`](#testsfiles-s3-followupsphp) | Database (one transaction, rolled back) and temporary folders; no S3 server |
 | [`php-version-guard.php`](#testsphp-version-guardphp) | Docker (PHP 7.4, 8.4); section 0 needs nothing |
 | [`cap-enum-usage.php`](#testscap-enum-usagephp) | Nothing |
 | [`ai-provider-enum.php`](#testsai-provider-enumphp) | Nothing (a local stand-in server) |
@@ -490,6 +492,70 @@ php tests/docker-storage-volumes.php
 ```
 
 Needs nothing - no Docker, no database.
+
+## `tests/header-ids-unique.php`
+
+### What it tests
+
+That **no page reuses an element id of the shared header**, `includes/waffle-menu.php` (PR [#520](https://github.com/edmozley/freeitsm/pull/520) by Dr4inder). The header is on every analyst page, so its ids are on every page too, and `getElementById()` finds whichever comes first - the header's. The signed-in devices window (GH #443, 5.12.0) named its list `devicesList`; the asset page's Devices tab already had that id, so from 5.12.0 the tab drew its rows into the hidden window and spun for ever.
+
+`tests/duplicate-element-ids.php` could not see it: it checks each page file on its own, and this clash only exists once the header is included.
+
+It collects every `id="..."` in the header (35 today), then reads every other `.php` file - leaving out `vendor/`, `node_modules/`, `tests/`, `engineering-wiki/`, `lang/` and `local/` - and names each file and id they share:
+
+```
+  FAIL  asset-management/index.php uses id="devicesList", which the shared header has
+```
+
+**The control:** rename the window's list back to `devicesList` and the test names `asset-management/index.php`.
+
+**What it cannot see:** an id in a `.js` file, one set with `element.id = ...`, or one written with single quotes (`id='...'`). Only double-quoted `id="..."` in PHP files is read.
+
+🔑 **Adding an element to the header?** Give its id a prefix of its own (`signedInDevicesList`, not `devicesList`). See [Code traps](Code-Traps) and [Asset type layouts - Developer Guide § 11](Asset-Type-Layouts-Developer-Guide#11--the-shared-headers-ids-are-every-pages-ids-pr-520).
+
+### Run it
+
+```
+php tests/header-ids-unique.php
+```
+
+Needs nothing - no database, no web server. CI runs it in the **Web exposure** workflow (*no page reuses the header's element ids*), beside `template-div-balance.php` and `duplicate-element-ids.php`.
+
+## `tests/files-s3-followups.php`
+
+### What it tests
+
+The [storage series follow-ups](Storage-Series-Follow-Ups) that apply to Files' own S3 storage, built in PR [#528](https://github.com/edmozley/freeitsm/pull/528) by cloudcogsio. 39 checks in six parts:
+
+1. **S1 - plain http:// to the internet is warned about.** `storageEndpointInsecure()`: a public address is warned about; a private (LAN) address, `127.0.0.1`, `localhost`, a dotless Docker name (`minio`), a `.local` name, the shared space 100.64.0.0/10, `https://`, an empty or broken endpoint are not. Both sides of 100.64.0.0/10 (`100.63.255.255`, `100.128.0.1`) are warned about - the edge controls. And the Storage tab reports it without refusing anything.
+2. **S4 - a failed Test is audited.** A Test against a closed local port fails (**the control**), then: one Files audit row, as the person who pressed Test, with the endpoint, bucket and step - and neither the secret nor a `user:pass@` typed into the address.
+3. **N1 - administrators are told.** The `storage.changed` notification type is on by default, offered to administrators only, links to `files/settings/?tab=storage` and has its labels. Changing where Files is stored gives each other ZZ administrator one bell and one email; the one who did it and a non-administrator get nothing; changing only the largest upload tells nobody; a move ended by the job is told; **Finish** is not told to whoever pressed it and is audited as them.
+4. **R1 - the recorded size.** A stored file of the right size is sent whole (**the control**); one bigger or smaller than `size_bytes` answers 410 with nothing sent and no headers; a range further in is still sent; a missing file is still 410.
+5. **R2** - the Files help's Settings paragraphs that `files/help.php` shows include `s3:ListBucket` and Skip.
+6. **R3** - the Storage tab's move buttons have no `alert()`, report into `stoMoveMsg`, and the page loads `files-settings.js` past `v=17`.
+
+**The last control:** the emails went to the recorder, so the test never emails anyone.
+
+### How it works
+
+Every write - ZZ administrators, settings, notifications, audit rows - is in one transaction that is always rolled back; files go in temporary folders that are removed. `StorageNotify::$mailer` is set to a recorder before anything runs, so `storageNotifyAdmins()` never reaches a real mailbox. No S3 server is needed: the S4 Test is pointed at a local port nothing listens on, and R1 uses a server folder.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/files-s3-followups.php
+```
+
+It refuses to run unless `FREEITSM_TEST_DATABASE` names the database `config.php` points at.
+
+### If it fails
+
+- *the failed Test is in the Files audit* fails - `api/files/settings.php` is calling `FilesStorageService::test()` directly again instead of `testAudited()`.
+- *...never the secret* fails - an error message now carries the secret in a form `str_replace()` does not catch; mask it in `testAudited()`, never log it.
+- *the other administrators get a bell* fails while *nobody is told* passes - `save()` no longer reaches `storageNotifyAdmins()` (look at `$moving`).
+- *410* checks fail - `filesServeBytes()` lost the size check, or a caller stopped passing `size_bytes` in the version row.
+
+How the six were built: [Files storage - Developer Guide § The follow-ups](Files-Storage-Developer-Guide#-the-storage-series-follow-ups-pr-528).
 
 ## `tests/php-version-guard.php`
 

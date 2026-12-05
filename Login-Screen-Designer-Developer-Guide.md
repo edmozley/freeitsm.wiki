@@ -130,11 +130,15 @@ right answer here.
 function brandingScopes(): array
 {
     return [
-        'login'  => ['prefix' => 'branding_login_',  'page' => 'auth/login.php'],
-        'portal' => ['prefix' => 'branding_portal_', 'page' => 'self-service/login.php'],
+        // The welcome block (heading + line) is the landing page's alone.
+        'login'  => ['prefix' => 'branding_login_',  'page' => 'auth/login.php',
+                     'omit'   => ['welcome']],
+        'portal' => ['prefix' => 'branding_portal_', 'page' => 'self-service/login.php',
+                     'omit'   => ['welcome']],
         // No form on this one, so no form position and no panel style.
         'home'   => ['prefix' => 'branding_home_',   'page' => 'index.php',
-                     'omit'   => ['form_position', 'card_style'],
+                     // …and one line under the welcome heading is all that page has.
+                     'omit'   => ['form_position', 'card_style', 'subheading2'],
                      // …and it keeps the theme's own background unless asked otherwise.
                      'defaults' => ['bg_style' => 'theme']],
     ];
@@ -256,6 +260,105 @@ values in.
 
 The preview applies design values only, exactly as the renderer does. It never
 receives markup.
+
+## Welcome text on the landing page (PR #527, #458)
+
+*PR [#527](https://github.com/edmozley/freeitsm/pull/527) by @cloudcogsio, closing [#458](https://github.com/edmozley/freeitsm/issues/458). The user's view: [Login Screen Designer](Login-Screen-Designer) - § What you can change.*
+
+The landing page (`index.php`, the **After sign-in** tab) greets an analyst with a headline and a tagline. Both fall back to the language file when blank (`common.home.welcome_heading`, *"What would you like to do?"*, and `common.home.welcome_subtitle`), so an empty field could never hide either. Hiding is therefore its own field, an `enum` in the one table:
+
+```php
+// Landing page only: which of the heading and the line under it to show.
+// An empty heading cannot hide it - it falls back to "What would you
+// like to do?" - so hiding is its own choice. `show` = both, as the page
+// always was; `headline` / `tagline` = that one only; `hidden` = neither.
+'welcome'         => ['type' => 'enum',   'default' => 'show', 'values' => ['show', 'headline', 'tagline', 'hidden']],
+```
+
+It is stored as the `system_settings` row `branding_home_welcome`. The two sign-in scopes list it in their `omit` (snippet above), so `brandingLoginFields('login')` and `('portal')` never offer, save or render it - no `branding_login_welcome` row can be written. Like every enum, an unknown stored value becomes the default `show` at render time.
+
+### Rendering it - an attribute and CSS, no PHP branches
+
+`index.php` prints the value on the welcome block and leaves both lines in the page:
+
+```php
+<div class="welcome-text" data-welcome="<?php echo htmlspecialchars($brand ? $brand['welcome'] : 'show'); ?>">
+```
+
+and its inline stylesheet hides what the value leaves out:
+
+```css
+/* System -> Branding -> After sign-in -> Welcome text. */
+.welcome-text[data-welcome="hidden"],
+.welcome-text[data-welcome="tagline"] h2,
+.welcome-text[data-welcome="headline"] p { display: none; }
+```
+
+Keeping both lines in the markup is what lets the live preview switch between the four values without reloading. With `?nobranding=1` `$brand` is `null` and the attribute is `show`, so the safety valve brings the welcome text back too.
+
+### The preview
+
+`lnBroadcast()` in `system/branding/index.php` adds `welcome: d.welcome` to the message. `includes/branding_preview.php` checks it against its own list, as it does every enum, and sets the attribute - only `index.php` has a `[data-welcome]` block, so on the sign-in screens it does nothing:
+
+```js
+welcome:  ['show', 'headline', 'tagline', 'hidden']
+```
+
+```js
+// The sign-in screens' heading, or the landing page's welcome headline.
+setText('.login-header h1, .welcome-text h2', d.heading);
+// Landing page only; no other screen has a [data-welcome] block.
+var welcome = document.querySelector('[data-welcome]');
+if (welcome) welcome.setAttribute('data-welcome', ok(ENUMS.welcome, d.welcome));
+```
+
+`setText()` used to prefix every selector with `.login-header `, which the landing page does not have, so the landing page's headline never followed the Headline box as you typed. It now takes the full selector.
+
+### 🔴 LN_ALL_FIELDS - the login screen's fields are not the page's controls
+
+The designer is one form for three scopes. It wired its `input` listeners from the current scope's fields and hid controls by looping over `LN_FIELDSET.login`. That worked while the analyst sign-in screen had every field - the other two only ever omitted some. `welcome` is the first field the login scope does **not** have, so the Welcome text select never sent a preview update and was never hidden on the sign-in tabs. The fix is the union of every scope's fields:
+
+```js
+// Every screen's fields together. Some (welcome) exist on one screen only,
+// so the login screen's list is not the list of controls on the page.
+const LN_ALL_FIELDS = [...new Set(LN_SCOPES.flatMap(sc => Object.keys(LN_FIELDSET[sc])))];
+```
+
+used for both the listeners and the hiding in `lnSwitch()`:
+
+```js
+for (const f of LN_ALL_FIELDS) {
+    const el = lnEl(f);
+    if (el) el.addEventListener('input', lnSync);
+}
+```
+
+```js
+// Hide the controls this screen has no use for.
+for (const f of LN_ALL_FIELDS) {
+    const el = lnEl(f);
+    if (!el) continue;
+    const holder = el.closest('.dlabel') || el.parentElement;
+    if (holder) holder.setAttribute('data-field-hidden', LN_FIELDS[f] ? '0' : '1');
+}
+```
+
+**If you add a field to one scope only, it already works** - but never go back to looping over one scope's list. The same PR removed `LN_SAVED` (the login scope's saved design) from `lnRead()`: a field with no control on the page now falls back to `LN_ALL[LN_SCOPE][f]`, the current screen's value, not the analyst sign-in screen's.
+
+### Two more preview fixes in the same PR
+
+- **Theme previews as the page's own background.** `lnCss()` used to emit `--login-bg` for every style; for `theme` it now emits none, exactly as `brandingLoginCss()` does, so the preview shows the theme background (and its dark-mode variant) rather than a gradient the saved page would not have.
+- **A picked-but-unsaved picture shows at once.** Choosing a file makes a `blob:` URL, kept per screen in `LN_PICKED`, and the preview uses it in preference to the saved `bg_image_path`:
+
+```js
+const saved = (typeof d.bg_image_path === 'string' && /^[A-Za-z0-9._\/-]+$/.test(d.bg_image_path)) ? LN_BASE + d.bg_image_path : '';
+const img   = LN_PICKED[LN_SCOPE] || saved;
+if (d.bg_style === 'image' && img) bg = `url('${img}') center/cover no-repeat`;
+// `theme` sets no background, leaving the page's own, as brandingLoginCss() does.
+return (d.bg_style === 'theme' ? [] : [`--login-bg: ${bg}`]).concat([
+```
+
+The saved path is checked against the same characters `brandingPathIsSafe()` allows before it goes into a `url()`, and a `blob:` URL is same-origin and made by the browser, so neither can carry CSS of its own. The upload itself still happens only on **Save**, through the validated endpoint.
 
 ## 🔑 Lockout is a real hazard
 

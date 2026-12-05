@@ -30,6 +30,8 @@ a calendar.
 | [The workspace and table suites](#the-ticket-workspace-and-ticket-table-suites-211-213) (nine files) | Nothing / Chrome / a **disposable** install - see the section |
 | [`ticket-type-rules.php`](#teststicket-type-rulesphp) | Database (ZZ230 types, rules, tickets and a second company, removed) |
 | [`ticket-reply-to.php`](#teststicket-reply-tophp) | Chrome or Edge, no database |
+| [`ticket-known-error-workaround.php`](#teststicket-known-error-workaroundphp) | Chrome or Edge, no database |
+| [`ticket-outbound-subject.php`](#teststicket-outbound-subjectphp) | Nothing |
 | [`email-thread-replies.php`](#testsemail-thread-repliesphp) | Nothing; the database for the match and importer checks (a ZZ mailbox and emails, removed) |
 | [`task-drag-notifies.php`](#teststask-drag-notifiesphp) | A running install over HTTP (tagged rows, removed) |
 | [`emails-lookup-indexes.php`](#testsemails-lookup-indexesphp) | Nothing; the database for the EXPLAIN checks |
@@ -444,6 +446,28 @@ See [A type for every new ticket - Developer Guide](Ticket-Types-For-New-Tickets
 Tickets -> Settings -> General -> **Reply goes to** ([#120](https://github.com/edmozley/freeitsm/issues/120)). In PHP: the setting belongs to the General tab, only `message` and `requester` exist, the save endpoint validates it, and the inbox is told the choice. In headless Chrome, the shipped `replyAddress()` and `correspondentAddress()` from `assets/js/inbox.js`: with requester A and B's message open, *Message* answers B and *Requester* answers A; an unknown or missing setting behaves as *Message*; our own outbound message answers the requester in both; a requester with no address falls back to the message's person; a message sent only to an analyst still answers the requester (#244).
 
 Run: `php tests/ticket-reply-to.php` - 12 checks, no database.
+
+---
+
+## `tests/ticket-known-error-workaround.php`
+
+### What it tests
+
+A linked known error's workaround above the conversation (PR [#515](https://github.com/edmozley/freeitsm/pull/515); [user page](Problem-Management#the-workaround-on-the-ticket-pr-515), [developer guide](Inbox-JS-Developer-Guide#the-known-error-banner-pr-515)). Headless Chrome draws a ticket through the real `displayEmail()` in `assets/js/inbox.js` with the real CSS (`tests/support/ticket-workspace-page.php`), with three linked problems: a known error with a workaround, a problem that is not a known error, and a known error whose workaround is blank. Only the first may get a banner. The checks: exactly one banner in the reading pane; it names `PRB-00003` and the problem's title; the workaround is there as text (a `<b>` in it stays literal); `white-space: pre-wrap` keeps its line breaks; **Open problem** links to `problem-management/index.php?id=3`; nothing from the other two problems shows; the banner comes before `#threadContainer`; it has a background (the warning colours); the banner is there in the workspace too; and none at all with `TICKETS_MODULE_ON = {problems: false}`.
+
+Run: `php tests/ticket-known-error-workaround.php` - 10 checks, no database. Control: without `buildKnownErrorBanners()` in `inbox.js` the banner checks fail.
+
+---
+
+## `tests/ticket-outbound-subject.php`
+
+### What it tests
+
+`ticketOutboundSubject()` in `includes/email_threading.php` - the subject a reply or forward goes out with ([#306](https://github.com/edmozley/freeitsm/issues/306); [developer guide](Reply-Subject-Developer-Guide)). The provider's number is kept; a removed reference is put back; the reference is found whatever its case and spacing; another ticket's reference is swapped for this one; line breaks cannot reach the header; an empty subject becomes just the reference; a long subject fits 255 characters with the reference whole; multi-byte words are cut on a character.
+
+PR [#518](https://github.com/edmozley/freeitsm/pull/518) added two cases for a long subject that **already carries** the reference: with it at the end, the result fits 255 characters and still ends with `[SDREF:...]` (this one fails on the old code, which cut at 255 and could slice the reference off); with it at the start, the result fits and carries the reference exactly once.
+
+Run: `php tests/ticket-outbound-subject.php` - 10 checks, no database.
 
 ---
 

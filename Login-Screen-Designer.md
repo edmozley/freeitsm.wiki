@@ -54,6 +54,19 @@ for the sign-in button and links. On the portal sign-in, **Tagline 2** takes the
 place of *"Sign in to view your tickets"*; leave it empty to keep that line. The
 landing page has room for one tagline only, so Tagline 2 is not offered there.
 
+**Welcome text** - on the **After sign-in** tab only (the landing page). Out of the box that page greets an analyst with *"What would you like to do?"* and *"Select a module to get started"* under it. **Welcome text** chooses which of those lines show:
+
+| Welcome text | What the landing page shows |
+|---|---|
+| **Headline and tagline** | both lines - the default, and how the page has always looked |
+| **Headline only** | the headline, no line under it |
+| **Tagline only** | the line under the headline, without the headline |
+| **Neither** | no welcome text at all - just the logo and the modules |
+
+Clearing the **Headline** or **Tagline** box does **not** hide that line: a blank box brings back the default text. So to have no headline, pick **Tagline only** or **Neither** rather than emptying the box. The preview follows the choice, and the headline as you type it, before you save. *(PR #527, by @cloudcogsio, [#458](https://github.com/edmozley/freeitsm/issues/458).)*
+
+In the designer the three tabs are called **Analyst sign-in**, **Portal sign-in** and **After sign-in**. A control a screen has no use for is hidden on that screen's tab: the form position, panel style and Tagline 2 on After sign-in, and Welcome text on the two sign-in tabs.
+
 **Banner strip** — a line of text across the top or the bottom, with its own
 background and text colours. Useful for *"Authorised users only"*, a support
 number, or a maintenance notice.
@@ -68,6 +81,8 @@ and that tab updates immediately — no saving, no refreshing. It is the actual
 page, not a mock-up, so what you see is exactly what people will get.
 
 The preview also works in the panel beside the controls, scaled down to fit.
+
+A background picture you have chosen but not saved yet shows in the preview straight away, and **Theme** previews as the page's own background, as it will look once saved. Nothing is uploaded until you press **Save**.
 
 ## Presets
 

@@ -174,3 +174,98 @@ Configuration items are company-scoped and — unlike knowledge articles — **t
 - **No discovery/sync** into the CMDB. vCenter, Intune and the asset scripts feed *Assets*, not this module.
 - **No CSV import.** Only the demo-data importer exists. Probably the single biggest adoption blocker.
 - **Foreign keys are unguarded** on Verify-grown installs — see §5.
+
+---
+
+## 11. 🔗 Links in a text value, and the breadcrumb's class link
+
+*PR [#522](https://github.com/edmozley/freeitsm/pull/522) and PR [#532](https://github.com/edmozley/freeitsm/pull/532), both by @Dr4inder. The user's view: [CMDB](CMDB) - § Details.*
+
+### A web address in a text property is a link
+
+`propValueHtml()` in `cmdb/object.js` draws a property's value on the detail page. A `text` value goes through `linkifiedText()`, and a value that came back with a link in it gets an edit button of its own:
+
+```js
+if (p.property_type === 'text') {
+    const html = linkifiedText(p.value);
+    // A click on the link follows it, so a value with a link gets an edit button of its
+    // own. It needs no handler: wireProps() opens the editor for any click not on a link.
+    if (!html.includes('<a ')) return html;
+    const label = esc(window.t('cmdb.details.edit_value', { label: p.label }));
+    return html + '<button type="button" class="o2-edit" title="' + label + '" aria-label="' + label + '">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' +
+        '</button>';
+}
+```
+
+`linkifiedText()` escapes everything, the addresses included, and only ever builds its own `<a>`:
+
+```js
+function linkifiedText(text) {
+    const s = String(text ?? '');
+    let html = '', last = 0;
+    for (const m of s.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+        let url = m[0].replace(/[.,;:!?]+$/, '');
+        if (url.endsWith(')') && !url.includes('(')) url = url.slice(0, -1);
+        html += esc(s.slice(last, m.index)) +
+            '<a class="o2-url" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url) + '</a>';
+        last = m.index + url.length;
+    }
+    return html + esc(s.slice(last));
+}
+```
+
+The rules, each one a check in `tests/cmdb-text-links.php`:
+
+- **Only `http://` and `https://`.** The pattern starts with the scheme, so `javascript:` and `data:` addresses never match and stay text. Do not widen it to "anything with a colon".
+- **Trailing sentence punctuation stays outside** (`.,;:!?`), so *see https://vendor.example/portal.* links the address without the full stop.
+- **A closing bracket the address did not open stays outside**, so *(https://help.example/x)* does not swallow the `)`, but `https://en.wikipedia.org/wiki/Foo_(bar)` keeps its own.
+- **New tab, `rel="noopener noreferrer"`**, so the opened page gets neither `window.opener` nor the CI's address as a referrer.
+- **The browse table is untouched.** `cmdb/browse.js` still shows text values as plain text; only the detail page links them.
+
+### Editing a value that holds a link
+
+`wireProps()` already ignored clicks on links, because record and object references were links before this:
+
+```js
+function wireProps() {
+    document.querySelectorAll('.o2-prop-val').forEach(cell => {
+        cell.addEventListener('click', e => {
+            if (e.target.closest('a')) return;          // following a reference, not editing
+            if (cell.querySelector('input, select')) return;
+            beginEdit(cell);
+        });
+    });
+}
+```
+
+So the pencil needs no handler of its own: it is a `<button>`, not an `<a>`, so its click reaches `beginEdit()` like a click on any other part of the field. `beginEdit()` fills the input from `p.value`, the stored text, never from the rendered HTML - so the editor shows the address exactly as typed. A text value with no address gets no pencil and edits on a click, as before. The label is `cmdb.details.edit_value` (`'Edit {label}'`) in `lang/en/cmdb.php`; the styles `.o2-url` and `.o2-edit` sit in the inline `<style>` of `cmdb/object.php`, with font sizes as `--font-size-*` tokens and colours as theme tokens.
+
+### The breadcrumb's class link
+
+`breadcrumbHtml()` linked the class to `./#class-20`. The Browse page reads its state from the query string, not the hash, so that opened Browse on no class at all. It now builds the same parameter the list writes:
+
+```js
+// The list reads its class from ?class= (browse.js readUrlState); a #class- link opened it on no class.
+'<a href="./?class=' + encodeURIComponent(obj.class_id) + '">' + esc(obj.class_name) + '</a>' +
+```
+
+The reader it has to agree with, `readUrlState()` in `cmdb/browse.js`:
+
+```js
+function readUrlState() {
+    const q = new URLSearchParams(window.location.search);
+    return {
+        classId: parseInt(q.get('class') || '', 10) || null,
+        search: q.get('search') || '',
+```
+
+and the writer, `stateQuery()`, which uses `class` for the page address and `class_id` for the API call:
+
+```js
+q.set(forApi ? 'class_id' : 'class', activeClass.id);
+```
+
+If you ever rename the page parameter, change `stateQuery()`, `readUrlState()` and `breadcrumbHtml()` together. `tests/cmdb-breadcrumb-class.php` runs the shipped `breadcrumbHtml()` and `readUrlState()` against each other, so it fails if they drift apart.
+
+`object.js` is `?v=22` in `cmdb/object.php` after both PRs.

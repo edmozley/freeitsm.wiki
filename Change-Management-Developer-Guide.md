@@ -470,6 +470,7 @@ Scrolling a change keeps `.change-detail-sticky-header` (`position: sticky`) in 
 - **Problem Management** links a change to a problem through `change_relations`.
 - **Projects** read changes for their links and the "change approved" gate (`includes/projects/gatecheck.php`, `includes/projects/links.php`).
 - **Workflows** hear `change.created`, `change.approved`, `change.submitted`, `change.resubmitted`, `change.rejected`, `change.approval_withdrawn` and `change.deleted` - see [Part 1 §11](Approvals-and-Evidence-1-Change-Approvals#11-events) and [Workflows](Workflows).
+- **Service Status** - a change announces its outage as planned maintenance (`status_planned.change_id`, `ChangesService::announce()`). See also: [Change Service Status announcements - Developer Guide](Change-Service-Status-Announcements-Developer-Guide).
 
 ## Related pages
 
@@ -477,3 +478,4 @@ Scrolling a change keeps `.change-detail-sticky-header` (`position: sticky`) in 
 - [Approvals and evidence - design](Approvals-and-Evidence-Design) · [Part 1 - approvals](Approvals-and-Evidence-1-Change-Approvals) · [Part 2 - text history](Approvals-and-Evidence-2-Change-Text-History) · [Part 3 - approver and reviewer access](Approvals-and-Evidence-3-Approver-and-Reviewer-Access)
 - [REST API: Changes](REST-API-Changes) · [Mobile: Change Management](Mobile-Friendly-Change-Management) · [Saved table views - Developer Guide](Saved-Table-Views-Developer-Guide)
 - [Module Access Control](Module-Access-Control) · [Roles and Permissions](Roles-and-Permissions)
+- [Change Service Status announcements - Developer Guide](Change-Service-Status-Announcements-Developer-Guide)

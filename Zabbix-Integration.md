@@ -14,11 +14,27 @@ Set up under **System → Integrations → Zabbix**. Contributed by **Carl Steyn
 - **The priority follows the severity.** You map each Zabbix severity — Not classified, Information, Warning, Average, High, Disaster — to one of your priorities.
 - **The server is linked.** If a CMDB item has the same name as the Zabbix host (or its short name, `web01` for `web01.example.com`), the incident is linked to it — so the outage shows on the server's record.
 - **It lands in the right company.** On a multi-company install, an incident goes to the company its server belongs to in the CMDB; one for a server the CMDB does not know goes to the company you choose.
-- **A repeat is not a second ticket.** An update to the same problem in Zabbix — an acknowledgement, a comment — is added to the ticket's thread.
-- **A recovery resolves it.** A "recovered" message is added and the ticket moves to **Resolved**, or to whichever status you choose — or nowhere, if you would rather a person decided.
+- **A repeat is not a second ticket.** An update to the same problem in Zabbix — an acknowledgement, a comment — is added to the ticket's thread. That holds after the ticket is closed or merged - see [After the ticket is closed, merged or deleted](#after-the-ticket-is-closed-merged-or-deleted-pr-516).
+- **A recovery resolves it.** A "recovered" message is added and the ticket moves to **Resolved**, or to whichever status you choose — or nowhere, if you would rather a person decided. A ticket somebody has already closed is left closed.
 - **You can see what arrived.** The bottom of the Zabbix page lists the last 25 alerts received and what was done with each.
 
 After that it is an ordinary incident: assignment, SLAs, notifications and reporting all work as they do for any other ticket.
+
+### After the ticket is closed, merged or deleted *(PR [#516](https://github.com/edmozley/freeitsm/pull/516))*
+
+A Zabbix problem has **one** ticket. Every later alert for it - a repeat, an acknowledgement, an escalation step, the recovery - goes to that ticket, whatever has happened to it since:
+
+| The problem's ticket is... | A later alert (repeat, acknowledgement, comment) | The recovery |
+|---|---|---|
+| **Open** | Added to its thread | Added to its thread, and the ticket moves to the status you chose |
+| **Closed** (by somebody, while Zabbix still has the problem) | Added to its thread - the ticket **stays closed**, because closing it was somebody's decision | Added to its thread, and the status is left alone |
+| **Merged** into another ticket | Added to the ticket it was merged into | Added to that ticket, which moves to the status you chose |
+| **Deleted** | Nothing is added and no new ticket is raised - it is only listed in Recent alerts as **Not added** | Listed as **Recovery with no ticket** |
+| (the problem never had a ticket) | A new incident, as for any new problem | Listed as **Recovery with no ticket** |
+
+Recent alerts says why in each case: *the ticket is closed and was not reopened*, *the ticket was already closed*, or *the ticket was deleted*. A deleted ticket that is restored from the trash gets the problem's alerts again. A **new** problem in Zabbix - even on the same host and trigger - always raises a new incident.
+
+Until PR #516 the integration only looked for an **open** ticket, so an acknowledgement or a repeat after somebody had closed or merged the ticket raised a second one.
 
 ---
 

@@ -62,3 +62,47 @@ Part of it commits (a second PHP process has to read the names, as the next page
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/change-field-labels.php
 ```
+
+---
+
+## `tests/change-announce-maintenance.php`
+
+### What it tests
+
+A change announcing its outage on Service Status as planned maintenance ([PR #511](https://github.com/edmozley/freeitsm/pull/511), by @Dr4inder) - `ChangesService::announce()`, `withdrawAnnouncement()` and `announcements()`. Internals: [Change Service Status announcements - Developer Guide](Change-Service-Status-Announcements-Developer-Guide).
+
+### How it works
+
+20 checks, in four groups, through the service (not the endpoint):
+
+- **Announcing (5).** The row is `scheduled` with no incident yet; it names the change in `status_planned.change_id`; it has the window it was given; it carries the service; the change's `change_audit` has an `announcement` row with the title as `new_value`.
+- **Where it shows (5).** The change's section lists it, with the services and impact levels for the dialog; another change's section does not; `statusPlannedList()` returns its `change_id` for the Service Status board; an edit through `statusPlannedSave()` (as Service Status makes it, with no `change_id`) keeps the link.
+- **Withdrawing (4).** Another change cannot withdraw it ("not found"), and it is still upcoming; the right change withdraws it to `cancelled`; the audit row carries the title as `old_value` and a null `new_value`.
+- **Refusals (6).** No start; no service; Read only access to Changes; no Service Status access - which also gets `null` (no section at all); and nothing refused was saved.
+
+The window is tomorrow, so the maintenance stays upcoming - a start already passed would start it at once.
+
+It **writes**: one `ZZ Announce phones` service, two `ZZ announce` changes, their planned maintenance and three `zz_ann_*` analysts. A fresh analyst per access case, because `analystModuleLevel()` caches per analyst and module. Its `finally` deletes all of them by the ids it got back (and the planned rows by `change_id` too, in case one failed to name its change). Run it on a test install only.
+
+### Run it
+
+```
+cd C:/wamp64/www/freeitsm-prtest
+php tests/change-announce-maintenance.php
+```
+
+It needs Database Verification run there first, or it skips.
+
+```
+  PASS  it is upcoming planned maintenance, not yet an incident
+  ...
+20 passed, 0 failed
+```
+
+### If it fails
+
+- **"it names the change"** - the `UPDATE status_planned SET change_id` in `statusPlannedSave()` is gone or no longer runs for a new row. This is the test's control.
+- **"an edit on Service Status keeps the change"** - the edit path of `statusPlannedSave()` is writing the link columns from the request. Every move on Service Status would unlink the row.
+- **"another change cannot withdraw it"** - the ownership check in `withdrawAnnouncement()` is missing.
+- **"...and gets no section at all"** - `announcements()` no longer returns `null` without Service Status, and analysts without it would see (and be offered) the section.
+- **SKIP** - run Database Verification on that database: it adds `status_planned.change_id`.

@@ -113,6 +113,54 @@ The **Linked tickets** section of a change lists the tickets connected to it. Th
 
 Before 4.9.0 this section was called *Linked incidents*. It always accepted any ticket, so only the wording changed. The data, the API and the history are untouched.
 
+## Announcing a change's outage on Service Status
+
+📄 **Step-by-step guide with screenshots:** [Announcing a change's outage on Service Status (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Change-Service-Status-Announcements-Guide.pdf)
+
+*Built by @Dr4inder in [PR #511](https://github.com/edmozley/freeitsm/pull/511).* A change that will take a service down - "Phone system firmware upgrade, Saturday 08:00 to 10:00" - can tell people before it happens. **Announce** puts the outage on [Service Status](Service-Status) as **[planned maintenance](Service-Status#planned-maintenance-320)**, the same thing **Plan** makes on the Service Status board, and the change keeps a list of what it announced.
+
+### Where it is and who sees it
+
+A change has a **Service Status** section under **Linked tickets**. It lists the change's announcements, each with its title, its window (*Sat 08:00 to Sat 10:00*, or *From Sat 08:00* when it has no end), the services it affects with their impact, and where it has got to:
+
+| State | Meaning |
+|---|---|
+| **Upcoming** | Announced, not started yet. Shows on Service Status as upcoming; the services are unchanged. |
+| **In progress** | Its start has passed: it is now an ordinary incident on those services. |
+| **Finished** | Its end has passed and the incident was resolved. |
+| **Withdrawn** | Taken off Service Status before it started. |
+
+- **Only analysts who can open Service Status see the section.** Anyone else sees the change exactly as before.
+- **Read only access to Changes** shows the section without the **Announce** button or the withdraw cross.
+- **No Announce button?** Service Status has no active services yet - add one in **Service Status → Settings → Services** first.
+
+### Announcing
+
+1. Open the change and press **Announce** in its **Service Status** section.
+2. The dialog is filled in from the change: the **Title** is the change's title, and **Starts** and **Ends** are its expected outage window - or its work window, when no outage start is set. Customers read the title, so reword it for them ("Phones unavailable" rather than "Firmware 4.2 rollout").
+3. Leave **Ends** empty if you would rather resolve the incident yourself when the work is done.
+4. **Details for customers** is optional. It becomes the incident's first external update when the maintenance starts.
+5. Under **Affected services**, pick a service and its impact. The impact starts on **Maintenance** (strictly, the most serious level that is neither the healthy level nor one that counts as downtime). **Add** gives another row; the cross removes one.
+6. Press **Announce**.
+
+From then on it behaves exactly like planned maintenance made on Service Status: upcoming at once, an incident on the chosen services at its start (dated from the planned start even if nobody was looking), resolved at its end. A start that has already passed starts it straight away.
+
+Announcing goes into the change's **Activity** ("announced on Service Status *Phones unavailable*").
+
+### Withdrawing, moving and editing
+
+- **The change is not going ahead?** Press the cross on an **Upcoming** row and confirm. It is withdrawn from Service Status, customers no longer see it, and the change's Activity records it. Once it has started there is no cross: it is an incident, so resolve it on Service Status.
+- **The change moved?** Edit the announcement on Service Status (**Edit** on its row under Planned maintenance). It stays linked to the change, and the change's section shows the new window. Editing the change's own outage window does **not** move the announcement.
+- Edits and withdrawals made **on Service Status** are not written into the change's Activity; only what is done from the change is.
+- Deleting a change leaves its announcements on Service Status: the outage is real work on real services. They simply stop saying which change they came from.
+
+### What customers and other analysts see
+
+- **On Service Status**, the planned maintenance row says **From the change CHG-0183**, a link to the change (shown only to analysts who can open Change Management).
+- **On the self-service portal**, upcoming maintenance and the incident it becomes show only if **System → Service status on the portal** is switched on. Customers see the title, the window, the services and your details - never the change itself.
+
+Projects can do the same from their Connections tab: see [Announcing disruption on Service Status](Projects#announcing-disruption-on-service-status). How it is built: [Change Service Status announcements - Developer Guide](Change-Service-Status-Announcements-Developer-Guide).
+
 ## Moving a change to another company
 
 *5.8.0, [#390](https://github.com/edmozley/freeitsm/issues/390), built by @cloudcogsio.* Filed under the wrong company? Right-click the change and choose **Move to company**, or use `POST /api/v1/changes/{id}/move-to-company` with `{"company_id": N}` (permission `changes.update`). You need write access to Changes and access to both companies.

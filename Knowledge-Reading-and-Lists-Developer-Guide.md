@@ -198,6 +198,98 @@ The download (`shareArticlePdf()`) and the email attachment (`sendShareEmail()`)
 
 **Network Mapper** resolves its slots with its own `renderSlotHtml()`. It now knows `{{page}}` and `{{pages}}` and prints `1` - otherwise a box set up for PDFs would have shown the token on every diagram.
 
+## 🏷️ Tags for a page of articles (PR #517)
+
+*PR [#517](https://github.com/edmozley/freeitsm/pull/517) by @Dr4inder, with a follow-up of mine (`4a929ee0d`). The user's view: [Knowledge](Knowledge) - § Deleting unused tags.*
+
+The sidebar's tag counts leave out archived articles, but **Delete unused tags** counts every article that has the tag, archived ones included. So a tag can show **(0)** and still be kept, and until this PR nothing on screen said which archived article was keeping it. The Recycle Bin now shows each article's tags after its title.
+
+### One function, two callers
+
+The tags come from `KnowledgeService::tagsForArticles()` in `includes/services/knowledge.php`:
+
+```php
+public static function tagsForArticles(PDO $conn, array $articleIds): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $articleIds))));
+    if (!$ids) return [];
+    $st = $conn->prepare("SELECT kat.article_id, t.id, t.name
+                            FROM knowledge_article_tags kat
+                            JOIN knowledge_tags t ON t.id = kat.tag_id
+                           WHERE kat.article_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
+                           ORDER BY t.name, t.id");
+    $st->execute($ids);
+    $out = [];
+    while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+        $out[(int)$r['article_id']][] = ['id' => (int)$r['id'], 'name' => $r['name']];
+    }
+    return $out;
+}
+```
+
+It returns `[articleId => [['id' => .., 'name' => ..], ..]]`, each list in name order. An article with no tags is **absent**, so every caller defaults it to `[]`. It reads **only the ids it is given** and applies no visibility of its own: the caller has already run its visibility filter, so a hidden article's tags never come back. Keep it that way - do not pass it ids the caller has not already allowed.
+
+The Recycle Bin, `handleList()` in `api/knowledge/knowledge_archive.php`, runs it after `knowledgeVisibilitySql(..., ["lifecycle" => "archived"])`:
+
+```php
+// Tags explain why an archived article still keeps a sidebar tag in use. Only the
+// rows the visibility filter above already allowed, in one query (PR #517).
+$tagsByArticle = KnowledgeService::tagsForArticles($conn, array_column($articles, 'id'));
+foreach ($articles as &$article) {
+    $article['tags'] = $tagsByArticle[(int)$article['id']] ?? [];
+}
+unset($article);
+```
+
+The article list, `api/knowledge/knowledge_articles.php`, does the same. It used to prepare and run one tag query **per article** inside its loop - a list of 200 articles meant 200 tag queries. Now the tags are one query, however long the list:
+
+```php
+// Tags for the whole page in one query, not one per article (PR #517 follow-up).
+$tagsByArticle = KnowledgeService::tagsForArticles($conn, array_column($articles, 'id'));
+foreach ($articles as &$article) {
+    $article['tags'] = $tagsByArticle[(int)$article['id']] ?? [];
+```
+
+The `(int)` on the lookup matters: PDO hands back `id` as a string, and the function keys its result by integer.
+
+### The bin's card
+
+`loadRecycleBin()` in `assets/js/knowledge.js` puts the title in a span of its own and the tags after it, with the same `.article-tag` pill the list uses. Every name goes through `escapeHtml()`:
+
+```js
+<div class="article-card-title recycle-bin-title">
+    <span>${escapeHtml(item.title)}</span>
+    ${(item.tags || []).map(tag => `<span class="article-tag">${escapeHtml(tag.name)}</span>`).join('')}
+</div>
+```
+
+`.recycle-bin-title` in `assets/css/knowledge.css` makes the title row wrap, so a long title or many tags never push the card wider than a phone:
+
+```css
+.recycle-bin-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.recycle-bin-title > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+```
+
+### TRAP: testing an endpoint by eval()-ing it
+
+The PR's first database test cut `handleList()` out of `knowledge_archive.php` with a regular expression and `eval()`-ed it. That breaks on any reformatting of the endpoint, and it skips the endpoint's own bootstrap (session, tenancy, the `require`s), so it can pass while the real page fails. The follow-up moved the query into the service, and the test now checks the service function directly and calls the real endpoint over HTTP as a ZZ analyst. The rule sits at the top of `tests/knowledge-recycle-tags.php`:
+
+```php
+ * TRAP: never eval() a function out of an endpoint file to test it. The first version
+ * of this test did, and it broke on any reformatting of the file and skipped the
+ * endpoint's own bootstrap. Test the service function, and the endpoint over HTTP.
+```
+
 ## 🧭 Decided
 
 *1 December 2026, with Ed:*
@@ -213,6 +305,8 @@ The download (`shareArticlePdf()`) and the email attachment (`sendShareEmail()`)
 |---|---|
 | `tests/knowledge-tree-collapse.php` | 17 - the shipped tree code in Chrome with real CSS: folding hides children and never selects; aria and focus; remembered; Collapse all / Expand all; a folder in a folded branch unfolds and highlights; folded articles are out of `kbVisibleArticleIds()`; Expand all keeps a search |
 | `tests/knowledge-article-reading.php` | 5 against the database (the review-state SQL from a derived table: yesterday, today, +30, +31, none - nothing written) + 33 in Chrome: breadcrumb, meta line, sidebar highlight, table of contents beside / folded / absent / off, a click lands on the heading; folder path, badges and all three person modes |
+| `tests/knowledge-recycle-tags.php` | 10 against a TEST database (needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`): `tagsForArticles()` - exact ids and names in name order, an untagged article absent, ids it was not given not read, no ids no query; then the real `knowledge_archive.php?action=list` over HTTP as a ZZ non-admin analyst - tagged and untagged archived articles, a restricted archived article and its tag hidden, a live article not in the bin. ZZ rows removed in a `finally` |
+| `tests/knowledge-recycle-tags-browser.php` | 7 in Chrome, no database: the shipped `loadRecycleBin()` with real CSS - tags beside their article (punctuation and Unicode), tag text cannot make HTML, an untagged card has no pills, tags between title and metadata, the three buttons still there, long tags fit and wrap on a 320px card |
 | `tests/knowledge-pdf-branding.php` | 13 - the shipped `buildArticlePdf()` against a recording stand-in for the writer: bands on every page with tokens filled, *Page X of Y* with the final total, no text within 2mm of either rule, table margins inside the bands, at least 6mm between logo and title, `{{page}} / {{pages}}` placement, no logo and empty boxes, Branding unreadable; plus the German string |
 
 Seven existing Knowledge tests build sandboxes from `knowledge.js` and needed the new helpers stubbed (`kbHighlightSidebarFolder`, `kbListIsMixed`, `kbStateBadges`, `kbCardPerson`, `kbTreeCollapsed`). TRAP, as before: a test that extracts functions by name fails with *"X is not defined"* when a function it runs starts calling a new helper.

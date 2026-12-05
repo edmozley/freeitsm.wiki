@@ -59,4 +59,5 @@ You run FreeITSM for a company of 200 staff, of whom 6 are analysts.
 ## Related pages
 
 - [Landing page — Developer Guide](Landing-Page-Developer-Guide)
+- [Login Screen Designer](Login-Screen-Designer) - how the page an analyst sees after signing in looks: its background, logo and **Welcome text** (headline and tagline, headline only, tagline only, or neither), under **System → Branding → After sign-in**
 - [Self-Service Portal](Self-Service-Portal)

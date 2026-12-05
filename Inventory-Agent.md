@@ -1,6 +1,6 @@
 # The inventory agent (PowerShell)
 
-A script that runs on a Windows machine, works out what it is, and tells FreeITSM. Hardware, disks, network cards, graphics, TPM, BitLocker, every installed application and every device in Device Manager — collected in about thirty seconds and posted straight into the asset record.
+A script that runs on a Windows machine, works out what it is, and tells FreeITSM. Hardware, disks, network cards, graphics, TPM, BitLocker, every installed application and the hardware in Device Manager — collected in about thirty seconds and posted straight into the asset record.
 
 Point it at a few machines by hand to see what you get. Put it in a scheduled task and your asset list keeps itself current without anybody typing a serial number.
 
@@ -173,8 +173,37 @@ Add `-CertificateThumbprint` to the arguments if you need it.
 | Network | Adapters, addressing |
 | Graphics | GPU adapters |
 | Security | TPM presence and version, BitLocker protection status *(both need Administrator)* |
-| Devices | The full Device Manager tree, grouped by class on the asset screen |
-| Software | Installed applications from the registry, split from Windows system components |
+| Devices | The hardware from Device Manager that people ask about, plus every device Windows reports a problem with, grouped by class on the asset screen - see [below](#which-devices-it-sends-pr-519). `-AllDevices` sends the whole Device Manager tree |
+| Software | Installed applications from the registry, split from Windows system components - one entry per program name, see [below](#installed-software-one-program-per-name-runtimes-as-components-pr-519) |
+
+### Which devices it sends *(PR #519)*
+
+Device Manager on a typical laptop lists about 330 devices, and most of them are things nobody asks about: PCI bridges, system devices, HID entries, volumes, WAN miniports, print queues and a dozen Bluetooth services for every paired phone. The agent now sends only:
+
+- **The hardware people ask about** - display adapters (graphics), network adapters, disk drives, monitors, printers, cameras and imaging devices, Bluetooth adapters, sound and video, keyboards, mice, smart card readers, fingerprint readers (biometric), security devices (the TPM) and the battery.
+- **Real hardware only** within those classes - devices that Windows or a driver made up (virtual adapters, software devices, devices on a made-up bus) and the services of paired Bluetooth devices are left out.
+- **Every device Windows reports a problem with** (status *Error* or *Degraded*), whatever its class - so a failing driver is never hidden.
+
+On a real laptop with a dock that is **31 devices instead of 333**, and the asset's **Devices** tab shows what matters.
+
+**To send the whole list, as before**, add `-AllDevices`:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File "C:\path\to\Invoke-AssetInventory.ps1" -ApiUrl "https://itsm.yourcompany.com" -ApiKey "your-api-key" -AllDevices
+```
+
+Use it if you track USB devices or anything else outside the list above. A machine with `-AllDevices` in its scheduled task and a machine without can report to the same FreeITSM.
+
+### Installed software: one program per name, runtimes as components *(PR #519)*
+
+**One program per name.** Some programs leave two uninstall entries with the same name: an installer bundle that Programs and Features shows, and the hidden MSI inside it. The agent used to keep whichever came first, so the program could land on the **Components** side of the Software tab whenever the hidden entry won. It now sends one entry per name, and **the entry Programs and Features shows wins** - the program is an application, as anyone looking at the PC would expect. The two *Send this PC's inventory* scripts in System → API → Scripts (PowerShell and Python) do the same.
+
+**Runtimes are components.** Windows lists the Visual C++ redistributables, the .NET runtimes, hosts, shared frameworks and targeting packs, the Windows Desktop Runtime and the Edge WebView2 runtime in Programs and Features, so every PC reported a dozen of them as applications. FreeITSM now keeps them with the **components**, whatever reported them (the agent or a REST tool). An SDK, a template pack or a program that only mentions .NET in its name stays an application.
+
+### What you need to do
+
+- **Fewer devices and one program per name need the new script.** Copy the updated `scripts/Invoke-AssetInventory.ps1` over the one your scheduled task runs (and the script library scripts, if you use them). A PC's Devices tab and Software list change on its first report with the new script; the devices it no longer sends drop off then.
+- **Runtimes as components needs nothing** - it happens on the FreeITSM server as soon as it is updated, and each PC's stored rows are corrected on its next report, whichever script it runs.
 
 ## Where it goes
 
