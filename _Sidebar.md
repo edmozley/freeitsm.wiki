@@ -354,6 +354,7 @@
   - [↳ 🛠️ Task ID and hover card - review (#405)](Tasks-ID-And-Hover-Card-PR-Review)
   - [↳ 🛠️ Task ID, Company column and hover card — Developer Guide](Tasks-ID-And-Hover-Card-Developer-Guide)
   - [↳ 🛠️ Task board and subtasks — Developer Guide](Task-Board-and-Subtasks-Developer-Guide)
+  - [↳ 📐 Several boards and links between tasks - design (#441)](Tasks-Boards-and-Links-Design)
   - [↳ 🗄️ Archiving done tasks — Developer Guide](Tasks-Archive-Developer-Guide)
   - [↳ 🛠️ What Complete sets, and Hide done's columns - Developer Guide](Tasks-Board-Settings-5-16-Developer-Guide)
   - [↳ 🧑‍🤝‍🧑 People on a task ("Involved")](People-on-a-Task)
