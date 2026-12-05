@@ -37,6 +37,7 @@
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 💬 The help assistant](Help-Assistant)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)
+  - [↳ 🎙️ A voice assistant - design](Voice-Assistant-Design)
     - [↳ 🛠️ The help assistant - Developer Guide](Help-Assistant-Developer-Guide)
       - [↳ 🧠 Internals 1 - the index](Help-Assistant-Internals-1-The-Index)
       - [↳ 🧠 Internals 2 - the hybrid search](Help-Assistant-Internals-2-The-Hybrid-Search)
