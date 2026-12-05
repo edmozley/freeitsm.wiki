@@ -161,6 +161,22 @@ The whole column is re-packed transactionally, so positions stay dense and order
 
 How it is built: [REST API related records - Developer Guide](REST-API-Ticket-Related-Developer-Guide#11-tasks-the-same-block-540).
 
+## 🔗 Links between tasks *(after 5.19.0, [#441](https://github.com/edmozley/freeitsm/issues/441))*
+
+### 🟢 `GET /tasks/{id}/links` &nbsp; `🔑 tasks.read`
+
+The tasks this one is linked to, each read from this task: `{id, via, kind, task: {id, title, status, is_closed}}`. `kind` is `relates`, `waits_for`, `blocks`, `duplicates`, `duplicated`, `causes`, `caused_by`, `cloned_from` or `cloned_to`; `via` is `dependency` for waits for / blocks (the same dependencies Projects use) and `link` for the rest. Only tasks the key can reach.
+
+### 🔵 `POST /tasks/{id}/links` &nbsp; `🔑 tasks.update`
+
+`{"task_id": 2, "kind": "waits_for"}` - read from the task in the path. Same company only; a link to itself, a loop of waits for, or the same link twice (`409`) is refused. Returns the list (`201`).
+
+### 🔴 `DELETE /tasks/{id}/links/{link_id}` and `/tasks/{id}/dependencies/{dependency_id}` &nbsp; `🔑 tasks.update`
+
+Removes a link by the `id` from the list - `links/` when its `via` is `link`, `dependencies/` when it is `dependency`. Returns the list.
+
+With **Tasks -> Settings -> Involved -> A task cannot be completed while a task it waits for is open** on, `PATCH` or `move` to a closed status is refused (`422`, `blocked_by_open_task`) while a task it waits for is open.
+
 ## 💬 Comments
 
 ### 🟢 `GET /tasks/{id}/comments` &nbsp; `🔑 task_comments.read`

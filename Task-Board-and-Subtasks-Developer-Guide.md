@@ -271,6 +271,73 @@ Overdue → today → future needs no special case: it is ascending date. Equal 
 `dropWithStatus(movedTaskId, newStatus, movedFrom, positions)` is the server half of a drop (checklist question for a completing drop → `reorder.php` → `loadTasks()`), split out of `endDrag()` so the manual and due-date drops share it. The analyst board's drop (`dropOnAnalystColumn()`) only reassigns and is unchanged.
 
 `switchView()` hides `#boardSortSection` outside the board, like the other board-only toggles.
+## 8. Links between tasks (after 5.19.0, #441)
+
+Design and decisions: [Tasks-Boards-and-Links-Design](Tasks-Boards-and-Links-Design). User side: [Tasks - Linked tasks](Tasks#linked-tasks-after-5190-441). Everything is in `includes/tasks/links.php`; the session endpoint is `api/tasks/links.php`, REST is in `api/v1/resources/tasks.php`, the test `tests/task-links.php` (17).
+
+**Two tables, one idea.** *Waits for / blocks* is `task_dependencies` - the Projects finish-to-start table (3.3.0), now usable on any task, so the plan and the board show the same thing. The other four kinds live in the new `task_links` (`task_id`, `other_task_id`, `kind`), one row per link, read from both ends. A person picks the word from the task they are on; it maps to a stored kind and a direction:
+
+```php
+const TASK_LINK_CHOICES = [
+    'relates'      => ['relates', false],
+    'duplicates'   => ['duplicates', false],
+    'duplicated'   => ['duplicates', true],
+    'cloned_from'  => ['clones', false],
+    'cloned_to'    => ['clones', true],
+    'causes'       => ['causes', false],
+    'caused_by'    => ['causes', true],
+    'waits_for'    => ['dep', false],
+    'blocks'       => ['dep', true],
+];
+```
+
+*Relates to* reads the same either way, so it is stored one way round - otherwise "A relates B" and "B relates A" would be two rows:
+
+```php
+            // "relates" reads the same from both ends: one row whichever way it was made.
+            if ($kind === 'relates' && $from > $to) [$from, $to] = [$to, $from];
+```
+
+Loops of *waits for* are refused with a walk over everything the other task waits for, transitively (the project version only looked inside one project):
+
+```php
+function taskDependencyLoops(PDO $conn, int $a, int $b): bool
+{
+    $seen = [$b => true]; $frontier = [$b];
+    $q = $conn->prepare("SELECT depends_on_id FROM task_dependencies WHERE task_id = ?");
+    for ($i = 0; $frontier && $i < 500; $i++) {
+        $next = [];
+        foreach ($frontier as $t) {
+            if ($t === $a) return true;
+            $q->execute([$t]);
+            foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $n) { $n = (int)$n; if (!isset($seen[$n])) { $seen[$n] = true; $next[] = $n; } }
+        }
+        $frontier = $next;
+    }
+    return isset($seen[$a]);
+}
+
+```
+
+**The completion rule.** Every way of completing a task - `TasksService::saveTask()`, `moveTask()`, `api/tasks/reorder.php`, `toggle_subtask.php` - already calls `ChecklistsService::assertTaskCompletionAllowed()`. The blocked rule lives there, so no path can miss it:
+
+```php
+        // GH #441: every completion path (save, move, reorder, subtask tick) calls this
+        // gate, so the "waits for an open task" rule lives here too. Off unless
+        // Tasks -> Settings -> Involved -> "A task cannot be completed while a task it
+        // waits for is open" is ticked.
+        require_once __DIR__ . '/../tasks/links.php';
+        taskAssertNotBlocked($conn, $taskId);
+```
+
+`taskAssertNotBlocked()` does nothing unless `tasks_block_completion` is `1` (Tasks -> Settings -> Involved; default off, because project dependencies never stopped completion before).
+
+> ⚠️ **TRAP:** a new completion path must call `assertTaskCompletionAllowed()`, or it skips both the checklist and the blocked rule.
+
+**The board** gets its icons from `taskLinkSummary()` - one query per list for the whole visible set (`task_links` on `api/tasks/list.php` rows), never one per card.
+
+**REST:** `GET/POST /tasks/{id}/links`; each link carries `via` (`dependency` or `link`) and its `id`, deleted with `DELETE /tasks/{id}/dependencies/{id}` or `/links/{id}`. (A single `/links/{key}` route with a `dep-5` key could not be checked by the OpenAPI drift test, which probes path ids with a number.)
+
 ## The traps
 
 - **A status changed outside `saveTask()` must be announced** ([#266](Issue-266-Dragging-A-Task-Told-Nobody)). The board drag (`api/tasks/reorder.php`) and the REST move (`TasksService::moveTask()`) write the status themselves. Notifications, emails and workflows all hang off `WorkflowEngine::dispatch()`, so both call `TasksService::announceStatusMove($conn, $taskId, $oldStatusId, $newStatusId, $completing)` after their commit - `task.status_changed`, `task.completed` when open -> closed, then the calendar. It returns early when the status did not change, so a reorder within a column announces nothing. A new path that changes a task's status must call it too.

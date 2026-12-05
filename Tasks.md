@@ -211,6 +211,31 @@ Tickets show their tasks, and can create them. In the **Links** bar at the top o
 ### From the change or contract
 
 The link is visible **from the task**, in its detail panel. Changes and contracts do not yet list the tasks attached to them — only tickets do. That is the obvious next step if it turns out to be wanted.
+### Linked tasks *(after 5.19.0, [#441](https://github.com/edmozley/freeitsm/issues/441))*
+
+Under **Links** in a task, **Linked tasks** connects it to other tasks. Pick what the link means, then type the other task's number or title:
+
+| From this task | The other task reads |
+|---|---|
+| **Relates to** | Relates to |
+| **Waits for** | Blocks |
+| **Duplicates** | Duplicated by |
+| **Causes** | Caused by |
+| **Cloned from** | Cloned to |
+
+- Each link shows on **both** tasks, with the right word for each, and is written in both tasks' **history**. The × removes it from both.
+- Same company only; a task cannot link to itself; a loop of *waits for* (A waits for B, B waits for A) is refused.
+- **On the board**, a card waiting for an open task shows &#9940;; a card with other links shows &#128279; and how many.
+- **Waits for** is the same link the [project plan](Projects) uses - one idea, wherever it was made.
+- **Tasks -> Settings -> Involved -> A task cannot be completed while a task it waits for is open** turns the warning into a rule, on every way of completing a task (the panel, dragging to a done column, the REST API). Off by default, as before.
+- *Parent / child* is [subtasks](#subtasks), as always. REST: [REST API: Tasks - Links](REST-API-Tasks#-links-between-tasks-after-5190-441).
+
+![Linked tasks in a task: waits for, causes, relates to - and the row to add one](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/441-links-panel.png)
+
+![Board cards: the task waiting for an open one shows the red sign, the others a link count](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/441-cards.png)
+
+Several boards (saved board views) are the next stage - [design](Tasks-Boards-and-Links-Design).
+
 ## Filtering
 
 Every view shares the sidebar filters:

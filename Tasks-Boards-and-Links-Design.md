@@ -48,7 +48,7 @@ Two possible shapes - this is the main question:
 
 ### Build stages
 
-1. Links between tasks (table, panel, card icons, REST) - independent of boards.
+1. Links between tasks (table, panel, card icons, REST) - independent of boards. **Built** after 5.19.0 - see [Task board - Developer Guide §8](Task-Board-and-Subtasks-Developer-Guide#8-links-between-tasks-after-5190-441).
 2. Boards (shape a).
 3. *Prevents closing* and the *Clone* action.
 

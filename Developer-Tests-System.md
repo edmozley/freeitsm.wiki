@@ -760,4 +760,12 @@ A project's documents in REST v1 and the API's threat protection ([#287](https:/
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-documents-api.php
+```
+
+## `tests/task-links.php`
+
+Links between tasks ([#441](https://github.com/edmozley/freeitsm/issues/441)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Over four ZZ441 tasks, removed at the end, through `api/tasks/links.php` as a signed-in administrator and the REST API with a throwaway key. 17 checks: both ends read their own word (waits for / blocks, duplicated by / duplicates, relates); a loop, a self-link and a duplicate are refused; the board summary marks the blocked task; the completion rule only with the setting on, and lifted once the blocker is done; removal from both ends with both histories; deleting a task removes its links; REST list, link (201) and removal by id.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/task-links.php
 ```
