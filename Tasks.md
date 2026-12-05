@@ -44,6 +44,25 @@ The choice is per analyst and remembered (`user_preferences.tasks_board_group`);
 
 Due date is a personal view (`user_preferences.tasks_board_sort`). It orders the display only - the shared manual order (`tasks.board_position`) is never rewritten, so switching back to Manual shows it exactly as it was. While sorted by due date, dragging a card to **another column** still moves it (it joins the end of that column's manual order); dropping it in the **same column** changes nothing, because its place there is decided by its date. To rearrange cards within a column, switch to Manual. Changing a task's due date moves its card straight away. How it is built: [Task board and subtasks — Developer Guide](Task-Board-and-Subtasks-Developer-Guide#7-card-order-by-due-date-3120-191).
 
+### Several boards *(after 5.19.0, [#441](https://github.com/edmozley/freeitsm/issues/441))*
+
+One board does not suit every kind of work - quick "status is the data" jobs (*Waiting on supplier*) sit badly beside tasks full of forms and subtasks. A **saved board** is a name, the columns it shows and its filter, over the same tasks:
+
+1. Set the board up the way you want it: **My Tasks** or **All Tasks**, a **Tag**, a **Project**.
+2. Under **Board** at the top of the left panel, click **Save**.
+3. Give it a name, tick the **Columns** it should show (the ones on screen are ticked to start with) and choose who sees it - **Only me**, **A team** (one of your own teams) or **Everyone**.
+4. **Save**. It is chosen straight away.
+
+Choosing a board from the list shows only its columns, with its filter; **All columns** goes back to everything. The board you last chose opens next time (a personal preference). **Edit** and **Delete** appear on boards you own; an administrator can change anyone's. Deleting a board never touches a task.
+
+Boards are views, not separate piles of tasks: a task appears on every board whose filter and columns it fits, and statuses, reports, workflows and the REST API work exactly as before. A board naming a tag or project you cannot see simply shows nothing for it. Nothing changes for anyone until they save a board.
+
+![Saving a board: its name, the columns it shows and who sees it](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/441-board-form.png)
+
+![A saved board chosen: only its columns, with its filter](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/441-board.png)
+
+How it is built: [Task board and subtasks - Developer Guide §9](Task-Board-and-Subtasks-Developer-Guide#9-saved-boards-after-5190-441).
+
 Drag a **column header** left or right to reorder the columns — this rewrites the underlying `task_statuses.display_order` (via `reorder_task_statuses.php`), so the board and the Settings tab stay in sync.
 
 ### Cards
@@ -330,6 +349,8 @@ The Contracts module's view page has *Create Task* and *Add to Calendar* buttons
 | `task_comments` | Threaded comments |
 | `task_tags` | Tag lookup (name, colour) |
 | `task_tag_map` | Task ↔ tag many-to-many junction |
+| `task_boards` | *(#441)* Saved boards - name, owner, who sees it (`private` / `team` + `team_id` / `public`), and `config` (JSON: status ids, my/all, tag, project) |
+| `task_links` | *(#441)* Links between tasks other than *waits for* (that is `task_dependencies`) |
 | `task_time_entries` | Time recorded against a task — one row per sitting. Mirrors `ticket_time_entries` |
 | `tasks.archived_datetime` / `restored_datetime` | *(#442)* Archived by hand / brought back - [developer guide](Tasks-Archive-Developer-Guide) |
 | `tasks.assigned_supplier_id` / `assigned_contact_id` | *(3.3.0)* The contractor doing the task - a supplier and a person there (`suppliers`, `contacts`); `includes/task_contractors.php` |

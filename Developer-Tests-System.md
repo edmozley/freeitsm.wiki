@@ -762,6 +762,14 @@ A project's documents in REST v1 and the API's threat protection ([#287](https:/
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-documents-api.php
 ```
 
+## `tests/task-boards.php`
+
+Saved task boards ([#441](https://github.com/edmozley/freeitsm/issues/441) stage 2). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Through `api/tasks/boards.php` as two signed-in non-administrators, over ZZ441 boards and a ZZ441 team removed at the end. 12 checks: a board needs a name and a column; its config is cleaned (bad statuses dropped, unknown filter becomes *my*, nothing extra kept); *Only me* is not seen by the other analyst; a team board must be for one of your own teams, is seen by members only, and appears once the other analyst joins; *Everyone* is seen by all and marked as someone else's; only the owner can change or delete it; everything made is gone again.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/task-boards.php
+```
+
 ## `tests/task-links.php`
 
 Links between tasks ([#441](https://github.com/edmozley/freeitsm/issues/441)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Over four ZZ441 tasks, removed at the end, through `api/tasks/links.php` as a signed-in administrator and the REST API with a throwaway key. 17 checks: both ends read their own word (waits for / blocks, duplicated by / duplicates, relates); a loop, a self-link and a duplicate are refused; the board summary marks the blocked task; the completion rule only with the setting on, and lifted once the blocker is done; removal from both ends with both histories; deleting a task removes its links; REST list, link (201) and removal by id.

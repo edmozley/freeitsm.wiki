@@ -27,6 +27,8 @@ Only one of them touched the schema, and not with a new column: subtask order re
 | ❓ | `tasks/help.php`, `system/help/preferences.php` | Board, task panel and Preferences help | |
 | 🧪 | `includes/feature_bingo/cards/tasks.php` | `tasks.board_by_analyst`, `tasks.hide_done_subtasks` | |
 | 🖥️ | `assets/js/tasks.js` (v56), `tasks/index.php`, `assets/css/tasks.css` (v48) | **Card order** (3.12.0, #191): `setBoardSort()`, `boardDueRank()`, `applyBoardSort()`, `dropWithStatus()`; preference `tasks_board_sort`; `.sidebar-hint` | [7](#7-card-order-by-due-date-3120-191) |
+| 🗄️🔌⚙️ | `includes/tasks/boards.php`, `api/tasks/boards.php`, table `task_boards` | **Saved boards** (#441): `taskBoardCleanConfig()`, `taskBoardsFor()`, `taskBoardCanEdit()`, `taskBoardSave()`, `taskBoardDelete()` | [9](#9-saved-boards-after-5190-441) |
+| 🖥️ | `assets/js/tasks.js` (v92), `tasks/index.php`, `assets/css/tasks.css` (v68) | `loadTaskBoards()`, `fillBoardPicker()`, `applyBoardFilter()`, `chooseBoard()`, `openBoardForm()`, `saveBoardForm()`, `deleteBoard()`; preference `tasks_board_id` | [9](#9-saved-boards-after-5190-441) |
 
 **What is not touched:** `api/tasks/reorder.php` (the status board's drag), the table, timeline and calendar views, and the REST API. The calendar has its own subtasks switch (`tasks_calendar_subtasks`) and is unaffected.
 
@@ -338,6 +340,67 @@ function taskDependencyLoops(PDO $conn, int $a, int $b): bool
 
 **REST:** `GET/POST /tasks/{id}/links`; each link carries `via` (`dependency` or `link`) and its `id`, deleted with `DELETE /tasks/{id}/dependencies/{id}` or `/links/{id}`. (A single `/links/{key}` route with a `dep-5` key could not be checked by the OpenAPI drift test, which probes path ids with a number.)
 
+## 9. Saved boards (after 5.19.0, #441)
+
+Design and decisions: [Tasks-Boards-and-Links-Design](Tasks-Boards-and-Links-Design) (question 1: shape **a** - "different boards ARE filtered views", @pappas81). User side: [Tasks - Several boards](Tasks#several-boards-after-5190-441). Rules in `includes/tasks/boards.php`, the session endpoint `api/tasks/boards.php` (GET the boards plus the analyst's teams; POST `save` / `delete`), the UI in `tasks/index.php` + `assets/js/tasks.js`, the test `tests/task-boards.php` (12).
+
+**One table, no copies of tasks.** `task_boards` holds `name`, `owner_id`, `visibility` (`private` / `team` / `public`), `team_id` and `config` - a small JSON document. It is modelled on saved table views (`includes/table_views.php`): like them it holds no data, so it needs no company column, and a board naming a tag or project the reader cannot see just shows nothing for it.
+
+**The config is never stored as sent.** Everything goes through one cleaner, on save and again on read, so an old or hand-edited row can never feed odd values into the page:
+
+```php
+function taskBoardCleanConfig(array $c): array
+{
+    $statuses = array_values(array_unique(array_filter(array_map('intval', (array)($c['statuses'] ?? [])), fn($i) => $i > 0)));
+    $project = (string)($c['project'] ?? '');
+    if ($project !== '' && $project !== 'none') $project = (string)max(0, (int)$project);
+    return [
+        'statuses' => $statuses,
+        'filter'   => ($c['filter'] ?? '') === 'all' ? 'all' : 'my',
+        'tag'      => (string)max(0, (int)($c['tag'] ?? 0)) === '0' ? '' : (string)(int)$c['tag'],
+        'project'  => $project === '0' ? '' : $project,
+    ];
+}
+```
+
+**Who sees a board** is one `WHERE`: your own, everyone's, and a team board for a team you are in (`analyst_teams`). Saving a team board checks the team is one of yours - otherwise anyone could post a board into any team's list:
+
+```php
+    if ($vis === 'team') {
+        $teamId = (int)($in['team_id'] ?? 0);
+        if (!in_array($teamId, taskBoardTeams($conn, $analystId), true)) throw new InvalidArgumentException('Choose one of your own teams.');
+    }
+```
+
+Changing or deleting is `taskBoardCanEdit()`: the owner, or an administrator. `includes/analyst_lifecycle.php` lists `task_boards.owner_id` as *personal*, like saved table views: when the owner is deleted or anonymised their boards go with them (an Everyone board someone else relies on can be saved again by them first).
+
+**The page.** `loadTaskBoards()` runs before `buildBoardColumns()` at start-up, so the remembered board (`user_preferences.tasks_board_id`, printed as `window.TASK_BOARD_ID`) shapes the first paint; a board since deleted is forgotten. A board's filter is not a second filter system - it is poured into the same controls a person would set by hand, so every view (board, list, calendar, timeline) and every existing filter path keeps working:
+
+```js
+function applyBoardFilter(b) {
+    currentFilter = b.config.filter === 'all' ? 'all' : 'my';
+    currentFilterTeamId = null; currentFilterAnalystId = null;
+    document.querySelectorAll('.filter-btn').forEach(x => x.classList.toggle('active', x.dataset.filter === currentFilter));
+    currentTagFilter = b.config.tag || '';
+    currentProjectFilter = b.config.project || '';
+    const tf = document.getElementById('tagFilter'); if (tf) tf.value = currentTagFilter;
+    const pf = document.getElementById('projectFilter'); if (pf) pf.value = currentProjectFilter;
+}
+```
+
+The columns are the only thing the board changes in the drawing itself, after the Hide done rules (#442, #460) have had their say:
+
+```js
+    // GH #441: a saved board shows only its own columns.
+    const saved = activeBoard();
+    if (saved && saved.config.statuses.length) cols = cols.filter(s => saved.config.statuses.includes(Number(s.id)));
+```
+
+> ⚠️ **TRAP:** `buildBoardColumns()` already has a `board` variable (the board element) - the saved board is `saved`. Calling it `board` again is a redeclaration and the whole script stops parsing.
+
+**Save** starts from what is on screen - the ticked columns are the ones currently drawn - so "set it up, then Save" is all a person has to do. Before Database Verification creates `task_boards`, the endpoint answers `ready: false` and the Board section stays hidden.
+
+**Not included (stage 2):** boards with their own status lists (shape b), drag-to-reorder within a board's own column order, and REST endpoints for boards (they are a screen preference, like saved table views).
 ## The traps
 
 - **A status changed outside `saveTask()` must be announced** ([#266](Issue-266-Dragging-A-Task-Told-Nobody)). The board drag (`api/tasks/reorder.php`) and the REST move (`TasksService::moveTask()`) write the status themselves. Notifications, emails and workflows all hang off `WorkflowEngine::dispatch()`, so both call `TasksService::announceStatusMove($conn, $taskId, $oldStatusId, $newStatusId, $completing)` after their commit - `task.status_changed`, `task.completed` when open -> closed, then the calendar. It returns early when the status did not change, so a reorder within a column announces nothing. A new path that changes a task's status must call it too.
