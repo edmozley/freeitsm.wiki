@@ -127,6 +127,62 @@ The requester's suggestions, all kept:
 | The REST API | **`GET /cmdb/objects/{id}/history`**, read-only, like `GET /tickets/{id}/audit`; API changes recorded with source `api` | Requester |
 | Where a change came from | **app / api / discovery / assistant / workflow** | Requester. Closest to ITIL (service configuration management): every change to a CI is traceable to who made it and how |
 
+## 10. 🗄️ Retiring a CI (#510)
+
+*(Asked for in [#510](https://github.com/edmozley/freeitsm/issues/510) by @Dr4inder.)* A CI was either planned or in service; one that left service could only stay (in every list and every blast radius, flagged as stale) or be deleted (taking its relationships, its ticket links and its history). Now it can be **retired**.
+
+**One added column, not a new state field.** `cmdb_objects.retired_datetime DATETIME NULL` sits beside `is_planned`: retired when set, otherwise planned or in service as before. The request suggested replacing `is_planned` with a three-state field; adding a column gives the same three states without touching the 64 places that read `is_planned`, the REST contract (`is_planned` keeps meaning what it meant) or any existing data.
+
+**Every reader asks one function** (`includes/cmdb_retired.php`):
+
+```php
+function cmdbNotRetiredSql(PDO $conn, string $alias = 'o'): string
+{
+    return cmdbRetiredReady($conn) ? " AND {$alias}.retired_datetime IS NULL" : '';
+}
+```
+
+It is added to the browse list (`get_objects.php`, unless `include_retired`), the picker (`search_objects.php`), the class counts (`get_classes.php`), data quality's staleness check (`cmdbAuditStale()`), the REST list - and, the one that matters most, **the blast radius**. `cmdbImpactEdgesFrom()` adds it beside the company gate, so it applies to every kind of edge (containment, both relationship directions, dependency properties) on the **affected** object:
+
+```php
+// GH #510: a retired CI has left service - it is not affected, and through it
+// nothing further is reached. Added to every query below, beside the company gate.
+require_once __DIR__ . '/cmdb_retired.php';
+$tenantSql .= cmdbNotRetiredSql($conn, 'o');
+```
+
+A retired CI is never a node, so the walk never continues from it: the app behind a retired server is not reached through it. Its relationships are kept (history and diagrams still make sense) but stop carrying impact while it is retired.
+
+**Retiring** is `CmdbService::retireObject($conn, $ctx, $id, $retire, $withDescendants = true)`: the CI and, by default, everything beneath it (a child cannot outlive its parent - the rule that makes delete cascade), one `retired` history row per CI changed, and `cmdb.object.updated` for workflows. Restoring is the same call with `false`. The page always includes the descendants; the REST API can pass `"retire_descendants": false`.
+
+**On the page**: a *Retired* chip in the hero, a band with **Restore** in place of the Retire button, and - when the CI has tickets or a history - the delete dialog leads with *Retire keeps all of that; Delete loses it*.
+
+**Before Database Verification** nothing is filtered, and Retire says to run it.
+
+| File | Change |
+|---|---|
+| 🔴 `includes/cmdb_retired.php` | New - `cmdbRetiredReady()`, `cmdbNotRetiredSql()` |
+| 🔴 `includes/services/cmdb.php` | `retireObject()` |
+| 🔴 `includes/cmdb_impact.php` | Retired CIs out of every blast-radius edge |
+| 🟡 `api/cmdb/retire_object.php` | New |
+| 🟡 `api/cmdb/get_objects.php`, `search_objects.php`, `get_classes.php`, `get_object.php`, `includes/cmdb_audit.php` | The filter, `include_retired`, `retired_datetime` |
+| 🟡 `api/v1/resources/cmdb.php`, `openapi_schemas.php` | `retired`, `retired_at`, `PATCH {retired}`, `?include_retired=1` |
+| 🟡 `cmdb/object.js`, `object.php`, `browse.js`, `index.php` | Retire / Restore, the chip, the band, Show retired, the pill |
+| 🟢 `tests/cmdb-retire.php` | 13 checks |
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/cmdb-retire.php` - 13 checks: a UPS failing reaches a server and the app behind it; retiring the server retires its child and keeps both with their relationships and a history row each; the blast radius then stops at the UPS; the list, the picker and the class count leave them out (Show retired brings them back, marked); the REST serialiser says retired; restoring brings them back into the blast radius.
+
+**Not built from the request** (each could follow): offering to retire a linked CI when its asset is retired; a data-quality check for in-service CIs that depend on a retired one; a *Retired* pill on a ticket's linked CI.
+
+**Decided (5 December 2026):**
+
+| Decision | Options | Chosen, and why | Who |
+|---|---|---|---|
+| The state | Replace `is_planned` with a three-state field; add a column | **Add `retired_datetime`** - the same three states, no change to the 64 readers of `is_planned`, the REST contract or existing data | Me (the request preferred a field; same result, much less risk) |
+| Children | Retire alone; with descendants | **With descendants** (the page always; the API may opt out) - a child cannot outlive its parent here | Requester |
+| Relationships | Removed; kept but inert | **Kept, carrying no impact while retired** | Requester |
+| Delete | Unchanged; suggest Retire | **Suggest Retire when there are tickets or history**, same permission | Requester. Closest to ITIL (service configuration management): retire CIs at the end of their life and keep their records; delete only mistakes |
+
 ## Related pages
 
 [CMDB - Developer Guide](CMDB-Developer-Guide) · [Impact analysis - Developer Guide](CMDB-Impact-Analysis-Developer-Guide) · [REST API - CMDB](REST-API-CMDB) · [Developer Tests - Assets](Developer-Tests-Assets)

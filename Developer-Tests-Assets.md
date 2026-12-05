@@ -607,3 +607,11 @@ Each CI's change history ([#508](https://github.com/edmozley/freeitsm/issues/508
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/cmdb-history.php
 ```
+
+## `tests/cmdb-retire.php`
+
+Retiring a CI ([#510](https://github.com/edmozley/freeitsm/issues/510)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Through the real `CmdbService`, `cmdbBlastRadius()` and the list / picker / class endpoints as a signed-in analyst, over ZZ510 CIs removed at the end. 13 checks: retiring keeps the CI and its relationships, retires the CI beneath it, writes a history row each; the blast radius stops before it; the list (unless Show retired), the picker and the class count leave it out; the REST serialiser; restoring undoes it all.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/cmdb-retire.php
+```

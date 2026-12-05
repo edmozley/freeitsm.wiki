@@ -96,6 +96,8 @@ Fully hydrated: every class property with its typed value (`object_ref` values c
 
 Update `name`, `parent_id` (existence + **cycle-walk** guard — you can't parent an object to its own descendant), `is_planned`, and any subset of `properties` — only the keys you send are touched (required checks apply only to sent properties, matching the UI's inline edit). Empty/`null` clears a property.
 
+> **Retiring** *(after 5.19.0, [#510](https://github.com/edmozley/freeitsm/issues/510))*: `PATCH /cmdb/objects/{id}` with `{"retired": true}` retires the object and everything beneath it (`"retire_descendants": false` for just this one); `{"retired": false}` returns them to service. Every object carries `retired` and `retired_at`. `GET /cmdb/objects` leaves retired objects out unless `?include_retired=1`. A retired object keeps everything; use DELETE only for objects made by mistake.
+
 ### 🔴 `DELETE /cmdb/objects/{id}` — delete &nbsp; `🔑 cmdb_objects.delete`
 
 > [!WARNING]

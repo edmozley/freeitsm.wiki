@@ -133,6 +133,22 @@ It starts from the upgrade - changes made before it were never recorded. Needs D
 
 How it works and why: [CMDB history - Developer Guide](CMDB-History-Developer-Guide).
 
+## Retiring an object *(after 5.19.0, [#510](https://github.com/edmozley/freeitsm/issues/510))*
+
+When something leaves service - a server decommissioned, a subscription cancelled, a switch replaced - **Retire** it (at the bottom of the object) rather than deleting it:
+
+- **Everything is kept**: its properties, relationships, the tickets that mention it, and its history.
+- **It leaves**: the list, the pickers (parent, object references, relationship targets), the class counts, **If this failed** - nothing is reached *through* a retired object either - and data quality's *not touched in a while* check.
+- **Everything beneath it is retired too**: in this CMDB a child cannot outlive its parent.
+- A retired object shows a **Retired** chip and a band saying since when, with **Restore** to bring it (and what is beneath it) back. Tick **Show retired** on the list to see retired objects, each with a *Retired* pill.
+- **Delete** is for objects made by mistake. When an object has tickets or a history, the delete dialog says Retire keeps them.
+- Every retire and restore is in the object's **History**. *Planned* is unchanged - planned, in service and retired are the three states.
+- REST: `retired` / `retired_at` on every object, `PATCH {"retired": true}` to retire (or `false` to restore), and `GET /cmdb/objects?include_retired=1` to list them.
+
+![A retired object: History shows Retired, and the band offers Restore; Delete below](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/510-retired.png)
+
+How it works: [CMDB history - Developer Guide §10](CMDB-History-Developer-Guide#10--retiring-a-ci-510).
+
 ## AI Summary
 
 Pink-tinted card at the top of every detail page with a sparkle ✨ label. Click *Generate* (or *Regenerate*) to have Claude produce a 2-3 sentence prose synthesis covering class + hierarchy + owner + what depends on it.
