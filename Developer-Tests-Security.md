@@ -36,6 +36,7 @@ half failed before deciding how worried to be.
 | [`workflow-category-routing.php`](#testsworkflow-category-routingphp) | The throwaway database config.php uses (ZZ categories, workflows, tickets and runs, removed; other workflows on the same triggers paused and put back) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
+| [`csrf-token-refresh.php`](#testscsrf-token-refreshphp) | Chrome only - no database, no web server |
 
 ---
 
@@ -587,3 +588,29 @@ FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-set
 ```
 
 7 checks. The fields, their values, their history rows and the runs are deleted in `finally`.
+
+## `tests/csrf-token-refresh.php`
+
+### What it tests
+
+GH #507: a page whose CSRF token went out of date - the session behind it changed while it stayed open, as after a browser restores its tabs with **Keep me signed in** - had every save refused until a reload. The test runs the shipped `assets/js/csrf.js` in Chrome against a stand-in server that keeps its own token and refuses any other with `403` + `X-CSRF-Refused: token`, as `includes/csrf.php` does. 11 checks:
+
+- a request with the page's token goes through;
+- refused for an out-of-date token, it fetches the current token **once**, is sent again **once** with the new token and the same body, and succeeds; the page's token and meta tag are the new one;
+- the next request uses the new token straight away;
+- two requests refused together share **one** token request;
+- never retried: refused because it came from another site, a signed-out session (the original 403 comes back), a token header the caller set itself, a GET.
+
+The XMLHttpRequest path (fetch the new token, don't resend) and the endpoint's own refusals (another site, signed out, no CORS header) were checked against a real test install for the [Issue 507](Issue-507-Restored-Tab-Refused-Every-Save) write-up.
+
+### How to run it
+
+```bash
+php tests/csrf-token-refresh.php
+# control - the csrf.js from before the fix fails 6 of the 11:
+FREEITSM_CSRF_JS=/path/to/old/csrf.js php tests/csrf-token-refresh.php
+```
+
+### If it fails
+
+A "sent again" check failing means `csrf.js` no longer retries a refused `fetch()` - read [CSRF protection §7.1](CSRF-Protection-Developer-Guide#71-a-token-that-went-out-of-date-gh-507). A "never retried" check failing is the dangerous one: the page would retry a cross-site refusal or keep asking while signed out.

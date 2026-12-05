@@ -34,6 +34,7 @@ Once it is on, the analyst sign-in page shows **Keep me signed in for N days** u
 - **Two-factor:** the code is asked once, when they tick the box. After that the browser counts as having passed it.
 - **A copied cookie** that is used after the owner's is noticed, and every browser of that analyst stops being kept signed in.
 - **Not covered:** single sign-on (the identity provider decides how long that lasts) and the self-service portal.
+- **Tabs the browser brings back.** A browser that reopens its tabs at start-up (Brave, Chrome's *Continue where you left off*) shows each page as it was, and Keep me signed in starts a new session behind it. Since 6.0.0 the page picks up that session's security token by itself the first time it saves something, so Check mail, Save and Assign keep working without a reload ([#507](Issue-507-Restored-Tab-Refused-Every-Save)).
 
 ## Signed-in devices
 

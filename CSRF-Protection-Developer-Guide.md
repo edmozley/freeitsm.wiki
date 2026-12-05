@@ -219,12 +219,13 @@ ob_start(function (string $html) use ($tags) {
 What every page ends up with:
 
 ```html
-<head><meta name="csrf-token" content="3f9c…64 hex…"><script src="/freeitsm-app/assets/js/csrf.js?v=1790966591"></script>
+<head><meta name="csrf-token" content="3f9c…64 hex…"><meta name="csrf-refresh" content="/freeitsm-app/api/system/csrf_token.php"><script src="/freeitsm-app/assets/js/csrf.js?v=1790966591"></script>
     <meta charset="UTF-8">
     …the page's own head…
 ```
 
 - It goes **first** in `<head>`, so `csrf.js` wraps `fetch` before any other script can keep a copy of the original.
+- `csrf-refresh` (GH #507) says where `csrf.js` asks for the session's current token when the page's copy goes out of date ([§7.1](#71-a-token-that-went-out-of-date-gh-507)). It must come **before** the script, which reads it as soon as it runs - `tests/csrf.php` checks the order.
 - The `?v=` is the file's modification time, so a change to `csrf.js` is picked up without anyone bumping a cache-buster.
 - A response that is not `text/html` (a PDF, CSV, image or JSON) passes through untouched, as does anything without a `<head>`.
 
@@ -240,11 +241,12 @@ It reads the token from the meta tag and wraps the five ways a page sends data. 
 | `navigator.sendBeacon(url, data)` | appends `?_csrf=` — a beacon cannot carry headers |
 | `new EventSource(url)` | appends `?_csrf=` — neither can a stream, and some streams write |
 
-The `fetch` wrapper, for example:
+The `fetch` wrapper, for example - it stamps the request, and since GH #507 sends it again once if the server refused an out-of-date token:
 
 ```js
 var origFetch = window.fetch;
 window.fetch = function (input, init) {
+    var self = this, stamped = false, replayable = false;
     try {
         var isReq = typeof Request !== 'undefined' && input instanceof Request;
         var url = isReq ? input.url : String(input);
@@ -252,11 +254,27 @@ window.fetch = function (input, init) {
         if (!SAFE[method] && sameOrigin(url)) {
             init = Object.assign({}, init || {});
             var h = new Headers(init.headers || (isReq ? input.headers : undefined));
-            if (!h.has(HEADER)) h.set(HEADER, TOKEN);
+            // A header the caller set itself is theirs to keep, so it is never refreshed.
+            if (!h.has(HEADER)) { h.set(HEADER, TOKEN); stamped = true; }
             init.headers = h;
+            // Only a body that can be sent twice: a string, FormData, a Blob,
+            // URLSearchParams or none - never a stream, nor a Request whose body is spent.
+            replayable = !isReq && !(typeof ReadableStream !== 'undefined' && init.body instanceof ReadableStream);
         }
     } catch (e) { /* never break a request over the token */ }
-    return origFetch.call(this, input, init);
+    var sent = origFetch.call(self, input, init);
+    if (!stamped) return sent;
+    return sent.then(function (res) {
+        if (!refusedForToken(res.status, res.headers.get('X-CSRF-Refused'))) return res;
+        return refreshToken(origFetch).then(function (changed) {
+            if (!changed || !replayable) return res;
+            var again = Object.assign({}, init);
+            var h2 = new Headers(again.headers);
+            h2.set(HEADER, TOKEN);
+            again.headers = h2;
+            return origFetch.call(self, input, again);
+        });
+    });
 };
 ```
 
@@ -265,6 +283,76 @@ You can check it is active in any page's console:
 ```js
 window.__freeitsmCsrf            // { token: "3f9c…" } - undefined means this page has no token
 ```
+
+### 7.1 A token that went out of date (GH #507)
+
+A page reads its token **once**, when it loads. If the session behind it changes while the page stays open, the server has a new token and the page keeps sending the old one. The case that showed it ([#507](https://github.com/edmozley/freeitsm/issues/507)): a browser that restores its tabs at start-up reopens the inbox from its cache; **Keep me signed in** quietly starts a new session on the first request, with a new token; and from then on every Check mail, Save and Assign was refused with *"Your page is out of date or your session changed"* - while the live updates, which are GETs, carried on as if nothing was wrong. The inbox swallowed the refusal, so nothing appeared at all. See [Issue 507](Issue-507-Restored-Tab-Refused-Every-Save).
+
+Now, when a request `csrf.js` stamped comes back **403 with `X-CSRF-Refused: token`**, it asks `api/system/csrf_token.php` for the session's current token, starts using it, and sends a `fetch()` again **once**. Requests refused together share one token request:
+
+```js
+var refreshing = null;
+/**
+ * Asks the server for the session's current token and starts using it. Resolves
+ * true when the token changed (worth sending the refused request again). Calls
+ * that are refused together share one request.
+ */
+function refreshToken(fetchFn) {
+    if (!REFRESH_URL || !fetchFn) return Promise.resolve(false);
+    if (refreshing) return refreshing;
+    var before = TOKEN;
+    refreshing = fetchFn(REFRESH_URL, { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+            if (!d || !d.success || typeof d.token !== 'string' || !d.token) return false;
+            TOKEN = d.token;
+            window.__freeitsmCsrf.token = TOKEN;
+            if (meta) meta.setAttribute('content', TOKEN);
+            return TOKEN !== before;
+        })
+        .catch(function () { return false; })
+        .then(function (changed) { refreshing = null; return changed; });
+    return refreshing;
+}
+/** Was this response the server refusing an out-of-date token (not another site)? */
+function refusedForToken(status, header) {
+    return status === 403 && String(header || '').toLowerCase() === 'token';
+}
+```
+
+A refused `XMLHttpRequest` is not sent again - its body cannot be replayed safely from here - but it fetches the new token, so the next click works:
+
+```js
+proto.send = function () {
+    if (this.__csrf && !this.__csrfSet) {
+        try { origSet.call(this, HEADER, TOKEN); } catch (e) {}
+        // Refused for an out-of-date token: fetch the current one, so the next try works.
+        this.addEventListener('loadend', function () {
+            try { if (refusedForToken(this.status, this.getResponseHeader('X-CSRF-Refused'))) refreshToken(origFetch); } catch (e) {}
+        });
+    }
+    return origSend.apply(this, arguments);
+};
+```
+
+The endpoint answers only this site's own signed-in pages:
+
+```php
+if (csrfSameOrigin() === false) csrfRefuse('origin');
+
+if (!csrfSessionIsAuthenticated()) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'error' => 'Not authenticated']);
+    exit;
+}
+
+$token = csrfToken();
+echo json_encode($token !== '' ? ['success' => true, 'token' => $token] : ['success' => false, 'error' => 'No session']);
+```
+
+**Never retried:** a refusal because the request came from another site (`X-CSRF-Refused: origin`), a signed-out session (the token request gets 401 and the original 403 comes back), a token header the caller set itself, a safe GET, and a body that cannot be sent twice (a stream, or a `Request` object whose body is spent).
+
+> 🔴 **TRAP:** `api/system/csrf_token.php` hands out the token, so it must only ever answer this site's own pages. It refuses another site before reading anything, sends no CORS header, and must never be added to `CSRF_EXEMPT_PATHS`. A cross-site page could not read the JSON anyway, but the refusal means it never gets that far.
 
 ## 8. Building new pages, endpoints and modules
 
@@ -394,7 +482,7 @@ HTTP **403**, with an `X-CSRF-Refused: origin` or `X-CSRF-Refused: token` header
   Existing screens already show `error` in their usual toast or message, so no front-end change was needed.
 - **A plain form post** gets a one-line page with a Back link.
 
-The commonest real `csrf_token` refusal is harmless: **a tab opened before an upgrade** has no token. Reloading fixes it, and the release notes say so.
+The commonest real `csrf_token` refusal is harmless: **a tab opened before an upgrade** has no token. Reloading fixes it, and the release notes say so. A tab whose token went **out of date** (the session changed under it) no longer needs a reload: `csrf.js` fetches the current token and sends the request again ([§7.1](#71-a-token-that-went-out-of-date-gh-507)).
 
 ## 11. Testing that it works
 
@@ -404,7 +492,7 @@ The commonest real `csrf_token` refusal is harmless: **a tab opened before an up
 php tests/csrf.php
 ```
 
-28 checks through the real web server. It needs the app at `http://localhost/<folder>/`, or set `FREEITSM_URL`. Every POST goes to the contract save with an empty body, which is refused for a missing contract number *after* the CSRF layer — so nothing is ever written, and "reached" versus "refused" is unambiguous.
+30 checks through the real web server. It needs the app at `http://localhost/<folder>/`, or set `FREEITSM_URL`. Every POST goes to the contract save with an empty body, which is refused for a missing contract number *after* the CSRF layer — so nothing is ever written, and "reached" versus "refused" is unambiguous.
 
 | Section | Checks |
 |---|---|
@@ -504,6 +592,7 @@ php tests/module-access-coverage.php
 | Symptom | Cause | Fix |
 |---|---|---|
 | "Your page is out of date…" after an upgrade | The tab was opened before the upgrade, so it has no token | Reload the page |
+| The same on a page that did have a token | The session changed under the page (a restored tab, Keep me signed in) and the token refresh failed - signed out, or `api/system/csrf_token.php` unreachable | Check that request in the Network tab; reload the page ([§7.1](#71-a-token-that-went-out-of-date-gh-507)) |
 | The same, on one page every time | The page has no token: it skips `functions.php`, or prints no `<head>` | `echo csrfHeadTags();` in its `<head>` ([§8.2](#82-a-new-page--nothing-to-do)) |
 | …from a `fetch` to an absolute URL | The URL's host differs from the page's (`127.0.0.1` vs `localhost`), so `csrf.js` treats it as another origin | Use a relative URL or `BASE_URL` |
 | "This request came from another website" behind a proxy | The proxy rewrites `Host`, so the browser's Origin does not match | Set the public base URL in System so that address is accepted |
@@ -518,8 +607,10 @@ php tests/module-access-coverage.php
 | `includes/csrf.php` | Everything server-side: `csrfEnforce()`, `csrfSameOrigin()`, `csrfToken()`, `csrfRotate()`, `csrfRequireToken()`, `csrfHeadTags()`, `csrfStartPageInjection()`, `CSRF_EXEMPT_PATHS` |
 | `includes/request_guard.php` | Runs `csrfEnforce()` and `csrfStartPageInjection()` on every request that loads `functions.php` |
 | `includes/session_security.php` | `sessionPromoteToAuthenticated(bool $newIdentity = true)` rotates the token at sign-in |
-| `assets/js/csrf.js` | Adds the token to fetch, XHR, forms, beacons and streams |
-| `tests/csrf.php` | The 28-check test |
+| `assets/js/csrf.js` | Adds the token to fetch, XHR, forms, beacons and streams; fetches a new one and resends a refused `fetch()` once (GH #507) |
+| `api/system/csrf_token.php` | The session's current token, for this site's own signed-in pages only (GH #507) |
+| `tests/csrf.php` | The 30-check test |
+| `tests/csrf-token-refresh.php` | GH #507: the shipped `csrf.js` against a stand-in server - refresh and resend once, never for another site or a signed-out session (11 checks) |
 | `api/rfp-builder/generate_*.php`, `restyle_*.php`, `run_consolidation.php` | GET streams that call `csrfRequireToken()` |
 
 ---

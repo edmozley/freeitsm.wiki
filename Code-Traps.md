@@ -49,6 +49,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **A list that can be longer than one page is filtered, searched and paged by the server — never capped, then filtered in the browser.** The import preview loaded the first 1,000 rows and its chips hid or showed those, so on a 3,000-person directory the updates and skips sorted after row 1,000 could never be seen, though their counts were right ([#529](Issue-529-Import-Preview-Stopped-At-1000-People); `api/system/get_directory_sync_log.php`, `assets/js/directory-run-detail.js`).
 
+- **Never set `X-CSRF-Token` yourself, and never keep a copy of the token.** `assets/js/csrf.js` adds it to every same-origin request, and when the page's token goes out of date (the session changed under an open tab) it fetches the new one and sends the request again - but only for a request whose token it added. A script that copied the token at load, or set the header itself, keeps failing until a reload ([#507](Issue-507-Restored-Tab-Refused-Every-Save); [CSRF protection §7.1](CSRF-Protection-Developer-Guide#71-a-token-that-went-out-of-date-gh-507)).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

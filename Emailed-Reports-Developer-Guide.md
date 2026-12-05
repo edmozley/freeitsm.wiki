@@ -43,7 +43,7 @@ showToast(r.ok ? r.message : r.error, r.ok ? 'success' : 'error');
 
 - It **never rejects** - a dialog can `await` it without a `try`. `message` and `error` are already translated (`common.email_report.*`).
 - It works out the endpoint from its own `src`, so it works from any page depth (TRAP in the file: `document.currentScript` is only set while the script first runs).
-- `csrf.js` adds the token; the script sets it too.
+- `csrf.js` adds the token. The script used to set it too; since GH #507 it does not, because `csrf.js` only refreshes and resends a request whose token it added itself - see [CSRF protection §7.1](CSRF-Protection-Developer-Guide#71-a-token-that-went-out-of-date-gh-507).
 - Codes: `not_signed_in`, `bad_request`, `not_pdf`, `too_large`, `no_email`, `no_mailbox`, `send_failed`, `network`.
 
 **Do not add a recipient.** The caller decides nothing about where it goes or what the email holds; that is the point.

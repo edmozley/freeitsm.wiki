@@ -34,7 +34,12 @@ Every open ticket inbox runs its own poller (`checkMailboxes()` in `tickets/inde
 
 1. **On page load**, and then **every 60 seconds** (`POLL_INTERVAL`) on that tab's own timer.
 2. It asks `api/tickets/get_mailboxes.php` for the mailboxes, keeps those that are **active and signed in**, and posts each one's id to `check_mailbox_email.php` **one after another**, not in parallel.
-3. The timed polls send `auto: true`. Clicking the **mail icon** in the inbox sends `auto: false`.
+3. The timed polls send `auto: true`. Clicking the **mail icon** in the inbox sends `auto: false`. Since GH #507 a clicked check (and only a clicked one) shows each mailbox's failure in a toast, `mailbox name: error`; the timed poll stays silent:
+
+   ```js
+   if (data.success) totalNew += data.details?.emails_saved || 0;
+   else if (data.error) failures.push((mb.name ? mb.name + ': ' : '') + data.error);
+   ```
 4. Afterwards it reads the activity marker (section 7) and refreshes the list if anything new arrived.
 
 A `polling` flag stops one tab starting a second round while its first is still running. Nothing coordinates **separate tabs or analysts**: each has its own timer, started whenever that page was opened.

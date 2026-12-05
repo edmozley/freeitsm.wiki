@@ -727,6 +727,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔄 #507 Restored tab refused every save](Issue-507-Restored-Tab-Refused-Every-Save)
   - [↳ 👥 #529 Import preview stopped at 1,000 people](Issue-529-Import-Preview-Stopped-At-1000-People)
   - [↳ 🛠️ PR #532 Breadcrumb opened no class](CMDB-Links-and-Breadcrumb-PR-Review)
   - [↳ 🛠️ PR #520 Devices tab spun for ever](Asset-Inventory-and-Devices-Tab-PR-Review)
