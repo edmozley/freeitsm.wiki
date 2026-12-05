@@ -114,7 +114,7 @@ They need the application permission **`GroupMember.ReadWrite.All`**. That is a 
 > - **Groups synced from on-premises Active Directory** (`onPremisesSyncEnabled`). Their membership can only be changed in AD; Entra rejects the write. The group picker marks these, and they need the Active Directory path.
 > - **Role-assignable groups** (`isAssignableToRole`) need a far stronger permission. They are marked and not offered.
 >
-> Which kind MHB's access groups are decides whether Entra alone is enough ([question 1](#9-questions-for-bigtrodat)).
+> Which kind @bigtrodat's access groups are decides whether Entra alone is enough ([question 1](#9-questions-for-bigtrodat)).
 
 ### Active Directory (LDAP)
 
@@ -191,7 +191,7 @@ People who are not IT staff never need an analyst account for any of this - the 
 | 2 | `GroupMember.ReadWrite.All` on a separate app registration (or an AD account with *Write Members*)? | Yes | As designed |
 | 3 | Removing access: who approves? | It depends: free for a subscription, checked for shared directory access so someone can still reach it | A per-service [removal choice](#removal-choices), plus *Keep at least N members* |
 | 4 | The owner adding or removing people: anyone else's approval? | No - the owner's action is enough | The default; *need a second approval* is a setting for others |
-| 5 | One group per service? | Yes, 1:1 | Stored as a list from day one (other organisations will need two); MHB's services have one |
+| 5 | One group per service? | Yes, 1:1 | Stored as a list from day one (other organisations will need two); @bigtrodat's services have one |
 | 6 | Time-limited access and access reviews? | Later | Not built; the grant record leaves room for them |
 | 7 | Owner: a person or a team? | Always a person | A person by default; a team is allowed because the cost-centre picker already does it |
 
