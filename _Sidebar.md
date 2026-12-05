@@ -735,6 +735,7 @@
 - [What this is](Blue-Sky-Thinking)
   - [↳ 📇 CalDAV and CardDAV](CalDAV-and-CardDAV)
   - [↳ 🔍 Full-text search (tickets + attachments)](Full-Text-Search)
+  - [↳ 📐 Global Search - design (discussion #459, @cloudcogsio)](Global-Search-Design)
   - [↳ 🤝 CRM + service catalogue](CRM-and-Service-Catalogue)
   - [↳ 👥 Portal managers: ideas not yet built](Portal-Managers-Ideas)
   - [↳ 🖼️ Remote Image Archiving](Remote-Image-Archiving)
