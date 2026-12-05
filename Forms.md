@@ -223,6 +223,12 @@ A third tab beside **Fields** and **Preview**. Three sections — *when submitte
 
 The list renderer is deliberately *not* shared with `workflow-editor.js`: that one is bound to the canvas node model. Sharing the **data** is what matters; sharing the drawing code would have meant loading a canvas to render a list.
 
+**The way back to the request** *(after 5.19.0, [#426](https://github.com/edmozley/freeitsm/issues/426))*: a ticket raised from a request shows **Request: *form* #*N*** in its **Links**, and a task made by **Create a task** shows it under **Links** too. Analysts with Forms can click it to open that submission (`forms/submissions.php?sub=N`); everyone else sees which request it was. Nothing to set up. ([How, and why](Form-Submission-Actions-Developer-Guide#6b-the-way-back-to-the-request-gh-426))
+
+| On the ticket | On the task |
+|---|---|
+| ![Links: Request: New starter laptop #880](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/426-ticket.png) | ![Links: Request - New starter laptop #880](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/426-task.png) |
+
 ### The three touches that make the gate honest
 
 - The submitted heading becomes **"When submitted (before approval)"** when the form is gated. "When submitted" and "when submitted, before anyone has approved it" are different promises, and the name does most of the work.

@@ -8,6 +8,7 @@ a calendar.
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`problem-resolved-tickets.php`](#testsproblem-resolved-ticketsphp) | Database (rolled back) |
+| [`form-request-links.php`](#testsform-request-linksphp) | Database (ZZ426, removed) |
 | [`mailbox-department.php`](#testsmailbox-departmentphp) | Database + HTTP |
 | [`ticket-merge-undo.php`](#teststicket-merge-undophp) | Database |
 | [`table-views.php`](#teststable-viewsphp) | Database |
@@ -601,3 +602,11 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/problem-resolved-tickets.php
 ```
 
 See [Problem Management - Developer Guide §2](Problem-Management-Developer-Guide#2--a-resolved-problem-and-its-linked-tickets-513).
+
+## `tests/form-request-links.php`
+
+The way back from a ticket or task to the request that made it ([#426](https://github.com/edmozley/freeitsm/issues/426)). 9 checks: `entityLink('form_submission')` by id; the submissions page finds the form from `?sub` alone; the ticket and task details send the link only to Forms users; a form's *Create a task*, through the real `WorkflowEngine::runActionList()`, stores `tasks.source_submission_id`, and one with no submission in the run stores none. ⚠️ The engine uses its own connection, so the test cannot roll back: it names everything `ZZ426`, deletes it, and checks nothing is left.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/form-request-links.php
+```

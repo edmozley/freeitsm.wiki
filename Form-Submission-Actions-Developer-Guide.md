@@ -345,6 +345,73 @@ Every ticket raised this way now writes provenance:
 
 ---
 
+## 6b. The way back to the request (GH #426)
+
+*(After 5.19.0, asked for in [#426](https://github.com/edmozley/freeitsm/issues/426) by @pappas81.)*
+
+The report: "A form creates a ticket. The connection is lost forever between the submission and the ticket." Half of that was not true underneath - `form_submissions.ticket_id` has always held the ticket a submission raised (§6: `catalogueRaiseTicketFromSubmissionId()` sets it, and the approval path does too). It was true **on screen**: nothing on the ticket said where it came from, and a task made by *Create a task* kept nothing at all. So the fix is mostly making the existing link visible, plus one column for tasks.
+
+**On the ticket.** `api/tickets/get_email_detail.php` adds `source_request` - the submission whose `ticket_id` is this ticket, with its form's name - and `buildLinksStrip()` in `assets/js/inbox.js` draws it as a pill, *Request: New starter laptop #880*, the way the Starters & leavers case pill (`jml_case`) works:
+
+```php
+$sq = $conn->prepare("SELECT s.id, f.title AS form_title FROM form_submissions s JOIN forms f ON f.id = s.form_id
+                       WHERE s.ticket_id = ? ORDER BY s.id LIMIT 1");
+...
+'url' => analystCanAccessModule($conn, (int)$_SESSION['analyst_id'], 'forms') ? BASE_URL . entityLink('form_submission', (int)$sr['id']) : null,
+```
+
+The answers are already in the ticket's body, so an analyst without Forms still sees **which** request it was (a plain pill, no link); only one with Forms gets the link, because the submissions page is a Forms page.
+
+**On a task.** `tasks.source_submission_id` (new, `INT NULL`) is set by the engine's *Create a task* when the run is about a submission - a form's own *What happens next*, or a workflow on a `catalogue_request.*` event, both of which carry `submission.id` in the payload:
+
+```php
+$fromSubmission = (int)($payload['submission']['id'] ?? 0);
+if ($fromSubmission > 0) {
+    require_once dirname(__DIR__, 2) . '/includes/db_errors.php';
+    try {
+        $conn->prepare("UPDATE tasks SET source_submission_id = ? WHERE id = ?")->execute([$fromSubmission, $newId]);
+    } catch (PDOException $e) {
+        if (!dbErrorIsUnknownColumn($e)) throw $e;
+    }
+}
+```
+
+A separate `UPDATE` rather than a column in the `INSERT`, so an install that has not run Database Verification still creates the task (the unknown-column error is swallowed, anything else is not). `api/tasks/get.php` returns `source_request` (form name, and the link for Forms users) and the task's **Links** shows *Request - New starter laptop #880*. It is not removable: it is where the task came from, not a link somebody chose.
+
+**The link itself is by id.** `entityLink('form_submission', $id)` is `forms/submissions.php?sub=N`; the page used to need `?id=<form>&sub=N`, so it now looks the form up from the submission when only `?sub=` is given:
+
+```php
+if (empty($_GET['id']) && !empty($_GET['sub'])) {
+    $sf = connectToDatabase()->prepare("SELECT form_id FROM form_submissions WHERE id = ?");
+    $sf->execute([(int)$_GET['sub']]);
+    $subFormId = (int)$sf->fetchColumn();
+}
+```
+
+and opens that submission's detail, as the access services Members window already did with `?sub=`.
+
+**Not built:** the reporter's second idea, four new workflow actions to attach a form or submission to a ticket or task. With the link kept automatically they would add a way to attach a *different* submission, which nobody has asked for yet - and attaching a form that creates a ticket to that same ticket is the loop the reporter warned about.
+
+| File | Change |
+|---|---|
+| 🔴 `workflow/includes/engine.php` | *Create a task* stores `source_submission_id` |
+| 🟡 `api/tickets/get_email_detail.php`, `assets/js/inbox.js` (`?v=232`) | The ticket's *Request* pill |
+| 🟡 `api/tasks/get.php`, `assets/js/tasks.js` (`?v=90`) | The task's *Request* link |
+| 🟡 `includes/entity_links.php`, `forms/submissions.php` | `form_submission` links by id; the page finds its form |
+| 🟢 `database/freeitsm.sql`, `includes/db_verify_schema.php` | `tasks.source_submission_id INT NULL` |
+| 🟢 `tests/form-request-links.php` | 9 checks |
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/form-request-links.php` - 9 checks, through the real `WorkflowEngine::runActionList()`. ⚠️ **TRAP found writing it:** the engine runs on its **own** database connection, so a test transaction neither sees the task it creates nor rolls it back - the first version left tasks behind. It names everything `ZZ426` and deletes it at the end instead, and checks nothing is left.
+
+### Design decisions (#426, 5 December 2026)
+
+| Decision | Options | Chosen, and why | Who |
+|---|---|---|---|
+| How to connect them | "Attach this form" tick on Create a ticket/task; four new workflow actions; keep the link automatically | **Automatically, always** - the ticket link already existed; a tick would only let people forget it. Closest to ITIL: a service request keeps its trail from the request to the fulfilment work | Me, from the request's first option |
+| Where it shows on a ticket | A Forms panel entry; the Links strip | **Links strip pill** - it is where an analyst looks for "what is this connected to"; the Forms panel is for forms to fill in, and listing a submitted request there would invite the re-submit loop the reporter warned about | Me |
+| Who sees the link | Everyone; Forms users | **Everyone sees the name, Forms users get the link** - the submissions page is a Forms page | House rule (module access) |
+| The four workflow actions | Build now; later | **Later**, if asked - see "Not built" | Me |
+
 ## 7. Sending an email with no ticket
 
 `send_email` took its mailbox *from the ticket*, so it could not acknowledge anything that was not yet a ticket — which is exactly the confirmation somebody expects the moment they submit a form.
