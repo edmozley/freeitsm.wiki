@@ -109,6 +109,10 @@ SSE is the obvious later upgrade; the widget funnels all *incoming* rendering th
   - Both write a persistent `system` note into the transcript so the visitor sees the outcome after a reload.
 - **Transcript unification** — when `ai_enabled`, the widget reads `webchat_messages` (poll's `after` cursor is a `webchat_messages.id`, not an `emails.id`). Analyst replies (stored in `emails` as Outbound) are **mirrored** in by `webchatMirrorAgentReplies()` at poll time, deduped by `source_email_id`.
 
+### Which articles an answer came from (after 5.19.0)
+
+While Knowledge's *Suggest articles from web chats* is on, `send.php` calls `webchatAiRecordArticles()` after every real AI answer: the three closest articles (embedding search only) go into `webchat_ai_articles`, ranked. The Knowledge assistant uses it to count hand-offs saved - [Knowledge Assistant Developer Guide, stage 3](Knowledge-Assistant-Developer-Guide#stage-3---hand-offs-saved). A failure is logged and the visitor still gets their answer.
+
 ## Handing over to a person (after 5.19.0, #525)
 
 Reported by @acelr22 in [#525](https://github.com/edmozley/freeitsm/issues/525): the AI kept troubleshooting long after it should have stopped, a "yes" to its offer did nothing, *Talk to a person* in assist mode said the visitor was through before anyone was, an analyst's reply showed under the widget's (the AI's) name, and the AI answered the visitor's replies to the analyst. Everything is in `includes/webchat/handoff.php`; the settings are `webchat_widgets.ai_max_replies` (0 = no limit, the default) and `agent_name_mode` (`first` default / `full` / `widget`).

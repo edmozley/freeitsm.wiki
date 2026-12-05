@@ -191,7 +191,7 @@ Remember a PHP fatal is served as **HTTP 200**. Check the body, not the status c
 
 ## 7b. Learning from web chats (after 5.19.0)
 
-Ed's idea ([design](Learn-From-Web-Chats-Design)); stage 1 (new drafts) and stage 2 (improving an article, below). A handed-over web chat is already a ticket holding the transcript (`webchat_conversations.ticket_id`), so stage 1 is mostly a list and a guard - the drafting is this guide's engine, unchanged, called with that `ticket_id`.
+Ed's idea ([design](Learn-From-Web-Chats-Design)); stage 1 (new drafts), stage 2 (improving an article) and stage 3 (hand-offs saved), below. A handed-over web chat is already a ticket holding the transcript (`webchat_conversations.ticket_id`), so stage 1 is mostly a list and a guard - the drafting is this guide's engine, unchanged, called with that `ticket_id`.
 
 | File | What |
 |---|---|
@@ -274,6 +274,47 @@ $bodyHtml = sanitiseUserHtml($bodyHtml);
 
 > ⚠️ **TRAP:** keep both `sanitiseUserHtml()` calls. Knowledge bodies are otherwise stored verbatim (TinyMCE HTML) - this path is the one where the HTML was written by a model reading a stranger's text, and a *published* article changes the moment it is saved.
 
+
+### Stage 3 - hand-offs saved
+
+Web chat did not record which articles an answer came from, so stage 3 starts there. `webchatAiReply()` now returns the search `method` and each article's `similarity`; `api/webchat/send.php` calls `webchatAiRecordArticles()` after a real answer (not a hand-off token):
+
+```php
+function webchatAiRecordArticles(PDO $conn, int $conversationId, array $reply): void
+{
+    if (empty($reply['ok']) || ($reply['method'] ?? '') !== 'vector' || empty($reply['articles'])) return;
+    try {
+        $on = $conn->query("SELECT setting_value FROM system_settings WHERE setting_key = 'knowledge_chat_learn'")->fetchColumn();
+        if ((string) $on !== '1') return;
+        $ins = $conn->prepare('INSERT INTO webchat_ai_articles (conversation_id, article_id, article_rank, similarity, created_datetime) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())');
+        foreach (array_slice($reply['articles'], 0, 3) as $i => $a) { ... rank $i + 1 ... }
+    } catch (Throwable $e) { error_log(...); }   // the visitor still gets their answer
+}
+```
+
+- **`vector` only.** Without embeddings `kbRetrieveArticles()` hands the AI every article in title order - rank 1 would be alphabetical, not "the one that answered".
+- **Only while the setting is on** - an install not using this writes nothing new.
+- **`UTC_TIMESTAMP()` written explicitly**: the column default is the server's local time, and it is compared with `webchat_learn.decided_datetime` and `last_activity_datetime`, which are UTC.
+
+`webchat_ai_articles` (`conversation_id`, `article_id`, `article_rank` 1-3, `similarity`, `created_datetime`; index on `article_id, article_rank, created_datetime`).
+
+The count is `chatLearnSavedCounts([article_id => since])`: one derived table of (article, since) pairs, so each article is counted from its own date in one query:
+
+```sql
+SELECT w.article_id, w.conversation_id
+  FROM webchat_ai_articles w
+  JOIN (SELECT ? AS article_id, ? AS since_dt UNION ALL ...) s
+       ON s.article_id = w.article_id AND w.created_datetime >= s.since_dt
+  JOIN webchat_conversations c ON c.id = w.conversation_id
+ WHERE w.article_rank = 1
+   AND c.handoff_datetime IS NULL AND c.handoff_offered_datetime IS NULL AND c.agent_joined_datetime IS NULL
+   AND c.last_activity_datetime < UTC_TIMESTAMP() - INTERVAL 30 MINUTE
+ GROUP BY w.article_id, w.conversation_id
+```
+
+The total is the number of **distinct chats** (one chat whose closest article was two learned articles over several answers counts once). `chatLearnArticlesSince()` builds the input from the analyst's own *Written up* list - so the number covers the chats and articles they can see - each article from the first time it came from a chat. `api/knowledge/chat_learn.php` returns `saved_total` on every view and `saved` per row on Written up.
+
+> ⚠️ **TRAP:** rank 1, after the article came from here, and settled - all three. Counting every chat the article was merely *given* to would claim chats it had nothing to do with; counting from before would claim the AI's old successes; counting a live chat would claim one that is about to be handed over. `CHAT_LEARN_SETTLED_MINUTES` is the half hour.
 
 ## 8. Testing
 

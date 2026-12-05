@@ -1,6 +1,6 @@
 # Knowledge from web chats a person answered - Design
 
-**Status: STAGES 1 AND 2 BUILT** (5 December 2026, for the next release) - the queue, drafts from a chat, the privacy check, and improving an existing article: [Knowledge Assistant - From web chats](Knowledge-Assistant#from-web-chats-after-5190). Stage 3 (hand-offs saved) next.
+**Status: BUILT** (5 December 2026, all three stages, for the next release) - the queue, drafts from a chat, the privacy check, improving an existing article and the hand-offs saved: [Knowledge Assistant - From web chats](Knowledge-Assistant#from-web-chats-after-5190).
 
 *Ed's idea, 5 December 2026. Related: [Web chat](Web-Chat), [Web chat hand-off (#525)](https://github.com/edmozley/freeitsm/issues/525), [Knowledge](Knowledge), Knowledge assistant (write-ups from tickets), [Knowledge Versions (#465)](https://github.com/edmozley/freeitsm/issues/465).*
 
@@ -62,7 +62,7 @@ Count the web chats later answered from an article that came from this screen wi
 
 1. **Built** - **The queue and new-article drafts** - the trigger, the list, the review screen with transcript, *New article* and *Nothing to learn*, reusing the write-up assistant; the code privacy check.
 2. **Built** - **Improve an existing article** - closest articles by embedding, the before / after, saved as a new version.
-3. **Seeing it work** - the "hand-offs saved" count.
+3. **Built** - **Seeing it work** - the "hand-offs saved" count.
 
 Each stage: tests, help, user wiki, developer guide, Feature Bingo, translations.
 
@@ -84,5 +84,6 @@ Each stage: tests, help, user wiki, developer guide, Feature Bingo, translations
 |---|---|---|
 | 2026-12-05 | Build it: a review screen that turns a person's web chat answer into an improved or new Knowledge article, general how-to only, a person always approves | Ed |
 | 2026-12-05 | Order: after #530, #398, #329 and #505 stages 2-3 | Ed |
+| 2026-12-05 | Stage 3: a chat counts as saved only when the article was its CLOSEST (rank 1 of web chat's embedding search, recorded per answer in a new table), after it came from here, with no hand-off asked for, offered or joined, quiet 30 minutes; needs embeddings; recorded only while the setting is on. Shown as a fair estimate, not proof | me |
 | 2026-12-05 | Stage 2: Improve sits beside Write on each chat (the analyst chooses, rather than the assistant choosing between new / improve / nothing in one step) - the closest articles are listed, the AI then proposes or says NO_CHANGE; saved as a new version straight onto the article (a published one changes at once - the analyst has just read the before / after); refused if the article changed meanwhile | me |
 | 2026-12-05 | Stage 1 built on the Knowledge Assistant page (a *From web chats* tab) rather than a new screen, reusing its write-up engine on the chat's ticket - the transcript is already there | me |

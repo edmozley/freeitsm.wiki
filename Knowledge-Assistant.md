@@ -140,7 +140,19 @@ Often the knowledge base *nearly* had the answer - the article on the VPN exists
 
 The same privacy check runs before saving; if the article changed since the AI read it (someone else saved it meanwhile), Save refuses and asks you to run Improve again, so their change is not overwritten. A chat from a confidential ticket is not sent to the AI unless Tickets -> Settings allows it.
 
-A count of hand-offs saved is the next stage - see [the design](Learn-From-Web-Chats-Design).
+### Seeing it work
+
+Once an article has come from a chat, the tab counts the web chats it has **since answered without a person**:
+
+![Hand-offs saved, on the From web chats tab](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/chat-learn-saved.png)
+
+- the total sits above the list on every view; on **Written up**, each chat shows how many its article has answered since;
+- a chat counts when that article was the **closest one** to the visitor's question (web chat's own search), it happened **after** the article came from here, nobody asked for, was offered or joined as a person, and it has been quiet for half an hour;
+- it needs **search embeddings** (Settings -> AI) - without them web chat is given every article, so no single one can take the credit - and it counts from when *Suggest articles from web chats* was switched on.
+
+It is a fair estimate, not proof: a visitor who got a good answer and a visitor who gave up both leave quietly. Read it as "these articles are being found and are not ending in a hand-off".
+
+See [the design](Learn-From-Web-Chats-Design).
 
 ## Settings
 
