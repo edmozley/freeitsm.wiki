@@ -464,3 +464,11 @@ Knowledge search ranked by the full-text corpus ([#477](https://github.com/edmoz
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-search-ranked.php
 ```
+
+## `tests/knowledge-start-page.php`
+
+The Knowledge start page and pins ([#480](https://github.com/edmozley/freeitsm/issues/480)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`, and two active administrators. Through the real `knowledge_start.php` and `knowledge_pin.php` as two signed-in analysts, over ZZ480 articles made and removed here. 10 checks: My articles (only mine, the overdue review first), My drafts, Most read (counted from 30 days of views, an older one not counted), an archived article nowhere, a pin is the analyst's own, pinning a missing article refused, unpin.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-start-page.php
+```

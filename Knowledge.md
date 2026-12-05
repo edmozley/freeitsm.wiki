@@ -188,6 +188,21 @@ A tag stays in the sidebar after the last article using it has dropped it, showi
 
 **Finding the article that keeps a tag.** Since PR #517 (by @Dr4inder) each article in the **Recycle Bin** shows its tags after its title, as the same small pills the article list uses. So when a tag shows **(0)** and **Delete unused tags** still keeps it, open the Recycle Bin and look for the tag: the archived article carrying it is the reason. Restore that article and the tag counts again; delete it permanently and the tag becomes truly unused, so the next **Delete unused tags** removes it. The Recycle Bin lists only the archived articles you could see when they were live - a tag held by an archived article you cannot see is still kept, and you will not find it there.
 
+## Start *(after 5.19.0, [#480](https://github.com/edmozley/freeitsm/issues/480))*
+
+**Start**, above Home in the folder list, is a page for what you usually want first:
+
+- a **search box** in the middle (Enter shows the ranked results);
+- **Pinned** - articles you pinned from an article's **More** menu (*Pin* / *Unpin*). Pins are yours alone;
+- **My articles** - the ones you own, overdue and soon-due reviews first;
+- **Recently changed**, **Most read in the last 30 days** and **My drafts**.
+
+Every list shows only articles you may read. Tick **Open Knowledge here** at the bottom to open Knowledge on Start every time; unticked (the default), it opens at Home as before. A link to an article or a folder still opens that article or folder.
+
+![The Start view: a search box, Pinned, My articles, Recently changed, Most read, My drafts](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/480-start.png)
+
+Why it works this way, and how: [Knowledge reading and lists - Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide#-the-start-view-and-pinned-articles-480).
+
 ## Search
 
 - **Full-text search** on title + body across all active articles

@@ -330,6 +330,58 @@ Marking already-escaped HTML would cut through an entity (`&amp;`) when a search
 
 **Decided (5 December 2026):** results replace the tree in **every** layout, including Tree (the request offered "only folders with a hit" as a fallback; one list is simpler and is what Global Search already does); highlights are **on** in an opened article with a toggle there, not a setting - it only appears when you came from a search. Closest to ITIL (knowledge management): find the right article first time - ranking and context are the point.
 
+## ⭐ The Start view and pinned articles (#480)
+
+*(After 5.19.0, asked for in [#480](https://github.com/edmozley/freeitsm/issues/480) by @Dr4inder.)*
+
+Opening Knowledge showed the folders - the whole tree, or every article - and nothing for what an analyst usually wants first. **Start** sits above Home in the folder list and shows six things, each from `api/knowledge/knowledge_start.php`:
+
+| Section | Where it comes from |
+|---|---|
+| Search box | Enter copies the words into the sidebar search and runs it (`debounceSearch({key:'Enter'})`), so the results are #477's ranked list |
+| Pinned | `knowledge_pins` for this analyst, newest pin first |
+| My articles | `owner_id = me`, overdue then soon-due reviews first (`knowledgeReviewStateSql()`), then by title |
+| Recently changed | the 15 latest `modified_datetime` |
+| Most read in the last 30 days | `knowledge_audit` `view` rows (each reader once a day), counted per article |
+| My drafts | `is_published = 0 AND author_id = me` |
+
+🔑 **Every list goes through the same visibility clause**, inside its own query, with one small helper:
+
+```php
+[$vis, $visParams] = knowledgeVisibilitySql($conn, $viewer, 'a', ['lifecycle' => 'unarchived']);
+$list = function (string $where, array $params, string $order, int $limit, string $extraCols = '', string $join = '') use (...): array {
+    $st = $conn->prepare("SELECT $cols$extraCols FROM knowledge_articles a$join WHERE 1=1$vis$where ORDER BY $order LIMIT $limit");
+    $st->execute(array_merge($visParams, $params));
+    return $st->fetchAll(PDO::FETCH_ASSOC);
+};
+```
+
+So the start page never shows a title the analyst could not open, and *Most read* counts reads of articles they can see without naming the ones they cannot. Archived articles are left out; drafts stay (`'unarchived'`). ⚠️ The count's alias is `read_count`, not `reads` - `READS` is a MySQL reserved word.
+
+**Pins** (`knowledge_pins`: `analyst_id`, `article_id`, unique together) are each analyst's own. `api/knowledge/knowledge_pin.php` pins or unpins (`POST {article_id, pinned}`) and answers whether one is pinned (`GET`); it needs an article the analyst can read now (`knowledgeCanRead()`). One they later lose access to simply drops out of the list - the start page reads pins through the visibility clause. Pins are **personal** in the analyst lifecycle map, so they go with the analyst. Before Database Verification the table is missing: the page says so (`pins_ready: false`) and lists nothing.
+
+**In `knowledge.js`.** `kbShowStart()` sets `kbStartActive`, draws the sections into `#articleList` (class `kb-start`) and highlights the Start row in the folder list. Three guards keep it on screen until you leave:
+
+- `renderArticleList()` returns early while `kbStartActive` - the tree's second fetch at start-up, or a reload after a save, would otherwise paint the folder list over it;
+- `loadArticles()` skips its spinner while Start is showing, and leaves Start only for a **search or a tag filter**;
+- `selectFolder()` leaves Start and sets `kbListNeedsReload`, because the Tree layout's "just highlight the folder" shortcut would keep Start on screen.
+
+**"Open Knowledge here"** is each analyst's own preference (`knowledge_open_at` in `user_preferences`, `'start'` or empty). Unset - every analyst after the upgrade - Knowledge opens at Home as before. It is not applied when the address names an article, a folder or `askai`.
+
+**Pin in the article.** *Pin* / *Unpin* is an item in the article's **More** menu (`kbArticlePinBtn`); `kbRefreshPinItem()` runs after every article render and hides the item if the pin cannot be read.
+
+| File | Change |
+|---|---|
+| 🔴 `api/knowledge/knowledge_start.php` | New - the six lists |
+| 🔴 `api/knowledge/knowledge_pin.php` | New - pin, unpin, ask |
+| 🟡 `assets/js/knowledge.js` (`?v=94`) | `kbShowStart()`, `kbGetOpenAt()` / `kbSetOpenAt()`, `kbRefreshPinItem()` / `kbTogglePin()`, the three guards |
+| 🟡 `knowledge/index.php`, `assets/css/knowledge.css` (`?v=40`) | The More menu item; the Start view's look |
+| 🟢 `database/freeitsm.sql`, `includes/db_verify_schema.php`, `includes/db_verify_indexes.php` (generated) | `knowledge_pins` |
+| 🟢 `includes/analyst_lifecycle.php` | `knowledge_pins.analyst_id` - personal |
+| 🟢 `tests/knowledge-start-page.php` | 10 checks |
+
+**Decided (5 December 2026):** Start is always there, as a row above Home, and opening on it is a per-analyst preference defaulting to today's Home - the request asked for "a setting or a toggle that keeps today's view", and where Knowledge opens is each person's taste, not the team's. Pins are personal (no shared pins - that is what folders and tags are for). Closest to ITIL (knowledge management): make the knowledge people need findable in the moment - their own and the most used articles first.
+
 ## 🧭 Decided
 
 *1 December 2026, with Ed:*
@@ -347,6 +399,7 @@ Marking already-escaped HTML would cut through an entity (`&amp;`) when a search
 | `tests/knowledge-article-reading.php` | 5 against the database (the review-state SQL from a derived table: yesterday, today, +30, +31, none - nothing written) + 33 in Chrome: breadcrumb, meta line, sidebar highlight, table of contents beside / folded / absent / off, a click lands on the heading; folder path, badges and all three person modes |
 | `tests/knowledge-recycle-tags.php` | 10 against a TEST database (needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`): `tagsForArticles()` - exact ids and names in name order, an untagged article absent, ids it was not given not read, no ids no query; then the real `knowledge_archive.php?action=list` over HTTP as a ZZ non-admin analyst - tagged and untagged archived articles, a restricted archived article and its tag hidden, a live article not in the bin. ZZ rows removed in a `finally` |
 | `tests/knowledge-recycle-tags-browser.php` | 7 in Chrome, no database: the shipped `loadRecycleBin()` with real CSS - tags beside their article (punctuation and Unicode), tag text cannot make HTML, an untagged card has no pills, tags between title and metadata, the three buttons still there, long tags fit and wrap on a 320px card |
+| `tests/knowledge-start-page.php` | 10 through the real endpoints as two analysts, ZZ480 articles made and removed: My articles (overdue first), My drafts, Most read (30 days, an older read not counted), an archived article nowhere, pins own-only, a pin on a missing article refused, unpin |
 | `tests/knowledge-search-ranked.php` | 9 through the real endpoint as a signed-in analyst, three ZZ477 articles indexed then removed: ranked by the corpus, two words in either order, title hit first, a word only in the HTML does not match, excerpt from text, the highlight words, a tag filter alone, the LIKE fallback. Control: the old endpoint fails 6 |
 | `tests/knowledge-pdf-branding.php` | 13 - the shipped `buildArticlePdf()` against a recording stand-in for the writer: bands on every page with tokens filled, *Page X of Y* with the final total, no text within 2mm of either rule, table margins inside the bands, at least 6mm between logo and title, `{{page}} / {{pages}}` placement, no logo and empty boxes, Branding unreadable; plus the German string |
 
