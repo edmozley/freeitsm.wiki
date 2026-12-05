@@ -1,0 +1,78 @@
+# How AI fits together in FreeITSM
+
+*For developers. Written 5 December 2026, before the [voice assistant](Voice-Assistant-Design) was built, so it follows the rule below from the start. Read this before adding any "Ask AI" feature.*
+
+## The rule
+
+> **Every new "Ask AI" starts as tools in the shared tool set. Screens, chat and voice are different doors onto those tools.**
+>
+> Write the question once, as a read-only tool; every door that may use it gets it. Anything that *changes* records - proposals a person applies - is a separate layer on top, owned by the screen that offers it.
+
+Why: a question answered in two places is answered differently in two places, and fixed in one. The tool set is where "who may see what" is checked, so a door that uses it cannot leak what the screens would not show.
+
+## The picture
+
+```
+                 ┌──────────────────────── DOORS ────────────────────────┐
+  War Room       │  Warbot            (in a channel - everyone reads it)  │
+  MCP clients    │  MCP server        (one person, by API key)            │
+  Talk page      │  Voice / Talk      (one person, signed in)  - planned  │
+                 └───────────────┬───────────────────────┬───────────────┘
+                                 │ room-safe tools       │ one-to-one tools (+ the room-safe ones)
+                 ┌───────────────▼──────────┐  ┌─────────▼──────────────────────────┐
+  TOOLS          │ warbotTools()            │  │ mcpTools()                         │
+                 │ includes/warbot/tools.php│  │ includes/mcp/tools.php             │
+                 │ operational facts only   │  │ module + company gate per tool     │
+                 └───────────────┬──────────┘  └─────────┬──────────────────────────┘
+                                 └──────────┬────────────┘
+  ENGINE                 aiProviderChatTools()  includes/ai_provider.php
+                         (any provider: Anthropic, OpenAI, OpenRouter, Azure, your own server)
+  SETTINGS               aiSettingsLoad('<ns>_ai')  includes/ai_settings.php - one entry per feature
+```
+
+## The shared parts
+
+| Part | File | What it is for |
+|---|---|---|
+| **Calling the AI** | `includes/ai_provider.php` - `aiProviderChat()` (one answer), `aiProviderChatTools()` (the model calls tools, up to 6 rounds) | Every provider through one function. New features use these, never a provider's API directly |
+| **AI settings** | `includes/ai_settings.php` - `aiSettingsRegistry()` | Each feature has its own provider / model / key (`knowledge_ai`, `cmdb_ai`, `workflow_ai`, `forms_ai`, `problem_ai`, `lms_ai`, `warroom_ai`, `projects_ai`, `help_ai`). Adding one is a line here + its key in `encryption.php`. Turning one on changes no other feature |
+| **Room-safe tools** | `includes/warbot/tools.php` - `warbotTools()` | Read-only, local SQL, no internet needed. They answer **in a channel**, so they return operational facts (counts, states, service names), never ticket bodies or a person's details |
+| **One-to-one tools** | `includes/mcp/tools.php` - `mcpTools()`, `mcpToolAllowed()`, `mcpRunTool()` | Room-safe tools that pass the gate, plus tools only one person should see (projects in full, Knowledge search scoped to the reader). **The gate**: the module must be one the analyst can open, the capability held, and a tool that is not company-safe is offered on a multi-company install only to someone who sees every company |
+| **Who may see what** | `ticketScopeFilter()` / `analystCanAccessTicket()`, `KnowledgeViewer` + `knowledgeVisibilitySql()`, `projectVisibleSql()` | Tools scope with these, exactly as the screens do |
+| **Confidential tickets** | `ticketAiAllowed()` (`includes/ticket_sensitivity.php`) | A confidential ticket is not sent to an AI unless Tickets -> Settings allows it. Every tool or feature that sends ticket text checks it |
+| **The service desk's own rules** | `knowledgeAiRulesPrompt()` (`includes/knowledge/ai_rules.php`) | Rules written in Knowledge -> Settings -> AI, added last to customer-facing prompts |
+| **Remembering a conversation** | `includes/ai_conversation.php` | History, long-term summary and "resume" for assistants that keep a thread (Projects, CMDB) |
+
+## The features, and which door each is
+
+| Feature | Kind | Uses |
+|---|---|---|
+| Warbot (War Room) | door | room-safe tools, `aiProviderChatTools()`; slash commands run the same handlers when the AI cannot be reached |
+| MCP server | door | one-to-one tools; no AI of its own - the client's AI calls the tools |
+| Voice / Talk *(planned)* | door | one-to-one tools, `aiProviderChatTools()` (chained mode) or a realtime voice model calling the same tools |
+| Projects assistant | own assistant | `aiProviderChatTools()` with its own tools, its own memory, and proposals you apply |
+| CMDB assistant | own assistant | the same shape as Projects |
+| Help assistant | own assistant | `aiProviderChatTools()` over FreeITSM's help |
+| Knowledge AI chat, web chat | answers from articles | `kbRetrieveArticles()` + `aiProviderChat()` |
+| Ticket helpers (summary, read, clean-up, merge summary), Problems, Messaging, Forms, LMS, Workflow steps | helpers on one record or one step | `aiProviderChat()` - or, for streaming with Anthropic, the older path below |
+| Knowledge Assistant (gaps, write-ups, learning from web chats) | helper | write-up streaming via the older path; everything else `aiProviderChat()` |
+
+## Two untidy spots (known, not urgent)
+
+1. **Two ways of calling the AI.** `includes/rfp_ai.php` came first, for the RFP Builder. Its `rfpAiCallAnthropicStreaming()` is still how four features **stream** an Anthropic answer word by word: the Knowledge write-up, Forms *Generate*, ticket *Clean up reply* and the merge summary. With any other provider they use `aiProviderChat()`. The shared engine has no streaming yet; when it gets it, those four move over and `rfp_ai.php` serves the RFP Builder only. **New code never uses `rfp_ai.php`.**
+2. **The Projects and CMDB assistants carry their own tools.** They were built before the rule and know things the shared set does not (and the reverse: the project tools in `mcpTools()` answer much the same questions). When a door needs what one of them knows, add a read-only tool to the shared set that calls the **same** service code - as `mcpToolProjectOverview()` already does through `includes/projects/assistant.php` - rather than copying the SQL.
+
+Neither is a bug, and neither grows if the rule is followed.
+
+## Adding an "Ask AI" to a module - the checklist
+
+1. **Read tools first**, in `mcpTools()` (one-to-one) - or in `warbotTools()` *and* `mcpWarbotToolMap()` if it is a room-safe operational fact. Name, description the model reads, JSON schema, `module`, `company_safe`, capability, handler.
+2. **Scope in the handler** with the module's own scope helpers, and check `ticketAiAllowed()` before returning ticket text.
+3. **Every column name read from `information_schema`**, not memory - a wrong column reads as "nothing found", not as an error.
+4. **A test** that the tool returns what it should and nothing it should not (another company, a department the analyst is not in).
+5. **Then the screen**: the module's panel is `aiProviderChatTools()` over *its* tools, with its own entry in `aiSettingsRegistry()` if it needs its own provider.
+6. **Changes** (proposals applied by a person) are the screen's own code, on top - never a tool the doors can call.
+
+## See also
+
+[AI providers](AI-Providers) · [MCP server](MCP-Server) · [War Room - Developer Guide](War-Room-Developer-Guide) · [Voice assistant - design](Voice-Assistant-Design) · [Code traps](Code-Traps)

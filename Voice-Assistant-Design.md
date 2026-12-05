@@ -60,7 +60,7 @@ Ed asked (5 December 2026) whether this conflicts with the *Ask AI* features mod
 | Forms, LMS, Workflow AI | Generate content or run a step | Unrelated |
 
 What keeps it that way:
-- **One tool library** - the Talk page uses the tools Warbot and the MCP server already share (`includes/warbot/tools.php`, `includes/mcp/tools.php`), and the new ones go there too, so every front door gains them.
+- **One tool library** - the Talk page uses the MCP server's one-to-one tool set (`mcpTools()`, which already includes Warbot's room-safe tools behind a module and company gate), and the new tools go there too, so every door gains them. See [How AI fits together](How-AI-Fits-Together) for the rule.
 - **Its own AI settings** - a `voice_ai` entry in the AI settings registry (provider, model, key), so switching it on changes nothing about any module's AI. Realtime voice needs a provider that has it (OpenAI first) even where the modules use another.
 - **Read-only** - nothing on the Talk page can change a record, so it can never disagree with what the Projects or CMDB assistant proposes.
 
@@ -127,3 +127,4 @@ ITIL: this is a new **channel** into Service Desk, Incident and Service Request 
 | 2026-12-05 | Q4: OpenAI realtime first, plus the chained mode so any provider works | Ed |
 | 2026-12-05 | Q5: transcripts not kept; actions audited | Ed |
 | 2026-12-05 | No conflict with the modules' own AI features: one shared tool library (Warbot / MCP), its own `voice_ai` settings, read-only | me |
+| 2026-12-05 | The rule, agreed with Ed: every new Ask AI starts as tools in the shared set; screens, chat and voice are doors onto them ([How AI fits together](How-AI-Fits-Together)) | Ed |
