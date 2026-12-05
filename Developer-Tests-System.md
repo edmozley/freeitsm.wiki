@@ -423,6 +423,14 @@ php tests/domain-cost-centre.php
 
 ---
 
+## `tests/access-services.php` and `tests/access-services-stage2.php`
+
+Access services ([#505](https://github.com/edmozley/freeitsm/issues/505)). Both need `FREEITSM_TEST_DATABASE`; stage 2 also `FREEITSM_TEST_URL` (it calls the REST API). Stage 1 (50 checks): services, grants, by-hand tasks, the Entra refusals, the owner step on the portal, the directory comparison. Stage 2 (19 checks), over a ZZ Active Directory connection, groups, a workflow and services removed at the end: an AD service needs an AD group; AD groups are offered as `ldap` with writes off; the AD refusals before connecting (writes off, an unencrypted connection, a group with no DN, a person never imported) are failed changes with the reason; Workflow with no workflow listening fails at once; with one the change waits; `POST /access-changes/{id}/result` refuses a bad result, finishes a waiting change (`done` gives the access), refuses a second report and a change made another way (409), and `failed` records the reason; the trigger is listed with its fields. Nothing talks to a real directory: the AD write itself is untested against a live AD.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/access-services-stage2.php
+```
+
 ## `tests/person-acts-for.php`
 
 May also raise requests for ([#398](https://github.com/edmozley/freeitsm/issues/398)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Part 1 in a transaction always rolled back: no list = no picker; their own company never added; the portal offers own first then the list, a retired company left out; a ticket for a listed company goes there, one not offered goes to their own; #228 supporters offered too as `with`; the change audited; the list replaced; a merge joins the lists and still deletes the duplicate; a delete removes it. Part 2 over ZZ398 records removed at the end: the person editor saves and reads it; an unknown company refuses the whole save; REST GET lists it, PATCH replaces it, a key not scoped to a company gets 403. 18 checks.

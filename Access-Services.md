@@ -32,11 +32,13 @@ The owner, deputy and members must belong to the service's company. A service wi
 | | |
 |---|---|
 | **Entra ID** | FreeITSM adds and removes people itself through Microsoft Graph. Pick the group from those the Entra import brought in |
+| **Active Directory** *(after 5.19.0)* | FreeITSM adds and removes people itself in on-premises AD, over LDAPS or StartTLS. Pick the group from those the AD connection imported. **A group synced to Entra is changed here** - Entra refuses to change it - and the sync carries the change to Entra |
+| **Workflow** *(after 5.19.0)* | For any other system - Okta, Google Workspace, an in-house script. FreeITSM fires the workflow trigger **Access change approved**; a workflow sends it on (with *Send a webhook*, say) and the other system reports back through the REST API, `POST /access-changes/{id}/result` with `done` or `failed`. Until then the change shows as waiting; with no active workflow on the trigger it fails at once, saying so |
 | **By hand** | FreeITSM makes a task for a team - *"Add Ana Silva to SG-Finance-Share"* - and records the change when the task is marked done. Pick the imported group if there is one, so FreeITSM still follows its members, or say in words what people are added to |
 
-A service can have more than one group (an application and its VPN): a person is added to, and taken out of, every one. Switching a group from *By hand* to *Entra ID* later changes nothing for the people using the service. **Active Directory and a workflow (for any other system) come in stage 2.**
+A service can have more than one group (an application and its VPN): a person is added to, and taken out of, every one. Switching a group from one way to another later - *By hand* to *Active Directory*, say - changes nothing for the people using the service.
 
-> ⚠️ Entra cannot change a group **synced from on-premises Active Directory**, nor one that can be **assigned roles**. The editor marks both; use *By hand* for them until stage 2.
+> ⚠️ Entra cannot change a group **synced from on-premises Active Directory**, nor one that can be **assigned roles**. The editor marks both; use **Active Directory** for a synced group (below), and *By hand* for a role-assignable one.
 
 ## Turning on Directory writes (administrators, once)
 
@@ -47,6 +49,19 @@ Changing membership needs the Graph application permission `GroupMember.ReadWrit
 3. Tick **Change group membership for access services**, type the client id and secret, press **Test connection** (signs in and reads the app's permissions; changes nothing), then **Save**.
 
 FreeITSM only ever changes groups chosen on an access service.
+
+## Turning on Active Directory (administrators, once) *(after 5.19.0)*
+
+1. The LDAP connection must be **encrypted** - LDAPS or StartTLS on its *Connection* tab. FreeITSM never sends a membership change in clear text.
+2. In Active Directory, give the account FreeITSM writes with **Write Members** on the groups (or the OU that holds them) - delegated, nothing more. It can be the connection's service account, or a separate **write account** so the import's stays read-only.
+3. **System -> Authentication ->** the LDAP connection **-> Groups & access**: tick **Import groups** (with a filter if you want only some; empty means every group under the group base DN), tick **Change group membership**, fill in the write account if you use one, and **Save**.
+4. Run the connection's import (*Importing people* -> **Run now**). The groups arrive with their members, matched to the people the same connection imported - and the access services are compared with them, as after an Entra import.
+
+![Groups & access on an Active Directory connection](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/505-ad-groups-access.png)
+
+![A group changed in Active Directory, in the access service editor](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/505-ad-method.png)
+
+A person can only be added if the same connection imported them - FreeITSM needs their place in the directory. Anybody else gets a failed change saying so.
 
 ## Giving access from a catalogue item
 
@@ -97,7 +112,7 @@ Fix the cause, then **Retry**.
 
 ## Coming next
 
-Stage 2: Active Directory and a workflow as ways to change a group. Stage 3: the portal's **My access** (see what you have, ask for it to be removed) and **Services I own** (owners see members, add and remove). Each service already stores who approves a removal (default: the owner), a *keep at least* number of members, and whether the owner's own changes need a second approval - [the design](Access-Services-Design) has the details.
+Stage 2 - Active Directory and a workflow - is built (after 5.19.0). Stage 3: the portal's **My access** (see what you have, ask for it to be removed) and **Services I own** (owners see members, add and remove). Each service already stores who approves a removal (default: the owner), a *keep at least* number of members, and whether the owner's own changes need a second approval - [the design](Access-Services-Design) has the details.
 
 ## See also
 

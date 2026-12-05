@@ -1,6 +1,6 @@
 # Access through directory groups - design (#505)
 
-> **Status: STAGE 1 BUILT (3 December 2026, shipped in 5.19.0) - stages 2 and 3 next; every question settled (section 11).** How it works now: [Access services](Access-Services) and its [Developer Guide](Access-Services-Developer-Guide). @bigtrodat answered the [questions in section 9](#9-questions-for-bigtrodat); where the honest answer was "it depends", the design makes it a **choice on each access service** - see [Decided](#decided). Both follow-up checks are settled ([section 11](#11-settled-4-december-2026)). Anyone else who manages access through directory groups is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505).
+> **Status: STAGES 1 AND 2 BUILT** - stage 1 shipped in 5.19.0; stage 2 (Active Directory and Workflow) built 5 December 2026 for the next release. Stage 3 (the portal pages) next; every question settled (section 11). How it works now: [Access services](Access-Services) and its [Developer Guide](Access-Services-Developer-Guide). @bigtrodat answered the [questions in section 9](#9-questions-for-bigtrodat); where the honest answer was "it depends", the design makes it a **choice on each access service** - see [Decided](#decided). Both follow-up checks are settled ([section 11](#11-settled-4-december-2026)). Anyone else who manages access through directory groups is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505).
 
 **The request**, from @bigtrodat on [issue #505](https://github.com/edmozley/freeitsm/issues/505):
 
@@ -200,7 +200,7 @@ People who are not IT staff never need an analyst account for any of this - the 
 | Stage | Parts | Why first |
 |---|---|---|
 | **1** | A (services, groups, removal choices), B for **Entra ID** and **By hand**, C, D | The core: approve a request, the person is in the group, and it is on record |
-| **2** | B for **Active Directory** (with LDAP group import) and **Workflow** | MHB's on-premises groups, and every other system |
+| **2** | B for **Active Directory** (with LDAP group import) and **Workflow** - **built** 5 December 2026 | On-premises groups (synced to Entra, so changed in AD), and every other system |
 | **3** | E - My access and Services I own | Removal and owner management on the portal, on top of the records |
 | Later | Leavers, time-limited access, access reviews | When wanted |
 
