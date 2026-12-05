@@ -762,6 +762,14 @@ A project's documents in REST v1 and the API's threat protection ([#287](https:/
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-documents-api.php
 ```
 
+## `tests/task-clone.php`
+
+Clone a task ([#441](https://github.com/edmozley/freeitsm/issues/441) stage 3). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Over a ZZ441C task with two subtasks (one done), a tag and a comment, removed at the end, through `api/tasks/clone.php` as a signed-in administrator and the REST API with a throwaway key. 10 checks: cloned with two subtasks; title, description, priority, assignee and dates kept; starts open; same tags; subtasks re-made open; comments not copied; *cloned from* / *cloned to* from each end; a subtask is refused; REST 201 with the new task; everything gone again.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/task-clone.php
+```
+
 ## `tests/task-boards.php`
 
 Saved task boards ([#441](https://github.com/edmozley/freeitsm/issues/441) stage 2). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Through `api/tasks/boards.php` as two signed-in non-administrators, over ZZ441 boards and a ZZ441 team removed at the end. 12 checks: a board needs a name and a column; its config is cleaned (bad statuses dropped, unknown filter becomes *my*, nothing extra kept); *Only me* is not seen by the other analyst; a team board must be for one of your own teams, is seen by members only, and appears once the other analyst joins; *Everyone* is seen by all and marked as someone else's; only the owner can change or delete it; everything made is gone again.

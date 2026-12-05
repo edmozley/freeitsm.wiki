@@ -29,6 +29,7 @@ Only one of them touched the schema, and not with a new column: subtask order re
 | 🖥️ | `assets/js/tasks.js` (v56), `tasks/index.php`, `assets/css/tasks.css` (v48) | **Card order** (3.12.0, #191): `setBoardSort()`, `boardDueRank()`, `applyBoardSort()`, `dropWithStatus()`; preference `tasks_board_sort`; `.sidebar-hint` | [7](#7-card-order-by-due-date-3120-191) |
 | 🗄️🔌⚙️ | `includes/tasks/boards.php`, `api/tasks/boards.php`, table `task_boards` | **Saved boards** (#441): `taskBoardCleanConfig()`, `taskBoardsFor()`, `taskBoardCanEdit()`, `taskBoardSave()`, `taskBoardDelete()` | [9](#9-saved-boards-after-5190-441) |
 | 🖥️ | `assets/js/tasks.js` (v92), `tasks/index.php`, `assets/css/tasks.css` (v68) | `loadTaskBoards()`, `fillBoardPicker()`, `applyBoardFilter()`, `chooseBoard()`, `openBoardForm()`, `saveBoardForm()`, `deleteBoard()`; preference `tasks_board_id` | [9](#9-saved-boards-after-5190-441) |
+| ⚙️🔌 | `includes/services/tasks.php`, `api/tasks/clone.php`, `api/v1/resources/tasks.php`, `assets/js/tasks-ctx-menu.js` (v11), `assets/js/tasks.js` (v93) | **Clone** (#441): `TasksService::cloneTask()`, `apiTasksClone()`, `cloneTask()`; menu item `#ctxClone` | [10](#10-clone-a-task-after-5190-441) |
 
 **What is not touched:** `api/tasks/reorder.php` (the status board's drag), the table, timeline and calendar views, and the REST API. The calendar has its own subtasks switch (`tasks_calendar_subtasks`) and is unaffected.
 
@@ -401,6 +402,36 @@ The columns are the only thing the board changes in the drawing itself, after th
 **Save** starts from what is on screen - the ticked columns are the ones currently drawn - so "set it up, then Save" is all a person has to do. Before Database Verification creates `task_boards`, the endpoint answers `ready: false` and the Board section stays hidden.
 
 **Not included (stage 2):** boards with their own status lists (shape b), drag-to-reorder within a board's own column order, and REST endpoints for boards (they are a screen preference, like saved table views).
+## 10. Clone a task (after 5.19.0, #441)
+
+Stage 3 of the [design](Tasks-Boards-and-Links-Design). User side: [Tasks - Clone a task](Tasks#clone-a-task-after-5190-441). One service method, `TasksService::cloneTask()` in `includes/services/tasks.php`, behind `api/tasks/clone.php` (the right-click menu) and `POST /tasks/{id}/clone` (REST, `tasks.create`, answers 201 with the new task). Test: `tests/task-clone.php` (10).
+
+**Through `createTask()`, never a raw `INSERT ... SELECT`.** The copy and each subtask are made by the same private method a new task uses, so they get the default status, a board position at the end of the column, the company rules, a history entry and the `task.created` workflow event - exactly like a task typed in by hand. Only the project and stage are written directly afterwards, because `createTask()` does not take them and the copy sits in the same company as the original:
+
+```php
+        // The project and stage it sat in - same company, so copied as they are.
+        if (!empty($src['project_id'])) {
+            $conn->prepare("UPDATE tasks SET project_id = ?, project_stage_id = ? WHERE id = ?")
+                 ->execute([(int)$src['project_id'], $src['project_stage_id'] ?: null, $newId]);
+        }
+```
+
+**An assignee who has left is dropped, not refused.** `createTask()` rejects an inactive analyst, which would make an old task impossible to clone; the copy is new work, so it goes unassigned instead:
+
+```php
+        $active = $conn->prepare("SELECT 1 FROM analysts WHERE id = ? AND is_active = 1");
+        $assignee = function ($id) use ($active) {
+            if (empty($id)) return '';
+            $active->execute([(int)$id]);
+            return $active->fetchColumn() ? (int)$id : '';
+        };
+```
+
+**The link** is the stage 1 `taskLinkAdd($conn, $ctx, $newId, $taskId, 'cloned_from')` - so it is checked for company and access like any other link, and lands in both histories.
+
+> ⚠️ **TRAP:** no transaction around the clone. `createTask()` fires `task.created`, and a workflow it starts can open its own transaction - PDO cannot nest them. Everything that could refuse (company scope through `loadTaskRow()`, "a subtask is cloned with its parent") is checked before the first row is written.
+
+**The menu.** `#ctxClone` in `tasks/index.php` starts hidden; `tasks-ctx-menu.js` (v11) shows it only when the page passes `onClone` and the task has no parent. The board passes `onClone: id => cloneTask(id)`; the table and timeline pages do not, so they show no Clone.
 ## The traps
 
 - **A status changed outside `saveTask()` must be announced** ([#266](Issue-266-Dragging-A-Task-Told-Nobody)). The board drag (`api/tasks/reorder.php`) and the REST move (`TasksService::moveTask()`) write the status themselves. Notifications, emails and workflows all hang off `WorkflowEngine::dispatch()`, so both call `TasksService::announceStatusMove($conn, $taskId, $oldStatusId, $newStatusId, $completing)` after their commit - `task.status_changed`, `task.completed` when open -> closed, then the calendar. It returns early when the status did not change, so a reorder within a column announces nothing. A new path that changes a task's status must call it too.

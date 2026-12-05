@@ -255,6 +255,21 @@ Under **Links** in a task, **Linked tasks** connects it to other tasks. Pick wha
 
 Several boards (saved board views) are the next stage - [design](Tasks-Boards-and-Links-Design).
 
+### Clone a task *(after 5.19.0, [#441](https://github.com/edmozley/freeitsm/issues/441))*
+
+Right-click a task on the board and choose **Clone** for a fresh copy of the same work - handy for jobs that come round again with the same steps and people. The copy opens straight away and is linked **Cloned from** the original (the original reads **Cloned to**).
+
+| Copied | Not copied |
+|---|---|
+| Title, description, priority, team, start and due dates, estimate, tags | Comments, time logged, history, forms, files |
+| The assignee (if they are still active) | Other links, the repeat, the contractor |
+| The ticket, change or contract it belongs to; its project and stage | The status - the copy starts in the first status |
+| Its subtasks, re-made as new open steps | |
+
+A subtask is cloned with its parent, so the menu does not offer Clone on a subtask. REST: `POST /tasks/{id}/clone`.
+
+![Clone in the right-click menu](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/441-clone-menu.png)
+
 ## Filtering
 
 Every view shares the sidebar filters:

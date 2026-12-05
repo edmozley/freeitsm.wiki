@@ -130,6 +130,14 @@ The whole column is re-packed transactionally, so positions stay dense and order
 > [!NOTE]
 > **A move is announced like any status change** ([#266](Issue-266-Dragging-A-Task-Told-Nobody)): when `/move` changes the status it fires `task.status_changed`, and `task.completed` when it lands in a closed status - so the people on the task are notified and workflows run, exactly as for `PATCH`. A move within the same column changes no status and fires nothing. (Before #266 neither `/move` nor the board's drag fired any event, and this page called that a deliberate parity quirk - it was a gap in both.)
 
+### 🔵 `POST /tasks/{id}/clone` — clone *(after 5.19.0, [#441](https://github.com/edmozley/freeitsm/issues/441))* &nbsp; `🔑 tasks.create`
+
+No body. Makes a fresh copy of a top-level task, the same as **Clone** in the right-click menu, and answers `201` with the new task. The copy starts in the default status and is linked `cloned_from` the original (see `GET /tasks/{new id}/links`).
+
+- **Copied:** title, description, priority, assignee (if still active), team, dates, estimate, tags, `ticket_id` / `change_id` / `contract_id`, project and stage, and the subtasks as new open steps.
+- **Not copied:** comments, time, history, forms, files, other links, the repeat, the contractor.
+- A subtask cannot be cloned on its own: `422 invalid_field`.
+
 ### 🔴 `DELETE /tasks/{id}` — delete &nbsp; `🔑 tasks.delete`
 
 > [!WARNING]

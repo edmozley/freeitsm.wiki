@@ -30,7 +30,7 @@ On a task, a **Links** section (and *Link to… → Task* where tasks already ha
 | **Parent of / Child of** | | the existing **subtasks** - a link of this kind *is* "make it a subtask" |
 | **Relates to** | Relates to | new `task_links` row, `kind = relates` |
 | **Duplicates** | Is duplicated by | `task_links`, `kind = duplicates` |
-| **Cloned from** | Cloned to | `task_links`, `kind = clones` (also set automatically by a future *Clone*) |
+| **Cloned from** | Cloned to | `task_links`, `kind = clones` (also set automatically by *Clone*) |
 | **Causes** | Is caused by | `task_links`, `kind = causes` |
 
 - **One row per link, read from both ends** with each end's own wording - the pattern the CMDB's relationships and ticket links already use - so nothing can get out of step.
@@ -50,7 +50,7 @@ Two possible shapes - this is the main question:
 
 1. Links between tasks (table, panel, card icons, REST) - independent of boards. **Built** after 5.19.0 - see [Task board - Developer Guide §8](Task-Board-and-Subtasks-Developer-Guide#8-links-between-tasks-after-5190-441).
 2. Boards (shape a). **Built** after 5.19.0 - see [Task board - Developer Guide §9](Task-Board-and-Subtasks-Developer-Guide#9-saved-boards-after-5190-441).
-3. *Prevents closing* and the *Clone* action.
+3. *Prevents closing* and the *Clone* action. **Built** after 5.19.0: *prevents closing* became the setting in stage 1 (decision below); *Clone* - see [Task board - Developer Guide §10](Task-Board-and-Subtasks-Developer-Guide#10-clone-a-task-after-5190-441). All three stages are built.
 
 ### Not included
 
