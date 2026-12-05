@@ -37,6 +37,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
 | [`intune-primary-user.php`](#testsintune-primary-userphp) | `ZZ` | Database (rolled back) |
 | [`intune-last-seen.php`](#testsintune-last-seenphp) | `ZZ-LS-` | Database (rolled back) |
+| [`intune-device-filter.php`](#testsintune-device-filterphp) | `zz512-` | Database (rolled back) |
 | [`software-licence-term.php`](#testssoftware-licence-termphp) | `zz_lterm_` | A scratch database it creates and drops; the mysql client |
 | [`network-mapper-node-style.php`](#testsnetwork-mapper-node-stylephp) | `ZZ node style` | Database, two CMDB objects |
 | [`network-mapper-shapes.php`](#testsnetwork-mapper-shapesphp) | `ZZ shapes` | Database, two CMDB objects |
@@ -588,3 +589,13 @@ Software licences: **Counted by** (`licence_type`) and **Term** (`licence_term`)
 ```
 php tests/software-licence-term.php
 ```
+
+## `tests/intune-device-filter.php`
+
+The Intune import filter ([#512](https://github.com/edmozley/freeitsm/issues/512)): only devices of the ticked owners become assets. Runs a sync the way `intuneRunSync()` does - `intuneDeviceAllowed()` + `intuneUpsertDevice()`, then `intuneSettleExcluded()` and `intuneLinkDevicesToAssets()` - over made-up Graph rows, without calling Microsoft. 31 checks: the setting (`''` and all three mean every device; none ticked refused, never "import nothing"; unknown values dropped); an owner Microsoft adds later counts as unknown; with Company-owned only a new personal device is never written, one imported before is kept, not refreshed, stamped and listed; a second sync keeps the first date; a stamped device with no asset never gets one; an asset with another imported device is not listed; ticking Personal again brings the device back and clears the stamp. All inside a transaction that is rolled back.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-device-filter.php
+```
+
+See [Asset reconciliation - Developer Guide §6e](Asset-Reconciliation-Developer-Guide#6e-%EF%B8%8F-only-some-devices---the-intune-import-filter-gh-512).

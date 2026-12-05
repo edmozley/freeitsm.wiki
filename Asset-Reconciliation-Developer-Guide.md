@@ -16,6 +16,7 @@ How FreeITSM decides whether a device reported by the inventory agent or Intune 
 | `includes/intune.php` | `intuneLinkDevicesToAssets()` — renames for linked devices, then match-or-create for unlinked ones |
 | `includes/intune_user_history.php`, `includes/asset_assignment_source.php` | Every primary user a device has had, assets that follow it, and where each assignment came from (§6c, 5.3.0) |
 | `includes/intune_asset_type.php`, `api/intune/type_map.php` | Asset types from what each device is (§6d, 5.3.0) |
+| `includes/intune_device_filter.php`, `system/intune-left-out/` | Which devices are imported (company-owned only, say), and the assets of devices now left out (§6e, [#512](https://github.com/edmozley/freeitsm/issues/512)) |
 | `includes/service_context.php` | `ActorContext::system('Inventory agent' / 'Intune')` — the actor for changes no person made |
 | `asset-management/settings/` | **Discovery & reconciliation** tab (the placeholder list, `Cap::ASSETS_RECONCILIATION`); the **Intune** tab is only a link since 5.4.0 (`'moved_to'` in the manifest) |
 | `system/integrations/microsoft365/intune.php`, `intune_import.php` | Intune's **Connection** (tenant, app, secret) and **Import** (Devices: company, renaming, primary users; Asset types; Software) - System → Integrations → Microsoft 365 since 5.4.0 ([PR #352](Microsoft-365-Integrations-PR-Review)) |
@@ -213,6 +214,117 @@ public static function fromDevice(?string $chassis, ?string $os): ?self
 > **Known gap:** `intuneCreateMissingTypes()` reuses a global type of the same name even when the Intune company has hidden it; `intuneTypeMap()` then drops it, so that kind maps to nothing. Skip a hidden match (or create a new type) if this is ever reported.
 
 **Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-asset-type.php` - 41 checks: every `chassisType`, the OS fallback, suggestions, Create, company scope, never overwriting a chosen type.
+
+## 6e. ☁️ Only some devices - the Intune import filter (GH #512)
+
+*(After 5.19.0, asked for in [#512](https://github.com/edmozley/freeitsm/issues/512).)*
+
+An Intune tenant holds every enrolled device - company laptops, and also the phones and tablets people own themselves and enrol for email (BYOD). Before this, every one of them became an asset. **System → Integrations → Microsoft 365 → Intune → Import → Devices → Devices to import** now has a tick per owner Intune reports, and the sync imports only the ticked ones. Everything lives in `includes/intune_device_filter.php`.
+
+**The setting.** `system_settings.intune_device_owners`: the ticked owners, comma separated, in a fixed order (`company,personal`). `''` means *every device* - today's behaviour, and what is stored when all three are ticked:
+
+```php
+function intuneAllowedOwnerTypes(?string $stored): ?array
+{
+    $picked = array_values(array_intersect(INTUNE_OWNER_TYPES, array_map('trim', explode(',', (string)$stored))));
+    // Nothing (or every owner) ticked means no filter. TRAP: an empty list must
+    // never mean "import nothing" - a setting that failed to save, or a value
+    // from an older build, would then stop every device from being imported.
+    if (!$picked || count($picked) === count(INTUNE_OWNER_TYPES)) return null;
+    return $picked;
+}
+```
+
+`save_system_settings.php` runs `intuneCleanOwnerSetting()` on it: known owners only, `''` for all three, and **none ticked is refused** (400) - the page refuses it first. The page sends the setting only once it has loaded it (`intuneOwnersLoaded`), the same TRAP as the type map: the ticks start all on, and saving them after a failed load would quietly switch a filter off.
+
+**The owner.** Graph's `managedDeviceOwnerType` is `company`, `personal` or `unknown`. Anything else counts as unknown, so a value Microsoft adds later is never silently dropped:
+
+```php
+function intuneDeviceOwner(array $device): string
+{
+    $owner = strtolower(trim((string)($device['managedDeviceOwnerType'] ?? '')));
+    return in_array($owner, ['company', 'personal'], true) ? $owner : 'unknown';
+}
+```
+
+**In the sync.** `intuneRunSync()` asks, for every row Graph returns, before it writes anything:
+
+```php
+$upsertOne = function (array $row) use ($conn, &$processed, &$failed, &$leftOut, $owners, $log, $setProgress) {
+    if (!intuneDeviceAllowed($row, $owners)) {
+        if (!empty($row['id'])) $leftOut[] = (string)$row['id'];
+        return;   // never written: not new, not refreshed
+    }
+```
+
+A **new** device left out is never written, so it never reaches `intuneLinkDevicesToAssets()` and never becomes an asset. A device **imported before** is not written either: its row stays exactly as it was last imported - it is not deleted, and its asset is not touched.
+
+**Marking the ones imported before.** Once every page is read, `intuneSettleExcluded()` stamps the left-out devices that already have a row (`intune_devices.excluded_datetime`, first date kept) and clears the stamp on any device this run imported again:
+
+```php
+function intuneClearExcludedSince(PDO $conn, string $runStart): int
+{
+    if (!intuneExcludedColumnReady($conn)) return 0;
+    $st = $conn->prepare("UPDATE intune_devices SET excluded_datetime = NULL
+                           WHERE excluded_datetime IS NOT NULL AND last_seen_local >= ?");
+    $st->execute([$runStart]);
+    return $st->rowCount();
+}
+```
+
+🔑 **Why `last_seen_local` works as "imported this run":** every device the sync imports is upserted, and the upsert sets `last_seen_local = UTC_TIMESTAMP()`; a left-out device is not written, so its `last_seen_local` stays older. `$runStart` is read from the **database's** clock (`SELECT UTC_TIMESTAMP()`), not PHP's, because that is the clock that wrote `last_seen_local`. Untick Personal, sync, tick it again, sync: the phone comes back with its stamp cleared - one query, no list of ids to carry.
+
+**Step 2 of linking** skips stamped rows, so a stamped device that has no asset never gets one later:
+
+```php
+          // GH #512: a device the import filter leaves out never becomes an asset.
+          . (intuneExcludedColumnReady($conn) ? " AND excluded_datetime IS NULL" : '')
+```
+
+**"To be checked".** The asset of a stamped device is listed on **System → Maintenance → Assets whose Intune device is left out** (`system/intune-left-out/`, the same shape as *Assets whose Intune user differs*; card and count from `system/maintenance/includes/tools.php`). The query lists one row per asset and leaves out an asset that has **another device that is still imported** - it is still a device the filter keeps:
+
+```sql
+SELECT a.id AS asset_id, a.hostname, d.device_name, d.managed_device_owner_type AS owner,
+       d.excluded_datetime, d.last_sync_datetime
+  FROM intune_devices d
+  JOIN assets a ON a.id = d.asset_id
+ WHERE d.excluded_datetime IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM intune_devices d3   -- another device on it is still imported
+                    WHERE d3.asset_id = d.asset_id AND d3.excluded_datetime IS NULL)
+   AND d.id = (SELECT d2.id FROM intune_devices d2
+                WHERE d2.asset_id = d.asset_id AND d2.excluded_datetime IS NOT NULL
+                ORDER BY d2.excluded_datetime DESC, d2.id DESC LIMIT 1)
+ ORDER BY d.excluded_datetime DESC, a.hostname
+```
+
+The asset's **Intune** tab (`renderIntuneLeftOut()` in `asset-management/index.php`, fed by `excluded_datetime` from `api/intune/get_intune_device.php`) says the same in a warning band above the device's details. The sync's message counts the devices left out and how many had been imported before.
+
+**Before Database Verification** (`excluded_datetime` missing, checked by `intuneExcludedColumnReady()`): the filter still keeps new devices out, nothing is stamped, the Maintenance page says to run Database Verification, and the sync's message says so too.
+
+| File | Change |
+|---|---|
+| 🔴 `includes/intune_device_filter.php` | New - the setting, the owner, the stamp, the list |
+| 🔴 `includes/intune.php` | `intuneRunSync()` leaves out, then settles; step 2 skips stamped devices; `intuneGetSettings()` returns `device_owners` |
+| 🟡 `system/integrations/microsoft365/intune_import.php` | *Devices to import* ticks; sends the setting only once loaded |
+| 🟡 `api/settings/save_system_settings.php`, `asset-management/settings/manifest.php` | `intuneCleanOwnerSetting()`; the key on the Intune tab's list |
+| 🟡 `system/intune-left-out/index.php`, `system/maintenance/includes/tools.php`, `system/includes/areas.php`, `system/help/intune-left-out.php` | The Maintenance list, its card, icon and help |
+| 🟡 `api/intune/get_intune_device.php`, `asset-management/index.php` | The Intune tab's warning |
+| 🟢 `database/freeitsm.sql`, `includes/db_verify_schema.php` | `intune_devices.excluded_datetime DATETIME NULL` |
+| 🟢 `tests/intune-device-filter.php` | 31 checks |
+
+**Test.** `FREEITSM_TEST_DATABASE=<throwaway db> php tests/intune-device-filter.php` - 31 checks. It runs a sync the way `intuneRunSync()` does (the same `intuneDeviceAllowed()` + `intuneUpsertDevice()`, then `intuneSettleExcluded()` and `intuneLinkDevicesToAssets()`) over made-up Graph rows, without calling Microsoft, inside a transaction that is rolled back.
+
+### Design decisions (#512, 5 December 2026)
+
+| Decision | Options | Chosen, and why | Who |
+|---|---|---|---|
+| What to filter on | Owner only; owner + operating system + enrolment type; a free-text OData filter | **Owner (company / personal / not known)** - it is exactly what was asked ("just corporate owned devices"), and a free-text Graph filter would be typed config | Me, from the request and the no-typed-config rule |
+| Where the setting lives | Per device sync run; Intune Import → Devices | **Intune Import → Devices**, beside the company and the renaming settings - it is how this install's import works, for everyone | Me, house rule (Module settings) |
+| Default | Company-owned only; all ticked | **All ticked** - nothing changes on upgrade until someone chooses | House rule (today's behaviour is the default) |
+| A device imported before that is now left out | Delete it and its asset; retire the asset; keep and mark it | **Keep it, unchanged, and list its asset to check** - as the requester asked ("stay in FreeITSM and get marked as to be checked"). Deleting would lose history; retiring automatically would decide for the person. Closest to ITIL: asset/configuration management wants a record to be verified by a person before it leaves the register, not removed by a sync | Requester (@bigtrodat) |
+| Where "to be checked" shows | A flag on the asset; a Maintenance list; a Watchtower alert | **A Maintenance list plus a band on the Intune tab** - the pattern *Assets whose Intune user differs* already set; no new kind of flag on assets | Me, consistency |
+| Keep refreshing a left-out device's data | Yes; no | **No** - it is left as last imported, so nothing about a device the team said it does not want is written | Me |
+| None ticked | Import nothing; refuse | **Refuse** - an empty filter that imports nothing would look like a broken sync | Me |
 
 ## 7. 🏢 Companies
 
