@@ -169,6 +169,60 @@ function raiseWithQuery(sep) {
 
 `loadMailboxes()` now shows its group and sets `required` again on every load, and `loadTicketCategories()` empties its list first - both used to assume they ran once.
 
+## One person raising for several companies (after 5.19.0, #398)
+
+#228 linked *companies*. #398 (@pappas81 - one person raises and pays for requests for nine satellite companies) needed the same choice for **one person**. Agreed design: [Person-In-Several-Companies-Design](Person-In-Several-Companies-Design) - a home company **plus** "may also act for", never many-to-many membership, for the reasons in [Why a link between companies](#why-a-link-between-companies-not-a-person-in-two-companies). User side: [One company supporting another - One person raising requests for several companies](One-Company-Supporting-Another#one-person-raising-requests-for-several-companies-after-5190-398).
+
+| | File | What |
+|---|---|---|
+| 🗄️ | `user_acts_for` (`user_id`, `tenant_id`, `created_by_id`, UNIQUE pair) | One row per extra company |
+| ⚙️ | `includes/user_acts_for.php` | `userActsFor()`, `userActsForSet()` (reach-checked, audited), `userActsForMove()` (merge) |
+| ⚙️ | `includes/tenant_support.php` | `selfServiceRaiseWithCompanies($conn, $own, $userId)` - now with kind `own` / `for` / `with` |
+| 🔌 | `api/tickets/save_user.php`, `api/tickets/get_person.php` | `acts_for` saved (checked before any write) and read |
+| 🖥️ | `includes/person_editor.php` | *May also raise requests for*: chips + *Add a company...* |
+| 🖥️ | `self-service/new-ticket.php` | *This request is for* (or *Raise with* when only supporters are offered) |
+| 🔌 | `api/v1/resources/users.php` | `acts_for` on `GET` / `PATCH /users/{id}`, scoped to the key's companies |
+| 👤 | `includes/users.php`, `includes/user_emails.php`, `includes/analyst_lifecycle.php` | Deleted with the person (`USER_DELETE_CASCADE`), moved on merge, `created_by_id` as history |
+
+**The one list stays the one check.** Rather than a second picker, the person's companies join the list `selfServiceRaiseWithCompanies()` already returned - so `selfServiceTicketTenant()`, which every portal endpoint (create, mailboxes, categories, fields) re-checks through, accepts them with no other change:
+
+```php
+function selfServiceRaiseWithCompanies(PDO $conn, ?int $ownCompanyId, ?int $userId = null): array
+{
+    if ($ownCompanyId === null) return [];
+    $seen = [$ownCompanyId => true];
+    $for = [];
+    if ($userId !== null) {
+        require_once __DIR__ . '/user_acts_for.php';
+        foreach (userActsFor($conn, $userId, true) as $c) {
+            if (isset($seen[$c['id']])) continue;
+            $seen[$c['id']] = true;
+            $for[] = ['id' => $c['id'], 'name' => $c['name'], 'own' => false, 'kind' => 'for'];
+        }
+    }
+    $with = [];
+    foreach (tenantSupportPortalSupporters($conn, $ownCompanyId) as $id) {
+        if (isset($seen[$id])) continue;
+        $t = getTenantById($conn, $id);
+        if ($t) { $seen[$id] = true; $with[] = ['id' => $id, 'name' => (string)$t['name'], 'own' => false, 'kind' => 'with']; }
+    }
+    if (!$for && !$with) return [];
+    $own = getTenantById($conn, $ownCompanyId);
+    usort($with, fn($a, $b) => strcasecmp($a['name'], $b['name']));
+    return array_merge([['id' => $ownCompanyId, 'name' => (string)($own['name'] ?? ''), 'own' => true, 'kind' => 'own']], $for, $with);
+}
+```
+
+`kind` only words the page: companies the person raises **for** (their own and their list) read *This request is for*; supporters (#228) stay *Raise with*, in their own `<optgroup>` when both are offered. A company already offered as `for` is not repeated as `with`. `userActsFor($conn, $userId, true)` leaves out retired companies, so they are neither offered nor accepted.
+
+**Saving: reach-checked, never half-done.** `save_user.php` checks every company in `acts_for` is one the analyst can reach (`getAccessibleTenantIds()`) **before** the person is updated, so a refused company refuses the whole save. `userActsForSet()` then replaces the list - but only removes companies the analyst could see; one outside their reach is kept (and `get_person.php` counts it as `acts_for_hidden` rather than naming it). The person's own company is never stored. Each change writes a `user_audit` row, *May also raise requests for*, old → new.
+
+> ⚠️ **TRAP:** `user_acts_for.user_id` is skipped by `userReferences()` and handled by `userMergeInto()` (`userActsForMove()`) and `userDeletePerson()` (`USER_DELETE_CASCADE`). Without the skip, a person on anyone's list could never be deleted by a merge - the merged-away duplicate would only be switched off.
+
+**What deliberately did not change:** a ticket's company (one, chosen), Team tickets (`managerTicketCompanies()` - the manager's company and its supporters, so a ticket raised for another company is that company's), and everything else on the person's portal (Knowledge, catalogue) - still their own company's.
+
+**Tests:** `tests/person-acts-for.php` (18) - see [Developer-Tests-System](Developer-Tests-System#testsperson-acts-forphp).
+
 ## What deliberately did not change
 
 - **Where the portal asks questions** (side panel / main form) stays the requester's company's choice - it decides the page layout before any choice is made.

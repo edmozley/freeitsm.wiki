@@ -423,6 +423,14 @@ php tests/domain-cost-centre.php
 
 ---
 
+## `tests/person-acts-for.php`
+
+May also raise requests for ([#398](https://github.com/edmozley/freeitsm/issues/398)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Part 1 in a transaction always rolled back: no list = no picker; their own company never added; the portal offers own first then the list, a retired company left out; a ticket for a listed company goes there, one not offered goes to their own; #228 supporters offered too as `with`; the change audited; the list replaced; a merge joins the lists and still deletes the duplicate; a delete removes it. Part 2 over ZZ398 records removed at the end: the person editor saves and reads it; an unknown company refuses the whole save; REST GET lists it, PATCH replaces it, a key not scoped to a company gets 403. 18 checks.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/person-acts-for.php
+```
+
 ## `tests/tenant-support.php`
 
 "Company B supports company A" ([#228](https://github.com/edmozley/freeitsm/issues/228)): with no links nothing changes; *Don't warn* is one way; *Portal* offers the requester's own company first then B, and only then accepts B as the ticket's company - any other id falls back; an inactive supporter is neither offered nor accepted; no company = no picker; a company cannot support itself; both ticks off deletes the link; the mailboxes offered follow the choice; a manager's ticket companies include supporters; deleting a company cascades. 27 checks in one transaction, always rolled back. Negative control: a resolver that accepts any company fails three. See [Company support links - Developer Guide](Company-Support-Links-Developer-Guide#tests).

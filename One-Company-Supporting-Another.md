@@ -60,6 +60,26 @@ On a multi-company install, the reading pane warns when the person who raised a 
 - **For every ticket from a company you support**, tick **Don't warn** instead of dismissing them one at a time.
 - The warning is now translated like the rest of the screen.
 
+## One person raising requests for several companies *(after 5.19.0, [#398](https://github.com/edmozley/freeitsm/issues/398))*
+
+Sometimes it is not a whole company that needs the choice but **one person**: an accounts team that raises - and pays for - requests for nine satellite companies, say. That person still belongs to one company. You list the others on them:
+
+1. Edit the person (**People**, or **Tickets → Users**).
+2. Under **May also raise requests for**, choose **Add a company...** for each company they look after. Only companies you can work in yourself are offered. **×** on a company takes it off.
+3. **Save.**
+
+![May also raise requests for, in the person editor](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/398-editor.png)
+
+On the portal's New ticket page they now get **This request is for**: their own company, chosen to begin with, then the companies on their list. The ticket is filed under the company chosen - with that company's mailboxes, categories, ticket types and questions - and shows in their **My tickets** with all the others.
+
+![This request is for, on the portal](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/398-portal.png)
+
+- **Each ticket still belongs to one company.** Who can see it, reporting, SLAs and company-scoped analysts work exactly as before - and a ticket raised for Harbour North is Harbour North's, so it does not appear in their manager's **Team tickets** (that list covers the manager's own company and the companies supporting it).
+- **The list is the permission.** A company receives portal requests only from its own people and from people with it on their list.
+- If their company is also supported by another (way 2 above), those supporters appear too, under **Raise with**.
+- A company that is no longer active is not offered. Every change is in the person's history. The REST API reads and replaces the list as `acts_for` on `/users/{id}`.
+- Which to use: **way 2** when everyone in a company may raise with another; **May also raise requests for** when only certain people raise for certain companies.
+
 ## Good to know
 
 - **Inactive companies** are never offered under Raise with.

@@ -400,6 +400,8 @@ Change `email` (uniqueness enforced), `display_name`, `preferred_name`, `is_acti
 
 Every requester carries `cost_centre: {id, code, name}` or `null` (3.5.0).
 
+**`acts_for`** *(after 5.19.0, [#398](https://github.com/edmozley/freeitsm/issues/398))* - the other companies a person may raise portal requests for, besides their own: `[{id, name, is_active}]` on `GET /users/{id}` and on the `PATCH` response, only companies the key can reach. `PATCH` with `"acts_for": [12, 15]` replaces the whole list (`[]` clears it); a company the key is not scoped to is `403`, an unknown one `422`. Their own company is never on it, and each ticket still belongs to the one company chosen on the portal. See [One company supporting another](One-Company-Supporting-Another#one-person-raising-requests-for-several-companies-after-5190-398).
+
 ---
 
 ## 📚 Reference data
