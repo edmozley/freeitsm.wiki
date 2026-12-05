@@ -62,3 +62,5 @@ Older code marks the same kind of rule with `🔴` or `⚠️` and a longer expl
 **See also:** [Teams and Mattermost — Developer Guide](Teams-and-Mattermost-Developer-Guide) (where the convention started) · [Telegram — Developer Guide: the traps](Telegram-Channel-Developer-Guide#the-traps)
 
 - **A test transaction does not cover the workflow engine** *(found 2026-12-05, [#426](Form-Submission-Actions-Developer-Guide#6b-the-way-back-to-the-request-gh-426))*: `WorkflowEngine` (`runActionList()`, `dispatch()`) writes through its own connection, so `$conn->beginTransaction()` ... `rollBack()` in a test neither sees what an action created nor removes it - a test left real tasks behind. Name test rows (`ZZ...`), delete them in `finally`, and check none are left.
+
+- **`display: flex` (or grid, or block) beats the `hidden` attribute** *(hit again 2026-12-05, [#468](Knowledge-Feedback-Developer-Guide#8-%EF%B8%8F-traps-found-building-it))*: an element with a class that sets `display` stays visible when `hidden` is set, because the browser's `[hidden] { display: none }` is weaker. Add `.your-class[hidden] { display: none; }` beside the rule, or toggle a class instead.

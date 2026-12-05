@@ -155,3 +155,9 @@ The bulk "who can see them" action is a thin loop over `KnowledgeService::saveAr
 - [Knowledge](Knowledge) — writing and managing articles
 - [Self-Service Portal](Self-Service-Portal) — the portal itself
 - [Portal privacy](Portal-Privacy) — what customers see of their own tickets
+
+## Was this helpful? *(after 5.19.0, [#468](https://github.com/edmozley/freeitsm/issues/468))*
+
+Every article ends with **Was this helpful? Yes / No**. A signed-in reader has one vote per article and can change it; **No** opens a box to say what was missing (optional). The reader sees only their own answer - the counts and every comment go to the IT team, under the article in Knowledge, never to other readers.
+
+![Help Centre: Was this helpful? Yes / No](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/468-portal.png)

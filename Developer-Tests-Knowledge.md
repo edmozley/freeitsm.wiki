@@ -472,3 +472,11 @@ The Knowledge start page and pins ([#480](https://github.com/edmozley/freeitsm/i
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-start-page.php
 ```
+
+## `tests/knowledge-feedback.php`
+
+Was this helpful? and Report as outdated ([#468](https://github.com/edmozley/freeitsm/issues/468)). Needs `FREEITSM_TEST_DATABASE`, `FREEITSM_TEST_URL`, two active administrators and a portal user. 13 checks through the real endpoints: one vote per reader (a second replaces the first); a No's comment reaching the analysts and the owner's bell; the portal returning only the reader's own vote, and refusing when signed out; a report needing a comment and making the article due today; the Review page's Feedback tab; resolving.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-feedback.php
+```

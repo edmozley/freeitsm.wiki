@@ -203,6 +203,18 @@ Every list shows only articles you may read. Tick **Open Knowledge here** at the
 
 Why it works this way, and how: [Knowledge reading and lists - Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide#-the-start-view-and-pinned-articles-480).
 
+## Feedback *(after 5.19.0, [#468](https://github.com/edmozley/freeitsm/issues/468))*
+
+- **Was this helpful?** Every article ends with **Yes** / **No**, here and in the portal's [Help Centre](Portal-Help-Centre). Each signed-in reader has one vote and can change it; a **No** can say what was missing. There are no anonymous votes.
+- **Report as outdated** (analysts) asks what is wrong, makes the article due for review today, and tells its owner in the bell.
+- **The comments** - every No that said something, and every outdated report - show **to analysts only**, under the article, newest open first. The article's owner (or a Knowledge manager) can **Resolve** each one once it is fixed. The portal never shows them.
+- The owner is told through the bell (*Feedback on an article you own*), which each person can switch off in Preferences.
+- The **Review** page has a **Feedback** tab: every article with open feedback.
+
+![Under an article: Was this helpful? Yes / No, the counts, Report as outdated, and the readers' comments with Resolve](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/468-analyst.png)
+
+How it works and why: [Knowledge feedback - Developer Guide](Knowledge-Feedback-Developer-Guide).
+
 ## Search
 
 - **Full-text search** on title + body across all active articles
