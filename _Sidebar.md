@@ -347,6 +347,7 @@
   - [↳ 📅 Scheduled work in your own calendar](Ticket-Calendar-Sync)
     - [↳ 🛠️ Calendar sync — Developer Guide](Ticket-Calendar-Sync-Developer-Guide)
 - [Problem Management](Problem-Management)
+  - [↳ 🛠️ Problem Management — Developer Guide](Problem-Management-Developer-Guide)
 - [Tasks](Tasks)
   - [↳ 🛠️ Subtask IDs and welcome text - review (#526, #527)](Subtask-IDs-and-Welcome-Text-PR-Review)
   - [↳ 🛠️ Knowledge articles in a task's Link dialog - review (#450)](Task-Description-Article-Picker-PR-Review)

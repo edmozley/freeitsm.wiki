@@ -43,6 +43,19 @@ Nothing is copied onto the ticket. The banner reads the problem each time the ti
 
 > **The problem's status does not matter.** A problem that is resolved or closed but still ticked as a known error keeps showing its workaround on the linked tickets. Once the permanent fix has shipped and the workaround should no longer be applied, untick **Known error** as well as resolving the problem.
 
+## When the problem is resolved *(after 5.19.0, [#513](https://github.com/edmozley/freeitsm/issues/513))*
+
+The tickets waiting for a permanent fix are the ones nobody looks at again, so resolving a problem now reaches them:
+
+- **The people working them are told.** The moment a problem moves into a closed status (*Resolved* or *Closed* by default), whoever is assigned each of its **open** linked tickets gets one bell notification for the problem - not one per ticket - and each open ticket's history says *Problem PRB-00003 resolved*. You are never told about your own action. Each person can switch it off in **Preferences** (*A problem is resolved while open tickets I am working are linked to it*). Reopen the problem and resolve it again, and they are told again.
+- **Closing the tickets is offered, never done for you.** A resolved problem with open linked tickets shows *N linked tickets are still open* above the list, with **Close**. The dialog lists those tickets, all ticked; you choose the closed status, and each ticket gets an internal note naming the problem and its root cause (you can edit it). **Emailing the requesters is off** unless you tick it - then they get the usual closing email and satisfaction survey. Each ticket closes by its own rules, so one with a field that must be filled in first stays open and is listed with the reason, while the rest close. The problem's history records how many were closed.
+
+![A resolved problem: 3 linked tickets are still open, with Close](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/513-band.png)
+
+![The Close dialog: the tickets, the closed status, the internal note, and Email the requesters unticked](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/513-dialog.png)
+
+Why it works this way, and how: [Problem Management - Developer Guide](Problem-Management-Developer-Guide#2--a-resolved-problem-and-its-linked-tickets-513).
+
 ## Linking the fix (a Change)
 
 Use **Link change** on a problem to connect the [Change Management](Change-Management) record that implements the permanent fix. Like the incident picker, this opens a searchable, multi-select list of changes. The fix is shown in a table with open/unlink icons (unlink confirms first). This makes the full chain visible — **incidents → problem → change** — and is stored in the shared `change_relations` table.
@@ -74,6 +87,7 @@ Each problem belongs to a company (taken from your active company when you creat
 
 ## Files
 
+- Developer guide: [Problem Management - Developer Guide](Problem-Management-Developer-Guide)
 - `problem-management/` — `index.php` (list/detail/editor SPA), `settings/`, `help.php`, `new/`, `includes/header.php`; `assets/js/problem-management.js`.
 - `api/problem-management/` — `list` / `get` / `save` / `delete`; `get/save/delete_problem_status` + `_priority`; `link_ticket` / `unlink_ticket` / `list_linkable_tickets`; `link_change` / `unlink_change` / `list_linkable_changes`; `add_note`; `ai_root_cause` / `ai_suggest_problem`.
 - Tables: `problems`, `problem_statuses`, `problem_priorities`, `problem_tickets`, `problem_notes`, `problem_audit` (problem↔change link reuses `change_relations`).
@@ -85,5 +99,5 @@ Each problem belongs to a company (taken from your active company when you creat
 - **Enforced status state machine** (e.g. can't reach *Resolved* without a recorded root cause) and a *resolution* field.
 - **SLA / ageing** on problems (time-in-status, target review dates) and a problem dashboard/report.
 - **Auto-suggest links** — surface likely-related open problems on a ticket, and likely-duplicate problems when creating one.
-- **Notify on link/resolve** — tell linked incidents' owners when the parent problem is resolved (and offer to close the incidents).
+- **Notify on link** — tell an incident's owner when it is linked to a problem. *(Notify on resolve, with an offer to close the incidents, is built - see [When the problem is resolved](#when-the-problem-is-resolved-after-5190-513).)*
 - **Known Error database view** - the Tickets half is built: a ticket linked to a known error shows its workaround above the conversation (see [The workaround on the ticket](#the-workaround-on-the-ticket-pr-515)). Still to build: a list of every known error and its workaround for the service desk to browse, and showing known errors in Self-Service.

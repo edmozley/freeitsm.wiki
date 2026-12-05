@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
+| [`problem-resolved-tickets.php`](#testsproblem-resolved-ticketsphp) | Database (rolled back) |
 | [`mailbox-department.php`](#testsmailbox-departmentphp) | Database + HTTP |
 | [`ticket-merge-undo.php`](#teststicket-merge-undophp) | Database |
 | [`table-views.php`](#teststable-viewsphp) | Database |
@@ -590,3 +591,13 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ## Related
 
 - [🛠️ Watching a ticket - Developer Guide](Ticket-Watchers-Developer-Guide)
+
+## `tests/problem-resolved-tickets.php`
+
+A resolved problem and its linked tickets ([#513](https://github.com/edmozley/freeitsm/issues/513)). Through the real `ProblemsService` and `TicketsService`, rolled back. 18 checks: resolving tells each assignee of an open linked ticket once (not per ticket) and never the person who resolved it; a history line on each open linked ticket, none on a closed or unlinked one; no second telling without a status move; `closeLinkedTickets()` refused while the problem is open and for a status that does not close, touching only tickets still open and linked; a ticket its closing rules refuse (priority mandatory, block mode) stays open and is reported with no stray note; the internal note; the problem's audit row; and the REST API stripping `send_close_email`. **Control:** against the service from before, it stops at the first missing method.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/problem-resolved-tickets.php
+```
+
+See [Problem Management - Developer Guide §2](Problem-Management-Developer-Guide#2--a-resolved-problem-and-its-linked-tickets-513).
