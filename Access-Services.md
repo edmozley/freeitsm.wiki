@@ -63,6 +63,8 @@ FreeITSM only ever changes groups chosen on an access service.
 
 A person can only be added if the same connection imported them - FreeITSM needs their place in the directory. Anybody else gets a failed change saying so.
 
+**Step by step, with screenshots:** [Access services stage 2 - how to test them (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Access-Services-Stage-2-Test-Guide.pdf) - Active Directory and Workflow.
+
 ## Giving access from a catalogue item
 
 In the form designer, **What happens next -> When approved -> Give access to**: choose the service.
