@@ -46,8 +46,20 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `supplier_contact` | Who to call at a supplier | Contracts |
 | `morning_checks` | Today's morning checks | Morning Checks |
 | `search_knowledge` | Knowledge article titles | Knowledge |
+| `my_tickets` *(after 5.19.0)* | The open tickets **you own**, most urgent first, with how long each has been open and its SLA | Tickets |
+| `sla_watch` *(after 5.19.0)* | Tickets that have **breached** their SLA or will within the next few hours - all you may see, or only yours | Tickets |
+| `ticket_summary` *(after 5.19.0)* | One ticket: subject, priority, status, owner, age, SLA - and, with **ticket_text** on the key, its requester and what has happened (the ticket's latest AI summary, or its last messages and notes) | Tickets |
+| `my_approvals` *(after 5.19.0)* | Changes **waiting for you**: you are the approver, or you sit on the CAB and have not voted | Changes |
 
-Tickets are referred to by number and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details.
+Tickets are referred to by number and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
+
+The four *my* / *SLA* / *ticket* tools answer for the key's analyst personally - "my" means that analyst - and are limited to their companies **and departments**, as the ticket list is. They were added for the [voice assistant](Voice-Assistant-Design): the same tools will answer on its Talk page.
+
+### Ticket text - a separate tick
+
+Out of the box, *"tell me about ticket 1234"* gives the subject, priority, status, owner, age and SLA. To let the assistant read the ticket's **messages, notes and requester**, tick **ticket_text** under *MCP server* on the key (System → API → Edit).
+
+It is off for every key, including keys made before it existed, and **Select all does not tick it**: text that customers wrote then reaches the AI app. FreeITSM's tools stay read-only, but an app that can also run commands or send email could be steered by a sentence planted in a ticket. Tick it only for an app you trust with that. A confidential ticket is never quoted, ticket_text or not (unless Tickets → Settings allows confidential tickets to go to AI).
 
 ---
 
@@ -88,6 +100,19 @@ If you use it:
 | `api/mcp/.htaccess` | Passes the Authorization header through on FastCGI / PHP-FPM ([#115](https://github.com/edmozley/freeitsm/issues/115)). |
 
 **Adding a tool:** a Warbot tool appears once it has a row in `mcpWarbotToolMap()` - module and whether it is company-safe. Do not mark a tool company-safe unless its handler genuinely scopes by company or reads install-wide data. An MCP-only tool is a `mcpTools()` entry with `module`, `company_safe`, `capability` and a handler `(PDO, args, analystId, apiKey)` returning text; throw `ServiceError` for a problem the assistant should see as a tool error.
+
+**One-to-one tools** (`my_tickets`, `sla_watch`, `ticket_summary`, `my_approvals`, after 5.19.0) are `mcpTools()` entries, **not** Warbot's: they name requesters and quote tickets, which is for one person, never a channel. They scope themselves - `mcpTicketScopeSql()` = live tickets (not deleted, not merged away) + `mcpCompanySql()` (the key's companies, NULL counting as the Default company - the project tools use the same function now) + `ticketDepartmentScopeSql()` - so they are `company_safe`. "My" is `owner_id`, never the legacy `assigned_analyst_id`. Subjects come through `ticketAiSubjectSql()`; `ticket_summary` reuses `ticketAiLatestSummary()` and `ticketAiTranscript()` from `includes/ticket_ai.php` (no second copy), and quotes only when `mcpMayReadTicketText()` - the key's `mcp.ticket_text`, or a FreeITSM door built with `mcpPersonContext()`.
+
+```php
+function mcpMayReadTicketText(array $apiKey): bool
+{
+    return !empty($apiKey['ticket_text']) || in_array('ticket_text', $apiKey['permissions']['mcp'] ?? [], true);
+}
+```
+
+> ⚠️ **TRAP:** never default ticket text to yes for keys - keys made before the tool existed must not start sending customer-written text to their AI app on upgrade. `system/api/index.php` marks `mcp.ticket_text` *sensitive* so Select all skips it, as it does `documents.download`.
+
+`mcpPersonContext($conn, $analystId)` is the context FreeITSM's own doors (the Talk page) pass instead of an API key: the analyst, every company they may see (`apiEffectiveCompanyScope()`), and `ticket_text` on - the same reading the Tickets AI panel does for them.
 
 **Not built yet:** write tools; OAuth sign-in for connectors that need it; company scoping inside the Warbot tools (so they can be offered to a single-company key); a log of which tools an assistant called.
 

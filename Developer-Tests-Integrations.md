@@ -530,3 +530,11 @@ Use a database created from `freeitsm.sql`, so it has the `fk_notes_analysts` fo
 ```
 FREEITSM_TEST_DATABASE=<a throwaway database> php tests/tracker-comment-import.php
 ```
+
+## `tests/mcp-person-tools.php`
+
+The one-to-one MCP tools added for the voice assistant (stage 1). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 24 checks over ZZ tickets, a ZZ priority with a one-hour target on a ZZ 24x7 calendar (SLAs switched on for the run, then put back) and ZZ changes: `my_tickets` lists only open tickets the person owns, most urgent first, a confidential one never by its subject; `sla_watch` finds the breached P1 and the one due within the hour; `ticket_summary` gives the header and the note, a confidential ticket neither subject nor text, an unknown number not found; `my_approvals` lists the change naming the person and the one awaiting their CAB vote, not someone else's, and drops the CAB one once voted; through the real MCP endpoint with a ZZ key: the four are listed, `my_tickets` answers, `ticket_summary` gives no note without `ticket_text` and the note with it, and `list_projects` still answers after its company filter moved to `mcpCompanySql()`.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-person-tools.php
+```
