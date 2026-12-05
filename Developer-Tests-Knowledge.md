@@ -456,3 +456,11 @@ FREEITSM_TEST_DATABASE=<the throwaway db> php tests/help-ask.php
 ```
 
 36 checks. Nothing paid; the settings it touches, the unanswered rows and notifications it makes are put back in `finally`.
+
+## `tests/knowledge-search-ranked.php`
+
+Knowledge search ranked by the full-text corpus ([#477](https://github.com/edmozley/freeitsm/issues/477)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Through the real `api/knowledge/knowledge_articles.php` as a signed-in analyst, over three ZZ477 articles indexed with `searchIndexArticle()` and removed at the end. 9 checks: ranked; two words in either order; the title hit first; a word only in the HTML does not match; an excerpt from the text; the words to highlight; a tag filter alone; and the LIKE fallback for input the corpus cannot use. **Control:** against the endpoint from before, 6 of the 9 fail.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-search-ranked.php
+```

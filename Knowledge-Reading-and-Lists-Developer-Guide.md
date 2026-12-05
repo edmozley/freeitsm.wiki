@@ -290,6 +290,46 @@ The PR's first database test cut `handleList()` out of `knowledge_archive.php` w
  * endpoint's own bootstrap. Test the service function, and the endpoint over HTTP.
 ```
 
+## 🔎 Search and tag results as one ranked list (#477)
+
+*(After 5.19.0, asked for in [#477](https://github.com/edmozley/freeitsm/issues/477) by @Dr4inder.)*
+
+**What was wrong.** Knowledge's own search box ran `a.title LIKE ? OR a.body LIKE ?` with the whole input as one string, newest first. So two words matched only side by side and in that order, a title hit sat below a passing mention, and a word that only appeared in the article's **HTML** (an image's file name, a class) matched too. And in the Tree layout the answer was the whole folder tree with the hits scattered through it.
+
+**The ranking comes from the corpus.** Articles are already in `search_documents` as text (`searchIndexArticle()`, see [Full-text search](Full-Text-Search)). `includes/search/search.php` - the one file allowed to write a search query - gains `searchKnowledgeRankJoin()`, which hands back a **JOIN** rather than a list of ids:
+
+```php
+$join = " JOIN (SELECT sd.source_id AS kb_id,
+                       MATCH(sd.title) AGAINST (? IN BOOLEAN MODE) AS title_score,
+                       MATCH(sd.title, sd.body) AGAINST (? IN BOOLEAN MODE) AS score,
+                       sd.body AS kb_text
+                  FROM search_documents sd
+                 WHERE sd.source_type = ?
+                   AND MATCH(sd.title, sd.body) AGAINST (? IN BOOLEAN MODE)) kr ON kr.kb_id = $alias.id";
+```
+
+🔑 **Why a JOIN:** `knowledge_articles.php` keeps its own visibility clause (`knowledgeVisibilitySql()` - company, audience, folder permissions, lifecycle) in the **same** query. Ranked ids filtered afterwards would starve the results for the least-privileged reader - rule 1 at the top of `search.php`. The endpoint inserts the join before `WHERE`, puts its placeholders first, and orders `kr.title_score DESC, kr.score DESC, a.modified_datetime DESC`. Each row gets `excerpt` = `searchSnippet()` over the indexed text (never markup) and `title_hit`; the response carries `ranked` and `terms` (the parsed words and phrases to highlight).
+
+**Never blank.** `searchKnowledgeRankJoin()` returns `null` when the corpus is not ready (Database Verification) or nothing searchable is left of the input (a one-letter word) - the endpoint then runs the old `LIKE` search, so a search never answers "nothing" about articles that exist.
+
+**The list.** In `knowledge.js`, `loadArticles()` sets `kbQueryActive` (a search or a tag filter) and `kbSearchTerms`; `renderArticleList()` then draws `kbRenderResults()` in **every** layout, before the tree/details/cards branches: tag chips (× calls `toggleTagFilter()`), and one row per article in the server's order with `kbFolderLabel(article, true)` (#481's path), date, excerpt and tags. Highlighting splits the **raw** text and escapes each piece:
+
+```js
+return text.split(re).map((part, i) => i % 2 ? '<mark class="kb-hit">' + escapeHtml(part) + '</mark>' : escapeHtml(part)).join('');
+```
+
+Marking already-escaped HTML would cut through an entity (`&amp;`) when a search word is `amp`. In an opened article, `kbHighlightArticle()` walks the body's **text nodes** only (no markup touched) after Prism has run, and puts *Hide highlights* / *Show highlights* above the text. TRAP (in the code): a `/g` regex keeps `lastIndex` between `test()` calls - reset it per node or matches are skipped.
+
+| File | Change |
+|---|---|
+| 🔴 `includes/search/search.php` | `searchKnowledgeRankJoin()` |
+| 🔴 `api/knowledge/knowledge_articles.php` | Ranked join, excerpts, `terms`; `LIKE` only as the fallback |
+| 🟡 `assets/js/knowledge.js` (`?v=93`) | `kbRenderResults()`, `kbMark()`, `kbHighlightArticle()` |
+| 🟡 `assets/css/knowledge.css` (`?v=39`) | `.kb-layout-results`, chips, `mark.kb-hit`, the toggle |
+| 🟢 `tests/knowledge-search-ranked.php` | 9 checks through the real endpoint; control: the old endpoint fails 6 |
+
+**Decided (5 December 2026):** results replace the tree in **every** layout, including Tree (the request offered "only folders with a hit" as a fallback; one list is simpler and is what Global Search already does); highlights are **on** in an opened article with a toggle there, not a setting - it only appears when you came from a search. Closest to ITIL (knowledge management): find the right article first time - ranking and context are the point.
+
 ## 🧭 Decided
 
 *1 December 2026, with Ed:*
@@ -307,6 +347,7 @@ The PR's first database test cut `handleList()` out of `knowledge_archive.php` w
 | `tests/knowledge-article-reading.php` | 5 against the database (the review-state SQL from a derived table: yesterday, today, +30, +31, none - nothing written) + 33 in Chrome: breadcrumb, meta line, sidebar highlight, table of contents beside / folded / absent / off, a click lands on the heading; folder path, badges and all three person modes |
 | `tests/knowledge-recycle-tags.php` | 10 against a TEST database (needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`): `tagsForArticles()` - exact ids and names in name order, an untagged article absent, ids it was not given not read, no ids no query; then the real `knowledge_archive.php?action=list` over HTTP as a ZZ non-admin analyst - tagged and untagged archived articles, a restricted archived article and its tag hidden, a live article not in the bin. ZZ rows removed in a `finally` |
 | `tests/knowledge-recycle-tags-browser.php` | 7 in Chrome, no database: the shipped `loadRecycleBin()` with real CSS - tags beside their article (punctuation and Unicode), tag text cannot make HTML, an untagged card has no pills, tags between title and metadata, the three buttons still there, long tags fit and wrap on a 320px card |
+| `tests/knowledge-search-ranked.php` | 9 through the real endpoint as a signed-in analyst, three ZZ477 articles indexed then removed: ranked by the corpus, two words in either order, title hit first, a word only in the HTML does not match, excerpt from text, the highlight words, a tag filter alone, the LIKE fallback. Control: the old endpoint fails 6 |
 | `tests/knowledge-pdf-branding.php` | 13 - the shipped `buildArticlePdf()` against a recording stand-in for the writer: bands on every page with tokens filled, *Page X of Y* with the final total, no text within 2mm of either rule, table margins inside the bands, at least 6mm between logo and title, `{{page}} / {{pages}}` placement, no logo and empty boxes, Branding unreadable; plus the German string |
 
 Seven existing Knowledge tests build sandboxes from `knowledge.js` and needed the new helpers stubbed (`kbHighlightSidebarFolder`, `kbListIsMixed`, `kbStateBadges`, `kbCardPerson`, `kbTreeCollapsed`). TRAP, as before: a test that extracts functions by name fails with *"X is not defined"* when a function it runs starts calling a new helper.

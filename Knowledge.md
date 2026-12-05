@@ -191,6 +191,9 @@ A tag stays in the sidebar after the last article using it has dropped it, showi
 ## Search
 
 - **Full-text search** on title + body across all active articles
+- **Results as one ranked list** *(after 5.19.0, [#477](https://github.com/edmozley/freeitsm/issues/477))*: while a search or a tag filter is on, every layout - Tree included - shows one list instead of folders: best matches first (a word in the title above a passing mention), each with its folder path, tags, date and the text around the hit with the words highlighted. Words can be in any order, and only the text counts - not the page's formatting or image names. The tags you picked are chips above the list; × removes one, and tags and words combine. Open a result and the words are highlighted in the article too, with **Hide highlights** above the text. ([How](Knowledge-Reading-and-Lists-Developer-Guide#-search-and-tag-results-as-one-ranked-list-477))
+
+![Search results: one ranked list with the folder path, the excerpt and the words highlighted, a tag chip above](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/477-results.png)
 - **Tag filtering** in the sidebar
 - **Vector / semantic search** — articles are embedded on save with the embedding model you choose (below); queries find conceptually related articles even when the words don't match
 

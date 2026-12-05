@@ -266,6 +266,8 @@ Taking the request literally, item by item.
 
 ### 5.4 Knowledge articles — a wrinkle worth naming
 
+> **Since #477** Knowledge's own search box ranks through the corpus too: `searchKnowledgeRankJoin()` returns a JOIN so Knowledge's visibility clause stays in the same query. See [Knowledge reading and lists - Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide#-search-and-tag-results-as-one-ranked-list-477).
+
 Knowledge already has *semantic* search via embeddings (`includes/knowledge/kb_ai.php`). Putting articles in the corpus adds **lexical** search over the same content. That's a complement, not a replacement — one finds *"tickets like this"*, the other finds *"the article containing this exact error code"* — but it does mean two search paths over one body of content, and the UI should be clear about which is which rather than silently picking.
 
 ---
