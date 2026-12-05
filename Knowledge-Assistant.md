@@ -116,13 +116,31 @@ When a web chat is handed to a person and they answer, that answer is knowledge 
 
 - every chat a person had to answer - once its ticket is closed or resolved (or, if you choose, as soon as a person has answered) - in the companies and departments you can see;
 - **Write** runs the same engine as *From a ticket* on the chat's ticket: it says when there is no article there, asks you questions when the answer is thin, and is told never to include anything about the person who asked;
+- **Improve** is for when an article *nearly* answered the chat - see [Improving an article from a chat](#improving-an-article-from-a-chat) below;
 - **Not needed** sets a chat aside; **Restore** brings it back. Written chats move to *Written up*, pointing at their draft.
 
 ![From web chats in the Assistant](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/chat-learn-tab.png)
 
 **Before a draft from a chat is saved, FreeITSM checks it** - in code, whatever the AI wrote - for the visitor's own name and email address, and for anything that looks like an email address, a phone number or an IP address. If it finds one it says what, and saves only if you confirm it is fine (a support mailbox, say). The draft is saved **unpublished**; you review and publish it. The next visitor with the same question then gets the answer from the AI.
 
-Improving the article that was *nearly* about it (instead of a new one) and a count of hand-offs saved are the next stages - see [the design](Learn-From-Web-Chats-Design).
+### Improving an article from a chat
+
+Often the knowledge base *nearly* had the answer - the article on the VPN exists, it just does not say what to do when the client says "authentication failed". A second article would split the answer in two; **Improve** adds it to the one that is there.
+
+1. **Improve** on a chat lists the articles closest to what the visitor asked - only ones you can read. With search embeddings set up (Settings -> AI) each shows how close it is, from the same search web chat itself uses; without them they are ranked by the words they share with the question.
+
+   ![Choosing the article to improve](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/chat-improve-pick.png)
+
+2. **Improve** on one of them: the AI reads the chat and the article and proposes a revised version using the person's answer - or says there is nothing to add (the person did something *for* the visitor, like resetting their account; it was only about this one person; the article already says it; or it is about something else, when **Write** is the better choice). Then **Not needed** sets the chat aside, or **Back** lets you choose another article.
+3. The current article and the proposal sit side by side, with a line saying what changed. The proposal is yours to edit - title and text - before you save.
+
+   ![The article now, and the proposed version](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/chat-improve-before-after.png)
+
+4. **Save** keeps the current text as a version, so it can be compared and restored under **Versions** like any other - nothing is lost. **A published article changes straight away**: that is the point of improving one, and why you read it first.
+
+The same privacy check runs before saving; if the article changed since the AI read it (someone else saved it meanwhile), Save refuses and asks you to run Improve again, so their change is not overwritten. A chat from a confidential ticket is not sent to the AI unless Tickets -> Settings allows it.
+
+A count of hand-offs saved is the next stage - see [the design](Learn-From-Web-Chats-Design).
 
 ## Settings
 
