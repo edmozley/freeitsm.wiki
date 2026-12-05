@@ -605,6 +605,7 @@
   - [↳ 🧱 Designing your CMDB](Designing-your-CMDB)
   - [↳ 🛠️ CMDB — Developer Guide](CMDB-Developer-Guide)
   - [↳ 🛠️ Impact analysis — Developer Guide](CMDB-Impact-Analysis-Developer-Guide)
+  - [↳ 📐 Redundant supply and several failures - design (#523)](CMDB-Redundant-Supply-Design)
   - [↳ 🕘 History and retiring — Developer Guide](CMDB-History-Developer-Guide)
   - [↳ 🛠️ Data quality — Developer Guide](CMDB-Data-Quality-Developer-Guide)
   - [↳ 🛠️ Record references — Developer Guide](CMDB-Record-References-Developer-Guide)
