@@ -546,3 +546,11 @@ Talk (voice assistant stage 2) and the defences on ticket text. Needs `FREEITSM_
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/talk.php
 ```
+
+## `tests/talk-live.php`
+
+Talk's OpenAI live voice (stage 2b). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 23 checks, against a ZZ fake OpenAI (`zz_fake_openai_*.php`, written into the install folder and deleted at the end) playing both `/v1/realtime/calls` (multipart) and `/v1/live/sessions` (JSON) - never the real OpenAI. The session each system is given (instructions, voice, the shared tools; gpt-live delegating to the backend model); connect sends the offer, the session and the key and returns the answer; refused when live voice is off, for a non-offer, without an OpenAI key, with no minutes left; retried without transcription when that part is refused; a wrong-key error masked; beats add minutes, capped; a tool asked for during a call runs as the person, a tool not theirs does not; System -> Talk saves only listed models and voices; the page shows the call button.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/talk-live.php
+```

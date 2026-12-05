@@ -1,6 +1,6 @@
 # A voice assistant for FreeITSM - Design
 
-**Status: AGREED - STAGES 1 AND 2 BUILT** (5 December 2026) - Ed answered the questions the same day (Decisions, at the end). Stage 1 (the first one-to-one tools) is in the [MCP server](MCP-Server); stage 2 is [Talk](Talk), in its chained mode, both for the next release. Next: realtime voice on the same page.
+**Status: AGREED - STAGES 1 AND 2 BUILT** (5 December 2026) - Ed answered the questions the same day (Decisions, at the end). Stage 1 (the first one-to-one tools) is in the [MCP server](MCP-Server); stage 2 is [Talk](Talk), in its chained mode, both for the next release. Stage 2b (OpenAI live voice - gpt-realtime and gpt-live) is built too.
 
 *Related: [MCP server](MCP-Server), [AI providers](AI-Providers), [REST API](REST-API), [War Room](War-Room) (Warbot), [3CX](3CX-Integration), [Knowledge from web chats](Learn-From-Web-Chats-Design).*
 
@@ -127,6 +127,7 @@ ITIL: this is a new **channel** into Service Desk, Incident and Service Request 
 | 2026-12-05 | Q4: OpenAI realtime first, plus the chained mode so any provider works | Ed |
 | 2026-12-05 | Q5: transcripts not kept; actions audited | Ed |
 | 2026-12-05 | No conflict with the modules' own AI features: one shared tool library (Warbot / MCP), its own `voice_ai` settings, read-only | me |
+| 2026-12-05 | Live voice: both OpenAI systems, chosen from a list - gpt-realtime (one model with the tools) and gpt-live (a voice delegating to the backend model under The AI it uses, e.g. gpt-6-luna). The browser's offer goes through FreeITSM's server, so the key, the instructions and the tool list never sit in the page. Live minutes per person per day, default 30 | me |
 | 2026-12-05 | Chained mode first (browser speech + any provider + browser voices), realtime after - Ed agreed | Ed |
 | 2026-12-05 | Defences on outsiders' text, all six (fence, strip links/emails, flag instructions, two MCP levels, hourly limit, record) - Ed agreed; the MCP tick's warning made "abundantly clear" how it could be misused (Ed) | Ed |
 | 2026-12-05 | Who has Talk: ticked per analyst on System -> Talk, like the help assistant - not a role capability as the design first said: the nearest existing feature does it that way, and the page shows each person's use beside the tick | me |

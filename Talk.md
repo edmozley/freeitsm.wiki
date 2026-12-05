@@ -32,6 +32,27 @@ The **microphone** in the header (beside the help button) opens Talk - if an adm
 
 ---
 
+## Live voice - OpenAI *(after 5.19.0)*
+
+A natural conversation, like a phone call: answers start in under a second, and you can interrupt (*"no, the other one"*). Same tools, same rules - read-only, only what you can see.
+
+![Live voice on System - Talk](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/talk-live-settings.png)
+
+**Switching it on** - System → Talk → **How Talk speaks** → **OpenAI live voice**. The AI under *The AI it uses* must be **OpenAI**, with a key. Then the **live model**:
+
+| Live model | How it works | *The AI it uses* is... |
+|---|---|---|
+| **gpt-realtime-2.1** (or -mini) | One model listens, talks and looks things up itself. Choose its **voice** (marin or cedar recommended). | used only for typed questions |
+| **gpt-live-1.1** (or gpt-live-1) | A voice that talks, handing the thinking to a backend model, which looks things up. | **the backend model** - an OpenAI model such as gpt-6-luna |
+
+**Live minutes per person per day** (default 30): live voice is paid per minute; a call hangs up when the minutes run out, and typing still works. System → Talk shows each person's live minutes over 30 days.
+
+**Using it** - the big button on the Talk page becomes a **phone**. Press it, allow the microphone, and just talk; the conversation appears as text as you go. Press it again to hang up.
+
+![The call button](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/talk-live-page.png)
+
+**What leaves your server**: while a call is open, the sound of the conversation goes to OpenAI. **Your OpenAI key never reaches the browser** - FreeITSM makes the call to OpenAI itself and hands the browser only the connection details, and every lookup the model asks for is run by FreeITSM, as the person talking.
+
 ## What leaves your server
 
 Read this before switching it on:
@@ -82,4 +103,4 @@ Everything the [MCP server](MCP-Server#what-it-can-answer) can - the same tools,
 
 ## Coming next
 
-Realtime voice (*OpenAI first*): a natural conversation you can interrupt, faster than the browser's speech - then a phone number to call from the car, and later Alexa. See [the design](Voice-Assistant-Design#the-routes-in-stages).
+A phone number to call from the car (no app, works with CarPlay and Siri), and later Alexa. See [the design](Voice-Assistant-Design#the-routes-in-stages).

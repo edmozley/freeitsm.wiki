@@ -122,6 +122,51 @@ The caller scopes the candidates (`ticketRefIdSql()` + the tool's own scope) and
 
 `tests/talk.php` (30) - see [Developer tests - Integrations](Developer-Tests-Integrations#teststalkphp). No real AI is called: the test writes a ZZ fake OpenAI-compatible server into the install's folder (`zz_fake_ai_*.php`), points `voice_ai` at it, and deletes it at the end. The fake asks for `my_tickets`, then answers with the tool's first line - so the whole loop runs, and the test reads what the fake was sent (the tools offered, the system prompt, the history).
 
+## Live voice (stage 2b) - `includes/talk_live.php`
+
+| Piece | What |
+|---|---|
+| `talkLiveModels()` | the dropdown: `gpt-realtime-2.1`, `gpt-realtime-2.1-mini` → `realtime`; `gpt-live-1.1`, `gpt-live-1` → `live`. Only these are saved (`api/system/talk.php`) - never a typed name |
+| `talkLiveSession()` | the session OpenAI is given - the same `talkSystemPrompt()` and the shared tools (`talkLiveTools()`: `mcpToolsFor()` as `{type: function, name, description, parameters}`) |
+| `talkLiveConnect()` | the browser's SDP offer in, OpenAI's answer out - the key and the session never leave the server |
+| `talkLiveRunTool()` | a tool the model asked for, run as the person through `mcpRunTool()` |
+| `talkLiveBeat()` | minutes used (`talk_usage.live_seconds`), every 30 s from the page; the call hangs up at 0 |
+| `api/talk/live.php` | `connect`, `beat`, `tool` |
+| settings | `talk_mode` (chain / live), `talk_live_model`, `talk_live_voice`, `talk_live_minutes` (30) |
+
+**The two OpenAI systems** (docs read 5 Dec 2026):
+
+```php
+// gpt-realtime: one model, its own tools. Multipart, answer SDP as text.
+talkLiveHttp("$base/v1/realtime/calls", $key, ['sdp' => $offer, 'session' => json_encode($session)], null);
+//   $session = ['type' => 'realtime', 'model' => ..., 'instructions' => ..., 'audio' => ['output' => ['voice' => 'marin'], ...], 'tools' => [...]]
+
+// gpt-live: a voice that DELEGATES to a backend model, which has the tools. JSON, answer in transport.sdp.
+talkLiveHttp("$base/v1/live/sessions", $key, json_encode(['session' => $session, 'transport' => ['type' => 'webrtc', 'sdp' => $offer]]), 'application/json');
+//   $session = ['model' => 'gpt-live-1.1', 'instructions' => ..., 'delegation' => ['type' => 'responses',
+//               'responses' => ['model' => <voice_ai model, e.g. gpt-6-luna>, 'instructions' => talkSystemPrompt(), 'tools' => [...]]]]
+```
+
+**Why the offer goes through the server** (OpenAI's "unified" WebRTC interface) rather than an ephemeral key in the browser: the session - instructions *and the list of tools* - is set by FreeITSM, so a person cannot edit their way to a different prompt or tool list; and there is no key, even a short-lived one, in the page.
+
+**On the page** (`talk/index.php`, the second script): `getUserMedia` → `RTCPeerConnection` with the microphone track and a data channel `oai-events` → offer → `api/talk/live.php connect` → answer. Events on the data channel:
+
+| System | Event | Done with it |
+|---|---|---|
+| realtime | `response.done` with `output[]` items of type `function_call` | run each (`action=tool`), send `conversation.item.create` `{type: function_call_output, call_id, output}`, then `response.create` |
+| realtime | `conversation.item.input_audio_transcription.completed` / `response.output_audio_transcript.done` | the transcript bubbles |
+| live | `response.event` wrapping `response.output_item.done` with a `function_call` item | run it, send `response.item.create` (with `delegation_id`) and `response.create` |
+| live | `session.input_transcript.delta` / `session.output_transcript.delta` | grow the current bubble |
+| both | `error` | shown, escaped |
+
+Set `window.TALK_DEBUG = true` in the console to log every other event; `window.TALK_LIVE` exposes `start`, `stop` and `onEvent`.
+
+> ⚠️ **TRAP:** OpenAI's error for a wrong key repeats part of it (`sk-ab12****0a60`). `talkLiveError()` masks anything key-shaped before it reaches the page - keep it.
+
+> ⚠️ **TRAP:** if OpenAI refuses the input-transcription settings (models change), `talkLiveConnect()` connects again without them - the call matters more than the transcript of what the person said.
+
+**Tested** (`tests/talk-live.php`, 23) against a ZZ fake OpenAI playing both systems - never the real one. **Not yet tried against the real OpenAI service** when written: the event names come from OpenAI's documentation; if a live call misbehaves, `TALK_DEBUG` shows what arrived.
+
 ## Not built yet
 
-Realtime voice (stage 2b - the same tools, an OpenAI realtime session minted by the server); a phone number (stage 4); OAuth for Alexa and AI apps (stage 5); changes by voice (stage 3, after read-only has proved itself). See [the design](Voice-Assistant-Design).
+A phone number (stage 4); OAuth for Alexa and AI apps (stage 5); changes by voice (stage 3, after read-only has proved itself). See [the design](Voice-Assistant-Design).
