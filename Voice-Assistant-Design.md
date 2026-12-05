@@ -1,6 +1,6 @@
 # A voice assistant for FreeITSM - Design
 
-**Status: PROPOSAL** (5 December 2026) - Ed's idea; questions for Ed at the end. Nothing built.
+**Status: AGREED** (5 December 2026) - Ed answered the questions the same day (Decisions, at the end). Building from stage 1.
 
 *Related: [MCP server](MCP-Server), [AI providers](AI-Providers), [REST API](REST-API), [War Room](War-Room) (Warbot), [3CX](3CX-Integration), [Knowledge from web chats](Learn-From-Web-Chats-Design).*
 
@@ -45,6 +45,26 @@
 4. **Call FreeITSM - a phone number.** The car route: works through CarPlay / Android Auto and any phone's own assistant ("Hey Siri, call FreeITSM"), no app, no screen. The caller is recognised by their registered mobile number **and** a PIN they set; unknown numbers hear nothing. Needs a phone number from a SIP provider (the admin's own account) - set up under System -> Integrations.
 5. **Alexa, and AI apps that need sign-in.** FreeITSM becomes an OAuth sign-in provider (a person links their FreeITSM account once, sees exactly what it may read and do, and can revoke it). That unlocks an *"Alexa, ask FreeITSM..."* skill (an Amazon developer account and a public HTTPS address are needed) and AI-app connectors that only sign in with OAuth. The biggest piece of work; also useful beyond voice.
 6. **It calls you (later).** "Ring me if a P1 comes in out of hours" - an outbound call that briefs you and lets you acknowledge. Only after 3 and 4 have proved themselves.
+
+## Living beside the AI features already in FreeITSM
+
+Ed asked (5 December 2026) whether this conflicts with the *Ask AI* features modules already have. It does not, by design - they do different jobs:
+
+| Already there | What it is | The Talk page |
+|---|---|---|
+| Projects assistant, CMDB assistant | Work **inside one record or module**, remember their conversation, **propose changes** you apply | Does not replace them, does not share their memory, proposes nothing (read-only) |
+| Ticket AI (summary, read, clean-up reply, merge summary), Problems root cause, Messaging suggest/summary | Helpers on **one ticket or problem** | Can tell you *about* a ticket; the helpers stay where the work is |
+| Knowledge AI chat, web chat | Answers **from articles** | Can search Knowledge as one of its tools |
+| War Room - Warbot and the sitrep | Typed questions **across modules** for a major incident | The same tools, by voice - **one tool library**, so both give the same answer and a fix lands in both |
+| Help assistant | *How do I...* in FreeITSM | *How do I* questions are handed to it |
+| Forms, LMS, Workflow AI | Generate content or run a step | Unrelated |
+
+What keeps it that way:
+- **One tool library** - the Talk page uses the tools Warbot and the MCP server already share (`includes/warbot/tools.php`, `includes/mcp/tools.php`), and the new ones go there too, so every front door gains them.
+- **Its own AI settings** - a `voice_ai` entry in the AI settings registry (provider, model, key), so switching it on changes nothing about any module's AI. Realtime voice needs a provider that has it (OpenAI first) even where the modules use another.
+- **Read-only** - nothing on the Talk page can change a record, so it can never disagree with what the Projects or CMDB assistant proposes.
+
+**One page, any module** - yes: ask about anything you can open, in one place. It answers what it has a tool for; today the shared tools cover projects, open incidents and spikes, related tickets, on call, service status, recent changes, assets, CMDB impact, known errors, suppliers and morning checks. Stage 1 adds the gaps a manager asks first: *my queue*, *what breached or is about to*, *summarise ticket N*, *waiting for my approval*, *search Knowledge*. Modules without a tool yet get one, module by module.
 
 ## Settings
 
@@ -101,3 +121,9 @@ ITIL: this is a new **channel** into Service Desk, Incident and Service Request 
 | Date | Decision | Who |
 |---|---|---|
 | 2026-12-05 | Explore a voice assistant - "as powerful as Alexa", not only a briefing; design page first | Ed |
+| 2026-12-05 | Q1: the built-in Talk page first - one page to ask about any module | Ed |
+| 2026-12-05 | Q2: everything read-only for now | Ed |
+| 2026-12-05 | Q3: approvals by voice later, a separate setting, off by default, reason spoken and stored | Ed |
+| 2026-12-05 | Q4: OpenAI realtime first, plus the chained mode so any provider works | Ed |
+| 2026-12-05 | Q5: transcripts not kept; actions audited | Ed |
+| 2026-12-05 | No conflict with the modules' own AI features: one shared tool library (Warbot / MCP), its own `voice_ai` settings, read-only | me |
