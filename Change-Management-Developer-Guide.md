@@ -50,6 +50,7 @@ All in `includes/db_verify_schema.php` and `database/freeitsm.sql`.
 | `change_comments` | comments on the timeline |
 | `change_attachments` | files, with `sha256` and `client_reference` (REST idempotency) |
 | `change_tickets` | tickets of any type linked to a change (the screen said "incidents" until 4.9.0, #245) |
+| `change_cmdb_objects` | CMDB objects a change works on (after 5.19.0, #509) - [below](#configuration-items-after-5190-509) |
 | `change_templates`, `change_template_versions`, `change_template_teams` | standard-change templates: the working draft, its versions, who may use it |
 | `change_relations` | a change's link to a problem - written from Problem Management, not from this module |
 
@@ -354,6 +355,118 @@ No test in `tests/` covers linked tickets. By hand, on a test install:
 3. A ticket with no type links and shows with no pill.
 4. Multi-company: a change in company A lists only company A's tickets; posting another company's ticket id to `link_ticket.php` is refused.
 5. Switch to dark mode and check the pill is readable.
+
+## Configuration items *(after 5.19.0, [#509](https://github.com/edmozley/freeitsm/issues/509))*
+
+Changelog #3357. A change names the CMDB objects it works on; the change page then shows what else those objects could take down and whether another change is on them at the same time. User side: [Change Management](Change-Management#configuration-items-on-a-change-after-5190-509).
+
+### Files
+
+| File | What it does |
+|---|---|
+| `includes/services/changes.php` | `ciLinksReady()`, `linkCi()`, `unlinkCi()`, `ciPicture()` - every rule |
+| `api/change-management/change_cis.php` | the change page's endpoint: GET the picture, POST `action` link / unlink (`requireModuleWriteJson('changes')`) |
+| `api/cmdb/get_object_changes.php` | the CI page's Changes card - gated on CMDB access to the CI, then Changes access, then `activeTenantFilter` on each change |
+| `assets/js/change-management.js` | `loadChangeCis()`, `cmCiSearch()`, `linkChangeCi()` / `unlinkChangeCi()` - the section is a placeholder `#cmCisSection` filled after the detail view is drawn |
+| `cmdb/object.js` | `loadCiChanges()` + `changesHtml()` - the Changes card |
+| `api/v1/resources/changes.php`, `api/v1/resources/cmdb.php` | `apiChangeCisList/Link/Unlink`, `apiCmdbObjectChanges` |
+| `tests/change-cmdb-links.php` | 13 checks - see [Developer tests: Changes](Developer-Tests-Changes#testschange-cmdb-linksphp) |
+
+### The table
+
+```sql
+CREATE TABLE IF NOT EXISTS `change_cmdb_objects` (
+    `id`               INT NOT NULL AUTO_INCREMENT,
+    `change_id`        INT NOT NULL,
+    `cmdb_object_id`   INT NOT NULL,
+    `created_by_id`    INT NULL,
+    `created_datetime` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_change_cmdb_objects` (`change_id`, `cmdb_object_id`),
+    KEY `idx_change_cmdb_objects_ci` (`cmdb_object_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+The same shape as `change_tickets` and `ticket_cmdb_objects`: once per pair (`uq_change_cmdb_objects`), and a key on the CI for the CI page and the overlap query. No foreign keys, like the rest of the CMDB link tables; the deletes below clean up instead. `created_by_id` is in the analyst offboarding map (`includes/analyst_lifecycle.php`, kind `history`).
+
+### Linking: the same-company rule
+
+`linkCi()` refuses an object the actor cannot see (`canAccessTenantRow` - "not found"), then one whose company differs from the change's, with `NULL` normalised to the Default company - the rule ticket links already follow. A duplicate is caught from the unique key (MySQL 1062) and becomes a `conflict` (409 over REST) rather than a check-then-insert race. Each link and unlink writes a `change_audit` row with `field_name` `Configuration item` and the CI's name, so the Activity timeline needs no new code.
+
+### What else it could affect
+
+```php
+        $affected = [];
+        foreach ($linked as $id) {
+            $blast = cmdbBlastRadius($conn, $id, cmdbImpactTenantScope($conn, $id));
+            foreach ($blast['nodes'] as $n) {
+                $nid = (int)$n['id'];
+                if (in_array($nid, $linked, true) || isset($affected[$nid])) continue;
+                $affected[$nid] = ['id' => $nid, 'name' => $n['name'], 'class_name' => $n['class_name'] ?? null];
+            }
+        }
+```
+
+One `cmdbBlastRadius()` per linked CI - the engine behind *If this failed* ([CMDB impact analysis](CMDB-Impact-Analysis-Developer-Guide)) - within that CI's company (`cmdbImpactTenantScope`), merged by id. The linked CIs themselves are left out: they are the change, not its side effects. Retired CIs never appear, because the walk already skips them (#510). The screen groups the result by class:
+
+```js
+    // Group what else is affected by class, as the request asked.
+    const byClass = {};
+    affected.forEach(a => { (byClass[a.class_name || '-'] = byClass[a.class_name || '-'] || []).push(a); });
+```
+
+It is **information only**: nothing writes to the change's Impact or risk score. That was deliberate - the request asked to *see* what a change could affect, and the risk policy ([Change Risk Policies](Change-Risk-Policies)) belongs to the analyst.
+
+### Overlapping changes
+
+Another change counts when it is linked to one of the same CIs, is not in a closed status, and its work window overlaps this one's (`start < our end AND end > our start` - touching windows do not overlap). Both changes need a work start and end. It is a warning on the page, never a block: two changes on one server at once can be planned.
+
+```php
+            // TRAP: a CI with no company can be linked from changes in several companies -
+            // never name another company's change here.
+            $scoped = $ctx->companyScope !== null && isMultiTenant($conn);
+            $def = $scoped ? getDefaultTenantId($conn) : 0;
+            foreach ($ov->fetchAll(PDO::FETCH_ASSOC) as $o) {
+                $tid = $o['tenant_id'] === null ? $def : (int)$o['tenant_id'];
+                unset($o['tenant_id']);
+                if (!$scoped || in_array($tid, $ctx->companyScope, true)) $overlaps[] = $o;
+            }
+        }
+```
+
+> ⚠️ **TRAP:** the overlap query starts from the CI, not from the change, so it can reach changes in **other companies** when a CI has no company. The loop above drops them for a company-scoped actor. Never return the query's rows straight to the screen.
+
+### Deletes
+
+`deleteChange()` removes the change's rows (`if (self::ciLinksReady($conn))`), and `CmdbService::deleteObject()` removes the links of every CI it deletes:
+
+```php
+            // GH #509: and its links to changes (the change's audit keeps the name).
+            try { $conn->prepare("DELETE FROM change_cmdb_objects WHERE cmdb_object_id IN ($ph)")->execute($ids); }
+            catch (PDOException $e) { if (($e->errorInfo[1] ?? 0) != 1146) throw $e; }   // before Database Verification
+```
+
+The 1146 guard is for an install whose CMDB delete runs before Database Verification has created the table. The change's audit keeps the CI's name after the CI is gone.
+
+### Who sees it
+
+- The change page section shows only when `window.CHG_SHOW_CMDB` is true - `analystCanAccessModule(..., 'cmdb')` in `change-management/index.php`. Without CMDB access the analyst could not open the objects it links to.
+- With Read only access to Changes (`MODULE_LEVEL === 'read'`) the list shows, the search box and the unlink buttons do not; `change_cis.php` refuses a POST anyway.
+- The CI page card shows only when the endpoint says `ready` and not `no_access` (the analyst cannot open Changes).
+
+### REST
+
+`GET` / `POST /changes/{id}/configuration-items` and `DELETE /changes/{id}/configuration-items/{cmdb_object_id}` (scopes `changes.read` / `changes.update`) call the same service methods with `ActorContext::fromApiKey()`. `GET /cmdb/objects/{id}/changes` (scope `changes.read`, since it lists changes) loads the CI with the key's company check, then filters the changes with `apiKeyTenantFilter`. OpenAPI: `ChangeConfigurationItems`, `ChangeCiLinkResult`, `CmdbLinkedChange`; catalogue entries in `api/v1/spec.json`.
+
+### Decisions
+
+| Decision | Why | Who |
+|---|---|---|
+| Links are made on the change; the CI page only lists them | the change is where the person planning the work is; one place to add avoids two half-used pickers | Me, from the request |
+| "Could affect" is shown, never written into Impact or the risk score | the request asked to see it; the risk policy and Impact stay the analyst's judgement | Me |
+| Overlaps warn, never block | two changes on one server in one window are often planned together | Me |
+| Only open changes count as overlapping | a closed change is not going to happen | Me |
+| No new settings | nothing here changes behaviour until someone links a CI, and the section is hidden from analysts without CMDB access | Me |
 
 ## The list's labelled columns *(5.8.0, #3060)*
 

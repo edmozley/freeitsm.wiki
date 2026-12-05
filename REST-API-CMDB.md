@@ -127,6 +127,10 @@ The first three lists are what is attached **directly**. `blast_radius` is every
 
 *(after 5.19.0, [#508](https://github.com/edmozley/freeitsm/issues/508))* Every change to the object, newest first: `kind` (`created`, `deleted`, `name`, `parent`, `planned`, `property`, `relationship`), `when` (UTC), `who`, `source` (`app`, `api`, `discovery`, `assistant`, `workflow`), `field` / `label` (the property), `old` / `new`, and for a relationship `verb` (as read from this object), `other_id`, `other_name` and `action` (`added` / `removed`). Works for a **deleted** object too - its history is kept. Other objects are named only within the key's companies. Changes made through this API are recorded with `source: "api"`. Schema: `CmdbHistoryEntry`.
 
+### 🟢 `GET /cmdb/objects/{id}/changes` — linked changes &nbsp; `🔑 changes.read`
+
+*(after 5.19.0, [#509](https://github.com/edmozley/freeitsm/issues/509))* The changes this object is linked to, open ones first: `id`, `change_number`, `title`, `status`, `is_closed`, `work_start_at`, `work_end_at` (local wall-clock, as on `/changes`). Both the object and each change are limited to the key's companies. Link and unlink from the change: [`/changes/{id}/configuration-items`](REST-API-Changes#-configuration-items-after-5190-509). Schema: `CmdbLinkedChange`.
+
 ### 🟢 `GET /cmdb/objects/{id}/asset-link` — the linked asset &nbsp; `🔑 asset_ci_links.read`
 
 The asset this CI is the same equipment as ([#201](Asset-CI-Link)), and every earlier period, the same shape as [`GET /assets/{id}/ci-link`](REST-API-Assets#-the-configuration-item-link-gh-201). With `assets.read`, `current` includes `details` read live from the asset (which ones: CMDB → Settings → Asset card). Without it, the asset end is `{"restricted": true}`. `GET /cmdb/objects/{id}` also carries a read-only `linked_asset`: `{id, name}`, restricted, or `null`. Linking and unlinking are on the asset: `POST` / `DELETE /assets/{id}/ci-link`.

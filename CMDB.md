@@ -149,6 +149,14 @@ When something leaves service - a server decommissioned, a subscription cancelle
 
 How it works: [CMDB history - Developer Guide §10](CMDB-History-Developer-Guide#10--retiring-a-ci-510).
 
+## Changes *(after 5.19.0, [#509](https://github.com/edmozley/freeitsm/issues/509))*
+
+The **Changes** card on an object lists the changes it is linked to - open ones first, each with its number, status and work window. Links are made on the change (**Configuration items**, below Linked tickets - see [Change Management](Change-Management#configuration-items-on-a-change-after-5190-509)), and the change then shows what else the object could affect and warns when another change works on it at the same time. The card shows to people who can open Change Management; with no changes linked it says where to link one.
+
+![The Changes card on an object: two changes, each with its status and work window](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/509-ci-changes.png)
+
+REST: `GET /cmdb/objects/{id}/changes` ([REST API - CMDB](REST-API-CMDB#-get-cmdbobjectsidchanges--linked-changes--changesread)).
+
 ## AI Summary
 
 Pink-tinted card at the top of every detail page with a sparkle ✨ label. Click *Generate* (or *Regenerate*) to have Claude produce a 2-3 sentence prose synthesis covering class + hierarchy + owner + what depends on it.

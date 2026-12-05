@@ -65,6 +65,46 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/change-field-labels.php
 
 ---
 
+## `tests/change-cmdb-links.php`
+
+### What it tests
+
+Configuration items on a change ([#509](https://github.com/edmozley/freeitsm/issues/509)) - `ChangesService::linkCi()`, `unlinkCi()`, `ciPicture()`, the change page's `api/change-management/change_cis.php` and the CI page's `api/cmdb/get_object_changes.php`. Internals: [Change Management - Developer Guide](Change-Management-Developer-Guide#configuration-items-after-5190-509).
+
+### How it works
+
+13 checks over a `ZZ509 Kit` class, three CIs (a server the app depends on, and one with no changes) and three changes - two with overlapping work windows, one a month later:
+
+- **Linking (4)** through the endpoint, as a signed-in analyst: the CI is listed; *could affect* has the app but not the server itself; the `change_audit` row (`Configuration item`); a second link is refused.
+- **Overlaps (2)**: the overlapping change is named, the later one and the change itself are not.
+- **The CI page (2)**: the server lists its three changes; the CI with none lists none.
+- **Removing (3)**: unlink empties the picture; deleting a change and deleting a CI leave no `change_cmdb_objects` rows.
+- **REST (1)**: the four routes are in `api/v1/lib/routes.php`.
+- **Clean-up (1)**: no `ZZ509` CI or change is left.
+
+It **writes** and removes all of it in `finally` (changes, their audit rows, CIs, their history, the class). Run it on a test install only.
+
+### Run it
+
+```
+cd C:/wamp64/www/freeitsm-prtest
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/change-cmdb-links.php
+```
+
+```
+  PASS  the change page links a CI
+  ...
+  13 passed, 0 failed
+```
+
+### If it fails
+
+- **"...and says what else it could affect"** - `ciPicture()` no longer walks `cmdbBlastRadius()` for each linked CI, or no longer leaves the linked CIs out. Needs an active relationship type that carries impact; the test skips without one.
+- **"an overlapping change on the same CI is named"** - the window comparison in `ciPicture()` changed. Touching windows deliberately do not overlap.
+- **"deleting a change / a CI removes its links"** - the `DELETE FROM change_cmdb_objects` in `deleteChange()` or `CmdbService::deleteObject()` is gone.
+- **"everything it made is gone again"** - check `$changes` and `$made` are still filled through closures that capture by reference (see [Code traps](Code-Traps)).
+- **SKIP** - run Database Verification there: it adds `change_cmdb_objects`.
+
 ## `tests/change-announce-maintenance.php`
 
 ### What it tests

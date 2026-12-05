@@ -237,6 +237,34 @@ Every audited event — field changes, status changes, CAB roster edits, votes, 
 
 ---
 
+## 🔗 Configuration items (after 5.19.0, [#509](https://github.com/edmozley/freeitsm/issues/509))
+
+The CMDB objects a change works on. Same rules as the change page: the object must be in the change's company, and every link and unlink is in the change's audit (`field_name` `Configuration item`).
+
+### 🟢 `GET /changes/{id}/configuration-items` &nbsp; `🔑 changes.read`
+
+```json
+{"data": {
+  "ready": true,
+  "configuration_items": [{"id": 525, "name": "SQL01", "class_name": "Server", "retired": false}],
+  "could_affect": [{"id": 526, "name": "Payroll", "class_name": "Application"}],
+  "overlapping_changes": [{"id": 260, "change_number": "CHG-0260", "title": "Move SQL01 to new storage",
+                           "work_start_at": "2031-03-01T22:00:00", "work_end_at": "2031-03-02T01:00:00"}]
+}}
+```
+
+`could_affect` is everything the linked objects' failure could reach (the union of each one's blast radius, without the linked objects themselves). `overlapping_changes` lists other **open** changes on the same objects whose work window overlaps this one's; both need a work start and end. `ready` is `false` before Database Verification. Schema: `ChangeConfigurationItems`.
+
+### 🔵 `POST /changes/{id}/configuration-items` &nbsp; `🔑 changes.update`
+
+`{"cmdb_object_id": 525}` - `201` with `{change_id, cmdb_object_id, linked: true}`. Another company's object -> `422`; already linked -> `409`.
+
+### 🔴 `DELETE /changes/{id}/configuration-items/{cmdb_object_id}` &nbsp; `🔑 changes.update`
+
+Removes the link only; `404` if it was not linked.
+
+---
+
 ## 📎 Evidence attachments (3.12.0, [#194](https://github.com/edmozley/freeitsm/issues/194))
 
 A pipeline can attach evidence - a test report, a scan, a sign-off - to a change **without being able to change anything else**. The key needs `change_attachments.create` (and `.read` to list and download); it does not need, and is not given by, `changes.update`, so it cannot edit, approve, vote, cancel or delete. Read only access to Change Management still refuses an upload, and company scope applies as everywhere.

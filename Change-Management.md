@@ -113,6 +113,23 @@ The **Linked tickets** section of a change lists the tickets connected to it. Th
 
 Before 4.9.0 this section was called *Linked incidents*. It always accepted any ticket, so only the wording changed. The data, the API and the history are untouched.
 
+## Configuration items on a change *(after 5.19.0, [#509](https://github.com/edmozley/freeitsm/issues/509))*
+
+Below Linked tickets, **Configuration items** lists the servers, applications, switches - anything in the [CMDB](CMDB) - that the change works on.
+
+- **Link one**: type its name in the box and pick it. On a multi-company install only the change's own company is offered, and retired objects are not offered at all.
+- **Could affect N other configuration items** opens to show everything else that depends on what you linked, grouped by class - the same walk as *If this failed* on the object's own page. It is information for judging **Impact** and who to tell; the change's Impact and risk score are still yours to set.
+- **Heads up**: when another open change works on one of the same objects and its work window overlaps this one's, a yellow note names it, with its window. It is a warning, never a block - two changes on one server at once may be planned.
+- **Unlink** (the cross) removes the link only. Linking and unlinking both appear in the change's Activity timeline.
+- The object's own page has a **Changes** card listing every change it is linked to, open ones first ([CMDB](CMDB#changes-after-5190-509)).
+- The section shows to people who can open the CMDB. With Read only access to Change Management it lists the objects but offers no link or unlink.
+- Deleting the change, or the object, removes the link. Needs Database Verification.
+- REST: `GET` / `POST /changes/{id}/configuration-items` and `DELETE /changes/{id}/configuration-items/{cmdb_object_id}` ([REST API - Changes](REST-API-Changes#-configuration-items-after-5190-509)).
+
+![A change with SQL01 linked: what else it could affect, grouped by class, and a note about another change on SQL01 at an overlapping time](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/509-change-cis.png)
+
+How it works: [Change Management - Developer Guide](Change-Management-Developer-Guide#configuration-items-after-5190-509).
+
 ## Announcing a change's outage on Service Status
 
 📄 **Step-by-step guide with screenshots:** [Announcing a change's outage on Service Status (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Change-Service-Status-Announcements-Guide.pdf)
@@ -266,3 +283,4 @@ Interactive guide at `change-management/help.php` covering change types, lifecyc
 | `change_audit` | Field-level change history |
 | `change_comments` | Threaded comments on the activity timeline |
 | `change_attachments` | File attachments |
+| `change_cmdb_objects` | Configuration items linked to a change (after 5.19.0, #509) |
