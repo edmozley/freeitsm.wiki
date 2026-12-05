@@ -189,6 +189,35 @@ Remember a PHP fatal is served as **HTTP 200**. Check the body, not the status c
 
 ---
 
+## 7b. Learning from web chats (after 5.19.0)
+
+Ed's idea ([design](Learn-From-Web-Chats-Design)). A handed-over web chat is already a ticket holding the transcript (`webchat_conversations.ticket_id`), so stage 1 is mostly a list and a guard - the drafting is this guide's engine, unchanged, called with that `ticket_id`.
+
+| File | What |
+|---|---|
+| `includes/knowledge/chat_learn.php` | `chatLearnEnabled()`, `chatLearnList()` (chats with `agent_joined_datetime`, through `ticketScopeFilter()`), `chatLearnMark()`, `chatLearnPrivacyHits()` |
+| `api/knowledge/chat_learn.php` | `GET ?status=open|written|dismissed`, `POST dismiss / restore` |
+| `api/knowledge/writeup_save.php` | `conversation_id`: the privacy check, then marks the chat written |
+| `webchat_learn` | one row per chat acted on (`written` + `article_id`, or `dismissed`); no row = still to look at |
+| Settings | `knowledge_chat_learn` (0/1, default 0), `knowledge_chat_learn_answered` (0 = once its ticket is closed, the default; 1 = as soon as a person answered) - through `assistant_settings.php`, clamped like the gap settings |
+
+**The privacy check is in code, not in the prompt.** The prompt already bans personal details; this does not trust it:
+
+```php
+function chatLearnPrivacyHits(array $conv, string $html): array
+{
+    ...
+    if ($email !== '' && stripos($text, $email) !== false) $hits[] = 'the visitor\'s email address';
+    // each part of the visitor's name, 3+ letters, as a word
+    if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', $text, $m)) $hits[] = 'an email address (' . $m[0] . ')';
+    if (preg_match('/\b(?:\d{1,3}\.){3}\d{1,3}\b/', $text, $m)) $hits[] = 'an IP address (' . $m[0] . ')';
+    // a phone number: 9+ digits, so "6.0.0" is not one
+```
+
+`writeup_save.php` returns `privacy: [...]` and saves nothing until the page resends with `save_anyway` - the analyst read what was found and decided it is fine. Saved drafts are unpublished, as every assistant draft is.
+
+> ⚠️ **TRAP:** Database Verification needs an `id` primary key on every table - `webchat_learn` keeps `conversation_id` as a UNIQUE key, not the primary key, for that reason.
+
 ## 8. Testing
 
 ```

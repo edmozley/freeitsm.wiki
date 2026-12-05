@@ -490,3 +490,11 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<instal
 ```
 
 See [Knowledge in tickets - Developer Guide](Knowledge-In-Tickets-Developer-Guide).
+
+## `tests/knowledge-chat-learn.php`
+
+Learning from web chats, stage 1 (Ed's idea). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 17 checks: the privacy check finds the visitor's email and name, an email address, an IP and a phone number, and leaves a clean how-to and a version number alone; over a ZZ chat (removed at the end) through `api/knowledge/chat_learn.php` and `writeup_save.php` - no list while the setting is off; a chat with its ticket still open joins only when set to "as soon as a person answered"; closed, it is listed; Not needed and Restore; a draft with personal details is not saved and says what it found; a clean one is saved unpublished and the chat marked written.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-chat-learn.php
+```

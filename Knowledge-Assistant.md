@@ -110,6 +110,20 @@ The button only appears when:
 
 ---
 
+## From web chats *(after 5.19.0)*
+
+When a web chat is handed to a person and they answer, that answer is knowledge the AI did not have. Turn on **Settings -> AI -> Assistant -> Suggest articles from web chats a person answered** and the Assistant gets a **From web chats** tab:
+
+- every chat a person had to answer - once its ticket is closed or resolved (or, if you choose, as soon as a person has answered) - in the companies and departments you can see;
+- **Write** runs the same engine as *From a ticket* on the chat's ticket: it says when there is no article there, asks you questions when the answer is thin, and is told never to include anything about the person who asked;
+- **Not needed** sets a chat aside; **Restore** brings it back. Written chats move to *Written up*, pointing at their draft.
+
+![From web chats in the Assistant](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/chat-learn-tab.png)
+
+**Before a draft from a chat is saved, FreeITSM checks it** - in code, whatever the AI wrote - for the visitor's own name and email address, and for anything that looks like an email address, a phone number or an IP address. If it finds one it says what, and saves only if you confirm it is fine (a support mailbox, say). The draft is saved **unpublished**; you review and publish it. The next visitor with the same question then gets the answer from the AI.
+
+Improving the article that was *nearly* about it (instead of a new one) and a count of hand-offs saved are the next stages - see [the design](Learn-From-Web-Chats-Design).
+
 ## Settings
 
 **Knowledge → Settings → AI**, under *Assistant*.
@@ -153,6 +167,8 @@ The assistant needs three new database tables. Run **System → Database Verific
 ---
 
 ## See also
+
+- [Learn from web chats - design](Learn-From-Web-Chats-Design)
 
 - [Knowledge Base](Knowledge) — the module itself
 - [Knowledge Assistant Developer Guide](Knowledge-Assistant-Developer-Guide) — how it works underneath
