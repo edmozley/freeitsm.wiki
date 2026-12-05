@@ -53,7 +53,7 @@ Chart.js draws each chart on a canvas whose **CSS size is fixed in millimetres**
 | 🗄️ | `includes/db_verify_schema.php`, `database/freeitsm.sql`, `api/system/db_verify.php` | `report_packs` (the design as one JSON document) and `report_pack_shares`; FKs |
 | 🔒 | `includes/report_packs/access.php` | Roles (owner / edit / view), share matching, the list query, saving shares |
 | 🧱 | `includes/report_packs/blocks.php` | **The registry**: handlers (module, kind, option schema, data function) and toolbox items |
-| 🧱 | `includes/report_packs/blocks_tickets.php` · `blocks_status.php` · `blocks_software.php` · `blocks_assets.php` · `blocks_projects.php` · `blocks_changes.php` · `blocks_problems.php` · `blocks_starters.php` · `blocks_checks.php` | The data functions, one file per area. `blocks_problems.php` (after 5.19.0, #514, module `problems`): open = `COALESCE(ps.is_closed, 0) = 0`; known error, root cause and age are the state when run (nothing dates them), opened / closed use `created_datetime` / `closed_datetime`, *most tickets* counts `problem_tickets` rows made in the period - [Problem Management - Developer Guide §3b](Problem-Management-Developer-Guide#3b-the-report-packs-blocks); test `tests/problems-table-and-report-packs.php` (17, seeded in 2001, rolled back). `blocks_checks.php` (5.11.0, Morning Checks, module `morning-checks`): `rpChecksPeriod()` walks each check's days from `max(period start, CreatedDate)` to `min(period end, today)` asking `MorningCheckSchedule::isDue()` - the same answer the round and Watchtower give - so *Not checked* is a due day with no `morningChecks_Results` row, for active checks only; exceptions are results whose status has `RequiresNotes = 1`; notes are tag-stripped text; no company clause (the tables have none). Test `tests/report-packs-checks.php` (17, rolled back). `blocks_starters.php` (5.2.0, #324) filters cases by `jml_cases.effective_date` (the person's date, not when the case was opened), counts progress from the subtasks of `jml_cases.parent_task_id` exactly as `StartersService::listCases()` does, and works out *Ready on the day* in SQL as "no step that is open, has no `completed_datetime`, or was completed on or after the day after the date"; tested by `tests/report-packs-starters.php` (17, seeded cases in 2001, rolled back). Its own page: [Starters & leavers blocks - Developer Guide](Report-Packs-Starters-Blocks-Developer-Guide). `blocks_projects.php` (3.2.0) reuses `projectTaskStats()` / `projectDecorate()` from `includes/projects/read.php`, so its health is the portfolio's; its `projects` multi option is sourced by `rpProjectChoices()` (the viewer's companies), which is why `rpOptionSource()` now takes the analyst id |
+| 🧱 | `includes/report_packs/blocks_tickets.php` · `blocks_status.php` · `blocks_software.php` · `blocks_assets.php` · `blocks_projects.php` · `blocks_changes.php` · `blocks_problems.php` · `blocks_knowledge.php` · `blocks_starters.php` · `blocks_checks.php` | The data functions, one file per area. `blocks_problems.php` (after 5.19.0, #514, module `problems`): open = `COALESCE(ps.is_closed, 0) = 0`; known error, root cause and age are the state when run (nothing dates them), opened / closed use `created_datetime` / `closed_datetime`, *most tickets* counts `problem_tickets` rows made in the period - [Problem Management - Developer Guide §3b](Problem-Management-Developer-Guide#3b-the-report-packs-blocks); test `tests/problems-table-and-report-packs.php` (17, seeded in 2001, rolled back). `blocks_checks.php` (5.11.0, Morning Checks, module `morning-checks`): `rpChecksPeriod()` walks each check's days from `max(period start, CreatedDate)` to `min(period end, today)` asking `MorningCheckSchedule::isDue()` - the same answer the round and Watchtower give - so *Not checked* is a due day with no `morningChecks_Results` row, for active checks only; exceptions are results whose status has `RequiresNotes = 1`; notes are tag-stripped text; no company clause (the tables have none). Test `tests/report-packs-checks.php` (17, rolled back). `blocks_starters.php` (5.2.0, #324) filters cases by `jml_cases.effective_date` (the person's date, not when the case was opened), counts progress from the subtasks of `jml_cases.parent_task_id` exactly as `StartersService::listCases()` does, and works out *Ready on the day* in SQL as "no step that is open, has no `completed_datetime`, or was completed on or after the day after the date"; tested by `tests/report-packs-starters.php` (17, seeded cases in 2001, rolled back). Its own page: [Starters & leavers blocks - Developer Guide](Report-Packs-Starters-Blocks-Developer-Guide). `blocks_projects.php` (3.2.0) reuses `projectTaskStats()` / `projectDecorate()` from `includes/projects/read.php`, so its health is the portfolio's; its `projects` multi option is sourced by `rpProjectChoices()` (the viewer's companies), which is why `rpOptionSource()` now takes the analyst id |
 | 🧱 | `includes/report_packs/criteria.php` | Date presets resolved in the **viewer's** timezone; the company clause |
 | 🧱 | `includes/services/service_uptime.php` | `incidentsBetween` / `summaryBetween` / `dailyStripBetween` — fixed ranges beside the board's own window methods |
 | 📐 | `includes/report_packs/design.php` | The design's shape, the starter design, and `rpCleanDesign()` — the check every save goes through |
@@ -145,6 +145,52 @@ Blocks are a flat list. The engine packs them into rows left to right until 12 c
 4. Run `php tests/report-packs-blocks.php` — it runs **every option value** of every handler and fails on a missing label.
 
 `$opts` has already been through `rpCleanOpts()`: a function never sees a value its schema did not declare.
+
+### The Knowledge blocks: the reader's permissions, not the module's (after 5.19.0, #470)
+
+Most areas gate on **module** access and the **company**. Knowledge cannot stop there: within the module an article can be in a folder the reader may not open, on an access list, or for a narrower audience. So `blocks_knowledge.php` builds every query over one scope - the reader's own visibility, then the pack's company by **Knowledge's** rule (`tenant_id` NULL = shared with every company, the opposite of tickets), then the block's audience option:
+
+```php
+function rpKbScope(PDO $conn, int $analystId, $tenant, string $lifecycle = 'live', string $audience = ''): array
+{
+    [$sql, $params] = knowledgeVisibilitySql($conn, KnowledgeViewer::forAnalyst($conn, $analystId), 'a', ['lifecycle' => $lifecycle]);
+    $sql = '1=1' . $sql;
+    if (isMultiTenant($conn) && $tenant !== 'all') {
+        if ($tenant === null || $tenant === '' || $tenant === 'active') {
+            $id = getActiveTenantId($conn, $analystId);
+        } else {
+            $id = (int)$tenant;
+            if ($id <= 0 || !analystCanAccessTenant($conn, $analystId, $id)) {
+                throw new RuntimeException('This report is set to a company you do not have access to.');
+            }
+        }
+        [$tSql, $tP] = knowledgeTenantFilterForCompany($conn, $id, 'a');
+        $sql .= $tSql;
+        $params = array_merge($params, $tP);
+    }
+    if ($audience !== '' && tenancyColumnExists($conn, 'knowledge_articles', 'audience')) {
+        $sql .= ' AND a.audience = ?';
+        $params[] = $audience;
+    }
+    return [$sql, $params];
+}
+
+```
+
+> ⚠️ **TRAP:** never run Knowledge through `rpTenantClause()` - that is the ticket-shaped rule, and every shared article would vanish from a company's report.
+
+Reads come from `knowledge_audit`, which already holds one `view` row per reader per article per day; an analyst row has `analyst_id`, a portal row only `user_id`:
+
+```php
+const RP_KB_READS = "(SELECT object_id,
+                             SUM(analyst_id IS NOT NULL) AS analyst_reads,
+                             SUM(analyst_id IS NULL AND user_id IS NOT NULL) AS portal_reads
+                        FROM knowledge_audit
+                       WHERE object_type = 'article' AND action = 'view' AND created_datetime >= ? AND created_datetime < ?
+                       GROUP BY object_id)";
+```
+
+The *use and feedback* block reads `ticket_knowledge_articles` (#467) and `knowledge_feedback` (#468) only if they exist (`rpKbTableExists`), so a pack does not break before Database Verification. Test: `tests/report-packs-knowledge.php` (12, seeded in 2001, rolled back) - including a restricted article (an access list naming only the administrator) that must be absent, row and title, from every block a non-administrator runs, with the other articles present as the positive control.
 
 ### Module access and companies
 

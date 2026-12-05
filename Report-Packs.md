@@ -107,6 +107,25 @@ The week's or the month's [Morning Checks](Morning-Checks) in a pack - the page'
 
 Morning Checks are not split by company, so the pack's company does not narrow them.
 
+### The Knowledge blocks *(after 5.19.0, [#470](https://github.com/edmozley/freeitsm/issues/470))*
+
+How the knowledge base is used and looked after, without opening articles one by one. Asked for by @Dr4inder.
+
+| Block | What it shows |
+|---|---|
+| **Knowledge summary** | Published articles now; **reads** in the period and how many were by **portal readers**; articles **written** in the period; **overdue reviews**; articles with **no owner** |
+| **Most read articles** | The articles read most in the period, with **analysts** and **portal** readers in their own columns |
+| **Articles nobody read** | Published articles not read in the period - candidates for archiving or merging - with when each was last read, last changed, and who owns it |
+| **Overdue reviews and no owner** | Articles whose review date has passed, or that have no owner (*Show* picks one or both) |
+| **Articles written and changed** | Every article written or changed in the period, with who did it and when |
+| **Use in tickets and feedback** | Each article's tickets in the period (sent in replies or linked on tickets - [#467](Knowledge#used-in-tickets-after-5190-467)), its **helpful** percentage and its **open outdated reports** ([#468](Knowledge#feedback-after-5190-468)) |
+
+- **A reader counts once a day per article** - the Knowledge log records each analyst or signed-in portal reader once a day.
+- **Only what the reader may open.** Every block works only over articles the person reading the pack may open - folder permissions, access lists and company - so a shared pack never shows, or counts, an article its reader could not open.
+- **Company:** Knowledge's own rule - the pack's company means its articles plus the shared ones.
+- Each block has an **Audience** option (any, internal, customers, public).
+- *Not built:* portal deflection (how often a suggested article ended a new-ticket form without a ticket) - the suggestions are not logged yet, so it needs a small log first.
+
 ### The Problem Management blocks *(after 5.19.0, [#514](https://github.com/edmozley/freeitsm/issues/514))*
 
 The monthly problem review in a pack. Asked for by @Dr4inder.
