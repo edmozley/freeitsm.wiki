@@ -73,16 +73,16 @@ Configuration items on a change ([#509](https://github.com/edmozley/freeitsm/iss
 
 ### How it works
 
-13 checks over a `ZZ509 Kit` class, three CIs (a server the app depends on, and one with no changes) and three changes - two with overlapping work windows, one a month later:
+18 checks over a `ZZ509 Kit` class, three CIs (a server the app depends on, and one with no changes) and three changes - two with overlapping work windows, one a month later:
 
 - **Linking (4)** through the endpoint, as a signed-in analyst: the CI is listed; *could affect* has the app but not the server itself; the `change_audit` row (`Configuration item`); a second link is refused.
 - **Overlaps (2)**: the overlapping change is named, the later one and the change itself are not.
 - **The CI page (2)**: the server lists its three changes; the CI with none lists none.
 - **Removing (3)**: unlink empties the picture; deleting a change and deleting a CI leave no `change_cmdb_objects` rows.
-- **REST (1)**: the four routes are in `api/v1/lib/routes.php`.
+- **REST (6)**, with a throwaway key (`changes` read and update, `cmdb_objects` read) removed at the end: the picture from `GET .../configuration-items`; `POST` links (201) and a second is 409; `GET /changes/{id}` carries `configuration_items`; `DELETE` unlinks and a second is 404; `GET /cmdb/objects/{id}/changes` and `.../history` are plain lists, not `data.data`.
 - **Clean-up (1)**: no `ZZ509` CI or change is left.
 
-It **writes** and removes all of it in `finally` (changes, their audit rows, CIs, their history, the class). Run it on a test install only.
+It **writes** and removes all of it in `finally` (changes, their audit rows, CIs, their history, the class, the API key). Run it on a test install only.
 
 ### Run it
 
@@ -94,7 +94,7 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 ```
   PASS  the change page links a CI
   ...
-  13 passed, 0 failed
+  18 passed, 0 failed
 ```
 
 ### If it fails

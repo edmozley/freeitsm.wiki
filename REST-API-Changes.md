@@ -104,7 +104,7 @@ Only `title` is required. Omitted lookups get the module defaults (**Normal / Dr
 
 ### 🟢 `GET /changes/{id}` — get one &nbsp; `🔑 changes.read`
 
-Everything above **plus** `description`, `reason_for_change`, `risk.evaluation`, `test_plan`, `rollback_plan`, the **PIR block** (`review`, `was_successful`, `actual_start_at`/`end_at`, `lessons_learned`, `follow_up`), the **attachments list** (name/size/type — files are managed in the UI), and **`linked_problems`** (problems this change fixes).
+Everything above **plus** `description`, `reason_for_change`, `risk.evaluation`, `test_plan`, `rollback_plan`, the **PIR block** (`review`, `was_successful`, `actual_start_at`/`end_at`, `lessons_learned`, `follow_up`), the **attachments list** (name/size/type — files are managed in the UI), and **`linked_problems`** (problems this change fixes). After 5.19.0 it also carries **`configuration_items`** - `{id, name, class_name}` for each CMDB object the change works on ([#509](#-configuration-items-after-5190-509)).
 
 Since 3.8.0 it also carries **`approval`** - the current approval round (`id`, `round_no`, `route`, `state`, `is_independent`, `content_changed`) and **`current_version`**, the fingerprint of the change's material content. Send `approval.id` and `approval.current_version` back as `approval_id` and `content_hash` when you vote or decide, so the record names what you read. `status` carries its **`stage`** (`draft`, `awaiting`, `approved`, `implementing`, `done`, `stopped`).
 

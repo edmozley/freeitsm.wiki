@@ -370,7 +370,7 @@ Changelog #3357. A change names the CMDB objects it works on; the change page th
 | `assets/js/change-management.js` | `loadChangeCis()`, `cmCiSearch()`, `linkChangeCi()` / `unlinkChangeCi()` - the section is a placeholder `#cmCisSection` filled after the detail view is drawn |
 | `cmdb/object.js` | `loadCiChanges()` + `changesHtml()` - the Changes card |
 | `api/v1/resources/changes.php`, `api/v1/resources/cmdb.php` | `apiChangeCisList/Link/Unlink`, `apiCmdbObjectChanges` |
-| `tests/change-cmdb-links.php` | 13 checks - see [Developer tests: Changes](Developer-Tests-Changes#testschange-cmdb-linksphp) |
+| `tests/change-cmdb-links.php` | 18 checks - see [Developer tests: Changes](Developer-Tests-Changes#testschange-cmdb-linksphp) |
 
 ### The table
 
