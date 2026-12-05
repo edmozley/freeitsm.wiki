@@ -298,6 +298,7 @@
     - [↳ ✍️ Who sent a reply — Developer Guide](Who-Sent-A-Reply-Developer-Guide)
   - [↳ 💬 Web chat channel](Web-Chat)
     - [↳ 🛠️ Web chat — Developer Guide](Web-Chat-Developer-Guide)
+    - [↳ 📐 Knowledge from chats a person answered - design](Learn-From-Web-Chats-Design)
   - [↳ 🟣 Slack channel](Slack)
     - [↳ 🛠️ Slack — Developer Guide](Slack-Developer-Guide)
   - [↳ 🔗 Linking tickets](Linking-Tickets)
