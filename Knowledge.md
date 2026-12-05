@@ -266,6 +266,14 @@ AI chat panel powered by your chosen provider — **Anthropic Claude, OpenAI, or
 
 Also accessible from the [Tickets](Tickets) reading pane via the *Ask AI* button — useful when triaging an unfamiliar incident.
 
+### Rules the assistant must follow *(after 5.19.0, [#525](https://github.com/edmozley/freeitsm/issues/525))*
+
+**Settings -> AI -> Rules the assistant must follow**: your own rules, one per line - *"Never suggest installing or uninstalling software - offer to put the person through to the service desk instead"*, *"Do not ask for passwords"*. They are added to **every** Knowledge AI answer, here and in the [web chat](Web-Chat), last and marked as overriding anything else the AI is told. Empty by default (nothing changes until you write some); up to 4,000 characters.
+
+Rules **ask** the AI; a model can still slip. What must never happen is enforced in code instead - for the web chat, the limit on answers and the AI going quiet once a person is involved ([Web chat](Web-Chat#handing-over-to-a-person-after-5190-525)).
+
+![Knowledge -> Settings -> AI: Rules the assistant must follow](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/525-ai-rules.png)
+
 ## Assistant
 
 Reads your closed tickets and reports what the knowledge base is missing — *"I read 340 closed tickets from the last 90 days. Your knowledge base is missing six things."* Each finding is a question the desk has answered repeatedly with no article covering it (*"Cannot open shared mailbox in Outlook — asked 14 times"*), with the tickets attached as evidence.

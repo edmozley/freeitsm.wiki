@@ -177,6 +177,8 @@ The editor's field dropdown is populated from `WorkflowEngine::availableFields($
 
 ### Routing tickets by category *([#298](https://github.com/edmozley/freeitsm/issues/298))*
 
+**Origin** (`ticket.origin_id`) works on **A ticket is created** too *(after 5.19.0, [#525](Issue-525-Web-Chat-Hand-Off-And-Workflow-Origin))* - *"a new ticket from the web chat"* - and that event now fires for tickets from **every** channel: email, the portal, the New ticket form, the REST API, web chat, WhatsApp, Teams and the other messaging channels. Before, the event carried no origin, and the messaging channels never sent it.
+
 **Category** (`ticket.category_id`) is a condition on **every** ticket trigger, so *"a new ticket in Hardware"* is one condition on **A ticket is created**. It works on triggers whose event never mentioned a category too (a reply received, a note added, an SLA warning): the engine looks the ticket's category up when the event does not carry it.
 
 Tickets that arrive by email usually have no category until someone triages them, so a second trigger catches that moment: **A ticket's category changes** (`ticket.category_changed`). It fires when someone sets, changes or clears a ticket's category - from the reading pane, the workspace, the REST API or another workflow - and **not** when the same category is saved again. Its event carries `old_category_id` and `new_category_id` as well as the whole ticket.

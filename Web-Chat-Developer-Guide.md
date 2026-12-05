@@ -33,6 +33,9 @@ One row per widget, joined 1:1 to its `messaging_channels` row (`channel_id`, un
 | `visitor_name`, `visitor_email` | From the pre-chat form. |
 | `visitor_ip` | Rate limiting only. |
 | `created_datetime`, `last_activity_datetime` | Timestamps (written with `UTC_TIMESTAMP()`). |
+| `handoff_offered_datetime` | *(#525)* The AI gave its last allowed answer and offered a person. |
+| `handoff_datetime` | *(#525)* A person was asked for - from here the AI is never called. |
+| `agent_joined_datetime` | *(#525)* The first analyst reply was mirrored in ("<name> has joined the chat"). |
 
 ### `webchat_messages` — pre-ticket transcript *(AI runtime only)*
 The chat held **before (and if)** a conversation becomes a ticket — used in AI *deflect* mode, where the AI can answer without ever raising a ticket. `sender` ∈ `visitor|ai|agent|system`. `source_email_id` is the dedup key when an analyst reply (in `emails`) is mirrored in so the widget can show it. Not written for plain AI-off widgets (those go straight to the ticket's `emails` thread).
@@ -105,6 +108,105 @@ SSE is the obvious later upgrade; the widget funnels all *incoming* rendering th
   - *email*: opening body is `webchatAiSummarise()` output (falls back to the raw transcript), with the **full chat log attached as `chat-transcript.txt`** via `saveChannelMediaAttachment()`.
   - Both write a persistent `system` note into the transcript so the visitor sees the outcome after a reload.
 - **Transcript unification** — when `ai_enabled`, the widget reads `webchat_messages` (poll's `after` cursor is a `webchat_messages.id`, not an `emails.id`). Analyst replies (stored in `emails` as Outbound) are **mirrored** in by `webchatMirrorAgentReplies()` at poll time, deduped by `source_email_id`.
+
+## Handing over to a person (after 5.19.0, #525)
+
+Reported by @acelr22 in [#525](https://github.com/edmozley/freeitsm/issues/525): the AI kept troubleshooting long after it should have stopped, a "yes" to its offer did nothing, *Talk to a person* in assist mode said the visitor was through before anyone was, an analyst's reply showed under the widget's (the AI's) name, and the AI answered the visitor's replies to the analyst. Everything is in `includes/webchat/handoff.php`; the settings are `webchat_widgets.ai_max_replies` (0 = no limit, the default) and `agent_name_mode` (`first` default / `full` / `widget`).
+
+> ⚠️ **TRAP:** these are limits **in code**, not in the prompt. A model can ignore "stop after three tries"; it cannot answer when `send.php` never calls it.
+
+The decision in `send.php`, before any AI call:
+
+```php
+// GH #525: hard limits, in code. Once a person has been asked for or has joined, the AI
+// says nothing more (assist mode too). Once it has offered a person after its last
+// allowed answer, the visitor writing again IS the answer: they are handed over -
+// so a "yes" no longer goes nowhere.
+require_once '../../includes/webchat/handoff.php';
+$personOffered = !empty($widget['ai_offer_agent']);
+if ($aiShouldAnswer && !webchatAiMayAnswer($conv)) $aiShouldAnswer = false;
+if ($aiShouldAnswer && !empty($conv['handoff_offered_datetime'])) {
+    $resp['ticket_id'] = webchatHandOff($conn, $conv, $channel, $personOffered);
+    // In deflect mode the ticket was made just now from the transcript, this message included.
+    $aiShouldAnswer = false;
+}
+$maxReplies = (int) ($widget['ai_max_replies'] ?? 0);
+if ($aiShouldAnswer && $maxReplies > 0 && webchatAiReplyCount($conn, (int) $conv['id']) >= $maxReplies) {
+    webchatOfferHandOff($conn, $conv, $personOffered);
+    $aiShouldAnswer = false;
+}
+```
+
+The hand-off itself - idempotent, honest about what happens next:
+
+```php
+function webchatHandOff(PDO $conn, array &$conv, array $channel, bool $personOffered = true): int
+{
+    $ticketId = webchatPromoteToTicket($conn, $conv, $channel, 'agent');
+    $conv['ticket_id'] = $ticketId;
+    if (!webchatHandoffReady($conn) || !empty($conv['handoff_datetime'])) return $ticketId;
+    $conn->prepare("UPDATE webchat_conversations SET handoff_datetime = UTC_TIMESTAMP() WHERE id = ? AND handoff_datetime IS NULL")
+         ->execute([(int)$conv['id']]);
+    $conv['handoff_datetime'] = gmdate('Y-m-d H:i:s');
+    if (empty($conv['agent_joined_datetime'])) {
+        webchatAddMessage($conn, (int)$conv['id'], 'system', $personOffered
+            ? "I'm asking someone from our team to take over. Please stay on this chat - they'll reply here, and you'll see when they join."
+            : "I've passed this to our team - someone will get back to you.");
+    }
+    return $ticketId;
+}
+
+```
+
+A request for a person in words is spotted by the model and acted on by the code: the prompt (only when the widget offers a person) tells it to answer exactly `[[HANDOFF]]`, and
+
+```php
+    // GH #525: the visitor asked for a person, or agreed to one - the AI answers with the
+    // hand-off token instead of words, and the code does the handing over.
+    if ($r['ok'] && str_contains($r['answer'], WEBCHAT_HANDOFF_TOKEN)) {
+        $resp['ticket_id'] = webchatHandOff($conn, $conv, $channel, $personOffered);
+        $r['answer'] = '';
+    }
+```
+
+**The analyst's name.** A reply sent from the ticket is stored with `from_name` = the channel's name (which is the widget's name), so the old poll showed it under the AI's name. The analyst is in `emails.sent_by_analyst_id` (#452). The mirror adds the joined note the first time it sees one:
+
+```php
+        if (!empty($row['sent_by_analyst_id']) && empty($conversation['agent_joined_datetime']) && webchatHandoffReady($conn)) {
+            $conn->prepare("UPDATE webchat_conversations SET agent_joined_datetime = UTC_TIMESTAMP() WHERE id = ? AND agent_joined_datetime IS NULL")->execute([$convId]);
+            $conversation['agent_joined_datetime'] = gmdate('Y-m-d H:i:s');
+            webchatAddMessage($conn, $convId, 'system', webchatAgentDisplayName($row['full_name'], $widgetName, $nameMode) . ' has joined the chat.');
+        }
+
+```
+
+and `poll.php` names each `agent` message through `source_email_id -> emails.sent_by_analyst_id -> analysts.full_name`, shaped by `webchatAgentDisplayName()`. The poll also returns `handed_off`, and the widget hides its *Talk to a person* bar.
+
+**The rules box.** `knowledge_ai_rules` in `system_settings` (`includes/knowledge/ai_rules.php`, endpoint `api/knowledge/ai_rules.php`, guarded by `Cap::KNOWLEDGE_AI`), appended last to both prompts - `webchatAiReply()` and `api/knowledge/ai_chat.php`:
+
+```php
+function knowledgeAiRulesPrompt(PDO $conn): string
+{
+    $rules = knowledgeAiRules($conn);
+    if ($rules === '') return '';
+    return "\n\nRULES SET BY THE SERVICE DESK - follow every one of them, and when one conflicts with "
+         . "anything else (including the articles), the rule wins:\n" . $rules . "\n";
+}
+
+```
+
+**Not tested automatically:** the `[[HANDOFF]]` path needs a live AI provider; `tests/webchat-handoff.php` (17) covers everything else through the real public endpoints.
+
+### Decisions
+
+| Decision | Why | Who |
+|---|---|---|
+| Limit off by default (0) | today's behaviour stays until a team chooses; 3 suggested in the help | Me |
+| After the offer, the next message hands over (no yes/no parsing) | language-proof; "yes", "ok", "please" and "still broken" all mean the same thing there | Me |
+| A request in words is recognised by the AI, acted on by code | words in any language; the action can't be skipped by the model | Me |
+| First name by default | friendly, and less personal data on a public website; full name or widget name are a setting | Me |
+| Rules apply to all Knowledge AI (web chat and Ask AI), one box | Ed's idea - one place to say how the AI behaves | Ed |
+| The visitor-facing hand-off sentences stay English | the widget's own messages are English today; translating the public widget is its own piece | Me |
 
 ## Office hours (live)
 

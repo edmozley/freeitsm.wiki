@@ -91,6 +91,19 @@ Managed under **Tickets → Settings → Web chat** (its own `tickets.webchat` p
 | **When AI answers** | *Assist* — always raise a ticket as well. *Deflect* — only raise a ticket if the visitor escalates. |
 | **Offer a live agent** | The AI always lets the visitor ask to speak to a person. |
 | **Offer a ticket by email** | The AI lets the visitor raise a support ticket — created with an AI **summary** in the body and the **full chat log attached as a `.txt`** file. |
+| **AI answers before offering a person** *(after 5.19.0, [#525](https://github.com/edmozley/freeitsm/issues/525))* | After this many answers the AI stops and offers a person instead; whatever the visitor writes next hands them over. **0 = no limit** (the default, as before). 3 suits most teams. |
+| **An analyst's reply shows** *(#525)* | Whose name an analyst's reply carries in the chat: **their first name** (the default), **their full name**, or **the widget's name** (as before). |
+
+![The widget's AI settings: AI answers before offering a person, and whose name an analyst's reply shows](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/525-widget-settings.png)
+
+### Handing over to a person *(after 5.19.0, [#525](https://github.com/edmozley/freeitsm/issues/525))*
+
+- **When a person is asked for** - **Talk to a person**, the visitor saying so (the AI recognises "can I speak to someone?" and "yes" to its offer), or writing again after the AI's last allowed answer - the chat becomes a ticket (deflect mode) and **the AI says nothing more**, in assist mode too. The visitor is told *"I'm asking someone from our team to take over. Please stay on this chat - they'll reply here, and you'll see when they join."* - not that they are already through.
+- **When the analyst replies**, the chat shows *"Sam has joined the chat."* and the reply carries the analyst's name (see the setting above), not the widget's.
+- These are rules in the code, not requests to the AI: it is not asked again once a person is involved.
+- **Rules for what the AI may say** - for example *"Never suggest installing or uninstalling software"* - are set once for all Knowledge AI under **Knowledge -> Settings -> AI -> Rules the assistant must follow** ([Knowledge](Knowledge#rules-the-assistant-must-follow-after-5190-525)).
+- A web chat ticket now fires **A ticket is created** for [workflows](Workflows), with its **Origin** - see [Issue 525](Issue-525-Web-Chat-Hand-Off-And-Workflow-Origin).
+- The visitor-facing sentences are English, like the rest of the widget's own messages.
 
 ## Security & authentication
 
