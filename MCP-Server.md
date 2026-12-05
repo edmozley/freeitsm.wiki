@@ -45,7 +45,7 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `known_errors` | Problems with a known workaround | Problems |
 | `supplier_contact` | Who to call at a supplier | Contracts |
 | `morning_checks` | Today's morning checks | Morning Checks |
-| `search_knowledge` | Knowledge article titles | Knowledge |
+| `search_knowledge` | Knowledge articles - titles and text, any word order, the Knowledge page's own search (after 5.19.0; titles only before), with a line showing where the words appear | Knowledge |
 | `my_tickets` *(after 5.19.0)* | The open tickets **you own**, most urgent first, with how long each has been open and its SLA | Tickets |
 | `sla_watch` *(after 5.19.0)* | Tickets that have **breached** their SLA or will within the next few hours - all you may see, or only yours | Tickets |
 | `ticket_summary` *(after 5.19.0)* | One ticket: subject, priority, status, owner, age, SLA - and, with **ticket_text** on the key, its requester and what has happened (the ticket's latest AI summary, or its last messages and notes) | Tickets |
