@@ -14,6 +14,7 @@
 | `api/system/test_entra_write.php` | Test on the Directory writes tab - admin only, changes nothing |
 | `assets/js/forms-access-services.js`, `assets/css/forms-access-services.css` | The tab, the editor, the Members and Remove windows. Classes are `asv-*` - the approval-step editor on the same page already owns `as-*` |
 | `forms/help/access-services.php` | The in-app help topic |
+| `tests/access-portal.php` *(stage 3)* | 19 checks over the portal endpoint as a member, the owner and the owner's manager |
 | `tests/access-services-stage2.php` *(stage 2)* | 19 checks: the AD refusals, validation, the Workflow round trip over REST, the trigger |
 | `tests/access-services.php` | 50 checks, service layer and end to end (submit -> owner approves on the portal -> grant) |
 
@@ -111,6 +112,28 @@ For any system FreeITSM has no connection to. `startWorkflow()` checks an active
 
 The other system reports with `POST /access-changes/{id}/result` (`{"result": "done" | "failed", "message": "..."}`, permission `access_changes.update`) -> `AccessServicesService::reportResult()`: done finishes the change (and mirrors the group, as *By hand* does), failed records the reason and tells people (`tellFailure()`); then `settleGrant()`. Only a `workflow` change that is waiting (or failed, to correct it) takes a report - 409 otherwise.
 
+### The portal (stage 3)
+
+`includes/services/access_portal.php` (`AccessPortal`), behind `api/self-service/access.php` and the pages `self-service/my-access.php` and `services-i-own.php`. Everything is decided from the session's person: their own grants, the services they own, the requests waiting for them - never by an id they were not given.
+
+- **Who owns:** `ownedServiceIds()` - `owner_user_id`, `deputy_user_id`, or an unexpired member of the owning people group (`knowledge_user_group_members`, as `catalogueOwnerPeople()` reads it).
+- **A decision waiting** is a row in `access_requests` (`waits_for` = `owner` or `manager`, `approver_user_id` for the manager). Approved, `apply()` calls stage 1's `grant()` / `remove()` - so directory changes, records and failures are identical to an approved catalogue request.
+- **Giving it up** (`askRemove()`): `removal_mode` `none` -> `remove()` at once unless `belowMinimum()`; `owner` -> a request; `form` -> `{form_id}` and the page opens `catalogue.php?id=`.
+- **The owner's change** (`ownerChange()`): `owner_change_mode` `immediate` -> at once; `manager` -> a request for the owner's `users.manager_id`, refused with `no_manager` when there is none (never a request waiting for nobody). An owner never decides their own request.
+
+```php
+    private static function belowMinimum(PDO $conn, array $svc): bool
+    {
+        $min = (int)($svc['min_members'] ?? 0);
+        if ($min <= 0) return false;
+        $s = $conn->prepare("SELECT COUNT(*) FROM access_grants WHERE service_id = ? AND state IN ('active', 'adding')");
+        $s->execute([(int)$svc['id']]);
+        return ((int)$s->fetchColumn() - 1) < $min;
+    }
+```
+
+The nav caps `has_access` and `owns_service` (`self-service/includes/header.php`) show the tabs; each page asks again before the header (a hidden tab is not a permission). The service editor gained *Giving it up*, *Keep at least* and *When the owner adds or removes someone* - stored and validated since stage 1.
+
 ## The owner step (`svc_owner`)
 
 A third people-kind beside `manager` and `cc_owner`. `catalogueStepPeople()` reads the service from the **request's snapshot** (`form_submissions.access_service_id`) and hands owner / group / deputy to `catalogueOwnerPeople()` - the cost-centre owner rules, now shared: never the requester, the people group's current members, the deputy as an equal or only as cover. No service -> reason `no_service` -> the step's fallback, as for any step that finds nobody. The portal list adds `step_service` so the card says "as the owner of {service}".
@@ -131,7 +154,7 @@ Grants still `adding` / `removing` are left alone - the import may predate the c
 ## Stage 2 and 3 hooks
 
 - **LDAP / Workflow:** built in stage 2 (above).
-- **Portal pages:** `removal_mode`, `removal_form_id`, `min_members`, `owner_change_mode` are stored and validated already; `remove()` takes `source = 'owner' | 'request'` and `by_user_id`.
+- **Portal pages:** built in stage 3 (above).
 
 ## See also
 

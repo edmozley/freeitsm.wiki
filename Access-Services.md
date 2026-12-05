@@ -112,9 +112,31 @@ Fix the cause, then **Retry**.
 
 **Manage access services and who has them** (System -> Roles, under Forms), or the Forms settings umbrella. Choosing a service in *Give access to* is part of designing a form.
 
+## On the portal: My access and Services I own *(after 5.19.0)*
+
+People manage their own access, and owners theirs, without an analyst account.
+
+**My access** lists what the signed-in person has been given, since when and why. **Remove** gives it up the way the service says under **Giving it up** (in the service editor):
+
+| Giving it up | What happens |
+|---|---|
+| Straight away - no approval | Removed at once (unless *Keep at least* would be broken - then the owner decides) |
+| The owner approves *(default)* | Waits for the owner under *Waiting for you* on Services I own |
+| Through a catalogue item's approval steps | Opens the catalogue item you chose, with its own steps |
+
+![My access on the portal](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/505-my-access.png)
+
+**Services I own** is for the owner, the deputy, or anyone in the owning people group: each service's members, the requests waiting for them (**Approve** / **Reject**), **Add** a person of the service's company, and **Remove** with a reason.
+
+![Services I own: a request waiting, the members, Add and Remove](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/505-services-i-own.png)
+
+- **Keep at least N** is never broken: a giving-up that would go below it goes to the owner, and the owner cannot remove the members it keeps.
+- **When the owner adds or removes someone** (service editor): *it happens straight away* (default), or *the owner's line manager approves first* - the manager sees it under *Waiting for you* on their own My access. An owner with no manager on record is told so.
+- The tabs only appear for somebody with access, or who owns a service. Every change goes through the service's groups exactly as an approved request does.
+
 ## Coming next
 
-Stage 2 - Active Directory and a workflow - is built (after 5.19.0). Stage 3: the portal's **My access** (see what you have, ask for it to be removed) and **Services I own** (owners see members, add and remove). Each service already stores who approves a removal (default: the owner), a *keep at least* number of members, and whether the owner's own changes need a second approval - [the design](Access-Services-Design) has the details.
+Stages 2 and 3 are built (after 5.19.0). Later, when wanted: time-limited access and access reviews. Stage 3 was: the portal's **My access** (see what you have, ask for it to be removed) and **Services I own** (owners see members, add and remove). Each service already stores who approves a removal (default: the owner), a *keep at least* number of members, and whether the owner's own changes need a second approval - [the design](Access-Services-Design) has the details.
 
 ## See also
 

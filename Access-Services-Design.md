@@ -1,6 +1,6 @@
 # Access through directory groups - design (#505)
 
-> **Status: STAGES 1 AND 2 BUILT** - stage 1 shipped in 5.19.0; stage 2 (Active Directory and Workflow) built 5 December 2026 for the next release. Stage 3 (the portal pages) next; every question settled (section 11). How it works now: [Access services](Access-Services) and its [Developer Guide](Access-Services-Developer-Guide). @bigtrodat answered the [questions in section 9](#9-questions-for-bigtrodat); where the honest answer was "it depends", the design makes it a **choice on each access service** - see [Decided](#decided). Both follow-up checks are settled ([section 11](#11-settled-4-december-2026)). Anyone else who manages access through directory groups is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505).
+> **Status: ALL THREE STAGES BUILT** - stage 1 shipped in 5.19.0; stage 2 (Active Directory and Workflow) and stage 3 (My access and Services I own) built 5 December 2026 for the next release. Every question settled (section 11). How it works now: [Access services](Access-Services) and its [Developer Guide](Access-Services-Developer-Guide). @bigtrodat answered the [questions in section 9](#9-questions-for-bigtrodat); where the honest answer was "it depends", the design makes it a **choice on each access service** - see [Decided](#decided). Both follow-up checks are settled ([section 11](#11-settled-4-december-2026)). Anyone else who manages access through directory groups is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505).
 
 **The request**, from @bigtrodat on [issue #505](https://github.com/edmozley/freeitsm/issues/505):
 
@@ -201,7 +201,7 @@ People who are not IT staff never need an analyst account for any of this - the 
 |---|---|---|
 | **1** | A (services, groups, removal choices), B for **Entra ID** and **By hand**, C, D | The core: approve a request, the person is in the group, and it is on record |
 | **2** | B for **Active Directory** (with LDAP group import) and **Workflow** - **built** 5 December 2026 | On-premises groups (synced to Entra, so changed in AD), and every other system |
-| **3** | E - My access and Services I own | Removal and owner management on the portal, on top of the records |
+| **3** | E - My access and Services I own - **built** 5 December 2026 | Removal and owner management on the portal, on top of the records |
 | Later | Leavers, time-limited access, access reviews | When wanted |
 
 ## 11. Settled (4 December 2026)
@@ -215,6 +215,7 @@ People who are not IT staff never need an analyst account for any of this - the 
 - **2026-12-03** - Where an answer is "it depends", it becomes a choice on each access service, with today's answer as the default: how each group is changed (Entra / AD / Workflow / By hand), who approves a removal, *Keep at least N members*, and whether owner changes need a second approval. Groups are stored as a list per service; the owner may be a person or a team.
 - **2026-12-03** - *Workflow* and *By hand* are first-class ways to change a group, so organisations with any other directory, or none, get the same requests, approvals and records.
 - **2026-12-03** - A service with no valid owner is shown as *needs an owner*, never left with approvals going nowhere.
+- **2026-12-05** - Stage 3 detail, decided while building: an owner's change on a service set to need a second approval waits for the **owner's line manager** (`users.manager_id`); with none on record it is refused, saying so. The owner never decides their own request.
 - **2026-12-04** - @bigtrodat: leaving a service needs nobody but the owner (*no approval* / *owner approves* / *keep at least N members*); all on-premises groups are synced to Entra, so they are changed with the **Active Directory** method. Acknowledged on the issue 2026-12-05.
 - **2026-12-03** - Stage 1 built: services and groups (Entra ID and By hand), grants and the change log, "The access service's owner" step, Directory writes, the comparison after each import, failures on the bell and Watchtower. An item that asks for no approval gives the service at once only when the service has **Give it without approval** (off by default) - Ed: some will want it one way, some the other, so it is a setting.
 
