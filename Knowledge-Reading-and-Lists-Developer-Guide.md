@@ -320,11 +320,17 @@ return text.split(re).map((part, i) => i % 2 ? '<mark class="kb-hit">' + escapeH
 
 Marking already-escaped HTML would cut through an entity (`&amp;`) when a search word is `amp`. In an opened article, `kbHighlightArticle()` walks the body's **text nodes** only (no markup touched) after Prism has run, and puts *Hide highlights* / *Show highlights* above the text. TRAP (in the code): a `/g` regex keeps `lastIndex` between `test()` calls - reset it per node or matches are skipped.
 
+> ⚠️ **TRAP:** the button goes **above the table-of-contents host**, never just before the body. The body sits in `.kb-article-grid`, which on a long article is a two-column grid (text | contents); a button inserted there became the first grid cell, took the text's column and squeezed the article into the 220px contents column (fixed December 2026, [Bugs resolved](Bugs-Resolved)). `knowledge.css` also makes `.kb-article-grid > .kb-hit-toggle` span the grid, in case a later edit puts it back.
+
+```js
+(body.closest('.kb-toc-host') || body).before(btn);
+```
+
 | File | Change |
 |---|---|
 | 🔴 `includes/search/search.php` | `searchKnowledgeRankJoin()` |
 | 🔴 `api/knowledge/knowledge_articles.php` | Ranked join, excerpts, `terms`; `LIKE` only as the fallback |
-| 🟡 `assets/js/knowledge.js` (`?v=93`) | `kbRenderResults()`, `kbMark()`, `kbHighlightArticle()` |
+| 🟡 `assets/js/knowledge.js` (`?v=97`) | `kbRenderResults()`, `kbMark()`, `kbHighlightArticle()` |
 | 🟡 `assets/css/knowledge.css` (`?v=39`) | `.kb-layout-results`, chips, `mark.kb-hit`, the toggle |
 | 🟢 `tests/knowledge-search-ranked.php` | 9 checks through the real endpoint; control: the old endpoint fails 6 |
 
