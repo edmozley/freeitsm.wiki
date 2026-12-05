@@ -1,6 +1,6 @@
 # Access through directory groups - design (#505)
 
-> **Status: STAGE 1 BUILT (3 December 2026, for 5.19.0) - stages 2 and 3 to come.** How it works now: [Access services](Access-Services) and its [Developer Guide](Access-Services-Developer-Guide). @bigtrodat answered the [questions in section 9](#9-questions-for-bigtrodat); where the honest answer was "it depends", the design makes it a **choice on each access service** - see [Decided](#decided). Two small checks are still open ([section 11](#11-still-open)). Anyone else who manages access through directory groups is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505).
+> **Status: STAGE 1 BUILT (3 December 2026, shipped in 5.19.0) - stages 2 and 3 next; every question settled (section 11).** How it works now: [Access services](Access-Services) and its [Developer Guide](Access-Services-Developer-Guide). @bigtrodat answered the [questions in section 9](#9-questions-for-bigtrodat); where the honest answer was "it depends", the design makes it a **choice on each access service** - see [Decided](#decided). Both follow-up checks are settled ([section 11](#11-settled-4-december-2026)). Anyone else who manages access through directory groups is welcome to join in on [issue #505](https://github.com/edmozley/freeitsm/issues/505).
 
 **The request**, from @bigtrodat on [issue #505](https://github.com/edmozley/freeitsm/issues/505):
 
@@ -204,10 +204,10 @@ People who are not IT staff never need an analyst account for any of this - the 
 | **3** | E - My access and Services I own | Removal and owner management on the portal, on top of the records |
 | Later | Leavers, time-limited access, access reviews | When wanted |
 
-## 11. Still open
+## 11. Settled (4 December 2026)
 
-1. For shared directory access: does *the owner approves + keep at least N members* cover it, or must someone other than the owner confirm? (A catalogue item's steps would also do it.)
-2. MHB's on-premises groups: synced to Entra (they show in the Entra import today, marked *synced*), or in AD only?
+1. For shared directory access: does *the owner approves + keep at least N members* cover it, or must someone other than the owner confirm? - **The owner is enough.** Leaving a service offers *no approval*, *owner approves* and *keep at least N members* - what each service already stores.
+2. On-premises groups: synced to Entra, or in AD only? - **All synced to Entra.** Entra cannot change a synced group, so they need the **Active Directory** method (stage 2); the sync then carries the change to Entra.
 
 ## Decided
 
@@ -215,6 +215,7 @@ People who are not IT staff never need an analyst account for any of this - the 
 - **2026-12-03** - Where an answer is "it depends", it becomes a choice on each access service, with today's answer as the default: how each group is changed (Entra / AD / Workflow / By hand), who approves a removal, *Keep at least N members*, and whether owner changes need a second approval. Groups are stored as a list per service; the owner may be a person or a team.
 - **2026-12-03** - *Workflow* and *By hand* are first-class ways to change a group, so organisations with any other directory, or none, get the same requests, approvals and records.
 - **2026-12-03** - A service with no valid owner is shown as *needs an owner*, never left with approvals going nowhere.
+- **2026-12-04** - @bigtrodat: leaving a service needs nobody but the owner (*no approval* / *owner approves* / *keep at least N members*); all on-premises groups are synced to Entra, so they are changed with the **Active Directory** method. Acknowledged on the issue 2026-12-05.
 - **2026-12-03** - Stage 1 built: services and groups (Entra ID and By hand), grants and the change log, "The access service's owner" step, Directory writes, the comparison after each import, failures on the bell and Watchtower. An item that asks for no approval gives the service at once only when the service has **Give it without approval** (off by default) - Ed: some will want it one way, some the other, so it is a setting.
 
 ## For developers
