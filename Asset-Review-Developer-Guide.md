@@ -86,6 +86,8 @@ DELETE FROM `$table` WHERE `$col` = :gone;   -- what was left is a duplicate
 
 ### TRAP: every column that refers to an asset is in `REFERENCES`
 
+`REFERENCES` also drives what [Delete records](Delete-Records-Developer-Guide) (#530) deletes or clears with an asset - so a column missing here is missed there too. `software_licence_assignments.asset_id` (licence seats, #437) was added after 5.19.0 (`move`), found exactly this way.
+
 One left out keeps pointing at a deleted asset, or behind `ON DELETE CASCADE` is silently deleted with it. `tests/asset-merge.php` scans `db_verify_schema.php` for `*asset_id` and `host_id` columns and fails naming any that is not in `REFERENCES` or `NOT_REFERENCES`. Taking one entry out makes it fail. Add a polymorphic reference to `polymorphic()` and `POLYMORPHIC` by hand; the scan cannot see those.
 
 ### What still finds the kept asset

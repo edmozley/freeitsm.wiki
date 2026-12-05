@@ -238,6 +238,10 @@ Choosing where files are kept, and moving them, is [PR #361](https://github.com/
 - Searching the System page for a tool's name - *orphaned*, say - still finds Maintenance.
 - In-app help: **System → Help → Maintenance**. How a tool is added: [the review page](System-Maintenance-PR-Review#worth-knowing).
 
+## Delete records (`system/delete-records/`)
+
+*(After 5.19.0, [#530](https://github.com/edmozley/freeitsm/issues/530) by @bbieganski.)* A Maintenance tool: find an asset or a person made by mistake, see every row that depends on it, **Retire** it (it keeps its history) or **Delete** it with its name typed - into a bin of its own, with everything its delete removed or cleared, from which **Restore** puts it all back. See [Delete records](Delete-Records); internals in the [developer guide](Delete-Records-Developer-Guide).
+
 ## Orphaned Tickets (`system/orphaned-tickets/`)
 
 Finds and rehomes tickets stuck in a deleted department. Opened from **System → Maintenance** (its card shows how many there are); the page keeps its own address and has a **← Maintenance** link back.

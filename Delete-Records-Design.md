@@ -1,6 +1,6 @@
 # Deleting records made by mistake - Design
 
-**Status: AGREED** (Ed, 5 December 2026) - to build. Requested in [#530](https://github.com/edmozley/freeitsm/issues/530) by @bbieganski; the bin was Ed's idea.
+**Status: AGREED** (Ed, 5 December 2026) - stages 1 and 2 **built** after 5.19.0; companies next. Requested in [#530](https://github.com/edmozley/freeitsm/issues/530) by @bbieganski; the bin was Ed's idea.
 
 ## The request
 
@@ -16,8 +16,8 @@ A Super Admin tool to remove records made by mistake or in testing - assets, com
 
 Closest to ITIL (service configuration management, information security): records keep their history through their lifecycle - retire rather than erase; deletion is the controlled, audited exception.
 
-## Build order (proposed)
+## Build order
 
-1. The tool and the dependency preview for **assets**, **people** and **imported people** (the cases in the request).
-2. The bin and Restore.
-3. **Companies** - the largest dependency tree.
+1. The tool and the dependency preview for **assets**, **people** and **imported people** (the cases in the request). **Built** after 5.19.0.
+2. The bin and Restore. **Built** with stage 1 - a delete with no bin would have contradicted "not delete with no way back". See [Delete records](Delete-Records) and the [developer guide](Delete-Records-Developer-Guide).
+3. **Companies** - the largest dependency tree. Next.

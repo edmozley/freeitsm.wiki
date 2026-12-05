@@ -762,6 +762,14 @@ A project's documents in REST v1 and the API's threat protection ([#287](https:/
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-documents-api.php
 ```
 
+## `tests/record-delete.php`
+
+Delete records ([#530](https://github.com/edmozley/freeitsm/issues/530)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Through `api/system/delete_records.php` as a signed-in administrator (and a non-administrator, turned away), over ZZ530 records removed at the end. 26 checks: find and preview (history, holder, ticket link - and nothing changed); the typed name required; an asset and a person deleted into the bin with their own rows gone and a ticket kept but cleared; a restore refused while another person has the same email, with nothing half-restored; both restored exactly; a person's held asset is an assignment (removed, not left held by nobody); no second restore; Retire; a person a live directory source imports refused until its import is off; a purge past the bin's days; every action in the system log.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/record-delete.php
+```
+
 ## `tests/task-clone.php`
 
 Clone a task ([#441](https://github.com/edmozley/freeitsm/issues/441) stage 3). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Over a ZZ441C task with two subtasks (one done), a tag and a comment, removed at the end, through `api/tasks/clone.php` as a signed-in administrator and the REST API with a throwaway key. 10 checks: cloned with two subtasks; title, description, priority, assignee and dates kept; starts open; same tags; subtasks re-made open; comments not copied; *cloned from* / *cloned to* from each end; a subtask is refused; REST 201 with the new task; everything gone again.
