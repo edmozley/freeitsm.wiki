@@ -770,6 +770,14 @@ A project's documents in REST v1 and the API's threat protection ([#287](https:/
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-documents-api.php
 ```
 
+## `tests/translations-upload.php`
+
+Translations uploaded ([#329](https://github.com/edmozley/freeitsm/issues/329)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`; run it from the install's own folder (it reads the cache the web server writes there). Through `api/system/translations.php` as an administrator (and a non-administrator, turned away), with ZZ329 strings removed at the end. 16 checks: coverage; Download is a zip with the guide and a TSV per part; an upload uses the good line and refuses a lost placeholder and an invented key with reasons, and does not store a line left in English; the cache file is plain JSON; `I18n::tFor()` shows the uploaded string; English is never overridden; a zip upload works; a file for another language is refused; Export gives mergeable chunk pairs; `lang/` is never written; everything gone again, cache included.
+
+```bash
+cd <install> && FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/translations-upload.php
+```
+
 ## `tests/record-delete.php`
 
 Delete records ([#530](https://github.com/edmozley/freeitsm/issues/530)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Through `api/system/delete_records.php` as a signed-in administrator (and a non-administrator, turned away), over ZZ530 records removed at the end. 26 checks: find and preview (history, holder, ticket link - and nothing changed); the typed name required; an asset and a person deleted into the bin with their own rows gone and a ticket kept but cleared; a restore refused while another person has the same email, with nothing half-restored; both restored exactly; a person's held asset is an assignment (removed, not left held by nobody); no second restore; Retire; a person a live directory source imports refused until its import is off; a purge past the bin's days; every action in the system log.

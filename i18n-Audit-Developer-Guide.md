@@ -39,6 +39,8 @@ php scripts/i18n_unwired.php         # does the source cover the product?
 | `i18n_gated_merge.php` | verify + merge, welded together | anything above fails |
 | `i18n_chunk.php` · `i18n_merge.php` · `i18n_repair_chunk.php` | the pipeline — see [Adding a Language](Adding-a-Language-Developer-Guide) | |
 
+> After 5.19.0 ([#329](https://github.com/edmozley/freeitsm/issues/329)) the pure checks - `i18nVerifyRows()`, `i18nParseTsv()`, flatten, TSV escape, placeholders, HTML - live in `includes/i18n_check.php`, which `scripts/i18n_lib.php` requires, so System → Translations checks uploads with exactly the same code. `--self-test` still covers them. See [Translations - Developer Guide §1](Translations-Upload-Developer-Guide#1-one-copy-of-the-checks).
+
 ⚠️ **Each of these was written because a real defect slipped past everything that
 existed at the time.** None is redundant, and the newest ones exist because a
 green result from the older ones meant less than it appeared to.

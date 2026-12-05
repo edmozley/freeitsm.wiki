@@ -44,6 +44,8 @@
       - [↳ ❓ Every design question, answered](Help-Assistant-Questions-Answered)
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)
+  - [↳ 🌍 Translations - fill a language's gaps yourself](Translations)
+    - [↳ 🛠️ Translations - Developer Guide](Translations-Upload-Developer-Guide)
 - [Timezones & Time Handling](Timezones-and-Time-Handling)
 - [📅 Date & Time Formats](Date-and-Time-Formats)
   - [↳ 📐 Dates you type in, in your format — design (#355)](Date-Picker-Design)

@@ -32,6 +32,8 @@ Adding a language is a code change (add it to `I18n::SUPPORTED_LOCALES` and crea
 
 ## How it works
 
+> **Filling a language's gaps without a development environment:** System → Translations downloads the missing strings, takes them back translated and uses them straight away - see [Translations](Translations) *(after 5.19.0, #329)*.
+
 - **Lang files** live at `lang/<locale>/<module>.php` and return a nested PHP array. The first dot-segment of a `t()` key is the filename; the rest walks the array. `t('cmdb.nav.browse')` → `lang/<locale>/cmdb.php` → `['nav']['browse']`.
 - **PHP** calls `t('cmdb.nav.browse')` (or `htmlspecialchars(t(...))` for HTML output). Defined in `includes/i18n.php`.
 - **JavaScript** calls `window.t('cmdb.nav.browse')`. The host page injects `window.translations` from `I18n::exportForJs([...])` with the English fallback already merged in per key; the JS bridge (`assets/js/i18n.js`) just walks the dotted path.

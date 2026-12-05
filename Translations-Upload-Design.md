@@ -1,6 +1,6 @@
 # Translating without a development environment - Design
 
-**Status: AGREED** (Ed, 5 December 2026) - to build. [#329](https://github.com/edmozley/freeitsm/issues/329), from @pappas81's suggestion in #303.
+**Status: BUILT** after 5.19.0 (agreed by Ed, 5 December 2026). User side: [Translations](Translations); code: [Translations - Developer Guide](Translations-Upload-Developer-Guide). One change while building, with the reason: the fallback when `uploads/` cannot be written is a cache in the server's temp folder rather than a database query - see [the developer guide §3](Translations-Upload-Developer-Guide#3-what-the-pages-read---never-the-database). [#329](https://github.com/edmozley/freeitsm/issues/329), from @pappas81's suggestion in #303.
 
 ## The idea
 
