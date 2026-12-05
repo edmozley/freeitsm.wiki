@@ -165,7 +165,7 @@ Set `window.TALK_DEBUG = true` in the console to log every other event; `window.
 
 > ⚠️ **TRAP:** if OpenAI refuses the input-transcription settings (models change), `talkLiveConnect()` connects again without them - the call matters more than the transcript of what the person said.
 
-**Tested** (`tests/talk-live.php`, 23) against a ZZ fake OpenAI playing both systems - never the real one. **Not yet tried against the real OpenAI service** when written: the event names come from OpenAI's documentation; if a live call misbehaves, `TALK_DEBUG` shows what arrived.
+**Tested** (`tests/talk-live.php`, 23) against a ZZ fake OpenAI playing both systems - never the real one. **Against the real OpenAI service**: a gpt-live-1.1 call (backend gpt-6-luna) connected on 5 December 2026. The event names come from OpenAI's documentation; if a live call misbehaves, `TALK_DEBUG` shows what arrived.
 
 ## Not built yet
 
