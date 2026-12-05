@@ -215,6 +215,14 @@ Why it works this way, and how: [Knowledge reading and lists - Developer Guide](
 
 How it works and why: [Knowledge feedback - Developer Guide](Knowledge-Feedback-Developer-Guide).
 
+## Used in tickets *(after 5.19.0, [#467](https://github.com/edmozley/freeitsm/issues/467))*
+
+Under an article, **Used in N tickets** opens to list them: every ticket where a reply or a note linked the article, or an analyst linked it by hand. The number counts every ticket; the list shows only the ones **you** may open (company and department, as everywhere), with *N more in tickets you cannot open* for the rest. Nothing shows until a ticket has used it.
+
+![Under an article: Used in 1 ticket, with the ticket, its status and how it was linked](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/467-used-in.png)
+
+Sending an article from a ticket - the reply's article picker and the note's **Article** button - is on the [Tickets](Tickets#knowledge-articles-in-replies-and-notes-after-5190-467) page. How it works: [Knowledge in tickets - Developer Guide](Knowledge-In-Tickets-Developer-Guide).
+
 ## Search
 
 - **Full-text search** on title + body across all active articles
@@ -331,6 +339,7 @@ Interactive guide at `knowledge/help.php` covering article creation, publishing 
 | `knowledge_articles` | Core article record — including `tenant_id` (owning company; **NULL = shared with all**) and `audience` (`internal` / `customer` / `public`) |
 | `knowledge_article_versions` | Earlier versions - the text before each versioned save ([Versions](#versions-5170)) |
 | `knowledge_article_tags` | Many-to-many tags |
+| `ticket_knowledge_articles` | The tickets that used each article (after 5.19.0, #467) - [Knowledge in tickets](Knowledge-In-Tickets-Developer-Guide) |
 | `knowledge_tags` | Tag definitions |
 | `knowledge_articles.embedding` / `embedding_model` | The article's vector (JSON) and which model made it (`openai:text-embedding-3-small`, `compatible:nomic-embed-text`). *Corrected 28 Nov 2026: this row used to name a `knowledge_embeddings` table, which has never existed.* |
 | `knowledge_images` | Pictures uploaded to an article through the REST API (5.7.0); files in `uploads/knowledge/` |

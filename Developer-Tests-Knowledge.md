@@ -479,4 +479,14 @@ Was this helpful? and Report as outdated ([#468](https://github.com/edmozley/fre
 
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-feedback.php
+```
+
+## `tests/ticket-knowledge-articles.php`
+
+Knowledge articles in ticket replies and notes ([#467](https://github.com/edmozley/freeitsm/issues/467)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Over two ZZ467 articles (one for customers, one internal) and a ZZ467 ticket, all removed at the end, as a signed-in administrator. 12 checks: the article links found in a body (portal and analyst addresses, `&amp;` in an href, repeats once, ticket and task links ignored); the reply picker offering only the customer article with the full portal address; the analyst picker offering both; a note saved through `save_note.php` recording its article as `note`; a reply's portal link recorded as `reply` (through the two calls `send_email.php` makes - the endpoint itself needs a mailbox); a manual link of an article already there adding nothing; the ticket listing both; the article's *used in 1 ticket* and its list; unlink and the count back to none.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/ticket-knowledge-articles.php
 ```
+
+See [Knowledge in tickets - Developer Guide](Knowledge-In-Tickets-Developer-Guide).

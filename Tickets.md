@@ -237,6 +237,18 @@ A ticket raised by a **Starters & leavers** case *(5.2.0)* shows a 🧳 *Starter
 
 **See the dedicated [Linking tickets](Linking-Tickets) page** for the full walkthrough — relationship types, cardinality rules, reverse views on the problem/change/CMDB side, multi-tenancy scoping, and where each link is stored.
 
+### Knowledge articles in replies and notes *(after 5.19.0, [#467](https://github.com/edmozley/freeitsm/issues/467))*
+
+- **In a reply**, the folder icon beside the address in the editor's **Link** dialog browses Knowledge. It lists only the articles **the requester can read in the portal** - customer and public ones, in their company - and puts in the **full portal address** (`.../self-service/help-centre.php?id=N`, built from the install's public address), so the link works when they open it from their email. Internal articles are never offered there.
+- **In a note**, **Article** under the text box finds an article and puts its title and address where the cursor was. On an **internal** note it offers any article you may read, with the Knowledge address; on a note **shared with the requester**, only what they can read, with the portal address.
+- **Recorded on the ticket.** When the reply is sent or the note saved, each article it links to appears in the **Links** bar as a 📘 pill - read from what was actually sent, so an article you took out again does not count, and an address pasted by hand counts the same. **Link to… → Knowledge article** adds one by hand (the article that solved it); the ✕ takes it off the ticket, never changes the article.
+- The article then shows **Used in N tickets** ([Knowledge](Knowledge#used-in-tickets-after-5190-467)).
+- All of it needs Knowledge access; without it there is no picker, no Article button and no pills. An article you cannot open shows on the ticket as *An article you cannot open*, without its title.
+
+![The reply's Link dialog browsing Knowledge: only the article the requester can read](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/467-reply-picker.png)
+
+![Two articles in the Links bar, and Link to... -> Knowledge article searching](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/467-links-picker.png)
+
 ## Affected equipment
 
 Separately from CMDB objects, a ticket can record which **asset** it is about — the actual laptop, monitor or screen. The picker opens showing the requester's own equipment and searches the whole estate, including **by location**, which is how shared kit gets found. Requesters can attach their own equipment from the self-service portal.

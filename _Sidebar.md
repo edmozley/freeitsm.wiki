@@ -452,6 +452,7 @@
   - [↳ 🔔 Review reminders - Developer Guide (5.15.0)](Knowledge-Review-Reminders-Developer-Guide)
   - [↳ 📖 Reading and lists - Developer Guide (5.15.0)](Knowledge-Reading-and-Lists-Developer-Guide)
   - [↳ 👍 Feedback (Was this helpful?) - Developer Guide](Knowledge-Feedback-Developer-Guide)
+  - [↳ 📘 Knowledge in tickets - Developer Guide](Knowledge-In-Tickets-Developer-Guide)
   - [↳ 🗂️ Versions - Developer Guide (5.17.0)](Knowledge-Versions-Developer-Guide)
   - [↳ 🖼️ Pictures in an article - Developer Guide](Article-Pictures-Viewer-Developer-Guide)
   - [↳ ✨ Knowledge Assistant](Knowledge-Assistant)
