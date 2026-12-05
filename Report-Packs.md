@@ -107,6 +107,21 @@ The week's or the month's [Morning Checks](Morning-Checks) in a pack - the page'
 
 Morning Checks are not split by company, so the pack's company does not narrow them.
 
+### The Problem Management blocks *(after 5.19.0, [#514](https://github.com/edmozley/freeitsm/issues/514))*
+
+The monthly problem review in a pack. Asked for by @Dr4inder.
+
+| Block | What it shows |
+|---|---|
+| **Problem summary** | Open problems **now**; problems **opened** and **closed** in the period; open **known errors**; the **oldest** open problem and the **median** age of the open ones, in days |
+| **Open problems by status** / **by priority** | The problems open now as a chart, in your statuses' (or priorities') own colours |
+| **Known errors** | The open known errors, oldest first, each with its workaround and how many days it has been open |
+| **Problem list** | The problems opened in the period - or, with the option, closed in it - with status, priority, who has it, and both dates |
+| **Problems with most tickets** | The problems that had the most tickets linked to them **in the period**, with each one's total beside it |
+| **Problems without a root cause** | Open problems older than a number of days you choose (30 to start with) that still have no root cause |
+
+**Now or in the period.** Open, known error and root cause are as they are **when the pack is run**: a problem records when it closed, but not when it became a known error or got its root cause, so "as at the end of last month" cannot be rebuilt for those. Opened, closed and *tickets in the period* use the period. The pack's company applies to every block.
+
 ---
 
 ## Writing and formatting

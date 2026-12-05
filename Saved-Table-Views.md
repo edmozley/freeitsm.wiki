@@ -10,7 +10,7 @@ Requested by **dschipfel** in [discussion #96](https://github.com/edmozley/freei
 
 ---
 
-## 1. It works on six tables, not one
+## 1. It works on seven tables, not one
 
 The request was about the asset table. It is built into the **table engine those modules share**, so it works the same way on all of them:
 
@@ -20,6 +20,7 @@ The request was about the asset table. It is built into the **table engine those
 | **Tasks** | Tasks → Table |
 | **Calendar** | Calendar → Table |
 | **Change Management** | Changes → Table |
+| **Problem Management** | Problems → Table (after 5.19.0, [#514](https://github.com/edmozley/freeitsm/issues/514)) |
 | **Domains** | Domains → Table |
 | **Tickets** | Tickets → **Table** in the Ticket list choice ([The ticket table](Ticket-Table)) |
 

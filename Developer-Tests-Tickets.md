@@ -8,6 +8,7 @@ a calendar.
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`problem-resolved-tickets.php`](#testsproblem-resolved-ticketsphp) | Database (rolled back) |
+| [`problems-table-and-report-packs.php`](#testsproblems-table-and-report-packsphp) | Database (rolled back) + HTTP |
 | [`form-request-links.php`](#testsform-request-linksphp) | Database (ZZ426, removed) |
 | [`mailbox-department.php`](#testsmailbox-departmentphp) | Database + HTTP |
 | [`ticket-merge-undo.php`](#teststicket-merge-undophp) | Database |
@@ -602,6 +603,16 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/problem-resolved-tickets.php
 ```
 
 See [Problem Management - Developer Guide §2](Problem-Management-Developer-Guide#2--a-resolved-problem-and-its-linked-tickets-513).
+
+## `tests/problems-table-and-report-packs.php`
+
+The problem review ([#514](https://github.com/edmozley/freeitsm/issues/514)). 17 checks in two parts. **Report Packs** (through `rpBlockData()`, over problems seeded in March 2001 inside a transaction that is rolled back; "now" figures are compared with before the seed, so the install's own problems do not matter): the summary's open, opened, closed, known errors and oldest; open by status counts only the open ones; known errors carry the workaround and leave out the closed one and another company's; the list by opened and by closed; most tickets counts links made in the period with the total beside it; no root cause picks the open, old one without a cause. **The table** (HTTP as a signed-in analyst, one ZZ problem deleted at the end): `list.php` carries `closed_datetime`, `has_workaround`, `has_root_cause`, `change_ids`; `update_field.php` changes priority and assignee with an audit line each, and refuses status.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/problems-table-and-report-packs.php
+```
+
+If the period checks all come back empty, the criteria's range is not being read: it needs `['preset' => 'custom', 'from' => ..., 'to' => ...]` - any other shape quietly falls back to last month. See [Problem Management - Developer Guide §3](Problem-Management-Developer-Guide#3--the-table-view-and-report-packs-514).
 
 ## `tests/form-request-links.php`
 

@@ -15,6 +15,9 @@ How the Problem Management module is built underneath. User side: [Problem Manag
 | `problem-management/index.php` | The page, its modals (`#pmCloseModal`) and styles |
 | `includes/services/notifications.php` | The `problem.resolved` type |
 | `includes/services/tickets.php` | `updateTicket()` - every ticket close goes through it; the `send_close_email` switch (#513) |
+| `problem-management/table.php`, `assets/js/problem-table.js` | The table view (#514) on the shared data-table engine |
+| `api/problem-management/update_field.php` | One table cell - priority or assignee - through `updateProblem()` (#514) |
+| `includes/report_packs/blocks_problems.php` | The Report Packs blocks (#514) |
 | Tables | `problems`, `problem_statuses` (`is_closed`), `problem_priorities`, `problem_tickets`, `problem_notes`, `problem_audit`; the change link is `change_relations` |
 
 ## 2. ✅ A resolved problem and its linked tickets (#513)
@@ -145,3 +148,121 @@ The requester proposed each of these; I kept their suggestion unless noted.
 | A ticket that cannot close | Skip silently; stop the run; close the rest and list it | **Close the rest and list it with the reason** - the bulk-update contract | Requester, house rule |
 | A setting to turn the bell off | Module setting; per person | **Per person, in Preferences** - it is each person's own noise. No module setting: telling the people working the tickets is not something a team needs to stop for everyone | Me |
 | Workflow trigger "problem closed" | Now; later | **Later**, as the requester suggested - `problem.status_changed` already fires and can be filtered on the status | Requester |
+
+## 3. 📊 The table view and Report Packs (#514)
+
+Asked for by @Dr4inder for a monthly problem review. User side: [Reviewing problems](Problem-Management#reviewing-problems-the-table-and-report-packs-after-5190-514), [Report Packs](Report-Packs#the-problem-management-blocks-after-5190-514). Test: `tests/problems-table-and-report-packs.php` (17).
+
+### 3a. The table
+
+`problem-management/table.php` is the same thin page as Change Management's: the skeleton from `includes/data-table-skeleton.php`, `assets/js/data-table.js`, and a config file - `assets/js/problem-table.js` - that hands `createDataTable()` its columns, a loader and a cell saver. Saved views needed one word: `problems` in `TABLE_VIEW_KEYS` (`includes/table_views.php`); the table key is also the module key, so `api/table-views/save.php` checks Problems access with it.
+
+The list endpoint was extended rather than copied. `api/problem-management/list.php` now also returns `closed_datetime`, `has_workaround`, `has_root_cause` and the linked changes:
+
+```sql
+                   -- GH #514: the table's Change column - the changes linked to the problem.
+                   (SELECT GROUP_CONCAT(cr.change_id ORDER BY cr.change_id SEPARATOR ',') FROM change_relations cr
+                     WHERE cr.related_type = 'problem' AND cr.related_id = p.id) AS change_ids
+```
+
+A problem's change link lives in `change_relations` (written from the problem side, read by Changes), so the ids come back as one comma list and the table shows them as `CHG-0001` refs. *Days open* is worked out in the browser so it never goes stale in a saved view:
+
+```js
+    /** Whole days from opening to closing - or to now while it is open. */
+    function daysOpen(p) {
+        const from = parseUTCDate(p.created_datetime);
+        if (!from || isNaN(from.getTime())) return null;
+        const to = p.closed_datetime ? parseUTCDate(p.closed_datetime) : new Date();
+        return Math.max(0, Math.floor((to.getTime() - from.getTime()) / 86400000));
+    }
+
+```
+
+**Inline edits.** Only priority and assignee, the same rule as the change table:
+
+```js
+        // Keyed on the id: the inline drop-down matches the row's value under the column key against valueKey.
+        { key: 'priority_id', label: T('col_priority'), type: 'string', defaultVisible: true, defaultOrder: 3,
+          display: p => p.priority_name || '',
+          editable: { kind: 'lookup', listKey: 'priorities', valueKey: 'id', labelKey: 'name', colourKey: 'colour', allowNull: true, nullLabel: '-' } },
+```
+
+> ⚠️ **TRAP:** an editable `lookup` column must be **keyed on the stored id** (`priority_id`), not the name, with `display` showing the name. The engine selects the option whose `valueKey` equals `row[col.key]`; keyed on `priority_name` every row showed "-" (caught on the screenshot, not by a test).
+
+The saver posts one field to `update_field.php`, which allows exactly two:
+
+```php
+const PROBLEM_TABLE_FIELDS = ['priority_id', 'assigned_analyst_id'];
+
+try {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new Exception('POST only');
+    $d = json_decode(file_get_contents('php://input'), true) ?: [];
+    $id = (int)($d['id'] ?? 0);
+    $field = (string)($d['field'] ?? '');
+    if ($id <= 0 || !in_array($field, PROBLEM_TABLE_FIELDS, true)) {
+        echo json_encode(['success' => false, 'error' => 'That field cannot be changed here.']);
+        exit;
+    }
+
+```
+
+It goes through `ProblemsService::updateProblem()`, so the audit row is the form's. **Status is deliberately not editable**: resolving a problem in its own form offers to tell and close its linked tickets ([§2](#2--a-resolved-problem-and-its-linked-tickets-513)), and a table cell has nowhere to ask. Problems has no Read only access level (`MODULES_WITH_READ_ONLY` is changes, forms, tasks), so there is no read-only case to handle.
+
+### 3b. The Report Packs blocks
+
+`includes/report_packs/blocks_problems.php`, module `problems`, company through `rpTenantClause()` like every block ([Report Packs - Developer Guide](Report-Packs-Developer-Guide#adding-a-block)). Seven toolbox entries over six handlers: `problems.kpis`, `.breakdown` (by status or priority), `.known_errors`, `.list` (opened or closed), `.top_tickets`, `.no_root_cause` (option `days`, default 30).
+
+"Open" is one constant, so every block agrees with the problem list - a problem with no status counts as open:
+
+```php
+/** " AND the problem is open" - a problem with no status counts as open, as on the problem list. */
+const RP_PROBLEM_OPEN = ' AND COALESCE(ps.is_closed, 0) = 0';
+
+```
+
+**Now versus the period.** `problems` has `closed_datetime` but no date for becoming a known error or getting a root cause, so those blocks report the state when the pack is run, and the tool descriptions say so. The summary's median is done in PHP over the open problems' ages:
+
+```php
+    sort($ages);
+    $median = '-';
+    if ($ages) {
+        $m = intdiv(count($ages), 2);
+        $median = count($ages) % 2 ? $ages[$m] : (int)round(($ages[$m - 1] + $ages[$m]) / 2);
+    }
+
+```
+
+**Most tickets** counts the links **made in the period** (`problem_tickets.created_datetime`), with each problem's all-time total from a correlated subquery:
+
+```php
+        "SELECT p.id, p.problem_number, p.title, ps.name AS status, ps.colour AS status_colour, pp.name AS priority, a.full_name AS assignee,
+                COUNT(*) AS in_period,
+                (SELECT COUNT(*) FROM problem_tickets t2 WHERE t2.problem_id = p.id) AS total
+           FROM problem_tickets pt
+           JOIN problems p ON p.id = pt.problem_id " . RP_PROBLEM_LOOKUPS . "
+      LEFT JOIN analysts a ON a.id = p.assigned_analyst_id
+          WHERE pt.created_datetime >= ? AND pt.created_datetime < ?" . $tSql . "
+          GROUP BY p.id, p.problem_number, p.title, ps.name, ps.colour, pp.name, a.full_name
+          ORDER BY in_period DESC, total DESC, p.id ASC
+          LIMIT " . (int)$o['limit']);
+```
+
+**No root cause** - open, older than the days set, root cause empty:
+
+```php
+                      WHERE (p.root_cause IS NULL OR p.root_cause = '')
+                        AND p.created_datetime < UTC_TIMESTAMP() - INTERVAL ? DAY" . RP_PROBLEM_OPEN . $tSql . "
+                      ORDER BY p.created_datetime ASC, p.id ASC"
+```
+
+### 3c. Decisions
+
+| Decision | Why | Who |
+|---|---|---|
+| Columns as suggested, plus workaround / root cause / closed / updated hidden until wanted | the request's list; the extra ones answer "which have a workaround" without opening each | Requester, me |
+| Inline edit: priority and assignee only; status stays in the form | the same rule as Changes; resolving offers to close the tickets (#513) | Requester (suggested), me |
+| Open / known error / root cause blocks report "now" | nothing records when those became true; a guessed history would be wrong | Me |
+| Most tickets counts links made in the period | "which keep collecting tickets" is about the period, not all time; the total is shown beside it | Me |
+| No-root-cause threshold is a block option (30 days) | teams review on different cadences - a setting per block, not a guess | Me |
+| No new module settings | nothing changes until someone opens the table or adds a block | Me |
+

@@ -56,6 +56,27 @@ The tickets waiting for a permanent fix are the ones nobody looks at again, so r
 
 Why it works this way, and how: [Problem Management - Developer Guide](Problem-Management-Developer-Guide#2--a-resolved-problem-and-its-linked-tickets-513).
 
+## Reviewing problems: the table and Report Packs *(after 5.19.0, [#514](https://github.com/edmozley/freeitsm/issues/514))*
+
+For the monthly problem review - which problems are open, how old they are, which have a workaround and which keep collecting tickets - without opening each one.
+
+**Table** (at the top of the module) shows every problem as a row:
+
+| Shown at first | Under *Columns* |
+|---|---|
+| Ref, Title, Status, Priority, Assigned to, Known error, Tickets, Changes (the changes linked to it), Created, Days open | Workaround and Root cause (whether one is recorded), Closed, Updated |
+
+- Filter and sort any column; **Save view** keeps the columns, sort and filters under a name, for yourself, a team or everyone, and **CSV** exports what you see - the same [saved table views](Saved-Table-Views) as Change Management.
+- **Priority** and **Assigned to** can be changed in the table, with the same history line as the form. **Status cannot**: open the problem to move it on, so that resolving it can [offer to close its tickets](#when-the-problem-is-resolved-after-5190-513).
+- *Days open* counts to the day the problem closed, or to today while it is open.
+- Click a row to open the problem.
+
+![The Problems table: priority and assignee editable in place, known error, tickets and days open](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/514-problem-table.png)
+
+**Report Packs** has a **Problem Management** section - see [Report Packs](Report-Packs#the-problem-management-blocks-after-5190-514): a summary, open problems by status or priority, the known errors with their workarounds, the problems opened or closed in the period, the problems with the most tickets, and the open problems with no root cause after a number of days you choose.
+
+How it works: [Problem Management - Developer Guide §3](Problem-Management-Developer-Guide#3--the-table-view-and-report-packs-514).
+
 ## Linking the fix (a Change)
 
 Use **Link change** on a problem to connect the [Change Management](Change-Management) record that implements the permanent fix. Like the incident picker, this opens a searchable, multi-select list of changes. The fix is shown in a table with open/unlink icons (unlink confirms first). This makes the full chain visible — **incidents → problem → change** — and is stored in the shared `change_relations` table.
@@ -88,8 +109,8 @@ Each problem belongs to a company (taken from your active company when you creat
 ## Files
 
 - Developer guide: [Problem Management - Developer Guide](Problem-Management-Developer-Guide)
-- `problem-management/` — `index.php` (list/detail/editor SPA), `settings/`, `help.php`, `new/`, `includes/header.php`; `assets/js/problem-management.js`.
-- `api/problem-management/` — `list` / `get` / `save` / `delete`; `get/save/delete_problem_status` + `_priority`; `link_ticket` / `unlink_ticket` / `list_linkable_tickets`; `link_change` / `unlink_change` / `list_linkable_changes`; `add_note`; `ai_root_cause` / `ai_suggest_problem`.
+- `problem-management/` — `index.php` (list/detail/editor SPA), `table.php` (the table view, #514), `settings/`, `help.php`, `new/`, `includes/header.php`; `assets/js/problem-management.js`, `assets/js/problem-table.js`.
+- `api/problem-management/` — `list` / `get` / `save` / `delete`; `get/save/delete_problem_status` + `_priority`; `link_ticket` / `unlink_ticket` / `list_linkable_tickets`; `link_change` / `unlink_change` / `list_linkable_changes`; `add_note`; `ai_root_cause` / `ai_suggest_problem`; `update_field` (one table cell, #514).
 - Tables: `problems`, `problem_statuses`, `problem_priorities`, `problem_tickets`, `problem_notes`, `problem_audit` (problem↔change link reuses `change_relations`).
 - Module key `problems` (waffle menu + landing + `analyst_modules`).
 
@@ -97,7 +118,7 @@ Each problem belongs to a company (taken from your active company when you creat
 
 - **Edit / delete own notes**, and `@mention` or note types (e.g. internal vs customer-facing).
 - **Enforced status state machine** (e.g. can't reach *Resolved* without a recorded root cause) and a *resolution* field.
-- **SLA / ageing** on problems (time-in-status, target review dates) and a problem dashboard/report.
+- **SLA / ageing** on problems (time-in-status, target review dates). *(Age and a problem report are built - see [Reviewing problems](#reviewing-problems-the-table-and-report-packs-after-5190-514).)*
 - **Auto-suggest links** — surface likely-related open problems on a ticket, and likely-duplicate problems when creating one.
 - **Notify on link** — tell an incident's owner when it is linked to a problem. *(Notify on resolve, with an offer to close the incidents, is built - see [When the problem is resolved](#when-the-problem-is-resolved-after-5190-513).)*
 - **Known Error database view** - the Tickets half is built: a ticket linked to a known error shows its workaround above the conversation (see [The workaround on the ticket](#the-workaround-on-the-ticket-pr-515)). Still to build: a list of every known error and its workaround for the service desk to browse, and showing known errors in Self-Service.
