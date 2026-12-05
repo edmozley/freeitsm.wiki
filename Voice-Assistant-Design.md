@@ -1,6 +1,6 @@
 # A voice assistant for FreeITSM - Design
 
-**Status: AGREED, STAGE 1 BUILT** (5 December 2026) - Ed answered the questions the same day (Decisions, at the end). Stage 1 - the first one-to-one tools - is in the [MCP server](MCP-Server) for the next release; stage 2, the Talk page, next.
+**Status: AGREED - STAGES 1 AND 2 BUILT** (5 December 2026) - Ed answered the questions the same day (Decisions, at the end). Stage 1 (the first one-to-one tools) is in the [MCP server](MCP-Server); stage 2 is [Talk](Talk), in its chained mode, both for the next release. Next: realtime voice on the same page.
 
 *Related: [MCP server](MCP-Server), [AI providers](AI-Providers), [REST API](REST-API), [War Room](War-Room) (Warbot), [3CX](3CX-Integration), [Knowledge from web chats](Learn-From-Web-Chats-Design).*
 
@@ -40,7 +40,7 @@
 ### The routes in (stages)
 
 1. **Built** - **Voice briefing through the MCP server - nothing to install.** AI apps with a voice mode that can use MCP connectors can already ask FreeITSM. This stage adds the voice-shaped *read* tools above to the MCP server and a short guide. (Some apps only connect with OAuth - see stage 5.)
-2. **Talk to FreeITSM - a built-in voice page.** A big *Talk* button in FreeITSM (and on its phone view): push to talk, or hands-free conversation. Read-only. Shows the transcript as it goes, with links to every ticket mentioned, so nothing said has to be remembered.
+2. **Built (chained mode)** - **Talk to FreeITSM - a built-in voice page.** A big *Talk* button in FreeITSM (and on its phone view): push to talk, or hands-free conversation. Read-only. Shows the transcript as it goes, with links to every ticket mentioned, so nothing said has to be remembered.
 3. **Doing things by voice.** Add a note, assign, change status or priority, snooze, take a ticket, acknowledge a major incident, approve or reject what is waiting for you (changes, financial approvals, access requests). Every change is read back ("Close ticket 1234, *printer offline on floor 2*, as fixed - yes?") and carried out only on a spoken yes, recorded in the audit trail as *by voice*. Which changes are allowed by voice is a setting.
 4. **Call FreeITSM - a phone number.** The car route: works through CarPlay / Android Auto and any phone's own assistant ("Hey Siri, call FreeITSM"), no app, no screen. The caller is recognised by their registered mobile number **and** a PIN they set; unknown numbers hear nothing. Needs a phone number from a SIP provider (the admin's own account) - set up under System -> Integrations.
 5. **Alexa, and AI apps that need sign-in.** FreeITSM becomes an OAuth sign-in provider (a person links their FreeITSM account once, sees exactly what it may read and do, and can revoke it). That unlocks an *"Alexa, ask FreeITSM..."* skill (an Amazon developer account and a public HTTPS address are needed) and AI-app connectors that only sign in with OAuth. The biggest piece of work; also useful beyond voice.
@@ -127,5 +127,8 @@ ITIL: this is a new **channel** into Service Desk, Incident and Service Request 
 | 2026-12-05 | Q4: OpenAI realtime first, plus the chained mode so any provider works | Ed |
 | 2026-12-05 | Q5: transcripts not kept; actions audited | Ed |
 | 2026-12-05 | No conflict with the modules' own AI features: one shared tool library (Warbot / MCP), its own `voice_ai` settings, read-only | me |
+| 2026-12-05 | Chained mode first (browser speech + any provider + browser voices), realtime after - Ed agreed | Ed |
+| 2026-12-05 | Defences on outsiders' text, all six (fence, strip links/emails, flag instructions, two MCP levels, hourly limit, record) - Ed agreed; the MCP tick's warning made "abundantly clear" how it could be misused (Ed) | Ed |
+| 2026-12-05 | Who has Talk: ticked per analyst on System -> Talk, like the help assistant - not a role capability as the design first said: the nearest existing feature does it that way, and the page shows each person's use beside the tick | me |
 | 2026-12-05 | Stage 1 built as `my_tickets`, `sla_watch`, `ticket_summary`, `my_approvals` (changes only for now - financial and catalogue approvals later). Ticket text over MCP behind a new key permission, off: an existing MCP key's AI app may have tools of its own (running commands) and must not start receiving customer-written text on upgrade. The Talk page reads it - FreeITSM's own AI, the person's own session | me |
 | 2026-12-05 | The rule, agreed with Ed: every new Ask AI starts as tools in the shared set; screens, chat and voice are doors onto them ([How AI fits together](How-AI-Fits-Together)) | Ed |

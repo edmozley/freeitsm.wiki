@@ -43,6 +43,8 @@
       - [↳ 🧠 Internals 2 - the hybrid search](Help-Assistant-Internals-2-The-Hybrid-Search)
       - [↳ ✍️ Internals 3 - answers and misses](Help-Assistant-Internals-3-Answers-And-Misses)
       - [↳ ❓ Every design question, answered](Help-Assistant-Questions-Answered)
+  - [↳ 🎙️ Talk - ask FreeITSM out loud](Talk)
+    - [↳ 🛠️ Talk - Developer Guide](Talk-Developer-Guide)
   - [↳ 🎙️ A voice assistant - design](Voice-Assistant-Design)
 - [Internationalisation (i18n)](Internationalisation)
   - [↳ 🛠️ i18n Audit — Developer Guide](i18n-Audit-Developer-Guide)

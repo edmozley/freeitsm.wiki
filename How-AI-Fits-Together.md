@@ -16,7 +16,7 @@ Why: a question answered in two places is answered differently in two places, an
                  ┌──────────────────────── DOORS ────────────────────────┐
   War Room       │  Warbot            (in a channel - everyone reads it)  │
   MCP clients    │  MCP server        (one person, by API key)            │
-  Talk page      │  Voice / Talk      (one person, signed in)  - planned  │
+  Talk page      │  Talk              (one person, signed in)             │
                  └───────────────┬───────────────────────┬───────────────┘
                                  │ room-safe tools       │ one-to-one tools (+ the room-safe ones)
                  ┌───────────────▼──────────┐  ┌─────────▼──────────────────────────┐
@@ -49,13 +49,17 @@ Why: a question answered in two places is answered differently in two places, an
 |---|---|---|
 | Warbot (War Room) | door | room-safe tools, `aiProviderChatTools()`; slash commands run the same handlers when the AI cannot be reached |
 | MCP server | door | one-to-one tools; no AI of its own - the client's AI calls the tools |
-| Voice / Talk *(planned)* | door | one-to-one tools, `aiProviderChatTools()` (chained mode) or a realtime voice model calling the same tools |
+| [Talk](Talk) | door | one-to-one tools as the person (`mcpPersonContext()`), `aiProviderChatTools()` (chained mode); realtime voice next, calling the same tools |
 | Projects assistant | own assistant | `aiProviderChatTools()` with its own tools, its own memory, and proposals you apply |
 | CMDB assistant | own assistant | the same shape as Projects |
 | Help assistant | own assistant | `aiProviderChatTools()` over FreeITSM's help |
 | Knowledge AI chat, web chat | answers from articles | `kbRetrieveArticles()` + `aiProviderChat()` |
 | Ticket helpers (summary, read, clean-up, merge summary), Problems, Messaging, Forms, LMS, Workflow steps | helpers on one record or one step | `aiProviderChat()` - or, for streaming with Anthropic, the older path below |
 | Knowledge Assistant (gaps, write-ups, learning from web chats) | helper | write-up streaming via the older path; everything else `aiProviderChat()` |
+
+## Text written by outsiders - the defences
+
+Any tool that hands an AI text a stranger could have written (a customer's email, a note quoting one) calls `includes/ai_untrusted.php`: links and email addresses out, instruction-like sentences replaced, the text fenced as untrusted (`aiUntrustedWrap()`), a reading limit per key or person (`aiTextReadAllowed()`) and a record (`aiTextReadRecord()`). Doors stay read-only. Details: [Talk - Developer Guide](Talk-Developer-Guide#the-defences-on-outsiders-text-includesai_untrustedphp).
 
 ## Two untidy spots (known, not urgent)
 
