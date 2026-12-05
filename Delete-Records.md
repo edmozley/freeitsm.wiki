@@ -4,7 +4,6 @@
 
 Some records should never have existed: a test laptop, a person typed in twice, somebody imported by a directory that was set up wrong. This tool removes an **asset** or a **person** without anyone editing the database - and shows everything that depends on it first, so the decision is made knowingly. A wrong delete can be put right from the tool's own **Bin**.
 
-*Companies come next (stage 2) - they have the largest tree of dependencies.*
 
 ## Deleting a record
 
@@ -25,6 +24,15 @@ Some records should never have existed: a test laptop, a person typed in twice, 
 - **A person a directory source still imports** cannot be deleted: the next import would create them again. Switch that source's import off, or narrow it, under **System → Authentication**, then delete. The page says which source.
 - **An asset an inventory source still reports** (the agent, Intune, an import) can be deleted, with a warning: its next run may create it again.
 
+## Deleting a company - only when it is empty
+
+Choose **Company** and pick it. A company is deleted **only when nothing is left in it** (decided 5 December 2026):
+
+- **Still in this company** lists everything that names it - people, tickets, assets, articles, changes and the rest - with how many of each. Move them to another company (each module's *Move to company*), or delete them, first. Until then Delete is refused, saying so.
+- Its **own settings** - mail domains and senders, ticket categories and fields, who may work in it, its workflows and cost centres - are listed under *What deleting it touches* and go into the Bin with it. Restore brings them back.
+- **Retire** marks the company inactive instead: its records stay, and it is no longer offered for new ones.
+- The **Default** company cannot be deleted.
+
 ## The Bin, and Restore
 
 The **Bin** tab lists every delete: the record, when and by whom, how many rows went with it, and until when it can be restored.
@@ -32,7 +40,7 @@ The **Bin** tab lists every delete: the record, when and by whom, how many rows 
 ![The Bin: a deleted asset, kept until a date, with Restore](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/530-bin.png)
 
 - **Restore** puts it all back exactly as it was - the record with its own number, every row its delete removed, and its name back on the records that kept going without it.
-- A restore is **refused, saying why**, if something has changed that would clash: its number is in use again, another person now has the same email or username (often because a directory imported them again), another asset in the company has the same service tag or asset tag, or a row made since takes the same place. Nothing is half-restored.
+- A restore is **refused, saying why**, if something has changed that would clash: its number is in use again, another person now has the same email or username (often because a directory imported them again), another asset in the company has the same service tag or asset tag, another company now has the same name, or a row made since takes the same place. Nothing is half-restored.
 - **Keep deleted records for** at the top of the Bin: **7, 30, 90 or 365 days** - **30** unless changed. After that the copy goes for good; the entry stays in the list as the record that the delete happened.
 
 Every Retire, Delete and Restore is in the system log (`record_delete`).

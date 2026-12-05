@@ -17,7 +17,7 @@
 | 🌐 | `lang/en/system.php` (`delete_records.*`, `landing.delete_records_*`) | Strings |
 | 🧪 | `includes/feature_bingo/cards/system-core.php` | `system.delete_records` |
 | 👤 | `includes/analyst_lifecycle.php` | `record_bin.deleted_by_id`, `restored_by_id` as *history* |
-| ✅ | `tests/record-delete.php` (26) | See [Developer-Tests-System](Developer-Tests-System#testsrecord-deletephp) |
+| ✅ | `tests/record-delete.php` (32) | See [Developer-Tests-System](Developer-Tests-System#testsrecord-deletephp) |
 
 ## 1. The plan - where it comes from
 
@@ -45,6 +45,22 @@ With no rule declared, a column that may be empty is cleared and one that may no
 > ⚠️ **TRAP:** a new table whose row *is* a record's assignment, with a nullable column, belongs in `RECORD_DELETE_ASSIGNMENTS`. Read the "Kept, no longer naming it" rows of a preview after adding one.
 
 > ⚠️ **TRAP:** nothing here may lean on the database to cascade. A verified install has no foreign keys, so a row not in the plan is left pointing at a record that no longer exists.
+
+## 1b. Companies - only when empty (stage 3)
+
+Ed's choice (5 December 2026, [design](Delete-Records-Design)): a company's plan is **only its own settings** - every column `database/freeitsm.sql` declares `ON DELETE CASCADE` to `tenants` (26 tables: `tenant_domains`, `tenant_sender_addresses`, `ticket_categories`, `analyst_tenant_access`, `workflows`, `cost_centres`, `user_acts_for`...), each a `delete` step. Everything else that names it is **content**, and content refuses the delete:
+
+```php
+function recordDeleteCompanyContents(PDO $conn, int $id): array
+{
+    $own = array_keys(array_filter(recordDeleteSchemaRules('tenants'), fn($r) => $r === 'CASCADE'));
+    // every tenant_id / *_tenant_id column on this install ...
+        if ($t === 'tenants' || in_array($k, $own, true) || in_array($k, RECORD_DELETE_COMPANY_LOGS, true)) continue;
+```
+
+The preview returns it as `contents`; `recordDeleteBlocked()` answers `not_empty` while it has rows, and `default_company` for the Default one. Retire is `tenants.is_active = 0`. A company's bin entry belongs to the Default company (the deleted one is nobody's any more). Restore refuses if another company now has the same name.
+
+> ⚠️ **TRAP:** a company reference is **never cleared** the way a person's is. For most records an empty `tenant_id` *means the Default company* - the schema's `SET NULL` on `assets`, `tasks`, `changes`... would quietly move them into Default. That is why the only way past is an empty company.
 
 ## 2. Preview, refusals, Retire
 

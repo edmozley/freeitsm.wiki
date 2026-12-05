@@ -1,6 +1,6 @@
 # Deleting records made by mistake - Design
 
-**Status: AGREED** (Ed, 5 December 2026) - stages 1 and 2 **built** after 5.19.0; companies next. Requested in [#530](https://github.com/edmozley/freeitsm/issues/530) by @bbieganski; the bin was Ed's idea.
+**Status: AGREED** (Ed, 5 December 2026) - all three stages **built** after 5.19.0 (companies: only when empty). Requested in [#530](https://github.com/edmozley/freeitsm/issues/530) by @bbieganski; the bin was Ed's idea.
 
 ## The request
 
@@ -21,4 +21,4 @@ Closest to ITIL (service configuration management, information security): record
 
 1. The tool and the dependency preview for **assets**, **people** and **imported people** (the cases in the request). **Built** after 5.19.0.
 2. The bin and Restore. **Built** with stage 1 - a delete with no bin would have contradicted "not delete with no way back". See [Delete records](Delete-Records) and the [developer guide](Delete-Records-Developer-Guide).
-3. **Companies** - **only when empty** (decided above). Next.
+3. **Companies** - **only when empty** (decided above). **Built** 5 December 2026.
