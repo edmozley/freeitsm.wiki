@@ -201,6 +201,22 @@ Delete guards ownership + an **in‑use guard** (can't remove an option live row
 ### 4.5 The UI
 The settings JS just needs to (a) request `?manage=1`, (b) when `scoped` is present, render two groups — the company's own (editable) and the shared defaults (each with an eye toggle) — and (c) POST to `set_*_hidden`. If your settings page uses a generic config‑driven renderer (assets does), add `setHidden`/`hiddenParam` to the endpoint config and a `toggleHidden()`, and every tab gets it for free.
 
+### 4.6 A per-company override table with thousands of companies - `CompanyOverrides` ([#398](https://github.com/edmozley/freeitsm/issues/398))
+
+Some settings are one install-wide value plus a per-company override (*follow the setting above* / *Show* / *Hide*). The first versions listed **every** company as a row - unusable with 3,000. `assets/js/company-overrides.js` (styles in `assets/css/company-overrides.css`) turns any such table into "only the exceptions": rows that follow the setting are **hidden**, a **Remove** puts a row back to following, and *Give a company its own setting* searches the hidden ones by name and shows one. Draw every row as before, then one call:
+
+```js
+table.querySelector('tbody').innerHTML = d.companies.map(c => `<tr data-id="${c.id}"><td>${esc(c.name)}</td><td><select>...</select></td></tr>`).join('');
+table.hidden = false;
+if (window.CompanyOverrides) CompanyOverrides.attach(table.querySelector('tbody'));
+```
+
+A row counts as an override when any of its `<select>`s is not `''`. Remove resets each select to `''` **and fires `change`**, so a table that saves per row (Tasks -> Settings -> Contractor fields) saves the removal, and a table that saves on a button (Tickets -> Settings) sends it with the rest.
+
+> TRAP: rows are hidden, never removed. A table saved by a button sends every row, and a company left out of the save would keep its old override - so a removed row must still be there, set back to inherit, for Save to clear it.
+
+Used by: Tickets -> Settings (departments, time tracking, categories) and Tasks -> Settings -> Contractor fields on tasks (2026-12-05). A new per-company override table should use it from the start.
+
 ---
 
 ## 5. Special cases you'll hit
