@@ -99,6 +99,18 @@ return (int)$already > 0 || (int)$n < aiTextReadLimit($conn);
 
 > ⚠️ **TRAP:** before Database Verification there is no `ai_text_reads` table, so no limit and no record (`aiTextReadReady()` false). Every other defence still applies.
 
+## A ticket as a person says it
+
+People say *"ticket 146"*; tickets are stored as `TICKET-000146` (or `INC-146`, `2026-0146` - the install chooses). `includes/ticket_reference.php` - `ticketRefCandidates()` - is shared by every tool that takes a ticket (`ticket_summary`, Warbot's `related_tickets`):
+
+1. the number exactly as stored;
+2. the number at the **end** of it, leading zeros ignored - `LIKE '%146'`, then kept only when the final digits *are* 146 (so `TICKET-001146` is not 146);
+3. the internal id - last, and only for a bare number: nobody sees ids, so *146* must never mean id 146 when a ticket *numbered* 146 exists.
+
+The caller scopes the candidates (`ticketRefIdSql()` + the tool's own scope) and asks *"which one?"* when more than one survives.
+
+> ⚠️ **TRAP:** never put the id first, or alongside the number in one `OR` - that was the bug Ed found on day one: *"what is ticket 146 about?"* matched nothing by number, then the id.
+
 ## The page
 
 - **Speech in**: `window.SpeechRecognition || webkitSpeechRecognition`, `interimResults` shown in the box, sent on the final result. Chrome and Edge do this **on Google's / Microsoft's servers** - which is why System → Talk can switch the button off and says so. Microphone refused → the button explains and hands-free switches off.

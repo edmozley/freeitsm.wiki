@@ -51,7 +51,7 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `ticket_summary` *(after 5.19.0)* | One ticket: subject, priority, status, owner, age, SLA - and, with **ticket_text** on the key, its requester and what has happened (the ticket's latest AI summary, or its last messages and notes) | Tickets |
 | `my_approvals` *(after 5.19.0)* | Changes **waiting for you**: you are the approver, or you sit on the CAB and have not voted | Changes |
 
-Tickets are referred to by number and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
+Tickets are referred to by number - the full one (TICKET-000146) or just the number people say (146), *after 5.19.0* - and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
 
 The four *my* / *SLA* / *ticket* tools answer for the key's analyst personally - "my" means that analyst - and are limited to their companies **and departments**, as the ticket list is. They were added for the [voice assistant](Voice-Assistant-Design): the same tools will answer on its Talk page.
 
