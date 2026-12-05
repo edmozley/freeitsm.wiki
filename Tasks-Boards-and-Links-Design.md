@@ -1,6 +1,6 @@
 # Tasks - several boards, and links between tasks - Design
 
-**Status: PROPOSAL** - waiting on @pappas81's answers to the questions at the end, and on Ed's go-ahead (a large change to how Tasks are organised). Nothing is built yet.
+**Status: AGREED** (5 December 2026) - @pappas81 answered every question with the recommended option; Ed asked for no decision beyond his. Building in the order of the stages below.
 
 *Requested in [#441](https://github.com/edmozley/freeitsm/issues/441) by @pappas81.*
 
@@ -77,4 +77,8 @@ ITIL has nothing specific to say about task boards; the closest practice is *wor
 
 | Date | Decision | Who |
 |---|---|---|
-| | *(waiting for answers, and Ed's go-ahead)* | |
+| 2026-12-05 | Boards are **saved board views over one pool of tasks** (shape a) - "different boards *are* filtered views" | @pappas81 |
+| 2026-12-05 | **One "blocks" concept**: the existing dependencies, on any task. What it must do: a blocked task cannot be completed while what it waits for is open. Because project dependencies do not stop completion today, that rule is a **Tasks setting** (*A task cannot be completed while a task it waits for is open*), default **off** so existing installs keep today's behaviour | @pappas81, me (setting) |
+| 2026-12-05 | **The six link kinds are fixed** for now; editable kinds only if teams ask | @pappas81 |
+| 2026-12-05 | **No separate "prevents closing" tick** - with fixed kinds it only makes sense on *blocks*, which the setting above covers | @pappas81 |
+| 2026-12-05 | No decision needed from Ed beyond these | Ed |
