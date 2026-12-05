@@ -10,7 +10,7 @@ Archived articles keep their tags, but the recycle bin did not show them. A tag 
 
 | Before | After |
 |---|---|
-| ![Before: archived articles with no tags](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/517-before.png) | ![After: wifi, p1 and runbook beside the archived articles](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/517-after.png) |
+| ![Before: archived articles with no tags](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/517-before-crop.png) | ![After: wifi, p1 and runbook beside the archived articles](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/517-after-crop.png) |
 
 ## What was good - copy this
 

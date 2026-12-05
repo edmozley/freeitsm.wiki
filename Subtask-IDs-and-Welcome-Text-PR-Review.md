@@ -13,7 +13,7 @@ Two pull requests from @cloudcogsio, each closing an issue, merged 5 December 20
 
 | Before | After |
 |---|---|
-| ![Before: subtasks without IDs](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/526-before.png) | ![After: #726, #727 ... before each subtask](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/526-after.png) |
+| ![Before: subtasks without IDs](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/526-before-crop.png) | ![After: #726, #727 ... before each subtask, dates under their headings](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/526-after-crop.png) |
 
 **What was good - copy this**
 
@@ -22,7 +22,7 @@ Two pull requests from @cloudcogsio, each closing an issue, merged 5 December 20
 - **Cache-busters bumped on every page that loads the files** - all seven Tasks pages - after merging the latest `main`, so nobody is served the old CSS.
 - **Built exactly as the issue described**, no more.
 
-The screenshots also show a small fault that was there before this PR: at the task window's default width each subtask's Start date box is squeezed to a lone "d" and the date drops onto a second line. It is not caused by #526 and is tracked separately.
+The screenshots also show a small fault that was there before this PR: at the task window's default width each subtask's Start date box is squeezed to a lone "d" and the date drops onto a second line. It is not caused by #526; it was fixed the same day (the grid placed its cells by position, and the date picker wraps each date box in a span), and the After picture shows both changes.
 
 ## #527 - the home page's welcome text
 

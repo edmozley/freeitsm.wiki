@@ -13,7 +13,7 @@ Two CMDB pull requests from @Dr4inder, merged 5 December 2026, in 6.0.0.
 
 | Before | After |
 |---|---|
-| ![Before: the documentation URL as plain text](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/522-before.png) | ![After: two links and a pencil](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/522-after.png) |
+| ![Before: the documentation URL as plain text](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/522-before-crop.png) | ![After: two links and a pencil](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr-reviews/522-after-crop.png) |
 
 **What was good - copy this**
 
