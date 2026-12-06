@@ -39,7 +39,7 @@ INSERT INTO asset_tag_counters (counter_key, next_value) VALUES (?, ?)
     ON DUPLICATE KEY UPDATE next_value = LAST_INSERT_ID(next_value + 1)
 ```
 
-The same statement, and the same `rowCount()` trap, as `TicketNumbering::claimNext()` — read that method's comment. `next_value` holds the **last number issued**. Keys: `asset:co<id>` per company (0 = Default, so never NULL), or `asset` for global.
+The same statement, and the same `rowCount()` trap, as `TicketNumbering::claimNext()` — read that method's comment. `next_value` holds the **last number issued**. Keys: `asset:co<id>` per company (0 = Default, so never NULL), or `asset` for global; *after 5.19.0* `per_type` adds `:ty<CODE>` and a yearly restart adds `:<YYYY>` (below).
 
 - **Uniqueness is proven, not assumed.** After claiming, `generate()` checks the tag against the company's assets; if it is taken (a restored backup, tags typed by hand) it winds the counter forward with a doubling stride — but the **first** retry lands on the very next number (`$seq + $step - 1`), because stickers are printed in runs and a needless gap reads as a missing asset. Ticket numbering skips one there; tags don't.
 - **Forward only.** `setNextNumber()` and every wind use `GREATEST()`. A number on a sticker is never handed out again.
@@ -65,11 +65,35 @@ A clash names the asset that has the tag (`clashMessage()`): "That tag is alread
 
 `AssetTagsService::withSettings([...])` / `forget()` is the house override (`TicketNumbering`'s pattern), so a test never writes the install's real settings. `php tests/asset-tag-numbering.php` — 29 checks: formats and preview; a failed create returns its number (the one check run with the service owning its transaction, failing before anything is written); consecutive tags; a taken tag skipped without a gap; typed tags kept, winding the counter, refused on a clash with the other asset named; `assign()` with history; forward-only; scope keys; off means no tag; and an agent-found asset tagged too. Everything else is in one rolled-back transaction, rows prefixed `ZZTAG-`.
 
+## 5b. 🏷️ By asset type, restarting each year *(after 5.19.0, discussion #521)*
+
+`asset_types.tag_code` (VARCHAR(10), NULL = the first three letters of the name), the `{TYPE}` token, `asset_tag_scope = per_type` and `asset_tag_reset = never | yearly` (both install-wide, like scope). Ticket numbering's shape again: the period and the type are part of the counter's **key**, so a new year is simply a new counter - nothing has to notice 31 December.
+
+```php
+public static function counterKey(PDO $conn, array $cfg, ?int $tenantId, ?int $typeId = null): string
+{
+    $scope = $cfg['asset_tag_scope'] ?? 'per_company';
+    $key = $scope === 'global' ? 'asset' : 'asset:co' . (int)(self::storeTenant($conn, $tenantId) ?? 0);
+    if ($scope === 'per_type') $key .= ':ty' . self::typeCode($conn, $typeId);
+    if (($cfg['asset_tag_reset'] ?? 'never') === 'yearly') $key .= ':' . gmdate('Y');
+    return $key;
+}
+```
+
+- **Keyed by the CODE, not the type id** - two types sharing PC share `asset:co0:tyPC`, which is what "group Laptops and Desktops under Computers" means.
+- **Defaults leave every key exactly as it was** (`asset:co0`), so no counter moves on upgrade - a test checks it as a positive control.
+- `{TYPE}` is filled in before `TicketNumbering::render()` (`formatFor()`), because render's own `{TYPE}` is a ticket type.
+- **An untyped asset waits.** Intune's sync creates assets with no type and types them a moment later (`includes/intune_asset_type.php`). With `{TYPE}` in the format, `createWithTag()` gives such an asset no tag, and `AssetsService::updateFields()` calls `fillWaitingTag()` after a type change: only if it still has no tag and generation is on; under the company lock; `WHERE asset_tag IS NULL OR ''` so a race never overwrites; history row like any tag change. A later type change never re-tags.
+
+> ⚠️ **TRAP:** `noteManualTag()` winds the counter for the asset's OWN type and year - passing no type there would wind the wrong counter (`asset:co0:tyX`).
+
+Tests: `tests/asset-tag-numbering.php` (41) - the "Asset types in the tag" section.
+
 ## 6. Not built (and why)
 
 - **Bulk renumbering** — ticket numbering has it as a migration tool; asset tags are on physical stickers, so renumbering means re-labelling. Wait until somebody needs it.
 - **Immutable tags** — the QR token is the asset's permanent physical identity, so a tag can change (with history) and every printed label still scans.
-- **Per-type or per-location rules** — the format string leaves room for tokens; none are needed yet.
+- **Per-location rules** — the format string leaves room for tokens; none are needed yet. (Per-type: built after 5.19.0, section 5b.)
 
 ---
 

@@ -254,3 +254,13 @@ Every change goes through `commit(fn, opts)`: snapshot for undo, mark unsaved, r
 - [Report Packs](Report-Packs) — for users
 - [Reporting](Reporting)
 - [Groups of People — Developer Guide](Groups-of-People-Developer-Guide) — why "department" here means `analysts.department`
+
+## Tickets by the requester's department *(after 5.19.0, discussion #382)*
+
+One more row in `RP_TICKET_DIMENSIONS` (`includes/report_packs/blocks_tickets.php`) - every dimension is a label expression and a join, so the breakdown, its option list and its translations follow on their own:
+
+```php
+'requester_department' => ["COALESCE(NULLIF(TRIM(ru.department), ''), 'Not recorded')", 'LEFT JOIN users ru ON ru.id = t.user_id', null],
+```
+
+`users.department` is the free-text department People holds (and the directory import fills). Blank and whitespace-only count as *Not recorded* - shown, never hidden. Test: `tests/report-packs-requester-department.php` (5).

@@ -23,6 +23,10 @@ Every asset can carry an **asset tag** (the number you write on kit — *LT0001*
 
 Scanning a label with any phone camera opens a **phone-shaped page** for that asset — what it is, who has it, serial, warranty, last seen — and lets you **change its status and location on the spot**, which turns an asset audit into something you do while walking round rather than something you write down and type up afterwards.
 
+**Asset tags by asset type** *(after 5.19.0, [discussion #521](https://github.com/edmozley/freeitsm/discussions/521))* - give each asset type a **Tag code** (Assets → Settings → Asset types: PC for Computers, SVR for Servers) and put **{TYPE}** in the tag format (Assets → Settings → Asset tags): `{TYPE}{YY}{####}` gives **PC260001**, **SVR260001**. Set **Count** to *Each asset type counts on its own*, and **Restart the count** to *Every year* so 2027 starts again at PC270001. Two types with the same code (Laptop and Desktop both PC) share one run of numbers; a type with no code uses the first three letters of its name. With {TYPE} in the format, an asset that arrives with no type (Intune creates them untyped) **waits for its tag** and gets it the moment its type is set - never a half-filled tag.
+
+![Asset tags by type](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/asset-tags-by-type.png)
+
 **Asset tags are unique per company**, so two companies on one install can each run their own LT0001. For durable labels there's a **CSV export for a print house**, and for companies that buy pre-printed sequential tags there's **Assets → Assign tags**: scan the manufacturer's serial, scan the tag, save, repeat.
 
 **See the dedicated [QR asset labels](Asset-QR-Labels) page** for printing, scanning and both tagging directions — plus the [Developer Guide](Asset-QR-Labels-Developer-Guide) for why the code encodes neither the tag nor the asset id, and why per-company uniqueness cannot be a unique index.
