@@ -80,6 +80,45 @@ On a test install, a preview run made to match the screenshot: 1 decision, 2,966
 
 Upgrade, hard-refresh (Ctrl-F5), and open a preview again — or any past run from the history on the Importing people tab; the rows were always recorded, so older runs show in full too. Nothing needs Database Verification.
 
+## Follow-up after 6.0.0: Import now said "Unexpected token '<'" *(fixed for 6.0.1)*
+
+With the preview fixed, @bigtrodat pressed **Import now** on the same source of about 3,300 people and got a red box: *Unexpected token '<', "<!DOCTYPE "... is not valid JSON*.
+
+**Why.** Preview and Import now call the same endpoint, `api/system/run_directory_sync.php`, and wait for it in one request. Preview only reads. Import now also creates thousands of people, then imports the groups, compares the access services that follow them (6.0.0) and hands Intune devices to their users - minutes of work on a large directory. Whatever waits in front of PHP (a reverse proxy, php-fpm, the web server) gave up first and answered with its own HTML error page, which the page tried to read as JSON. The endpoint itself catches every PHP error and answers in JSON, so an answer starting `<!DOCTYPE` can only come from in front of it. The import itself very likely carried on and finished: check the run in **History**.
+
+**The fix** - the page no longer waits on one long request:
+
+- **The server answers at once and carries on.** For a live import the page sends `background: 1`; `dsyncReplyEarlyIfAsked()` sends `{"success":true,"background":true}` and closes the response (`fastcgi_finish_request()` on php-fpm, `litespeed_finish_request()` on LiteSpeed, `Connection: close` + `Content-Length` on mod_php). `ignore_user_abort(true)` and `set_time_limit(0)` let the import finish whatever the browser or a proxy does. Anything after that is recorded in the run and the background job, never echoed.
+- **The page follows the run.** `runDirectorySync()` in `assets/js/directory-run-detail.js` (shared by the Entra and LDAP / CardDAV pages) notes the newest run before it starts, then reads `get_directory_sync_log.php?provider_id=` every 3 seconds until a newer live run is no longer `running`, showing *Importing - still working (m:ss)*. The finished run is shown exactly as before, and its detail opens.
+- **A non-JSON answer is reported in words.** `directoryReadJson()` reads the body as text first, and if it is not JSON says which HTTP status came back and the page's title: *The server answered with 504 Gateway Time-out instead of a result - often a time-out in front of FreeITSM ...*.
+
+```php
+function dsyncReplyEarlyIfAsked(string $mode, array $data): void
+{
+    if ($mode !== 'live' || empty($data['background'])) return;
+    $body = json_encode(['success' => true, 'background' => true]);
+    $GLOBALS['dsyncRepliedEarly'] = true;
+    if (function_exists('fastcgi_finish_request')) {        // php-fpm
+        echo $body;
+        fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) { // LiteSpeed
+        echo $body;
+        litespeed_finish_request();
+    } else {                                                 // mod_php: close the response ourselves
+        while (ob_get_level() > 0) ob_end_clean();
+        header('Connection: close');
+        header('Content-Length: ' . strlen($body));
+        echo $body;
+        flush();
+    }
+    ob_start(fn($b) => '');   // swallow the final echo of the result - it has nowhere to go
+}
+```
+
+> ⚠️ **TRAP:** never go back to waiting for a live import in one request - on a large directory it outlasts the proxy, and the person sees a parse error while the import runs on unseen.
+
+**Tested** on the test install with a source whose import was made to take 12 seconds: the reply came back in 0.1 s, the page showed *still working (0:03)*, *(0:06)* ... and then the finished run; a 504 page fed to `directoryReadJson()` read as above; Preview unchanged; the directory sync tests (schedule 19, scopes 19, Entra identity 17, Entra mapping 69) pass.
+
 ## Related
 
 - [Bugs resolved](Bugs-Resolved)
