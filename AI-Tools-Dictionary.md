@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 27 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 29 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -28,7 +28,6 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Network Mapper | 0 | - | - | **none** |
 | Process Mapper | 0 | - | - | **none** |
 | Reporting | 0 | - | - | **none** |
-| Software | 0 | - | - | **none** |
 | Starters | 0 | - | - | **none** |
 | War Room | 0 | 1 | - | Warbot only |
 | Watchtower | 0 | - | - | **none** |
@@ -43,11 +42,12 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Service Status | 1 | 1 | - |  |
 | Changes | 2 | 1 | - |  |
 | Knowledge | 2 | 1 | - |  |
+| Software | 2 | - | - |  |
 | Tasks | 3 | - | - |  |
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
-**15 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**14 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 ## Shared tools (MCP and Talk)
 
@@ -119,6 +119,13 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `service_status` | The current state of published services and any open service-status incidents. Use this for "is the VPN down", "what is degraded", "what are we telling customers". | install-wide | - | yes |
+
+### Software
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `licence_status` | Software licences: seats used and free, any over their quantity, and renewal dates - optionally for one application or publisher, or only those renewing soon. Use it for "how many Visio licences are left", "which licences renew this quarter", "are we over on anything". | install-wide | - | - |
+| `who_uses` | Who uses an application: the people and devices holding its licence seats, and the machines it is installed on (as the inventory reports them). Use it for "who has Visio", "which machines have Chrome 119", "who is using our Adobe seats". | per company | - | - |
 
 ### Tasks
 

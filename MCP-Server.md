@@ -54,6 +54,8 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `tasks_due` *(after 6.0.2)* | Tasks that are **overdue** or due within the next few days - yours, your teams', or every task you may see | Tasks |
 | `task_summary` *(after 6.0.2)* | One task in full: status, dates, who has it, its description, subtasks done and outstanding, collaborators, project and its latest history | Tasks |
 | `person_summary` *(after 6.0.2)* | One person: job, department, company, manager, email and phone, and what they have - tickets, assets, licences, courses, projects, requests. **Needs the key's people_details tick** | People |
+| `licence_status` *(after 6.0.2)* | Software licences: seats used and free, any over their quantity, renewal dates - for one application or all, or only those renewing soon | Software |
+| `who_uses` *(after 6.0.2)* | Who uses an application: the people and devices holding its licence seats, and the machines it is installed on | Software |
 
 Tickets are referred to by number - the full one (TICKET-000146) or just the number people say (146), *after 5.19.0* - and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
 

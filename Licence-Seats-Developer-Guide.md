@@ -102,3 +102,23 @@ The licence list, the Seats panel, a person's card and a device's Software tab w
 
 - [Software](Software)
 - [Cloud applications & renewals](Cloud-Applications-and-Renewals)
+
+## Reads shared with the AI doors *(after 6.0.2)*
+
+Two read functions in `SoftwareSeats` serve the Software screens and the MCP / Talk tools `licence_status` and `who_uses` ([MCP Server](MCP-Server)) - one answer, no second copy:
+
+| Function | Answers | Used by |
+|---|---|---|
+| `licenceStatus($conn, $f)` | Licences with seats used and free, over or not, renewal date - install-wide, names nobody. Filters `q`, `renewing_within`, `over_only`, `include_inactive` | `licence_status` |
+| `machinesFor($conn, $reader, $appId, $version)` | The machines an application is installed on: the reader's companies' named, the rest counted (`hidden`) | `api/software/get_app_machines.php`, `api/software/get_software_drilldown.php`, `who_uses` |
+
+`machinesFor()` follows the rule this page already sets for seats - **every machine counted, only the reader's named** - with the reader's companies from `readerCompanySql()` (`includes/tenancy.php`), so an API key limited to some companies narrows it and can never widen it. The screens show the count as *"and 3 more in companies you cannot see"* (`software.inventory.hidden_machines` / `hidden_only`).
+
+```php
+[$cSql, $cArgs] = readerCompanySql($conn, $reader, 'h.tenant_id');
+$all = $conn->prepare("SELECT COUNT(DISTINCT d.host_id) FROM software_inventory_detail d INNER JOIN assets h ON h.id = d.host_id WHERE $where");
+...
+return ['rows' => $rows, 'hidden' => max(0, (int)$all->fetchColumn() - $seen)];
+```
+
+`who_uses` reads seats through `forLicence()` (named where the analyst may see the holder) and machines through `machinesFor()`; it is `analyst_scoped`, like `person_summary`. Test: `tests/mcp-software-tools.php` (25).
