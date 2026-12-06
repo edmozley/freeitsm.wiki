@@ -814,6 +814,7 @@
   - [↳ 🎫 #248 A department rule never matched on four routes](Issue-248-Department-Rules-Never-Matched-On-Four-Routes)
   - [↳ 🔒 A directory account could be matched to someone else](Directory-Accounts-Could-Be-Matched-To-Someone-Else)
   - [↳ 🎫 #244 Reply went to the assigned analyst](Issue-244-Reply-Went-To-The-Assigned-Analyst)
+  - [↳ 🔒 People pages listed tickets from other departments](People-Tickets-Ignored-Departments-December-2026)
   - [↳ 🔒 Listed to colleagues who could not open it](Listed-But-Not-Allowed-To-Open-December-2026)
   - [↳ 🔒 Mailbox sign-in was not checked](Mailbox-Sign-In-Was-Not-Checked)
   - [↳ 🔒 Four weaknesses around signing in](Sign-In-Weaknesses-October-2026)

@@ -555,6 +555,14 @@ MCP expansion Wave 1 - `person_summary` and the per-tool rules it brought. Needs
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-people-tools.php
 ```
 
+## `tests/people-ticket-departments.php`
+
+The People pages' ticket lists follow the department rule (6.0.3, [write-up](People-Tickets-Ignored-Departments-December-2026)). Needs `FREEITSM_TEST_DATABASE`. 9 checks over two ZZ departments, a ZZ team linked to one, an analyst in that team and one in none, a ZZ person with a ticket in each department: the team member's person page lists and counts only their department's ticket, the unrestricted analyst sees both (positive control), list and `analystCanAccessTicket()` agree for every pair, and the company cards count only what the reader may open. 4 checks fail without the fix.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/people-ticket-departments.php
+```
+
 ## `tests/talk.php`
 
 Talk (voice assistant stage 2) and the defences on ticket text. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 30 checks. No real AI: the test writes a ZZ fake OpenAI-compatible server (`zz_fake_ai_*.php`) into the install folder, points `voice_ai` at it and deletes it at the end. The defences on text (a link, an email address and an instruction-like sentence out, an ordinary request kept, the fence); off by default (endpoint 403, no page, no header microphone); System -> Talk switches it on for exactly the ticked analyst; no AI = says so; a question runs `my_tickets` as the person, links their ZZ ticket by id, counts once, and the AI was offered only read tools, told it can only read, and sent the earlier turns; the daily limit; `ticket_summary` cleaned and fenced, the hourly limit (same ticket again allowed, a second refused), the record; MCP's two levels (`ticket_text` = staff note only, `ticket_messages` = the customer's message, cleaned) and the record against the key on System -> Talk.
