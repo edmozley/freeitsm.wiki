@@ -230,6 +230,7 @@ line   = {text, tone: red|amber|green|blue|neutral, link: ?path, time: ?UTC, all
 - Calendar times are sent in UTC and shown in the browser's clock.
 - The badge still counts from the old payload keys (`computeAttentionCount()` in `background.js`), so it is the same on every FreeITSM version.
 - Settings -> **Cards**: a tick list built from the last `ext_cards` received; unticked ids are kept in `chrome.storage.sync.hiddenCards`.
+- **The bell** (`bell` in the payload, `renderBell()` / `toggleBell()`): `NotificationsService::unreadCount()` and `listFor(..., 20)` - the header bell's own read - title, body (plain, 240 characters), ref, link, when, unread, count. **Personal keys only**: an old shared key belongs to its maker, and their bell must never reach everyone sharing it (TRAP). Read-only - nothing is marked read.
 - **Talk** (`openTalk()`): shown when `about.talk` (`talkAllowed()` for the key's analyst) - `chrome.windows.create({url: <server>/talk/, type: 'popup', width: 440, height: 720})`. It opens FreeITSM's own Talk page with the person's normal sign-in; the extension key never asks Talk anything, so the key stays read-only. A Talk built into the extension (the side panel) would need its own design: what the key may do, a tick, the Allow page's wording.
 - The icon bar: `openDashboard`, `openSettings`, `openHelp` (the user wiki page), `openAbout` (`toggleAbout()` - versions, server, `about.analyst`, `key_kind`, `scope`).
 
