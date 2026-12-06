@@ -40,6 +40,7 @@ Every tool there is, module by module, with the gaps: the generated [AI tools di
 | **AI settings** | `includes/ai_settings.php` - `aiSettingsRegistry()` | Each feature has its own provider / model / key (`knowledge_ai`, `cmdb_ai`, `workflow_ai`, `forms_ai`, `problem_ai`, `lms_ai`, `warroom_ai`, `projects_ai`, `help_ai`). Adding one is a line here + its key in `encryption.php`. Turning one on changes no other feature |
 | **Room-safe tools** | `includes/warbot/tools.php` - `warbotTools()` | Read-only, local SQL, no internet needed. They answer **in a channel**, so they return operational facts (counts, states, service names), never ticket bodies or a person's details |
 | **One-to-one tools** | `includes/mcp/tools.php` - `mcpTools()`, `mcpToolAllowed()`, `mcpRunTool()`; `mcpPersonContext()` for FreeITSM's own doors, `mcpCompanySql()` / `mcpTicketScopeSql()` for scoping | Room-safe tools that pass the gate, plus tools only one person should see (projects in full, Knowledge search scoped to the reader). **The gate**: the module must be one the analyst can open, the capability held, and a tool that is not company-safe is offered on a multi-company install only to someone who sees every company |
+| **Which tools each door may use** | `includes/ai_tool_doors.php` - `aiDoorToolAllowed()`, `aiDoorToolRows()`, `aiDoorToolSave()` | System → AI tools: per tool, whether Talk and Warbot may use it (their answers go to the install's AI provider). Sensitive tools start off. MCP keys have their own ticks |
 | **Who may see what** | `ticketScopeFilter()` / `analystCanAccessTicket()`, `KnowledgeViewer` + `knowledgeVisibilitySql()`, `projectVisibleSql()` | Tools scope with these, exactly as the screens do |
 | **Confidential tickets** | `ticketAiAllowed()` (`includes/ticket_sensitivity.php`) | A confidential ticket is not sent to an AI unless Tickets -> Settings allows it. Every tool or feature that sends ticket text checks it |
 | **The service desk's own rules** | `knowledgeAiRulesPrompt()` (`includes/knowledge/ai_rules.php`) | Rules written in Knowledge -> Settings -> AI, added last to customer-facing prompts |
@@ -63,10 +64,31 @@ Every tool there is, module by module, with the gaps: the generated [AI tools di
 
 Any tool that hands an AI text a stranger could have written (a customer's email, a note quoting one) calls `includes/ai_untrusted.php`: links and email addresses out, instruction-like sentences replaced, the text fenced as untrusted (`aiUntrustedWrap()`), a reading limit per key or person (`aiTextReadAllowed()`) and a record (`aiTextReadRecord()`). Doors stay read-only. Details: [Talk - Developer Guide](Talk-Developer-Guide#the-defences-on-outsiders-text-includesai_untrustedphp).
 
+## Which tools each door may use - System → AI tools
+
+*After 6.0.3 (MCP expansion Wave 1). User page: [System → AI tools](AI-Tools-Settings).*
+
+Talk and Warbot send each tool's answer to the AI provider an administrator set up. Whether a tool may go there is a choice per tool, per door - `includes/ai_tool_doors.php`. MCP is not part of it: an MCP key's client brings its own AI, and its ticks (`key_tick`, e.g. `people_details`) live on the key.
+
+```php
+// includes/ai_tool_doors.php
+function aiDoorToolAllowed(PDO $conn, string $door, string $tool, array $def): bool
+{
+    $choice = aiDoorToolChoices($conn)[$door][$tool] ?? null;
+    return $choice === null ? empty($def['sensitive']) : (bool)$choice;
+}
+```
+
+- **The default is the tool's own `sensitive` flag**: on unless sensitive. Only differences from the default are stored - one `system_settings` row, `ai_door_tools`, `{"talk": {"person_summary": true}, "warbot": {...}}` - so a tool a later release adds (or re-flags) follows its default unless someone chose otherwise. *(The design said rows per change; one JSON row holding only the changes gives the same behaviour with no new table and no Database Verification.)*
+- **Where each door reads it.** Talk: `mcpToolAllowed()` - a context from `mcpPersonContext()` carries `door => 'talk'`, so the typed answer (`mcpToolsFor()`), live voice (`talkLiveTools()`) and running a tool all follow it. Warbot: `warbotToolsFor()` (not offered) and `warbotRunTool()` (a typed command is refused with a sentence).
+- **The screen's rows are the registries**: `aiDoorToolRows()` merges `mcpTools()` (Talk) and `warbotTools()` (Warbot); a door a tool is not in shows why (*Not for a channel* / *Warbot only*) and cannot be ticked. `aiDoorToolSave()` ignores ticks for doors a tool is not on, stores the differences and writes each change to `system_logs` (`log_type = 'ai_door_tools'`, `{changes: [{door, tool, on}]}`).
+- **TRAP: read once per request.** `aiDoorToolChoices()` caches (a Talk turn asks about every tool); `aiDoorToolSave()` refreshes it. Code that writes the setting any other way in the same request - a test - must call `aiDoorToolChoices($conn, true)` after.
+- Files: `system/ai-tools/index.php` (state rendered server-side, as on AI thinking), `api/system/ai_tools.php` (admin, CSRF), `system/help/ai-tools.php`, test `tests/ai-door-tools.php`.
+
 ## Two untidy spots (known, not urgent)
 
 1. **Two ways of calling the AI.** `includes/rfp_ai.php` came first, for the RFP Builder. Its `rfpAiCallAnthropicStreaming()` is still how four features **stream** an Anthropic answer word by word: the Knowledge write-up, Forms *Generate*, ticket *Clean up reply* and the merge summary. With any other provider they use `aiProviderChat()`. The shared engine has no streaming yet; when it gets it, those four move over and `rfp_ai.php` serves the RFP Builder only. **New code never uses `rfp_ai.php`.**
-2. **The Projects and CMDB assistants carry their own tools.** They were built before the rule and know things the shared set does not (and the reverse: the project tools in `mcpTools()` answer much the same questions). When a door needs what one of them knows, add a read-only tool to the shared set that calls the **same** service code - as `mcpToolProjectOverview()` already does through `includes/projects/assistant.php` - rather than copying the SQL.
+2. **The CMDB assistant carries its own tools.** It was built before the rule and knows things the shared set does not. When a door needs what it knows, add a read-only tool to the shared set that calls the **same** service code rather than copying the SQL - its move is in Wave 2 of the [MCP expansion](MCP-Expansion-Design). **The Projects assistant moved in Wave 1 (after 6.0.3):** its `list_tasks`, `list_stages`, `list_raid` and `list_milestones` read through the functions the shared project tools use - `projectAssistTaskRows()`, `projectAssistStageRows()` (`includes/projects/assistant.php`), `ProjectToolsService::raid()`, `projectMilestones()` - and format their own lines with the ids its `propose_*` tools need. Its pickers (`list_analysts`, `list_suppliers`) and proposals stay its own: they choose ids for a change, not answer a question. `tests/projects-assistant-reads.php` proves the two sides list the same things.
 
 Neither is a bug, and neither grows if the rule is followed.
 

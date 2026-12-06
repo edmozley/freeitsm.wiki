@@ -59,6 +59,7 @@ Read this before switching it on:
 
 - **To your AI provider**: each question, and what FreeITSM finds to answer it - ticket subjects and owners, and the text of a ticket someone asks about. **Confidential tickets are never sent** (unless Tickets → Settings allows confidential tickets to go to AI).
 - **To Google or Microsoft** (only with the Speak button): Chrome and Edge turn speech into text on their servers. Switch *Offer the Speak button* off and Talk is typing only. Answers are read aloud by the browser itself - nothing is sent for that.
+- **Which answers may go at all** is yours to choose on [System → AI tools](AI-Tools-Settings): untick a tool and Talk cannot use it. Tools that carry personal details or ticket text start unticked.
 - **Kept by FreeITSM**: no transcript. Only how many questions each person asked each day, and which tickets' text was read for an AI (below).
 
 ---
@@ -99,7 +100,7 @@ Because Talk can only read, the worst a planted sentence can do is mislead an an
 
 ## What it can answer
 
-Everything the [MCP server](MCP-Server#what-it-can-answer) can - the same tools, so a question added for one works in both: your tickets, SLAs about to breach, one ticket, changes waiting for your approval, open incidents and ticket spikes, who is on call, service status, recent changes, assets, CMDB impact, known errors, suppliers, morning checks, Knowledge, and projects (health, RAID, budget, tasks, dates). More arrive module by module.
+Everything the [MCP server](MCP-Server#what-it-can-answer) can - the same tools, so a question added for one works in both: your tickets, SLAs about to breach, one ticket, changes waiting for your approval, open incidents and ticket spikes, who is on call, service status, recent changes, assets, CMDB impact, known errors, suppliers, morning checks, Knowledge, projects (health, RAID, budget, tasks, dates), your tasks and what is due, software licences and who uses an application, requests waiting for your approval and where a request has got to - and, once allowed on [System → AI tools](AI-Tools-Settings), a person's details and starters and leavers. More arrive module by module.
 
 ## Coming next
 

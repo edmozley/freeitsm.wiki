@@ -41,6 +41,7 @@ purpose.
 | [`money.php`](#testsmoneyphp) | Nothing |
 | [`display-order.php`](#testsdisplay-orderphp) | Nothing |
 | [`project-plan-order.php`](#testsproject-plan-orderphp) | Database (a ZZPO project, removed) |
+| [`projects-assistant-reads.php`](#testsprojects-assistant-readsphp) | Database (a ZZPR project, removed) |
 | [`job-health.php`](#testsjob-healthphp) | Database (a made-up job key, removed) |
 | [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
@@ -375,6 +376,18 @@ php tests/display-order.php
 ### If it fails
 
 **"every card on the dashboard is in the list"** - a card was added to `watchtower/index.php` but not to `wtCardRegistry()`. Add it there, in its default place.
+
+---
+
+## `tests/projects-assistant-reads.php`
+
+### What it tests
+
+**The Projects assistant reads through the shared project reads** (MCP expansion Wave 1, after 6.0.3) - see [How AI fits together](How-AI-Fits-Together#two-untidy-spots-known-not-urgent). A ZZPR project with two stages, three tasks (open, overdue, done), two milestones (missed, to come) and two RAID entries (open risk, closed issue). 19 checks: `list_tasks` and the shared `project_tasks` list the same open tasks, overdue first, the assistant keeping ids, stage and dates (filters *done* and *overdue*; positive control: `open_only` off lists the done one); `list_stages` in order with ids, and `project_overview` names the same; `list_raid` the open risk with id and score, not the closed issue unless asked, and `project_raid` agrees; `list_milestones` MISSED and to come with ids, and `project_overview` agrees; the project removed.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/projects-assistant-reads.php
+```
 
 ---
 
@@ -776,8 +789,10 @@ A project's documents in REST v1 and the API's threat protection ([#287](https:/
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-documents-api.php
-```
-
+```
+
+
+
 ## `tests/translations-upload.php`
 
 Translations uploaded ([#329](https://github.com/edmozley/freeitsm/issues/329)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`; run it from the install's own folder (it reads the cache the web server writes there). Through `api/system/translations.php` as an administrator (and a non-administrator, turned away), with ZZ329 strings removed at the end. 16 checks: coverage; Download is a zip with the guide and a TSV per part; an upload uses the good line and refuses a lost placeholder and an invented key with reasons, and does not store a line left in English; the cache file is plain JSON; `I18n::tFor()` shows the uploaded string; English is never overridden; a zip upload works; a file for another language is refused; Export gives mergeable chunk pairs; `lang/` is never written; everything gone again, cache included.

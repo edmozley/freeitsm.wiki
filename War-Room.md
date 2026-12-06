@@ -183,6 +183,8 @@ It can tell you: open tickets at any priority · which services are degraded and
 
 `/changes` is the one that earns its place: *what changed this morning?* is usually the first useful question in an incident, and it matches on when the work or outage was scheduled rather than when the change was written up — so a change raised three weeks ago and carried out at 06:00 is the one it finds.
 
+An administrator chooses which lookups Warbot may use on [System → AI tools](AI-Tools-Settings) - its answers go to the AI provider set up for the War Room.
+
 **Warbot can only read.** It cannot raise, change or close anything, and it will not read a ticket out to a room — it points you at the ticket. Every reply is labelled as coming from a bot, and everyone in the channel sees it.
 
 **Projects** questions and the three project commands are offered only to people who can open Projects, and answer about the projects they can see in the company they are working in (or every company they can see, under *All companies*) - the same list as their portfolio. Warbot never mentions a project's money in a channel.

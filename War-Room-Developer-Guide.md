@@ -109,6 +109,7 @@ The war room exists for the day the internet is down, so Warbot **degrades rathe
 
 The registry is the product. Each tool is declared once, and **an MCP server is a second consumer of that same array** rather than a rewrite.
 
+- **System → AI tools** (after 6.0.3): `warbotToolsFor()` leaves out a tool an administrator unticked for Warbot, and `warbotRunTool()` refuses it with a sentence saying so (a typed `/oncall`) - both through `aiDoorToolAllowed($conn, 'warbot', $name, $t)`. See [How AI fits together](How-AI-Fits-Together#which-tools-each-door-may-use---system--ai-tools).
 - ⚠️ **Read-only, all of them.** Anyone in the room can type instructions at Warbot. The limit is in what it *can* do, not what it is told not to do.
 - ⚠️ **`is_bot` exists because `analyst_id NULL` already means "deleted analyst".** Without the flag every Warbot message renders as *Former analyst*.
 - The reply is triggered by the browser after the send, so no message waits on a model round trip — which makes the trigger untrusted and repeatable, so `api/war-room/warbot.php` re-derives the channel, the asker and whether Warbot was addressed, and checks `reply_to_id` before answering.

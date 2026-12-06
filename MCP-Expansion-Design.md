@@ -2,6 +2,8 @@
 
 **Status: AGREED** · 6 December 2026 · every question answered by Ed the same day (below)
 
+**Wave 1 BUILT** (6 December 2026, ships in 6.1.0): all ten tools above, System → AI tools ([user page](AI-Tools-Settings)), the Projects assistant reading through the shared project reads. One deviation: the Warbot *counts only* variants were not built - every Wave 1 tool is one-to-one, so Warbot has none of them yet (a later wave can add room-safe counts). The choices on System → AI tools are one JSON row of differences rather than a row per change - same behaviour, no new table.
+
 *For developers, and for deciding the order. Read [How AI fits together](How-AI-Fits-Together) first; the numbers come from the generated [AI tools dictionary](AI-Tools-Dictionary).*
 
 ## The request

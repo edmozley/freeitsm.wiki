@@ -108,7 +108,7 @@ The first tools of the [MCP expansion](MCP-Expansion-Design). The task tools see
 
 It reads exactly what the People page shows the key's analyst: each part only for a module they may open (their tickets only with Tickets, their licences only with Software, and so on), each by that module's own rules. A confidential ticket is listed without its subject. A key limited to some companies can use it only when those are exactly its analyst's own companies - the tool reads as the analyst, so it cannot honour a narrower key.
 
-**Talk** does not get it to begin with either: it is marked *sensitive*, and sensitive tools start off for FreeITSM's own AI doors until an administrator allows them (System → AI → Tools, coming in the same wave).
+**Talk** does not get it to begin with either: it is marked *sensitive*, and sensitive tools start off for FreeITSM's own AI doors until an administrator allows them on [System → AI tools](AI-Tools-Settings).
 
 ## An assistant that can act: a community server
 
