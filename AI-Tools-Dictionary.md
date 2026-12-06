@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 31 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 33 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -23,7 +23,6 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Checklists | 0 | - | - | **none** |
 | Domains | 0 | - | - | **none** |
 | Files | 0 | - | - | **none** |
-| Forms | 0 | - | - | **none** |
 | LMS | 0 | - | - | **none** |
 | Network Mapper | 0 | - | - | **none** |
 | Process Mapper | 0 | - | - | **none** |
@@ -40,6 +39,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Problems | 1 | 1 | - |  |
 | Service Status | 1 | 1 | - |  |
 | Changes | 2 | 1 | - |  |
+| Forms | 2 | - | - |  |
 | Knowledge | 2 | 1 | - |  |
 | Software | 2 | - | - |  |
 | Starters | 2 | - | - |  |
@@ -47,7 +47,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
-**13 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**12 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 ## Shared tools (MCP and Talk)
 
@@ -77,6 +77,13 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `supplier_contact` | Find a supplier, their contract, and the people to ring - direct dial, switchboard, mobile and email. Use this for "who is our supplier for X", "what is the support number", "do we have a contract for this". | install-wide | - | yes |
+
+### Forms
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `requests_waiting` | Requests (form submissions) waiting for the person's approval - as their approver, a member of the approving team who has not voted, or the current step of a multi-step approval: the form, who asked, when, and which step. Use it for "what requests need my approval", "is anything waiting for me in Forms". Changes waiting for approval are my_approvals. | per company | - | - |
+| `request_status` | Where one request (form submission) has got to: approved, rejected or waiting - and if waiting, on whom and at which step - plus the ticket it raised. Use it for "where has request 812 got to", "has the laptop request been approved". Give the request number. | per company | - | - |
 
 ### Knowledge
 

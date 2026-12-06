@@ -176,6 +176,26 @@ The decide dispatch carried `form` and `request` (comment, ticket id, ticket num
 - **Attachments** — forms have no file fields today; if they gain uploads, carry them onto the ticket in `catalogueCreateTicketFromSubmission()` (the pattern is in `create_ticket.php`).
 - **A "raise ticket" button for NON-gated submissions** — `forms/submissions.php` still has none; the approve path only covers gated ones.
 
+## 🤖 The AI tools read the inbox's own list (MCP expansion Wave 1, after 6.0.2)
+
+Two shared AI tools (MCP and Talk - see [MCP server](MCP-Server) and [AI tools dictionary](AI-Tools-Dictionary)) answer *"what's waiting for my approval?"* and *"where has request 812 got to?"*. Neither has its own SQL: both call `catalogueApprovalsList()`, so the AI and *Forms -> Approvals* cannot disagree about what is waiting on whom.
+
+```php
+// includes/mcp/tools.php
+function mcpToolRequestStatus(PDO $conn, array $args, int $analystId, array $apiKey): string
+{
+    require_once __DIR__ . '/../catalogue_approvals.php';
+    $id = (int)($args['request'] ?? 0);
+    if ($id <= 0) return 'Which request? Give its number.';
+    $it = (catalogueApprovalsList($conn, $analystId, 'one', $id)['items'] ?? [])[0] ?? null;
+    if (!$it) return 'There is no request #' . $id . '.';
+```
+
+- `requests_waiting` uses the *mine* filter unchanged - the named approver, a team member who has not voted, the current step.
+- `request_status` uses a new filter, **`'one'`**: `WHERE s.id = ?` through the same query and the same per-request work (progress, people, stuck). `api/forms/catalogue_approvals.php` does not accept it - the screen still has only its three filters.
+- **The answers are never sent.** Only the form's title, the requester's name, dates, status, who decided and the comment. A request's answers can hold anything (salary, health, home address), so a later edit must not add `catalogueSubmissionBodyHtml()` to either tool. The test checks a ZZ answer never appears.
+- `analyst_scoped`: a company-limited API key is offered them only when its companies equal the analyst's own, as for the other per-person tools.
+
 ## 8. Approval by a team (GH #220, 4.3.0)
 
 The design, the questions and Ed's answers are on [Catalogue Group Approvals - Design](Catalogue-Group-Approvals-Design). This section is how the code does it.
