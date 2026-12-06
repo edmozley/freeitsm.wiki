@@ -56,6 +56,8 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `person_summary` *(after 6.0.2)* | One person: job, department, company, manager, email and phone, and what they have - tickets, assets, licences, courses, projects, requests. **Needs the key's people_details tick** | People |
 | `licence_status` *(after 6.0.2)* | Software licences: seats used and free, any over their quantity, renewal dates - for one application or all, or only those renewing soon | Software |
 | `who_uses` *(after 6.0.2)* | Who uses an application: the people and devices holding its licence seats, and the machines it is installed on | Software |
+| `starters_upcoming` *(after 6.0.2)* | Open starter, mover and leaver cases due in the next few days: who, which company, the date, steps done, the owner. **Needs people_details** | Starters & leavers |
+| `case_status` *(after 6.0.2)* | One starter, mover or leaver case: its outstanding steps (and who has each) and its tickets - by case number or the person's name. **Needs people_details** | Starters & leavers |
 
 Tickets are referred to by number - the full one (TICKET-000146) or just the number people say (146), *after 5.19.0* - and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
 
@@ -100,7 +102,7 @@ The first tools of the [MCP expansion](MCP-Expansion-Design). The task tools see
 
 ### People's details - their own tick *(after 6.0.2)*
 
-`person_summary` answers *"who is Jane Smith?"* - a person's job, department, manager, contact details and what they have. That is personal data leaving FreeITSM for the AI app's provider, so it needs **people_details** on the API key (System → API → the key's MCP server row). It is off on every key, existing ones included, and *Select all* does not tick it. Without it the tool is not offered at all.
+`person_summary` answers *"who is Jane Smith?"* - a person's job, department, manager, contact details and what they have. The same tick covers `starters_upcoming` and `case_status`: who is joining, moving or leaving is personal too. That is personal data leaving FreeITSM for the AI app's provider, so it needs **people_details** on the API key (System → API → the key's MCP server row). It is off on every key, existing ones included, and *Select all* does not tick it. Without it the tool is not offered at all.
 
 It reads exactly what the People page shows the key's analyst: each part only for a module they may open (their tickets only with Tickets, their licences only with Software, and so on), each by that module's own rules. A confidential ticket is listed without its subject. A key limited to some companies can use it only when those are exactly its analyst's own companies - the tool reads as the analyst, so it cannot honour a narrower key.
 

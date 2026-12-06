@@ -571,6 +571,14 @@ MCP expansion Wave 1 - `licence_status`, `who_uses` and `SoftwareSeats::machines
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-software-tools.php
 ```
 
+## `tests/mcp-starters-tools.php`
+
+MCP expansion Wave 1 - `starters_upcoming`, `case_status` and `StartersService::listCasesFor()` / `canReadCase()`. Needs `FREEITSM_TEST_DATABASE`. 23 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), a ZZ starter in company A in 3 days with a parent task and two steps (one done), a ZZ leaver in company B in 5 days and a ZZ starter in 60 days; all removed. Covers: both tools sensitive, not offered without `people_details`, offered with it, off for Talk; the upcoming list (progress, owner, another reachable company, the 60-day case left out, `kind`), an A-only analyst and a key narrowed to A seeing no company B case; `case_status` by name (outstanding step listed, done step not), by number, not found across companies (positive control: found by an analyst who can), several matches ask which; the screen's `listCases()` still answering.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-starters-tools.php
+```
+
 ## `tests/talk.php`
 
 Talk (voice assistant stage 2) and the defences on ticket text. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 30 checks. No real AI: the test writes a ZZ fake OpenAI-compatible server (`zz_fake_ai_*.php`) into the install folder, points `voice_ai` at it and deletes it at the end. The defences on text (a link, an email address and an instruction-like sentence out, an ordinary request kept, the fence); off by default (endpoint 403, no page, no header microphone); System -> Talk switches it on for exactly the ticked analyst; no AI = says so; a question runs `my_tickets` as the person, links their ZZ ticket by id, counts once, and the AI was offered only read tools, told it can only read, and sent the earlier turns; the daily limit; `ticket_summary` cleaned and fenced, the hourly limit (same ticket again allowed, a second refused), the record; MCP's two levels (`ticket_text` = staff note only, `ticket_messages` = the customer's message, cleaned) and the record against the key on System -> Talk.

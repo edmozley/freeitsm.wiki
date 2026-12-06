@@ -177,3 +177,19 @@ The steps in the demo were produced by evaluating each template's "only if" rule
 - The REST API (`/api/v1`) - cases are not exposed there yet.
 - A Watchtower card and Report Pack blocks.
 - The other locales - German and Spanish arrived with 4.6.0; the rest follow through the i18n pipeline.
+
+## For AI doors: starters_upcoming and case_status *(after 6.0.2)*
+
+The MCP and Talk tools ([MCP Server](MCP-Server)) read cases through `StartersService`, sharing the screen's query:
+
+| Function | Scope | Used by |
+|---|---|---|
+| `listCases($conn, $analystId, $f)` | the **active** company (the header's picker) - unchanged | the Starters & leavers screen |
+| `listCasesFor($conn, $reader, $f)` | every company the reader may see, narrowed by `company_scope`, never widened (`readerCompanySql()`); `status` open by default, `within_days`, `q` (name or email) | `starters_upcoming`, `case_status` |
+| `canReadCase($conn, $reader, $id)` | the same company rule for one case | `case_status` |
+
+Both list functions call one private `casesQuery($conn, $tSql, $tArgs, $f, $limit)` - the company rule is the only difference, so the screen and the AI cannot disagree about a case's progress.
+
+> ⚠️ **TRAP:** `getCase()` / `loadForActor()` scope by the session's **active** company. An MCP or Talk call has no session, so `case_status` checks `canReadCase()` with the reader first and only then loads with `ActorContext::system()`. Never call `getCase()` for an AI door without that check first.
+
+Both tools are **sensitive** and need the API key's `people_details` tick (decided with Ed, 6 December 2026: joining and leaving are HR facts about named people). Test: `tests/mcp-starters-tools.php` (23).
