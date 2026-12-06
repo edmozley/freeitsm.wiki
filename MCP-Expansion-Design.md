@@ -68,6 +68,16 @@ Names are working titles; each becomes a service read function plus a tool. *War
 | **Starters & leavers** | `starters_upcoming`, `case_status` | who starts or leaves in the next N days and how ready each case is; one case's open steps | counts only |
 | **Forms / requests** | `requests_waiting`, `request_status` | requests waiting for my approval (alongside `my_approvals` for changes); where one request has got to | - |
 
+### Wave 1 also: System → AI → Tools (decided with Ed, 6 December 2026)
+
+Which tools may send their answers to an outside AI. Talk and Warbot pass every answer through the AI provider an administrator set up (OpenAI, Anthropic, ...); a team may be happy for ticket counts to go there but not people's phone numbers. Talk never shows anything the person could not see on screen - this is about what leaves the install, not what the person may see.
+
+- **One screen, System → AI → Tools**: every tool, grouped by module, read from the same registry as the [AI tools dictionary](AI-Tools-Dictionary) - a tool added in a release appears on it by itself.
+- **A column per door that uses the install's own AI provider: Talk and Warbot.** MCP is not on it: an MCP key's client brings its own AI, and different keys go to different clients, so MCP's ticks stay on each API key, where its permission ticks already are.
+- **Defaults:** a tool is ticked unless it is marked **sensitive** - people's details, ticket text - which starts unticked. A tool added by a later release follows the same rule, so nothing new reaches a provider that would surprise anyone.
+- **Warbot** can only tick tools that are safe for a channel (`mcpWarbotToolMap()`); the rest show as unavailable, with the reason.
+- **Build:** each tool definition gains `'sensitive' => true|false`; the choices are stored as rows (tool, door, allowed - one row per change from the default), read where each door builds the list the AI is offered - Talk through `mcpToolsFor()` with its person context (chained) and `talkLiveTools()` (live voice), Warbot through `warbotToolsFor()`. Administrators only, recorded in the audit like other AI settings.
+
 ### Wave 2 - deepen what is thin
 
 | Module | Tools | Answers |
@@ -110,7 +120,7 @@ Names are working titles; each becomes a service read function plus a tool. *War
 
 ## Questions for Ed
 
-1. **The order of Wave 1.** Recommended: Tasks, People, Software, Starters, then Forms - daily questions first. Or a different order?
+1. ~~**The order of Wave 1.**~~ **Decided 6 December 2026:** Tasks, People, Software, Starters, then Forms (Ed: "the order is fine").
 2. **People details.** `person_summary` returns a person's phone, manager, assets and access. Options: (a) any key that can read People gets it; (b) **recommended, closest to ITIL** (Information security management - least privilege): a separate tick on the API key, *Read people's details*, off by default, like the ticket-text ticks.
-3. **Talk.** Should every new tool reach Talk automatically? Recommended: yes - Talk only answers what the person could see on screen anyway.
+3. ~~**Talk.** Should every new tool reach Talk automatically?~~ **Decided 6 December 2026:** a per-tool tick list instead - System → AI → Tools, above (Ed: "a screen where all the tools are listed and you tick the ones you are comfortable with").
 4. **The assistants.** Move the Projects and CMDB assistants onto shared tools as part of Wave 1 (recommended: Projects in Wave 1, CMDB in Wave 2), or leave them until the end?
