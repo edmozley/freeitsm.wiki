@@ -1,0 +1,103 @@
+# MCP expansion - design
+
+**Status: PROPOSAL** · 6 December 2026 · Questions for Ed at the end
+
+*For developers, and for deciding the order. Read [How AI fits together](How-AI-Fits-Together) first; the numbers come from the generated [AI tools dictionary](AI-Tools-Dictionary).*
+
+## The request
+
+Ed, 6 December 2026: *"a massive expansion of what the MCP layer can do"* - after checking it would not become a muddle.
+
+## Where we are (6.0.2)
+
+- **23 shared tools** (MCP and Talk), **18** for Warbot, plus the Projects assistant's own **19** (6 read, 13 propose) and the CMDB assistant's own **11**.
+- **17 of 27 modules have no tool at all**: Calendar, Checklists, Domains, Files, Forms, LMS, Network Mapper, People, Process Mapper, Reporting, Software, Starters, Tasks, War Room (Warbot only), Watchtower, Wiki, Workflow.
+- The 23 tools **write their own queries**. They use the shared permission helpers (company, departments, Knowledge visibility, members-only projects), so they are safe - but each answer is worked out separately from the screen that shows the same thing.
+- The **service layer** (`includes/services/`, 72 files) is strong at changing records and thin at reading them: Tickets has `loadTicket()` only, Tasks has no list function, Projects has `loadRow()` / `loadForActor()`. A few already have the shape this design wants - `SoftwareSeatsService::forPerson()`, `ConsumablesService::listItems()`, `ServiceUptimeService::summaryFor()`.
+
+## The shape
+
+```
+MCP clients        Talk        Warbot        Screens        REST API
+     │               │            │             │              │
+ MCP layer: key permissions, outsider-text defences, limits, audit
+     │               │            │             │              │
+     └───────────────┴─── service layer (read + write functions,
+                          permissions by who is asking) ───────┘
+                                       │
+                                   database
+```
+
+### The rules
+
+1. **A tool is a question, not an endpoint.** "What is in my queue", "who starts on Monday", "who uses Visio and how many licences are left" - not one tool per REST route. An AI chooses well among a few clear, well-described tools and badly among hundreds of thin ones. One tool may call several service functions.
+2. **Read functions live in the module's service.** For each module in the expansion, the reading it needs is added to its service first - `TasksService::dueFor()`, `PeopleService::summaryFor()` - taking **who is asking** and doing the scoping inside (company, departments, members-only, the module's own rules). The screen, the REST API, MCP, Talk and Warbot then all use the same function: one answer, one fix.
+3. **The MCP layer adds only what an outside AI needs** and never puts it in the services: the API key's permissions (`mcpToolAllowed()`), the defences for text written by outsiders (`includes/ai_untrusted.php`), the hourly limit on reading ticket text, and the record of every call.
+4. **One tool, every door.** A tool in `mcpTools()` reaches MCP and Talk at once. Warbot gets it only if its answer is safe for a whole channel (counts and states, never a person's details or a ticket's text) - listed in `mcpWarbotToolMap()`.
+5. **The assistants move onto the shelf.** The Projects and CMDB assistants' read tools are replaced by shared ones (the same questions, answered once). Their *propose* tools stay theirs: a change is a screen's job, applied by a person.
+6. **No tool changes anything** in this design. Letting MCP change records is a separate decision with its own design page (a per-key switch, a confirm step, the audit) - after this one.
+
+### The existing 23 tools
+
+Nothing is thrown away. A tool's name, the description the AI reads and its inputs stay exactly as they are; only the few lines that fetch the data change, to call the service, as each module's read functions arrive. MCP clients and Talk notice nothing.
+
+## Proposed tools, in waves
+
+Names are working titles; each becomes a service read function plus a tool. *Warbot* = also safe for a channel.
+
+### Wave 1 - questions people ask every day
+
+| Module | Tools | Answers | Warbot |
+|---|---|---|---|
+| **Tasks** | `my_tasks`, `tasks_due`, `task_summary` | what is on my plate, what is due or overdue this week (mine or my team's), one task with its subtasks and history | counts only |
+| **People** | `person_summary` | who someone is - company, department, manager - and what they have: open tickets, assets, licences, access services | - |
+| **Software** | `licence_status`, `who_uses` | seats used and free, renewals due; who has an application or a licence | counts only |
+| **Starters & leavers** | `starters_upcoming`, `case_status` | who starts or leaves in the next N days and how ready each case is; one case's open steps | counts only |
+| **Forms / requests** | `requests_waiting`, `request_status` | requests waiting for my approval (alongside `my_approvals` for changes); where one request has got to | - |
+
+### Wave 2 - deepen what is thin
+
+| Module | Tools | Answers |
+|---|---|---|
+| **Changes** | `change_summary`, `upcoming_changes` | one change in full; what is scheduled in the next N days and any freeze |
+| **Assets** | `asset_summary`, `warranty_expiring` | one asset in full (holder, software, CI links); warranties and leases ending soon |
+| **Problems** | `problem_summary` | one problem: workaround, linked tickets, status |
+| **Contracts** | `renewals_due` | contracts ending or renewing in the next N days |
+| **Knowledge** | `reviews_due` | articles overdue for review, mine or all |
+| **Calendar** | `whats_on` | events and leave today or this week |
+| **Checklists** | `checklist_progress` | a ticket's or task's checklist: done and outstanding steps |
+| **Morning checks**, **Service status** | `morning_check_history`, `status_history` | trends over a period, not just today |
+
+### Wave 3 - the rest
+
+| Module | Tools | Answers |
+|---|---|---|
+| **Domains** | `expiring_soon` | domains and certificates about to expire |
+| **Watchtower** | `alerts_now` | what is red or amber now |
+| **Workflow** | `workflow_failures` | workflows that failed recently, and why |
+| **Reporting** | `report_packs` | which packs exist and when they last ran (not their content) |
+| **LMS** | `training_due` | training due or overdue, mine or my team's |
+| **Files**, **Wiki** | `find_file`, `search_wiki` | find a file or a page by name or words |
+| **Network / Process Mapper** | `find_diagram` | which diagrams show a device or a process |
+| **War Room** | - | stays out of MCP on purpose (its search covers private messages - see `mcpWarbotToolMap()`) |
+
+## How each tool is built
+
+1. **Service read function**, taking the reader (`ActorContext` or analyst id), scoping inside, returning plain rows. Used by the screen too where the screen shows the same thing - so the screen and the tool cannot disagree.
+2. **Tool** in `mcpTools()`: name, the description the model reads, JSON schema, `module`, `company_safe`, capability, handler calling the service.
+3. **Tests**: what it should return, and a denial for each rule with a positive control - another company, a department the analyst is not in, no module access, a members-only record.
+4. **Dictionary** regenerated (`php scripts/gen_ai_tools_dictionary.php`) - it should show the gap closing.
+5. **Write-up**: the module's developer guide gets its read functions; the MCP user page gets the tools.
+
+## Not included
+
+- Tools that change records (a later design).
+- The self-service portal as a door (portal users have no MCP keys).
+- MCP *resources* and *prompts* - tools first; revisit if a client makes good use of them.
+
+## Questions for Ed
+
+1. **The order of Wave 1.** Recommended: Tasks, People, Software, Starters, then Forms - daily questions first. Or a different order?
+2. **People details.** `person_summary` returns a person's phone, manager, assets and access. Options: (a) any key that can read People gets it; (b) **recommended, closest to ITIL** (Information security management - least privilege): a separate tick on the API key, *Read people's details*, off by default, like the ticket-text ticks.
+3. **Talk.** Should every new tool reach Talk automatically? Recommended: yes - Talk only answers what the person could see on screen anyway.
+4. **The assistants.** Move the Projects and CMDB assistants onto shared tools as part of Wave 1 (recommended: Projects in Wave 1, CMDB in Wave 2), or leave them until the end?
