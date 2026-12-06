@@ -171,6 +171,7 @@
   - [↳ ✍️ CardDAV write-back internals](CardDAV-Write-Back-Internals)
   - [↳ 🩺 CardDAV write-back — when it goes wrong](CardDAV-Write-Back-Troubleshooting)
 - [Browser Extension](Browser-Extension)
+  - [↳ 🧩 Browser extension - design (agreed)](Browser-Extension-Design)
   - [↳ 🛠️ Browser extension — Developer Guide](Browser-Extension-Developer-Guide)
 - [API Reference](API-Reference)
 - [🔌 REST API — how it works](REST-API)

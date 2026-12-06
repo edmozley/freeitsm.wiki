@@ -587,6 +587,14 @@ MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approva
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-forms-tools.php
 ```
 
+## `tests/browser-extension-keys.php`
+
+The browser extension's keys (`includes/extension_keys.php`, [design](Browser-Extension-Design)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 41 checks. ZZ analysts and ZZ Software keys, removed; the policy, grace date and rate-limit settings put back. Covers: an old shared key still opening the summary with its date 30 days on, as *Everything*, its use recorded and counted for the banner; all three inventory endpoints still accepting a Software key (an empty report turned down, not the key) and recording an agent used it (positive control: before that the key opened the summary); that key then refused with the reason; a shared key refused after the grace date; the default policy refusing Connect, a non-admin unable to change it, the admin allowing one person; a personal key handed over once with only its hash stored; it opening that person's summary for Mine, an unknown scope meaning everything, listed for its owner only; the per-minute limit; refused when unticked, allowed under *Anyone*, refused under *Nobody* and when deactivated; another analyst unable to remove it, its owner removing it and it being refused; the Connect page (published extension: Allow, no warning; another extension: a warning naming it; a web page or no state: refused; not allowed: told so; signed out: sent to sign in); everything logged.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/browser-extension-keys.php
+```
+
 ## `tests/ai-door-tools.php`
 
 System → AI tools (`includes/ai_tool_doors.php`). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 25 checks. Puts the `ai_door_tools` setting back as it was; a ZZ non-admin analyst and the ZZ log rows are removed. Covers: defaults (a sensitive tool off for Talk, an ordinary one on, Warbot has its tools, every shared and Warbot tool listed, a door a tool is not on shown as unavailable); a choice reaching each door (Talk's list, live voice, Warbot's list and a typed Warbot request refused with a sentence; positive control: an MCP key unaffected); only differences stored, a tick for an unavailable door ignored, changes logged, saving the same again changes nothing, back to defaults stores nothing; the page as an administrator (sensitive unticked, ordinary ticked, saved state shown) and the endpoint; a non-administrator can neither save nor open the page.
