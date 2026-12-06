@@ -1,6 +1,6 @@
 # MCP expansion - design
 
-**Status: PROPOSAL** · 6 December 2026 · Questions for Ed at the end
+**Status: AGREED** · 6 December 2026 · every question answered by Ed the same day (below)
 
 *For developers, and for deciding the order. Read [How AI fits together](How-AI-Fits-Together) first; the numbers come from the generated [AI tools dictionary](AI-Tools-Dictionary).*
 
@@ -49,6 +49,10 @@ MCP clients        Talk        Warbot        Screens        REST API
 | May this confidential ticket go to an AI? Is this text written by an outsider? | AI policy, shared by MCP, Talk and Warbot (`ticketAiAllowed()`, `includes/ai_untrusted.php`) |
 
 Why the key's company limit is in the service: it decides *which records*, which is the service's job, and the REST API needs the same rule - left in the MCP layer it would need a second copy. The same "narrow, never widen" rule `searchScopeForAnalyst()` has had since 6.0.2.
+
+### Reads move to the service; tools are added on purpose
+
+Moving a read into a service makes it **available** to the doors, not **exposed**. For each module in a wave: (1) its reads move into the service and its screen uses them; (2) the chosen tools are added on top - each a deliberate few lines (name, the description the AI reads, inputs, *sensitive*, Warbot-safe). A settings page or an admin list getting tidier never hands anything new to an AI. (Ed asked, 6 December 2026.)
 
 ### The existing 23 tools
 
@@ -121,6 +125,6 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 ## Questions for Ed
 
 1. ~~**The order of Wave 1.**~~ **Decided 6 December 2026:** Tasks, People, Software, Starters, then Forms (Ed: "the order is fine").
-2. **People details.** `person_summary` returns a person's phone, manager, assets and access. Options: (a) any key that can read People gets it; (b) **recommended, closest to ITIL** (Information security management - least privilege): a separate tick on the API key, *Read people's details*, off by default, like the ticket-text ticks.
+2. ~~**People details.**~~ **Decided 6 December 2026: (b)** - a separate tick on the API key, *Read people's details*, off by default, like the ticket-text ticks; `person_summary` is marked *sensitive*, so it also starts unticked on System → AI → Tools.
 3. ~~**Talk.** Should every new tool reach Talk automatically?~~ **Decided 6 December 2026:** a per-tool tick list instead - System → AI → Tools, above (Ed: "a screen where all the tools are listed and you tick the ones you are comfortable with").
-4. **The assistants.** Move the Projects and CMDB assistants onto shared tools as part of Wave 1 (recommended: Projects in Wave 1, CMDB in Wave 2), or leave them until the end?
+4. ~~**The assistants.**~~ **Decided 6 December 2026:** move them - the Projects assistant onto shared tools in Wave 1, the CMDB assistant in Wave 2. Their *propose* tools stay theirs.
