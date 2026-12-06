@@ -132,10 +132,12 @@ It reads every ticket subject, message and note already in your database and mak
 
 It rebuilds in slices with a progress bar, so a large installation cannot time out halfway through.
 
+**Since PR #537 (Global Search, part 1)** the index also holds tasks, changes, problems, contracts and projects, ready for the Global Search results page that comes in a later release. The rebuild runs in stages - tickets, then tasks, changes, problems, contracts and projects, then knowledge articles and a tidy-up - and the screen shows how many **tasks, changes, problems, contracts and projects** are indexed, next to the ticket and article figures. After upgrading, run **Rebuild index** once to add them.
+
 ### When you might rebuild
 
 - After **correcting the full-text settings** (see the word-length warning below) — words that were skipped before need re-reading
-- If the Search screen says some tickets or articles are not in the index
+- If the Search screen says some tickets, articles, or tasks, changes, problems, contracts and projects are not in the index
 - After restoring a database from a backup taken before the index existed
 
 The screen also tells you **the shortest word your database will search for**. That single number explains most cases of "search finds nothing".

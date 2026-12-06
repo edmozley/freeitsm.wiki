@@ -93,10 +93,14 @@ One entry in `documentEntityRegistry()`:
     'alive'  => null,                     // extra SQL keeping deleted parents out
     'can'    => null,                     // fn(PDO,$analystId,$id):bool — exact check
     'filter' => null,                     // fn(PDO,$analystId,$alias):[sql,params]
+    // optional, since PR #537:
+    // 'companies' => fn(PDO,$analystId,$alias,int[] $companyIds):[sql,params]
 ],
 ```
 
-`can` and `filter` are the same question in two shapes — one row and a set. Pass `null` when module membership is the whole rule (contracts and tasks have no `tenant_id`).
+`can` and `filter` are the same question in two shapes - one row and a set. Pass `null` when module membership is the whole rule (contracts and tasks once had no `tenant_id`; both have one now, and their entries filter by company).
+
+`companies` is the set form over an explicit list of companies instead of the active one, for Global Search. Give a new entry one if its `filter` scopes by company: for a plain `tenant_id`, reuse the registry's `$byCompanies` (`tenantIdsFilter()`). Without it, a search across several companies falls back to `filter` and finds the entry's documents in the active company only. See [Permissions and search §4a](Attached-Documents-Permissions-and-Search#4a-across-several-companies-pr-537).
 
 > ⚠️ **Do not invent a filter for a column that does not exist.** The clause builder DROPS an entity type whose filter throws, so a filter on a missing `tenant_id` does not fail loudly — it silently hides every document on that entity.
 

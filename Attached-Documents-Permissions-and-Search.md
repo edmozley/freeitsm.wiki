@@ -34,8 +34,10 @@ Downloading asks about **one** document, so it can afford an exact check. Search
 
 ```php
 documentCanView($conn, $analystId, $allowedModules, $documentId): bool
-documentVisibilityClause($conn, $analystId, $allowedModules, $alias): [sql, params]
+documentVisibilityClause($conn, $analystId, $allowedModules, $alias, ?array $companyIds = null): [sql, params]
 ```
+
+`$companyIds` arrived with Global Search ([PR #537](Global-Search-PR-1-Review)): left out, parents are judged in the analyst's active company, as always. See §4a.
 
 Both read the **same registry**, so they cannot drift apart — and there is a test asserting they never disagree, because *a document you cannot find but can still download* is exactly the bug this design exists to prevent.
 
@@ -66,7 +68,7 @@ The database evaluates it as a join and stops at the first match. Nothing is fet
 | `list.php` | `documentCanViewParent()` | You must see the record to see its documents |
 | `find.php` / `attach.php` | both | See below — this one is subtle |
 | `links.php` (the ⓘ) | both | Lists only parents you may see |
-| Corpus search | `documentSearchVisibilityClause()` | Inside the query |
+| Corpus search | `documentSearchVisibilityClause()` | Inside the query; across a company list for Global Search (§4a) |
 | ⌘K | `documentVisibilityClause()` | Inside the query |
 
 ### The download endpoint is the real boundary
@@ -113,6 +115,67 @@ The existing "found inside tickets" block is gated on `$can('tickets')` **becaus
 Result **subtitles** name where a document is attached — and only ever a record the caller can see. Naming a hidden one would disclose a contract's existence *and its title* to somebody with no access to Contracts.
 
 The ⓘ goes one step further: hidden parents are reported as a **count and nothing else** — *"And 2 other records you do not have access to"*. That is a deliberate line. It tells you the document is more widely attached than you can see, which matters before you attach it somewhere new, and it identifies nothing.
+
+---
+
+## 4a. Across several companies (PR #537)
+
+Global Search looks across every company the analyst can reach, not just the active one, and decision D12 of the [design](Global-Search-Design) says documents follow the same rule: a document is found when the analyst can see one of its parent records **in any of those companies**. [PR #537](Global-Search-PR-1-Review) by @cloudcogsio built the rule; analysts will meet it with PR 2's results page. The inbox and Ctrl-K pass no company list, so for them nothing changed.
+
+### The optional `companies` rule
+
+Each entry in `documentEntityRegistry()` (`includes/documents.php`) may now carry a third shape of the same question, `companies`:
+
+```php
+fn(PDO $c, int $analystId, string $alias, int[] $companyIds): [sql, params]
+```
+
+It is the set form (like `filter`) judged over an explicit list of companies rather than the active one. It is optional: an entry without it keeps `filter`, which is never wider.
+
+- **Ticket and ticket note:** `ticketScopeFilterForCompanies()` - the list's companies plus the department rule, the same as `ticketScopeFilter()` over one company.
+- **Knowledge article:** `knowledgeVisibilitySql()` with a `KnowledgeViewer` for the list.
+- **Contract:** `contractVisibilitySqlForScope()`.
+- **Entries scoped by company alone:** one shared closure, `tenantIdsFilter()` on the parent's `tenant_id`:
+
+  ```php
+  // Rows of these companies, NULL read as the Default company's: the same
+  // rule as activeTenantFilter(), over a list instead of the active company.
+  $byCompanies = function (PDO $c, int $a, string $alias, array $ids) { return tenantIdsFilter($c, $ids, "$alias.tenant_id"); };
+  ```
+
+An entry with no `companies` rule falls back to its `filter`, which judges the active company only - narrower, never wider.
+
+### The list is cut to the analyst's companies
+
+`documentVisibilityClause()` intersects whatever list it is given with the analyst's own companies before any entry sees it, so a caller can narrow the list but never widen it:
+
+```php
+if ($companyIds !== null) {
+    $companyIds = isMultiTenant($conn)
+        ? array_values(array_intersect(array_map('intval', $companyIds), getAccessibleTenantIds($conn, $analystId)))
+        : null;
+}
+```
+
+On a one-company install there is nothing to widen, so the list is dropped. Then, per entry:
+
+```php
+list($fSql, $fParams) = ($companyIds !== null && is_callable($def['companies'] ?? null))
+    ? $def['companies']($conn, $analystId, $pa, $companyIds)
+    : $def['filter']($conn, $analystId, $pa);
+```
+
+`ticketScopeFilterForCompanies()` makes the same cut itself (review follow-up), so it is safe from any caller, not only through this function. `tenantIdsFilter()` fails closed: an empty list is `AND 1 = 0`, never "no filter".
+
+### How search passes the list
+
+`documentSearchVisibilityClause($conn, $analystId, $allowedModules, $alias, ?array $companyIds = null)` passes the list straight to `documentVisibilityClause()`. `searchScopeForAnalyst()` calls it through `searchDocumentClause()`, with the scope's `tenant_ids` when it has one; `GlobalSearchService` rebuilds the clause when `company:` narrows the scope. See [Search corpus - Developer Guide §12](Search-Corpus-Developer-Guide#12-global-search-records-scope-keys-and-the-service-pr-537).
+
+The document's **own** corpus row keeps its company filter as well. Across every company the analyst can reach that changes nothing; under `company:` both must agree, so a document whose only parent is in another company stays out.
+
+### `tenantIdsFilter()`
+
+`tenantIdsFilter($conn, array $ids, $qualified)` in `includes/tenancy.php` is the "these companies, NULL = the Default company's" predicate over an explicit list. `allAccessibleTenantsFilter()` is now `tenantIdsFilter()` over `getAccessibleTenantIds()`, and `contractVisibilitySqlForScope()` calls it too, rather than each building its own copy.
 
 ---
 

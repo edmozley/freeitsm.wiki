@@ -18,6 +18,12 @@ still can"*. Without the second half the first proves nothing.
 | [`search-extract/run.php`](#testssearch-extractrunphp) | Nothing |
 | [`document-permissions.php`](#testsdocument-permissionsphp) | Database (rolled back) |
 | [`document-search-permissions.php`](#testsdocument-search-permissionsphp) | Database |
+| [`global-search-indexing.php`](#global-search-tests) | Database (ZZgs rows, removed) |
+| [`global-search-permissions.php`](#global-search-tests) | Database (ZZgs rows, removed) |
+| [`global-search-query.php`](#global-search-tests) | Database (ZZgs rows, removed) |
+| [`global-search-keywords.php`](#global-search-tests) | Nothing |
+| [`global-search-rebuild.php`](#global-search-tests) | Database (ZZgs rows, removed) |
+| [`global-search-service.php`](#global-search-tests) | Database (ZZgs rows, removed) |
 | [`knowledge-help-centre-documents.php`](#testsknowledge-help-centre-documentsphp) | Database |
 | [`knowledge-folder-navigation.php`](#testsknowledge-folder-navigationphp) | Chrome or Edge, no database |
 | [`knowledge-article-links.php`](#testsknowledge-article-linksphp) | Chrome or Edge, no database |
@@ -87,9 +93,12 @@ php tests/knowledge-visibility/run.php
 
 Or one part on its own, e.g. `php tests/knowledge-visibility/07_acl.php`.
 
-⚠️ Several parts look for tenants by name on your database. They are written
-against a specific development install, so on a different database they may not
-find what they expect — read the output rather than assuming a clean pass.
+Since 6 December 2026 every part makes its own two companies with `kvCompanies()`
+in `_bootstrap.php` (`ZZ KV ... Company One` and `Two`, removed when the run ends), so
+the harnesses run on any install. They used to look two companies up by name from
+one development install, and elsewhere died before their first check
+([PR #537 review](Global-Search-PR-1-Review#3-test-fixtures-for-mysql-strict-mode-and-for-any-install-8aebd62cc)).
+Never look a company up by name in a test - make your own.
 
 ### Reading the result
 
@@ -280,6 +289,46 @@ php tests/document-search-permissions.php
 A denial going red is a leak through search — someone can see the existence and
 title of a document they have no route to. Treat as blocking. A *control* going
 red means documents have stopped being indexed at all.
+
+---
+
+## Global search tests
+
+`tests/global-search-indexing.php`, `-permissions`, `-query`, `-keywords`, `-rebuild` and `-service`, with shared fixtures in `tests/support/global-search-fixtures.php`. Added by [PR #537](Global-Search-PR-1-Review) (@cloudcogsio), the first Global Search PR; how the code works is in [Search corpus - Developer Guide §12](Search-Corpus-Developer-Guide#12-global-search-records-scope-keys-and-the-service-pr-537).
+
+### What they test
+
+| Test | Checks | What it pins |
+|---|---|---|
+| `global-search-indexing.php` | 41 | One corpus row per task, change, problem, contract and project; every text field in the body as plain text; NULL company read as the Default company; re-indexing in place; a vanished record taking its row with it. Then every write path keeps the row current, including the writes that bypass the services, a cloned task and its subtasks, and a forced index failure (`SEARCH_INDEX_FORCE_FAIL`) that still saves the record |
+| `global-search-permissions.php` | 42 | Modules, companies, the Default company, shared and company-B articles, members-only projects, archived and draft articles, deleted documents, a record moved to another company without a re-index, empty company sets, older scopes unchanged; an article on a Knowledge access list, in the Global Search scope and in Ctrl-K's exact scope (D9); a document found through its parent in another company, hidden from an analyst without that company, **not widened by a caller naming a company the analyst cannot reach**, and kept to its own company when its parent moves |
+| `global-search-query.php` | 21 | `group_by => 'record'`; every group's count equal to its own list's total while hidden records sit in the index; the created date taken from the parent record |
+| `global-search-keywords.php` | 20 | `searchExtractKeywords()`: `in:`, `after:`, `before:`, `company:` anywhere in the text, quoted keywords kept as text, bad values as notices. No database |
+| `global-search-rebuild.php` | 16 | A record slice indexes what exists and reports `last_id` and what is left; the prune removes orphaned rows and keeps live ones; the stages walk to `final` and mark the index current; a sample run, or one without the record types, does not; the old `since_ticket_id` protocol still works |
+| `global-search-service.php` | 33 | `GlobalSearchService`: fails closed, explains non-answers, `company:` (documents narrowed by their parent's company; a one-company scope it cannot widen), groups, paging, a stopword dropped alike by the counts and the list |
+
+### How they work
+
+`gsFixtures()` makes two ZZgs companies (A and B), analysts with different reach (`full`, `onlyA`, `member`) and one record of every searchable type in each company, all containing the same made-up word; `gsFixturesDrop()` removes every row by id in `finally`. Rows are **committed**, never rolled back, because InnoDB does not show uncommitted rows to `MATCH ... AGAINST`.
+
+Every denial has a positive control: the same record, found by someone who may see it.
+
+⚠️ **`isMultiTenant()` is cached for the whole run.** `global-search-permissions.php` asks it only after the fixtures have added their companies; asked first, a single-company install stayed "single company" for the run and the cross-company checks failed falsely. Run the files once on a single-company install and once with a second company.
+
+### Run them
+
+```
+php tests/global-search-indexing.php
+php tests/global-search-permissions.php
+php tests/global-search-query.php
+php tests/global-search-keywords.php
+php tests/global-search-rebuild.php
+php tests/global-search-service.php
+```
+
+### If one fails
+
+A denial going red in `-permissions` or `-service` is a leak through search: someone can see a record, or its title and snippet, that they cannot open. Treat it as blocking. A positive control going red usually means the index is empty (run the rebuild) or the word is below the server's minimum word length.
 
 ---
 

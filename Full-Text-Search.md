@@ -28,6 +28,15 @@
 | ⬜ | **the backend selector in §8.4** — deferred: it would offer exactly one option today, and a dropdown with one choice implies a capability that does not exist. The *extraction* half of that screen was built instead as a normal integration, since a named third-party service is what System → Integrations is for |
 | ⬜ | anything in §7 (the ruled-out options) or §8.5 (a second search backend) |
 
+### Global Search, part 1 (6 December 2026)
+
+[PR #537](Global-Search-PR-1-Review) by @cloudcogsio is the first half of [Global Search](Global-Search-Design). Two things you can see:
+
+- **Ctrl-K follows Knowledge access lists.** Ctrl-K no longer lists Knowledge articles that are restricted to other analysts or teams, or archived ones - it follows the same rule as the Knowledge list. This applies on every install.
+- **System → Search rebuilds in stages** - tickets, then tasks, changes, problems, contracts and projects, then knowledge articles and a tidy-up - and shows a new figure, *tasks, changes, problems, contracts and projects indexed*. After upgrading, press **Rebuild index** once.
+
+Global Search itself (the results page, the home page search box, the search over the REST API) comes in a later release.
+
 > **§3.5's open question is now answered.** It asked whether phase 1 should index existing tickets or only new ones from switch-on. It does **both**: the backfill covers history, and the subscriber covers everything from now on. The two share one document builder so a ticket indexed either way produces identical rows.
 
 📖 **For the part that is built, read these instead — this page is the reasoning, not the manual:**

@@ -38,7 +38,12 @@ Colour key: 🗄️ schema · ⚙️ shared service · 🔌 API · 🖥️ page 
 | 🎨 | `assets/js/inbox.js` | `performContentSearch()` and `renderContentSearchResults()` |
 | 🎨 | `assets/css/inbox.css` | `.search-result-snippet`, `.search-field-hint`, `.search-results-note` |
 | 🩺 | `api/system/debug-tools/D007_search_corpus.php` | Health check — table, indexes, FK, server settings, a live search |
+| ⚙️ | `includes/search/records.php` | *Global Search (PR #537).* `searchRecordTypes()` - the registry of tasks, changes, problems, contracts and projects - their indexer, and `searchRecordVisibilityClause()`. See §12 |
+| ⚙️ | `includes/search/global.php` | *Global Search.* The index version, `searchScopeForAnalystAllCompanies()`, `company:` resolution |
+| ⚙️ | `includes/search/keywords.php` | *Global Search.* `searchExtractKeywords()` - `in:`, `after:`, `before:`, `company:`. Pure |
+| ⚙️ | `includes/services/search.php` | *Global Search.* `GlobalSearchService::search()` - the one service every front door will call |
 | 🧪 | `tests/search/run.php` | 41 assertions on parsing, scope and results |
+| 🧪 | `tests/global-search-*.php`, `tests/support/global-search-fixtures.php` | Global Search: indexing, permissions, query, keywords, rebuild, service ([Developer Tests](Developer-Tests-Knowledge#global-search-tests)) |
 | 🧪 | `tests/db-verify-indexes/run.php` | 27 assertions that the index list understands FULLTEXT |
 | 🌍 | `lang/{en,pt-BR,nb,nn}/tickets.php` | `search_modal.content*`, `part_*`, `found_in`, `too_short`, `not_indexed` |
 
@@ -238,15 +243,15 @@ The screen reports entries, tickets indexed against tickets total, articles inde
 
 ### ⚠️ The rebuild runs in slices
 
-`api/system/search_rebuild.php` indexes **200 tickets per call** and returns where it stopped. The client passes `last_ticket_id` back as `since_ticket_id` and calls again until `done`.
+`api/system/search_rebuild.php` indexes **one slice per call** (200 rows) and returns where it stopped. Since PR #537 the rebuild walks **stages**: the client sends `{stage, since_id}`, and each answer names the next `stage` and `since_id` to send, until `done`. The stages, and the old `since_ticket_id` protocol kept for an out-of-date page, are in §12.4.
 
 The rebuild is the one operation here that scales with the size of the installation. A single request over years of tickets would run past `max_execution_time` and die halfway, leaving a partly-built index **and no way to tell how far it got**. Slicing also gives an honest progress bar rather than a spinner that cannot say whether anything is happening.
 
 Three details that make it work:
 
 - **`searchBackfillRun()` returns `last_ticket_id` and `tickets_remaining`.** Without the first the caller cannot resume; without the second it cannot show progress or know when to stop.
-- **Knowledge articles ride on the final slice only**, via the `articles` option. They are not keyed by ticket id, so including them in every slice would re-index all of them every time.
-- **The prune runs once, on the last slice.** It is a single sweep over trashed tickets, not per-slice work.
+- **Knowledge articles ride on the final stage only**, via the `articles` option. They are not keyed by ticket id, so including them in every slice would re-index all of them every time.
+- **The prune runs once, in the final stage.** One sweep over trashed tickets, records whose row is gone and Knowledge articles that no longer exist (§12.5), not per-slice work.
 
 Rebuilding is always safe to repeat: every write is an upsert on `(source_type, source_id)`, so a slice that runs twice updates in place.
 
@@ -262,3 +267,207 @@ The design in [Full-text search](Full-Text-Search) §8.4 puts two selectors here
 - **The two selectors on System → Search.** Extraction and backend, from §8.4. Deferred until either has a second option — see §10.
 - **A second search backend.** The seam is built so it *could* be added; the argument for not writing one until an install needs it is §8.5 there.
 - **Portal search.** `is_internal` is stored, but whether requesters get content search at all is an open product question — nothing here should be read as sufficient to expose it.
+
+---
+
+## 12. Global Search: records, scope keys and the service (PR #537)
+
+[PR #537](Global-Search-PR-1-Review) by @cloudcogsio, the first of two Global Search PRs ([design](Global-Search-Design)). It puts five more kinds of record into the same corpus, judges them inside the query like everything else here, and adds the service that PR 2's results page, REST and MCP will all call. There is no screen yet; the only visible changes are Ctrl-K following Knowledge access lists (D9) and the staged rebuild.
+
+### 12.1 Five record types, one registry
+
+Tasks, changes, problems, contracts and projects get **one corpus row per record**: the title, and the record's text fields joined into a plain-text body. Which table, which columns and which module is written down once:
+
+```php
+function searchRecordTypes(): array
+{
+    return [
+        SEARCH_SOURCE_TASK => [
+            'table' => 'tasks', 'title' => 'title', 'body' => ['description'],
+            'module' => 'tasks', 'group' => 'tasks', 'link' => 'task',
+        ],
+        // ... change, problem, contract, project
+        SEARCH_SOURCE_PROJECT => [
+            'table' => 'projects', 'title' => 'name',
+            'body' => ['summary', 'goal', 'business_case', 'estimated_benefit', 'approval_notes', 'health_note'],
+            'module' => 'projects', 'group' => 'projects', 'link' => 'project',
+        ],
+    ];
+}
+```
+
+The indexer (`searchIndexRecord()`), the rebuild (`searchBackfillRecords()`), the permission clause (`searchRecordVisibilityClause()`), the module-to-type map (`searchModuleTypeClause()`) and the service all read it, so they cannot disagree about what a type is. Adding a type later is one entry here plus its index hooks.
+
+All five tables read a NULL company as the Default company, as tickets do, so their rows get `searchCorpusTicketScope()` (§3).
+
+**Keeping the rows current.** Each service calls `searchIndexRecordSafe()` after its own commit (projects once, in `ProjectsService::afterChange()`), and so do the writes that bypass the services: workflow task creation, task clones and their subtasks, repeat occurrences, the starters task text refresh, `ticketsFollowCompanyMove()`, tasks moved with a change, and template clean-up. It never throws:
+
+```php
+function searchIndexRecordSafe(PDO $conn, string $type, int $id): void
+{
+    try {
+        if (defined('SEARCH_INDEX_FORCE_FAIL') && SEARCH_INDEX_FORCE_FAIL) {
+            throw new RuntimeException('forced failure (test)');
+        }
+        if (!searchCorpusReady($conn)) return;
+        searchIndexRecord($conn, $type, $id);
+    } catch (Throwable $e) {
+        error_log('[searchIndex] ' . $type . ' ' . $id . ': ' . $e->getMessage());
+    }
+}
+```
+
+`SEARCH_INDEX_FORCE_FAIL` exists so `tests/global-search-indexing.php` can prove a failed index still saves the record. A missed hook leaves a row **stale, never leaky**: who may see a record is judged on its live table (12.2), and the rebuild repairs the text.
+
+### 12.2 The scope keys
+
+The scope is still data, and `searchScopeToSql()` is still the only place it becomes SQL (§4). PR #537 added these keys:
+
+| Key | What it does |
+|---|---|
+| `tenant_ids` | Every company the caller may see, instead of one active company. An empty list matches nothing, not even shared rows. `include_default` keeps its meaning (NULL rows of the Default company) |
+| `allowed_modules` | Existing key, now also limits **source types** through `searchModuleTypeClause()`: ticket rows need Tickets, articles Knowledge, each record type its registry module. A type the map does not know is left out. Applied only when the key is present, so a raw scope (a test, a script) filters no types, as before |
+| `record_clause` | Built by `searchRecordVisibilityClause()` in `searchScopeForAnalyst()`, so **every** corpus search gets it. Judges each record and each Knowledge article on its own table now (below) |
+| `created_from_utc` / `created_to_utc` | The parent record's created date (from inclusive, to exclusive, UTC). A ticket's messages count by when the ticket was opened, so a ticket is never split across a range |
+| `exclude_internal_notes` | Internal ticket notes out, everything else as it is. For API keys without `ticket_notes.read` (PR 2) |
+| `knowledge_viewer` | The `KnowledgeViewer` to judge articles with, for an explicit company list |
+
+`record_clause` is one part per type, each "not this type, OR this type and still visible":
+
+```php
+$sql .= " AND ($alias.source_type <> ? OR EXISTS (SELECT 1 FROM `{$def['table']}` x"
+      . " WHERE x.id = $alias.source_id" . $cSql . $extra . $dSql . "))";
+```
+
+`$cSql` is the record's company **now** (`searchScopeCompanySql()` on its `tenant_id`), so a record moved to another company stops being found at once. For projects `$extra` is `projectVisibleSql()`, which keeps members-only projects hidden. `$dSql` is the date range. Knowledge articles get the same shape with `knowledgeVisibilitySql()` and lifecycle `unarchived` (drafts in, archived out), which is what makes Ctrl-K follow access lists (D9). A part that cannot be built becomes "not this type at all": fail closed, per type.
+
+Ctrl-K's content block (`api/system/global_search.php`) asks only for ticket rows and articles (`source_types`), so the new types cannot take its few places.
+
+#### ⚠️ A company list narrows, never widens
+
+`searchScopeForAnalyst()` takes `$overrides`, and since PR 2 adds REST and MCP, a company list can arrive from an API key. So, after the overrides are merged, the list is cut down to what the analyst can reach, in the one place every scope is built (review follow-up `97cb3279c`):
+
+```php
+// TRAP: a caller's company list NARROWS, never widens (hardening from the
+// PR #537 review). ...
+if (function_exists('isMultiTenant') && isMultiTenant($conn)) {
+    $reach   = array_map('intval', getAccessibleTenantIds($conn, (int)$analystId));
+    $default = getDefaultTenantId($conn);
+    if (isset($scope['tenant_ids']) && is_array($scope['tenant_ids'])) {
+        $scope['tenant_ids'] = array_values(array_intersect(array_map('intval', $scope['tenant_ids']), $reach));
+        $scope['include_default'] = !empty($scope['include_default']) && in_array($default, $scope['tenant_ids'], true);
+    } elseif (empty($scope['tenant_id'])) {
+        // tenant_id null with no list would render as "no company filter at all".
+        $scope['tenant_ids'] = $reach;
+        $scope['include_default'] = !empty($scope['include_default']) && in_array($default, $reach, true);
+    } elseif ((int)$scope['tenant_id'] !== -1 && !in_array((int)$scope['tenant_id'], $reach, true)) {
+        $scope['tenant_id'] = -1;
+        $scope['include_default'] = false;
+    }
+}
+```
+
+Three cases: a list is intersected with the analyst's companies; "no company filter" on a multi-company install becomes "the companies you can reach"; and one named company the analyst cannot reach becomes `-1`, which matches nothing. `include_default` only survives when the Default company is really in the list. Do not move this check into the callers; a new front door would forget it.
+
+#### ⚠️ Never search for a person with a hand-built scope
+
+```php
+// TRAP: a scope WITHOUT record_clause (built by hand - a test, a script) judges
+// no task, change, problem, contract or project at all, members-only projects
+// included. Never search for a PERSON with a hand-built scope: always
+// searchScopeForAnalyst() / searchScopeForAnalystAllCompanies(), which always
+// add the clause (noted in the PR #537 review).
+```
+
+A raw array is fine for a test that wants every row; on behalf of a person it would show members-only projects and records in other companies.
+
+### 12.3 Grouping and counts
+
+- `searchCorpusWhere()` is the one WHERE behind both `searchCorpusQuery()` and `searchCorpusModuleCounts()`, and both parse the query the same way (minimum word length and stopwords), so a group's count always equals the length of its own list.
+- `searchCorpusQuery(..., ['group_by' => 'record'])` ranks **records** of any type. The record key is built in SQL:
+
+  ```php
+  return "(CASE WHEN $alias.source_type IN ($t) AND $alias.ticket_id IS NOT NULL"
+       . " THEN CONCAT('ticket:', $alias.ticket_id)"
+       . " ELSE CONCAT($alias.source_type, ':', $alias.source_id) END)";
+  ```
+
+  A ticket's subject, messages, notes and attachments collapse into `ticket:42`; a document stays `document:3` even when it hangs off a ticket. The default (`'ticket'`) grouping is unchanged for the inbox and Ctrl-K. `skip_count => true` skips the COUNT query for a caller that already counted.
+- `searchCorpusModuleCounts()` returns, per results group, `COUNT(DISTINCT record key)` and the best score, strongest group first.
+
+### 12.4 The staged rebuild and the index version
+
+`searchRebuildSlice($conn, $stage, $sinceId)` in `includes/search/backfill.php` is one slice of the System → Search rebuild:
+
+```php
+/** The order the System screen's rebuild walks, one slice per call. */
+const SEARCH_REBUILD_STAGES = ['tickets', 'task', 'change', 'problem', 'contract', 'project', 'final'];
+/** Rows per slice: small enough that one call cannot time out on a slow box. */
+const SEARCH_REBUILD_SLICE = 200;
+```
+
+- **`tickets`** runs `searchBackfillRun()` with `since_ticket_id`, `limit`, `articles => false` and `records => false`, exactly as the old rebuild did.
+- **Each record type** runs `searchBackfillRecords()`, in id order from `since_id`, committing as it goes.
+- **`final`** indexes the Knowledge articles, runs `searchBackfillPrune()` (12.5) and writes `search_index_version = 2` (`SEARCH_INDEX_VERSION` in `includes/search/global.php`). `searchIndexCurrent()` reads it: 2 means the corpus holds every type.
+
+Each answer carries `done`, the next `stage` and `since_id`, and per-kind `indexed` counts; the page sends them back until `done`. An unknown stage is treated as `tickets`.
+
+`searchBackfillRun()` gained a `records` option, which follows `articles` unless set, so `scripts/search_backfill.php` still does everything in one run - and only a full run writes the version. A sample (`--limit`) proves nothing, so it never does.
+
+**The old protocol.** A copy of System → Search open in a browser from before the upgrade sends only `since_ticket_id`. `api/system/search_rebuild.php` answers it the old way - ticket slices, and on the last one everything else - so it can never loop:
+
+```php
+if (isset($in['stage'])) {
+    echo json_encode(['success' => true] + searchRebuildSlice($conn, (string)$in['stage'], max(0, (int)($in['since_id'] ?? 0))));
+    exit;
+}
+
+// The old protocol: tickets by since_ticket_id, the rest on the last slice.
+$res = searchRebuildSlice($conn, 'tickets', max(0, (int)($in['since_ticket_id'] ?? 0)));
+if ($res['stage'] !== 'tickets') {
+    $rest = searchBackfillRun($conn, ['since_ticket_id' => PHP_INT_MAX, 'articles' => false, 'records' => true]);
+    $res['indexed']['records'] = array_sum($rest['records']);
+    $final = searchRebuildSlice($conn, 'final', 0);
+    $res['indexed']['articles'] = $final['indexed']['articles'];
+    $res['done'] = true;
+}
+```
+
+`api/system/search_status.php` now also returns `records_indexed` and `records_total`, which System → Search shows as "tasks, changes, problems, contracts and projects indexed", with a line saying how many are missing.
+
+### 12.5 The prune
+
+`searchBackfillPrune()` removes rows whose source has gone: soft-deleted tickets (a hard delete is handled by the foreign key), rows of each registry type whose record no longer exists, and - since review follow-up `67c9b9add` - Knowledge articles that no longer exist:
+
+```php
+$st = $conn->prepare("DELETE sd FROM search_documents sd
+                       WHERE sd.source_type = ?
+                         AND NOT EXISTS (SELECT 1 FROM knowledge_articles x WHERE x.id = sd.source_id)");
+$st->execute([SEARCH_SOURCE_KB_ARTICLE]);
+```
+
+Such rows were never shown (visibility is judged on the live table), but on a test install 198 of them made System → Search read "202 indexed of 2". Each type's sweep after the tickets is in its own `try`, logged on failure, so one missing table does not stop the others.
+
+### 12.6 `GlobalSearchService` and the keywords
+
+`GlobalSearchService::search($conn, $scope, $rawQuery, $opts)` in `includes/services/search.php` is the one service the results page, REST and MCP will call (D13).
+
+- **It never reads the session.** Its caller builds the scope - `searchScopeForAnalystAllCompanies()` for a signed-in analyst (every company they may reach, NULL rows only when the Default company is among them). A scope that quietly came from somewhere else is how one caller ends up with another's permissions.
+- **Keywords first.** `searchExtractKeywords()` (`includes/search/keywords.php`, pure, no database) takes out `in:`, `after:`, `before:` and `company:` before `searchParseQuery()` sees the text. A keyword inside quotes stays text; a bad value is a notice (`unknown_module:...`, `bad_date:...`), never an error.
+- **`company:` only narrows.** It chooses from the companies the scope already covers:
+
+  ```php
+  private static function companyPool(PDO $conn, array $scope): array
+  {
+      if (isset($scope['tenant_ids']) && is_array($scope['tenant_ids'])) return array_map('intval', $scope['tenant_ids']);
+      if (!empty($scope['tenant_id'])) return (int)$scope['tenant_id'] > 0 ? [(int)$scope['tenant_id']] : [];
+      return [getDefaultTenantId($conn)];
+  }
+  ```
+
+  A company that does not exist and one the reader cannot reach both give `company_not_found`, so a search never confirms that a company exists. When `company:` or a date changes the scope, the service rebuilds `record_clause`, and `document_clause` too, so documents are narrowed by their parents' companies.
+- **The result.** With exactly one `in:` group: that group's ranked page (`group_by => 'record'`, default 20) with `next_offset`, taken from what the index ranked so pages never overlap. Otherwise: `searchCorpusModuleCounts()`, then the top three of each group. Display fields (title, reference, company, date, link) are read from each record's own table, never from the index.
+
+### 12.7 Tests
+
+`tests/global-search-{indexing,permissions,query,keywords,rebuild,service}.php`, with ZZ fixtures in `tests/support/global-search-fixtures.php` (two ZZgs companies, analysts with different reach, one record of each type per company, committed rather than rolled back because InnoDB hides uncommitted rows from `MATCH`, §7). Every denial has a positive control. Details: [Developer Tests - Knowledge, search & documents](Developer-Tests-Knowledge#global-search-tests).
