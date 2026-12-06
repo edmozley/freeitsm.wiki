@@ -37,6 +37,19 @@ MCP clients        Talk        Warbot        Screens        REST API
 5. **The assistants move onto the shelf.** The Projects and CMDB assistants' read tools are replaced by shared ones (the same questions, answered once). Their *propose* tools stay theirs: a change is a screen's job, applied by a person.
 6. **No tool changes anything** in this design. Letting MCP change records is a separate decision with its own design page (a per-key switch, a confirm step, the audit) - after this one.
 
+### Who decides what (agreed with Ed, 6 December 2026)
+
+| Responsibility | Where it belongs |
+|---|---|
+| Can this person see this task? | Service layer |
+| Which departments' and companies' records can they access - including an API key limited to some companies? | Service layer: the key narrows the reader, never widens it |
+| Can this API key use the `my_tasks` tool? | MCP layer (`mcpToolAllowed()`) |
+| Has this key used up its reading allowance? | MCP layer |
+| Is this tool safe in a shared War Room? | Warbot exposure policy (`mcpWarbotToolMap()`) |
+| May this confidential ticket go to an AI? Is this text written by an outsider? | AI policy, shared by MCP, Talk and Warbot (`ticketAiAllowed()`, `includes/ai_untrusted.php`) |
+
+Why the key's company limit is in the service: it decides *which records*, which is the service's job, and the REST API needs the same rule - left in the MCP layer it would need a second copy. The same "narrow, never widen" rule `searchScopeForAnalyst()` has had since 6.0.2.
+
 ### The existing 23 tools
 
 Nothing is thrown away. A tool's name, the description the AI reads and its inputs stay exactly as they are; only the few lines that fetch the data change, to call the service, as each module's read functions arrive. MCP clients and Talk notice nothing.
