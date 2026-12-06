@@ -38,6 +38,12 @@ So: tick the people who use the extension (or choose *Anyone with Watchtower acc
 
 ## Features
 
+- **Every Watchtower card** *(FreeITSM 6.1, extension 1.2.0)* - the same cards as the Watchtower page, in its order and your language: Morning Checks, Tickets, Changes, Calendar, Service Status, Contracts, Software, Domains, Knowledge, Assets, Tasks, Projects, Workflows - only those for modules you can open. FreeITSM describes the cards, so a card added in a later release appears without updating the extension.
+- **Everything is clickable** - a card's title opens its module, a number opens that list already filtered (a ticket status, contracts expiring in 30 days, red projects), a line opens what it is about (an off-track project, failed workflow runs).
+- **The icon bar** at the bottom: **Open Watchtower**, **Settings**, **Help** (this page) and **About** - the extension and FreeITSM versions, the server, who you are connected as, how, and what it shows. Useful when something looks wrong.
+- **Choose your cards** - Settings lists the cards your FreeITSM offers; untick any you do not want.
+- **On an older FreeITSM** (before 6.1) the extension shows its own nine cards, as before.
+
 - **Badge count** — number of items needing attention (high priority tickets, unassigned tickets, changes awaiting approval, active incidents, expiring contracts, overdue reviews, overdue tasks, and morning checks that need attention) displayed on the extension icon
 - **Popup dashboard** — a compact summary matching the full Watchtower view
 - **Follows your own statuses** — the badge and popup count whatever statuses you have, under your own names, exactly as the dashboard does

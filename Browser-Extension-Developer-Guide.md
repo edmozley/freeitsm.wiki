@@ -207,6 +207,35 @@ The key travels in the URL **fragment**, which the browser never sends to a serv
 
 ---
 
+## 8. Cards described by FreeITSM *(6.1, extension 1.2.0)*
+
+`get_dashboard_ext.php` adds `ext_cards` (and `about`) to the payload; an older extension ignores them, and on an older FreeITSM the extension finds no `ext_cards` and draws its own nine cards - so both directions keep working.
+
+```php
+// api/watchtower/get_dashboard_ext.php - in the reader's language (their Preferences choice, else the browser's)
+$data['ext_cards'] = wtExtCards($conn, $data, $scope, (int)$auth['analyst_id']);
+$data['about'] = ['freeitsm_version' => FREEITSM_VERSION, 'analyst' => ..., 'scope' => $scope];
+```
+
+`includes/watchtower_extension_cards.php` builds each card from **the same payload** as the Watchtower page - never a second query - in `wtCardOrder()`, leaving out cards hidden in Watchtower -> Settings, switched off, or for a module the reader cannot open. One `wtExt*()` per card mirrors that card's `render*()` in `watchtower/index.php`, with the same links ([Watchtower links](Watchtower-Links-Developer-Guide)). **TRAP:** change a count or link on one and change it on the other.
+
+```
+card   = {id, title, link, dot: red|amber|green, metrics: [...], lines: [...]}
+metric = {value, label, tone: red|amber|green|muted|plain, colour: ?#hex, link: ?path}
+line   = {text, tone: red|amber|green|blue|neutral, link: ?path, time: ?UTC, all_day}
+```
+
+- Text is plain (`wtExtText()` strips the `<strong>` some Watchtower strings carry); the popup writes it escaped.
+- Links are **paths** from the install's root (`tickets/?status_id=3`). The popup's `openInFreeITSM()` refuses anything with a scheme, `//` or a backslash, so a link can only open the user's own server.
+- Calendar times are sent in UTC and shown in the browser's clock.
+- The badge still counts from the old payload keys (`computeAttentionCount()` in `background.js`), so it is the same on every FreeITSM version.
+- Settings -> **Cards**: a tick list built from the last `ext_cards` received; unticked ids are kept in `chrome.storage.sync.hiddenCards`.
+- The icon bar: `openDashboard`, `openSettings`, `openHelp` (the user wiki page), `openAbout` (`toggleAbout()` - versions, server, `about.analyst`, `key_kind`, `scope`).
+
+Tests: `tests/browser-extension-keys.php` also checks the cards (a link on every card, Tickets' links, no HTML, links are paths only, About, German titles).
+
+---
+
 ## Related pages
 
 - **[Browser extension](Browser-Extension)** — installing and configuring it

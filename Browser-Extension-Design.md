@@ -1,6 +1,6 @@
 # 🧩 Browser extension - design
 
-**Status: AGREED** · 6 December 2026 · stages 1-2 BUILT the same evening (ships in 6.1.0, extension 1.2.0)
+**Status: AGREED** · 6 December 2026 · stages 1-5 BUILT the same evening (ships in 6.1.0, extension 1.2.0); stage 6 (new cards) next
 
 *User page: [Browser Extension](Browser-Extension). Developer guide: [Browser Extension - Developer Guide](Browser-Extension-Developer-Guide#7-personal-keys-and-connect-61-extension-120).*
 
@@ -19,9 +19,10 @@ Ed, 6 December 2026: the extension "has not had much TLC in a long time" - make 
 1. **Personal keys** - each person connects their own browser with **Connect** (nothing to copy); **System → Browser extension** decides who may; **Preferences → Browser extension** lists your connections. Only a hash is stored; every request re-checks the person.
 2. **Mine / My teams / Everything** in the extension settings (Watchtower's own switch, #58).
 3. **Old Software keys move out of the extension**: a key an inventory agent has used stops at once; any other keeps working for 30 days, with a yellow line in the popup and a banner for the administrator. Inventory is unaffected.
-4. *(next)* **The server describes the cards** - title, number, lines, a link on each - already translated and only for modules the person can open; the extension draws whatever it gets, and falls back to today's cards on an older FreeITSM. New modules then arrive with a FreeITSM upgrade, no store release.
-5. *(next)* **Clickable** - every card and line opens FreeITSM at the right list or record (links built by the server, by id).
-6. *(next)* **New cards** from the shared reads: my tickets and SLAs about to breach, my tasks due, approvals waiting (changes and requests), starters this week, licences renewing, projects off track - a tick list in the extension settings of whatever the server offers.
+4. *(built)* **The server describes the cards** - title, number, lines, a link on each - already translated and only for modules the person can open; the extension draws whatever it gets, and falls back to today's cards on an older FreeITSM. New modules then arrive with a FreeITSM upgrade, no store release.
+5. *(built)* **Clickable** - every card and line opens FreeITSM at the right list or record (links built by the server, by id).
+   **Also built (Ed, 6 December 2026):** a fixed icon bar - Open Watchtower, Settings, Help, About (versions, server, who, how connected, what it shows) - "kind of like the LastPass extension".
+6. *(next)* **New cards** from the shared reads - first **Waiting for you** (changes and requests to approve; the change query moves out of the `my_approvals` AI tool into a shared read first): my tickets and SLAs about to breach, my tasks due, approvals waiting (changes and requests), starters this week, licences renewing, projects off track - a tick list in the extension settings of whatever the server offers.
 
 ## Decided (Ed, 6 December 2026)
 
