@@ -51,7 +51,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 
 ## Shared tools (MCP and Talk)
 
-Each is offered only to a caller with access to its module. **Per company** = scoped to the companies the caller can reach; **install-wide** = the same for everyone (a rota, the services list). **Key tick** = the API key needs that tick as well. **Sensitive** = it starts off for Talk and Warbot until allowed (System -> AI -> Tools).
+Each is offered only to a caller with access to its module. **Per company** = scoped to the companies the caller can reach; **install-wide** = the same for everyone (a rota, the services list). **Key tick** = the API key needs that tick as well. **Sensitive** = it starts off for Talk and Warbot until allowed on [System -> AI tools](AI-Tools-Settings).
 
 ### Assets
 
@@ -191,7 +191,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | `propose_member` | propose | Propose adding someone to the project team with a role (by name, e.g. Project Manager, Team member): an analyst (analyst_id), or a contractor - a supplier (supplier_id) and optionally a person there (contact_id), from list_suppliers. Giving tasks to a contractor does not put them on the team; when a firm is doing real work on the project, offer this too. |
 | `propose_tools` | propose | Propose switching on tools for this project. |
 
-**Overlap:** the shared set also has 6 Projects tools (`list_projects`, `project_overview`, `project_raid`, `project_budget`, `project_tasks`, `project_dates`). The assistant's read tools and these answer much the same questions in two places - see *Two untidy spots* on [How AI fits together](How-AI-Fits-Together).
+**Overlap:** the shared set also has 6 Projects tools (`list_projects`, `project_overview`, `project_raid`, `project_budget`, `project_tasks`, `project_dates`). Since Wave 1 the assistant's `list_tasks`, `list_stages`, `list_raid` and `list_milestones` read through the same functions, keeping the ids its proposals need - see *Two untidy spots* on [How AI fits together](How-AI-Fits-Together).
 
 ## CMDB assistant (its own toolbox)
 
