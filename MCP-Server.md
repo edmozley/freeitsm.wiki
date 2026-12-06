@@ -50,6 +50,9 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `sla_watch` *(after 5.19.0)* | Tickets that have **breached** their SLA or will within the next few hours - all you may see, or only yours | Tickets |
 | `ticket_summary` *(after 5.19.0)* | One ticket: subject, priority, status, owner, age, SLA - and, with **ticket_text** on the key, its requester and what has happened (the ticket's latest AI summary, or its last messages and notes) | Tickets |
 | `my_approvals` *(after 5.19.0)* | Changes **waiting for you**: you are the approver, or you sit on the CAB and have not voted | Changes |
+| `my_tasks` *(after 6.0.2)* | The open tasks **you** are working on - assigned to you or where you collaborate - soonest due first; optionally your teams' too | Tasks |
+| `tasks_due` *(after 6.0.2)* | Tasks that are **overdue** or due within the next few days - yours, your teams', or every task you may see | Tasks |
+| `task_summary` *(after 6.0.2)* | One task in full: status, dates, who has it, its description, subtasks done and outstanding, collaborators, project and its latest history | Tasks |
 
 Tickets are referred to by number - the full one (TICKET-000146) or just the number people say (146), *after 5.19.0* - and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
 
@@ -88,6 +91,10 @@ Both are off for every key, including keys made before they existed, **Select al
 
 ---
 
+### Tasks *(after 6.0.2)*
+
+The first tools of the [MCP expansion](MCP-Expansion-Design). The task tools see the tasks the Tasks module lets the key's analyst see - their companies, cut down to the key's own companies if it has some (a key can narrow what its analyst sees, never widen it). A task on a members-only project is still shown to the person it is assigned to, as on the board; the project itself is named only to people who may see it. A task's description can be copied from a form a customer filled in, so it is cleaned and marked as outsider text before an AI reads it, like ticket text.
+
 ## An assistant that can act: a community server
 
 This server is read-only on purpose: ticket and email text is written by people outside your team, and an assistant that can only read cannot be talked into changing anything by an instruction hidden in a ticket.
@@ -111,6 +118,8 @@ If you use it:
 | `api/mcp/.htaccess` | Passes the Authorization header through on FastCGI / PHP-FPM ([#115](https://github.com/edmozley/freeitsm/issues/115)). |
 
 **Adding a tool:** a Warbot tool appears once it has a row in `mcpWarbotToolMap()` - module and whether it is company-safe. Do not mark a tool company-safe unless its handler genuinely scopes by company or reads install-wide data. An MCP-only tool is a `mcpTools()` entry with `module`, `company_safe`, `capability` and a handler `(PDO, args, analystId, apiKey)` returning text; throw `ServiceError` for a problem the assistant should see as a tool error.
+
+**Task tools** (`my_tasks`, `tasks_due`, `task_summary`, after 6.0.2) are the first built to the [MCP expansion design](MCP-Expansion-Design): **no SQL in `includes/mcp/tools.php`**. Each handler asks `TasksService::listFor()` / `summaryFor()` (reads shared with the Tasks screen - `api/tasks/get.php` now asks `TasksService::canRead()`) with a **reader** `['analyst_id' => ..., 'company_scope' => $apiKey['company_scope']]`, and only turns rows into words (`mcpTaskLine()`). The service scopes with `readerCompanySql()` (`includes/tenancy.php`), built on `readerCompanyScope()` - the same function `apiEffectiveCompanyScope()` now delegates to, so the REST API and the services cannot disagree about a key's companies. See [Tasks](Tasks) for the read functions. Test: `tests/mcp-task-tools.php` (37).
 
 **One-to-one tools** (`my_tickets`, `sla_watch`, `ticket_summary`, `my_approvals`, after 5.19.0) are `mcpTools()` entries, **not** Warbot's: they name requesters and quote tickets, which is for one person, never a channel. They scope themselves - `mcpTicketScopeSql()` = live tickets (not deleted, not merged away) + `mcpCompanySql()` (the key's companies, NULL counting as the Default company - the project tools use the same function now) + `ticketDepartmentScopeSql()` - so they are `company_safe`. "My" is `owner_id`, never the legacy `assigned_analyst_id`. Subjects come through `ticketAiSubjectSql()`; `ticket_summary` reuses `ticketAiLatestSummary()` and `ticketAiTranscript()` (with `include_messages => false` at the notes level) from `includes/ticket_ai.php` - no second copy - at the level `mcpTicketTextLevel()` gives: `none`, `notes` (`mcp.ticket_text`), `messages` (`mcp.ticket_messages`, or a FreeITSM door built with `mcpPersonContext()`). Whatever it quotes goes through `aiUntrustedWrap()`, after `aiTextReadAllowed()` / `aiTextReadRecord()` (`includes/ai_untrusted.php`).
 

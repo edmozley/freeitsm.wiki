@@ -383,6 +383,35 @@ Left on **Automatic** it is the first closed status in your order - *Done* on a 
 
 For developers: `TasksService::completeStatusId()` is the one rule (chosen, if still an active closed status; otherwise the first closed by `display_order`). `get_task_statuses.php` flags that status `is_completion`, which the Work view (`completeFromWork()` in `tasks.js`) looks for; `api/tasks/toggle_subtask.php` asks the service directly. Tested by `tests/tasks-complete-status.php`.
 
+## Reading tasks: the shared read functions *(after 6.0.2)*
+
+The first module moved to the [MCP expansion design](MCP-Expansion-Design): the questions people ask about tasks are answered by `TasksService` (`includes/services/tasks.php`), and every door asks it - the Tasks screen's task view (`api/tasks/get.php`), and the MCP and Talk tools `my_tasks`, `tasks_due`, `task_summary` ([MCP Server](MCP-Server)).
+
+| Function | Answers |
+|---|---|
+| `canRead($conn, $reader, $taskId)` | May this reader see this task? (get.php's gate) |
+| `listFor($conn, $reader, $f)` | Tasks for a reader - `who` mine (assigned or collaborating) / team / any, open only unless `include_done`, by `due` (overdue, today, week) or within `days`; archived left out as on the board. Returns `total` and the first page |
+| `summaryFor($conn, $reader, $taskId)` | One task: header, plain-text description, subtasks, collaborators, project and stage (named only if the reader may see the project), ticket by number (only if the reader may open it), the latest history |
+
+A **reader** is `['analyst_id' => int, 'company_scope' => ?int[]]`. `company_scope` narrows - an API key limited to some companies - and is cut back to the analyst's own companies inside, so no caller can widen it:
+
+```php
+public static function canRead(PDO $conn, array $reader, int $taskId): bool
+{
+    if ($taskId <= 0) return false;
+    [$cSql, $cArgs] = readerCompanySql($conn, $reader, 't.tenant_id');
+    $st = $conn->prepare("SELECT 1 FROM tasks t WHERE t.id = ? $cSql");
+    $st->execute(array_merge([$taskId], $cArgs));
+    return (bool)$st->fetchColumn();
+}
+```
+
+`readerCompanySql()` / `readerCompanyScope()` are in `includes/tenancy.php`; the REST API's `apiEffectiveCompanyScope()` now delegates to the same function.
+
+> ⚠️ **TRAP:** a task is seen by whoever Tasks lets see it - its company. A task on a members-only project is **not** hidden by the project (Projects internals §8), so these reads must not hide it either, or the AI would disagree with the board. Only the project's name is held back.
+
+Test: `tests/mcp-task-tools.php` (37) - see [Developer tests - integrations](Developer-Tests-Integrations).
+
 ## Related pages
 
 - [Projects](Projects) - plans, phases and health built on top of tasks

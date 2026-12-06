@@ -539,6 +539,14 @@ The one-to-one MCP tools added for the voice assistant (stage 1). Needs `FREEITS
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-person-tools.php
 ```
 
+## `tests/mcp-task-tools.php`
+
+MCP expansion Wave 1 - the task tools and the `TasksService` reads under them. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 37 checks. Makes two ZZ companies **first** (`isMultiTenant()` is cached for the run), ZZ analysts (one limited to company A, one without the Tasks module), a ZZ team, a members-only ZZ project, a ZZ ticket and ZZ tasks (overdue, collaborating, company B, team, finished, far off, on the project, two subtasks); removes them all. Covers `my_tasks` (assigned, collaborator, other company, members-only project, finished and team excluded, `include_team`), a key that narrows and one that cannot widen (with `canRead()` agreeing), `tasks_due` windows, `task_summary` (subtasks, ticket by number, description fenced as outsider text with its link and address taken out, not found = not visible, project named only to who may see it), who is offered the tools, and `api/tasks/get.php` giving the same answer as the tool. Every denial has a positive control.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-task-tools.php
+```
+
 ## `tests/talk.php`
 
 Talk (voice assistant stage 2) and the defences on ticket text. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 30 checks. No real AI: the test writes a ZZ fake OpenAI-compatible server (`zz_fake_ai_*.php`) into the install folder, points `voice_ai` at it and deletes it at the end. The defences on text (a link, an email address and an instruction-like sentence out, an ordinary request kept, the fence); off by default (endpoint 403, no page, no header microphone); System -> Talk switches it on for exactly the ticked analyst; no AI = says so; a question runs `my_tickets` as the person, links their ZZ ticket by id, counts once, and the AI was offered only read tools, told it can only read, and sent the earlier turns; the daily limit; `ticket_summary` cleaned and fenced, the hourly limit (same ticket again allowed, a second refused), the record; MCP's two levels (`ticket_text` = staff note only, `ticket_messages` = the customer's message, cleaned) and the record against the key on System -> Talk.
