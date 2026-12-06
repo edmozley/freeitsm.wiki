@@ -587,6 +587,14 @@ MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approva
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-forms-tools.php
 ```
 
+## `tests/watchtower-calendar-today.php`
+
+Watchtower's Calendar card counts what the Calendar page shows for today. Needs `FREEITSM_TEST_DATABASE`. 5 checks over ZZ calendar events, removed after: a one-off all-day event from 90 days ago with no end date is not today (fails before the fix); an all-day event today with no end is (positive control); an all-day event spanning today is; one that ended yesterday is not; a timed event today is.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/watchtower-calendar-today.php
+```
+
 ## `tests/browser-extension-keys.php`
 
 The browser extension's keys (`includes/extension_keys.php`, [design](Browser-Extension-Design)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 41 checks. 49 checks. ZZ analysts and ZZ Software keys, removed; the policy, grace date and rate-limit settings put back. Covers: an old shared key still opening the summary with its date 30 days on, as *Everything*, its use recorded and counted for the banner; all three inventory endpoints still accepting a Software key (an empty report turned down, not the key) and recording an agent used it (positive control: before that the key opened the summary); that key then refused with the reason; a shared key refused after the grace date; the default policy refusing Connect, a non-admin unable to change it, the admin allowing one person; a personal key handed over once with only its hash stored; it opening that person's summary for Mine, an unknown scope meaning everything, listed for its owner only; the per-minute limit; refused when unticked, allowed under *Anyone*, refused under *Nobody* and when deactivated; another analyst unable to remove it, its owner removing it and it being refused; the cards FreeITSM describes (a title, dot and link on each, Tickets' open count and status links, no HTML, links are paths only, the About details, German titles for a German reader); the Connect page (published extension: Allow, no warning; another extension: a warning naming it; a web page or no state: refused; not allowed: told so; signed out: sent to sign in); everything logged.
