@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 26 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 27 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -26,7 +26,6 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Forms | 0 | - | - | **none** |
 | LMS | 0 | - | - | **none** |
 | Network Mapper | 0 | - | - | **none** |
-| People | 0 | - | - | **none** |
 | Process Mapper | 0 | - | - | **none** |
 | Reporting | 0 | - | - | **none** |
 | Software | 0 | - | - | **none** |
@@ -39,6 +38,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | CMDB | 1 | 1 | 11 |  |
 | Contracts | 1 | 1 | - |  |
 | Morning Checks | 1 | 1 | - |  |
+| People | 1 | - | - |  |
 | Problems | 1 | 1 | - |  |
 | Service Status | 1 | 1 | - |  |
 | Changes | 2 | 1 | - |  |
@@ -47,11 +47,11 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
-**16 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**15 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 ## Shared tools (MCP and Talk)
 
-Each is offered only to a caller with access to its module. **Per company** = scoped to the companies the caller can reach; **install-wide** = the same for everyone (a rota, the services list). An extra permission, where there is one, is a tick on the API key.
+Each is offered only to a caller with access to its module. **Per company** = scoped to the companies the caller can reach; **install-wide** = the same for everyone (a rota, the services list). **Key tick** = the API key needs that tick as well. **Sensitive** = it starts off for Talk and Warbot until allowed (System -> AI -> Tools).
 
 ### Assets
 
@@ -90,6 +90,12 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `morning_checks` | The results of the morning checks for a given day, and which ones failed. Use this for "did the checks pass this morning" - an incident at 09:30 is often something the 08:00 checks already caught. | install-wide | - | yes |
+
+### People
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `person_summary` | One person: job title, department, company, manager, email and phone, and what they have - open tickets, assets, licences, courses, access and projects. Use it for "who is Jane Smith", "what does Sam have", "who is her manager". Give a name, email address, username or employee ID. | per company | `key tick: mcp.people_details`, `sensitive` | - |
 
 ### Problems
 

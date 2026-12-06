@@ -547,6 +547,14 @@ MCP expansion Wave 1 - the task tools and the `TasksService` reads under them. N
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-task-tools.php
 ```
 
+## `tests/mcp-people-tools.php`
+
+MCP expansion Wave 1 - `person_summary` and the per-tool rules it brought. Needs `FREEITSM_TEST_DATABASE`. 23 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only, no modules), ZZ people (a manager, a person with job, department and phone, someone in company B, two with the same name) and two ZZ tickets (one confidential); the confidential-ticket policy and the door choices are put back. Covers: the tool is sensitive; offered to an MCP key only with `people_details`; never to an analyst without People; not to a key narrowed below its analyst, but to one whose companies equal its analyst's; Talk off by default, on once allowed, and a non-sensitive tool unticked is off; the summary's job, department, company, phone, manager and tickets; a confidential ticket listed without its subject; by email; an exact name; several matches ask which; nobody found; a person in a company the reader cannot open is not found (positive control: found by one who can).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-people-tools.php
+```
+
 ## `tests/talk.php`
 
 Talk (voice assistant stage 2) and the defences on ticket text. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 30 checks. No real AI: the test writes a ZZ fake OpenAI-compatible server (`zz_fake_ai_*.php`) into the install folder, points `voice_ai` at it and deletes it at the end. The defences on text (a link, an email address and an instruction-like sentence out, an ordinary request kept, the fence); off by default (endpoint 403, no page, no header microphone); System -> Talk switches it on for exactly the ticked analyst; no AI = says so; a question runs `my_tickets` as the person, links their ZZ ticket by id, counts once, and the AI was offered only read tools, told it can only read, and sent the earlier turns; the daily limit; `ticket_summary` cleaned and fenced, the hourly limit (same ticket again allowed, a second refused), the record; MCP's two levels (`ticket_text` = staff note only, `ticket_messages` = the customer's message, cleaned) and the record against the key on System -> Talk.

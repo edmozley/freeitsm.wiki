@@ -119,3 +119,9 @@ Checked on the test install, headless: Edit opened the editor filled in for the 
 ---
 
 **See also:** [People](People) · [Customer contracts — Developer Guide](Customer-Contracts-Developer-Guide) · [Multi-tenancy — Developer Guide](Multi-Tenancy-Developer-Guide)
+
+## For AI doors: person_summary *(after 6.0.2)*
+
+The MCP and Talk tool `person_summary` (wiki [MCP Server](MCP-Server)) reads a person through this file - nothing is copied: `peopleListRows($conn, $analystId, ['q' => ..., 'status' => 'all'], 6)` finds them (an exact name or email wins; several matches ask which), then `personDetail()` gives everything, with the same two gates as the page - each section only for a module the analyst may open, each by its module's own rules. The tool only turns the result into sentences, and lists a confidential ticket without its subject (`ticketAiAllowed()`).
+
+It is **sensitive** and needs the API key's `people_details` tick (MCP expansion design, decided with Ed 2026-12-06) - see `mcpToolAllowed()` and `includes/ai_tool_doors.php`. Test: `tests/mcp-people-tools.php` (23).

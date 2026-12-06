@@ -53,6 +53,7 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `my_tasks` *(after 6.0.2)* | The open tasks **you** are working on - assigned to you or where you collaborate - soonest due first; optionally your teams' too | Tasks |
 | `tasks_due` *(after 6.0.2)* | Tasks that are **overdue** or due within the next few days - yours, your teams', or every task you may see | Tasks |
 | `task_summary` *(after 6.0.2)* | One task in full: status, dates, who has it, its description, subtasks done and outstanding, collaborators, project and its latest history | Tasks |
+| `person_summary` *(after 6.0.2)* | One person: job, department, company, manager, email and phone, and what they have - tickets, assets, licences, courses, projects, requests. **Needs the key's people_details tick** | People |
 
 Tickets are referred to by number - the full one (TICKET-000146) or just the number people say (146), *after 5.19.0* - and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
 
@@ -95,6 +96,14 @@ Both are off for every key, including keys made before they existed, **Select al
 
 The first tools of the [MCP expansion](MCP-Expansion-Design). The task tools see the tasks the Tasks module lets the key's analyst see - their companies, cut down to the key's own companies if it has some (a key can narrow what its analyst sees, never widen it). A task on a members-only project is still shown to the person it is assigned to, as on the board; the project itself is named only to people who may see it. A task's description can be copied from a form a customer filled in, so it is cleaned and marked as outsider text before an AI reads it, like ticket text.
 
+### People's details - their own tick *(after 6.0.2)*
+
+`person_summary` answers *"who is Jane Smith?"* - a person's job, department, manager, contact details and what they have. That is personal data leaving FreeITSM for the AI app's provider, so it needs **people_details** on the API key (System → API → the key's MCP server row). It is off on every key, existing ones included, and *Select all* does not tick it. Without it the tool is not offered at all.
+
+It reads exactly what the People page shows the key's analyst: each part only for a module they may open (their tickets only with Tickets, their licences only with Software, and so on), each by that module's own rules. A confidential ticket is listed without its subject. A key limited to some companies can use it only when those are exactly its analyst's own companies - the tool reads as the analyst, so it cannot honour a narrower key.
+
+**Talk** does not get it to begin with either: it is marked *sensitive*, and sensitive tools start off for FreeITSM's own AI doors until an administrator allows them (System → AI → Tools, coming in the same wave).
+
 ## An assistant that can act: a community server
 
 This server is read-only on purpose: ticket and email text is written by people outside your team, and an assistant that can only read cannot be talked into changing anything by an instruction hidden in a ticket.
@@ -118,6 +127,8 @@ If you use it:
 | `api/mcp/.htaccess` | Passes the Authorization header through on FastCGI / PHP-FPM ([#115](https://github.com/edmozley/freeitsm/issues/115)). |
 
 **Adding a tool:** a Warbot tool appears once it has a row in `mcpWarbotToolMap()` - module and whether it is company-safe. Do not mark a tool company-safe unless its handler genuinely scopes by company or reads install-wide data. An MCP-only tool is a `mcpTools()` entry with `module`, `company_safe`, `capability` and a handler `(PDO, args, analystId, apiKey)` returning text; throw `ServiceError` for a problem the assistant should see as a tool error.
+
+**Per-tool rules** (after 6.0.2), all in `mcpToolAllowed()`: a tool may carry `key_tick` (an MCP key needs that action under `mcp`, e.g. `people_details`), `sensitive` (FreeITSM's own doors - contexts carrying `door`, as `mcpPersonContext()` now does for Talk - ask `aiDoorToolAllowed()` in `includes/ai_tool_doors.php`: off by default for sensitive tools, stored choices in the `ai_door_tools` setting) and `analyst_scoped` (reads as the analyst; offered to a company-limited key only when the key's companies equal `readerCompanyScope($conn, $analyst, null)`). `mcpTools()` now stamps every entry with its `name` and a `sensitive` default. `person_summary` resolves the person with `peopleListRows()` (an exact name or email wins; several matches ask "which one?") and reads `personDetail()` - the People page's own reads, no second copy. Test: `tests/mcp-people-tools.php` (23).
 
 **Task tools** (`my_tasks`, `tasks_due`, `task_summary`, after 6.0.2) are the first built to the [MCP expansion design](MCP-Expansion-Design): **no SQL in `includes/mcp/tools.php`**. Each handler asks `TasksService::listFor()` / `summaryFor()` (reads shared with the Tasks screen - `api/tasks/get.php` now asks `TasksService::canRead()`) with a **reader** `['analyst_id' => ..., 'company_scope' => $apiKey['company_scope']]`, and only turns rows into words (`mcpTaskLine()`). The service scopes with `readerCompanySql()` (`includes/tenancy.php`), built on `readerCompanyScope()` - the same function `apiEffectiveCompanyScope()` now delegates to, so the REST API and the services cannot disagree about a key's companies. See [Tasks](Tasks) for the read functions. Test: `tests/mcp-task-tools.php` (37).
 
