@@ -35,6 +35,7 @@
   - [↳ 📦 JavaScript modules and vendoring explained](JavaScript-Modules-And-Vendoring-Explained)
 - [AI Providers](AI-Providers)
   - [↳ 🧩 How AI fits together (read first)](How-AI-Fits-Together)
+  - [↳ 📖 AI tools dictionary (generated)](AI-Tools-Dictionary)
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 💬 The help assistant](Help-Assistant)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)

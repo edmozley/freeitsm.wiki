@@ -1,0 +1,182 @@
+# AI tools dictionary
+
+*Generated from the code by `scripts/gen_ai_tools_dictionary.php` on 6 December 2026 (FreeITSM 6.0.2). Do not edit by hand - rerun the script.*
+
+Every question an AI can ask FreeITSM, module by module. A **tool** is one ready-made question FreeITSM knows how to answer safely - it checks who is asking and returns only what that person could see on screen. How the pieces fit together, and the rule for adding tools, is on [How AI fits together](How-AI-Fits-Together).
+
+| Toolbox | Who uses it | Tools |
+|---|---|---|
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 23 read-only |
+| **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
+| **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
+| **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
+
+No tool changes a record. The assistants' *propose* tools only suggest a change, which a person reviews and applies on the screen.
+
+## Coverage by module
+
+Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also; **Assistant** = only inside that module's own assistant.
+
+| Module | Shared tools | Room-safe | Assistant-only | |
+|---|---|---|---|---|
+| Calendar | 0 | - | - | **none** |
+| Checklists | 0 | - | - | **none** |
+| Domains | 0 | - | - | **none** |
+| Files | 0 | - | - | **none** |
+| Forms | 0 | - | - | **none** |
+| LMS | 0 | - | - | **none** |
+| Network Mapper | 0 | - | - | **none** |
+| People | 0 | - | - | **none** |
+| Process Mapper | 0 | - | - | **none** |
+| Reporting | 0 | - | - | **none** |
+| Software | 0 | - | - | **none** |
+| Starters | 0 | - | - | **none** |
+| Tasks | 0 | - | - | **none** |
+| War Room | 0 | 1 | - | Warbot only |
+| Watchtower | 0 | - | - | **none** |
+| Wiki | 0 | - | - | **none** |
+| Workflow | 0 | - | - | **none** |
+| Assets | 1 | 1 | - |  |
+| CMDB | 1 | 1 | 11 |  |
+| Contracts | 1 | 1 | - |  |
+| Morning Checks | 1 | 1 | - |  |
+| Problems | 1 | 1 | - |  |
+| Service Status | 1 | 1 | - |  |
+| Changes | 2 | 1 | - |  |
+| Knowledge | 2 | 1 | - |  |
+| Projects | 6 | 5 | 19 |  |
+| Tickets | 7 | 4 | - |  |
+
+**17 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+
+## Shared tools (MCP and Talk)
+
+Each is offered only to a caller with access to its module. **Per company** = scoped to the companies the caller can reach; **install-wide** = the same for everyone (a rota, the services list). An extra permission, where there is one, is a tick on the API key.
+
+### Assets
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `asset_lookup` | Find a machine by hostname, asset tag or service tag, and return its operating system, status, location and warranty date. | per company | - | yes |
+
+### Changes
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `recent_changes` | Changes whose work or outage window falls in the last N days. Use this for "what changed", "did anything go out this morning", which is usually the first useful question in an incident. | per company | - | yes |
+| `my_approvals` | Changes waiting for the person: those where they are the approver, and those where they sit on the CAB and have not voted yet. Use it for "what is waiting for my approval", "do I have any CAB votes". | install-wide | - | - |
+
+### CMDB
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `impact_of` | What depends on a CMDB object - the blast radius if it is down. Use this for "what else does this affect". | per company | - | yes |
+
+### Contracts
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `supplier_contact` | Find a supplier, their contract, and the people to ring - direct dial, switchboard, mobile and email. Use this for "who is our supplier for X", "what is the support number", "do we have a contract for this". | install-wide | - | yes |
+
+### Knowledge
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `read_article` | Read one Knowledge article in full - its steps as plain text. Use it after search_knowledge when the person wants to know HOW to do something, so you can walk them through it instead of sending them to read it. | install-wide | - | - |
+| `search_knowledge` | Search published Knowledge articles - titles AND text, any word order, the same search as the Knowledge page - with a line from each showing where the words appear. Use it for "do we have an article about X", "is there a runbook for X", "how do we do Y". Try a second search with other words (VPN for remote access) before saying there is none. | install-wide | - | yes |
+
+### Morning Checks
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `morning_checks` | The results of the morning checks for a given day, and which ones failed. Use this for "did the checks pass this morning" - an incident at 09:30 is often something the 08:00 checks already caught. | install-wide | - | yes |
+
+### Problems
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `known_errors` | Search Problem Management for known errors, root causes and workarounds. Use this for "have we seen this before", "is there a workaround", "is this a known error" - ask it EARLY, before diagnosing from scratch. | per company | - | yes |
+
+### Projects
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `list_projects` | List projects with their health (green / amber / red, worked out from the plan), status, progress, target finish, project manager and any tolerance exceptions. Use it for "which projects are off track", "what is Sam running", "what finishes this month". | install-wide | - | yes |
+| `project_overview` | One project in full: goal, health and why, progress, dates, its stages with their gates, its milestones (reached, missed or due), open risks and issues, budget against actual, linked changes not yet approved, and recent history. Use it before writing a status report or answering "how is X going". | install-wide | - | yes |
+| `project_raid` | A project's RAID log - risks (with probability x impact score), assumptions, issues, dependencies, decisions (who decided, when and why) and lessons, with what is escalated. | install-wide | - | yes |
+| `project_budget` | A project's budget: planned against actual in its own currency, each budget line, and the labour from time logged on its tasks. It does not list hourly rates; with labour costed per analyst and only one person's time logged, cost divided by hours is that person's rate - as on the Budget tab. | install-wide | - | - |
+| `project_tasks` | A project's tasks - overdue first, then by due date - with stage, status and who has them. | install-wide | - | yes |
+| `project_dates` | Project dates coming up across every project - stage ends, milestones and target finishes in the next N days - and milestones already missed. Use it for "is any project doing something big this week". | install-wide | - | yes |
+
+### Service Status
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `service_status` | The current state of published services and any open service-status incidents. Use this for "is the VPN down", "what is degraded", "what are we telling customers". | install-wide | - | yes |
+
+### Tickets
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `open_incidents` | Count and list the open tickets at a given priority, newest first. Use this to answer "how many P1s are open" or "what is outstanding". | per company | - | yes |
+| `ticket_spike` | Compare how many tickets have been raised in the last hour against the usual rate for the same hour on previous days. Use this to answer "are we seeing a spike", "how many people are affected", or to check whether something is bigger than it looks. | per company | - | yes |
+| `related_tickets` | Tickets linked to a given ticket number - duplicates, children, related. Use this to find out whether several reports are the same thing. | per company | - | yes |
+| `on_call` | Who is on call today, and who is on shift, from the rota. | install-wide | `feature: rota` | yes |
+| `my_tickets` | The open tickets the person owns, most urgent priority first, with how long each has been open and where it stands against its SLA. Use it for "what is in my queue", "what am I working on", "do I have any P1s". | install-wide | - | - |
+| `sla_watch` | Open tickets that have breached their SLA target, or will within the next N hours - every ticket the person may see, or only their own. Use it for "what is about to breach", "are we missing any SLAs", "anything urgent". | install-wide | - | - |
+| `ticket_summary` | One ticket: subject, priority, status, owner, age, SLA, and - where this connection may read ticket text - its requester and what has happened (the latest AI summary from the ticket, or its last few messages and notes). Use it for "tell me about ticket 1234", "where are we with the VPN ticket" (find its number first). | install-wide | - | - |
+
+## Warbot only
+
+| Tool | What it answers |
+|---|---|
+| `search_chat` | Search the war room conversations this person can see. Use this for "what did we say about X", "who mentioned the certificate", or when somebody joins late and asks what has happened. |
+
+## Projects assistant (its own toolbox)
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `list_tasks` | read | The project's tasks with their ids, stage, status, dates, estimate and assignee. |
+| `list_stages` | read | The project's stages, phases or sprints with ids, dates and status. |
+| `list_raid` | read | The RAID log: risks, assumptions, issues, dependencies, decisions, lessons, with scores and owners. |
+| `list_milestones` | read | The milestones with due dates and whether reached. |
+| `list_analysts` | read | Analysts who could be given work or roles, with ids. Optional search by name. |
+| `list_suppliers` | read | Suppliers (contractors) that could be given work, with ids and their contacts' ids. Optional search by name. |
+| `propose_project_details` | propose | Propose setting the project's own details. Give only what should change. |
+| `propose_stage` | propose | Propose a new stage (or phase, or sprint). |
+| `propose_task` | propose | Propose a new task. Stage by id or by name (a stage proposed in this turn counts). |
+| `propose_task_contractor` | propose | Propose giving an existing task (by id from list_tasks) to a contractor: a supplier, and optionally a person there. supplier_id 0 takes it off the contractor. |
+| `propose_task_dates` | propose | Propose new start and/or due dates for an existing task (by id from list_tasks). |
+| `propose_milestone` | propose | Propose a milestone: a date the project promises. |
+| `propose_raid` | propose | Propose a RAID entry. Risks have probability and impact 1-5. |
+| `propose_scope_item` | propose | Propose a deliverable for the scope, with its MoSCoW priority. |
+| `propose_dependency` | propose | Propose that a task cannot start until another finishes. Tasks by id, or by title (a task proposed in this turn counts). |
+| `propose_budget_line` | propose | Propose a budget line. |
+| `propose_benefit` | propose | Propose a benefit the project should deliver, with how it is measured. |
+| `propose_member` | propose | Propose adding someone to the project team with a role (by name, e.g. Project Manager, Team member): an analyst (analyst_id), or a contractor - a supplier (supplier_id) and optionally a person there (contact_id), from list_suppliers. Giving tasks to a contractor does not put them on the team; when a firm is doing real work on the project, offer this too. |
+| `propose_tools` | propose | Propose switching on tools for this project. |
+
+**Overlap:** the shared set also has 6 Projects tools (`list_projects`, `project_overview`, `project_raid`, `project_budget`, `project_tasks`, `project_dates`). The assistant's read tools and these answer much the same questions in two places - see *Two untidy spots* on [How AI fits together](How-AI-Fits-Together).
+
+## CMDB assistant (its own toolbox)
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `list_classes` | read | The CMDB classes (shared by every company): key, name, how many configuration items THIS company has in each, and each property as key:type. |
+| `get_class` | read | One class in detail: its properties (label, type, required, what an object reference points at and whether it spreads impact, dropdown options) and the asset types mapped to it. |
+| `list_relationship_types` | read | The relationship verbs (verb / inverse verb) and whether a failure travels along them. |
+| `list_asset_types` | read | The asset types this company uses and the CMDB class each is mapped to ("Create linked CI"), or that it is not mapped. |
+| `list_objects` | read | Names of this company's configuration items in one class (at most 50), optionally searched by name. |
+| `list_records` | read | The real FreeITSM records of one type that a configuration item in THIS company may point at through a property of that type (at most 50, optionally searched by name): people and contracts of this company, locations of this company plus shared ones, any analyst, team or supplier, the companies the user can reach. Look them up before proposing a CI with such a property. |
+| `list_facts` | read | Everything noted about this company, with ids (for forget), optionally one topic. |
+| `remember` | memory | Note one fact about this company at once - what the user told you that matters for its CMDB. The same topic and subject again replaces the statement (use that to correct one). The user sees it and can undo it. |
+| `forget` | memory | Forget a fact that is wrong or no longer true, by its id (from list_facts or the noted facts). |
+| `propose_schema` | propose | Propose ONE plan of classes, properties and relationship types to ADD to the CMDB. It goes on a card the user previews and applies or dismisses. Add-only: a class already there gets only the new properties; nothing already there is changed or removed - say in your reply what you would change instead. People, teams, locations, companies, suppliers, contracts and analysts are property types (person, team, location, company, supplier, contract, analyst), never classes. object_ref points at another CI class (target: its key or name, here or in this plan); spreads_impact when its failure affects this CI. |
+| `propose_objects` | propose | Propose configuration items (CIs) to create in THIS company - the services, applications, servers and so on the user told you about. Never invent names: only what the user said. Never people, teams, locations, companies, suppliers or contracts - they are records a CI points at through a property of that type (list_records names them); CIs in a class named like one (Person, Location...) are refused. At most 25 per call. It goes on a card the user previews and applies or dismisses; one whose name is already in that class here is skipped. class_key and property keys from list_classes / get_class; values as text (a dropdown: one of its options; a person, team, location, supplier... property: the record's name; an object_ref: the CI's name). parent and relationship targets name another CI in this proposal or already in this company; verbs from list_relationship_types. |
+
+**Overlap:** the shared set also has 1 CMDB tools (`impact_of`). The assistant's read tools and these answer much the same questions in two places - see *Two untidy spots* on [How AI fits together](How-AI-Fits-Together).
+
+## See also
+
+- [How AI fits together](How-AI-Fits-Together) - the rule: tools first, screens and voice are doors
+- [Talk](Talk) - the voice door

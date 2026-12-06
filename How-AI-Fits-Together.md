@@ -30,6 +30,8 @@ Why: a question answered in two places is answered differently in two places, an
   SETTINGS               aiSettingsLoad('<ns>_ai')  includes/ai_settings.php - one entry per feature
 ```
 
+Every tool there is, module by module, with the gaps: the generated [AI tools dictionary](AI-Tools-Dictionary) (`php scripts/gen_ai_tools_dictionary.php` - rerun it at each release).
+
 ## The shared parts
 
 | Part | File | What it is for |
