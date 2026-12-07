@@ -263,6 +263,18 @@ Tabs:
 
 Each of the four lookup tabs (Statuses / Priorities / Types / Impacts) uses the canonical sentence-case settings layout with a single-word *Add* button and pencil / trash row icons.
 
+## Asking AI about changes
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*:
+
+- **"Tell me about CHG-0042"**, **"What is the rollback plan for change 42?"** - `change_summary`: the change in full - type, status, risk, the work and outage windows, who asked for it, who is doing it, the approver and each CAB vote, its description, reason and rollback plan, the linked tickets (a confidential one by number only) and how many configuration items it touches.
+- **"What changes are happening this week?"**, **"Is anything going on tonight?"** - `upcoming_changes`: changes in their work window now, then those starting in the next few days, saying which are not yet approved.
+- **"What is waiting for my approval?"** - `my_approvals`.
+
+FreeITSM has no change freeze periods, so there is no freeze for these to report.
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## Help
 
 Interactive guide at `change-management/help.php` covering change types, lifecycle, recording changes, CAB review, risk assessment, post-implementation review, and (3.8.0) approvals and evidence.

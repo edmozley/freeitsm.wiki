@@ -110,6 +110,15 @@ Four tabs:
 
 Interactive guide at `morning-checks/help.php` — eight sections covering the overview, performing the daily round, groups and routing, schedules, the trend chart, PDF export, all four settings tabs, and quick tips.
 
+## Asking AI about morning checks
+
+Through [Talk](Talk), the War Room bot or an AI assistant connected through MCP:
+
+- **"How did this morning's checks go?"** - `morning_checks`: one day. On Linux installs (Docker, Raspberry Pi) this failed with an error until after 6.1.0.
+- **"Which checks keep going amber?"**, **"How has the backup check done this month?"** *(after 6.1.0)* - `morning_check_history`: each check over the last 7 days (or up to 90), worst first - how many days it was not clear, its results by status, and the last time it was not clear with the note. "Clear" means the first status in Morning Checks → Settings (Green on a new install).
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## Watchtower Integration
 
 The Watchtower attention card shows today's completion status - of the checks **due today** - and counts of failed (red) and warning (amber) checks. Click through to today's checks page.

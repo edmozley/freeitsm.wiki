@@ -378,6 +378,15 @@ Other notes:
 - Reading an article and the lists (5.15.0) - the folding tree, the breadcrumb, owner / review / audience, the table of contents, card badges and owners, and the branded PDF: **[Knowledge - reading and lists: Developer Guide](Knowledge-Reading-and-Lists-Developer-Guide)**.
 - Folders and the access model have their own page: **[Knowledge — folders and security: Developer Guide](Knowledge-Folders-and-Security-Developer-Guide)**. The short version: `includes/knowledge/visibility.php` is the one choke point, `knowledgeCanRead()` is built on the same clause the list uses so the two cannot drift, and `knowledge_acl` has **no allow/deny column** — polarity lives on the object, which is what makes a contradictory list unstorable.
 
+## Asking AI about Knowledge
+
+Through [Talk](Talk) or an AI assistant connected through MCP:
+
+- **"Do we have an article about the VPN?"** - `search_knowledge`, then `read_article` to walk you through it.
+- **"Which of my articles need reviewing?"**, **"What knowledge is out of date?"** *(after 6.1.0)* - `reviews_due`: published articles overdue for review or due in the next 30 days, yours by default or every article you can read with its owner, and how many have no review date. It follows the Review tab, so access lists and companies apply.
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## On a phone
 
 The knowledge base is one of the modules built to work properly on a phone. Search sits in a bar across the top of the article list rather than behind a menu, the tag filters move into a panel of their own, and an article's content — wide screenshots, tables, code blocks — is contained so it can be read without the page falling apart. An article's own actions sit in a bar pinned to the bottom of the screen, where a thumb is - Share, Edit and, since 5.15.0, a **...** button whose Move, History, Permissions and Archive open as a sheet from the bottom. Nothing changes on the desktop. See **[Mobile: Knowledge](Mobile-Friendly-Knowledge)**.

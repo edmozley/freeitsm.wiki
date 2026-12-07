@@ -98,6 +98,15 @@ Additional surfaces:
 - **AI activity panel** + full filterable audit trail
 - **In-app help guide** with the same scroll-spy pattern as other help pages
 
+## Asking AI about contracts
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*:
+
+- **"Which contracts need notice this month?"**, **"What is up for renewal?"** - `renewals_due`: active contracts whose notice date or end date falls in the next 30 days (or as many as you ask, up to a year), soonest first, with the supplier or customer, owner and value - and it says when a contract's notice date has **already passed**.
+- **"Who do we ring at the printer supplier?"** - `supplier_contact`: the supplier's contacts and latest contracts. Through an MCP key it lists only contracts in the key's own companies (fixed after 6.1.0).
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## Help (`help.php`)
 
 Guided help page with left-pane navigation, scroll-spy, and 7 sections covering contract management, rich-text terms, suppliers, contacts, settings configuration, and best practice tips.

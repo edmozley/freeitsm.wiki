@@ -69,6 +69,14 @@ Each kind has its own switch in its module's settings, and is rebuilt on its own
 
 Interactive guide at `calendar/help.php` covering calendar views, event creation, categories, settings configuration, and scheduling tips for IT teams.
 
+## Asking AI about the calendar
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*:
+
+- **"What is on today?"**, **"Anything tomorrow?"**, **"What is in the calendar this week?"** - `whats_on`: the events day by day, with times (or all day), place and category, the same way the Calendar page draws them. An event linked to a contract you cannot see is left out. Who is on call is a separate question (`on_call`, from the rota).
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## Key Tables
 
 | Table | Purpose |

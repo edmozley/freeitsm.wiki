@@ -131,6 +131,15 @@ Interactive guide at `service-status/help.php` with left-pane navigation, scroll
 | `status_planned`, `status_planned_services` | Planned maintenance - see the [developer guide](Service-Status-Developer-Guide) |
 | `status_planned` / `status_planned_services` | Planned maintenance not yet started (3.2.0) - becomes an incident at its start |
 
+## Asking AI about service status
+
+Through [Talk](Talk), the War Room bot or an AI assistant connected through MCP:
+
+- **"Is email down?"** - `service_status`: right now.
+- **"How reliable was email this month?"**, **"Which services had outages this quarter?"** *(after 6.1.0)* - `status_history`: each service's uptime and downtime over the last 30 days (or up to a year) and the incidents that touched it, worst first - **the same figures** as the history on the Service Status page ([Service uptime and history](Service-Uptime-and-History)). Maintenance is listed but not counted as downtime.
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## On a phone
 
 Service Status is one of the five modules built to work properly on a phone — the service board shows two services across so you can still take in the whole estate at a glance, and incidents become one card each rather than a four-column table. Nothing changes on the desktop. See **[Mobile: Service Status](Mobile-Friendly-Service-Status)**.

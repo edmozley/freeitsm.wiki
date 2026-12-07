@@ -126,6 +126,14 @@ Categories and Roles both tell you how many templates or steps use an entry befo
 
 ---
 
+## Asking AI about checklists
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*:
+
+- **"How far through the new starter checklist is ticket 1234?"**, **"What steps are left on task 88?"** - `checklist_progress`: each checklist on the ticket or task, its steps done and to do, which are mandatory, who did each and any result, and whether mandatory steps block closing. On a confidential ticket, what was typed into a step is not shared (unless Tickets → Settings allows confidential tickets to go to AI).
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## 📖 Also
 
 - **In-app help:** the **Help** button in the Checklists header.

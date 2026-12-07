@@ -106,6 +106,15 @@ Both use the **Problem AI** key (bring your own provider/key, set in **Settings*
 
 Each problem belongs to a company (taken from your active company when you create it) and is only visible to analysts who can access that company — exactly like tickets. On a single-company install none of this is visible (`problems.tenant_id`, `analystCanAccessProblem()`).
 
+## Asking AI about problems
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*:
+
+- **"Is there a workaround for the printer problem?"**, **"Tell me about PRB-00012"** - `problem_summary`: by number or by words from the title (several matches are listed so you can say which). It gives the **workaround first**, then the root cause and description, whether it is a known error, the linked tickets (open ones first; a confidential one by number only; ones in a department or company you cannot see are counted, not named), the linked changes and the latest notes.
+- **"Any known errors about VPN?"** - `known_errors` searches every problem record (not offered to a key limited to some companies).
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## Files
 
 - Developer guide: [Problem Management - Developer Guide](Problem-Management-Developer-Guide)

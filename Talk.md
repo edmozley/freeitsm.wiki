@@ -100,7 +100,9 @@ Because Talk can only read, the worst a planted sentence can do is mislead an an
 
 ## What it can answer
 
-Everything the [MCP server](MCP-Server#what-it-can-answer) can - the same tools, so a question added for one works in both: your tickets, SLAs about to breach, one ticket, changes waiting for your approval, open incidents and ticket spikes, who is on call, service status, recent changes, assets, CMDB impact, known errors, suppliers, morning checks, Knowledge, projects (health, RAID, budget, tasks, dates), your tasks and what is due, software licences and who uses an application, requests waiting for your approval and where a request has got to - and, once allowed on [System → AI tools](AI-Tools-Settings), a person's details and starters and leavers. More arrive module by module.
+Everything the [MCP server](MCP-Server#what-it-can-answer) can - the same tools, so a question added for one works in both: your tickets, SLAs about to breach, one ticket, changes waiting for your approval, open incidents and ticket spikes, who is on call, service status, recent changes, assets, CMDB impact, known errors, suppliers, morning checks, Knowledge, projects (health, RAID, budget, tasks, dates), your tasks and what is due, software licences and who uses an application, requests waiting for your approval and where a request has got to - and, once allowed on [System → AI tools](AI-Tools-Settings), a person's details and starters and leavers.
+
+**Added after 6.1.0 (MCP expansion Wave 2):** one change in full and what is scheduled this week; one problem with its workaround; contracts needing notice or renewal; Knowledge articles due for review; what is in the calendar; a ticket's or task's checklist progress; one asset, and warranties and leases running out; a configuration item and what it is connected to; morning check and service history over a period. Example questions for each are on the in-app help (System → Help → Talk → *What you can ask*), and on each module's page under *Asking AI about ...*. The "Looked at" line under an answer names each one in plain words, in every language.
 
 ## Coming next
 

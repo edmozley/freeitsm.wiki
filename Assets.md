@@ -282,6 +282,17 @@ Interactive guide at `asset-management/help.php` covering asset overview, detail
 
 ---
 
+## Asking AI about assets
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*:
+
+- **"Who has LT0001?"**, **"Tell me about LAPTOP-042"** - `asset_summary`: by hostname, asset tag or service tag (an exact match wins). Type, status, company, location, make and model, operating system, who holds it and when it is due back, last seen and last user, purchase, warranty and lease dates, the supplier, its configuration item and the software found on it.
+- **"What warranties run out this quarter?"**, **"Which leased laptops are due back?"** - `warranty_expiring`: assets still in service whose warranty or lease ends in the next 30 days (or as many as you ask), with who holds each.
+
+Unlike the War Room's `asset_lookup`, both work for a key limited to some companies.
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## On a phone
 
 Assets is mobile-friendly — the list, the asset itself, the Devices/Software tabs, the History and Custody trails, and the table view, dashboard, settings and Servers pages. See **[Mobile: Assets](Mobile-Friendly-Assets)**.

@@ -407,6 +407,17 @@ Plus `ticket_cmdb_objects`, which carries the ticket ↔ CI links described abov
 
 **Strict cascade-delete on `parent_id`** (per the design's *ontological dependency* parent semantics — if the parent goes, the children go too). **Cycle prevention** on parent assignment walks up to 100 hops.
 
+## Asking AI about the CMDB
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*:
+
+- **"What is EXCH01 connected to?"**, **"What runs on the SAN?"** - `ci_summary`: one configuration item by name - class, company, parent, whether it is in service, planned or retired, every relationship one hop away worded from it ("runs on SAN01") with which way a failure travels, and the asset linked to it. A related item in a company you cannot see is counted, not named.
+- **"What breaks if the SAN goes down?"** - `impact_of` (the War Room tool; not offered to a key limited to some companies).
+
+The CMDB assistant reads classes and items through the same code as `ci_summary`.
+
+The tools only read, and answer as the person asking: only what they could open on screen, in their companies. See [Talk](Talk) and [MCP server](MCP-Server); which tools Talk and Warbot may use is chosen on [System → AI tools](AI-Tools-Settings).
+
 ## Help
 
 Interactive help guide at `cmdb/help.php` with sticky scroll-spy navigation and 14 sections covering when to use the module, the five core concepts, classes & properties, AI Suggest Properties, adding objects, parent & children, relationships, the synthesis layer (AI summary / Impact / Map), linking tickets, data quality, the settings tour, companies, and tips & conventions.
