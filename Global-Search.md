@@ -2,6 +2,8 @@
 
 *After 6.1.0 · built by [@cloudcogsio](https://github.com/cloudcogsio) ([#536](https://github.com/edmozley/freeitsm/issues/536), [discussion #459](https://github.com/edmozley/freeitsm/discussions/459)) · Developer guide: [Global Search - Developer Guide](Global-Search-Developer-Guide) · Design: [Global Search - design](Global-Search-Design) · In the app: the **Help** button on the search page.*
 
+📘 **[Global Search - how to use it (PDF guide, with screenshots)](guides/Global-Search-Guide.pdf)**
+
 One search across **tickets, tasks, changes, problems, contracts, projects, knowledge and documents**, in every company you can access. Type a few words - *vpn token*, *printer on floor 3* - and see everything that mentions them, grouped by module, with only what you are allowed to open.
 
 ## Switching it on - System → Search
