@@ -1,12 +1,12 @@
 # AI tools dictionary
 
-*Generated from the code by `scripts/gen_ai_tools_dictionary.php` on 6 December 2026 (FreeITSM 6.0.2). Do not edit by hand - rerun the script.*
+*Generated from the code by `scripts/gen_ai_tools_dictionary.php` on 7 December 2026 (FreeITSM 6.1.0). Do not edit by hand - rerun the script.*
 
 Every question an AI can ask FreeITSM, module by module. A **tool** is one ready-made question FreeITSM knows how to answer safely - it checks who is asking and returns only what that person could see on screen. How the pieces fit together, and the rule for adding tools, is on [How AI fits together](How-AI-Fits-Together).
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 33 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 34 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -97,6 +97,12 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `morning_checks` | The results of the morning checks for a given day, and which ones failed. Use this for "did the checks pass this morning" - an incident at 09:30 is often something the 08:00 checks already caught. | install-wide | - | yes |
+
+### Other (several modules)
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `global_search` | Full-text search across tickets (subjects, messages, notes, attachments), tasks, changes, problems, contracts, projects, knowledge and documents. Use it for "where did anyone mention X" when you do not know which module or record. Accepts in:<group>, after:YYYY-MM-DD, before:YYYY-MM-DD and company:<name> in the query. | install-wide | - | - |
 
 ### People
 

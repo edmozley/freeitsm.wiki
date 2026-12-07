@@ -305,7 +305,10 @@ red means documents have stopped being indexed at all.
 | `global-search-query.php` | 21 | `group_by => 'record'`; every group's count equal to its own list's total while hidden records sit in the index; the created date taken from the parent record |
 | `global-search-keywords.php` | 20 | `searchExtractKeywords()`: `in:`, `after:`, `before:`, `company:` anywhere in the text, quoted keywords kept as text, bad values as notices. No database |
 | `global-search-rebuild.php` | 16 | A record slice indexes what exists and reports `last_id` and what is left; the prune removes orphaned rows and keeps live ones; the stages walk to `final` and mark the index current; a sample run, or one without the record types, does not; the old `since_ticket_id` protocol still works |
-| `global-search-service.php` | 33 | `GlobalSearchService`: fails closed, explains non-answers, `company:` (documents narrowed by their parent's company; a one-company scope it cannot widen), groups, paging, a stopword dropped alike by the counts and the list |
+| `global-search-service.php` | 54 | `GlobalSearchService`: fails closed, explains non-answers, `company:` (documents narrowed by their parent's company; a one-company scope it cannot widen), groups, paging, a stopword dropped alike by the counts and the list; *(PR 2)* the switch, the REST key scope, the MCP ticket text levels, documents through every module, the Default company, `doc_kind`, the query cut, and **confidential tickets left out of an AI's search** under *block* (positive controls: the ordinary ticket, the page, REST, *allow*) |
+| `global-search-ui.php` *(PR 2)* | 40 | The page, its endpoint and Ctrl-K's row off and on; the home box (off, ticked while off, unset, on); the settings rule (kept while off, administrators only, never saved by GET, a partial save); an analyst with no covered module; an array `q`; no session; the badges |
+| `global-search-previews.php` *(PR 2)* | 26 | Project and document previews, each refusal with a positive control (members-only project, another company, deleted / orphan / other-company documents, a parent the reader cannot see left unnamed, no module); a link document has no Open link |
+| `api-global-search.php` *(PR 2)* | 22 | `GET /api/v1/search`: scope by key permission and company, 404 while off, the `GET /` listing, the OpenAPI check |
 
 ### How they work
 
@@ -528,8 +531,10 @@ Was this helpful? and Report as outdated ([#468](https://github.com/edmozley/fre
 
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-feedback.php
-```
-
+```
+
+
+
 ## `tests/ticket-knowledge-articles.php`
 
 Knowledge articles in ticket replies and notes ([#467](https://github.com/edmozley/freeitsm/issues/467)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Over two ZZ467 articles (one for customers, one internal) and a ZZ467 ticket, all removed at the end, as a signed-in administrator. 12 checks: the article links found in a body (portal and analyst addresses, `&amp;` in an href, repeats once, ticket and task links ignored); the reply picker offering only the customer article with the full portal address; the analyst picker offering both; a note saved through `save_note.php` recording its article as `note`; a reply's portal link recorded as `reply` (through the two calls `send_email.php` makes - the endpoint itself needs a mailbox); a manual link of an article already there adding nothing; the ticket listing both; the article's *used in 1 ticket* and its list; unlink and the count back to none.

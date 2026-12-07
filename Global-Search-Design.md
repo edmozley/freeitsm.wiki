@@ -2,7 +2,7 @@
 
 > **Status, 6 December 2026: PR 1 MERGED.** [PR #537](https://github.com/edmozley/freeitsm/pull/537) by @cloudcogsio (index, permissions and the search service, no screen) was merged on 6 December 2026, verdict Merge + fix, with review follow-ups on top (see *Review notes* below and the [review page](Global-Search-PR-1-Review)). Tracking issue [#536](https://github.com/edmozley/freeitsm/issues/536). **Next: PR 2** - both switches, results page, home box, Ctrl-K's *See all results* row, previews, REST/MCP, help.
 
-**Status: AGREED** (5 December 2026) - written by [@cloudcogsio](https://github.com/cloudcogsio), who is building it; agreed with Ed in [discussion #459](https://github.com/edmozley/freeitsm/discussions/459). Next: the issue and PR 1 from @cloudcogsio. *(Originally: proposed, for agreement before the PRs)* · **Discussion:** #459 · **Code:** `cloudcogsio:pr/global-search` (on 5.14.0) · **Builds on:** the search corpus (#53, #76, *Full-Text-Search*)
+**Status: BUILT** (PR 1 [#537](Global-Search-PR-1-Review) merged 6 December 2026, PR 2 [#538](Global-Search-PR-2-Review) merged 7 December 2026; user page [Global Search](Global-Search)) · **Agreed** (5 December 2026) - written by [@cloudcogsio](https://github.com/cloudcogsio), who is building it; agreed with Ed in [discussion #459](https://github.com/edmozley/freeitsm/discussions/459). Next: the issue and PR 1 from @cloudcogsio. *(Originally: proposed, for agreement before the PRs)* · **Discussion:** #459 · **Code:** `cloudcogsio:pr/global-search` (on 5.14.0) · **Builds on:** the search corpus (#53, #76, *Full-Text-Search*)
 
 ## Decisions
 

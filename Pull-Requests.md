@@ -20,6 +20,7 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| Dec 2026 | [#538](https://github.com/edmozley/freeitsm/pull/538) | Global Search PR 2 of 2 (#536): results page, System → Search switches, home page box, Ctrl-K *See all results*, previews for projects and documents (and the preview Open link fix), `GET /api/v1/search`, MCP `global_search` | cloudcogsio | Merge + fix (confidential tickets left out of an AI's search; panel text size) | [Global Search PR 2](Global-Search-PR-2-Review) |
 | Dec 2026 | [#537](https://github.com/edmozley/freeitsm/pull/537) | Global Search PR 1 of 2 (#536): tasks, changes, problems, contracts and projects in the search index, permissions inside the query, documents across companies, staged rebuild, `GlobalSearchService`; Ctrl-K follows Knowledge access lists | cloudcogsio | Merge + fix (company lists only narrow; Knowledge prune; test fixtures) | [Global Search PR 1](Global-Search-PR-1-Review) |
 | Dec 2026 | [#532](https://github.com/edmozley/freeitsm/pull/532) | CMDB: the class in a CI's breadcrumb opens the list on that class | Dr4inder | Merge | [CMDB links and breadcrumb](CMDB-Links-and-Breadcrumb-PR-Review) |
 | Dec 2026 | [#528](https://github.com/edmozley/freeitsm/pull/528) | Files storage: the S3 follow-ups (plain http:// warning, failed Tests audited, administrators told, real-size check, ListBucket, no alert()) | cloudcogsio | Merge | [Files S3 follow-ups](Files-S3-Follow-Ups-PR-Review) |

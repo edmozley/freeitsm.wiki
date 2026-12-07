@@ -194,6 +194,12 @@ case 'supplier':
     return 'contracts/suppliers.php?id=' . $id;
 ```
 
+**The URL is relative to the app, not the page** (fixed in [PR #538](Global-Search-PR-2-Review)): `record-preview.js` resolves it against `ROOT`, so `tickets/?ticket_id=1` opens the same record from any page. Absolute and root-relative URLs are left alone:
+
+```js
+var href = p.url && !/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(p.url) ? ROOT + p.url : p.url;
+```
+
 ### 6. Add it to the tests
 
 `tests/record-preview.php` drives its type list from a probe table — add a row and both the happy path and the refusals are covered:

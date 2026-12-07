@@ -32,6 +32,8 @@ The **ⓘ** sits beside a linked record wherever one is shown:
 | Asset | name, tag, type, make and model, serial, who holds it, warranty expiry |
 | Contract | number and title, status, supplier, renewal date, notice date |
 | Knowledge article | title and its opening lines |
+| Project *(after 6.1.0)* | status, health, owner, dates, company (multi-company installs) |
+| Document *(after 6.1.0)* | type, size, the records it is attached to that you may see, who uploaded it and when - **Open** downloads it (a link document has no Open) |
 
 **Empty fields are left out rather than shown blank.** A sparse record gives a short card, not a column of dashes — the point is to be read at a glance, and six labels with nothing beside them is worse than three with something.
 
