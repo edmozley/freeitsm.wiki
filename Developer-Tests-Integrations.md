@@ -603,6 +603,14 @@ MCP expansion Wave 2 - `renewals_due` (`ContractsService::renewalsFor()`), and `
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-contract-tools.php
 ```
 
+## `tests/mcp-knowledge-reviews.php`
+
+MCP expansion Wave 2 - `reviews_due` (`KnowledgeService::reviewsDueFor()`). Needs `FREEITSM_TEST_DATABASE`. 15 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), ZZ articles: the A-only analyst's overdue, soon, far, undated, draft and archived ones; someone else's; one in company B; one restricted to the other analyst by an access list. Covers: mine by default - overdue and due split, far / draft / archived left out, someone else's left out, the undated one counted, `days` honoured; `all` - others' with their owner, company B and the restricted article hidden from the A-only analyst (positive control: both shown to the analyst who may see them), a key narrowed to A, and a scope naming B not widening an A-only analyst; offered to company-limited keys and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-knowledge-reviews.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

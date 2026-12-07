@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 38 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 39 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -38,10 +38,10 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Service Status | 1 | 1 | - |  |
 | Contracts | 2 | 1 | - |  |
 | Forms | 2 | - | - |  |
-| Knowledge | 2 | 1 | - |  |
 | Problems | 2 | 1 | - |  |
 | Software | 2 | - | - |  |
 | Starters | 2 | - | - |  |
+| Knowledge | 3 | 1 | - |  |
 | Tasks | 3 | - | - |  |
 | Changes | 4 | 1 | - |  |
 | Projects | 6 | 5 | 19 |  |
@@ -94,6 +94,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 |---|---|---|---|---|
 | `read_article` | Read one Knowledge article in full - its steps as plain text. Use it after search_knowledge when the person wants to know HOW to do something, so you can walk them through it instead of sending them to read it. | install-wide | - | - |
 | `search_knowledge` | Search published Knowledge articles - titles AND text, any word order, the same search as the Knowledge page - with a line from each showing where the words appear. Use it for "do we have an article about X", "is there a runbook for X", "how do we do Y". Try a second search with other words (VPN for remote access) before saying there is none. | install-wide | - | yes |
+| `reviews_due` | Knowledge articles overdue for review or due in the next N days, soonest first, with their owner - by default the ones the person owns, or every article they can read. Use it for "which of my articles need reviewing", "what knowledge is out of date". | install-wide | - | - |
 
 ### Morning Checks
 

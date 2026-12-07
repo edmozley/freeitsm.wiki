@@ -162,6 +162,24 @@ $jobModules = [ ..., 'knowledge_review_reminders' => 'knowledge', ... ];
 - **Daily even when the setting is weekly.** How often it *sends* is the setting plus the ledger; the job only has to run at least once a day.
 - `'web' => false`: command line only (`PHP_SAPI !== 'cli'` → 403), so it needs no cron token. The script records a skipped run while off, otherwise `JobRun::lock()` / `start()` / `finish()` with a summary like *"2 people told about 5 articles due for review (1 with no owner)."*
 
+## 🤖 The AI tool `reviews_due` *(after 6.1.0, MCP expansion Wave 2)*
+
+The reminders above push; `reviews_due` lets someone ask - "which of my articles need reviewing?" - through an MCP key or Talk. It reads `KnowledgeService::reviewsDueFor($conn, $reader, $mineOnly, $days)` (`includes/services/knowledge.php`), which follows the **Review tab's** rule (`api/knowledge/get_review_list.php`): live articles only (published, not archived), through `knowledgeVisibilitySql()`, so companies **and access lists** apply.
+
+The reader `['analyst_id', 'company_scope']` is turned into a viewer with its companies narrowed first, so a scope can never reach past the analyst's own companies:
+
+```php
+$viewer = KnowledgeViewer::forApiKey($conn, ['analyst_id' => $analystId,
+    'company_scope' => readerCompanyScope($conn, $analystId, $reader['company_scope'] ?? null)]);
+[$vSql, $vArgs] = knowledgeVisibilitySql($conn, $viewer, 'ka', ['lifecycle' => 'live']);
+```
+
+(`forApiKey()` alone reads a `null` scope as "no company filter", which is right for a key whose scope was already made effective, but a service should not rely on its caller having done that.)
+
+It returns overdue articles (`next_review_date` before today) and those due within `$days` (1-365, default 30), soonest first, plus a count of live articles with **no** review date in the same scope. `whose` is `mine` (the articles the person owns - the default) or `all`. Articles are numbered `#id`, as `search_knowledge` numbers them, so the AI can hand one straight to `read_article`.
+
+Tests: [`tests/mcp-knowledge-reviews.php`](Developer-Tests-Integrations#testsmcp-knowledge-reviewsphp).
+
 ## 🧪 Testing
 
 ```
