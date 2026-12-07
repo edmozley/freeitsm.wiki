@@ -61,7 +61,7 @@ The panel's two descriptions used `srch-muted`, a class that sets only a colour,
 
 | # | Question in the PR | Answer |
 |---|---|---|
-| 1 | Should `global_search` start off for Talk (sensitive)? | **Kept as proposed: on by default** (my recommendation, for Ed to confirm) - it returns references, titles, companies and links, like `my_tickets`, and with confidential tickets now left out it carries nothing the other default tools do not. An administrator can untick it on System → AI tools. |
+| 1 | Should `global_search` start off for Talk (sensitive)? | **Yes - off (Ed, 7 December 2026)**: "AI search is definitely a more visual thing". Marked `sensitive`, so Talk and Warbot start without it until an administrator ticks it on System → AI tools; MCP keys are unaffected. (I had first kept it on, as the PR proposed.) |
 
 ## How it was tested
 

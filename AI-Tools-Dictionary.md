@@ -102,7 +102,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
-| `global_search` | Full-text search across tickets (subjects, messages, notes, attachments), tasks, changes, problems, contracts, projects, knowledge and documents. Use it for "where did anyone mention X" when you do not know which module or record. Accepts in:<group>, after:YYYY-MM-DD, before:YYYY-MM-DD and company:<name> in the query. | install-wide | - | - |
+| `global_search` | Full-text search across tickets (subjects, messages, notes, attachments), tasks, changes, problems, contracts, projects, knowledge and documents. Use it for "where did anyone mention X" when you do not know which module or record. Accepts in:<group>, after:YYYY-MM-DD, before:YYYY-MM-DD and company:<name> in the query. | install-wide | `sensitive` | - |
 
 ### People
 

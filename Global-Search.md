@@ -59,7 +59,7 @@ Moving a record to another company takes it out of the results straight away.
 While Global Search is on:
 
 - **REST API**: `GET /api/v1/search?q=…` - see [REST API: Search](REST-API-Search). It needs no permission of its own: each kind of record is included only if the API key can read it.
-- **MCP and Talk**: the tool `global_search` - see [MCP server](MCP-Server). It answers with references, titles, companies and links, never the record's text. Under the default *Confidential tickets and AI: block* setting (Tickets → Settings → General), **confidential tickets are left out of an AI's search entirely**. System → AI tools can untick it for Talk and Warbot.
+- **MCP and Talk**: the tool `global_search` - see [MCP server](MCP-Server). It answers with references, titles, companies and links, never the record's text. Under the default *Confidential tickets and AI: block* setting (Tickets → Settings → General), **confidential tickets are left out of an AI's search entirely**. It **starts off for Talk and Warbot** - searching everything is a visual job, done on the results page - until an administrator ticks it on **System → AI tools**. MCP keys can use it as normal.
 
 ## Settings
 
@@ -67,7 +67,7 @@ While Global Search is on:
 |---|---|---|
 | Switch on Global Search for every analyst | System → Search | Off |
 | Show a search box on the home page | System → Search | Off (only while Global Search is on) |
-| Whether Talk may use `global_search` | System → AI tools | On |
+| Whether Talk may use `global_search` | System → AI tools | Off (it is marked *sensitive*) |
 
 ## See also
 

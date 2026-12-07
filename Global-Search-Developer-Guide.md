@@ -93,7 +93,7 @@ if (!empty($scope['exclude_confidential_tickets'])) {
 
 ## The MCP tool
 
-`global_search` (`includes/mcp/tools.php`) - `'module' => null`, `'company_safe' => true`, `'sensitive' => false`, and an `available` callback: listed only while Global Search is on and the scope has at least one group. One line per record: `- [group] REF Title - Company - link`; no snippets, no record text. On System → AI tools it sits under *Other* (it spans modules).
+`global_search` (`includes/mcp/tools.php`) - `'module' => null`, `'company_safe' => true`, `'sensitive' => true` (Ed, 7 December 2026: it starts off for Talk and Warbot until ticked on System → AI tools; MCP keys are unaffected), and an `available` callback: listed only while Global Search is on and the scope has at least one group. One line per record: `- [group] REF Title - Company - link`; no snippets, no record text. On System → AI tools it sits under *Other* (it spans modules).
 
 ## Previews for projects and documents
 
