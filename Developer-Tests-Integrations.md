@@ -579,6 +579,14 @@ MCP expansion Wave 1 - `starters_upcoming`, `case_status` and `StartersService::
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-starters-tools.php
 ```
 
+## `tests/mcp-change-tools.php`
+
+MCP expansion Wave 2 - `change_summary`, `upcoming_changes`, and `my_approvals` now reading `ChangesService::awaitingFor()`. Needs `FREEITSM_TEST_DATABASE`. 26 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), ZZ changes (A in 2 days with an outage, B in its window now, a closed one, one 60 days out, one awaiting approval), a ZZ CAB vote and two linked ZZ tickets (one confidential); the ticket AI policy is put back after. Covers: `CHG-` references both ways; the summary's risk, windows, CAB vote, rollback plan as fenced plain text; the confidential linked ticket by number only under `block` (positive control: its subject under `allow`); another company not found for an A-only analyst or a key narrowed to A (positive control: found by one who sees it); the upcoming split (now / next days), closed and far-off changes left out, `days` honoured; `my_approvals` lists the change waiting on its approver and not one already voted on; both tools offered with Changes and to Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-change-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

@@ -573,6 +573,46 @@ Scrolling a change keeps `.change-detail-sticky-header` (`position: sticky`) in 
 
 `.detail-meta-grid.chg-meta-below { margin-top: 0; }` takes away the gap the grid had when it was the header's last child. The rule `.change-detail-sticky-header .detail-meta-grid` still exists for anything else that puts a grid inside the header; it no longer matches the change's own.
 
+## AI reads - `change_summary`, `upcoming_changes`, `my_approvals` *(after 6.1.0, MCP expansion Wave 2)*
+
+The AI tools (MCP keys, Talk) read changes through `ChangesService`, never their own SQL - the rule from [MCP expansion - design](MCP-Expansion-Design). Each read takes a **reader** `['analyst_id' => int, 'company_scope' => ?int[]]` and scopes itself with `readerCompanySql()`: the analyst's companies, narrowed by the key's companies, never widened.
+
+| Function | Answers | Used by |
+|---|---|---|
+| `reference($id)` / `idFromReference($ref)` | `CHG-0042` and back; `42`, `chg-42`, `CHG-0042` all read as 42, anything else 0 | the tools |
+| `canRead($conn, $reader, $id)` | the company rule for one change | `summaryFor()` |
+| `summaryFor($conn, $reader, $id)` | one change in full, or `null` | `change_summary` |
+| `upcomingFor($conn, $reader, $days)` | open changes in their work window now, or starting within `$days` (1-90) | `upcoming_changes` |
+| `awaitingFor($conn, $reader)` | changes awaiting approval where the reader is the approver, or a CAB member who has not voted | `my_approvals` (its SQL moved here from `includes/mcp/tools.php`) |
+
+`upcomingFor()` keeps a change that has **started and not ended** as well as one starting soon, and flags it, so the tool can say "in their work window now" first:
+
+```php
+(c.work_start_datetime <= UTC_TIMESTAMP() AND (c.work_end_datetime IS NULL OR c.work_end_datetime >= UTC_TIMESTAMP())) AS in_window
+...
+WHERE COALESCE(cs.is_closed, 0) = 0 AND c.work_start_datetime IS NOT NULL
+  AND c.work_start_datetime <= UTC_TIMESTAMP() + INTERVAL ? DAY
+  AND (c.work_end_datetime IS NULL OR c.work_end_datetime >= UTC_TIMESTAMP())$cSql
+```
+
+`summaryFor()` returns names, not ids, and three things that need care:
+
+- **Text as plain text.** `description`, `reason_for_change` and `rollback_plan` are HTML; they come back as `description_text`, `reason_text`, `rollback_text` (tags stripped, entities decoded). The tool sends them inside `aiUntrustedWrap()` - a rollback plan is text someone typed and may read like an instruction.
+- **Linked tickets follow the ticket rules, not the change's.** Seeing a change does not mean seeing every ticket on it, so the linked tickets go through `ticketDepartmentScopeSql()` and the reader's companies, and carry `sensitivity`:
+
+```php
+[$dSql, $dArgs] = ticketDepartmentScopeSql($conn, (int)$reader['analyst_id'], 't');
+[$tSql, $tArgs] = readerCompanySql($conn, $reader, 't.tenant_id');
+$sens = ticketSensitivityReady($conn) ? 't.sensitivity' : "'normal'";
+```
+
+  The tool then shows a confidential ticket as "Confidential ticket" by number only, unless Tickets -> Settings' AI policy is `allow` (`ticketAiAllowed()`).
+- **Configuration items** come back as `['count', 'names']`; `names` is `null` when the reader has no CMDB access, so the tool says how many and not which.
+
+The design page also said "any freeze" for `upcoming_changes`. FreeITSM has no change freeze periods, so there is nothing to read; the tool lists what is scheduled. If freezes are ever added, `upcomingFor()` is where they belong.
+
+Tests: [`tests/mcp-change-tools.php`](Developer-Tests-Integrations#testsmcp-change-toolsphp).
+
 ## REST API
 
 `api/v1/resources/changes.php` registers its routes in `api/v1/lib/routes.php` and calls the same `ChangesService` methods with `ActorContext::fromApiKey($apiKey)`, so every rule above applies to the API too. Changes are company-scoped there as well (`changes.tenant_id`). Usage: [REST API: Changes](REST-API-Changes).

@@ -50,6 +50,8 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `sla_watch` *(after 5.19.0)* | Tickets that have **breached** their SLA or will within the next few hours - all you may see, or only yours | Tickets |
 | `ticket_summary` *(after 5.19.0)* | One ticket: subject, priority, status, owner, age, SLA - and, with **ticket_text** on the key, its requester and what has happened (the ticket's latest AI summary, or its last messages and notes) | Tickets |
 | `my_approvals` *(after 5.19.0)* | Changes **waiting for you**: you are the approver, or you sit on the CAB and have not voted | Changes |
+| `change_summary` *(after 6.1.0)* | One change in full, by its CHG- number: type, status, priority, risk, the work and outage windows, who asked for it and who has it, the approver and each CAB vote, its description, reason and rollback plan, its linked tickets (a confidential one by number only) and how many configuration items it touches | Changes |
+| `upcoming_changes` *(after 6.1.0)* | Changes **in their work window now** and those starting in the next few days (7 unless you ask, up to 90): status, outage, risk, who has it, and whether it is still waiting for approval | Changes |
 | `my_tasks` *(after 6.0.2)* | The open tasks **you** are working on - assigned to you or where you collaborate - soonest due first; optionally your teams' too | Tasks |
 | `tasks_due` *(after 6.0.2)* | Tasks that are **overdue** or due within the next few days - yours, your teams', or every task you may see | Tasks |
 | `task_summary` *(after 6.0.2)* | One task in full: status, dates, who has it, its description, subtasks done and outstanding, collaborators, project and its latest history | Tasks |

@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 34 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 36 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -38,12 +38,12 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | People | 1 | - | - |  |
 | Problems | 1 | 1 | - |  |
 | Service Status | 1 | 1 | - |  |
-| Changes | 2 | 1 | - |  |
 | Forms | 2 | - | - |  |
 | Knowledge | 2 | 1 | - |  |
 | Software | 2 | - | - |  |
 | Starters | 2 | - | - |  |
 | Tasks | 3 | - | - |  |
+| Changes | 4 | 1 | - |  |
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
@@ -65,6 +65,8 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 |---|---|---|---|---|
 | `recent_changes` | Changes whose work or outage window falls in the last N days. Use this for "what changed", "did anything go out this morning", which is usually the first useful question in an incident. | per company | - | yes |
 | `my_approvals` | Changes waiting for the person: those where they are the approver, and those where they sit on the CAB and have not voted yet. Use it for "what is waiting for my approval", "do I have any CAB votes". | install-wide | - | - |
+| `change_summary` | One change in full: status, type, priority, risk, the work and outage windows, who asked for it, who is doing it, who approves it, the CAB and their votes, its description, reason and rollback plan, the linked tickets and configuration items. Use it for "tell me about CHG-0042" or "what is the rollback plan for change 42". | install-wide | - | - |
+| `upcoming_changes` | Changes in their work window now, and those starting in the next N days - soonest first, with status, risk, the outage window and who is doing them. Use it for "what changes are happening this week" or "is anything going on tonight". FreeITSM has no change freezes to report. | install-wide | - | - |
 
 ### CMDB
 
