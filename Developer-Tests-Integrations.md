@@ -587,6 +587,14 @@ MCP expansion Wave 2 - `change_summary`, `upcoming_changes`, and `my_approvals` 
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-change-tools.php
 ```
 
+## `tests/mcp-problem-tools.php`
+
+MCP expansion Wave 2 - `problem_summary` and `ProblemsService::findFor()` / `canRead()` / `summaryFor()`. Needs `FREEITSM_TEST_DATABASE`. 23 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), ZZ problems (a known error in A with a workaround holding an instruction-like sentence, a second "Printer" one in A, one in B, one with nothing linked), three linked ZZ tickets (ordinary, confidential, company B), a linked ZZ change and a ZZ note; the ticket AI policy is put back after. Covers: `PRB-` references; the workaround first, plain and fenced, the instruction sentence taken out and the note saying "Open the problem"; the change and the note; the confidential ticket by number only under `block` (positive control: `allow`); the company B ticket counted, not named, for an A-only analyst (positive control: listed for one who sees B); a B problem not found for an A-only analyst or a key narrowed to A (positive control); by words - two matches ask which, one is read, another company's not found, `%` literal; offered to keys (company-limited too) and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-problem-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

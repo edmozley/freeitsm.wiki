@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 36 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 37 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -36,10 +36,10 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Contracts | 1 | 1 | - |  |
 | Morning Checks | 1 | 1 | - |  |
 | People | 1 | - | - |  |
-| Problems | 1 | 1 | - |  |
 | Service Status | 1 | 1 | - |  |
 | Forms | 2 | - | - |  |
 | Knowledge | 2 | 1 | - |  |
+| Problems | 2 | 1 | - |  |
 | Software | 2 | - | - |  |
 | Starters | 2 | - | - |  |
 | Tasks | 3 | - | - |  |
@@ -117,6 +117,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `known_errors` | Search Problem Management for known errors, root causes and workarounds. Use this for "have we seen this before", "is there a workaround", "is this a known error" - ask it EARLY, before diagnosing from scratch. | per company | - | yes |
+| `problem_summary` | One problem record in full: status, priority, whether it is a known error, who has it, its description, root cause and WORKAROUND, the linked tickets (open ones first), linked changes and the latest notes. Use it for "tell me about PRB-00012", "is there a workaround for the printer problem". | install-wide | - | - |
 
 ### Projects
 

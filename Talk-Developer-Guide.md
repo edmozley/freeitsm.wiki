@@ -72,7 +72,7 @@ Every tool that returns ticket text calls these, so every door gets them - today
 |---|---|---|
 | 1 | Links and email addresses taken out | `aiUntrustedClean()` |
 | 2 | Sentences that read like instructions to an AI replaced with `[possible instruction removed]` | `aiUntrustedClean()` + `aiUntrustedPatterns()` |
-| 3 | The text fenced as untrusted, with what was taken out | `aiUntrustedWrap()` |
+| 3 | The text fenced as untrusted, with what was taken out | `aiUntrustedWrap($text, $record = 'ticket')` - `$record` names what to open to see what was taken out (change, problem, task) |
 | 4 | MCP keys: two levels - `ticket_text` (summary + staff notes) and `ticket_messages` (customers' messages too) | `mcpTicketTextLevel()` |
 | 5 | Tickets' text read per hour, per key or per Talk user | `aiTextReadAllowed()` |
 | 6 | A record of every ticket read | `aiTextReadRecord()` → System → Talk |

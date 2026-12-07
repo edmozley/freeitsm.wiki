@@ -8,7 +8,7 @@ How the Problem Management module is built underneath. User side: [Problem Manag
 
 | File | Role |
 |---|---|
-| `includes/services/problems.php` | `ProblemsService` - create/update/delete, notes, incident and change links, and (#513) `openLinkedTickets()`, `tellLinkedTickets()`, `closeLinkedTickets()` |
+| `includes/services/problems.php` | `ProblemsService` - create/update/delete, notes, incident and change links, and (#513) `openLinkedTickets()`, `tellLinkedTickets()`, `closeLinkedTickets()`; the AI reads `findFor()`, `canRead()`, `summaryFor()` (§4) |
 | `api/problem-management/*.php` | Thin UI adapters over the service: `get`, `save`, `link_ticket`, `unlink_ticket`, `close_linked_tickets` (#513)... |
 | `api/v1/resources/problems.php` | The REST API, over the same service |
 | `assets/js/problem-management.js` | The list, the detail view and its dialogs (`pmStillOpenBand()`, `pmOpenCloseTickets()`, `pmCloseTicketsGo()` for #513) |
@@ -266,3 +266,36 @@ const RP_PROBLEM_OPEN = ' AND COALESCE(ps.is_closed, 0) = 0';
 | No-root-cause threshold is a block option (30 days) | teams review on different cadences - a setting per block, not a guess | Me |
 | No new module settings | nothing changes until someone opens the table or adds a block | Me |
 
+---
+
+## 4. 🤖 AI reads - `problem_summary` *(after 6.1.0, MCP expansion Wave 2)*
+
+The AI tools (MCP keys, Talk) read a problem through `ProblemsService`, never their own SQL ([MCP expansion - design](MCP-Expansion-Design)). Each read takes a **reader** `['analyst_id' => int, 'company_scope' => ?int[]]` and scopes itself with `readerCompanySql()` - the analyst's companies, narrowed by the key's, never widened; a problem with no company counts as the Default company.
+
+| Function | Answers |
+|---|---|
+| `reference($id)` / `idFromReference($ref)` | `PRB-00012` (the number `createProblem()` stores) and back; `12`, `prb-12`, `PRB-00012` all read as 12, words read as 0 |
+| `findFor($conn, $reader, $words)` | up to 10 problems whose **title** contains the words, open first - for "the printer problem". `%` and `_` are escaped, so they match themselves |
+| `canRead($conn, $reader, $id)` | the company rule for one problem |
+| `summaryFor($conn, $reader, $id)` | one problem in full, or `null` |
+
+The tool `mcpToolProblemSummary()` (`includes/mcp/tools.php`) takes a number or words: one match is read, several are listed so the person can say which. Unlike Warbot's `known_errors` (a search across every problem, not `company_safe`, so never offered to a company-limited key), `problem_summary` is `company_safe` and offered to any key with the Problems module.
+
+What `summaryFor()` takes care over:
+
+- **Text as plain text, fenced.** `description`, `root_cause`, `workaround` and the notes are HTML; they come back as `*_text`. The tool sends each through `aiUntrustedWrap($text, 'problem')` - workarounds are often pasted from vendor notes or emails. The **workaround comes first** and is cut at 2,000 characters rather than 1,200, because it is why most people ask.
+- **Linked tickets follow the ticket rules.** Seeing a problem does not mean seeing every ticket on it:
+
+```php
+[$dSql, $dArgs] = ticketDepartmentScopeSql($conn, (int)$reader['analyst_id'], 't');
+[$tSql, $tArgs] = readerCompanySql($conn, $reader, 't.tenant_id');
+$sens = ticketSensitivityReady($conn) ? 't.sensitivity' : "'normal'";
+```
+
+  `ticket_count` counts **every** linked ticket, so the tool can say "and 2 linked ticket(s) you cannot see" without naming them - the person learns the problem is bigger than their view, nothing more. A confidential ticket shows as "Confidential ticket" by number unless Tickets -> Settings' AI policy is `allow`.
+- **Linked changes** (`change_relations`, `related_type = 'problem'`) are limited to the reader's companies too.
+- **Notes:** the newest three, with who wrote them.
+
+`aiUntrustedWrap()` gained its second argument for this (`'ticket'` by default, so every older answer is unchanged): the "Open the ... in FreeITSM to see them" note now names the record the text came from - change, problem or task.
+
+Tests: [`tests/mcp-problem-tools.php`](Developer-Tests-Integrations#testsmcp-problem-toolsphp).
