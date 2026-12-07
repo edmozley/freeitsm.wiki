@@ -92,6 +92,10 @@ Each controls the **calendar** as well as the dashboard. Moving the dashboard ha
 
 ---
 
+## Asked, not pushed: `warranty_expiring` *(after 6.1.0)*
+
+The AI tool `warranty_expiring` (MCP keys and Talk) answers the same question when someone asks it - `AssetsService::warrantyExpiringFor()`, in the reader's companies. See [Assets and the AI tools - Developer Guide](Assets-AI-Tools-Developer-Guide).
+
 ## See also
 
 - [Assets](Assets) · [Watchtower](Watchtower) · [Calendar](Calendar)

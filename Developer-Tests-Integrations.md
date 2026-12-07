@@ -627,6 +627,14 @@ MCP expansion Wave 2 - `checklist_progress` (`ChecklistsService::progressFor()` 
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-checklist-tools.php
 ```
 
+## `tests/mcp-asset-tools.php`
+
+MCP expansion Wave 2 - `asset_summary` and `warranty_expiring` (`AssetsService::findFor()` / `summaryFor()` / `warrantyExpiringFor()`). Needs `FREEITSM_TEST_DATABASE`. 21 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), a ZZ retired status, a ZZ person, ZZ assets (a laptop with tags, a holder, software and a warranty in 10 days; a longer hostname containing it; a lease ending in 20 days; a retired one; one whose warranty ended; one in company B) and ZZ software. Covers: the exact hostname beating the longer one, the details, the holder and due-back date, last user, software; by asset tag and service tag; several partial matches ask which; retired and ENDED wording; company B not found for an A-only analyst, a key narrowed to A, or a scope naming B for an A-only analyst (positive control); the warranty and lease list, soonest first, retired / ended / far ones left out, `days` honoured, company B left out for a key narrowed to A; both offered to company-limited keys and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-asset-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

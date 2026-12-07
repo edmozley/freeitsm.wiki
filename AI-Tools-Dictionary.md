@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 41 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 43 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -30,7 +30,6 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Watchtower | 0 | - | - | **none** |
 | Wiki | 0 | - | - | **none** |
 | Workflow | 0 | - | - | **none** |
-| Assets | 1 | 1 | - |  |
 | Calendar | 1 | - | - |  |
 | CMDB | 1 | 1 | 11 |  |
 | Morning Checks | 1 | 1 | - |  |
@@ -41,6 +40,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Problems | 2 | 1 | - |  |
 | Software | 2 | - | - |  |
 | Starters | 2 | - | - |  |
+| Assets | 3 | 1 | - |  |
 | Knowledge | 3 | 1 | - |  |
 | Tasks | 3 | - | - |  |
 | Changes | 4 | 1 | - |  |
@@ -58,6 +58,8 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `asset_lookup` | Find a machine by hostname, asset tag or service tag, and return its operating system, status, location and warranty date. | per company | - | yes |
+| `asset_summary` | One asset in full, found by hostname, asset tag or service tag: type, status, company, location, make and model, operating system, who holds it, last seen and last user, purchase, warranty and lease dates, supplier, its configuration item and the software found on it. Use it for "tell me about LAPTOP-042", "who has asset LT0001", "is that machine still under warranty". | install-wide | - | - |
+| `warranty_expiring` | Assets still in service whose warranty or lease ends in the next N days, soonest first, with who holds each. Use it for "what warranties run out this quarter", "which leased laptops are due back". | install-wide | - | - |
 
 ### Calendar
 

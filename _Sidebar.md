@@ -414,6 +414,7 @@
   - [↳ 📐 A chart of accounts - design (#282)](Project-Chart-Of-Accounts-Design)
   - [↳ 🛠️ Costs on tasks - Developer Guide](Project-Task-Costs-Developer-Guide)
 - [Assets](Assets)
+  - [↳ 🛠️ Assets and the AI tools - Developer Guide](Assets-AI-Tools-Developer-Guide)
   - [↳ 🛠️ Inventory and Devices tab - review (#519, #520)](Asset-Inventory-and-Devices-Tab-PR-Review)
   - [↳ 🛠️ Asset list by type - review (#340)](Assets-Group-By-Type-PR-Review)
   - [↳ 🏢 Moving an asset between companies](Moving-an-Asset-Between-Companies)
