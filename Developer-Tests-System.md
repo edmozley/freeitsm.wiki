@@ -40,6 +40,7 @@ purpose.
 | [`analyst-lifecycle.php`](#testsanalyst-lifecyclephp) | Database |
 | [`money.php`](#testsmoneyphp) | Nothing |
 | [`display-order.php`](#testsdisplay-orderphp) | Nothing |
+| [`backup-manifest.php`](#testsbackup-manifestphp) | Database (Files storage settings switched to a ZZ S3 value for one check, put back) |
 | [`project-plan-order.php`](#testsproject-plan-orderphp) | Database (a ZZPO project, removed) |
 | [`projects-assistant-reads.php`](#testsprojects-assistant-readsphp) | Database (a ZZPR project, removed) |
 | [`job-health.php`](#testsjob-healthphp) | Database (a made-up job key, removed) |
@@ -376,6 +377,18 @@ php tests/display-order.php
 ### If it fails
 
 **"every card on the dashboard is in the list"** - a card was added to `watchtower/index.php` but not to `wtCardRegistry()`. Add it there, in its default place.
+
+---
+
+## `tests/backup-manifest.php`
+
+### What it tests
+
+**What to back up** - `scripts/backup_manifest.php` ([Backup companion tools](Backup-Companion-Tools#the-backup-manifest)). 21 checks: the readable list (exit 0, the four parts, how to restore and to test a restore); `--json` (format and version, every `FILE_STORES` store and every Docker volume folder listed, the configured key, `config.php`, the database without any user or password field); `--paths` (one per line, none inside another, the key, every store covered); with Files switched to a ZZ S3 setting (the bucket named, the warning, never the secret or the access key, no Files folder); no password, user name or key contents in any output; an unknown flag exits 2; not reachable over the web.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/backup-manifest.php
+```
 
 ---
 

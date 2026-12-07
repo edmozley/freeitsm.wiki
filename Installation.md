@@ -225,3 +225,7 @@ In Docker, set `FREEITSM_DISPLAY_ERRORS=1` in the app's `environment:` in `docke
 | Email integration | Microsoft Graph API + Gmail API (OAuth 2.0) |
 | Encryption | AES-256-GCM (sensitive data at rest) |
 | Web server | Apache (WAMP/XAMPP/LAMP), or nginx with [its config file](Running-on-nginx) |
+
+## Backups
+
+FreeITSM does not back itself up: your server's backup tool does. `php scripts/backup_manifest.php` lists exactly what to include on your install - the database, the upload folders, the encryption key and the configuration. See [Backup and restore](Backup-And-Restore).
