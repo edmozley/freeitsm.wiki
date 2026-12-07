@@ -51,6 +51,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **Never set `X-CSRF-Token` yourself, and never keep a copy of the token.** `assets/js/csrf.js` adds it to every same-origin request, and when the page's token goes out of date (the session changed under an open tab) it fetches the new one and sends the request again - but only for a request whose token it added. A script that copied the token at load, or set the header itself, keeps failing until a reload ([#507](Issue-507-Restored-Tab-Refused-Every-Save); [CSRF protection §7.1](CSRF-Protection-Developer-Guide#71-a-token-that-went-out-of-date-gh-507)).
 
+- **Table names are case-sensitive on Linux: write them exactly as `database/freeitsm.sql` creates them.** MySQL and MariaDB on Windows ignore the case of table names, so a wrong case passes every test on a Windows machine and fails on Docker, a Raspberry Pi or any Linux server. The War Room / MCP tool `morning_checks` read `morningchecks_results` (the table is `morningChecks_Results`) and so failed everywhere but Windows until after 6.1.0 ([Morning check schedules - Developer Guide](Morning-Check-Schedules-Developer-Guide#-the-ai-tool-morning_check_history-after-610-mcp-expansion-wave-2)). `tests/mcp-history-tools.php` scans for that spelling.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

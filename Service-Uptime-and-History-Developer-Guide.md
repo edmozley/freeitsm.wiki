@@ -121,6 +121,18 @@ Only levels with `counts_as_downtime = 1` are included. That flag lives **on the
 
 ---
 
+## 5a. 🤖 The AI tool `status_history` *(after 6.1.0, MCP expansion Wave 2)*
+
+"How reliable was email this month?" - asked through an MCP key or Talk. `ServiceUptime::historyAll($conn, $days, $service = '')` runs **this page's** two functions for every active service (or those whose name contains `$service`), so the AI quotes exactly the figures the Service Status page and the portal show - there is no second calculation to drift:
+
+```php
+$out[] = ['id' => (int)$s['id'], 'name' => $s['name'],
+          'summary' => self::summaryFor($conn, (int)$s['id'], $days),
+          'incidents' => self::incidentsFor($conn, (int)$s['id'], $days)];
+```
+
+Worst uptime first. The tool lists up to five incidents per service with how long each lasted, and marks those whose impact level does not count as downtime (maintenance). Service Status is install-wide, so the tool is `company_safe`. Tests: [`tests/mcp-history-tools.php`](Developer-Tests-Integrations#testsmcp-history-toolsphp) - including "the same uptime figure as the page".
+
 ## 6. ✅ Verification
 
 The worked example on the plain-language page **is** the test fixture — built through the real `save_incident.php`, six saves, then read back:

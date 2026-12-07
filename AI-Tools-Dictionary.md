@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 43 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 45 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -32,12 +32,12 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Workflow | 0 | - | - | **none** |
 | Calendar | 1 | - | - |  |
 | CMDB | 1 | 1 | 11 |  |
-| Morning Checks | 1 | 1 | - |  |
 | People | 1 | - | - |  |
-| Service Status | 1 | 1 | - |  |
 | Contracts | 2 | 1 | - |  |
 | Forms | 2 | - | - |  |
+| Morning Checks | 2 | 1 | - |  |
 | Problems | 2 | 1 | - |  |
+| Service Status | 2 | 1 | - |  |
 | Software | 2 | - | - |  |
 | Starters | 2 | - | - |  |
 | Assets | 3 | 1 | - |  |
@@ -109,6 +109,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `morning_checks` | The results of the morning checks for a given day, and which ones failed. Use this for "did the checks pass this morning" - an incident at 09:30 is often something the 08:00 checks already caught. | install-wide | - | yes |
+| `morning_check_history` | Morning check results over the last N days, per check, worst first: how many days each was not clear, its results by status, and the last time it was not clear with the note. Use it for "which checks keep failing", "how has the backup check done this month". For one day use morning_checks. | install-wide | - | - |
 
 ### Other (several modules)
 
@@ -146,6 +147,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `service_status` | The current state of published services and any open service-status incidents. Use this for "is the VPN down", "what is degraded", "what are we telling customers". | install-wide | - | yes |
+| `status_history` | Service Status history over the last N days: each service's uptime and downtime and the incidents that touched it, worst first - the same figures as the Service Status page. Use it for "how reliable was email this month", "which services had outages this quarter". For right now use service_status. | install-wide | - | - |
 
 ### Software
 

@@ -635,6 +635,14 @@ MCP expansion Wave 2 - `asset_summary` and `warranty_expiring` (`AssetsService::
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-asset-tools.php
 ```
 
+## `tests/mcp-history-tools.php`
+
+MCP expansion Wave 2 - `morning_check_history` (`MorningChecksService::historyFor()`) and `status_history` (`ServiceUptime::historyAll()`), plus a **guard**. 18 checks. The guard needs no database: it scans every PHP file for a lower-case `morningchecks_<table>` after `FROM`/`JOIN`/`INTO`/`UPDATE`/`TABLE` - the spelling that works on Windows and fails on Linux. With `FREEITSM_TEST_DATABASE`: ZZ checks (Backups: four clear days, one not clear with an instruction-like note, one 20 days ago; Disk space: three clear; one never recorded), a ZZ service with a two-hour outage, an hour of maintenance and a 60-day-old outage, and a second ZZ service with nothing. Covers: worst first, counts by status in Settings' order, days recorded, the last not-clear day with its note fenced and the instruction taken out, the 7-day window and `days`; the War Room's `morning_checks` still answering after the table-case fix; the **same uptime figure as `ServiceUptime::summaryFor()`** (the page), worst first, durations, maintenance not counted, the 30-day window and `days`; both offered.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-history-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

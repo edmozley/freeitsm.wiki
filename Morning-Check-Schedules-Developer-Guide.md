@@ -133,6 +133,14 @@ $mcDueSql = $mcDueIds ? ' AND c.CheckID IN (' . implode(',', $mcDueIds) . ')' : 
 
 `mcScheduleFields('add' | 'edit')` prints **Repeats** (a dropdown), the day ticks (built by `MCSchedule.init()` with `fmtNaiveWeekday`, so in the person's language), and for monthly a second dropdown plus the day 1-31. `MCSchedule.read()` returns `null` - and the save stops - when a weekly check has no day ticked; the server says the same if anything else gets through.
 
+## 🤖 The AI tool `morning_check_history` *(after 6.1.0, MCP expansion Wave 2)*
+
+`morning_checks` (the War Room tool, shared with MCP) answers for one day; `morning_check_history` answers "which checks keep going amber?" over the last N days (1-90, default 7). It reads `MorningChecksService::historyFor($conn, $days, $check = '')`: per active check, the days with a result, the count per status (in Settings' order), how many days were **not clear**, and the last such day with its note (fenced as untrusted text by the tool).
+
+"Clear" is **the first active status in Morning Checks -> Settings' order** (Green on a new install), compared by `StatusID` - statuses are an install's own, so their names are never guessed at. (The War Room tool still reads names with a pattern - `ok|pass|green|success|complete` - which an install with its own labels can fool.) Worst first.
+
+**Table names are mixed case**: `morningChecks_Results`, `morningChecks_Checks`, `morningChecks_Statuses`. On Linux, MySQL and MariaDB table names are case-sensitive, so the War Room tool's lower-case `morningchecks_results` failed on Docker and Linux installs while working on Windows - fixed after 6.1.0, with a `TRAP:` comment and a guard in `tests/mcp-history-tools.php` that scans every PHP file for the lower-case spelling.
+
 ## ⚠️ Traps
 
 - TRAP: **`display: flex` beats the `hidden` attribute.** `.mc-sched-days` / `.mc-sched-month` are flex, so `hidden` did nothing and the month dropdown showed on a weekly check. Fixed with `.mc-sched [hidden] { display: none; }`. The first headless test read the `hidden` *property*, which was right, and missed it - the screenshot caught it. Test what is on screen.
