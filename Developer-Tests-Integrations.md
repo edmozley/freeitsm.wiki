@@ -619,6 +619,14 @@ MCP expansion Wave 2 - `whats_on` (`CalendarService::eventsFor()`). Needs `FREEI
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-calendar-tools.php
 ```
 
+## `tests/mcp-checklist-tools.php`
+
+MCP expansion Wave 2 - `checklist_progress` (`ChecklistsService::progressFor()` / `readableTickets()`). Needs `FREEITSM_TEST_DATABASE`. 17 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), ZZ tickets (a starter with a blocking three-step checklist, one done with a recorded value; a confidential one with a recorded value; one in company B; one with no checklist) and a ZZ task with a two-step checklist; the ticket AI policy is put back after. Covers: progress, percentage, the block gate, who did a step and what was recorded, outstanding and mandatory steps; no checklist; the confidential ticket without its typed value under `block` (positive control: `allow`); company B not found for an A-only analyst or a key narrowed to A (positive control), a deleted ticket not found; the task's checklist, then not found once the task moves to company B; offered to company-limited keys and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-checklist-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

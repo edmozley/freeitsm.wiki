@@ -94,7 +94,7 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 | **Contracts** | `renewals_due` | contracts ending or renewing in the next N days - **BUILT after 6.1.0** |
 | **Knowledge** | `reviews_due` | articles overdue for review, mine or all - **BUILT after 6.1.0** |
 | **Calendar** | `whats_on` | events and leave today or this week - **BUILT after 6.1.0** (no leave records exist in FreeITSM; on call is `on_call`) |
-| **Checklists** | `checklist_progress` | a ticket's or task's checklist: done and outstanding steps |
+| **Checklists** | `checklist_progress` | a ticket's or task's checklist: done and outstanding steps - **BUILT after 6.1.0** |
 | **Morning checks**, **Service status** | `morning_check_history`, `status_history` | trends over a period, not just today |
 
 ### Wave 3 - the rest

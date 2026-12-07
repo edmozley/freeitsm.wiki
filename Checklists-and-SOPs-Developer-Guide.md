@@ -183,6 +183,25 @@ database/demo-data/checklists.json  five worked SOPs for evaluation
 
 ---
 
+## 6a. The AI tool `checklist_progress` *(after 6.1.0, MCP expansion Wave 2)*
+
+"How far through the new starter checklist is ticket 1234?" - asked through an MCP key or Talk. The tool reads `ChecklistsService::progressFor($conn, $reader, 'ticket'|'task', $id)` (`includes/services/checklists.php`), which hands back **the panel's own read** - `ticketChecklists()` or `taskChecklists()`, the same rows, counts and effective gate the screen shows - once the record has passed its access rule:
+
+```php
+if ($kind === 'task') {
+    require_once __DIR__ . '/tasks.php';
+    if (!TasksService::canRead($conn, $reader, $id)) return null;
+    return ['lists' => self::taskChecklists($conn, $id), 'confidential' => false];
+}
+if ($kind !== 'ticket' || !self::readableTickets($conn, $reader, [$id])) return null;
+```
+
+`readableTickets($conn, $reader, $ids)` is the ticket list's rule for a reader `['analyst_id', 'company_scope']`: live (not deleted, not merged away), the reader's companies narrowed by the key's (`readerCompanySql()`), and the departments (`ticketDepartmentScopeSql()`). The tool feeds it `ticketRefCandidates()` so any form of a ticket reference works; several matches ask which.
+
+**A confidential ticket** under Tickets -> Settings' default `block` policy still gets its progress and step names (they come from the template), but **not** what anyone typed into a step (`response_value`) - that is the ticket's own content. `allow` shares it.
+
+The tool's `module` is `null` with an `available` gate (Tickets **or** Tasks); the handler then checks the module of the record actually asked for. Tests: [`tests/mcp-checklist-tools.php`](Developer-Tests-Integrations#testsmcp-checklist-toolsphp).
+
 ## 7. What is not built yet
 
 Declared honestly in the proposal and still true. (Since built: checklists on tasks - [Checklists on tasks](Checklists-on-Tasks-Developer-Guide); template versions, #181; the same step types on tickets, #271.)
