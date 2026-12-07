@@ -248,6 +248,10 @@ Domains that had a cost centre typed as free text before 3.9.0 were linked autom
 
 On a multi-company install, **Move** on a domain's page moves it to another company you can reach, with its internal view and subdomains. The registrar account, cost centre and customer person are cleared if the new company does not have them; a move is refused while the domain is linked to tickets, CMDB objects or a contract. Also `POST /domains/{id}/move-to-company` in the REST API. See [Moving a domain between companies](Moving-a-Domain-Between-Companies).
 
+## Asking AI about domains
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"Which domains expire this month?"**, **"Are any certificates about to run out?"** - `expiring_soon` lists registrations, checked certificates and certificates recorded by hand that end in the next 30 days (or as many as you ask) or ended in the last 30, soonest first, with the registrar or issuer, whether it auto-renews, and the owner. Like Watchtower's Domains card it leaves out *Do not renew* and statuses with alerts off, and an internal domain or sub-domain has no registration to renew. It only reads, and answers as the person asking, in their companies. See [MCP server](MCP-Server).
+
 ## Where Domains appears elsewhere
 
 | Where | What |

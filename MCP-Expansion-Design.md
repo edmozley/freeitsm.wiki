@@ -103,7 +103,7 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 
 | Module | Tools | Answers |
 |---|---|---|
-| **Domains** | `expiring_soon` | domains and certificates about to expire |
+| **Domains** | `expiring_soon` | domains and certificates about to expire - **BUILT after 6.1.0** |
 | **Watchtower** | `alerts_now` | what is red or amber now |
 | **Workflow** | `workflow_failures` | workflows that failed recently, and why |
 | **Reporting** | `report_packs` | which packs exist and when they last ran (not their content) |

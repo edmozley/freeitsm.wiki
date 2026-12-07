@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 46 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 47 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -20,7 +20,6 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Module | Shared tools | Room-safe | Assistant-only | |
 |---|---|---|---|---|
 | Checklists | 0 | - | - | **none** |
-| Domains | 0 | - | - | **none** |
 | Files | 0 | - | - | **none** |
 | LMS | 0 | - | - | **none** |
 | Network Mapper | 0 | - | - | **none** |
@@ -31,6 +30,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Wiki | 0 | - | - | **none** |
 | Workflow | 0 | - | - | **none** |
 | Calendar | 1 | - | - |  |
+| Domains | 1 | - | - |  |
 | People | 1 | - | - |  |
 | CMDB | 2 | 1 | 11 |  |
 | Contracts | 2 | 1 | - |  |
@@ -47,7 +47,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
-**11 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**10 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 ## Shared tools (MCP and Talk)
 
@@ -89,6 +89,12 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 |---|---|---|---|---|
 | `supplier_contact` | Find a supplier, their contract, and the people to ring - direct dial, switchboard, mobile and email. Use this for "who is our supplier for X", "what is the support number", "do we have a contract for this". | install-wide | - | yes |
 | `renewals_due` | Contracts with a notice date or an end date in the next N days - the ones someone must decide about (renew, give notice, re-tender) - soonest first, with the supplier or customer, owner, value and whether the notice date has already passed. Use it for "what contracts are up for renewal", "anything I need to give notice on this month". | install-wide | - | - |
+
+### Domains
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `expiring_soon` | Domain registrations and certificates (checked by Domains or recorded by hand) that end in the next N days, or ended in the last 30, soonest first - with the registrar or issuer, whether the domain auto-renews, and its owner. Use it for "which domains expire this month", "are any certificates about to run out". | install-wide | - | - |
 
 ### Forms
 

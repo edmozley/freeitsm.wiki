@@ -354,3 +354,14 @@ Refusals and a resolver error are **not completed**: the endpoint's known status
 ### 18.2 Slice 3: expected records, the HTTP check and REST (4.9.0, #243)
 
 Expected DNS records (`domain_expected_records`, `DomainRecordType`, `domainRecordValues()`), the optional HTTP check on an endpoint (`http_path`, `http_expect`, `domainHttpStatus()`) and the 12 REST routes for endpoints, expected records and trust profiles (`api/v1/resources/domain_monitoring.php`, permission `domains.internal` plus `Cap::DOMAINS_INTERNAL` on the key's analyst) have their own page: [Internal Domain Monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide). In short: every new DNS question goes through this server's resolver only, the HTTP check runs only after the certificate passes, to the address already permitted, and never follows a redirect, and every REST write goes through the same `DomainsService` methods as the screens.
+
+## 19. The AI tool `expiring_soon` *(after 6.1.0, MCP expansion Wave 3)*
+
+"Which domains expire this month? Are any certificates about to run out?" - through an MCP key or Talk. `DomainsService::expiringFor($conn, $reader, $days)` (`includes/services/domains.php`) returns registrations, checked certificates (`ssl_expiry_date`) and certificates recorded by hand (`domain_manual_certificates`) that end in the next `$days` (1-366, default 30) **or ended in the last 30**, soonest first, as one `UNION ALL`.
+
+- **Companies:** a reader `['analyst_id', 'company_scope']` through `readerCompanySql($conn, $reader, 'd.tenant_id')` - every company the analyst may see, narrowed by a key's. Not `activeTenantReadFilter()`: an API call has no header switcher.
+- **What counts:** Watchtower's Domains card's "live" rule (`domainWatchtowerMatchIds()` in `includes/domains/read.php`) - a status with alerts off and *Do not renew* are left out. A **registration** is also left out for an internal domain and a sub-domain (`parent_domain_id`): there is no registry to renew with. Their certificates still count.
+- `days_left` goes negative once a date has passed; the tool says ENDED. An auto-renewing registration is flagged "check the payment card", as the expiry alert email does.
+- The auth code (`auth_code`, encrypted) is never selected.
+
+Tests: [`tests/mcp-domain-tools.php`](Developer-Tests-Integrations#testsmcp-domain-toolsphp).

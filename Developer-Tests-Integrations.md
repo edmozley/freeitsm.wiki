@@ -651,6 +651,14 @@ MCP expansion Wave 2 - the CMDB assistant's read tools on `CmdbService`, and `ci
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-cmdb-tools.php
 ```
 
+## `tests/mcp-domain-tools.php`
+
+MCP expansion Wave 3 - `expiring_soon` (`DomainsService::expiringFor()`). Needs `FREEITSM_TEST_DATABASE`. 15 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), a ZZ status with alerts off, ZZ domains (one auto-renewing in 10 days with a certificate in 5 and one recorded by hand in 12; one lapsed 3 days ago; one in 200 days; one *Do not renew*; one under the quiet status; an internal one; a sub-domain; one in company B in 2 days). Covers: each kind with its wording, ENDED, soonest first, the left-out ones, an internal domain's certificate but not its registration, no sub-domain registration, `days`, company B hidden from an A-only analyst, a key narrowed to A and a scope naming B (positive control); offered to company-limited keys and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-domain-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.
