@@ -70,8 +70,9 @@ Each of these was a contract read that assumed "install-wide". All now apply the
 | Domain's linked contract (label, picker, save) | `includes/domains/read.php`, `includes/services/domains.php` (`assertContractVisible`) |
 | Calendar event / task link to a contract | `includes/services/calendar.php`, `includes/services/tasks.php` |
 | REST API (key's `company_scope`) | `api/v1/resources/contracts.php` (`apiContractVisibility`) |
+| AI tools: `renewals_due`, and `supplier_contact`'s contracts when MCP or Talk runs it (the reader: the key's companies narrowed to its analyst's) - **`ContractsService::readerScopeSql()`** *(after 6.1.0)* | `includes/services/contracts.php`, `includes/mcp/tools.php`, `includes/warbot/tools.php` |
 
-Also filtered since 3.5.0: the **War Room bot**'s supplier-contact tool (`includes/warbot/tools.php`) and **project links** (`includes/projects/links.php`). Not filtered, on purpose: the `contract.expiring` scheduled trigger runs with no viewer.
+Also filtered since 3.5.0: the **War Room bot**'s supplier-contact tool (`includes/warbot/tools.php`; through an MCP key it also honours the key's companies since after 6.1.0 - see below) and **project links** (`includes/projects/links.php`). Not filtered, on purpose: the `contract.expiring` scheduled trigger runs with no viewer.
 
 > 🔑 **Adding a new contract read?** Append `contractVisibilitySql()` (or use `contractCanView()`), and add a hidden + positive-control pair to `tests/contract-customer-party.php`.
 
@@ -109,6 +110,29 @@ Its own endpoint rather than `api/tickets/get_users.php`, which needs Tickets or
 - `contract.expiring` gains those plus **`party_name`** (supplier or customer, whichever it is with); the *Contract renewal reminder* recipe now says `With: {{contract.party_name}}`.
 - `domain.*` payloads gain `customer_user_id`.
 - REST: `Contract` gains `party_type` and `customer {company, person}`; `GET /contracts` takes `party_type`, `customer_company_id`, `customer_user_id`; `POST`/`PATCH` accept `party_type`, `customer_tenant_id`, `customer_user_id`. `Domain` gains `customer`, and accepts `customer_user_id`. The workflow engine's `.full` loaders now call `$selectFn($conn)` (selects that take no argument ignore it).
+
+## AI reads - `renewals_due` and `supplier_contact` *(after 6.1.0, MCP expansion Wave 2)*
+
+The AI tools read contracts through a **reader** `['analyst_id' => int, 'company_scope' => ?int[]]`: the analyst's companies, narrowed by the key's, never widened. `ContractsService::readerScopeSql()` turns that into this page's rule:
+
+```php
+public static function readerScopeSql(PDO $conn, array $reader, string $c = 'c'): array
+{
+    return contractVisibilitySqlForScope($conn, readerCompanyScope($conn, (int)$reader['analyst_id'], $reader['company_scope'] ?? null), $c);
+}
+```
+
+**`renewalsFor($conn, $reader, $days)`** (the `renewals_due` tool) lists **active** contracts whose `notice_date` or `contract_end` falls in the next `$days` (1-365, default 30) - the ones someone has to decide about. It flags `notice_due` (notice date in the window) and `notice_passed` (notice date gone, contract still running: too late to give notice, which is worth saying). Soonest first, by whichever upcoming date is earlier:
+
+```sql
+ORDER BY LEAST(IF(c.notice_date >= CURDATE(), c.notice_date, '9999-12-31'), COALESCE(c.contract_end, '9999-12-31')), c.id
+```
+
+(`LEAST()` returns NULL if any argument is NULL, hence the far-future stand-ins.) The party is the supplier's trading name, or for a customer contract the customer company or person.
+
+**`supplier_contact` - fixed after 6.1.0.** It is a Warbot tool that MCP and Talk reuse, and it limited a supplier's contracts to the **analyst's** companies (`warbotContractScope()`). A key narrowed to company A whose analyst could also see company B therefore listed B's contract numbers, titles and end dates. MCP now hands every Warbot handler the reader as a fourth argument (handlers that take three ignore it); `warbotToolSupplierContact(..., ?array $reader = null)` uses `readerScopeSql()` when it is given one, and the War Room (no reader) keeps the analyst's rule. It carries a `TRAP:` comment.
+
+Tests: [`tests/mcp-contract-tools.php`](Developer-Tests-Integrations#testsmcp-contract-toolsphp) - 16 checks, including "a key narrowed to A does NOT list B's contract" with its positive control.
 
 ## Tests
 

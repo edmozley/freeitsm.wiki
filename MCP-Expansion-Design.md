@@ -91,7 +91,7 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 | **Changes** | `change_summary`, `upcoming_changes` | one change in full; what is scheduled in the next N days and any freeze - **BUILT after 6.1.0** (no freezes exist in FreeITSM, so none are read) |
 | **Assets** | `asset_summary`, `warranty_expiring` | one asset in full (holder, software, CI links); warranties and leases ending soon |
 | **Problems** | `problem_summary` | one problem: workaround, linked tickets, status - **BUILT after 6.1.0** |
-| **Contracts** | `renewals_due` | contracts ending or renewing in the next N days |
+| **Contracts** | `renewals_due` | contracts ending or renewing in the next N days - **BUILT after 6.1.0** |
 | **Knowledge** | `reviews_due` | articles overdue for review, mine or all |
 | **Calendar** | `whats_on` | events and leave today or this week |
 | **Checklists** | `checklist_progress` | a ticket's or task's checklist: done and outstanding steps |

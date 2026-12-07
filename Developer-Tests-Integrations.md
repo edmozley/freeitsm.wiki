@@ -595,6 +595,14 @@ MCP expansion Wave 2 - `problem_summary` and `ProblemsService::findFor()` / `can
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-problem-tools.php
 ```
 
+## `tests/mcp-contract-tools.php`
+
+MCP expansion Wave 2 - `renewals_due` (`ContractsService::renewalsFor()`), and `supplier_contact`'s contracts narrowed to the key's companies. Needs `FREEITSM_TEST_DATABASE`. 16 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), two ZZ suppliers and ZZ contracts (notice in 10 days, ending in 20 with the notice passed, company B ending in 5, notice in 170, an inactive one, an ended one). Covers: NOTICE BY / notice passed, supplier, value and owner, soonest first, the far, inactive and ended ones left out, `days` honoured, company B hidden from an A-only analyst and a key narrowed to A (positive control: A's shown); `supplier_contact` through MCP lists B's contract for an all-companies key but **not** for a key narrowed to A (fails without the fix), and the War Room's call (no reader) still follows the analyst; offered to company-limited keys and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-contract-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.
