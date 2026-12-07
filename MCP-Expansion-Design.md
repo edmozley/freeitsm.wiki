@@ -86,6 +86,8 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 
 ### Wave 2 - deepen what is thin
 
+**Wave 2 BUILT** (7 December 2026, after 6.1.0): every tool below, plus `ci_summary` (CMDB) with the CMDB assistant's reads moved onto `CmdbService`. Two things the table promised do not exist in FreeITSM, so there is nothing to read: change freezes and leave records. Found and fixed on the way: `supplier_contact` ignored a key's own companies, and `morning_checks` named its tables in a case that fails on Linux.
+
 | Module | Tools | Answers |
 |---|---|---|
 | **Changes** | `change_summary`, `upcoming_changes` | one change in full; what is scheduled in the next N days and any freeze - **BUILT after 6.1.0** (no freezes exist in FreeITSM, so none are read) |
@@ -129,4 +131,4 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 1. ~~**The order of Wave 1.**~~ **Decided 6 December 2026:** Tasks, People, Software, Starters, then Forms (Ed: "the order is fine").
 2. ~~**People details.**~~ **Decided 6 December 2026: (b)** - a separate tick on the API key, *Read people's details*, off by default, like the ticket-text ticks; `person_summary` is marked *sensitive*, so it also starts unticked on System → AI → Tools.
 3. ~~**Talk.** Should every new tool reach Talk automatically?~~ **Decided 6 December 2026:** a per-tool tick list instead - System → AI → Tools, above (Ed: "a screen where all the tools are listed and you tick the ones you are comfortable with").
-4. ~~**The assistants.**~~ **Decided 6 December 2026:** move them - the Projects assistant onto shared tools in Wave 1, the CMDB assistant in Wave 2. Their *propose* tools stay theirs.
+4. ~~**The assistants.**~~ **Decided 6 December 2026:** move them - the Projects assistant onto shared tools in Wave 1, the CMDB assistant in Wave 2. Their *propose* tools stay theirs. **Both moved:** Projects in Wave 1; CMDB after 6.1.0 - its read tools on `CmdbService`, shared with the new `ci_summary`.

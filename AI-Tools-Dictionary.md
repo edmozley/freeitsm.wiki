@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 45 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 46 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -31,8 +31,8 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Wiki | 0 | - | - | **none** |
 | Workflow | 0 | - | - | **none** |
 | Calendar | 1 | - | - |  |
-| CMDB | 1 | 1 | 11 |  |
 | People | 1 | - | - |  |
+| CMDB | 2 | 1 | 11 |  |
 | Contracts | 2 | 1 | - |  |
 | Forms | 2 | - | - |  |
 | Morning Checks | 2 | 1 | - |  |
@@ -81,6 +81,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `impact_of` | What depends on a CMDB object - the blast radius if it is down. Use this for "what else does this affect". | per company | - | yes |
+| `ci_summary` | One configuration item (CI) from the CMDB by name: its class, company, parent, whether it is in service, planned or retired, every relationship one hop away in both directions with the verb and which way a failure travels, and the asset linked to it. Use it for "what is EXCH01 connected to", "what runs on the SAN". | install-wide | - | - |
 
 ### Contracts
 
@@ -231,7 +232,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | `propose_schema` | propose | Propose ONE plan of classes, properties and relationship types to ADD to the CMDB. It goes on a card the user previews and applies or dismisses. Add-only: a class already there gets only the new properties; nothing already there is changed or removed - say in your reply what you would change instead. People, teams, locations, companies, suppliers, contracts and analysts are property types (person, team, location, company, supplier, contract, analyst), never classes. object_ref points at another CI class (target: its key or name, here or in this plan); spreads_impact when its failure affects this CI. |
 | `propose_objects` | propose | Propose configuration items (CIs) to create in THIS company - the services, applications, servers and so on the user told you about. Never invent names: only what the user said. Never people, teams, locations, companies, suppliers or contracts - they are records a CI points at through a property of that type (list_records names them); CIs in a class named like one (Person, Location...) are refused. At most 25 per call. It goes on a card the user previews and applies or dismisses; one whose name is already in that class here is skipped. class_key and property keys from list_classes / get_class; values as text (a dropdown: one of its options; a person, team, location, supplier... property: the record's name; an object_ref: the CI's name). parent and relationship targets name another CI in this proposal or already in this company; verbs from list_relationship_types. |
 
-**Overlap:** the shared set also has 1 CMDB tools (`impact_of`). The assistant's read tools and these answer much the same questions in two places - see *Two untidy spots* on [How AI fits together](How-AI-Fits-Together).
+**Overlap:** the shared set also has 2 CMDB tools (`impact_of`, `ci_summary`). Since Wave 2 the assistant read tools `list_classes`, `get_class`, `list_relationship_types`, `list_asset_types` and `list_objects` read through `CmdbService` (`classesFor()`, `classDetailFor()`, `relationshipTypes()`, `assetTypeNames()`, `objectNamesFor()`), the same service `ci_summary` reads - see *Two untidy spots* on [How AI fits together](How-AI-Fits-Together).
 
 ## See also
 

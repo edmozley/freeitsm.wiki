@@ -156,6 +156,22 @@ The *HOW YOU WORK* list in `cmdbAssistSystem()` is where behaviour is steered; t
 
 ---
 
+## 4a. 🔗 The read tools share `CmdbService` *(after 6.1.0, MCP expansion Wave 2)*
+
+Decided on 6 December 2026: the assistants move onto shared reads, their *propose* tools stay theirs. Since Wave 2, five of `cmdbAssistRead()`'s read tools only **word** what `CmdbService` (`includes/services/cmdb.php`) returns - the SQL lives in the service, which the MCP / Talk tool `ci_summary` reads too:
+
+| Assistant tool | Service read |
+|---|---|
+| `list_classes` | `CmdbService::classesFor($conn, $companies)` - active classes, the companies' CI count in each, properties as `key:type(->target)` |
+| `get_class` | `classDetailFor($conn, $companies, $keyOrName)` - properties with dropdown options and targets, the CI count, mapped asset types |
+| `list_relationship_types` | `relationshipTypes($conn)` |
+| `list_asset_types` | `assetTypeNames($conn, $companies)` - shared types plus the companies' own, with their class |
+| `list_objects` | `objectNamesFor($conn, $companies, $classKeyOrName, $search, $cap)` - `null` for an unknown class |
+
+`$companies` is a list of company ids (NULL rows count as the Default company's, through `tenantIdsFilter()`), or `null` for every company; a single-company install never filters. The assistant passes `[$tenantId]` - this company only, as before - so its answers did not change; `tests/mcp-cmdb-tools.php` checks them word for word. `list_records` (the CI picker's own scope, `cmdbRecordSearch()`) and `list_facts` (the assistant's memory) stay as they were: they are the assistant's, not shared knowledge.
+
+The MCP tool `ci_summary` finds a CI with `findObjectsFor($conn, $companies, $words)` and reads it with `objectSummaryFor($conn, $companies, $id)`, passing `readerCompanyScope()` - the analyst's companies narrowed by the key's. Relationships are worded **from the CI asked about** (the verb when it is the source, the inverse verb when it is the target) with the way a failure travels; a related CI in a company outside `$companies` is **counted, not named**. The linked asset comes from `asset_ci_links`.
+
 ## 5. 🧩 Proposals - the registry
 
 `cmdbAssistProposalTypes()` in `assistant.php` registers each type. Adding a type is one entry plus its five functions; the tool appears in `cmdbAssistTools()` automatically.

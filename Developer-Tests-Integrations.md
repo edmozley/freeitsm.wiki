@@ -643,6 +643,14 @@ MCP expansion Wave 2 - `morning_check_history` (`MorningChecksService::historyFo
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-history-tools.php
 ```
 
+## `tests/mcp-cmdb-tools.php`
+
+MCP expansion Wave 2 - the CMDB assistant's read tools on `CmdbService`, and `ci_summary`. Needs `FREEITSM_TEST_DATABASE`. 21 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), a ZZ class with a required dropdown property (two options), a ZZ relationship type ("runs on" / "hosts", a failure of the target affects the source), ZZ CIs: SAN01, EXCH01 (runs on SAN01), a planned EXCH012 in company A and BAPP in company B (runs on A's SAN). Covers the assistant's `list_classes` (company A's count 3, B's 1), `get_class` (description, count, dropdown options; an unknown class), `list_objects` (searched, A's only), `list_relationship_types`, `list_asset_types`; `ci_summary` - the exact name beating a longer one, the verb and failure direction from each end, the company B CI counted not named for an A-only analyst, not found for an A-only analyst, a key narrowed to A, or a scope naming B (positive control), planned, several matches ask which; offered to company-limited keys and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-cmdb-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.
