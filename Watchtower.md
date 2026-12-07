@@ -120,6 +120,12 @@ Internals - the parameters each list accepts, and how the counts and lists are k
 
 **Preferences → General** — your own scope preference, and whether cards that cannot narrow stay visible on Mine.
 
+## Asking AI what needs attention
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"Is anything on fire?"**, **"What needs my attention this morning?"** - `alerts_now` reads out what is red or amber on your Watchtower right now, red first: the same lines as the page and the browser extension (urgent and unassigned tickets, unapproved changes, failed morning checks, services down, overdue tasks, expiring contracts, domains and warranties...). Add "just mine" or "my team" for Watchtower's own switch.
+
+Watchtower counts by your own companies and departments, so this answer is not given to an AI app whose key is limited to some companies, nor in Talk to someone who sees only some companies. See [MCP server](MCP-Server).
+
 ## Browser Extension
 
 A Chrome/Edge browser extension shows the same summary in a popup with a badge count for items needing attention. See [Browser Extension](Browser-Extension) for setup, or the [Developer Guide](Browser-Extension-Developer-Guide) for the endpoint it uses.

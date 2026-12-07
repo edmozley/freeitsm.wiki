@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 47 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 48 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -26,12 +26,12 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Process Mapper | 0 | - | - | **none** |
 | Reporting | 0 | - | - | **none** |
 | War Room | 0 | 1 | - | Warbot only |
-| Watchtower | 0 | - | - | **none** |
 | Wiki | 0 | - | - | **none** |
 | Workflow | 0 | - | - | **none** |
 | Calendar | 1 | - | - |  |
 | Domains | 1 | - | - |  |
 | People | 1 | - | - |  |
+| Watchtower | 1 | - | - |  |
 | CMDB | 2 | 1 | 11 |  |
 | Contracts | 2 | 1 | - |  |
 | Forms | 2 | - | - |  |
@@ -47,7 +47,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
-**10 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**9 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 ## Shared tools (MCP and Talk)
 
@@ -189,6 +189,12 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | `my_tickets` | The open tickets the person owns, most urgent priority first, with how long each has been open and where it stands against its SLA. Use it for "what is in my queue", "what am I working on", "do I have any P1s". | install-wide | - | - |
 | `sla_watch` | Open tickets that have breached their SLA target, or will within the next N hours - every ticket the person may see, or only their own. Use it for "what is about to breach", "are we missing any SLAs", "anything urgent". | install-wide | - | - |
 | `ticket_summary` | One ticket: subject, priority, status, owner, age, SLA, and - where this connection may read ticket text - its requester and what has happened (the latest AI summary from the ticket, or its last few messages and notes). Use it for "tell me about ticket 1234", "where are we with the VPN ticket" (find its number first). | install-wide | - | - |
+
+### Watchtower
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `alerts_now` | What is red or amber on Watchtower right now - urgent tickets, unapproved changes, failed morning checks, services down, overdue tasks, expiring contracts, domains, warranties and the like - red first. Use it for "is anything on fire", "what needs my attention this morning". Optionally only your own work or your team's. | per company | - | - |
 
 ## Warbot only
 

@@ -238,6 +238,23 @@ Tests: `tests/browser-extension-keys.php` also checks the cards (a link on every
 
 ---
 
+## 9. The cards' third reader: the AI tool `alerts_now` *(after 6.1.0, MCP expansion Wave 3)*
+
+"Is anything on fire?" through Talk or an MCP key reads `wtAlertsNow($conn, $analystId, $scope)` (`includes/watchtower_extension_cards.php`): `getWatchtowerData()` -> `wtExtCards()` -> only the lines whose `tone` is `red` or `amber`, red first. So the AI answers with **exactly** the lines the extension and the Watchtower page show - a new card or a changed threshold reaches all three at once.
+
+```php
+$cards = wtExtCards($conn, getWatchtowerData($conn, $analystId, $scope), $scope, $analystId);
+foreach ($cards as $c) {
+    foreach ($c['lines'] ?? [] as $l) {
+        if (in_array($l['tone'], ['red', 'amber'], true)) $out[] = ['card' => $c['title'], 'text' => $l['text'], 'tone' => $l['tone']];
+    }
+}
+```
+
+> ⚠️ **TRAP:** Watchtower counts by the **analyst** - their active company, as the header's switcher last left it (`wtCompanyClause()` -> `ticketTenantFilter()`), and their departments - not an API key's narrower company list. So `alerts_now` is **not** `company_safe`: it is never offered to a key limited to some companies, nor in Talk to an analyst who sees only some companies. The card lines carry counts and names of priorities, projects and services, never a ticket's subject.
+
+`whose` is Watchtower's own switch (`all`, `mine`, `team`). Tests: [`tests/mcp-watchtower-tools.php`](Developer-Tests-Integrations#testsmcp-watchtower-toolsphp) - the tool's lines equal the cards' red and amber lines, before and after a ZZ urgent ticket.
+
 ## Related pages
 
 - **[Browser extension](Browser-Extension)** — installing and configuring it

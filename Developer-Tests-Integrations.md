@@ -659,6 +659,14 @@ MCP expansion Wave 3 - `expiring_soon` (`DomainsService::expiringFor()`). Needs 
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-domain-tools.php
 ```
 
+## `tests/mcp-watchtower-tools.php`
+
+MCP expansion Wave 3 - `alerts_now` (`wtAlertsNow()`). Needs `FREEITSM_TEST_DATABASE`. 12 checks. The test install's own data decides what is red, so the checks **compare** rather than expect counts: the tool's lines equal the red and amber lines of `wtExtCards()` (nothing added, nothing missed), red before amber; a ZZ urgent unassigned ticket in the Default company changes the answer and it still matches the cards; the wording, and the ticket subject never in it; `mine`/`team`. Then who is offered it: not `company_safe` - offered to an all-companies key and to Talk for an analyst who sees every company, **not** to a key limited to a company or to Talk for an analyst who sees only one.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-watchtower-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.
