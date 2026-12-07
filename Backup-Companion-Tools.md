@@ -30,6 +30,8 @@ What the proposal got right is kept: the **encryption key** is the piece people 
 
 ## The contract for a backup tool
 
+*How a tool meets it, step by step - discovery, the dump, files, reporting through the REST API, restore: [Reference design](Backup-Companion-Tool-Design).*
+
 Anything that backs up FreeITSM should:
 
 1. **Read the manifest** (`php scripts/backup_manifest.php --json`) on every run, never a list of its own - a release can add a folder, and the manifest is updated with it.
@@ -103,5 +105,6 @@ foreach (storagePersistenceDirectories() as $d) {
 ## See also
 
 - [Backup and restore](Backup-And-Restore) - the guide
+- [A companion tool - reference design](Backup-Companion-Tool-Design)
 - [Installation](Installation) - Docker volumes
 - [File storage locations - design](File-Storage-Locations-Design)

@@ -7,6 +7,7 @@
 - [Installation](Installation)
   - [↳ 💾 Backup and restore](Backup-And-Restore)
     - [↳ 🧩 Backup companion tools - decision and contract](Backup-Companion-Tools)
+      - [↳ 📐 A companion tool - reference design](Backup-Companion-Tool-Design)
   - [↳ 🐳 Docker: updating to 5.4.0 - copy your files out first](Installation#updating-a-docker-install-to-540-copy-your-files-out-first)
     - [↳ 🛠️ Docker volumes - review (#350)](Docker-Volumes-PR-Review)
   - [↳ 🐳 Docker behind a reverse proxy](Installation#behind-a-reverse-proxy-580)

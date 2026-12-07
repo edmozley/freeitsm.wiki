@@ -109,7 +109,7 @@ Let FreeITSM watch the backups it does not make: most backup tools can run a com
 
 ## Community tools
 
-A companion backup tool built for FreeITSM may be published by the community; if so it is listed here, clearly marked as community-maintained. Anything that follows [the companion-tool contract](Backup-Companion-Tools#the-contract-for-a-backup-tool) uses the same manifest, so it backs up the same things.
+A companion backup tool built for FreeITSM may be published by the community; if so it is listed here, clearly marked as community-maintained. Anything that follows [the companion-tool contract](Backup-Companion-Tools#the-contract-for-a-backup-tool) ([reference design](Backup-Companion-Tool-Design)) uses the same manifest, so it backs up the same things.
 
 ## See also
 
