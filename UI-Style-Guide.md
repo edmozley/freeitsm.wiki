@@ -13,6 +13,7 @@ The rules every analyst-facing screen in FreeITSM follows, so a screen behaves t
 - **One word, unless a second word is strictly necessary.** *Save*, *Delete*, *Cancel*, *New*, *Export*, *Scan* - not *Save changes*, *Add application* or *Export CSV*.
 - **Sentence case** when there is more than one word: *Delete forever*, never *Delete Forever*.
 - **No "+" and no icon on a text button.** *New*, not *+ New*. Icon-only buttons (search, filter, refresh in a list header) are fine, and they carry a tooltip.
+- **Actions on a row of a table are icons, side by side** *(Ed, 8 December 2026)*: the shared `.table-action-btn` (`assets/css/inbox.css`) - a pencil for Edit, a bin for Delete (`.table-action-btn delete`), and an icon that says the verb for anything else (a play triangle for Run now) - each with a `title` and an `aria-label` naming the action, in a cell with `white-space: nowrap` so they never stack, aligned left so the same action lines up down the column. Text buttons stacked in a row cell took two lines per row (Reporting → Logs → Background jobs, until 6.3.0). Buttons *above* a table, and in dialogs, stay one-word text buttons.
 - **The tooltip says what the one word does to what** - *New ticket*, *New asset*. That is what a screen reader reads, so the short label loses nothing.
 
 **When two words are allowed:**
