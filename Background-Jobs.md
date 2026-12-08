@@ -96,7 +96,43 @@ When a job works through many items and some of them fail, the run's window list
   intune_app_sync: and 32 more - see Reporting -> Logs -> Background jobs, run #1100.
   ```
 
-More jobs will follow, and a full log for each run is designed in [Job logs - design](Job-Logs-Design).
+More jobs will follow. For everything a run did - not only what failed - open its log (next section).
+
+### Job logs *(6.3.0)*
+
+Every run of a background job writes its **own log**: when it started, each thing it worked through, every failure, and how it finished. Nothing has to be switched on - it starts with 6.3.0, for every job.
+
+**Opening one.** On **Job history**, a run with a log has a **Log** icon at the end of its row; a run's window has a **Log** button. Either opens the log in a **new tab** - so two runs can sit side by side.
+
+![Job history with the Log icon on each run](images/job-log-history.png)
+
+![A run's log: an Intune software sync with two failed devices](images/job-log-viewer.png)
+
+- **Find in the log** - a word or a device name; matches are marked.
+- **All lines / Warnings and failures / Failures only.**
+- **Follow** - new lines appear as the job writes them (every 2 seconds), like `tail -f`. A run that is still going opens following.
+- **Download** - the file itself.
+
+**The Intune syncs** write a line per device: each failure with Microsoft Graph's answer, each device that is no longer in Intune (a warning), and - at *Detail* - each device that worked.
+
+**What is logged** - *Failures*, *Warnings*, *Successes*, *Information*, *Detail (every item)* - is ticked once for every job on **Reporting → Settings**, and any job can have its own ticks with **Edit** on its row in Health (*Use the default* or *Choose for this job*). **Failures are always logged**; the box cannot be unticked. *Detail* names every item - useful when chasing a problem, large on a big install.
+
+![Choosing what one job logs](images/job-log-per-job.png)
+
+**Where they go, and for how long** - on **Reporting → Settings → Job logs**:
+
+![Reporting - Settings - Job logs](images/job-log-settings.png)
+
+| Setting | Default | What it does |
+|---|---|---|
+| Write log files | On | One file per run on the server, read here. Off: runs have no Log. |
+| Also send to the server's output | Off | The same lines to the job's output - `docker logs`, a cron mail, or the PHP error log for a job started from a page - for a log collector or `docker logs -f`. |
+| Keep for (days) | 30 | Older logs are deleted. |
+| Stop at (MB) | 500 | When the folder is bigger, the oldest go first. |
+
+**The folder** is `logs/` inside FreeITSM (protected - never served over the web). To keep logs elsewhere - a Docker volume, another disk - set **`FREEITSM_LOG_DIR`** on the server; Settings then shows that folder. It is deliberately **not** something you type on a page: a folder typed into a web page would let the web server write anywhere it can.
+
+Runs from before 6.3.0 have no log. Logs are readable by whoever can see background job health ([7. Who can see it](#7-who-can-see-it)).
 
 **Messages never contain secrets.** A job's summary is written by the job, and anything that looks like a password, a token or a URL's query string is blanked before it is stored.
 

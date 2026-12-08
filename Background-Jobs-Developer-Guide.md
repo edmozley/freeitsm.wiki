@@ -15,7 +15,9 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `database/freeitsm.sql`, `includes/db_verify_schema.php` | 🗄️ | `job_runs`, `job_run_sources`. Indexes are generated into `includes/db_verify_indexes.php` - run `php scripts/gen_db_verify_indexes.php`, never hand-edit |
 | `api/system/db_verify.php` | 🗄️ | Seeds `job_runs_recording_since`, `job_runs_retention_months` (13) and `lms_reminder_cron_token` |
 | `includes/job_registry.php` | 📖 | **The list of jobs.** Per job: command, web address or not, interval, grace, longest normal run, `needed`, `sources` and (optional) `details` callables; `jobRunDetails()` calls the last (§2a). Also `jobHealthConfig()` (the admin's changes, one JSON setting `job_health_config`) and `jobHealthRetentionMonths()` |
-| `includes/job_runs.php` | ✏️ | `JobRun` - the recorder: `start`, `source`, `finish`, `fail`, `skipped`, `wrap`, `refused`, `clean`, `prune`, `current`; and the run lock: `lock`, `tryLock`, `unlock`, `lockName` |
+| `includes/job_runs.php` | ✏️ | `JobRun` - the recorder: `start`, `source`, `finish`, `fail`, `skipped`, `wrap`, `refused`, `clean`, `prune`, `current`; and the run lock: `lock`, `tryLock`, `unlock`, `lockName`. *(6.3.0)* `start` / `source` / `finish` also write the run's log (§2b) |
+| `includes/job_log.php` | ✏️📖 | *(6.3.0)* `JobLog` - a log file per run: `line`, `levels`, `settings`, `dir`, `path`, `read`, `prune` (§2b) |
+| `reporting/logs/view/index.php` | 🖥️ | *(6.3.0)* The log viewer - `?run=N`: search, level filter, Follow live, Download |
 | `includes/job_scheduler.php`, `cron/run.php` | ✏️ | The built-in scheduler (#233): `job_schedules`, the claim, starting jobs, the heartbeat `scheduler_last_beat` - §5 |
 | `includes/job_health.php` | 📖 | `jobHealthOne()` / `jobHealthAll()` / `jobHealthSummary()` - the rules; `jobHealthMayView()` / `jobHealthMayConfigure()` - the gates |
 | `cron/*.php` (the directory import since [PR #240](https://github.com/edmozley/freeitsm/pull/240); `scripts/directory_sync.php` is a pointer to it), `scripts/documents_maintenance.php` | ✏️ | The 13 jobs, each recording its own runs |
@@ -23,7 +25,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `api/domains/settings.php`, `api/lms/reminder_settings.php`, `api/assets/proxmox_sync.php`, `api/assets/vcloud_sync.php`, `api/system/run_directory_sync.php` | ✏️ | The modules' own **Run now** / **Sync now** paths (trigger `manual`). Run now on the Background jobs tab itself is `jobRunNow()` (§5a) |
 | `includes/workflow_scheduled.php` | ✏️ | `workflowScheduledRun()` now reports its three parts, which become the job's sources |
 | `reporting/settings/manifest.php`, `includes/capabilities.php` | 🔗 | `Cap::REPORTING_JOB_HEALTH`, `Cap::REPORTING_JOB_SETTINGS` - everyday-work permissions with `restrict => null` (always apply) |
-| `api/reporting/job_health.php` | 📖✏️ | The tab's API: `view=health|runs|run|summary`, `POST action=config` |
+| `api/reporting/job_health.php` | 📖✏️ | The tab's API: `view=health|runs|run|summary`, *(6.3.0)* `view=log|log_download|logging`; `POST action=config` (and its `log_levels`), *(6.3.0)* `action=logging` |
 | `reporting/logs/index.php` | 🖥️ | *(6.3.0)* The **Logs landing** - a card per log; the Background jobs card reads `jobHealthSummary()` for *All healthy* / *N need attention*. Sends the old `?tab=jobs` to `jobs/` (301) |
 | `reporting/logs/includes/log_page.php`, `reporting/logs/{logins,email,jobs}/index.php` | 🖥️ | *(6.3.0)* **One log full screen.** Each folder page sets `$logView` and includes the shared view; Background jobs has the **Health** and **Job history** tabs (`?tab=history`). The view answers 404 when opened directly |
 | `reporting/settings/index.php`, `reporting/includes/header.php` | 🖥️ | *(6.3.0)* **Reporting → Settings**: the scheduler status and line, the timezone note, the fallback switch - behind `jobHealthMayConfigure()`, which also decides whether the header shows the Settings button |
@@ -36,6 +38,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `tests/job-health.php` | 🧪 | The rules and the recorder, plus REST with a base URL |
 | `tests/job-scheduler.php` | 🧪 | Due times, the claim race, run locks, which commands may run, starting a process |
 | `tests/job-run-details.php` | 🧪 | A run's failed items (§2a): only batches started in the run, a whole-batch failure as one row, a deleted asset by number, the limit, `view=run` over HTTP |
+| `tests/job-logs.php` | 🧪 | Job logs (§2b): the automatic lines, levels by default and per job with failures always, files off, secrets blanked, the path guard, reading from an offset, retention by age and size, and the endpoints over HTTP |
 | `tests/job-run-now.php` | 🧪 | Run now (§5a): refusals on the record, the child told who pressed it, disabled `popen` / `proc_open`, the endpoint |
 | `cron/intune_sync.php`, `cron/intune_app_sync.php`, `tests/intune-sync-jobs.php` | ✏️🧪 | The two Intune jobs (§9) |
 | `cron/virt_watch.php` | ✏️ | **Hyper-V collector watch** (`virt_watch`, hourly, 5.4.0): tells the people who manage Hyper-V when a pushed source goes overdue - see [Hyper-V discovery - Developer Guide §9](Hyper-V-Discovery-Developer-Guide#9-the-collector-watch-virt_watch) |
@@ -157,6 +160,73 @@ LEFT JOIN assets a ON a.id = ja.asset_id
 **Adding it to another job:** write a reader that returns the shape above from the job's own records, add `'details'` to its registry entry, and - if it runs from the command line - print the first lines to stderr the way `cron/intune_app_sync.php` does. No change to the API or the tab.
 
 ---
+
+## 2b. Job logs - a file per run *(6.3.0)*
+
+Designed in [Job logs - design](Job-Logs-Design) (Stage 2), from a client's "82 failed - where are the reasons?". The database stays the **index** (a `job_runs` row); a file holds the **detail** behind it.
+
+```
+<FREEITSM_LOG_DIR or logs/>/jobs/<job_key>/<run id>.log
+2026-12-08T16:02:22Z<TAB>error<TAB>asset_id=57 (ZZ-DESK-003) FAIL: Graph HTTP 403: ...
+```
+
+**Every job has one without changing the job** - `JobRun` writes the lines a run always has:
+
+```php
+// includes/job_runs.php - start()
+JobLog::register($id, $job);
+JobLog::line($conn, $id, 'info', 'Started (' . $trigger . ($analystId ? ', analyst #' . (int)$analystId : '') . ').');
+// source(): success or error, "<label>: <message>"
+// finish(): ok -> success, partial -> warning, failed -> error, "Finished: <outcome> - <summary> (<counts>)"
+```
+
+A job adds its own lines with `JobLog::line($conn, JobRun::current(), $level, $msg)`. The Intune syncs do it through their existing `$log` closure, which now takes a level: a device's `FAIL` is `error`, a device gone from Intune is `warning`, each device read is `detail`, and only the first line of an `ERROR` goes in (no stack traces). A sync started from a page has no run open, so it writes only its old file.
+
+**Levels** - `error` (shown as *Failures*), `warning`, `success`, `info`, `detail`:
+
+```php
+public static function levels(PDO $conn, string $job): array
+{
+    $s = self::settings($conn);
+    $own = $s['per_job'][$job] ?? null;
+    $chosen = is_array($own) ? $own : $s['levels'];
+    $chosen[] = 'error';
+    return array_values(array_intersect(self::LEVELS, $chosen));
+}
+```
+
+⚠️ **TRAP: failures are always logged** (Ed). `levels()` adds `error` back whatever was saved - the endpoint does too, and the screens grey the box out - so no setting, typed or tampered with, can switch it off.
+
+**Settings** (all in `system_settings` unless said; read once per process):
+
+| Key | Default | Set on |
+|---|---|---|
+| `job_log_levels` | `error,warning,success,info` | Reporting → Settings → What to log |
+| `job_health_config[<job>]['log_levels']` | absent = the default | A job's Edit window, *Choose for this job* |
+| `job_log_files` | `1` | Write log files |
+| `job_log_output` | `0` | Also send to the server's output - `STDERR` on the command line, `error_log()` on the web |
+| `job_log_keep_days` / `job_log_max_mb` | 30 / 500 | How long to keep them |
+
+**The folder is never a setting on a page** (Ed, option B): `JobLog::dir()` is `FREEITSM_LOG_DIR` from the environment, else `appLogDir()`. `path()` accepts only a plain job key (`/^[a-z0-9_-]{1,40}$/i`) and a positive run id, and the endpoint builds the path from the **run's own row**, never from a request. New folders get the deny files through `appLogProtect()` on the top folder.
+
+**Reading for Follow live** - `read($job, $runId, $from)` returns whole lines from a byte offset and the offset to ask from next; a line still being written stays for the next poll:
+
+```php
+$chunk = (string)fread($fh, $maxBytes);
+// Only whole lines: a line being written right now is read on the next poll.
+$end = strrpos($chunk, "\n");
+if ($end === false) return $out;
+$chunk = substr($chunk, 0, $end + 1);
+$out['next'] = $from + strlen($chunk);
+```
+
+⚠️ **TRAP: `clearstatcache(true, $path)` before `filesize()`.** PHP caches file sizes per process; without it a second read in one process (a test, a long-lived worker) misses every line written since the first. The viewer's polls are separate requests, so the browser never saw it - the test did.
+
+**Retention** - `prune()` deletes logs older than *keep_days*, then the oldest until the folder is under *max_mb*. It runs with `JobRun::prune()` (1 in 50 finishes), so it works on every install without logrotate.
+
+**The viewer** (`reporting/logs/view/?run=N`, a new tab) polls `view=log&id=N&from=<next>` every 2 seconds while **Follow** is pressed - on by itself for a run still `running` - and keeps to the bottom unless the reader has scrolled up. Who may open it: `jobHealthMayView()`. `view=logging` returns the folder only to those who may configure.
+
+**Not built yet:** *Ask AI* about a run - tools-first, a shared read tool `job_run` (see the design page).
 
 ## 3. The health rules, and where each lives
 
@@ -403,6 +473,9 @@ In the child, `JobRun::scheduledTrigger()` returns `manual` for `FREEITSM_JOB_TR
 ---
 
 ## 7. Traps
+
+- **Failures are always logged** and **the log folder is never typed on a page** - §2b.
+- **`clearstatcache()` before reading a log's size** - §2b.
 
 - **TRAP: the old "last run" settings are not health.** `webhook_cron_last_run`, `workflow_cron_last_run` and friends are written **before** the work, for the minimum-interval guard. A crash after that line looks like success. They are kept for the guards; health reads `job_runs` only.
 - **TRAP: `trigger` is a reserved word in MySQL.** The column is `trigger_kind`.

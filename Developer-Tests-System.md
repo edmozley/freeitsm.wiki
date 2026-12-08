@@ -46,6 +46,7 @@ purpose.
 | [`projects-assistant-reads.php`](#testsprojects-assistant-readsphp) | Database (a ZZPR project, removed) |
 | [`job-health.php`](#testsjob-healthphp) | Database (a made-up job key, removed) |
 | [`job-run-details.php`](#testsjob-run-detailsphp) | Database (ZZ assets, Intune batches and a run, removed) |
+| [`job-logs.php`](#testsjob-logsphp) | Database (ZZ runs and settings, put back), a temporary folder, and the install's `logs/` for the HTTP part |
 | [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
 | [`job-scheduler.php`](#testsjob-schedulerphp) | Database (job_schedules rows; never starts a real job) |
@@ -494,6 +495,30 @@ php tests/job-health.php http://localhost/freeitsm-app
 ```
 
 See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
+
+## `tests/job-logs.php`
+
+### What it tests
+
+**Job logs** ([Background jobs - Developer Guide §2b](Background-Jobs-Developer-Guide#2b-job-logs---a-file-per-run-630)), 35 checks:
+
+- a run writes *Started*, each source and *Finished* (outcome and counts) with no change to the job; *Detail* is not written by default; a password in a message is blanked; each line is time, level, message;
+- a job's own levels replace the default **with failures added back**, another job keeps the default, and a saved default without failures still logs them;
+- *Write log files* off writes nothing; no run id writes nothing and does not fail;
+- `path()` refuses `../etc`, `a/b`, `a\b`, an empty or 41-character key and run id 0; the folder gets its deny files;
+- `read()` from 0 gives every line, from the end nothing, half a line nothing until it ends - then the whole line;
+- `prune()` deletes a 40-day-old log and keeps a new one; over the size limit the oldest goes first;
+- over HTTP (forged administrator session): `view=runs` says `has_log`, `view=log` returns the lines and the next offset (and nothing new from there), `view=log_download` the file, `view=logging` the settings with the folder; `action=logging` saves and puts failures back; 0 days is refused.
+
+### How it works
+
+The first part sets `FREEITSM_LOG_DIR` to a temporary folder for this process only; the HTTP part uses the install's own folder (the web server reads that one) and deletes what it wrote. The `job_log_*` settings and `job_health_config` are read first and put back in `finally`.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/job-logs.php http://localhost/freeitsm-prtest
+```
 
 ## `tests/job-run-details.php`
 

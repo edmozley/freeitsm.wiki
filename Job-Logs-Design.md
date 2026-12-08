@@ -39,7 +39,7 @@ Small, no schema change, no charge (it closes FreeITSM's own gap - failures must
    - **Not** as `job_run_sources` rows: health would list every device that ever failed, until a success row was written for it - 230 rows a day to keep a recovered device from looking broken.
 2. **Each failure on stderr** from `cron/intune_app_sync.php` - so `docker logs` shows it, where the requester looked first. At most 50 lines, then "and N more - see Reporting → Logs".
 
-## Stage 2 - a log area (proposal)
+## Stage 2 - a log area (BUILT 8 December 2026, ships in 6.3.0 - see [Background jobs § Job logs](Background-Jobs#job-logs-630); not yet built: *Ask AI* about a run)
 
 - **Home:** Reporting → Logs (Ed's suggestion). The database stays the **index** - the tabs that exist today (Login, Email import, Background jobs); a file holds the **detail behind one row**. A job run row gets a **Log** link.
 - **Files:** one file per run, `logs/jobs/<job>/<run id>.log`, each line `time · level · message`, written by one shared logger (`jobLog($runId, 'error', '...')`) that removes anything secret-looking first (passwords, tokens, keys - as `JobRun::clean()` does). On Docker, a volume maps to the folder; elsewhere a path setting (default: `logs/` in the install, protected as above).
@@ -86,6 +86,7 @@ For Ed:
 | 8 Dec 2026 | **Retention is a setting** on Reporting → Settings: *Keep logs for N days* and *Stop at N MB* (oldest deleted first), default 30 days / 500 MB or the requester's answer. Teams differ on disk and audit needs, so there is no one right number | Ed |
 | 8 Dec 2026 | **Where the lines go is two ticks** on Reporting → Settings: *Write log files* and *Also send to the server's output* (stdout/stderr for `docker logs`); both may be on. Defaults from the requester's answer | Ed |
 | 8 Dec 2026 | **One file per run, not a setting.** The Log link on each Job history row and the live viewer read a run's own file; following a job's lines as they come is covered by *Also send to the server's output* | Ed |
+| 8 Dec 2026 | **Stage 2 built** with the defaults (30 days / 500 MB, files on, output off) while the requester's answers are awaited; Ed's questions 5 and 6 taken as recommended: home Reporting -> Logs (viewer reporting/logs/view/), readable by whoever may see job health. Ask AI about a run is the next piece | Me |
 | 8 Dec 2026 | **Where logs are saved is set on the server only** (option B): `logs/` in the install by default; another folder only through server configuration (`FREEITSM_LOG_DIR`, e.g. a Docker volume); Reporting → Settings shows it read-only. Never typed on a screen - a typed path would let the web server write anywhere it can, including the web root | Ed |
 
 ## Related pages
