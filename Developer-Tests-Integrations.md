@@ -691,6 +691,14 @@ MCP expansion Wave 3 - `training_due` (`lmsTrainingDueFor()`, `lmsTeamTrainingDu
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-lms-tools.php
 ```
 
+## `tests/mcp-file-tools.php`
+
+MCP expansion Wave 3 - `find_file` (`filesFindByName()`). Needs `FREEITSM_TEST_DATABASE`. 13 checks. ZZ analysts (both administrators - Files gives them nothing extra), ZZ folders (Infrastructure / Network granted to one; HR granted to the other; one in the recycle bin) and ZZ file rows (names only, no bytes). Covers: a file by part of its name with path, size and date; a wildcard; nothing from the recycle bin; a folder as its path; **not a file in a folder they cannot View, even as an administrator** (positive control: the person granted it); too short; every search audited; `filesFindByName()` returning the level, and `api/files/search.php` calling it; not `company_safe` - offered to an all-companies key, not to a company-limited one.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-file-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

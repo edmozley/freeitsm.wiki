@@ -316,6 +316,10 @@ A file in Files can be attached to a **ticket's note** - **From Files** in the *
 
 **Save to Files** copies a file into a folder in Files: on a ticket's email attachments (in the attachment list - not inline images), on files attached to a ticket's notes, and on any stored document in a Documents panel. Pick a folder you can upload to - type to narrow the list - and, when saving from a ticket, tick **In a folder for this ticket** to put it in a folder named after the ticket ("ABC-123 - Printer jammed"), made the first time and reused after. A file of the same name there gets the same choices as an upload. The original stays where it was. Files -> Settings -> Sharing can set the **Suggested folder** and whether **A folder for each ticket** starts ticked. How it works: [Save to Files - Developer Guide](Save-To-Files-Developer-Guide).
 
+## Asking AI where a file is
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"Where is the network diagram?"**, **"Do we have the firewall config backup?"**, **"Find *.vsdx"** - `find_file` searches the names of folders and files you can see (not what is inside them) and answers with the folder path, size and when each changed. It is the same search as the box at the top of Files, and it is audited the same way. Because Files folders do not belong to a company, it is not offered to an AI app whose key is limited to some companies. See [MCP server](MCP-Server).
+
 ## Settings
 
 Files -> Settings has six tabs, each its own permission in System -> Roles:

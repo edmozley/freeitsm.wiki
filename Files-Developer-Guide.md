@@ -20,7 +20,7 @@ Colour key: 🗄️ schema · 📖 read · ✏️ write · 🔗 cross-module · 
 | ✏️ | `includes/files/storage.php` | storage root, `.bin` paths, `filesAbsolutePath()` validation, the incoming folder, name cleaning, MIME detection, settings, per-person prefs, the desktop logo |
 | 📖 | `includes/files/api_bootstrap.php` | the start of every endpoint: session, module access, JSON, `filesNeed()` / `filesNeedItem()` ("not found" below View), `filesNameTaken()`, `filesShortcutTarget()`, `filesFreeName()`, `filesApiRun()` |
 | 📖 | `api/files/list.php` | what is inside a folder (or "Documents", the top of what you can see); `&tree=1` for the folder tree; breadcrumbs; the `can` flags. Audited as `browse` (tree requests are not) |
-| 📖 | `api/files/search.php` | names of folders and files anywhere the caller has View. Audited as `search` with the query |
+| 📖 | `api/files/search.php` | names of folders and files anywhere the caller has View - `filesFindByName()` in `includes/files/search.php` (shared with the AI tool `find_file`, after 6.1.0). Audited as `search` with the query |
 | 📖 | `api/files/recent.php` | the start menu's Recent files, read back out of `files_audit` and filtered through current permissions |
 | 📖 | `api/files/properties.php` | the Properties window: a folder's counts and size, or a file's versions with SHA-256. Audited as `browse` |
 | 📖 | `api/files/principals.php` | analysts and teams to add in the Permissions window (active only) |
@@ -649,6 +649,14 @@ $ok = $webp ? imagewebp($out, null, 75) : imagejpeg($out, null, 80);
 **TRAP: showing is not opening.** `thumbnail.php` never writes `files_audit` for a GET; a PDF is drawn from `?source=1`, not `view.php`, because `view.php` audits every read as the file being opened.
 
 **TRAP: pdf.js's document has no `destroy()` in this version** - free it with the loading task (`task.destroy()`), as `files-thumbs.js` does.
+
+## 14c. The AI tool `find_file` *(after 6.1.0, MCP expansion Wave 3)*
+
+"Where is the network diagram PDF?" through Talk or an MCP key. The search box's code moved out of `api/files/search.php` into **`filesFindByName($conn, $analystId, $q, $folderCap, $itemCap)`** (`includes/files/search.php`), and both call it - so the AI and the screen find exactly the same things: **names only** (never contents), wildcards `*` and `?`, only in folders the analyst holds View on (`FilesAcl::levels()`), nothing in the recycle bin. The endpoint keeps its audit; the tool audits too, as `search` with `via: ai_tool` in the detail.
+
+> ⚠️ **TRAP:** Files are permissioned by **folder**, not by company - there is no company on a folder. So `find_file` is **not** `company_safe`: it is never offered to an API key limited to some companies, because nothing could narrow it to them. And as everywhere in Files, an administrator gets no more than their grants (no `is_admin` shortcut - the pessimistic model in `acl.php`).
+
+Tests: [`tests/mcp-file-tools.php`](Developer-Tests-Integrations#testsmcp-file-toolsphp).
 
 ## 15. Testing
 

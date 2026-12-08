@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 51 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 52 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -20,13 +20,13 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Module | Shared tools | Room-safe | Assistant-only | |
 |---|---|---|---|---|
 | Checklists | 0 | - | - | **none** |
-| Files | 0 | - | - | **none** |
 | Network Mapper | 0 | - | - | **none** |
 | Process Mapper | 0 | - | - | **none** |
 | War Room | 0 | 1 | - | Warbot only |
 | Wiki | 0 | - | - | **none** |
 | Calendar | 1 | - | - |  |
 | Domains | 1 | - | - |  |
+| Files | 1 | - | - |  |
 | LMS | 1 | - | - |  |
 | People | 1 | - | - |  |
 | Reporting | 1 | - | - |  |
@@ -47,7 +47,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
-**6 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**5 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 ## Shared tools (MCP and Talk)
 
@@ -95,6 +95,12 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `expiring_soon` | Domain registrations and certificates (checked by Domains or recorded by hand) that end in the next N days, or ended in the last 30, soonest first - with the registrar or issuer, whether the domain auto-renews, and its owner. Use it for "which domains expire this month", "are any certificates about to run out". | install-wide | - | - |
+
+### Files
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `find_file` | Find folders and files in Files by NAME (not their contents) - anywhere the person can see - with the folder path, size and when changed. Wildcards: * and ? (e.g. *.pdf, invoice-2026-*). Use it for "where is the network diagram PDF", "do we have the firewall config backup". | per company | - | - |
 
 ### Forms
 
