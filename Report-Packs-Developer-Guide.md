@@ -240,6 +240,14 @@ Every change goes through `commit(fn, opts)`: snapshot for undo, mark unsaved, r
 
 ---
 
+## The AI tool `report_packs` *(after 6.1.0, MCP expansion Wave 3)*
+
+"What report packs do we have? Is there one about SLAs?" through Talk or an MCP key calls **`rpListPacks($conn, $analystId)`** (`includes/report_packs/access.php`) - the same read as the Reporting list (`api/reporting/packs/list.php`) - so it lists exactly the packs the person owns or has been shared (by analyst, team or profile department), with their role, owner and when the pack last changed. The tool filters by words in the name or description in PHP; there is no SQL of its own.
+
+It never runs a pack or reads `design`: a pack's figures are worked out per block, with the reader's own access, only when the pack is opened (§ "Access to a PACK is not access to its DATA" in `access.php`). The design page asked for "when they last ran" - **packs keep no run history**, so there is nothing to read; the tool says so instead of guessing. Packs belong to people, not companies, so the tool is `company_safe`.
+
+Tests: [`tests/mcp-report-pack-tools.php`](Developer-Tests-Integrations#testsmcp-report-pack-toolsphp).
+
 ## Traps for the next person
 
 - **Chart.js with `responsive: false` reads `canvas.width` as its CSS size.** Hand it the backing size and every chart lays out `scale` times bigger with the same fonts — legible on screen, a third the size in the 3× PDF. Give it the layout size and let `devicePixelRatio` scale.

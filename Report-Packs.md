@@ -239,6 +239,10 @@ The file is named after the pack and the period, for example *Monthly service re
 
 ---
 
+## Asking AI which packs there are
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"What report packs do we have?"**, **"Is there a pack about SLAs?"** - `report_packs` lists the packs you can open (yours and those shared with you), with the description, owner and when each last changed. It does not run a pack or read its figures - open it in Reporting for that. See [MCP server](MCP-Server).
+
 ## Related pages
 
 - [Report Packs — Developer Guide](Report-Packs-Developer-Guide)

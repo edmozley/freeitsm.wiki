@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 49 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 50 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -24,12 +24,12 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | LMS | 0 | - | - | **none** |
 | Network Mapper | 0 | - | - | **none** |
 | Process Mapper | 0 | - | - | **none** |
-| Reporting | 0 | - | - | **none** |
 | War Room | 0 | 1 | - | Warbot only |
 | Wiki | 0 | - | - | **none** |
 | Calendar | 1 | - | - |  |
 | Domains | 1 | - | - |  |
 | People | 1 | - | - |  |
+| Reporting | 1 | - | - |  |
 | Watchtower | 1 | - | - |  |
 | Workflow | 1 | - | - |  |
 | CMDB | 2 | 1 | 11 |  |
@@ -47,7 +47,7 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 7 | 4 | - |  |
 
-**8 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**7 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 ## Shared tools (MCP and Talk)
 
@@ -148,6 +148,12 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | `project_budget` | A project's budget: planned against actual in its own currency, each budget line, and the labour from time logged on its tasks. It does not list hourly rates; with labour costed per analyst and only one person's time logged, cost divided by hours is that person's rate - as on the Budget tab. | install-wide | - | - |
 | `project_tasks` | A project's tasks - overdue first, then by due date - with stage, status and who has them. | install-wide | - | yes |
 | `project_dates` | Project dates coming up across every project - stage ends, milestones and target finishes in the next N days - and milestones already missed. Use it for "is any project doing something big this week". | install-wide | - | yes |
+
+### Reporting
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `report_packs` | The Report Packs the person can open - their own and those shared with them - with the description, owner, whether they may edit it, and when it last changed. Names only: it does not run a pack or read its figures (open it in Reporting for that). Use it for "what report packs do we have", "is there a pack about SLAs". | install-wide | - | - |
 
 ### Service Status
 

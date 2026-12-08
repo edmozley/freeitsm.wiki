@@ -675,6 +675,14 @@ MCP expansion Wave 3 - `workflow_failures` (`WorkflowRunsService::failuresFor()`
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-workflow-tools.php
 ```
 
+## `tests/mcp-report-pack-tools.php`
+
+MCP expansion Wave 3 - `report_packs` (`rpListPacks()`). Needs `FREEITSM_TEST_DATABASE`. 7 checks. ZZ analysts (owner, friend, stranger) and two ZZ packs whose design holds a marked figure, one shared with the friend to view. Covers: the owner sees both as theirs with the description; the figure never appears; the friend sees only the shared one, with its owner; the stranger sees neither; search reads the description; the "no run history" line; offered (and to Talk).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-report-pack-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

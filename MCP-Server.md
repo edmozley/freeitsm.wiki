@@ -65,6 +65,7 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `expiring_soon` *(after 6.1.0)* | Domain **registrations and certificates** ending in the next few days (30 unless you ask) or ended in the last 30, soonest first, with registrar or issuer, auto-renew and owner | Domains |
 | `alerts_now` *(after 6.1.0)* | What is **red or amber on Watchtower** now, red first - the same lines as the page and the browser extension; optionally only your own or your team's work. **Not offered to a key limited to some companies** (Watchtower counts by the analyst's own companies) | Watchtower |
 | `workflow_failures` *(after 6.1.0)* | **Workflows whose runs failed** or were aborted in the last day (or up to 30), the one failing most first: how many times, the trigger, when last and the last error | Workflow |
+| `report_packs` *(after 6.1.0)* | The **Report Packs** you can open - yours and those shared with you - with description, owner and when changed. Names only: it never runs a pack | Reporting |
 | `my_tasks` *(after 6.0.2)* | The open tasks **you** are working on - assigned to you or where you collaborate - soonest due first; optionally your teams' too | Tasks |
 | `tasks_due` *(after 6.0.2)* | Tasks that are **overdue** or due within the next few days - yours, your teams', or every task you may see | Tasks |
 | `task_summary` *(after 6.0.2)* | One task in full: status, dates, who has it, its description, subtasks done and outstanding, collaborators, project and its latest history | Tasks |
