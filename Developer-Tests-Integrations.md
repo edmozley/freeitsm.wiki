@@ -707,6 +707,14 @@ MCP expansion Wave 3 - `search_wiki` (`ewSearch()`). Needs `FREEITSM_TEST_DATABA
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-wiki-tools.php
 ```
 
+## `tests/mcp-diagram-tools.php`
+
+MCP expansion Wave 3 - `find_diagram` (`DiagramSearch`). Needs `FREEITSM_TEST_DATABASE`. 8 checks. ZZ analysts (one with every module, one with the Network Mapper only), a ZZ CMDB class and item, ZZ network diagrams (v1 and its latest v2, both placing the item; a second by title) and a ZZ process map whose step names the item. Covers: the latest version only, with the item it shows; the process step; a diagram by its title; nothing found says what was searched; without the Process Mapper only network diagrams; not `company_safe` - offered to an all-companies key, not to a company-limited one.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-diagram-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

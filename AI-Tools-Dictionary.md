@@ -6,7 +6,7 @@ Every question an AI can ask FreeITSM, module by module. A **tool** is one ready
 
 | Toolbox | Who uses it | Tools |
 |---|---|---|
-| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 53 read-only |
+| **Shared tools** (`mcpTools()`, `includes/mcp/tools.php`) | **MCP** (an outside AI, by API key) and **Talk** (voice, signed in) | 54 read-only |
 | **Room-safe tools** (`warbotTools()`, `includes/warbot/tools.php`) | **Warbot** in the War Room - answers everyone in a channel can read | 18 read-only, 17 of them also shared |
 | **Projects assistant** (`projectChatTools()`, `includes/projects/assistant_chat.php`) | the Projects assistant only | 6 read, 13 propose (a person applies them) |
 | **CMDB assistant** (`cmdbAssistTools()`, `includes/cmdb/assistant.php`) | the CMDB assistant only | 7 read, 4 memory |
@@ -136,6 +136,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 |---|---|---|---|---|
 | `global_search` | Full-text search across tickets (subjects, messages, notes, attachments), tasks, changes, problems, contracts, projects, knowledge and documents. Use it for "where did anyone mention X" when you do not know which module or record. Accepts in:<group>, after:YYYY-MM-DD, before:YYYY-MM-DD and company:<name> in the query. | install-wide | `sensitive` | - |
 | `search_wiki` | Search the Engineering wiki - how this FreeITSM install is built (its tables, files and functions) and the team's engineering handbook - by words, with the page name and a line showing where they appear. Administrators only. Use it for "which table holds leases", "what does our handbook say about comments". | install-wide | - | - |
+| `find_diagram` | Find which diagrams show something: network diagrams (latest versions) whose title or description has the words or that place a CMDB item with that name, and process maps whose title, description or a step has them. Use it for "which diagrams show the core switch", "is there a process map for onboarding". | per company | - | - |
 | `checklist_progress` | The checklists on one ticket or one task: each checklist with its steps done and outstanding, which are mandatory, who did each and any results recorded. Use it for "how far through the new starter checklist is ticket 1234", "what steps are left on task 88". Give either ticket or task. | install-wide | - | - |
 
 ### People

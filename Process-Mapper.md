@@ -218,6 +218,10 @@ For PNG/PDF the export rect is the bounding box of all steps + groups with **40p
 
 Full persistence with a sidebar listing all saved processes. The save flow inserts lanes and groups first, builds `laneIdMap` and `groupIdMap` (`oldTempId → realId`) tables, then inserts steps with `lane_id` and `group_id` translated through those maps. Connectors translate `from_step_id`/`to_step_id` through a similar `idMap` for steps. After save, the canvas reloads to pick up the fresh real IDs — `preserveDetail` keeps the detail panel open across that reload (see *Slide-in Detail Panel* above).
 
+## Asking AI which diagrams show something
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"Which diagrams show the core switch?"**, **"Is there a process map for onboarding?"** - `find_diagram` searches the latest version of each network diagram (its title, description and the CMDB items placed on it) and process maps (title, description and steps), each only if you have that mapper. Diagrams do not belong to a company yet, so this is not offered to an AI app whose key is limited to some companies. See [MCP server](MCP-Server).
+
 ## Deep-linkable URLs
 
 Selecting a process from the sidebar (or creating a new one) updates the address bar to `process-mapper/?id=<n>` via `history.pushState`, so each open diagram has a copyable URL you can share or bookmark. Loading the page with `?id=N` auto-opens that diagram once the sidebar list has loaded (silently no-ops if the id doesn't exist any more). Browser **back / forward** buttons step through previously-opened processes via a `popstate` handler that reloads whichever diagram the URL points at, or clears the canvas if `?id` is gone. Deleting the currently-open process drops `?id` from the URL. Same-URL `pushState` calls are no-ops, so the post-save reload (which re-opens the diagram to pick up real IDs in place of temp negatives) doesn't bloat the history stack.

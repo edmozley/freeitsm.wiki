@@ -152,6 +152,10 @@ All check the session and `requireModuleAccessJson('process-mapper')`. The write
 - **Demo data**: `autoLayoutProcessMapper()` in `api/system/import_demo_data.php` lays out demo steps left to right, because the demo JSON has no coordinates - [Demo data - Developer Guide](Demo-Data-Developer-Guide).
 - **Export**: `captureCanvas()` (html2canvas, vendored), `exportToPdf()` (the picture placed in a PDF by the shared writer, `window.FitsmPdf` - see [PDF writer - Developer Guide](PDF-Writer-Developer-Guide)), `exportToMermaid()`. The user page covers what each produces.
 
+## The AI tool `find_diagram` *(after 6.1.0)*
+
+Process maps are found by the AI tool `find_diagram` through `DiagramSearch::processMaps()` (title, description, step labels) - see [Network Mapper - Developer Guide](Network-Mapper-Developer-Guide#the-ai-tool-find_diagram-after-610-mcp-expansion-wave-3), which covers both halves.
+
 ## Traps and known gaps
 
 - 🔴 **TRAP (in the code): `e.code`, not `e.key`, for Alt+Shift+O** - on a Mac the key types *Ø*. In `bindProcessListKeys()`.

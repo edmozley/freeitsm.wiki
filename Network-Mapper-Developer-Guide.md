@@ -176,6 +176,19 @@ The REST resource uses the same service for create / save / delete / version, an
   - **reading** - `get_diagram.php` deliberately does **not** filter nodes by company. Its comment explains why: filtering would make nodes silently vanish from existing diagrams. The residual is a diagram drawn before CMDB companies existed. Giving diagrams a company is noted there as the first job of a future Network Mapper multi-tenancy slice.
 - Write endpoints carry no explicit CSRF call; the central check in [CSRF protection](CSRF-Protection-Developer-Guide) covers them.
 
+## The AI tool `find_diagram` *(after 6.1.0, MCP expansion Wave 3)*
+
+"Which diagrams show the core switch? Is there a process map for onboarding?" through Talk or an MCP key reads `DiagramSearch` (`includes/services/diagram_search.php`):
+
+- `networkDiagrams($conn, $words)` - the **latest** version of each network diagram (one that no other diagram names as its parent - the list's own rule in `list_diagrams.php`) whose title or description has the words, or that places a CMDB item whose name has them (`network_diagram_nodes` -> `cmdb_objects`), naming the items that matched.
+- `processMaps($conn, $words)` - process maps whose title, description or a step's label has them, naming the steps.
+
+The tool runs each half only for someone with that module (`network-mapper`, `process-mapper`); its entry has `module => null` and an `available` gate for either.
+
+> ⚠️ **TRAP:** network diagrams have **no company** yet (see *Permissions and company scope* in the Network Mapper guide - nodes are not filtered by company either), so nothing can narrow the search to an API key's companies. `find_diagram` is therefore **not** `company_safe` and is never offered to a key limited to some companies. When diagrams get a company, filter in `DiagramSearch` and make it `company_safe`.
+
+Tests: [`tests/mcp-diagram-tools.php`](Developer-Tests-Integrations#testsmcp-diagram-toolsphp).
+
 ## Traps and known gaps
 
 There are no `TRAP:` comments in this module's code. The things that catch people out:

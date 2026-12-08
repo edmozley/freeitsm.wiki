@@ -332,6 +332,10 @@ Two modes:
 
 Autosave defers if you're mid-drag so a save never clobbers a drag in progress. Browser `beforeunload` prompts on navigate if there are unsaved changes.
 
+## Asking AI which diagrams show something
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"Which diagrams show the core switch?"**, **"Is there a process map for onboarding?"** - `find_diagram` searches the latest version of each network diagram (its title, description and the CMDB items placed on it) and process maps (title, description and steps), each only if you have that mapper. Diagrams do not belong to a company yet, so this is not offered to an AI app whose key is limited to some companies. See [MCP server](MCP-Server).
+
 ## Help (`network-mapper/help.php`)
 
 Interactive help guide with a sticky scroll-spy sidebar covering the end-to-end workflow: overview, creating a diagram, placing nodes, drawing connectors, shapes and styling, pages and layers, adding related objects, planned objects, paper size, header and footer, versioning, saving, and quick tips.
