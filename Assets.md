@@ -189,6 +189,7 @@ Pulls all managed devices from **Microsoft Intune** (via Microsoft Graph `/devic
 ![System → Maintenance → Assets whose Intune device is left out](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/512-maintenance.png)
 
 - **The syncs run on their own** *(5.3.0, [PR #344](https://github.com/edmozley/freeitsm/pull/344))*: once the [built-in scheduler](Scheduled-Tasks) is running, the device sync runs every 6 hours and the software sync once a day - reading batch after batch until every device has been read, rather than one batch per press. Change when in **Reporting → System logs → [Background jobs](Background-Jobs)** (*Intune device sync*, *Intune software sync*), where **Run now** starts either at once. The Intune Import page says when each last ran there and how it went; **Sync** and **Sync software** still work and are never run at the same time as a scheduled sync. ([review](Intune-Scheduled-Syncs-PR-Review))
+- **Why a device's software could not be read** *(6.3.0)*: click a software sync run in [Background jobs](Background-Jobs#failed-items-630) - **Failed items** lists each device that failed in that run with Microsoft Graph's reason; Docker's log has the first 50 too.
 
 ## PowerShell Inventory Agent
 

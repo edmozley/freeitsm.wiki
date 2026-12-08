@@ -55,6 +55,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **Anything written into `logs/` goes through `appLogPath()`** (`includes/app_logs.php`), never a path built from `__DIR__`. The folder is in the document root; the Intune syncs created it with a bare `mkdir()` and their logs were readable over the web from 1.0.0 to 6.1.0 ([write-up](Intune-Logs-Readable-December-2026)). `tests/app-logs-protected.php` fails on a hand-built path.
 
+- **What failed inside a job run is a `details` reader, never extra `job_run_sources` rows.** Health treats each source's newest row as its current state, so a device written as a failing source stays "failing" until a success row is written for it - every item, every run. Read the job's own tables instead (`includes/job_registry.php` `details`, called through `jobRunDetails()`; [Background jobs - Developer Guide §2a](Background-Jobs-Developer-Guide#2a-what-failed-inside-a-run---the-details-reader-630)).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

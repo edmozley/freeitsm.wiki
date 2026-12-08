@@ -14,7 +14,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 |---|---|---|
 | `database/freeitsm.sql`, `includes/db_verify_schema.php` | 🗄️ | `job_runs`, `job_run_sources`. Indexes are generated into `includes/db_verify_indexes.php` - run `php scripts/gen_db_verify_indexes.php`, never hand-edit |
 | `api/system/db_verify.php` | 🗄️ | Seeds `job_runs_recording_since`, `job_runs_retention_months` (13) and `lms_reminder_cron_token` |
-| `includes/job_registry.php` | 📖 | **The list of jobs.** Per job: command, web address or not, interval, grace, longest normal run, `needed` and `sources` callables. Also `jobHealthConfig()` (the admin's changes, one JSON setting `job_health_config`) and `jobHealthRetentionMonths()` |
+| `includes/job_registry.php` | 📖 | **The list of jobs.** Per job: command, web address or not, interval, grace, longest normal run, `needed`, `sources` and (optional) `details` callables; `jobRunDetails()` calls the last (§2a). Also `jobHealthConfig()` (the admin's changes, one JSON setting `job_health_config`) and `jobHealthRetentionMonths()` |
 | `includes/job_runs.php` | ✏️ | `JobRun` - the recorder: `start`, `source`, `finish`, `fail`, `skipped`, `wrap`, `refused`, `clean`, `prune`, `current`; and the run lock: `lock`, `tryLock`, `unlock`, `lockName` |
 | `includes/job_scheduler.php`, `cron/run.php` | ✏️ | The built-in scheduler (#233): `job_schedules`, the claim, starting jobs, the heartbeat `scheduler_last_beat` - §5 |
 | `includes/job_health.php` | 📖 | `jobHealthOne()` / `jobHealthAll()` / `jobHealthSummary()` - the rules; `jobHealthMayView()` / `jobHealthMayConfigure()` - the gates |
@@ -32,6 +32,7 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `includes/feature_bingo/cards/reporting.php` | 🖥️ | Three cards |
 | `tests/job-health.php` | 🧪 | The rules and the recorder, plus REST with a base URL |
 | `tests/job-scheduler.php` | 🧪 | Due times, the claim race, run locks, which commands may run, starting a process |
+| `tests/job-run-details.php` | 🧪 | A run's failed items (§2a): only batches started in the run, a whole-batch failure as one row, a deleted asset by number, the limit, `view=run` over HTTP |
 | `tests/job-run-now.php` | 🧪 | Run now (§5a): refusals on the record, the child told who pressed it, disabled `popen` / `proc_open`, the endpoint |
 | `cron/intune_sync.php`, `cron/intune_app_sync.php`, `tests/intune-sync-jobs.php` | ✏️🧪 | The two Intune jobs (§9) |
 | `cron/virt_watch.php` | ✏️ | **Hyper-V collector watch** (`virt_watch`, hourly, 5.4.0): tells the people who manage Hyper-V when a pushed source goes overdue - see [Hyper-V discovery - Developer Guide §9](Hyper-V-Discovery-Developer-Guide#9-the-collector-watch-virt_watch) |
@@ -93,6 +94,67 @@ Every job takes **one** lock, whatever started it: its cron line, its token addr
 
 ---
 
+## 2a. What failed inside a run - the `details` reader *(6.3.0)*
+
+A run's summary can say *"82 failed"*; the `details` reader says **which, and why**. It came from a request for logs ([Job logs - design](Job-Logs-Design), Stage 1): the Intune software sync had always stored each device's reason in `intune_app_sync_job_assets.error_message`, and shown it nowhere.
+
+A job opts in with one more callable in the registry:
+
+```php
+'intune_app_sync' => [
+    ...
+    // Which devices failed in a run, and why (Job-Logs-Design, Stage 1).
+    'details' => function (PDO $c, array $run) {
+        require_once __DIR__ . '/intune.php';
+        return intuneAppSyncRunFailures($c, $run);
+    },
+],
+```
+
+It is given the `job_runs` row and returns `['total' => int, 'items' => [['label' => ..., 'message' => ...], ...]]`. Nothing calls it directly - `jobRunDetails()` does, and draws the same line as the health lookups (§3): a missing table is an answer, anything else is not.
+
+```php
+function jobRunDetails(PDO $conn, array $run): ?array
+{
+    $def = jobRegistry()[$run['job_key'] ?? ''] ?? null;
+    if (!$def || !isset($def['details'])) return null;
+    try {
+        return ($def['details'])($conn, $run);
+    } catch (Throwable $e) {
+        if (jobLookupMissingTable($e)) return ['total' => 0, 'items' => []];
+        error_log('job details (' . $run['job_key'] . '): ' . $e->getMessage());
+        return ['total' => 0, 'items' => [], 'error' => true];
+    }
+}
+```
+
+`null` = the job has no reader (the window shows nothing extra); `error` = it could not be read, and the window says so - an empty list there would claim "nothing failed".
+
+**Where it shows.** `api/reporting/job_health.php?view=run` returns it as `details`; `jobRunDetailsHtml()` in `reporting/logs/index.php` draws the **Failed items** table under the sources. `cron/intune_app_sync.php` prints the first `INTUNE_APP_SYNC_STDERR_LINES` (50) to stderr after the run - `docker logs` and cron mail carry them - then "and N more - see ... run #N".
+
+**Intune's reader**, `intuneAppSyncRunFailures()` in `includes/intune.php`:
+
+```sql
+SELECT a.hostname, ja.asset_id, ja.error_message
+  FROM intune_app_sync_jobs j
+  JOIN intune_app_sync_job_assets ja ON ja.job_id = j.id AND ja.status = 'error'
+LEFT JOIN assets a ON a.id = ja.asset_id
+ WHERE j.started_datetime BETWEEN ? AND ? AND j.status <> 'error'
+ ORDER BY ja.id
+ LIMIT {$limit}
+```
+
+- A run owns the batches **started** between its start and its finish (now, while it runs). Both clocks are UTC (`UTC_TIMESTAMP()` in `JobRun::start()` and `intuneCreateAppSyncJob()`).
+- A batch that failed **as a whole** (`status = 'error'`: no token, Graph refused) is one row, `Batch N (x device(s))`, with the batch's message - its devices were never tried.
+- A deleted asset is listed as `#<asset id>` - shown, not hidden.
+- Batches from **Sync software** on the Intune page are not in any run; they are not listed.
+
+> ⚠️ **TRAP: failed items are not `job_run_sources` rows.** Rule 3 treats each source's newest row as its current state. A device written as a failing source would stay "failing" on the health page until a success row was written for it - so every device would need a row on every run. The reader reads the job's own tables instead and touches nothing health reads.
+
+**Adding it to another job:** write a reader that returns the shape above from the job's own records, add `'details'` to its registry entry, and - if it runs from the command line - print the first lines to stderr the way `cron/intune_app_sync.php` does. No change to the API or the tab.
+
+---
+
 ## 3. The health rules, and where each lives
 
 All in `jobHealthOne()`. In order of the issue's clarifications:
@@ -147,7 +209,9 @@ Now only a **missing table** (SQLSTATE `42S02` - the feature has never been set 
 3. **The script** - `cron/<file>.php`, following the skeleton below. In order: the command-line guard (or the token check, if `web`), the module check, **`JobRun::lock()`**, then `start` / `source` / `finish` around the work and `fail` in the catch. Exit non-zero on failure.
 4. **Page and Run now paths**, if the feature has a button that runs the same work - `JobRun::tryLock()` first (and `unlock()` in a `finally`, because the request carries on), then record it as `manual`.
 5. **Docs** - add a row to *The thirteen jobs* table on [Scheduled tasks](Scheduled-Tasks) (and the count in its heading): what it does, what breaks without it, its default interval. The per-job Windows and Linux lists under *One task per job (the older way)* can have a line too, for installs still set up that way - but nobody has to add anything for the job to run.
-6. **Test** - `FREEITSM_TEST_DATABASE=<throwaway> php tests/job-scheduler.php` (it fails if any registry command cannot be started), `php tests/job-health.php`, then on a test install `php cron/run.php --dry-run` (your job should say `due`, or `not needed` until the feature is set up) and run the script once by hand. Check it on the Background jobs tab.
+6. **Test** - `FREEITSM_TEST_DATABASE=<throwaway> php tests/job-run-details.php [base-url]` - the `details` reader (§2a), 10 checks: a failed device with its reason, a device read fine not listed, a failure from a batch **before** the run not listed, a whole-batch failure as one row, a deleted asset by number, the limit cutting the list while `total` counts all, `jobRunDetails()` null for a job with no reader; with a base URL, `view=run` returning `details` to an administrator. ZZ rows removed by id.
+
+`FREEITSM_TEST_DATABASE=<throwaway> php tests/job-scheduler.php` (it fails if any registry command cannot be started), `php tests/job-health.php`, then on a test install `php cron/run.php --dry-run` (your job should say `due`, or `not needed` until the feature is set up) and run the script once by hand. Check it on the Background jobs tab.
 
 ### A job's script - the skeleton
 

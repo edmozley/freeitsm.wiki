@@ -78,6 +78,24 @@ The bottom half lists every run, newest first, filtered by job, outcome, what st
 
 **Kept for 13 months**, so a yearly audit can still read it - [repeating task evidence](Repeating-Task-Evidence) uses it to explain missing occurrences. Skipped runs, which can arrive every minute, are kept for 30 days.
 
+### Failed items *(6.3.0)*
+
+When a job works through many items and some of them fail, the run's window lists them under **Failed items** - the item, and the reason it failed. Before, the run said only *"82 failed"*.
+
+![A run of the Intune software sync with its failed devices](images/background-jobs-failed-items.png)
+
+- **Intune software sync** is the first job to have it: each device that could not be read in that run, with Microsoft Graph's answer (a missing permission, too many requests, a timeout). A batch that failed as a whole - the connection's secret expired, say - is one row with that reason, not a row for every device in it.
+- Only failures from **that run** are listed; a device that failed yesterday and worked today is not.
+- Up to 500 are shown; the heading gives the full count.
+- **On the command line and in Docker** the job also prints the first 50 to its error output, one line each, so `docker logs` or the e-mail cron sends shows them without opening FreeITSM:
+
+  ```
+  intune_app_sync FAIL LAPTOP-022: Graph GET managedDevices/...: HTTP 429: Too many requests
+  intune_app_sync: and 32 more - see Reporting -> Logs -> Background jobs, run #1100.
+  ```
+
+More jobs will follow, and a full log for each run is designed in [Job logs - design](Job-Logs-Design).
+
 **Messages never contain secrets.** A job's summary is written by the job, and anything that looks like a password, a token or a URL's query string is blanked before it is stored.
 
 ---

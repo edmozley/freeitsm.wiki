@@ -1,6 +1,6 @@
 # Job logs - design
 
-**Status: PROPOSAL** - two stages agreed by Ed (8 December 2026); Stage 2's shape still open (questions below). Asked for by a supporter of the project by email, 7 December 2026.
+**Status: Stage 1 BUILT** (8 December 2026) - see [Background jobs → Failed items](Background-Jobs#failed-items-630) and the [developer guide §2a](Background-Jobs-Developer-Guide#2a-what-failed-inside-a-run---the-details-reader-630). **Stage 2: PROPOSAL** - its shape still open (questions below). Asked for by a supporter of the project by email, 7 December 2026.
 
 ## The request
 
@@ -31,7 +31,7 @@ docker exec <freeitsm container> grep FAIL /var/www/html/logs/intune_app_sync.lo
 
 Every writer into `logs/` goes through `appLogPath()` (`includes/app_logs.php`), which keeps the folder's deny-all `.htaccess` and `web.config` in place. (Found while looking into this request: the folder used to have no such files - see [the 6.2.0 security write-up](Intune-Logs-Readable-December-2026).)
 
-## Stage 1 - show what is already recorded (agreed, not built)
+## Stage 1 - show what is already recorded (BUILT 8 December 2026, ships in 6.3.0)
 
 Small, no schema change, no charge (it closes FreeITSM's own gap - failures must be surfaced).
 
@@ -71,6 +71,8 @@ For Ed:
 | 8 Dec 2026 | Two stages: show what is recorded now, then a designed log area | Ed |
 | 8 Dec 2026 | Logs do not go into the Files module (deletable by anyone with Modify; Files' permissions, versions and S3 do not fit logs) | Ed, agreeing with the requester |
 | 8 Dec 2026 | Stage 1 is FreeITSM's own gap - no charge | Me (Ed may overrule) |
+| 8 Dec 2026 | Stage 1 built as designed. Also: a batch that failed as a whole is ONE row (its devices were never tried); the window shows up to 500, stderr the first 50 | Me |
+| 8 Dec 2026 | Stage 2 must have a live view - lines scrolling past as they are written, like `tail -f` | Ed |
 
 ## Related pages
 

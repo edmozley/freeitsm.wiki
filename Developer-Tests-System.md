@@ -44,6 +44,7 @@ purpose.
 | [`project-plan-order.php`](#testsproject-plan-orderphp) | Database (a ZZPO project, removed) |
 | [`projects-assistant-reads.php`](#testsprojects-assistant-readsphp) | Database (a ZZPR project, removed) |
 | [`job-health.php`](#testsjob-healthphp) | Database (a made-up job key, removed) |
+| [`job-run-details.php`](#testsjob-run-detailsphp) | Database (ZZ assets, Intune batches and a run, removed) |
 | [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
 | [`job-scheduler.php`](#testsjob-schedulerphp) | Database (job_schedules rows; never starts a real job) |
@@ -492,6 +493,24 @@ php tests/job-health.php http://localhost/freeitsm-app
 ```
 
 See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
+
+## `tests/job-run-details.php`
+
+### What it tests
+
+A run's **Failed items** ([Job logs - design](Job-Logs-Design), Stage 1): `intuneAppSyncRunFailures()` lists the Intune devices that failed in batches started during the run, each with its reason - never one from a batch before the run, never a device that was read; a batch that failed as a whole is one row with its message; a deleted asset shows as `#id`; the limit cuts the list while `total` counts them all. `jobRunDetails()` returns null for a job without a reader. With a base URL, `api/reporting/job_health.php?view=run` returns `details` to an administrator (forged session).
+
+### How it works
+
+ZZ-tagged assets, `intune_app_sync_jobs` / `intune_app_sync_job_assets` rows and one `job_runs` row, removed by id in `finally`. Runs only when `FREEITSM_TEST_DATABASE` names the database `config.php` points at.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/job-run-details.php http://localhost/freeitsm-prtest
+```
+
+See [Background jobs - Developer Guide §2a](Background-Jobs-Developer-Guide#2a-what-failed-inside-a-run---the-details-reader-630).
 
 ## `tests/docker-php-extensions.php`
 
