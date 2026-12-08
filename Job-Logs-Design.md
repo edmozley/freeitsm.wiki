@@ -50,6 +50,13 @@ Small, no schema change, no charge (it closes FreeITSM's own gap - failures must
 - **Who can read them:** the people who may see job health today (`jobHealthMayView()`).
 - **First job on it:** the Intune syncs, then the others one by one.
 
+## Ed's additions (8 December 2026) - proposal, not yet decided
+
+1. **What gets logged, ticked per job or for all jobs** - failures, warnings, successes, information, detail. *Recommended:* one install-wide default on Reporting → Settings, and on each job (Edit) either *Use the default* or its own ticks. The categories follow ITIL 4's event types (*Monitoring and event management*: informational, warning, exception), plus success and a verbose *Detail* for troubleshooting. **Failures cannot be unticked** - a failure always reaches the log and the run's window (the "failures logged and surfaced" rule).
+2. **Where the logs are saved, for all jobs or per job.** *Recommended:* **one location for the install, not typed on a screen.** A folder path typed into a web page lets anyone with the permission make the web server write files anywhere it can - including into the web root, where they would be readable (the hole fixed in 6.2.0), or over other files. So: `logs/` inside the install (protected) by default; a different folder only from the server side (`FREEITSM_LOG_DIR`, e.g. a Docker volume), shown read-only on Settings; and a tick to **also write to stdout/stderr** for Docker log collectors. Per-job folders are made automatically (`<logs>/jobs/<job>/`), not chosen.
+3. **A Log link on each Job history row** - opens that run's log in the viewer (search, level filter, Follow live). Already in Stage 2 above.
+4. **Ask AI about a run** - a button on the run (row and window). *Recommended:* built tools-first ([How AI fits together](How-AI-Fits-Together)): a shared read tool `job_run` (the run, its sources, failed items and the log's errors first, then its last lines, capped) that Talk, MCP and the button all use; the button opens the assistant with that run loaded. Gated on *View background job health* AND the AI tools permission; install-wide, so not offered to company-limited keys; log text wrapped as untrusted (`aiUntrustedWrap`), because a log can quote an e-mail subject or a device name somebody else chose. Note: what is asked goes to the install's AI provider.
+
 ## Questions
 
 For the requester:
