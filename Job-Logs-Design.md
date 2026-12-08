@@ -45,8 +45,8 @@ Small, no schema change, no charge (it closes FreeITSM's own gap - failures must
 - **Files:** one file per run, `logs/jobs/<job>/<run id>.log`, each line `time · level · message`, written by one shared logger (`jobLog($runId, 'error', '...')`) that removes anything secret-looking first (passwords, tokens, keys - as `JobRun::clean()` does). On Docker, a volume maps to the folder; elsewhere a path setting (default: `logs/` in the install, protected as above).
 - **The same look:** the viewer reads the file's lines into the same table style as the tabs - time, level, message - so nobody can tell file lines from database rows.
 - **The viewer is its own page** (`reporting/logs/view.php?run=N`): search, a level filter (errors / warnings / all), **Follow live** (asks every 2 seconds for lines added since the last one - the browser's "tail -f"), **Download**. Opened in a new tab, the browser gives dragging, resizing and two runs side by side for free - no floating windows to build and keep working on a phone.
-- **Rotation:** FreeITSM's own scheduler deletes logs older than N days and trims the folder to N MB (settings on Reporting → Logs), so it works on every kind of install, not only where the OS has logrotate.
-- **Also to stderr on Docker**, so `docker logs` carries the same lines.
+- **Rotation:** FreeITSM's own scheduler deletes logs older than N days and trims the folder to N MB, oldest first, so it works on every kind of install, not only where the OS has logrotate. **Both are settings on Reporting → Settings** (*Keep logs for N days*, *Stop at N MB*) - DECIDED 8 Dec 2026; default 30 days / 500 MB unless the requester's answer says otherwise.
+- **Where the lines go - two ticks on Reporting → Settings** (DECIDED 8 Dec 2026): *Write log files* and *Also send to the server's output* (stdout/stderr, so `docker logs` and log collectors carry the same lines). Both may be on. The folder itself stays server-side only (see Decisions).
 - **Who can read them:** the people who may see job health today (`jobHealthMayView()`).
 - **First job on it:** the Intune syncs, then the others one by one.
 
@@ -61,10 +61,12 @@ Small, no schema change, no charge (it closes FreeITSM's own gap - failures must
 
 For the requester:
 
-1. Is one file per run (linked from the run's row) what you had in mind, or one rolling file per job?
-2. Retention: keep **30 days / 500 MB** by default, or something else?
-3. On Docker, is a volume for `logs/` (say `/var/www/html/logs`) enough, or would you rather the logs only went to stdout/stderr and your own log collector?
-4. Which jobs after Intune matter most to you?
+Asked 8 Dec 2026. Since then Ed decided (see Decisions) that 2 and 3 are **settings**, so the answers set the **defaults**, not the only behaviour; and that 1 stays one file per run.
+
+1. Is one file per run (linked from the run's row) what you had in mind, or one rolling file per job? *(Decided: one file per run - the Log link and the live viewer need it; "Also send to the server's output" covers following a job's lines.)*
+2. Retention: keep **30 days / 500 MB** by default, or something else? *(Now a setting - the answer sets its default.)*
+3. On Docker, is a volume for `logs/` (say `/var/www/html/logs`) enough, or would you rather the logs only went to stdout/stderr and your own log collector? *(Now two ticks - the answer sets which are on by default.)*
+4. Which jobs after Intune matter most to you? *(Build order.)*
 
 For Ed:
 
@@ -81,6 +83,9 @@ For Ed:
 | 8 Dec 2026 | Stage 1 built as designed. Also: a batch that failed as a whole is ONE row (its devices were never tried); the window shows up to 500, stderr the first 50 | Me |
 | 8 Dec 2026 | Stage 2 must have a live view - lines scrolling past as they are written, like `tail -f` | Ed |
 | 8 Dec 2026 | **What is logged is ticked per job or for all jobs** (Failures, Warnings, Successes, Information, Detail): one default on Reporting → Settings, each job may use it or its own ticks. **Failures are always logged** - the box cannot be unticked | Ed |
+| 8 Dec 2026 | **Retention is a setting** on Reporting → Settings: *Keep logs for N days* and *Stop at N MB* (oldest deleted first), default 30 days / 500 MB or the requester's answer. Teams differ on disk and audit needs, so there is no one right number | Ed |
+| 8 Dec 2026 | **Where the lines go is two ticks** on Reporting → Settings: *Write log files* and *Also send to the server's output* (stdout/stderr for `docker logs`); both may be on. Defaults from the requester's answer | Ed |
+| 8 Dec 2026 | **One file per run, not a setting.** The Log link on each Job history row and the live viewer read a run's own file; following a job's lines as they come is covered by *Also send to the server's output* | Ed |
 | 8 Dec 2026 | **Where logs are saved is set on the server only** (option B): `logs/` in the install by default; another folder only through server configuration (`FREEITSM_LOG_DIR`, e.g. a Docker volume); Reporting → Settings shows it read-only. Never typed on a screen - a typed path would let the web server write anywhere it can, including the web root | Ed |
 
 ## Related pages
