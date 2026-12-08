@@ -667,6 +667,14 @@ MCP expansion Wave 3 - `alerts_now` (`wtAlertsNow()`). Needs `FREEITSM_TEST_DATA
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-watchtower-tools.php
 ```
 
+## `tests/mcp-workflow-tools.php`
+
+MCP expansion Wave 3 - `workflow_failures` (`WorkflowRunsService::failuresFor()`). Needs `FREEITSM_TEST_DATABASE`. 13 checks. Two ZZ companies made **first**, ZZ analysts (all companies, company A only), ZZ workflows (one failing, one switched off, one fine) and ZZ runs: two failed and one aborted in company A (one error quoting an email address, one an instruction), a failure in company B, a failure with no company, a success, a failed dry run, an 8-day-old failure - every run's payload marked SECRET. Covers: the worst first with counts and trigger, the error fenced, "now switched off", successes / dry runs / old runs left out, the payload never sent, `days`; companies - an A-only analyst and a key narrowed to A see only A's, a key narrowed to B sees B's failure but **not** the no-company run (that needs every company), a scope naming B does not widen; offered to company-limited keys and Talk.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-workflow-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

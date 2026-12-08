@@ -489,6 +489,24 @@ The engine has **no retry** of its own - a failed run is not repeated. Only webh
 
 Every task event carries `task.ticket_id` (never a top-level `ticket` key - it would change the event's company and wake the notification router and search indexer); a ticket action on a task workflow starts with `{{task.ticket_id}}` through an arg's `trigger_defaults`; and `set_task_status`, `assign_task` and `add_task_comment` go through `TasksService` as the workflow. The full guide, with the code: **[Workflows for tasks - Developer Guide](Task-Workflows-Developer-Guide)**.
 
+## The AI tool `workflow_failures` *(after 6.1.0, MCP expansion Wave 3)*
+
+"Did any workflows fail overnight?" through Talk or an MCP key reads `WorkflowRunsService::failuresFor($conn, $reader, $days)` (`includes/services/workflow_runs.php`): failed and aborted runs (never dry runs) in the last `$days` (1-30, default 1), grouped by workflow - counts, the trigger, when last, the newest error message, and whether the workflow has since been switched off or deleted.
+
+The company rule is `workflowExecutionFilter()`'s, for a reader `['analyst_id', 'company_scope']` narrowed through `readerCompanyScope()`:
+
+```php
+$scope = readerCompanyScope($conn, (int)$reader['analyst_id'], $reader['company_scope'] ?? null);
+if ($scope !== null) {
+    // TRAP: IN the companies only - a NULL run is not "the Default company's" here
+    $sql = $scope ? ' AND e.tenant_id IN (' . implode(',', array_fill(0, count($scope), '?')) . ')' : ' AND 1 = 0';
+}
+```
+
+A run belongs to the company its **event** belonged to and stores that event's payload, so a run with no company (a settings event, or one from before the column) is read only by someone who sees every company - exactly as on the executions page. Only the name, trigger, time and error are selected - **never `trigger_payload` or `step_log`**. The error message can quote the record it was working on, so the tool sends it through `aiUntrustedWrap($text, 'workflow run')`.
+
+Tests: [`tests/mcp-workflow-tools.php`](Developer-Tests-Integrations#testsmcp-workflow-toolsphp).
+
 ## TRAPs and things that bite
 
 - **TRAP: anything that walks `workflows.actions` must walk into branches** (GH #364). Webhook encryption looked only at the top level: a webhook inside a branch would have been stored in plain text, and the editor would get it back still encrypted so the next save encrypted it again. Use `webhookMapWebhooks()` / `WorkflowEngine::mapActionTree()`, never a `foreach` over the top-level list.

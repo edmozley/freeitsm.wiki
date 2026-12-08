@@ -105,7 +105,7 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 |---|---|---|
 | **Domains** | `expiring_soon` | domains and certificates about to expire - **BUILT after 6.1.0** |
 | **Watchtower** | `alerts_now` | what is red or amber now - **BUILT after 6.1.0** (not company_safe: Watchtower counts by the analyst) |
-| **Workflow** | `workflow_failures` | workflows that failed recently, and why |
+| **Workflow** | `workflow_failures` | workflows that failed recently, and why - **BUILT after 6.1.0** |
 | **Reporting** | `report_packs` | which packs exist and when they last ran (not their content) |
 | **LMS** | `training_due` | training due or overdue, mine or my team's |
 | **Files**, **Wiki** | `find_file`, `search_wiki` | find a file or a page by name or words |

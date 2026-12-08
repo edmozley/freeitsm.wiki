@@ -644,6 +644,10 @@ WorkflowEngine::dispatch($event, $payload)        ← host modules call this
 | `api/workflow/list.php` / `get.php` / `save.php` / `delete.php` / `fire.php` | List CRUD + Test fire. |
 | `api/workflow/_ai_helpers.php` / `ai_compose.php` / `save_ai_settings.php` / `test_ai_key.php` | AI co-author + per-module AI settings. |
 
+## Asking AI about failed workflows
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"Did any workflows fail overnight?"**, **"Why is the new-starter workflow failing?"** - `workflow_failures` lists the workflows whose runs failed or were aborted in the last 24 hours (or up to 30 days), the one failing most first, with how many times, the trigger, when last and the last error message. It follows the run history's own company rule, never reads what the run was about, and only reads. See [MCP server](MCP-Server).
+
 ## Key tables
 
 The two main ones below; the engine also uses `workflow_scheduled_emissions` (time-based triggers), `webhook_deliveries` (the outbound queue) and `webhook_message_formats` - all five are in the [developer guide](Workflow-Engine-Developer-Guide).
