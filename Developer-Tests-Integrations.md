@@ -683,6 +683,14 @@ MCP expansion Wave 3 - `report_packs` (`rpListPacks()`). Needs `FREEITSM_TEST_DA
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-report-pack-tools.php
 ```
 
+## `tests/mcp-lms-tools.php`
+
+MCP expansion Wave 3 - `training_due` (`lmsTrainingDueFor()`, `lmsTeamTrainingDueFor()`). Needs `FREEITSM_TEST_DATABASE`. 11 checks. ZZ analysts (a learner, a teammate, an LMS manager who is an administrator) in a ZZ team, a ZZ learning group of the two learners and ZZ courses: overdue by 5 days, due in 10 (in progress), due in 3 (finished by the learner), due today, in 200 days, no deadline. Covers: OVERDUE wording, in progress, **due today is due, not overdue**, finished / far / undated left out, overdue first, `days`; a learner refused the team view; the manager sees both people's (positive control) but not a finished course or the far one; offered (and to Talk).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-lms-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.

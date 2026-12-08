@@ -78,6 +78,12 @@ That needed `is_demo` on `lms_learning_groups`, `lms_learning_group_members`, `l
 
 ---
 
+## Asking AI about training
+
+Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"What training do I have to do?"** - `training_due` lists your courses that are overdue or due in the next 30 days (or as many as you ask) and not finished yet, overdue first, with how far you are. **"Is anyone in my team behind on training?"** - the same for everyone in your teams, but **only if you manage the LMS** (the `lms.manage` capability or an administrator): seeing someone else's training is the manager's Progress tab, never a learner's. A deadline counts as a whole day, as on My Courses - a course due today is due, not overdue. See [MCP server](MCP-Server).
+
+**For developers:** the learner's list is `lmsTrainingDueFor($conn, $analystId, $days)` - `lmsMyCourses()` (My Courses' own read) filtered to unfinished courses with a deadline in reach. The team list is `lmsTeamTrainingDueFor()`, which returns `null` unless `lmsCanManage()`, and reads `lmsAssignedLearnersSql()` (every assignment route, the earliest deadline winning) for the analysts who share a team (`analyst_teams`) with the caller; overdue is `lmsIsOverdue()` in both, so the AI, My Courses and the Progress tab agree. Both live in `includes/lms_access.php`. Tests: [`tests/mcp-lms-tools.php`](Developer-Tests-Integrations#testsmcp-lms-toolsphp).
+
 ## Key tables
 
 | Table | Purpose |
