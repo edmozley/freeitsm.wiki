@@ -21,6 +21,7 @@
   - [↳ ⏱️ Background jobs - is anything stopped?](Background-Jobs)
     - [↳ 🛠️ Background jobs — Developer Guide](Background-Jobs-Developer-Guide)
     - [↳ 📐 Background job health - design (#182)](Background-Job-Health-Design)
+    - [↳ 📐 Job logs - design](Job-Logs-Design)
     - [↳ 🛠️ Run now - review (#345)](Background-Jobs-Run-Now-PR-Review)
 - [Architecture](Architecture)
   - [↳ 🧹 Root folder tidy (URL routing)](Root-Folder-Tidy)
