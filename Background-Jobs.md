@@ -2,6 +2,8 @@
 
 **Reporting → System logs → Background jobs** shows every scheduled job FreeITSM relies on, whether each one is doing its work, and every run it has made. It answers one question that nothing else in FreeITSM could: *has anything quietly stopped?* From 4.8.0 it is also where you set **when** each job runs, for the built-in scheduler (§6).
 
+**Where it is** *(6.3.0)*: **Reporting → Logs** shows a card per log; **Background jobs** opens full screen at `reporting/logs/jobs/`, with two tabs - **Health** (§1, every job and its health) and **Job history** (§3, every run; `reporting/logs/jobs/?tab=history`). The card itself says *All healthy* or *N need attention*. How jobs are *started* - the scheduler and the switch for installs without one - is on **Reporting → Settings** (§6). Old links to `reporting/logs/?tab=jobs` still land here.
+
 > **Why this exists.** A background job that stops does not announce itself. Nothing errors and nothing appears in a log - SLA warnings just stop arriving, webhooks sit in a queue, repeating tasks stop appearing. The first sign is usually somebody asking why. This page, a card on Watchtower and a notice on the System page make that visible, and a health address lets an outside monitoring tool raise the alarm on its own. Requested in [#182](https://github.com/edmozley/freeitsm/issues/182); the design is [Background job health - design](Background-Job-Health-Design).
 
 - **Setting the jobs up** is a different page: [Scheduled tasks](Scheduled-Tasks) lists every job, what it needs and how to schedule it on Windows, Linux and Docker.
@@ -57,7 +59,7 @@ Three rules decide health. They were agreed on the issue, and they are what make
 
 ## 3. The run history
 
-The bottom half lists every run, newest first, filtered by job, outcome, what started it and period. Click a run to see its counts, its message and the result for each source it worked through.
+The **Job history** tab *(6.3.0; until then the bottom half of the page)* lists every run, newest first, filtered by job, outcome, what started it and period. Click a run to see its counts, its message and the result for each source it worked through.
 
 | Started by | Means |
 |---|---|
@@ -147,7 +149,9 @@ The full reference is on [REST API](REST-API).
 
 With the built-in scheduler, the **Expected** column also shows each job's schedule and its next start. Without it - each job on its own scheduled task - set this to match how often that task runs, or the job will show overdue between runs.
 
-**The fallback switch** sits under the scheduler box when no scheduler is running: *Start due jobs while somebody has FreeITSM open*. Off by default. See [Scheduled tasks](Scheduled-Tasks#no-scheduled-task-at-all) for what it does and does not do. **Hyper-V reports** keep the older form - an expected interval and *not used here* - because FreeITSM does not run them.
+**The scheduler and the fallback switch are on Reporting → Settings** *(6.3.0)*: whether the built-in scheduler runs, the scheduled-task line to add when it does not, the Docker timezone note, and *Start due jobs while somebody has FreeITSM open*. **Health** keeps one line at the top - green while the scheduler runs, amber with a **Settings** link when it has stopped, never been set up, or the fallback is starting jobs instead - because a stopped scheduler is why every job turns overdue. ![Reporting - Settings, Background jobs](images/reporting-settings-jobs.png)
+
+The fallback switch is off by default. See [Scheduled tasks](Scheduled-Tasks#no-scheduled-task-at-all) for what it does and does not do. **Hyper-V reports** keep the older form - an expected interval and *not used here* - because FreeITSM does not run them.
 
 ### 6a. Run now
 
@@ -174,7 +178,7 @@ Administrators hold both. Nobody else sees the tab until a role grants it, so up
 
 ## 8. Docker
 
-From 4.8.0 the image runs the built-in scheduler itself, so the box at the top should be green within a minute of the container starting. Set `TZ` for daily times in your own timezone. Before 4.8.0 the image ran no scheduler, and each job had to be scheduled from the host - see the Docker section of [Scheduled tasks](Scheduled-Tasks).
+From 4.8.0 the image runs the built-in scheduler itself, so the line at the top of **Health** should be green within a minute of the container starting. Set `TZ` for daily times in your own timezone. Before 4.8.0 the image ran no scheduler, and each job had to be scheduled from the host - see the Docker section of [Scheduled tasks](Scheduled-Tasks).
 
 ---
 

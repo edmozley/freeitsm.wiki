@@ -13,6 +13,21 @@ Multi-page reports designed once — cover, headings, charts, tables and your ow
 
 ## System Logs
 
+*(6.3.0)* **Reporting → Logs** opens with a **card for each log**; each opens full screen at its own address:
+
+| Card | Address | Who sees it |
+|---|---|---|
+| **User logins** | `reporting/logs/logins/` | everyone with Reporting |
+| **Email imports** | `reporting/logs/email/` | everyone with Reporting |
+| **Background jobs** - with a *All healthy* / *N need attention* note | `reporting/logs/jobs/` (Health), `?tab=history` (Job history) | *View background job health* |
+| **API activity** - opens System → API → Activity, where the keys are | `system/api/?tab=activity` | administrators |
+
+![Reporting - Logs, a card per log](images/reporting-logs-landing.png)
+
+The link above each log's title goes back to the cards. Old links to `reporting/logs/?tab=jobs` still work - they are sent to `reporting/logs/jobs/`.
+
+**Reporting → Settings** *(6.3.0)* - for people with *Change what background jobs are expected to do* - holds how background jobs are started: the built-in scheduler and its scheduled-task line, the Docker timezone note, and the switch for installs with no scheduled task. See [Background jobs §6](Background-Jobs#6-when-each-job-runs).
+
 - **Login attempt tracking** — successes and failures with IP and user agent
 - **Email import logs** — every mailbox check with imported / rejected counts
 - **Background jobs** *(#182)* — the health of every scheduled job and every run it has made, for people with *View background job health*. See [Background jobs](Background-Jobs).

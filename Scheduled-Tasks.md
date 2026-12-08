@@ -47,7 +47,7 @@ If you set FreeITSM up before 4.8.0, you probably have a scheduled task for each
 **To move over:**
 
 1. Add the one scheduled task for `cron/run.php` (above).
-2. Open **Reporting → System logs → Background jobs** and check the box at the top is green - *The built-in scheduler is running*. Give it a couple of minutes.
+2. Open **Reporting → System logs → Background jobs** and check the line at the top of **Health** is green - *The built-in scheduler is running*. Give it a couple of minutes. (**Reporting → Settings** shows the same, with the line to schedule when it is not running.)
 3. Remove the old per-job tasks, whenever suits you:
    - **Windows:** open Task Scheduler **as administrator** (tasks set to run as SYSTEM are hidden otherwise), and delete the ones named *FreeITSM ...* - but not the new *FreeITSM scheduler*. Or from an administrator Command Prompt, one at a time: `schtasks /delete /tn "FreeITSM SLA Breach Check" /f`.
    - **Linux:** `sudo crontab -u www-data -e` (or the user that holds them), and delete every line naming a script in `cron/` or `scripts/` - except the `cron/run.php` line.
@@ -58,7 +58,7 @@ If you set FreeITSM up before 4.8.0, you probably have a scheduled task for each
 
 ### No scheduled task at all?
 
-Some hosts allow no scheduled tasks. For those, **Background jobs** has a switch, **off by default**: *Start due jobs while somebody has FreeITSM open*. Each open analyst page checks once a minute and starts the scheduler if nothing else has. It is a fallback, not a schedule:
+Some hosts allow no scheduled tasks. For those, **Reporting → Settings** has a switch *(on Background jobs itself until 6.3.0)*, **off by default**: *Start due jobs while somebody has FreeITSM open*. Each open analyst page checks once a minute and starts the scheduler if nothing else has. It is a fallback, not a schedule:
 
 - **nothing runs while nobody has FreeITSM open** - a job due at 06:00 runs at the first page load after it;
 - PHP must be allowed to start a process, as the Intune sync needs (if FreeITSM cannot find PHP, it reads the path from the `intune_php_exe` setting - a row in `system_settings`, not on any screen; Intune itself is set up under **System → Integrations → Microsoft 365 → Intune** since 5.4.0);

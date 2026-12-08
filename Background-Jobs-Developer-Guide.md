@@ -24,7 +24,10 @@ How FreeITSM records every run of every background job, and how it decides wheth
 | `includes/workflow_scheduled.php` | ✏️ | `workflowScheduledRun()` now reports its three parts, which become the job's sources |
 | `reporting/settings/manifest.php`, `includes/capabilities.php` | 🔗 | `Cap::REPORTING_JOB_HEALTH`, `Cap::REPORTING_JOB_SETTINGS` - everyday-work permissions with `restrict => null` (always apply) |
 | `api/reporting/job_health.php` | 📖✏️ | The tab's API: `view=health|runs|run|summary`, `POST action=config` |
-| `reporting/logs/index.php`, `lang/en/reporting.php` (`jobs.*`) | 🖥️ | The Background jobs tab (`?tab=jobs`) |
+| `reporting/logs/index.php` | 🖥️ | *(6.3.0)* The **Logs landing** - a card per log; the Background jobs card reads `jobHealthSummary()` for *All healthy* / *N need attention*. Sends the old `?tab=jobs` to `jobs/` (301) |
+| `reporting/logs/includes/log_page.php`, `reporting/logs/{logins,email,jobs}/index.php` | 🖥️ | *(6.3.0)* **One log full screen.** Each folder page sets `$logView` and includes the shared view; Background jobs has the **Health** and **Job history** tabs (`?tab=history`). The view answers 404 when opened directly |
+| `reporting/settings/index.php`, `reporting/includes/header.php` | 🖥️ | *(6.3.0)* **Reporting → Settings**: the scheduler status and line, the timezone note, the fallback switch - behind `jobHealthMayConfigure()`, which also decides whether the header shows the Settings button |
+| `lang/en/reporting.php` (`jobs.*`, `logs.card_*`, `settings.*`) | 🖥️ | The strings |
 | `watchtower/index.php`, `system/index.php` | 🖥️ | The card and the notice - server-rendered from `jobHealthSummary()` |
 | `assets/js/mobile.js` | 🖥️ | The two job tables as cards on a phone (`data-log-type="jobs"` / `"job-runs"`) |
 | `api/v1/resources/jobs.php`, `api/v1/lib/routes.php`, `api/v1/lib/permissions.php`, `api/v1/spec.json` | 🔌 | `GET /jobs/health`, permission `job_health.read` |
@@ -130,7 +133,7 @@ function jobRunDetails(PDO $conn, array $run): ?array
 
 `null` = the job has no reader (the window shows nothing extra); `error` = it could not be read, and the window says so - an empty list there would claim "nothing failed".
 
-**Where it shows.** `api/reporting/job_health.php?view=run` returns it as `details`; `jobRunDetailsHtml()` in `reporting/logs/index.php` draws the **Failed items** table under the sources. `cron/intune_app_sync.php` prints the first `INTUNE_APP_SYNC_STDERR_LINES` (50) to stderr after the run - `docker logs` and cron mail carry them - then "and N more - see ... run #N".
+**Where it shows.** `api/reporting/job_health.php?view=run` returns it as `details`; `jobRunDetailsHtml()` in `reporting/logs/includes/log_page.php` draws the **Failed items** table under the sources. `cron/intune_app_sync.php` prints the first `INTUNE_APP_SYNC_STDERR_LINES` (50) to stderr after the run - `docker logs` and cron mail carry them - then "and N more - see ... run #N".
 
 **Intune's reader**, `intuneAppSyncRunFailures()` in `includes/intune.php`:
 
@@ -315,7 +318,7 @@ The old form (`interval`, `not_used`, no `mode`) is still what a **pushed** Hype
 
 ### The fallback - no scheduled task at all
 
-For an install that cannot have a scheduled task. **Off by default**: the switch is on the Background jobs tab (`POST action=fallback`, the "Change what background jobs are expected to do" permission), setting `scheduler_fallback` = `1`.
+For an install that cannot have a scheduled task. **Off by default**: the switch is on **Reporting → Settings** since 6.3.0 (`reporting/settings/index.php`; before that the Background jobs tab) (`POST action=fallback`, the "Change what background jobs are expected to do" permission), setting `scheduler_fallback` = `1`.
 
 1. The bell's once-a-minute poll (`get_notifications.php?count_only=1`, analyst bell only) answers `scheduler_due` from `jobSchedulerFallbackDue()`: switched on, no real heartbeat for 3 minutes (`JOB_SCHEDULER_STALE`), and `scheduler_fallback_next` has come round. Read-only - one `system_settings` read per poll.
 2. When it is due, the bell POSTs `api/reporting/scheduler_fallback.php`, which claims the minute with one atomic UPDATE of `scheduler_fallback_next` (ten tabs start it once) and starts `php cron/run.php --fallback --quiet` detached.
@@ -329,6 +332,31 @@ The PHP it starts is `intuneFindPhpExe()`'s, with the Intune PHP setting as the 
 User docs: [Scheduled tasks](Scheduled-Tasks) (the one line, Docker, the fallback) and [Background jobs](Background-Jobs) (the scheduler box, editing a schedule). In-app help: Reporting help, Background jobs section (`reporting.help.s3_jobs_scheduler`, `s3_jobs_fallback`). Feature Bingo: `reporting.job_scheduler`, `reporting.job_schedule_set`.
 
 ---
+
+### Where the screens are (6.3.0)
+
+Until 6.3.0 the logs were tabs on one page and Background jobs carried the scheduler box and the fallback switch above the health table. Now:
+
+```php
+// reporting/logs/jobs/index.php - each log is a folder with a two-line page
+$logView = 'jobs';
+require __DIR__ . '/../includes/log_page.php';
+```
+
+```php
+// reporting/logs/includes/log_page.php - refuses to be opened on its own
+if (!isset($logView) || !in_array($logView, ['login', 'email_import', 'jobs'], true)) { http_response_code(404); exit; }
+...
+$jobsTab = ($logView === 'jobs' && ($_GET['tab'] ?? '') === 'history') ? 'history' : 'health';
+```
+
+`renderJobs()` draws **both** panes on load (`data-jobs-pane="health"` / `"history"`) and `switchJobsTab()` shows one and rewrites the address with `history.replaceState`, so a reload or a shared link opens the same tab and the run window still finds job names from the health data.
+
+**What moved, and what stayed.** `schedulerHtml()` on Health is status only - one line, with a **Settings** link when the scheduler is stopped or missing, the timezone is unset, or the fallback is starting jobs. The full version with the scheduled-task line, the timezone note and `fallbackHtml()` / `saveFallback()` is in `reporting/settings/index.php`. Both read `job_health.php?view=health`; the fallback still saves with `POST action=fallback`.
+
+> ⚠️ **TRAP: the Health tab keeps the scheduler's status.** It is tempting to move "the first bit" wholesale to Settings. Don't: a stopped scheduler is the reason every job on Health turns overdue, and a page that shows thirty amber rows without saying why sends people hunting job by job.
+
+**Mobile:** the folder pages keep `data-mobile-page="rep-logs"`, so the card layouts in `assets/css/mobile.css` / `assets/js/mobile.js` (keyed on `data-log-type`) apply unchanged; the landing reuses the Reporting landing's `.report-card` rules.
 
 ## 5a. Run now (#343)
 
