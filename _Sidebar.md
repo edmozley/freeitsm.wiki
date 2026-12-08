@@ -413,6 +413,7 @@
     - [↳ 9 Demo data, testing and traps](Projects-Internals-9-Demo-Testing-and-Traps)
     - [↳ 10 Contractors](Projects-Internals-10-Contractors)
   - [↳ 📐 A chart of accounts - design (#282)](Project-Chart-Of-Accounts-Design)
+  - [↳ 📐 Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design)
   - [↳ 🛠️ Costs on tasks - Developer Guide](Project-Task-Costs-Developer-Guide)
 - [Assets](Assets)
   - [↳ 🛠️ Assets and the AI tools - Developer Guide](Assets-AI-Tools-Developer-Guide)
