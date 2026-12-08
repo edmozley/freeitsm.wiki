@@ -19,16 +19,16 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 
 | Module | Shared tools | Room-safe | Assistant-only | |
 |---|---|---|---|---|
-| Checklists | 0 | - | - | **none** |
-| Network Mapper | 0 | - | - | **none** |
-| Process Mapper | 0 | - | - | **none** |
 | War Room | 0 | 1 | - | Warbot only |
 | Wiki | 0 | - | - | **none** |
 | Calendar | 1 | - | - |  |
+| Checklists | 1 | - | - |  |
 | Domains | 1 | - | - |  |
 | Files | 1 | - | - |  |
 | LMS | 1 | - | - |  |
+| Network Mapper | 1 | - | - |  |
 | People | 1 | - | - |  |
+| Process Mapper | 1 | - | - |  |
 | Reporting | 1 | - | - |  |
 | Watchtower | 1 | - | - |  |
 | Workflow | 1 | - | - |  |
@@ -42,12 +42,14 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Starters | 2 | - | - |  |
 | Assets | 3 | 1 | - |  |
 | Knowledge | 3 | 1 | - |  |
-| Tasks | 3 | - | - |  |
 | Changes | 4 | 1 | - |  |
+| Tasks | 4 | - | - |  |
 | Projects | 6 | 5 | 19 |  |
-| Tickets | 7 | 4 | - |  |
+| Tickets | 8 | 4 | - |  |
 
-**5 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**2 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+
+Two gaps are deliberate: **War Room** stays out of MCP and Talk because its search covers private messages (see `mcpWarbotToolMap()`); **Wiki** is the old System Wiki module, due to be retired - the Engineering wiki that replaces it is searched by `search_wiki` (administrators only).
 
 ## Shared tools (MCP and Talk)
 
