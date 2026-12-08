@@ -574,6 +574,14 @@ Links are handed to a resolver from the store. A link to a `.md` file becomes `<
 
 ---
 
+## 9a. 🤖 The AI tool `search_wiki` *(after 6.1.0, MCP expansion Wave 3)*
+
+An administrator can ask Talk or an AI app connected through MCP **"which table holds leases?"** or **"what does our handbook say about comments?"**. The tool `search_wiki` calls **`ewSearch($q, 10)`** (`includes/engineering_wiki/store.php`) - the same search as System -> Engineering wiki's search box (`api/system/engineering-wiki/search.php`): every word must appear, titles rank above bodies, handbook pages above code pages - and answers with each page's title, path and a line around the first word.
+
+**Administrators only, like the page** (`admin_api_guard.php`): the tool's entry has `'available' => analystIsAdmin(...)`, so nobody else is even offered it, and the handler checks again. The pages describe this install, not a company's records, so it is `company_safe`; `module` is `null` because the Engineering wiki lives under System, not in a module.
+
+Tests: [`tests/mcp-wiki-tools.php`](Developer-Tests-Integrations#testsmcp-wiki-toolsphp) - they search the pages that ship in git.
+
 ## 10. 🚀 Releasing
 
 Before a release, refresh the Code map from the command line so the shipped pages match the code:

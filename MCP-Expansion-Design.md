@@ -108,7 +108,7 @@ Which tools may send their answers to an outside AI. Talk and Warbot pass every 
 | **Workflow** | `workflow_failures` | workflows that failed recently, and why - **BUILT after 6.1.0** |
 | **Reporting** | `report_packs` | which packs exist and when they last ran (not their content) - **BUILT after 6.1.0** (packs keep no run history; it says when each last changed) |
 | **LMS** | `training_due` | training due or overdue, mine or my team's - **BUILT after 6.1.0** (the team's only for LMS managers) |
-| **Files**, **Wiki** | `find_file`, `search_wiki` | find a file or a page by name or words - `find_file` **BUILT after 6.1.0** (not company_safe: folders have no company) |
+| **Files**, **Wiki** | `find_file`, `search_wiki` | find a file or a page by name or words - `find_file` **BUILT after 6.1.0** (not company_safe: folders have no company); `search_wiki` **BUILT** - the Engineering wiki, administrators only, like its page |
 | **Network / Process Mapper** | `find_diagram` | which diagrams show a device or a process |
 | **War Room** | - | stays out of MCP on purpose (its search covers private messages - see `mcpWarbotToolMap()`) |
 

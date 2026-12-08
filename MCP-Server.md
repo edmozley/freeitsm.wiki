@@ -68,6 +68,7 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 | `report_packs` *(after 6.1.0)* | The **Report Packs** you can open - yours and those shared with you - with description, owner and when changed. Names only: it never runs a pack | Reporting |
 | `training_due` *(after 6.1.0)* | Your **training** (LMS courses) overdue or due in the next few days and not finished - or, for LMS managers only, everyone in your teams | LMS |
 | `find_file` *(after 6.1.0)* | **Folders and files in Files by name** (not contents), wildcards allowed, with path, size and date - only where you can View; audited. **Not offered to a key limited to some companies** (folders have no company) | Files |
+| `search_wiki` *(after 6.1.0)* | Search the **Engineering wiki** - how this install is built (tables, files, functions) and the engineering handbook - with page names and a matching line. **Administrators only** | System |
 | `my_tasks` *(after 6.0.2)* | The open tasks **you** are working on - assigned to you or where you collaborate - soonest due first; optionally your teams' too | Tasks |
 | `tasks_due` *(after 6.0.2)* | Tasks that are **overdue** or due within the next few days - yours, your teams', or every task you may see | Tasks |
 | `task_summary` *(after 6.0.2)* | One task in full: status, dates, who has it, its description, subtasks done and outstanding, collaborators, project and its latest history | Tasks |

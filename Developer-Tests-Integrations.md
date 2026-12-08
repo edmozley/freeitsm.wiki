@@ -699,6 +699,14 @@ MCP expansion Wave 3 - `find_file` (`filesFindByName()`). Needs `FREEITSM_TEST_D
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-file-tools.php
 ```
 
+## `tests/mcp-wiki-tools.php`
+
+MCP expansion Wave 3 - `search_wiki` (`ewSearch()`). Needs `FREEITSM_TEST_DATABASE`. 8 checks over the Engineering wiki pages that ship in git, with a ZZ administrator and a ZZ analyst. Covers: the handbook page *Standard parameters* found by its title words and ranked first; the same hits as the page's own search; every word must match; too short; a non-administrator refused by the handler; offered to an administrator's key and Talk, **not** to anyone else.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-wiki-tools.php
+```
+
 ## `tests/mcp-forms-tools.php`
 
 MCP expansion Wave 1 - `requests_waiting` and `request_status`, over the approvals inbox's own `catalogueApprovalsList()` (*mine*, and the new *one*). Needs `FREEITSM_TEST_DATABASE`. 12 checks. A ZZ form needing approval, two ZZ analysts, a ZZ requester and three ZZ requests (waiting on me, waiting on the other analyst, approved), one with a ZZ answer; all removed. Covers: the request waiting on me listed with form and requester, the other two not, the answer never sent, the inbox agreeing (positive control: the other analyst sees theirs); `request_status` on a waiting request (on whom), an approved one (by whom), still no answers, an unknown number; both tools offered to Talk and to a key with no extra tick.
