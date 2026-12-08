@@ -350,6 +350,8 @@ if (!isset($logView) || !in_array($logView, ['login', 'email_import', 'jobs'], t
 $jobsTab = ($logView === 'jobs' && ($_GET['tab'] ?? '') === 'history') ? 'history' : 'health';
 ```
 
+**Find a job** (`#jobsSearch`, the action row's `.action-row-search` look) filters Health in the browser: each row carries `data-find` (name, affects line and translated health, lower-cased) and `jobsSearchApply()` hides the rest, shows `#jobsNoMatch` when none match, and runs again at the end of `renderJobs()` so Refresh keeps the filter. Nothing is fetched - every job is already on the page.
+
 `renderJobs()` draws **both** panes on load (`data-jobs-pane="health"` / `"history"`) and `switchJobsTab()` shows one and rewrites the address with `history.replaceState`, so a reload or a shared link opens the same tab and the run window still finds job names from the health data.
 
 **What moved, and what stayed.** `schedulerHtml()` on Health is status only - one line, with a **Settings** link when the scheduler is stopped or missing, the timezone is unset, or the fallback is starting jobs. The full version with the scheduled-task line, the timezone note and `fallbackHtml()` / `saveFallback()` is in `reporting/settings/index.php`. Both read `job_health.php?view=health`; the fallback still saves with `POST action=fallback`.
