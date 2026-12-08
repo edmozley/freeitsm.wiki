@@ -29,7 +29,7 @@ So the reasons were recorded twice and shown nowhere. Until it can be seen in Fr
 docker exec <freeitsm container> grep FAIL /var/www/html/logs/intune_app_sync.log
 ```
 
-Every writer into `logs/` goes through `appLogPath()` (`includes/app_logs.php`), which keeps the folder's deny-all `.htaccess` and `web.config` in place.
+Every writer into `logs/` goes through `appLogPath()` (`includes/app_logs.php`), which keeps the folder's deny-all `.htaccess` and `web.config` in place. (Found while looking into this request: the folder used to have no such files - see [the 6.2.0 security write-up](Intune-Logs-Readable-December-2026).)
 
 ## Stage 1 - show what is already recorded (agreed, not built)
 

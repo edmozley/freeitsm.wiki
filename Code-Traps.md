@@ -53,6 +53,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **Table names are case-sensitive on Linux: write them exactly as `database/freeitsm.sql` creates them.** MySQL and MariaDB on Windows ignore the case of table names, so a wrong case passes every test on a Windows machine and fails on Docker, a Raspberry Pi or any Linux server. The War Room / MCP tool `morning_checks` read `morningchecks_results` (the table is `morningChecks_Results`) and so failed everywhere but Windows until after 6.1.0 ([Morning check schedules - Developer Guide](Morning-Check-Schedules-Developer-Guide#-the-ai-tool-morning_check_history-after-610-mcp-expansion-wave-2)). `tests/mcp-history-tools.php` scans for that spelling.
 
+- **Anything written into `logs/` goes through `appLogPath()`** (`includes/app_logs.php`), never a path built from `__DIR__`. The folder is in the document root; the Intune syncs created it with a bare `mkdir()` and their logs were readable over the web from 1.0.0 to 6.1.0 ([write-up](Intune-Logs-Readable-December-2026)). `tests/app-logs-protected.php` fails on a hand-built path.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

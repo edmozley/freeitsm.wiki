@@ -827,6 +827,7 @@
   - [↳ 🎫 #248 A department rule never matched on four routes](Issue-248-Department-Rules-Never-Matched-On-Four-Routes)
   - [↳ 🔒 A directory account could be matched to someone else](Directory-Accounts-Could-Be-Matched-To-Someone-Else)
   - [↳ 🎫 #244 Reply went to the assigned analyst](Issue-244-Reply-Went-To-The-Assigned-Analyst)
+  - [↳ 🔒 6.2.0: Intune log files readable over the web](Intune-Logs-Readable-December-2026)
   - [↳ 🔒 6.1.0: shared keys and machine lists](Shared-Keys-And-Machine-Lists-December-2026)
   - [↳ 🔒 People pages listed tickets from other departments](People-Tickets-Ignored-Departments-December-2026)
   - [↳ 🔒 Listed to colleagues who could not open it](Listed-But-Not-Allowed-To-Open-December-2026)
