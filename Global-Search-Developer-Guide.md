@@ -25,7 +25,7 @@
 | `includes/search/search.php` | The scope keys applied in SQL - including `exclude_source_types` and `exclude_confidential_tickets` |
 | `includes/services/search.php` | `GlobalSearchService::search()` (PR 1), `MAX_QUERY_LENGTH` |
 | `search/index.php`, `search/help.php`, `search/includes/header.php` | The results page and its help |
-| `assets/js/global-search.js`, `assets/js/search-box.js`, `assets/css/global-search.css` | The page; the box and its chips and pickers (shared with the home page) |
+| `assets/js/global-search.js`, `assets/js/search-box.js`, `assets/css/global-search.css` | The page and its two layouts; the box and its pickers (shared with the home page) |
 | `api/search/query.php` | The page's endpoint (session) |
 | `api/system/global_search_settings.php`, `system/search/index.php` | System → Search's Global Search panel (administrators, CSRF) |
 | `includes/waffle-menu.php`, `assets/js/command-palette.js` | `CP_GLOBAL_SEARCH` and the *See all results* row; `renderCommandPalette()` lifted out so the home page can load the palette |
@@ -114,6 +114,52 @@ var href = p.url && !/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(p.url) ? ROOT + p.url : 
 
 Absolute URLs and root-relative ones are left alone. `record-preview.js?v=2` on every page that loads it.
 
+## The results page's two layouts (6.3.0)
+
+Ed drew two mockups and asked to toggle between them; both are built over **one renderer**:
+
+| Layout | `body` class | What is drawn |
+|---|---|---|
+| List (default) | `gs-view-list` | `#gs-tabs` (one tab per group with its count), `#gs-dropdowns` (date, company), one column |
+| Filters and preview | `gs-view-split` | `#gs-filters` (type ticks, date radios, company), results, `#gs-preview` |
+
+- **The choice** is the user preference `search_layout` (`list` / `split`), read in `search/index.php` into the body class so the first paint is right, and saved by `setView()` through `api/system/set_user_preference.php`. A failed save says so on the page (`search.layout_not_saved`) - the layout still switches for this visit.
+- **Split needs a wide window.** CSS draws the side panels only inside `@media (min-width: 1100px)`, and `splitActive()` in the JS uses the same `matchMedia`, so the tabs or the filters are drawn - never both, never neither. Crossing the line re-renders. 🔑 Change the 1100 in both places or neither.
+- **The query text is still the source of truth.** The tabs, dropdowns and ticks only rewrite `q` (`setKeyword()`, and `setGroups()` for several `in:`), then `go()`. Unticking one type of eight writes the other seven `in:` words - verbose, but honest and bookmarkable. Ticking all removes them.
+- **Date presets** are `after:` days counted back from today (`presetDays()`); any other `after:`/`before:` shows as a *custom* choice labelled with its dates.
+- **The preview panel** reuses `FreeITSMPreview.get(type, id)` - added to `assets/js/record-preview.js` for this, sharing the ⓘ card's cache and its one-answer-for-every-failure rule. The row's own fields (created, company, snippet) draw first; the record's fields replace the status pills when they arrive. `previewSeq` drops an answer that lands after another row was picked.
+- **Arrow keys** walk `current.rows` (every result drawn, in screen order) only when nothing that takes keys has focus.
+
+### What the service adds for it
+
+```php
+// includes/services/search.php - search()
+$counts = searchCorpusModuleCounts($conn, $text, array_merge($scope, ['source_types' => $allTypes]));
+...
+foreach ($allowed as $g) $countMap[$g] = (int)($counts['groups'][$g]['total'] ?? 0);
+$out['counts'] = (object)$countMap;
+```
+
+- **`counts`** - the total in **every** group the reader may search, whatever `in:` chose, so the tabs and ticks can show the groups that were left out. One counts query; the grouped view reuses it (so the *one counts query per grouped search* test still holds). A single-group search now runs it too - one extra query.
+- **`status`** `{name, colour, closed}` and **`department`** on each record, from `statusAndDepartment()` (`STATUS_SOURCES` maps each type to its status table). Best effort: missing tables or columns give no pills and a log line. Only a `#hex` colour reaches the page.
+- **`sort`** - `'newest'` or `'relevance'`; anything else is relevance. Passed to `searchCorpusQuery()` as `order`.
+
+```php
+// includes/search/search.php
+function searchRecordCreatedSql(string $alias = 'sd'): string {
+    $t = "'" . implode("','", searchTicketSourceTypes()) . "'";
+    return "(CASE WHEN $alias.source_type IN ($t) AND $alias.ticket_id IS NOT NULL"
+         . " THEN (SELECT tk.created_datetime FROM tickets tk WHERE tk.id = $alias.ticket_id)"
+         . " WHEN $alias.source_type = '" . SEARCH_SOURCE_KB_ARTICLE . "'"
+         . " THEN (SELECT ka.created_datetime FROM knowledge_articles ka WHERE ka.id = $alias.source_id)"
+         . " ELSE $alias.source_datetime END)";
+}
+```
+
+⚠️ **TRAP: newest is the RECORD's created date, not `sd.source_datetime`.** A ticket's email and note rows carry their own dates and an article's row carries its *modified* date, so sorting by those would put an old ticket with a new note above one raised today - under a row that says *Created* months ago. Tickets and articles are read from their own tables by primary key.
+
+REST takes the same `sort` and returns the same `counts`, `status` and `department` (`api/v1/spec.json`).
+
 ## Traps
 
 - **Every door checks the switch itself** - there is no single gate in front of them.
@@ -128,6 +174,7 @@ Absolute URLs and root-relative ones are left alone. `record-preview.js?v=2` on 
 | `global-search-ui.php` | 40 | The page, endpoint and Ctrl-K row off and on; the home box (off, ticked while off, unset, on); the settings rule (kept while off, administrators only, never saved by GET, a partial save); an analyst with no covered module; an array `q`; no session; the badges |
 | `global-search-previews.php` | 26 | Project and document previews, each refusal with a positive control: members-only project, another company, deleted, orphan and other-company documents, a parent the reader cannot see left unnamed, no module; a link document has no Open link |
 | `api-global-search.php` | 22 | REST scope by key permission and company, 404 while off, the `GET /` listing, the OpenAPI check |
-| `global-search-service.php` | 54 | PR 1's checks, plus the switch, the MCP text levels, document modules, the Default company, `doc_kind`, the query cut, and **confidential tickets left out for MCP under block** (positive controls: the ordinary ticket, the page, REST, the *allow* policy) |
+| `global-search-service.php` | 60 | PR 1's checks, plus the switch, the MCP text levels, document modules, the Default company, `doc_kind`, the query cut, and **confidential tickets left out for MCP under block** (positive controls: the ordinary ticket, the page, REST, the *allow* policy); `counts` covering a group `in:` left out, `sort=newest` by created date, an unknown sort read as relevance, the `status`/`department` fields |
+| `waffle-script-present.php` | 30 | Every header that draws the waffle button also prints `renderWaffleMenuJS()` - the search page's did not, so its waffle did nothing (6.0.0-6.2.0) |
 
 See [Developer tests - Knowledge](Developer-Tests-Knowledge#global-search-tests).

@@ -27,6 +27,7 @@ purpose.
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
 | [`docker-storage-volumes.php`](#testsdocker-storage-volumesphp) | Nothing |
 | [`header-ids-unique.php`](#testsheader-ids-uniquephp) | Nothing - CI runs it |
+| [`waffle-script-present.php`](#testswaffle-script-presentphp) | Nothing |
 | [`files-s3-followups.php`](#testsfiles-s3-followupsphp) | Database (one transaction, rolled back) and temporary folders; no S3 server |
 | [`php-version-guard.php`](#testsphp-version-guardphp) | Docker (PHP 7.4, 8.4); section 0 needs nothing |
 | [`cap-enum-usage.php`](#testscap-enum-usagephp) | Nothing |
@@ -553,6 +554,20 @@ php tests/docker-storage-volumes.php
 ```
 
 Needs nothing - no Docker, no database.
+
+## `tests/waffle-script-present.php`
+
+### What it tests
+
+That **every file that draws the waffle button also prints its script**. `renderWaffleMenuButton()` draws `onclick="toggleWaffleMenu()"`, and that function is defined only by `renderWaffleMenuJS()`. The Global Search page's header (`search/includes/header.php`) called the first and not the second from 6.0.0 to 6.2.0, so its waffle did nothing - no error anyone saw without opening the console.
+
+It reads every `.php` file outside `vendor/`, `node_modules/`, `tests/` and `engineering-wiki/`, and fails each one that contains `renderWaffleMenuButton(` without `renderWaffleMenuJS(`:
+
+```
+  FAIL search/includes/header.php draws the waffle button but never calls renderWaffleMenuJS()
+```
+
+**The control:** the 6.2.0 search header - 29 passed, 1 failed; with the fix, 30 passed.
 
 ## `tests/header-ids-unique.php`
 

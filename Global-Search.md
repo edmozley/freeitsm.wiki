@@ -26,10 +26,32 @@ There are three ways in:
 
 ### The results page
 
-- Results are **grouped by module** with a count each (*Tickets (3)*), the best three of each shown. **See all** on a group gives a ranked list of 20 with **More** for the next.
-- The **chips** under the box narrow it: a module, **After** / **Before** a date (a date picker opens), and **Company** on a multi-company install.
-- Each result shows its reference, title, the words found highlighted in a line of text, and when it was created. Click it to open the record.
-- The small **ⓘ** beside a result opens a **preview** - status, owner, dates and so on - without leaving the page, with an **Open** link. See [Record previews](Record-Previews).
+The page comes in **two layouts**. The two buttons to the right of the search box switch between them, and your choice is remembered **for you only** (a personal preference - nobody else's page changes). *(6.3.0)*
+
+**List** - the first button, and the default:
+
+![The results page in the List layout](images/global-search-list.png)
+
+- A **tab** for each module with its count (*All 6 · Tickets 3 · Tasks 2 · Knowledge 1*); a tab shows just that module.
+- On the right, a **date** dropdown - *Any date*, *Last 30 days*, *Last 12 months*, *Custom range…* (opens the date picker) - and, on a multi-company install, **All companies** or one company.
+- Results are **grouped by module**, the strongest first, the best three of each shown. **See all** on a group gives a ranked list of 20 with **More** for the next. When many modules match, the two strongest are shown and one button - *Show 13 more results in Changes, Documents and Tasks* - shows the rest.
+
+**Filters and preview** - the second button:
+
+![The results page in the Filters and preview layout](images/global-search-split.png)
+
+- On the left, **ticks** for each module (with its count), the same date choices, and the company.
+- In the middle, the results, one line of text each.
+- On the right, the result you picked: its kind, title, status, the text found, its details (who it is with, priority, and so on), **Open**, and **Copy** (a link to it). **↑** / **↓** move through the results and **Enter** opens one.
+- It needs a wide window (about 1100 pixels). On a narrower window, and on a phone, the page shows the List layout instead - your choice is kept for when the window is wide again.
+
+In both:
+
+- Each result has an **icon for its kind** in its module's colour, its reference, title and the words found highlighted; under it its kind, **status** (in the status's own colour), a ticket's **department**, the company and when it was created. Click the title to open the record.
+- **Sort**, above the results: **Best match** or **Newest first** (by the day each record was created). The search finds the same records either way; only the order changes.
+- **Refine with** `in:` `after:` `before:` `company:` under the box: click one to type it into the box and open its picker.
+- The tabs, ticks and dropdowns only write words into the box (`in:tasks`, `after:2026-11-08`, …), so what you picked can be read, changed and bookmarked.
+- The small **ⓘ** beside a result (List layout) opens a **preview** - status, owner, dates and so on - without leaving the page, with an **Open** link. See [Record previews](Record-Previews).
 
 ### Search words
 
@@ -42,7 +64,7 @@ There are three ways in:
 | `after:2026-11-01` / `before:2026-12-01` | created on or after / before a date |
 | `company:Acme` or `company:"Acme Ltd"` | one company (multi-company installs) |
 
-The chips write these words for you. Very short words are ignored, and the page says so.
+The tabs, ticks and dropdowns write these words for you. Very short words are ignored, and the page says so.
 
 ## What you can see
 
