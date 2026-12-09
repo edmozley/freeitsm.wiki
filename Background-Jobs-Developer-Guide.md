@@ -772,6 +772,55 @@ else                      $outcome = 'ok';
 
 `intuneRunSync()` now returns its counts (`processed`, `failed`, `error`) for the job to judge by.
 
+### The same app twice on one device *(fixed after 6.4.0)*
+
+The software sync's log showed it first, on a client's install: 94 of 166 devices failed with `Duplicate entry ... ux_software_detail_host_app_source`. Intune's `detectedApps` can list **one app more than once** for a device - two versions side by side - and both map to one `software_inventory_apps` row, while `software_inventory_detail` allows one row per (host, app, source). Worse, the device's list was deleted first and written row by row, so a failure left **half a list**, on every run.
+
+Now the list is written in **one transaction**, and new applications are announced to workflows only after it commits:
+
+```php
+function intuneUpsertSoftwareForAsset(PDO $conn, int $assetId, array $apps): int {
+    /* TRAP (found through a client's job log, 9 Dec 2026): Intune's detectedApps can list the
+       SAME app more than once for one device - typically two versions side by side. Both map
+       to one software_inventory_apps row, and software_inventory_detail allows one row per
+       (host, app, source), so the second insert failed the whole device ("Duplicate entry ...
+       ux_software_detail_host_app_source"). Rows are now gathered per app RECORD first (not
+       per name - two names the collation treats as equal are one app too) and the newest
+       version kept.
+       And the wipe-and-rewrite is ONE transaction: it used to delete the device's list, write
+       apps until the failure and stop, leaving a half list that every later run repeated. */
+    $own = !$conn->inTransaction();
+    $discovered = [];
+    if ($own) $conn->beginTransaction();
+    try {
+        $count = intuneWriteSoftwareForAsset($conn, $assetId, $apps, $discovered);
+        if ($own) $conn->commit();
+    } catch (Throwable $e) {
+        if ($own && $conn->inTransaction()) $conn->rollBack();
+        throw $e;
+    }
+    // New applications are announced only once they are committed - a workflow must never act
+    // on an app row a rollback then takes away.
+    if ($discovered) {
+        require_once dirname(__DIR__) . '/workflow/includes/engine.php';
+        foreach ($discovered as $d) WorkflowEngine::dispatch('software.application_discovered', ['application' => $d]);
+    }
+    return $count;
+}
+```
+
+and the rows are gathered per application **record** (not per name - two names the collation treats as equal are one app) keeping the newest version:
+
+```php
+        // The same app twice on one device: keep the newer version (version_compare, so 10.2 beats 9.8).
+        $prev = $rowsByApp[$appId] ?? null;
+        if ($prev === null || version_compare((string)$version, (string)$prev[0], '>')) {
+            $rowsByApp[$appId] = [$version, $sizeBytes];
+        }
+```
+
+`tests/intune-software-duplicates.php` (7): two versions give one row with the newer one, other capitals give one app, the count is the rows written, and a write forced to fail part way (a temporary trigger on the test database) leaves the previous list exactly as it was. Both the duplicate and the part-way failure fail on the old code.
+
 ### The tab
 
 `intuneJobsLastRun()` reads the newest non-skipped `job_runs` row of each job, so the Intune tab (since 5.4.0 Intune's **Import** page and the Microsoft 365 page under System → Integrations) says when each last ran from Background jobs and how it went. Button syncs write only their own `intune_sync_jobs` / `intune_app_sync_jobs` rows, never `job_runs`, and are not counted.

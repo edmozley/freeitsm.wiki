@@ -607,6 +607,22 @@ Runs of `webhook_deliveries` and `domains` with every level ticked; a delivery t
 FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/job-failure-where.php
 ```
 
+## `tests/intune-software-duplicates.php`
+
+### What it tests
+
+The Intune software sync when a device lists the same app twice ([Background jobs - Developer Guide](Background-Jobs-Developer-Guide#the-same-app-twice-on-one-device-fixed-after-640)), 7 checks: one row with the newer version, one app for a name in other capitals, the count is the rows written, and a write that fails part way keeps the previous list (with no transaction left open).
+
+### How it works
+
+A ZZ asset and ZZ applications, written through `intuneUpsertSoftwareForAsset()` directly; the part-way failure is a temporary `BEFORE INSERT` trigger that refuses one row, dropped again in `finally`. Test database only.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/intune-software-duplicates.php
+```
+
 ## `tests/job-run-details.php`
 
 ### What it tests
