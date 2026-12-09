@@ -1,6 +1,6 @@
 # Project numbering, nested projects and a second account catalogue - design
 
-**Status: AGREED** (8 December 2026). Requested by email by a supporter of the project who runs projects for a public-sector organisation. Ed agreed the numbering design on 30 November 2026. The requester answered the open questions on 30 November 2026, and the answers are recorded below. The build runs in three stages, in the order below.
+**Status: AGREED** (8 December 2026). Requested by email by a supporter of the project who runs projects for a public-sector organisation. Ed agreed the numbering design on 30 November 2026. The requester answered the open questions on 30 November 2026, and the answers are recorded below. The build runs in three stages, in the order below. **Stage 1 (numbering) is BUILT** - 9 December 2026, see [Project numbering - Developer Guide](Project-Numbering-Developer-Guide) and [Projects → Project numbers in your own format](Projects#project-numbers-in-your-own-format-640).
 
 Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-Guide), [Chart of Accounts](Chart-of-Accounts), [Project Chart of Accounts design](Project-Chart-Of-Accounts-Design).
 
@@ -25,8 +25,9 @@ Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-G
 | 7 | Second catalogue: a mapping, or two accounts on every line? | **(a) A mapping.** One or more of the install's accounts map to one main account in the second catalogue. Nobody enters anything twice. | 30 Nov 2026 |
 | 8 | Does the second catalogue apply to every project? | **Every project.** An item not in the approved plan cannot be bought. | 30 Nov 2026 |
 | 9 | Format design (agreed with Ed) | Lists an administrator defines, each used as a token in a format such as `CNSS-{PLAN}-{DEPT}-{YYYY}-{####}`. The counter's scope (which lists it counts within) and its reset (yearly or never) are settings. A number is issued **once**, when every value the format needs is set, and **never changes**. Until then the project shows `PRJ-0042`, and every old `PRJ-` reference keeps working. Numbering is **off by default**, so an existing install keeps `PRJ-`. | 30 Nov 2026 |
+| 10 | Numbering projects that already exist | **A "Number existing projects" action, off unless pressed** (Ed). Shown only while numbering is on and some projects have no number. It numbers, once, every project with no number that has every value the format needs, **oldest first**, through the same counter as a new project; the ones still waiting are listed with what they need. A numbered project is never renumbered, and pressing it again numbers only the newly ready. Projects-settings permission only. | 9 Dec 2026 |
 
-## Stage 1 - project numbering
+## Stage 1 - project numbering - BUILT (9 Dec 2026)
 
 - **Projects → Settings → Numbering**:
   - a switch (off by default);

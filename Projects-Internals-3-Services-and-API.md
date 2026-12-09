@@ -1058,6 +1058,8 @@ HTTP/1.1 422
 }
 ```
 
+*6.4.0:* `code` is the project's issued number once it has one ([Project numbering](Project-Numbering-Developer-Guide)), and every project also carries `number` (null until issued) and `number_values` (`{list_id: value_id}`). Create and update accept `number_values`; `GET /projects?code=` finds one project by its PRJ- code or its number.
+
 ---
 
 ## 10. MCP and Warbot: one file of answers
@@ -1071,7 +1073,7 @@ The caller passes a **scope**: `[' AND p.tenant_id ...', [args]]` for alias `p`,
 | Function | Answers |
 |---|---|
 | `projectAssistRows($conn, $scope, $where, $args, $limit)` | decorated rows (+ `_budget`), ordered active, proposed, on hold, closed, cancelled, then target date; limit capped at 500 |
-| `projectAssistFind($conn, $scope, $ref)` | one project by `PRJ-0042` / `prj42` / `42`, or a unique part of its name (an exact name wins among several); `ServiceError` `missing_field`, `ambiguous` (*Several projects match "move": PRJ-0042 …, PRJ-0051 …. Use the code.*) or `not_found` (*No project "x" that you can see.*) |
+| `projectAssistFind($conn, $scope, $ref)` | one project by `PRJ-0042` / `prj42` / `42` or, since 6.4.0, its issued number (`projectIdFromRef()`, [Project numbering](Project-Numbering-Developer-Guide#7-finding-a-project-by-either-reference)), or a unique part of its name (an exact name wins among several); `ServiceError` `missing_field`, `ambiguous` (*Several projects match "move": PRJ-0042 …, PRJ-0051 …. Use the code.*) or `not_found` (*No project "x" that you can see.*) |
 | `projectAssistWhy($p)` | why it is the colour it is: set by hand, each exception, overdue tasks, missed milestones, late dependencies or decisions, escalations, change requests waiting, benefit reviews due, a ticket spike |
 | `projectAssistLine($p)` | `PRJ-0042 Leeds office move [active, amber, high priority, 55% of 38 task(s) done, target 2026-11-30, led by Sam Patel] - 2 overdue task(s); 1 escalated` |
 | `projectAssistList($conn, $scope, $args)` | `status` (`live` = proposed + active, the default; `all`; or one status), `health`, `q`, `limit` (1-100, default 25) |

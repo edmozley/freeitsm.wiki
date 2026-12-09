@@ -46,6 +46,7 @@ purpose.
 | [`projects-assistant-reads.php`](#testsprojects-assistant-readsphp) | Database (a ZZPR project, removed) |
 | [`job-health.php`](#testsjob-healthphp) | Database (a made-up job key, removed) |
 | [`job-run-details.php`](#testsjob-run-detailsphp) | Database (ZZ assets, Intune batches and a run, removed) |
+| [`project-numbering.php`](#testsproject-numberingphp) | Database (ZZPN lists and projects, removed; numbering settings put back) |
 | [`job-logs.php`](#testsjob-logsphp) | Database (ZZ runs and settings, put back), a temporary folder, and the install's `logs/` for the HTTP part |
 | [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
@@ -495,6 +496,22 @@ php tests/job-health.php http://localhost/freeitsm-app
 ```
 
 See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
+
+## `tests/project-numbering.php`
+
+### What it tests
+
+**Project numbering** ([Project numbering - Developer Guide](Project-Numbering-Developer-Guide)), 47 checks through the real service: numbering off changes nothing; the format is checked (the counter once, the year for a yearly reset, safe text, lists that exist); a number is issued only when every list has a value, and never changes after (values fixed, a new format or date ignored); one counter per department and per year; the counter's row lock (a second connection times out while the first holds it, then gets the next value); a counter wound back skips numbers in use; a narrower scope shares a counter; the start-date year waits for a start date; `projectIdFromRef()` finds a project by PRJ- code, by number in any case and by id; **Number existing projects** numbers only unnumbered projects with every value, oldest first, lists the waiting ones with what they need, does nothing new on a second press and never touches a numbered project. With a base URL (forged administrator session): the Numbering tab's screen, a refused format, the button with and without its CSRF token, the form's lookups and a project page's code.
+
+### How it works
+
+Two ZZPN lists with their own values make every counter key new, so earlier runs never collide. The `project_number_*` settings are read first and put back in `finally`; the projects, lists and their counters are deleted.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/project-numbering.php http://localhost/freeitsm-prtest
+```
 
 ## `tests/job-logs.php`
 

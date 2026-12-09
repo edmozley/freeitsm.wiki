@@ -647,7 +647,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 
 ## Settings and permissions
 
-**Projects → Settings** (in the module's menu) has seven tabs. Each needs its own permission, ticked on a role in [System → Roles](Roles-and-Permissions); **Manage Projects** covers all seven, and also lets its holder change or delete any project. Somebody with none of them sees *Nothing to configure here*.
+**Projects → Settings** (in the module's menu) has eight tabs. Each needs its own permission, ticked on a role in [System → Roles](Roles-and-Permissions); **Manage Projects** covers all eight, and also lets its holder change or delete any project. Somebody with none of them sees *Nothing to configure here*.
 
 | Tab | What it sets |
 |---|---|
@@ -657,6 +657,7 @@ The stage in progress also carries a chip, *2 change(s) not approved*, on the Ga
 | **RAID** | The five words for the probability scale and for the impact scale, one box per step, lowest first. A word may contain a comma. Left as they are, the defaults show in each person's own language |
 | **Budget** | The currency for new projects, whether a project may choose its own, how logged time is costed (hours / one rate / each analyst's rate), and the hourly rates - the default and each analyst's - each from a date. *(3.3.0)* **The overspend tolerance measures** what has been spent (default) or [the forecast](#the-forecast-330), and **Estimates in the forecast** - whether hours still estimated on open tasks count, priced at today's rate (yes). Its own permission: analysts' rates are close to pay |
 | **AI** | The AI provider, model and API key the [AI project manager](#the-ai-project-manager-briefings-and-reports) uses, with a **Test** button. Its own permission: the key spends your organisation's money. Nothing is sent to a provider until somebody presses Brief me or Draft, asks the [Ask AI](#ask-ai---the-project-assistant-330) assistant something, or a project has a report schedule |
+| **Numbering** *(6.4.0)* | Project numbers in your own format - off until you switch it on. See [Project numbers in your own format](#project-numbers-in-your-own-format-640) |
 | **Templates** | Every template. Untick **Offered** to stop offering a built-in one; the pencil on one of your own renames it, switches it off or deletes it. Deleting a template never changes the projects started from it. The same permission lets someone save a project as a template |
 
 ### The General tab, option by option
@@ -698,6 +699,57 @@ A project's **team** is its project manager, the person who created it, and its 
 The rule about changing a project covers everything on it: its details, stages, tasks added on the Plan, putting a task in or taking it out from the Tasks board, connections, people, scope, RACI, RAID, the business case, tolerances and gate decisions.
 
 ---
+
+## Project numbers in your own format *(6.4.0)*
+
+Many organisations already number their projects - on budgets, on paper, in emails - in a format of their own, such as **CNSS-POA-DTIC-2027-0001**: the organisation, the plan the project belongs to, the department running it, the year and a counter. FreeITSM can give projects that number instead of its own **PRJ-0042**. It was asked for by a supporter of the project who runs projects for a public-sector organisation; the design and the answers that shaped it are on [Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design).
+
+Numbering is **off** until you switch it on, so nothing changes on an install that does not use it.
+
+### Setting it up
+
+Open **Projects → Settings → Numbering** (it needs the *Numbering* permission on a role, or Manage Projects).
+
+![The Numbering tab: the number's parts, the separator, which lists count separately, when the counter restarts, which year, and an example](images/project-numbering-settings.png)
+
+1. Under **Lists**, add the lists a number is built from - say **Plan** (POA, PEI) and **Department** (DTIC, SERV, OPER). Each value has a **Code**, which goes into the number, and a **Name** people read on the project form.
+2. Set **Number projects in our own format** to **Yes**.
+3. Build **The number** from its parts with the buttons under it: **Text** (fixed text such as your organisation), a list from **A list...**, **Year** and **Counter** (with how many digits - 4 gives 0001). Move a part with its arrows, remove it with its cross.
+4. Choose what goes **Between the parts** - a hyphen, a slash, a dot or nothing.
+5. **Count separately for each**: tick a list and each of its values has its own counter, so DTIC-2027-0001 and SERV-2027-0001 can both exist. Untick everything for one counter across every project.
+6. **Counter starts again**: every year (the default) or never. Every year needs the year in the number - FreeITSM refuses the format otherwise, because next January would give out the same numbers again.
+7. **The year is** the year the number is given (the default), or the year of the project's start date - useful when next year's projects are planned this autumn.
+8. Check the **Example** and press **Save**.
+
+| Setting | Default | When you would change it |
+|---|---|---|
+| Number projects in our own format | No | When your organisation numbers its projects its own way |
+| Between the parts | Hyphen | When your numbers use slashes or dots |
+| Count separately for each | Every list in the number | Untick a list when its values should share one counter |
+| Counter starts again | Every year | Never, when the counter should run on for ever (then the year need not be in the number) |
+| The year is | The year the number is given | The year of the start date, when projects are numbered for the year they run in |
+
+### On each project
+
+Each project's **Edit** form gets a dropdown for every list in the number. The project is given its number **the moment every list has a value** (and a start date, when the year comes from it). Until then it shows its PRJ- code, and the form says so.
+
+![The project form: one dropdown per list - Plan chosen, Department still to choose - and a line saying the number comes once every list has a value](images/project-numbering-form.png)
+
+**A number never changes once given.** Changing a list value, the format or a date later never renumbers a project - people will have quoted the number - and once a project has its number its dropdowns are replaced by the number itself.
+
+![A project's banner showing its number, CNSS-POA-DTIC-2026-0002, where PRJ-0467 used to be](images/project-numbering-banner.png)
+
+The number shows wherever the PRJ- code did: the portfolio, the project's banner, the Calendar, Capacity, Report Packs, exports, the AI assistant and the REST API. **The PRJ- code keeps working for ever** - Ctrl-K, Global Search, the AI assistant and the REST API find a project by either, because the PRJ- code is in old emails, calendar entries and printed reports.
+
+### Number existing projects
+
+Projects made before numbering was switched on keep their PRJ- code until they get a number. While some projects have none, the Numbering tab shows **Number existing projects**: how many have no number, how many can be numbered now, and a list of those still waiting, each with what it needs (a department, a plan, a start date) and a link to it.
+
+![Number existing projects: the counts, the Number button and the projects still waiting for a value](images/project-numbering-existing.png)
+
+Nothing happens until you press **Number** and confirm. Then every project that has all its values is given its number, **oldest first**, through the same counter as a new project. A project that already has a number is never renumbered, so pressing it again only numbers the ones that have become ready since. Fill in a waiting project's values on its form and it is numbered there and then - you do not need the button for it.
+
+The list of waiting projects shows only projects you could open anyway (your companies, and members-only projects you belong to); the counts include every project.
 
 ## Asset targets
 
