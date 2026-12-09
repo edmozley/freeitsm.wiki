@@ -240,6 +240,10 @@ Every task trigger carries the ticket the task belongs to, as **`task.ticket_id`
 - Developers: [Workflows for tasks - Developer Guide](Task-Workflows-Developer-Guide).
 - Loops are stopped by the engine: a workflow on `task.status_changed` that sets a task status, or on `task.comment_added` that adds a comment, is refused re-entry.
 
+### A child of this ticket *([discussion #304](https://github.com/edmozley/freeitsm/discussions/304))*
+
+**Create a ticket** has a tick: **Link it to this ticket as a child (the ticket that ran this workflow)**. The new ticket is linked to that ticket as its child - the same link as **Link ticket** on a ticket, so both list it under *Linked tickets*, and each ticket's history says the link was made (with no analyst's name - the workflow made it). A workflow with nothing behind it but a form or a project raises the ticket unlinked, and its run log says why. Use it for fan-out: a new-starter ticket that raises IT, HR and Facilities tickets as its children.
+
 ### Outbound webhooks in practice
 
 A webhook is FreeITSM making other systems do things: when a rule fires, it POSTs to a URL you provide. FreeITSM stays deliberately ignorant of the target — the receiving system publishes an "incoming webhook URL," you paste it in, and (for anything beyond the presets) you shape the payload to match what that system expects. This is why one action reaches *thousands* of tools without a per-integration build.

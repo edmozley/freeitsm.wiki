@@ -344,6 +344,35 @@ private static function fullForTemplates(array $args, array $payload): array
 
 > **TRAP: `.full` must never reach an action for a confidential ticket.** The webhook redacts a confidential ticket with `ticketRedactForOutbound()` *before* it enriches. Without the same check here, an email action could get round that with `{{ticket.full.subject}}`. A confidential ticket simply has no `.full`, so the code renders blank.
 
+## Create a ticket as a child *(discussion #304)*
+
+The tick `as_child` on `create_ticket` makes the **ordinary** ticket-to-ticket link - `ticketLinkCreate(..., 'child_of')` in `includes/ticket_links.php`, the function behind **Link ticket** - so there is no second kind of link to explain. The action wraps the ticket creation (now `createTicketForRun()`, unchanged) and links afterwards:
+
+```php
+    private static function action_create_ticket(array $args, array $payload): array
+    {
+        $result = self::createTicketForRun($args, $payload);
+        if (!self::argBool($args, 'as_child', $payload, false)) return $result;
+        $parentId = (int)(self::dotGet($payload, 'ticket.id') ?? ($payload['ticket_id'] ?? 0));
+        $childId  = (int)($result['ticket_id'] ?? 0);
+        if ($parentId <= 0) return $result + ['child_of' => null, 'child_of_note' => 'No ticket ran this workflow, so the new ticket has no parent.'];
+        if ($childId <= 0 || $childId === $parentId) return $result;
+        require_once dirname(__DIR__, 2) . '/includes/ticket_links.php';
+        $conn = connectToDatabase();
+        // As the system: a workflow has no analyst whose access to check. Every other rule of a
+        // link stands - same company, one parent, no loops (ticketLinkCreate()).
+        $link = ticketLinkCreate($conn, 0, $childId, $parentId, 'child_of', true);
+        if (empty($link['success'])) {
+            throw new Exception('Ticket ' . ($result['ticket_number'] ?? $childId) . ' was raised, but it could not be linked as a child: ' . ($link['error'] ?? 'unknown reason'));
+        }
+        return $result + ['child_of' => $parentId];
+    }
+```
+
+`ticketLinkCreate()` gained `bool $asSystem = false`. A workflow has no analyst, so the "can this analyst see both tickets" check is skipped - and only that: same company, one parent per child and no loops still hold; the link's `created_by_id` and both history lines carry `NULL`, as the engine's other history lines do. **TRAP:** `$asSystem` is only ever true from the engine, never from a request.
+
+**Tests:** `tests/workflow-child-ticket.php` (9) - ticked: an ordinary `parent` link, history on both, no analyst, listed by `ticketLinksFor()`; not ticked: no link; no ticket behind the run: raised, unlinked, says why; control: a link made by hand still records the analyst.
+
 ## Text functions in merge codes *(discussion #305)*
 
 Every action fills its merge codes through one function, so one change gave every action the functions. A code with no `|` takes the same path as before:
