@@ -805,6 +805,10 @@ Two rules keep the numbers honest:
 
 ![Portfolio cards each naming the project they sit inside](images/project-nesting-portfolio.png)
 
+The portfolio's **Roadmap** draws the family as a tree: each project followed by the projects inside it, indented under it with ↳. A project whose parent is not in the view you chose starts a line of its own, never hidden.
+
+![The Roadmap with the annual plan, the IT directorate indented under it, and its two department projects indented under that](images/project-nesting-roadmap.png)
+
 ### Good to know
 
 - A project **with projects beneath it cannot be deleted** - move them or take them out first. Nothing is ever deleted or orphaned with it.

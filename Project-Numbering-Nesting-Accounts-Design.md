@@ -42,7 +42,7 @@ Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-G
 
 ## Stage 2 - nested projects *(BUILT 9 Dec 2026)*
 
-> Built as below, with two choices made while building, both following the module's existing rules: a roll-up adds up **only the sub-projects the viewer may open** and says how many it left out (so a public parent's totals never give away a members-only budget), and budgets add up only in the parent's currency. To use a project as a parent you must be able to see **and change** it. The timeline does not draw the hierarchy yet.
+> Built as below, with two choices made while building, both following the module's existing rules: a roll-up adds up **only the sub-projects the viewer may open** and says how many it left out (so a public parent's totals never give away a members-only budget), and budgets add up only in the parent's currency. To use a project as a parent you must be able to see **and change** it. The portfolio's Roadmap draws the hierarchy as an indented tree (9 Dec 2026, changelog 3460).
 
 
 - **Parent** on a project: any project the analyst may change, at most 4 levels deep, and never one of its own descendants.

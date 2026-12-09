@@ -273,6 +273,7 @@ if ($seen) {
 
 - **Breadcrumb** - `nest.ancestors`, top first, only the visible ones (a gap is simply not shown).
 - **Sub-projects tab** - shown only when there are children or hidden ones (`renderPanel()`); **Add** opens `openProjectForm(null, cb, {parentId})`. The tab's visibility is set **before** `renderAll()` picks the open tab, so a deep link to `#subprojects` on a project without any falls back to Overview.
+- **Roadmap** - `roadmapTree()` in `assets/js/projects-portfolio.js` reorders the rows already in view (parent, then its children, the view's sort kept within a level, a loop guarded) and indents each label by depth with a ↳ (`.prj-rm-nest`, `--d`). It uses the card's `parent_ref`, so a parent the viewer may not open is never used to group.
 - **Edit form** - the options come from `get.php` (`nest.parent_options`) or the lookups for a new project; filtered to the project's company; listed in **tree order** (sorted by the path of codes from the top, `\x1f`-joined). The current parent stays listed even when it no longer qualifies, and the value is **sent only when changed**:
 
 ```js
