@@ -766,6 +766,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🐳 #541 Containers did not restart after a reboot](Issue-541-Containers-Did-Not-Restart-After-A-Reboot)
   - [↳ 🔄 #507 Restored tab refused every save](Issue-507-Restored-Tab-Refused-Every-Save)
   - [↳ 👥 #529 Import preview stopped at 1,000 people](Issue-529-Import-Preview-Stopped-At-1000-People)
   - [↳ 🛠️ PR #532 Breadcrumb opened no class](CMDB-Links-and-Breadcrumb-PR-Review)

@@ -18,6 +18,8 @@ Then open [http://localhost:8080/setup/](http://localhost:8080/setup/) to verify
 
 > Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac) or Docker Engine (Linux).
 
+> **Starting again after a reboot.** Since 6.4.0 both containers have `restart: unless-stopped` ([#541](https://github.com/edmozley/freeitsm/issues/541)), so FreeITSM comes back by itself when the server or VM restarts - as long as Docker itself starts at boot (on Linux, `sudo systemctl enable docker`; Docker Desktop has *Start Docker Desktop when you sign in*). A container you stopped yourself with `docker compose stop` stays stopped. On an existing install, run `docker compose up -d` once after updating so the new setting is applied.
+
 > ⚠️ **Already running FreeITSM in Docker? Copy your files out before updating to 5.4.0.** Until 5.4.0 the compose file kept only some of the folders FreeITSM stores files in on a volume, so a rebuild deleted the rest - and the update to 5.4.0 is itself a rebuild. See [Updating a Docker install to 5.4.0](#updating-a-docker-install-to-540-copy-your-files-out-first).
 
 **What the image includes.** Since 4.0.0 the image has every PHP extension FreeITSM uses: `ldap` (LDAP / Active Directory), `zip` (LMS course upload, Word files in the RFP Builder, searching inside .docx and .xlsx) and `intl` (international domain names), on top of the ones PHP builds in. Before 4.0.0 it had none of the three ([#207](https://github.com/edmozley/freeitsm/issues/207)), so if you built your own image to add `ldap`, you can go back to the official one. The build refuses to finish if any of them fails to load.
