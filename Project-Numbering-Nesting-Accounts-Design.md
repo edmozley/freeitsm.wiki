@@ -1,6 +1,6 @@
 # Project numbering, nested projects and a second account catalogue - design
 
-**Status: AGREED** (8 December 2026). Requested by email by a supporter of the project who runs projects for a public-sector organisation. Ed agreed the numbering design on 30 November 2026. The requester answered the open questions on 30 November 2026, and the answers are recorded below. The build runs in three stages, in the order below. **Stage 1 (numbering) is BUILT** - 9 December 2026, see [Project numbering - Developer Guide](Project-Numbering-Developer-Guide) and [Projects → Project numbers in your own format](Projects#project-numbers-in-your-own-format-640).
+**Status: AGREED** (8 December 2026). Requested by email by a supporter of the project who runs projects for a public-sector organisation. Ed agreed the numbering design on 30 November 2026. The requester answered the open questions on 30 November 2026, and the answers are recorded below. The build runs in three stages, in the order below. **Stage 1 (numbering) is BUILT** - 9 December 2026, see [Project numbering - Developer Guide](Project-Numbering-Developer-Guide) and [Projects → Project numbers in your own format](Projects#project-numbers-in-your-own-format-640). **Stage 2 (nested projects) is BUILT** - 9 December 2026, see [Nested projects - Developer Guide](Nested-Projects-Developer-Guide) and [Projects → Projects inside projects](Projects#projects-inside-projects-640).
 
 Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-Guide), [Chart of Accounts](Chart-of-Accounts), [Project Chart of Accounts design](Project-Chart-Of-Accounts-Design).
 
@@ -40,7 +40,10 @@ Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-G
 - **On each project**: a dropdown for each list in the format. When the last one is set, the number is issued and shown everywhere `PRJ-0042` is shown today (25 places through `projectCode()`). Search, deep links and the REST API accept both.
 - **Counters** live in their own table, keyed by scope and year, and are claimed under a row lock so two projects can never share a number.
 
-## Stage 2 - nested projects
+## Stage 2 - nested projects *(BUILT 9 Dec 2026)*
+
+> Built as below, with two choices made while building, both following the module's existing rules: a roll-up adds up **only the sub-projects the viewer may open** and says how many it left out (so a public parent's totals never give away a members-only budget), and budgets add up only in the parent's currency. To use a project as a parent you must be able to see **and change** it. The timeline does not draw the hierarchy yet.
+
 
 - **Parent** on a project: any project the analyst may change, at most 4 levels deep, and never one of its own descendants.
 - **Rolled up on the parent**: progress, dates (earliest start, latest end), budget and actual cost. Shown as the parent's own figures, then its sub-projects', then the total. The top-level budget is the overall budget, and a warning shows when what its sub-projects hold exceeds it.

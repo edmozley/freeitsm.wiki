@@ -751,6 +751,69 @@ Nothing happens until you press **Number** and confirm. Then every project that 
 
 The list of waiting projects shows only projects you could open anyway (your companies, and members-only projects you belong to); the counts include every project.
 
+## Projects inside projects *(6.4.0)*
+
+A project can sit inside another, up to **four levels** deep - an annual plan, then a directorate, then a department, then a team. Each level is an ordinary project with its own tasks, people and budget; nesting adds where it sits, what it can see and what adds up. Requested by a supporter of the project who runs a public-sector organisation's projects this way; the design and its decisions are on [Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design).
+
+### Putting a project inside another
+
+On the project's **Edit** form, choose **Inside project**. The list shows only projects that:
+
+- **you can change** - putting a project inside another adds to that project's tree, so it is that project's team's call;
+- are in the **same company** - a tree never crosses companies;
+- still have **room beneath them** - four levels counting whatever already sits under the project you are moving;
+- are not the project itself or anything beneath it - a project can never sit inside its own sub-project.
+
+Projects are listed as a tree, each one followed by what sits inside it. Choose **None - a top-level project** to take it out again. Every move is recorded on the project's **History** tab.
+
+![The Edit form with Inside project set to the IT directorate](images/project-nesting-edit.png)
+
+The project's page then shows where it sits, above its name - **Inside** the plan **›** the directorate - each one a link. The portfolio card says **Inside** its parent too.
+
+![A project's banner showing the two projects it sits inside](images/project-nesting-breadcrumb.png)
+
+### Who can see what
+
+| Who | Sees | Changes |
+|---|---|---|
+| The team of a project (its project manager, whoever created it, and its members - directly or through a team) | That project **and every project beneath it**, at every level - including members-only ones | Only projects they have a role on themselves |
+| The team of a project lower down | Their project and what is beneath it - **nothing above** | Their own project |
+| People who manage Projects | Everything, as before | Everything, as before |
+
+So a director who is a member of the directorate's project sees all of its department projects without being added to each one, and can open them, read their plans and budgets - but cannot change them unless they also have a role on that project. **Seeing is inherited downwards; changing is not.** Everything that lists or opens projects follows this - the portfolio, search, Documents, Report Packs, the REST API and the AI assistants.
+
+### The Sub-projects tab
+
+A project with projects beneath it gets a **Sub-projects** tab.
+
+![The Sub-projects tab: the roll-up of this project, its sub-projects and the two together, a warning that the sub-projects plan more than the parent's own budget, and the one project directly beneath](images/project-nesting-subprojects.png)
+
+**Rolled up** has three rows - **This project**, **Sub-projects** (everything beneath it, at every level) and **Together** - each with:
+
+- **Progress** and **Tasks done** - across all their tasks;
+- **Dates** - from the earliest start to the latest target finish;
+- **Planned** and **Actual** - from their budgets.
+
+The top project holds the overall budget, so when the sub-projects plan to spend more than its own budget, the tab says so in amber.
+
+Two rules keep the numbers honest:
+
+- **Only the sub-projects you can open are shown or added up.** If some are hidden from you, the tab says how many - so a total never pretends to be complete. (Otherwise a public parent's totals would give away a members-only sub-project's budget.)
+- **Budgets are added up in this project's currency.** A sub-project in another currency is counted and named in a note, never mixed in.
+
+**Directly beneath** lists the next level down - code, name, status, progress, dates and budget - and says how many sit under each one. **Add** starts a new project already inside this one.
+
+![Portfolio cards each naming the project they sit inside](images/project-nesting-portfolio.png)
+
+### Good to know
+
+- A project **with projects beneath it cannot be deleted** - move them or take them out first. Nothing is ever deleted or orphaned with it.
+- A project in a tree **cannot be moved to another company** - take it out of the tree first.
+- The **REST API** reads the parent as `parent` (`{id, code, name}`, or null when you cannot open it) and sets it with `parent_project_id`; `GET /projects?parent_id=N` lists what sits directly inside a project. See [REST API - Projects](REST-API-Projects).
+- **Talk, Warbot and connected AI apps** say where a project sits, what is beneath it and the rolled-up figures - only ever naming what the person asking could open.
+
+How it is built: [Nested projects - Developer Guide](Nested-Projects-Developer-Guide).
+
 ## Asset targets
 
 An **asset target** sits on a project's Overview and counts something in Assets - **"12 of 44 Latitude 5430s retired"**, **"8 of 442 machines on Windows 11"**. The count is worked out every time the page opens, so the moment somebody changes an asset the project moves; nobody has to remember to tick anything.

@@ -403,6 +403,7 @@
 - [🚀 Projects](Projects)
   - [↳ 🛠️ Projects - Developer Guide](Projects-Developer-Guide)
   - [↳ 🛠️ Project numbering - Developer Guide](Project-Numbering-Developer-Guide)
+  - [↳ 🛠️ Nested projects - Developer Guide](Nested-Projects-Developer-Guide)
     - [↳ 1 Architecture](Projects-Internals-1-Architecture)
     - [↳ 2 Schema](Projects-Internals-2-Schema)
     - [↳ 3 Services and API](Projects-Internals-3-Services-and-API)

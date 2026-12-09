@@ -497,6 +497,22 @@ php tests/job-health.php http://localhost/freeitsm-app
 
 See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
 
+## `tests/project-nesting.php`
+
+### What it tests
+
+**Nested projects** ([Nested projects - Developer Guide](Nested-Projects-Developer-Guide)), 35 checks through the real service, on a tree TOP > DEPT > TEAM (all members-only) plus a sibling outside it. **Seeing**, both ways it is decided - `projectVisibleTo()` (opening one) and `projectVisibleSql()` (every list): the director on TOP sees the tree; **control**: not the sibling; staff on DEPT see down, not up; **control**: an outsider sees nothing; `loadForActor()` agrees. **Changing**: the director may change TOP but not DEPT or TEAM, and the service refuses the edit - seeing is inherited, changing is not. The tree rules: itself, a loop, a 5th level, a subtree moved too deep, a parent the person cannot see, one they can see but not change; moving in and out, with two history rows. The roll-up: own / beneath / together, dates, the over-budget warning, the children list; an outsider on a **public** TOP gets nothing listed or counted, only `hidden: 3`; the breadcrumb names only what the person may open; the parent lists never offer the project, anything beneath it, or a full level 4. Deleting a parent with sub-projects is refused and nothing is deleted.
+
+### How it works
+
+ZZNEST analysts (non-admin, all modules) and ZZNEST projects made through `ProjectsService::createProject()` as an administrator; membership written straight into `project_members`. `projects.change_policy` is set to `team` for the run and restored. `finally` takes every project out of its tree, deletes them through the service (so their members, budget lines and history go too), deletes the analysts, and checks nothing named ZZNEST is left.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/project-nesting.php
+```
+
 ## `tests/project-numbering.php`
 
 ### What it tests
