@@ -59,9 +59,12 @@ curl -s -H "$K" -H "Content-Type: application/json" -X POST "$B/accounts/sync" -
   "is_active": true,
   "company": { "id": 1, "name": "Default" },
   "child_count": 0,
+  "catalogue_account": { "id": 3, "code": "2.2.8", "name": "Goods and services" },
   "created_at": "2026-11-12T19:02:00Z", "updated_at": "2026-11-12T19:02:00Z"
 }
 ```
+
+*(6.4.0)* `catalogue_account` is the account of the [second catalogue](Chart-of-Accounts#a-second-catalogue-640) this one rolls up to, or `null`. Set it with `catalogue_account_id` on create or update (a catalogue account in the **same company**; `null` unmaps it) - a **422** otherwise. The catalogue's own accounts are managed on **System → Chart of Accounts**.
 
 Writes take `code`, `name`, `kind` (**required on create**), `description`, `parent_id` or `parent_code` (same company; never itself or anything below it), `is_active`, and on create `company_id`. `kind` can be changed but not emptied.
 

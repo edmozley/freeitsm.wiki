@@ -58,4 +58,38 @@ The list is part 1 of [the design](Project-Chart-Of-Accounts-Design). All five p
 3. ✅ **Income lines** on a project, against an income account. *(5.1.0 - see [Projects → Income](Projects#income-510))*
 4. ✅ **A project's costs and income by account** - planned, actual and forecast per account, subtotalled by kind - plus a view across all projects, a Report Packs block, export and the API. *(5.1.0 - see [Projects → Costs and income by account](Projects#costs-and-income-by-account-510))*
 
+## A second catalogue *(6.4.0)*
+
+Some organisations must report the same spending twice: in their own chart of accounts, and under a catalogue someone else lays down - a lender's, or the public budget codes every purchase is made under. The **Second catalogue** keeps those other codes and maps your accounts to them, so nothing is entered twice. Requested by a supporter of the project; the design and its decisions are on [Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design) (stage 3).
+
+### Setting it up
+
+1. On **System → Chart of Accounts**, below your accounts, give **Second catalogue** a name - *Public budget codes*, say - and **Save**. With no name, nothing about it shows anywhere (its accounts and mappings are kept if you clear the name later).
+2. **Add** its accounts - a code and a name each, for each company, with the same code rules as your own (text, unique ignoring capitals).
+3. **Map** your accounts: edit an account and choose **Maps to (Public budget codes)**. Several of your accounts can map to the same one.
+
+![The accounts list with a Public budget codes column (Telephony is Not mapped), and the Second catalogue panel below with its three accounts and how many of yours map to each](images/second-catalogue-panel.png)
+
+![An account's edit window with Maps to (Public budget codes) set to 2.6.1 Equipment and furniture](images/second-catalogue-maps-to.png)
+
+The accounts list gets a column named after the catalogue, showing each account's mapping or **Not mapped**; the catalogue's list says how many of your accounts map to each of its accounts, and how many of yours are still unmapped.
+
+### Seeing the figures either way
+
+A project's **Budget → Costs and income by account**, the portfolio's **Charts** view and the **Project costs by account** report pack block (option **Group by**) can show the same figures grouped by the catalogue. The panel gets a **Show by** switch beside the export - *Our accounts* or the catalogue's name - and your browser remembers the choice; the export follows it.
+
+| Our accounts | Public budget codes |
+|---|---|
+| ![By our accounts: Software licences, IT services and Telephony separately](images/second-catalogue-budget-ours.png) | ![The same project by Public budget codes: licences and services together under 2.2.8 Goods and services, Telephony as Not mapped](images/second-catalogue-budget-catalogue.png) |
+
+**The totals are always the same.** It is the same breakdown regrouped through the mapping - nothing is worked out again - so the two views can never disagree. An account not mapped yet is listed as **Not mapped**, never left out, so the gap shows. Sections stay by kind (expense, fixed asset, payroll, income), because the kind belongs to your own account.
+
+### Good to know
+
+- **Every company has its own catalogue accounts**, like its own accounts, and an account maps only within its company. The catalogue's **name** is one for the whole install.
+- A catalogue account **your accounts map to cannot be deleted** - map them elsewhere, or switch it off: an inactive one is not offered for new mappings, and accounts already mapped keep it.
+- **REST API**: an account returns `catalogue_account` and takes `catalogue_account_id`; a project's `/budget` returns `by_catalogue`; `GET /projects/by-account?by=catalogue` groups the portfolio by it. See [REST API: Accounts](REST-API-Accounts).
+
+How it is built: [Second account catalogue - Developer Guide](Second-Account-Catalogue-Developer-Guide).
+
 **Related:** [Cost centres](Cost-Centres) · [Projects](Projects) · [The design](Project-Chart-Of-Accounts-Design)

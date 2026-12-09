@@ -1,6 +1,6 @@
 # Project numbering, nested projects and a second account catalogue - design
 
-**Status: AGREED** (8 December 2026). Requested by email by a supporter of the project who runs projects for a public-sector organisation. Ed agreed the numbering design on 30 November 2026. The requester answered the open questions on 30 November 2026, and the answers are recorded below. The build runs in three stages, in the order below. **Stage 1 (numbering) is BUILT** - 9 December 2026, see [Project numbering - Developer Guide](Project-Numbering-Developer-Guide) and [Projects → Project numbers in your own format](Projects#project-numbers-in-your-own-format-640). **Stage 2 (nested projects) is BUILT** - 9 December 2026, see [Nested projects - Developer Guide](Nested-Projects-Developer-Guide) and [Projects → Projects inside projects](Projects#projects-inside-projects-640).
+**Status: AGREED** (8 December 2026). Requested by email by a supporter of the project who runs projects for a public-sector organisation. Ed agreed the numbering design on 30 November 2026. The requester answered the open questions on 30 November 2026, and the answers are recorded below. The build runs in three stages, in the order below. **Stage 1 (numbering) is BUILT** - 9 December 2026, see [Project numbering - Developer Guide](Project-Numbering-Developer-Guide) and [Projects → Project numbers in your own format](Projects#project-numbers-in-your-own-format-640). **Stage 2 (nested projects) is BUILT** - 9 December 2026, see [Nested projects - Developer Guide](Nested-Projects-Developer-Guide) and [Projects → Projects inside projects](Projects#projects-inside-projects-640). **Stage 3 (the second catalogue) is BUILT** - 9 December 2026, see [Second account catalogue - Developer Guide](Second-Account-Catalogue-Developer-Guide) and [Chart of accounts → A second catalogue](Chart-of-Accounts#a-second-catalogue-640). **All three stages are built.**
 
 Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-Guide), [Chart of Accounts](Chart-of-Accounts), [Project Chart of Accounts design](Project-Chart-Of-Accounts-Design).
 
@@ -50,7 +50,10 @@ Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-G
 - **Sub-projects** tab on the parent, plus the hierarchy in the portfolio list and the timeline.
 - **Visibility**: a member of a project (person or team) can **see** every project beneath it, and nothing above or beside it. **Changing** a project still needs a role on that project. This goes into the existing members-only check, `projectVisibilityFilter` / `analystCanSeeProject`, in one place, so every list, search, report and AI tool follows it.
 
-## Stage 3 - a second account catalogue
+## Stage 3 - a second account catalogue *(BUILT 9 Dec 2026)*
+
+> Built as below, with these choices made while building: the catalogue's accounts are **one company's**, like the chart of accounts itself (the name stays one install-wide setting); the catalogue lives on the same page as the accounts (a **Second catalogue** panel), not a separate page; Report Packs get a **Group by** option on the existing *Project costs by account* block rather than a new block; a mapped catalogue account cannot be deleted, only switched off.
+
 
 - **System → Chart of accounts → Second catalogue** (name it, for example *Public budget codes*): its accounts (code, name, active).
 - **Mapping**: each account in the chart can be mapped to one account in the second catalogue. Many map to one.

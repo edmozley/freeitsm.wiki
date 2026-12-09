@@ -497,6 +497,22 @@ php tests/job-health.php http://localhost/freeitsm-app
 
 See [Background jobs - Developer Guide](Background-Jobs-Developer-Guide).
 
+## `tests/second-catalogue.php`
+
+### What it tests
+
+**A second account catalogue** ([Second account catalogue - Developer Guide](Second-Account-Catalogue-Developer-Guide)), 27 checks. The service: the catalogue's name (not set up, trimmed, too long refused), adding and changing catalogue accounts, a duplicate code refused ignoring capitals, mapping many to one, the mapped counts, deleting a mapped one refused, a catalogue account that does not exist refused. The regroup (`projectBreakdownByCatalogue()`): two accounts land together, one alone, the unmapped one on "Not mapped" last in its section; **every section total, the costs, income, net and not-assigned are identical to the accounts view**, with a control that the rows add up to the same amount in both. The portfolio by catalogue (two projects on one code) with the same totals; unmapping; deleting an unmapped one. With a base URL, over HTTP through `api/system/accounts.php` as the page calls it: the list carries the catalogue and each account's mapping; adding; mapping through `save`; the refused delete with its reason; and a **control**: without the security token nothing changes.
+
+### How it works
+
+ZZSC accounts, catalogue accounts and two ZZSC projects with budget lines, made through the real services; a forged administrator session for the HTTP part. `finally` deletes the projects through the service, then the accounts and catalogue accounts, restores the catalogue's name and checks nothing named ZZSC is left. (Its `$mk` is a `function () use (&$accounts)` - an arrow function would capture the list by value and the cleanup would never see the ids.)
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/second-catalogue.php http://localhost/freeitsm-prtest
+```
+
 ## `tests/project-nesting.php`
 
 ### What it tests
