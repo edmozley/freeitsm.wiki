@@ -195,6 +195,50 @@ foreach (array_keys($normalised) as $fieldId) {
 
 ---
 
+## 5b. ⚠️ List answers are trimmed too *(#542)*
+
+The builder keeps an option's text exactly as typed, spaces included, and the rule's value is trimmed. A single answer was always trimmed; the items of a list (ticked boxes) were not, so an option saved as `QS ` never matched "is QS" - and the server, deciding visibility again on submit, dropped the answer. Both copies now trim every item ([Issue #542](Issue-542-Checkbox-Condition-Never-Showed-The-Question)):
+
+```php
+function formLogicNormaliseValue($raw): array
+{
+    $scalar = is_array($raw) ? '' : trim((string)($raw ?? ''));
+    $list   = [];
+
+    // TRAP (GH #542): every list item is TRIMMED, as a single answer always was. The builder
+    // keeps an option's text exactly as typed ("QS " with its space) while a rule's value is
+    // trimmed, so an untrimmed tick never matched "is QS": the conditional question stayed
+    // hidden, and on submit its answer was thrown away as belonging to a hidden question.
+    // Approval-step and Starters conditions read this too. Mirrors normaliseValue() in form-logic.js.
+    $clean = fn($v) => trim(is_scalar($v) ? (string)$v : '');
+    if (is_array($raw)) {
+        $list   = array_map($clean, $raw);
+        $scalar = implode(', ', $list);
+    } elseif ($scalar !== '' && ($scalar[0] === '[')) {
+        // checkboxes answers are stored as a JSON array string.
+        $decoded = json_decode($scalar, true);
+        if (is_array($decoded)) {
+            $list   = array_map($clean, $decoded);
+            $scalar = implode(', ', $list);
+        }
+    } elseif ($scalar !== '' && $scalar[0] === '{') {
+        // A lookup answer is {"id":11,"label":"LT-001"}. A rule compares against
+        // the LABEL — "is LT-001" is what a form builder means; nobody writes a
+        // condition against a database id. Mirrors lookupLabel() in form-logic.js.
+        $decoded = json_decode($scalar, true);
+        if (is_array($decoded) && isset($decoded['label'])) {
+            $scalar = trim((string)$decoded['label']);
+        }
+    }
+    if (!$list && $scalar !== '') {
+        $list = [$scalar];
+    }
+    return ['scalar' => $scalar, 'list' => $list];
+}
+```
+
+**TRAP:** never compare an option untrimmed against a rule - and never "fix" it by trimming the stored options: past submissions and calculated amounts are keyed by the option's exact text. `tests/forms-logic/run.php` has the #542 cases in the table both copies run.
+
 ## 6. 🔑 Soft delete, and the one view that looks backwards
 
 `is_deleted = 1` hides a field from the builder, `forms/fill.php`, the portal and the REST API — everywhere the form is *asked*.

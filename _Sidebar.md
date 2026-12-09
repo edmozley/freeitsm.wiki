@@ -768,6 +768,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ ☑️ #542 Checkbox condition never showed the question](Issue-542-Checkbox-Condition-Never-Showed-The-Question)
   - [↳ 🐳 #541 Containers did not restart after a reboot](Issue-541-Containers-Did-Not-Restart-After-A-Reboot)
   - [↳ 🔄 #507 Restored tab refused every save](Issue-507-Restored-Tab-Refused-Every-Save)
   - [↳ 👥 #529 Import preview stopped at 1,000 people](Issue-529-Import-Preview-Stopped-At-1000-People)
