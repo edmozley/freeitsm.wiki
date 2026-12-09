@@ -140,7 +140,32 @@ Merges add `merged_into_this` from `ticket_merges` (the merged ticket is in the 
 
 ---
 
-## 6. `GET /tickets/{id}/attachments`
+## 6. `include=` - the whole ticket in one call *(discussion #319)*
+
+@cloudcogsio's MCP server needed up to ten calls for one ticket. The parts are made by **their own handlers**, never a second copy of their queries - a copy could drift from the permission, company and confidential rules the separate call keeps. The handlers end in `apiRespond()` / `apiError()`, which send and `exit`, so `api/v1/lib/response.php` has a narrow **capture mode**: while `$GLOBALS['FREEITSM_API_CAPTURE']` is set they throw `ApiCaptured` (status, data, meta, error) instead. `apiTicketIncluded()` checks the part's permission and module first, then:
+
+```php
+        $GLOBALS['FREEITSM_API_CAPTURE'] = ($GLOBALS['FREEITSM_API_CAPTURE'] ?? 0) + 1;
+        try {
+            apiV1RequireModulesEnabled($conn, $resource, "/tickets/$ticketId/$part");
+            $handler($conn, $apiKey, [$ticketId], []);
+            $out[$part] = ['error' => ['code' => 'no_answer', 'message' => 'The part gave no answer.']];
+        } catch (ApiCaptured $c) {
+            $out[$part] = $c->error !== null ? ['error' => $c->error] : (['data' => $c->data] + ($c->meta !== null ? ['meta' => $c->meta] : []));
+        } catch (Throwable $e) {
+            error_log("API include $part: " . $e->getMessage());
+            $out[$part] = ['error' => ['code' => 'server_error', 'message' => 'That part could not be read.']];
+        } finally {
+            $GLOBALS['FREEITSM_API_CAPTURE']--;
+        }
+```
+
+- `API_TICKET_INCLUDES` mirrors the routes in `api/v1/lib/routes.php` (resource, action, handler) - add a part there and to the route table together.
+- A refusal inside a part is that part's `{error}`; in capture mode `apiError()` does **not** record it as probing (the ticket itself was allowed).
+- **TRAP:** the flag is set only around one handler call and taken down in `finally` - left on, every later response would vanish into an uncaught exception. `tests/api-ticket-include.php` (10, over HTTP) checks a separate call afterwards still answers normally, and a 403 is still a 403.
+- `spec.json` documents the parameter; the OpenAPI self-check passes.
+
+## 7. `GET /tickets/{id}/attachments`
 
 Attachments were the one thing with no endpoint at all, so a count alone would have been a dead end. `apiTicketAttachments()` reads two places:
 

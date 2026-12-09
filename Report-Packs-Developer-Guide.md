@@ -263,6 +263,27 @@ Tests: [`tests/mcp-report-pack-tools.php`](Developer-Tests-Integrations#testsmcp
 - [Reporting](Reporting)
 - [Groups of People — Developer Guide](Groups-of-People-Developer-Guide) — why "department" here means `analysts.department`
 
+## Assets by age *(discussion #314)*
+
+JJKJEK: *"show me all computers older than 5 yrs. Most only had a 3 yr warranty."* Two blocks in `includes/report_packs/blocks_assets.php`, both snapshots of today, both leaving retired assets out (`assetNotRetiredSql()`):
+
+- `assets.age` (`rpAssetsByAge()`, block `assets_by_age`) - a chart of buckets from `assets.purchase_date`. **Every bucket is always shown**, empty ones as 0, and *No purchase date* is a bucket of its own - an incomplete record is shown, never hidden, so the gap gets fixed:
+
+```php
+    $s = $conn->prepare("SELECT CASE
+                                  WHEN x.purchase_date IS NULL THEN 'unknown'
+                                  WHEN x.purchase_date > UTC_DATE() - INTERVAL 1 YEAR THEN 'under1'
+                                  WHEN x.purchase_date > UTC_DATE() - INTERVAL 3 YEAR THEN '1to3'
+                                  WHEN x.purchase_date > UTC_DATE() - INTERVAL 5 YEAR THEN '3to5'
+                                  WHEN x.purchase_date > UTC_DATE() - INTERVAL 7 YEAR THEN '5to7'
+                                  ELSE 'over7' END AS bucket, COUNT(*) AS value
+                           FROM assets x WHERE 1=1$tSql GROUP BY bucket");
+```
+
+- `assets.older` (`rpAssetsOlder()`, block `assets_older`, option **Older than (years)** 1-20, default 5) - the assets bought more than N years ago, oldest first, with type, model, user, purchase date, age in years and warranty end. Assets with no purchase date cannot be judged, so the block's note counts them ("22 assets have no purchase date...").
+
+`$years` goes into the SQL as an `INTERVAL`: it is the block option `rpOptInt()` already clamped to 1-20 and cast to `int`. `tests/report-packs-blocks.php` runs both with every option (run it with a restricted analyst as the second argument, or its access control has nothing to refuse).
+
 ## Tickets by the requester's department *(after 5.19.0, discussion #382)*
 
 One more row in `RP_TICKET_DIMENSIONS` (`includes/report_packs/blocks_tickets.php`) - every dimension is a label expression and a join, so the breakdown, its option list and its translations follow on their own:

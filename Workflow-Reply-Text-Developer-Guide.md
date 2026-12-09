@@ -157,7 +157,56 @@ FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/workflow-reply-text.php      (from the
 
 Everything is tagged `zzwr` and removed in `finally`.
 
-## 8. Extending it
+## 8. The original request - `first_message.*` *(discussion #539)*
+
+marek557 asked for "the initial ticket body in a workflow email". The twin of `last_message.*` (#504), built the same way - `WORKFLOW_FIRST_MESSAGE_PATHS`, `workflowFirstMessageWanted()`, `WorkflowEngine::enrichWithFirstMessage()` (after the run's snapshot, only when a workflow uses it) and the confidential blanking in `replyTextForAction()`:
+
+```php
+function workflowFirstMessage(PDO $conn, int $ticketId): array
+{
+    $none = ['text' => '', 'from_name' => '', 'received' => '', 'subject' => ''];
+    if ($ticketId <= 0) return $none;
+    try {
+        $st = $conn->prepare(
+            "SELECT subject, received_datetime, body_content, body_type, from_name, from_address
+               FROM emails WHERE ticket_id = ? AND is_initial = 1 ORDER BY id ASC LIMIT 1"
+        );
+        $st->execute([$ticketId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable) {
+        return $none;
+    }
+    if (!$row) return $none;
+    require_once __DIR__ . '/timezone.php';
+    $html = (string)($row['body_content'] ?? '');
+    $type = (string)($row['body_type'] ?? 'html');
+    $text = workflowReplyCutText(workflowReplyPlain(workflowReplyCutHtml($html), $type));
+    if ($text === '') $text = workflowReplyPlain($html, $type);
+    return [
+        'text'      => workflowReplyCap($text),
+        'from_name' => (string)(($row['from_name'] ?? '') !== '' ? $row['from_name'] : ($row['from_address'] ?? '')),
+        'received'  => fmt_datetime($row['received_datetime'] ?? null),
+        'subject'   => (string)($row['subject'] ?? ''),
+    ];
+}
+```
+
+**A ticket must exist with its message before anyone hears about it.** Building this showed that Teams / Slack / Telegram / WhatsApp tickets (`includes/messaging/ingest.php`) and web chat tickets (`webchatOpenTicket()`) dispatched *A ticket is created* **before** storing the first message - and workflows run at once, so the code (and the search index) saw a ticket with no text. Both now announce after the insert:
+
+```php
+    // TRAP: "a ticket is created" only once its first message is stored - workflows run at
+    // once, and {{first_message.text}} (discussion #539) and the search index read that row.
+    if (!empty($announceCreated)) {
+        require_once __DIR__ . '/../ticket_events.php';
+        ticketDispatchCreated($conn, (int)$ticketId, null);
+    }
+```
+
+Web chat's `webchatOpenTicket(..., $announce = false)` is called with false by both callers, which call `webchatAnnounceCreated()` once the opening message is stored. Email, the portal and the Tickets service already stored first.
+
+**Tests:** `tests/workflow-first-message.php` (9) - the is_initial row as plain text with the quote cut and later replies ignored, the sender's address when there is no name, blank codes for a ticket with no first message, the picker, a real run on *A ticket is created* with the text NOT in `trigger_payload`, and blank on a confidential ticket.
+
+## 9. Extending it
 
 - **Another mail program's quote marker:** add a pattern to `$markers` in `workflowReplyCutHtml()` (HTML) or a line test to `workflowReplyCutText()` (text), with a test case for it *and* one for a reply that merely looks similar.
 - **Another reply field:** add it to `workflowReplyFields()`, to the trigger's list in `availableFields()`, and a sentence to `FIELD_NOTES`. If it can hold text a requester typed, add it to `emailBodyVars()` too.

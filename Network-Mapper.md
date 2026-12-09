@@ -211,8 +211,8 @@ Each page can have a **background**: a floor plan, a site map or a photo of a ra
 | | |
 |---|---|
 | Set it | **Layers** → **Set background**, or right-click an empty part of the page → **Background...** |
-| From | A PNG, JPEG, GIF or WebP upload, **a page of a PDF** (you pick which), or one of **My images** |
-| From Visio | File → Save As → **PDF** or **PNG** in Visio first; .vsdx files aren't read |
+| From | A PNG, JPEG, GIF or WebP upload, **an SVG** (drawn large, so it stays sharp when stretched - [discussion #503](https://github.com/edmozley/freeitsm/discussions/503)), **a page of a PDF** (you pick which), or one of **My images** |
+| From Visio | File → Save As → **SVG**, **PDF** or **PNG** in Visio first; .vsdx files aren't read |
 | Where it goes | Its own **Background** layer, always at the bottom and **locked**, so clicking on the plan never moves it. Fitted to the paper when one is set, otherwise to what is on the page |
 | Adjust it | **Layers** → **Adjust**, or right-click → **Adjust background**: drag to move, corners keep its shape (**Shift** stretches), and a bar with **Opacity**, **Fit**, **Original**, **Remove** and **Done** (or Esc) |
 | Change or remove | **Layers** → **Change** / **Remove**. The picture stays in My images |
@@ -288,6 +288,8 @@ Tokens are HTML-escaped at substitution so a diagram named `<script>` can't brea
 **Zoom controls** — segmented 4-button group in the toolbar: `−` zoom out / current level (click to reset to 100%) / `+` zoom in / **Fit** (scales to fit the page outline if set, else the bounding box of placed nodes + 40px padding). Discrete steps: 25 / 50 / 75 / 100 / 125 / 150 / 200 / 300%.
 
 **Present mode** — **Present** button hides everything except the canvas (toolbar, palette, detail panel, meta row, read-only banner) so screen-sharing the diagram in a meeting doesn't reveal the editor chrome. A floating **Exit Present** pill (top-right) leaves it; **Esc** also exits regardless of focus. Also hides the module nav bar and tight-fits the diagram edge-to-edge. F11 takes the browser fullscreen for a true edge-to-edge view. Restores the user's previous zoom + scroll on exit.
+
+**Zoom while presenting** *([discussion #503](https://github.com/edmozley/freeitsm/discussions/503))* - Present fits the page to the screen. **−**, **Fit** and **+** at the bottom right (or the + - 0 keys) zoom in and out; zoomed in, the page scrolls, and **Fit** goes back to the whole page.
 
 ### Auto-Centre
 

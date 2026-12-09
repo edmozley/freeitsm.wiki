@@ -182,7 +182,69 @@ The browser side was checked in Chrome when it was built:
 
 > ⚠️ **TRAP for anyone re-testing in a headless browser:** pdf.js runs in a worker, and big `canvas.toBlob()` / `createImageBitmap()` calls run off the main thread. Under `--virtual-time-budget` (the usual `--screenshot` / `--dump-dom` runs) they **never finish**, and everything after them silently doesn't run. Drive Chrome in real time over its DevTools socket instead, as `tests/virtual-estate-storage-browser.php` does with `cdpEvaluate()`.
 
-## 8. Extending it
+## 8. SVG backgrounds and zoom while presenting *(discussion #503)*
+
+**SVG.** Shadowtech87 wanted a plan that stays sharp when stretched to fit the rooms. An SVG is **drawn in the browser** as a PNG `MAX_SIDE` (4000) pixels on its longer side, then goes through `prepare()` like any picture - the SVG itself never reaches the server:
+
+```js
+    async function renderSvg(file) {
+        const text = await file.text();
+        // The drawing's own size: width/height, else its viewBox, else a sensible default.
+        const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+        const root = doc.documentElement;
+        if (!root || root.nodeName.toLowerCase() !== 'svg') throw new Error('not_image');
+        const num = v => { const n = parseFloat(v || ''); return isFinite(n) && n > 0 ? n : 0; };
+        let w = num(root.getAttribute('width')), h = num(root.getAttribute('height'));
+        const vb = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+        if ((!w || !h) && vb.length === 4 && vb[2] > 0 && vb[3] > 0) { w = vb[2]; h = vb[3]; }
+        if (!w || !h) { w = 1600; h = 1200; }
+        const k = MAX_SIDE / Math.max(w, h);
+        const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+        // Give the root the size we draw at, so a drawing with only a viewBox fills the canvas.
+        root.setAttribute('width', String(cw));
+        root.setAttribute('height', String(ch));
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml' }));
+        try {
+            const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('not_image')); i.src = url; });
+            const cv = document.createElement('canvas');
+            cv.width = cw; cv.height = ch;
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = '#ffffff';   // an SVG is see-through unless it says otherwise; a plan reads on white
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            return toBlob(cv, 'image/png');
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+```
+
+- **TRAP:** drawn through an `<img>`, never put in the page and never uploaded - an SVG can carry script, and an image runs none and fetches nothing outside the file. Checked on screen: a `<script>` planted in the test SVG did not run.
+- A drawing with only a `viewBox` gets its size from it; with neither, 1600 × 1200. A white backing, as for a PDF page.
+
+**Present zoom.** Present mode fits the page and hides the overflow, so a big plan could not be read up close. `presentZoom()` steps through the zoom levels keeping the middle of the screen where it was; `.is-present-zoomed` turns scrolling on; 0 (**Fit**) takes it off again:
+
+```js
+    function presentZoom(dir) {
+        if (!isPresenting() || !elCanvas) return;
+        if (dir === 0) {
+            elEditor.classList.remove('is-present-zoomed');
+            requestAnimationFrame(() => zoomFit({ pad: 0, snap: false }));
+            return;
+        }
+        // The model point in the middle of the screen, kept there across the zoom.
+        const cx = (elCanvas.scrollLeft + elCanvas.clientWidth / 2) / zoom;
+        const cy = (elCanvas.scrollTop + elCanvas.clientHeight / 2) / zoom;
+        elEditor.classList.add('is-present-zoomed');
+        setZoom(zoomNext(dir));
+        elCanvas.scrollLeft = Math.max(0, cx * zoom - elCanvas.clientWidth / 2);
+        elCanvas.scrollTop = Math.max(0, cy * zoom - elCanvas.clientHeight / 2);
+    }
+```
+
+The control is `.nm-present-zoom` in `network-mapper/diagram.php` (− Fit +, bottom right, shown only in Present); the keys are handled beside Esc in the editor's keydown.
+
+## 9. Extending it
 
 - **Another source** (a picture already in Files, say): end at `useBackgroundBlob(blob, name)`, and it goes through the same shrinking and upload.
 - **A bigger or smaller target:** `MAX_SIDE` and `TARGET_BYTES` in `assets/js/network-mapper-background.js`. Keep `TARGET_BYTES` under the smallest upload limit you want to support, not the server's 4 MB.

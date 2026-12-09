@@ -125,6 +125,20 @@ Creates a ticket exactly like the UI: the requester is **found or created by ema
 
 Everything in the list shape **plus** `description_html` — the original request body. Every ticket also carries `sensitivity`: `normal` or `confidential`, and `workspace`: `true` when someone has turned it into a [workspace](Ticket-Workspace) (`false` before Database Verification has added the column).
 
+#### 📦 `include` - the whole ticket in one call *([discussion #319](https://github.com/edmozley/freeitsm/discussions/319))*
+
+`GET /tickets/42?include=notes,thread,attachments` (or `include=all`) adds the parts under `included`, each exactly as its own endpoint answers - so a client can fetch a full ticket in one request instead of up to ten:
+
+```json
+"included": {
+  "notes":  { "data": [ ... ], "meta": { "page": 1, "per_page": 25, "total": 3, "total_pages": 1 } },
+  "thread": { "data": [ ... ], "meta": { ... } },
+  "audit":  { "error": { "code": "forbidden", "message": "This API key does not have the 'ticket_audit.read' permission." } }
+}
+```
+
+Parts: `notes`, `thread`, `attachments`, `watchers`, `participants`, `forms`, `checklists`, `audit`, `sla`, `time_entries`. **Each needs its own permission**, as if you called it: a part the key may not read comes back as `{error}` and never fails the response; an unknown part is `unknown_part`. List parts give their first page - page through the separate endpoint for more. Without `include` the response is unchanged.
+
 #### 🔗 `related` — what is on the ticket, and what it is linked to *(5.2.0, [#328](https://github.com/edmozley/freeitsm/issues/328))*
 
 So you know which of the endpoints below are worth calling - without calling five of them to find four empty:

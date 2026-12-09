@@ -505,6 +505,40 @@ FreeITSM's own messages - acknowledgements, workflow emails, the reminders thems
 
 Both text codes are **plain text**, cut short after about 10,000 characters. In an HTML email body they go in escaped with their line breaks kept, so what a requester types can only ever be text. On a **confidential** ticket the text is filled in only for **Send email** (which only sends a confidential ticket to its requester or analysts); in every other action it's empty, and webhooks, Slack and Teams never get it. The text isn't copied into the run history either. How it all works, and the decisions behind it: [The requester's reply in a workflow - design](Workflow-Reply-Text-Design).
 
+On **every ticket trigger**, the request the ticket was **raised with** is offered too *([discussion #539](https://github.com/edmozley/freeitsm/discussions/539))* - by email, the portal, a chat or an analyst logging a call. Put it in an email to a team or a supplier and they can start without opening FreeITSM:
+
+| Code | Gives |
+|---|---|
+| `{{first_message.text}}` | The original request, plain text, without quoted emails underneath |
+| `{{first_message.from_name}}` | Who it came from (their address when it had no name) |
+| `{{first_message.received}}` | When the ticket was raised |
+| `{{first_message.subject}}` | Its subject line |
+
+Like the reply and the last message, it is read only when a workflow uses it, never copied into the run history, and blank on a confidential ticket except in **Send email**.
+
+### Text functions *([discussion #305](https://github.com/edmozley/freeitsm/discussions/305))*
+
+A `|` after a merge code, then a function, changes its text - and functions chain left to right. A username from a starter form:
+
+```
+{{submission.fields.First name | first | lower}}{{submission.fields.Last name | lower | nospace}}
+```
+
+gives **jsmith** for John Smith. Text next to a code is simply joined to it: `{{ticket.subject | upper}} - urgent`.
+
+| Function | Does |
+|---|---|
+| `upper` / `lower` / `title` | CAPITALS / small letters / Each Word Capitalised |
+| `trim` | Spaces taken off both ends |
+| `first` | The first letter only |
+| `left(3)` / `right(4)` | The first 3 / last 4 letters |
+| `first_word` / `last_word` | The first / last word |
+| `nospace` | Every space taken out |
+| `replace(" ", ".")` | Every space becomes a full stop (single quotes work too) |
+| `default("not given")` | Used when the value is empty - or the code does not exist on this trigger |
+
+A code with no `|` works exactly as before, and a function name it does not know leaves the text as it is. **There are no regular expressions on purpose:** a pattern typed into a workflow could hang the server on the wrong text. The editor's "unknown code" warning reads only the part before the first `|`.
+
 In `ticket_id` fields, the default `{{ticket.id}}` is pre-filled — leave it as-is so the workflow operates on whichever ticket triggered it. Specifying a literal id hard-codes the workflow to one ticket.
 
 **Key methods:** `WorkflowEngine::availableVariables($trigger)` (the merge-code catalogue), `variablePrefixes($trigger)` (open-ended shapes like `submission.fields.`).

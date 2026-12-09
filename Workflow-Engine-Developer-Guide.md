@@ -344,6 +344,60 @@ private static function fullForTemplates(array $args, array $payload): array
 
 > **TRAP: `.full` must never reach an action for a confidential ticket.** The webhook redacts a confidential ticket with `ticketRedactForOutbound()` *before* it enriches. Without the same check here, an email action could get round that with `{{ticket.full.subject}}`. A confidential ticket simply has no `.full`, so the code renders blank.
 
+## Text functions in merge codes *(discussion #305)*
+
+Every action fills its merge codes through one function, so one change gave every action the functions. A code with no `|` takes the same path as before:
+
+```php
+    private static function renderTemplate(string $tmpl, array $payload): string
+    {
+        return preg_replace_callback('/\{\{\s*([^}]+?)\s*\}\}/', function ($m) use ($payload) {
+            // Discussion #305: text functions after the path - {{form.first_name | first | lower}}.
+            // A code with no | is read exactly as before.
+            $parts = explode('|', $m[1]);
+            $val = self::dotGet($payload, trim(array_shift($parts)));
+            $s = is_array($val) ? json_encode($val) : ($val === null ? '' : (string)$val);
+            foreach ($parts as $f) $s = self::applyMergeFunction($s, trim($f));
+            return $s;
+        }, $tmpl);
+    }
+```
+
+Each function is a fixed piece of string code - the list is `WorkflowEngine::MERGE_FUNCTIONS` (names and a description each, for the help). Arguments are only quoted strings or whole numbers, read by a pattern, never evaluated; `mb_*` throughout, so accents and other scripts are safe:
+
+```php
+    private static function applyMergeFunction(string $s, string $call): string
+    {
+        if (!preg_match('/^([a-z_]+)\s*(?:\((.*)\))?$/s', $call, $m)) return $s;
+        $args = [];
+        if (isset($m[2]) && trim($m[2]) !== '') {
+            // One argument each: "double", 'single' or a number. Unmatched groups come back null.
+            preg_match_all('/"((?:[^"\\\\]|\\\\.)*)"|\'((?:[^\'\\\\]|\\\\.)*)\'|(-?\d+)/', $m[2], $am, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
+            foreach ($am as $a) $args[] = ($a[3] ?? null) !== null ? (int)$a[3] : stripslashes((string)($a[1] ?? $a[2] ?? ''));
+        }
+        $words = fn(string $t) => preg_split('/\s+/u', trim($t), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        switch ($m[1]) {
+            case 'upper':      return mb_strtoupper($s);
+            case 'lower':      return mb_strtolower($s);
+            case 'title':      return mb_convert_case(mb_strtolower($s), MB_CASE_TITLE);
+            case 'trim':       return trim($s);
+            case 'first':      return mb_substr(trim($s), 0, 1);
+            case 'left':       return mb_substr($s, 0, max(0, (int)($args[0] ?? 1)));
+            case 'right':      $n = max(0, (int)($args[0] ?? 1)); return $n === 0 ? '' : mb_substr($s, -$n);
+            case 'first_word': return $words($s)[0] ?? '';
+            case 'last_word':  $w = $words($s); return $w ? $w[count($w) - 1] : '';
+            case 'nospace':    return preg_replace('/\s+/u', '', $s);
+            case 'replace':    return isset($args[0]) && (string)$args[0] !== '' ? str_replace((string)$args[0], (string)($args[1] ?? ''), $s) : $s;
+            case 'default':    return trim($s) === '' ? (string)($args[0] ?? '') : $s;
+        }
+        return $s;
+    }
+```
+
+**TRAP:** never a way to run code, and **no regular expressions** - a pattern typed into a workflow could backtrack for minutes on the wrong text (`replace` is plain `str_replace`). An unknown name leaves the text alone rather than failing the run. In the editor, `unknownVarsIn()` (`assets/js/workflow-editor.js` v33) checks only the part before the first `|`.
+
+**Tests:** `tests/workflow-merge-functions.php` (20) - every function, chaining, double and single quotes, numbers, accents, an unknown function, `default` on a missing code, no `|` unchanged and the starter username - through a real `log_message` action.
+
 ## Dry run
 
 A dry run is `manualFire(..., true)`. It goes through the same `runInner()`: the payload is enriched, the row is written with `is_dry_run = 1`, and conditions are evaluated for real. The difference is one branch at the top of the loop in `executeActionList()`: instead of `executeAction()` it logs `{status: 'dry_run', would_run: describeAction($type), would_args: previewArgs($args, $payload)}` and moves on. `previewArgs()` renders every string arg and replaces a non-empty `secret` with a "(set, redacted)" marker. Nothing is merged into `steps` / `last`, and `run_count` is untouched. What the user sees: [Dry run](Workflows#dry-run).
