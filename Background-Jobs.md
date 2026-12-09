@@ -136,6 +136,12 @@ Runs from before 6.3.0 have no log. Logs are readable by whoever can see backgro
 
 **Messages never contain secrets.** A job's summary is written by the job, and anything that looks like a password, a token or a URL's query string is blanked before it is stored.
 
+**A failure says where to look** *(6.4.0)*. When a job fails because of something outside FreeITSM - a calendar server, a webhook receiver, a mailbox, a directory, a tracker, a Proxmox or vCloud server, Tika - its log line names **which one**, **its address** and **where it is set**, not only the other system's words:
+
+> Failed to connect to localhost port 8092 - calendar http://localhost:8092/dav.php/calendars/alex/work/ on the "Baikal" connection (CalDAV). Set on System -> Calendar sync (the connection); the calendar Alex Kim chose, under their Preferences -> My work calendar.
+
+Every email a job could not send is in its log too (to whom, the subject and the mailbox's error), and every webhook try that failed (which workflow, the address, what the receiver answered, try 2 of 6). With *Detail* ticked, the items that worked are listed as well.
+
 ### Problems, and Ask AI about a run *(6.4.0)*
 
 A log can be thousands of lines that say three things. **Problems**, at the top of a run's log, opens a panel beside it with what went wrong - counted from the log, with no AI:

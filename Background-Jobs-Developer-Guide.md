@@ -353,6 +353,61 @@ then fills the title, the tag (*Background jobs*) and - once TinyMCE has initial
 | `tests/job-ask.php` | 38 checks - see §8 |
 
 
+## 2d. A failure says where *(6.4.0)*
+
+Ed, 9 December 2026, reading a calendar job's log: *"Failed to connect to localhost port 8092 ... can it say what the server is or signpost to where it's configured?"* A provider's own words never say **which of your connections** that was, or **where it is set**. Every job that talks to something outside now words a failure one way:
+
+> *&lt;the error&gt;* - *&lt;what&gt;* *&lt;address&gt;* on the "*&lt;connection&gt;*" connection (*&lt;kind&gt;*). Set on *&lt;screen&gt;*.
+
+```php
+    public static function where(string $error, array $where): string
+    {
+        $out = rtrim(trim($error), '. ');
+        $thing = trim(($where['what'] ?? '') . ' ' . ($where['address'] ?? ''));
+        if (($where['connection'] ?? '') !== '') {
+            $thing .= ($thing !== '' ? ' on the ' : 'the ') . '"' . $where['connection'] . '" connection';
+        }
+        if (($where['kind'] ?? '') !== '') $thing .= ' (' . $where['kind'] . ')';
+        if ($thing !== '') $out .= ' - ' . $thing;
+        if (($where['set_on'] ?? '') !== '') $out .= '. Set on ' . rtrim($where['set_on'], '. ');
+        return $out . '.';
+    }
+```
+
+| Job | What its failure names | Set on |
+|---|---|---|
+| Calendar pull (`cron/calendar_sync_pull.php`, `calendarPullFailure()`) | the calendar address, the connection, CalDAV / Microsoft 365 | System -> Calendar sync; the analyst's Preferences -> My work calendar |
+| Webhook deliveries (`webhookLogAttempt()` in `includes/webhook_delivery.php`) | delivery #, the workflow, the address, HTTP status or error, try N of M | the workflow's webhook step; System -> Webhooks |
+| Every email a job sends (`emailLogToJobRun()` in `includes/email_log.php`) | to whom, the subject, the route, the error, the mailbox | Tickets -> Settings -> Mailboxes -> Activity -> Outbound |
+| Domains (`includes/domains/scheduler.php`) | the domain - a failed lookup (error), a failed health check (warning; it used to reach only the PHP error log) | Domains, the domain's page; Domains -> Settings |
+| Tracker poll (`cron/integration_poll.php`) | the tracker's base URL, the connection, Jira / GitHub... | System -> Integrations |
+| Directory sync (`directorySyncFailureWhere()` - the cron and Sync now) | LDAP host:port, the CardDAV address or Entra's issuer, the provider | System -> Authentication; Entra: System -> Integrations -> Microsoft 365 |
+| Proxmox, vCloud (the crons and Sync now) | the server's host, its name | Assets -> Settings -> Proxmox VE servers / VMware Cloud Director servers |
+| Attachment text (`cron/attachment_extract.php`) | the Tika address | System -> Integrations -> Apache Tika |
+
+Jobs that fail only when FreeITSM itself breaks (a database error) keep the error as it is - there is no outside thing to point at.
+
+**Detail lines.** The same jobs write what each item did at *Detail* level (a calendar read, a webhook delivered, an email sent), so with Detail ticked the log shows the good items too.
+
+**Webhooks and email write only while a job runs** - `JobRun::current()`; a Replay or a send from a page writes nothing. A failed webhook *try* is a **warning** (it retries by itself), one that has **given up** an **error**:
+
+```php
+        // A failed try is retried by itself (a warning); one that has given up needs somebody (an error).
+        JobLog::line($conn, JobRun::current(), $result === 'dead' ? 'error' : 'warning',
+            JobRun::where($why, ['what' => $what, 'address' => (string)$d['url'],
+                'set_on' => 'the workflow\'s webhook step (Workflows); every delivery, its response and Replay on System -> Webhooks']));
+```
+
+**Email goes through one door.** Every outbound send already calls `emailLogRecord()` (the email send log, #67), so the job-log line is added there once and covers SLA warnings, satisfaction surveys, LMS and Knowledge reminders and Domains alerts. It is called **after** the `email_send_log` insert's `try`, so a send that table could not record still reaches the job's log:
+
+```php
+    // TRAP: outside the try above - a send that could not be written to email_send_log (a
+    // part-upgraded install, a bad mailbox id) must still reach the running job's log.
+    try { if ($conn) emailLogToJobRun($mailbox, $route, $to, $subject, $sent, $error, $conn); } catch (Throwable) {}
+```
+
+**Adding a job:** when it fails because of something outside, pass the error through `JobRun::where()` with the address, the connection's name and the screen where it is set. `tests/job-failure-where.php` shows the shape.
+
 ## 3. The health rules, and where each lives
 
 All in `jobHealthOne()`. In order of the issue's clarifications:
@@ -602,6 +657,7 @@ In the child, `JobRun::scheduledTrigger()` returns `manual` for `FREEITSM_JOB_TR
 - **Failures are always logged** and **the log folder is never typed on a page** - §2b.
 - **`clearstatcache()` before reading a log's size** - §2b.
 - **TRAP: the `job_ask` door's three tool names ARE the door** (`mcpToolAllowed()`). Adding a name there hands that tool to Ask AI without the System → AI tools tick - only ever a read tool about job runs or Knowledge. §2c.
+- **TRAP: a job's email reaches its log outside the `email_send_log` try** (`emailLogRecord()`) - a send the table could not record must still be in the run's log. §2d.
 - **The digest cleans every message again** before an AI sees it - never send `JobLog::read()` lines to an AI directly. §2c.
 
 - **TRAP: the old "last run" settings are not health.** `webhook_cron_last_run`, `workflow_cron_last_run` and friends are written **before** the work, for the minimum-interval guard. A crash after that line looks like success. They are kept for the guards; health reads `job_runs` only.
@@ -635,6 +691,10 @@ In the child, `JobRun::scheduledTrigger()` returns `manual` for `FREEITSM_JOB_TR
 - `job_run`: its flags; OFF for Talk until ticked, ON once ticked; the `job_ask` door allows exactly three tools and refuses `my_tickets`; by run, by job, `before`, an unknown job;
 - `jobAsk()` against `tests/ai-compatible/mock.php` (model `script`): refused when Reporting AI is not set up; the tools offered; the digest fenced with the question last; a tool call run through the door; no link for an article the person may not read;
 - over HTTP: `view=problems`, POST Ask, POST without the CSRF token refused, the viewer's Problems button, the Reporting AI panel for an administrator.
+
+---
+
+`FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/job-failure-where.php` *(6.4.0, §2d)* - 12 checks: `JobRun::where()` (every part, only the error, a connection with no address); `directorySyncFailureWhere()` for LDAP, CardDAV and Entra; an undeliverable webhook (127.0.0.1:1) is a warning naming the delivery, its address, try 1 of 6 and System -> Webhooks, and nothing is written with no job running; a job's failed email is an error with to whom, the subject, the error, the mailbox and Activity -> Outbound, a sent one a Detail line, and a send before the run started is not in it.
 
 ---
 

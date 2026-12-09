@@ -591,6 +591,22 @@ Runs of `sla_breach` are written into the install's own log folder (the web serv
 FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/job-ask.php http://localhost/freeitsm-prtest
 ```
 
+## `tests/job-failure-where.php`
+
+### What it tests
+
+**A failure says where** ([Background jobs - Developer Guide §2d](Background-Jobs-Developer-Guide#2d-a-failure-says-where-640)), 12 checks: the wording of `JobRun::where()`; `directorySyncFailureWhere()` for LDAP host:port, a CardDAV address and Entra; an undeliverable webhook writes a warning naming the delivery, its address, the try and System -> Webhooks (and nothing with no job running); a job's failed email is an error line with to whom, the subject, the error, the mailbox and Activity -> Outbound, a sent one a Detail line, a send from before the run is not in it.
+
+### How it works
+
+Runs of `webhook_deliveries` and `domains` with every level ticked; a delivery to `127.0.0.1:1` (nothing listens there) attempted for real; `emailLogRecord()` called directly. Runs, files, the delivery and the `email_send_log` rows (to `zz.*`) are deleted and the log settings put back in `finally`.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/job-failure-where.php
+```
+
 ## `tests/job-run-details.php`
 
 ### What it tests
