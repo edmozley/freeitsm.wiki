@@ -41,6 +41,7 @@
   - [↳ 🧩 How AI fits together (read first)](How-AI-Fits-Together)
   - [↳ 📖 AI tools dictionary (generated)](AI-Tools-Dictionary)
   - [↳ 🧰 MCP expansion - design (agreed)](MCP-Expansion-Design)
+  - [↳ 🔐 MCP sign-in with OAuth - design (proposal)](MCP-OAuth-Design)
   - [↳ 🧰 System → AI tools - which tools Talk and Warbot may use](AI-Tools-Settings)
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 💬 The help assistant](Help-Assistant)
