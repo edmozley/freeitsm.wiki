@@ -569,6 +569,28 @@ The first part sets `FREEITSM_LOG_DIR` to a temporary folder for this process on
 FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/job-logs.php http://localhost/freeitsm-prtest
 ```
 
+## `tests/job-ask.php`
+
+### What it tests
+
+**Problems and Ask AI about a run** ([Background jobs - Developer Guide §2c](Background-Jobs-Developer-Guide#2c-problems-and-ask-ai-about-a-run-640)), 38 checks:
+
+- `jobDigestShape()`: a name, a number and an address fold into one shape; different words stay apart;
+- `jobRunDigest()`: per-level counts equal the file's own, five "not found" lines are one group of 5, errors before warnings, the last 20 lines with the newest last, a failed source cleaned of `password=`, the run before in `recent`; `jobRunDigestForAi()` fenced as outsider text with no email address;
+- the `job_run` tool: its flags; off for Talk until ticked on System -> AI tools, on once ticked; the `job_ask` door allows exactly `job_run`, `search_knowledge`, `read_article` and refuses `my_tickets`; by run, by job, `before`, an unknown job;
+- `jobAsk()` against the stand-in AI server (`tests/ai-compatible/mock.php`, model `script`): refused while Reporting AI is not set up; the three tools offered; the digest fenced and the question last; a tool call run through the door; no link to an article the person may not read;
+- over HTTP (forged administrator session): `view=problems`, POST Ask, POST without the CSRF token refused, the viewer's Problems button, the Reporting AI panel on Reporting -> Settings.
+
+### How it works
+
+Runs of `sla_breach` are written into the install's own log folder (the web server reads that one) and deleted in `finally`, with their files. The Reporting AI keys, `ai_door_tools` and the job log settings are read first and put back. The stand-in AI server is started with `php -S` on a random port and stopped at the end.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/job-ask.php http://localhost/freeitsm-prtest
+```
+
 ## `tests/job-run-details.php`
 
 ### What it tests

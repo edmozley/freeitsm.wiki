@@ -226,7 +226,132 @@ $out['next'] = $from + strlen($chunk);
 
 **The viewer** (`reporting/logs/view/?run=N`, a new tab) polls `view=log&id=N&from=<next>` every 2 seconds while **Follow** is pressed - on by itself for a run still `running` - and keeps to the bottom unless the reader has scrolled up. Who may open it: `jobHealthMayView()`. `view=logging` returns the folder only to those who may configure.
 
-**Not built yet:** *Ask AI* about a run - tools-first, a shared read tool `job_run` (see the design page).
+*Ask AI* about a run, and the Problems panel: §2c.
+
+## 2c. Problems, and Ask AI about a run *(6.4.0)*
+
+[Job-Logs-Design](Job-Logs-Design) point 4 and 4b. User side: [Background jobs → Problems and Ask AI](Background-Jobs#problems-and-ask-ai-about-a-run-640).
+
+**The rule it follows: tools first** ([How AI fits together](How-AI-Fits-Together)). A language model is good at explaining a failure and bad at volume - it cannot read a 40 MB log and it miscounts when it tries. So everything countable is done **in code**, once, in `includes/job_run_digest.php`, and three surfaces share it:
+
+| Surface | What it does with the digest |
+|---|---|
+| **Problems** panel (`reporting/logs/view/`, `api/reporting/job_ask.php?view=problems`) | Shows it - no AI |
+| **Ask** (`includes/job_ask.php`, `POST api/reporting/job_ask.php`) | Sends it, fenced, to *Reporting AI* with three tools |
+| **`job_run` tool** (`includes/mcp/tools.php`) | Talk, Warbot and MCP keys read it |
+
+### The digest - `jobRunDigest(PDO, int $runId)`
+
+Returns `run` (the row plus `job_name`, `affects`, `counts`), `sources` (`ok` count, `failed` list), `details` (the job's own failed items, §2a, first 20), `log` and `recent` (the job's previous 5 runs). `jobDigestLog()` reads the run's file **once, start to end** through `JobLog::read()` in 1 MB pieces (stopping at 50 MB and saying so - `cut`), counting every line per level, keeping the last 20 lines in a ring, and **grouping** errors and warnings by their *shape*:
+
+```php
+function jobDigestShape(string $msg): string
+{
+    $s = mb_strtolower($msg);
+    $s = preg_replace('/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/', '<id>', $s);
+    $s = preg_replace('/[\w.+-]+@[\w-]+(\.[\w-]+)+/u', '<email>', $s);
+    $s = preg_replace('#\b[a-z]+://\S+#', '<url>', $s);
+    $s = preg_replace('/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/', '<ip>', $s);
+    $s = preg_replace('/"[^"]*"|\'[^\']*\'/u', '<name>', $s);
+    $s = preg_replace('#(?:[a-z]:)?[\\\\/][^\s,;]+#', '<path>', $s);
+    $s = preg_replace('/\d+([.,:]\d+)*/', '#', $s);
+    return trim(preg_replace('/\s+/', ' ', $s));
+}
+```
+
+So `User 'a@x.com' not found (object 4100)` and `User 'b@x.com' not found (object 4107)` are one group. The grouping loop keeps the count, first and last time and the first line as a real example:
+
+```php
+            if ($l['level'] !== 'error' && $l['level'] !== 'warning') continue;
+            $k = $l['level'] . "\x1f" . jobDigestShape($msg);
+            if (!isset($groups[$k])) $groups[$k] = ['level' => $l['level'], 'count' => 0, 'first' => $l['t'], 'last' => $l['t'], 'example' => $msg];
+            $groups[$k]['count']++;
+            $groups[$k]['last'] = $l['t'];
+```
+
+Groups are sorted errors first, then by count, and the top 15 kept (`groups_total` says how many kinds there were).
+
+**Every message is cleaned again** with `JobRun::clean()` - a log written by an older build, or a source message from a job that forgot, must not carry a secret to an AI provider (TRAP comment at the top of the file).
+
+### Fenced before any AI sees it
+
+```php
+function jobRunDigestForAi(array $d): string
+{
+    require_once __DIR__ . '/ai_untrusted.php';
+    return aiUntrustedWrap(jobRunDigestText($d), 'run');
+}
+```
+
+`aiUntrustedWrap()` (includes/ai_untrusted.php) takes out links and email addresses and replaces instruction-like sentences: a log line can quote what an outsider wrote - a mailbox subject, a directory attribute, a device name.
+
+### Ask - a fixed door
+
+`jobAsk()` uses `mcpPersonContext()` with `door = 'job_ask'`, and `mcpToolAllowed()` treats that door specially:
+
+```php
+    // Ask AI on a job run (includes/job_ask.php) is a FIXED door: it offers exactly the tools
+    // it names (job_run, search_knowledge, read_article), the person pressed Ask on that one
+    // run, and its AI is Reporting AI, set up by an administrator for this. Everything above
+    // (module, capability, companies) still applies; the Talk/Warbot ticks do not.
+    // TRAP: the three names below ARE the door - adding a tool here hands it to Ask AI without
+    // the System -> AI tools tick, so only ever add a read tool about job runs or Knowledge.
+    if ($door === 'job_ask') return in_array((string)($t['name'] ?? ''), ['job_run', 'search_knowledge', 'read_article'], true);
+```
+
+Module access, capability and companies are still checked above that line; what it skips is the Talk/Warbot ticks on System → AI tools - the person pressed Ask on that run, and Reporting AI was set up for exactly this. The digest goes in the user message, the question **last**:
+
+```php
+    // The question goes LAST, after the digest: what the person asked is the most recent thing the model reads.
+    $user = jobRunDigestForAi($d) . "\n\n"
+          . ($question !== '' ? "The question about run #$runId:\n$question" : "What went wrong in run #$runId (if anything), and what should I do?");
+```
+
+The system prompt (`jobAskSystemPrompt()`) asks for: what happened, the problems, what to do, whether it is new - and to call `search_knowledge` first and name any article it follows as "article N"; to say "probably" or "I am not sure" when guessing; plain text only. `jobAskArticleLinks()` turns "article N" into links - only articles this person may read, live. The prompt is not the defence: the fence and the fixed door are.
+
+### Reporting AI
+
+A new namespace in `aiSettingsRegistry()`: `reporting_ai` (default Anthropic Sonnet), its key in `ENCRYPTED_SETTING_KEYS` and `MASKED_SETTING_KEYS`. No manifest tab owns the key, so `analystCanManageAiNamespace()` falls back to **administrators only** - and the panel on Reporting → Settings is shown on the same test (`$mayAi`). `jobAskReady()` = `aiFeatureReady($conn, 'reporting_ai')`.
+
+| Setting key | Default | Read by |
+|---|---|---|
+| `reporting_ai_provider`, `reporting_ai_model`, `reporting_ai_api_key` (encrypted), `reporting_ai_compatible_base_url`, Azure fields | not set | `jobAsk()`, `jobAskReady()` |
+
+### Write - a draft through the browser
+
+The viewer's Write builds the title and an outline (`<h2>` sections, the error in `<pre>`), puts `{title, html, tags, ts}` in `localStorage['freeitsm.kbDraft']` and opens `knowledge/?draft=1`. `kbOpenDraft()` in `assets/js/knowledge.js` reads it **once** and removes it:
+
+```js
+    let draft = null;
+    try {
+        draft = JSON.parse(localStorage.getItem('freeitsm.kbDraft') || 'null');
+        localStorage.removeItem('freeitsm.kbDraft');
+    } catch (e) { draft = null; }
+    openCreateArticle();
+    if (!draft || typeof draft !== 'object' || !(Date.now() - (draft.ts || 0) < 5 * 60 * 1000)) return;
+```
+
+then fills the title, the tag (*Background jobs*) and - once TinyMCE has initialised - the body. Log text never goes in the URL (addresses end up in server logs and browser history). Saving goes through the article sanitiser as always.
+
+### The `job_run` tool
+
+`module 'reporting'`, `capability 'reporting.job_health'`, `company_safe false` (a run spans companies - only someone who reaches them all may see job health), `sensitive true`. Arguments: `run`, or `job` (key or words from its name → its latest run), or `before` (the run of the same job before that number). The handler checks `jobHealthMayView()` again and returns `jobRunDigestForAi()`. Talk shows it as *background job runs* (`talk.tool.job_run`).
+
+### Files
+
+| File | What |
+|---|---|
+| `includes/job_run_digest.php` | `jobDigestShape()`, `jobRunDigest()`, `jobDigestLog()`, `jobRunDigestText()`, `jobRunDigestForAi()` |
+| `includes/job_ask.php` | `jobAskReady()`, `jobAskSystemPrompt()`, `jobAsk()`, `jobAskArticleLinks()` |
+| `api/reporting/job_ask.php` | `GET view=problems&id=`, `POST {run, question}` |
+| `includes/mcp/tools.php` | `job_run`, `mcpToolJobRun()`, the `job_ask` door in `mcpToolAllowed()` |
+| `includes/ai_settings.php`, `includes/encryption.php` | `reporting_ai` |
+| `reporting/logs/view/index.php` | Problems button, the panel, Show, Write, Ask |
+| `reporting/settings/index.php` | The Reporting AI panel (`renderAiSettingsPanel('reporting_ai')`) |
+| `assets/js/knowledge.js` (v98) | `kbOpenDraft()` |
+| `lang/en/reporting.php` (`ask.*`, `help.s3_jobask_*`), `lang/en/talk.php` (`tool.job_run`) | Strings |
+| `tests/job-ask.php` | 38 checks - see §8 |
+
 
 ## 3. The health rules, and where each lives
 
@@ -476,6 +601,8 @@ In the child, `JobRun::scheduledTrigger()` returns `manual` for `FREEITSM_JOB_TR
 
 - **Failures are always logged** and **the log folder is never typed on a page** - §2b.
 - **`clearstatcache()` before reading a log's size** - §2b.
+- **TRAP: the `job_ask` door's three tool names ARE the door** (`mcpToolAllowed()`). Adding a name there hands that tool to Ask AI without the System → AI tools tick - only ever a read tool about job runs or Knowledge. §2c.
+- **The digest cleans every message again** before an AI sees it - never send `JobLog::read()` lines to an AI directly. §2c.
 
 - **TRAP: the old "last run" settings are not health.** `webhook_cron_last_run`, `workflow_cron_last_run` and friends are written **before** the work, for the minimum-interval guard. A crash after that line looks like success. They are kept for the guards; health reads `job_runs` only.
 - **TRAP: `trigger` is a reserved word in MySQL.** The column is `trigger_kind`.
@@ -500,6 +627,16 @@ In the child, `JobRun::scheduledTrigger()` returns `manual` for `FREEITSM_JOB_TR
 ---
 
 - **Failed lookups** (`tests/job-health.php`, last section): Dr4inder's reproduction (every read throws: now unhealthy, 13 unknown), and a `SelectiveFailPDO` that fails only chosen reads on the real database - a requirement lookup, the source-health read, the source list, the job settings, the run history - each unknown, with controls that a missing table (42S02) still reads as *not needed* and that nothing failing means nothing unknown.
+
+`FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/job-ask.php http://localhost/freeitsm-prtest` *(6.4.0, §2c)* - writes runs into the install's own log folder and deletes them; puts the Reporting AI and AI tools settings back:
+
+- shapes: a name, a number and an address fold into one; different words stay apart;
+- the digest: exact per-level counts (checked against the file itself), five "not found" lines are ONE group of 5, errors before warnings, the last 20 lines with the newest last, the failed source cleaned of `password=`, the run before in `recent`; for an AI fenced and with no email address;
+- `job_run`: its flags; OFF for Talk until ticked, ON once ticked; the `job_ask` door allows exactly three tools and refuses `my_tickets`; by run, by job, `before`, an unknown job;
+- `jobAsk()` against `tests/ai-compatible/mock.php` (model `script`): refused when Reporting AI is not set up; the tools offered; the digest fenced with the question last; a tool call run through the door; no link for an article the person may not read;
+- over HTTP: `view=problems`, POST Ask, POST without the CSRF token refused, the viewer's Problems button, the Reporting AI panel for an administrator.
+
+---
 
 `FREEITSM_TEST_DATABASE=<throwaway> php tests/job-scheduler.php` - writes `job_schedules` rows, so it runs only against a throwaway database, and never starts a real job:
 

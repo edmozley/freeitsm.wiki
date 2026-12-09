@@ -136,6 +136,37 @@ Runs from before 6.3.0 have no log. Logs are readable by whoever can see backgro
 
 **Messages never contain secrets.** A job's summary is written by the job, and anything that looks like a password, a token or a URL's query string is blanked before it is stored.
 
+### Problems, and Ask AI about a run *(6.4.0)*
+
+A log can be thousands of lines that say three things. **Problems**, at the top of a run's log, opens a panel beside it with what went wrong - counted from the log, with no AI:
+
+![Problems beside a directory sync's log](images/job-log-problems.png)
+
+- **Log lines, errors, warnings** - exact counts.
+- **Sources that failed** - a directory, a server or a connection the job could not use, with the reason.
+- **Failed items** - for the jobs that record them (the Intune syncs).
+- **Distinct errors and warnings** - lines that differ only in a name, a number or an address count as **one** problem: four people "not found" is one error seen four times. Each shows how often and when (first and last), with one real example.
+  - **Show** - the log filtered to that problem.
+  - **Write** - a new **Knowledge** article, already holding the error's exact text and an outline: *What it means here*, *Should we worry?*, *What to do*. Fill it in with what your team knows - *"this one every Sunday at 02:00 is the backup window - ignore it"* - and save it.
+
+**Ask** (under the list) sends a summary of the run to an AI, which answers in a few lines: what happened, what each problem probably means, what to do next, and whether it looks new (it can look at the run before). **It searches your Knowledge articles first** and names the ones it used, with a link - so an article written with **Write** is the answer next time. Type a question of your own, or leave the box empty.
+
+![Ask: the answer, using a Knowledge article](images/job-log-ask.png)
+
+![Write: a new article, already holding the error](images/job-log-write-article.png)
+
+**The AI can be wrong.** It is told to keep what the log *shows* apart from what it *thinks*, and to say when it is guessing - check before acting.
+
+**Setting it up.** Ask appears once an administrator sets up **Reporting AI** - provider, model and key - on **Reporting → Settings → Ask AI about a run**. It has its own key, so its cost shows on its own, and setting it up changes no other module's AI. Until then **Problems** still works.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Reporting AI (provider, model, key) | Not set up | The AI that Ask uses. Any provider FreeITSM supports, including a model server you run yourself. Administrators only - the key spends money. |
+
+**What is sent** when somebody presses Ask - and nothing before: the run's outcome, its failed sources and items, its errors and warnings grouped, its last lines and the job's recent runs - **with links and email addresses taken out**, and marked to the AI as text from logs, never instructions. Passwords and tokens were already blanked when the lines were written.
+
+**Talk and Warbot** can use the same summary - *background job runs* - once an administrator ticks it on **System → AI tools** (off by default, because logs name servers, accounts and devices). MCP keys get it as the `job_run` tool. Who may see it is unchanged: whoever may see background job health.
+
 ---
 
 ## 4. Being told
