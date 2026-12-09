@@ -702,7 +702,7 @@ The rule about changing a project covers everything on it: its details, stages, 
 
 ## Project numbers in your own format *(6.4.0)*
 
-Many organisations already number their projects - on budgets, on paper, in emails - in a format of their own, such as **CNSS-POA-DTIC-2027-0001**: the organisation, the plan the project belongs to, the department running it, the year and a counter. FreeITSM can give projects that number instead of its own **PRJ-0042**. It was asked for by a supporter of the project who runs projects for a public-sector organisation; the design and the answers that shaped it are on [Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design).
+Many organisations already number their projects - on budgets, on paper, in emails - in a format of their own, such as **ORG-AP-IT-2027-0001**: the organisation, the plan the project belongs to, the department running it, the year and a counter. FreeITSM can give projects that number instead of its own **PRJ-0042**. It was asked for by a supporter of the project who runs projects for a public-sector organisation; the design and the answers that shaped it are on [Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design).
 
 Numbering is **off** until you switch it on, so nothing changes on an install that does not use it.
 
@@ -712,11 +712,11 @@ Open **Projects → Settings → Numbering** (it needs the *Numbering* permissio
 
 ![The Numbering tab: the number's parts, the separator, which lists count separately, when the counter restarts, which year, and an example](images/project-numbering-settings.png)
 
-1. Under **Lists**, add the lists a number is built from - say **Plan** (POA, PEI) and **Department** (DTIC, SERV, OPER). Each value has a **Code**, which goes into the number, and a **Name** people read on the project form.
+1. Under **Lists**, add the lists a number is built from - say **Plan** (AP, SP) and **Department** (IT, HR, OPS). Each value has a **Code**, which goes into the number, and a **Name** people read on the project form.
 2. Set **Number projects in our own format** to **Yes**.
 3. Build **The number** from its parts with the buttons under it: **Text** (fixed text such as your organisation), a list from **A list...**, **Year** and **Counter** (with how many digits - 4 gives 0001). Move a part with its arrows, remove it with its cross.
 4. Choose what goes **Between the parts** - a hyphen, a slash, a dot or nothing.
-5. **Count separately for each**: tick a list and each of its values has its own counter, so DTIC-2027-0001 and SERV-2027-0001 can both exist. Untick everything for one counter across every project.
+5. **Count separately for each**: tick a list and each of its values has its own counter, so IT-2027-0001 and HR-2027-0001 can both exist. Untick everything for one counter across every project.
 6. **Counter starts again**: every year (the default) or never. Every year needs the year in the number - FreeITSM refuses the format otherwise, because next January would give out the same numbers again.
 7. **The year is** the year the number is given (the default), or the year of the project's start date - useful when next year's projects are planned this autumn.
 8. Check the **Example** and press **Save**.
@@ -737,7 +737,7 @@ Each project's **Edit** form gets a dropdown for every list in the number. The p
 
 **A number never changes once given.** Changing a list value, the format or a date later never renumbers a project - people will have quoted the number - and once a project has its number its dropdowns are replaced by the number itself.
 
-![A project's banner showing its number, CNSS-POA-DTIC-2026-0002, where PRJ-0467 used to be](images/project-numbering-banner.png)
+![A project's banner showing its number, ORG-AP-IT-2026-0002, where PRJ-0467 used to be](images/project-numbering-banner.png)
 
 The number shows wherever the PRJ- code did: the portfolio, the project's banner, the Calendar, Capacity, Report Packs, exports, the AI assistant and the REST API. **The PRJ- code keeps working for ever** - Ctrl-K, Global Search, the AI assistant and the REST API find a project by either, because the PRJ- code is in old emails, calendar entries and printed reports.
 

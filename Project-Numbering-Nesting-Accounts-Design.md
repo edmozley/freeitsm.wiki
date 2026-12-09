@@ -8,23 +8,23 @@ Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-G
 
 ## The request, in their words
 
-- Project codes in their own format, such as `CNSS-POA-DTIC-2027-0001`, instead of `PRJ-0042`.
-- Projects inside projects: *"CNSS-POA 2027 contains DTIC-2027-0001, which contains SERV-2027-0001 and OPER-2027-0001, each with its tasks"*. A director sees everything beneath them, and department staff see only their own.
+- Project codes in their own format, such as `ORG-AP-IT-2027-0001`, instead of `PRJ-0042`.
+- Projects inside projects: *"ORG-AP 2027 contains IT-2027-0001, which contains HR-2027-0001 and OPS-2027-0001, each with its tasks"*. A director sees everything beneath them, and department staff see only their own.
 - A second account catalogue, the lender's or public-sector catalogue, alongside their own chart of accounts.
 
 ## Decisions
 
 | # | Question | Answer | Date |
 |---|---|---|---|
-| 1 | One counter for all departments, or one each? | **One each, restarting every year.** `DTIC-2027-0001` and `SERV-2027-0001` can both exist. | 30 Nov 2026 |
-| 2 | Is `CNSS` fixed? | It is the organisation, and could be different in another install, so it is **text an administrator sets**, not something hard-coded. | 30 Nov 2026 |
-| 3 | How is POA or PEI chosen? | The PEI (Interinstitutional Strategic Plan) covers 4-5 years; each POA (Annual Operational Plan) is aligned to it. So **the plan is chosen per project from a list**, like the department. | 30 Nov 2026 |
+| 1 | One counter for all departments, or one each? | **One each, restarting every year.** `IT-2027-0001` and `HR-2027-0001` can both exist. | 30 Nov 2026 |
+| 2 | Is `ORG` fixed? | It is the organisation, and could be different in another install, so it is **text an administrator sets**, not something hard-coded. | 30 Nov 2026 |
+| 3 | How is AP or SP chosen? | The SP (strategic plan) covers 4-5 years; each AP (annual plan) is aligned to it. So **the plan is chosen per project from a list**, like the department. | 30 Nov 2026 |
 | 4 | How deep can projects nest? | **4 levels** (a project, and up to 3 levels beneath it). | 30 Nov 2026 |
 | 5 | Does a parent have its own tasks and budget? | **Yes.** A parent has its own tasks and budget, and the top-level parent holds the overall budget. | 30 Nov 2026 |
 | 6 | Can a director change what is beneath them? | **View only.** Membership of a parent lets someone **see** everything beneath it. They can **change** a project only where they have a role on that project itself. | 30 Nov 2026 |
 | 7 | Second catalogue: a mapping, or two accounts on every line? | **(a) A mapping.** One or more of the install's accounts map to one main account in the second catalogue. Nobody enters anything twice. | 30 Nov 2026 |
 | 8 | Does the second catalogue apply to every project? | **Every project.** An item not in the approved plan cannot be bought. | 30 Nov 2026 |
-| 9 | Format design (agreed with Ed) | Lists an administrator defines, each used as a token in a format such as `CNSS-{PLAN}-{DEPT}-{YYYY}-{####}`. The counter's scope (which lists it counts within) and its reset (yearly or never) are settings. A number is issued **once**, when every value the format needs is set, and **never changes**. Until then the project shows `PRJ-0042`, and every old `PRJ-` reference keeps working. Numbering is **off by default**, so an existing install keeps `PRJ-`. | 30 Nov 2026 |
+| 9 | Format design (agreed with Ed) | Lists an administrator defines, each used as a token in a format such as `ORG-{PLAN}-{DEPT}-{YYYY}-{####}`. The counter's scope (which lists it counts within) and its reset (yearly or never) are settings. A number is issued **once**, when every value the format needs is set, and **never changes**. Until then the project shows `PRJ-0042`, and every old `PRJ-` reference keeps working. Numbering is **off by default**, so an existing install keeps `PRJ-`. | 30 Nov 2026 |
 | 10 | Numbering projects that already exist | **A "Number existing projects" action, off unless pressed** (Ed). Shown only while numbering is on and some projects have no number. It numbers, once, every project with no number that has every value the format needs, **oldest first**, through the same counter as a new project; the ones still waiting are listed with what they need. A numbered project is never renumbered, and pressing it again numbers only the newly ready. Projects-settings permission only. | 9 Dec 2026 |
 | 11 | Is the summary of decisions 1-8 right? | **Confirmed by the requester:** "You understood perfectly." Stages 2 and 3 are built as written above. | 9 Dec 2026 |
 
@@ -36,7 +36,7 @@ Related: [Projects](Projects), [Projects - Developer Guide](Projects-Developer-G
   - which lists the counter counts within (default: every list in the format);
   - when it restarts: every year (default) or never;
   - a live example.
-- **Lists**, for example *Department* (DTIC, SERV, OPER) and *Plan* (POA, PEI). Each list has a name and values. A value has a **code**, which is what goes into the number, and a **label**. A value cannot be deleted once a project uses it, only switched off.
+- **Lists**, for example *Department* (IT, HR, OPS) and *Plan* (AP, SP). Each list has a name and values. A value has a **code**, which is what goes into the number, and a **label**. A value cannot be deleted once a project uses it, only switched off.
 - **On each project**: a dropdown for each list in the format. When the last one is set, the number is issued and shown everywhere `PRJ-0042` is shown today (25 places through `projectCode()`). Search, deep links and the REST API accept both.
 - **Counters** live in their own table, keyed by scope and year, and are claimed under a row lock so two projects can never share a number.
 

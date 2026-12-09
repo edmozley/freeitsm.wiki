@@ -1,6 +1,6 @@
 # Project numbering - Developer Guide *(6.4.0)*
 
-How projects get numbers in an organisation's own format (`CNSS-POA-DTIC-2027-0001`) instead of `PRJ-0042`. The user's view is in [Projects → Project numbers in your own format](Projects#project-numbers-in-your-own-format-640). The design and every decision behind it, dated, are on [Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design). This is its stage 1.
+How projects get numbers in an organisation's own format (`ORG-AP-IT-2027-0001`) instead of `PRJ-0042`. The user's view is in [Projects → Project numbers in your own format](Projects#project-numbers-in-your-own-format-640). The design and every decision behind it, dated, are on [Numbering, nested projects, second catalogue - design](Project-Numbering-Nesting-Accounts-Design). This is its stage 1.
 
 Requested by a supporter of the project who runs projects for a public-sector organisation.
 
@@ -11,11 +11,11 @@ Requested by a supporter of the project who runs projects for a public-sector or
 | Rule | Why |
 |---|---|
 | **Off by default** (`project_number_enabled = '0'`) | An install that does not number projects sees nothing new. |
-| **The format is JSON parts**, built with buttons | No typed config: `{CNSS}-{DEPT}` templates are how typos become numbers. |
+| **The format is JSON parts**, built with buttons | No typed config: `{ORG}-{DEPT}` templates are how typos become numbers. |
 | **Issued once, never rewritten** | People quote these numbers on paper. A later change of value, format or date never touches an issued number. |
 | **Issued when every value the format needs is there** | A number never shows a value the project does not have. Until then the project shows `PRJ-0042`. |
-| **One counter per scope and year** | `DTIC-2027-0001` and `SERV-2027-0001` both exist (decision 1). A yearly reset is part of the counter's **key**, not a stored date, so nothing has to run on 1 January. |
-| **A yearly reset needs the year in the number** | Otherwise next January would issue `DTIC-0001` a second time. Refused when the format is saved. |
+| **One counter per scope and year** | `IT-2027-0001` and `HR-2027-0001` both exist (decision 1). A yearly reset is part of the counter's **key**, not a stored date, so nothing has to run on 1 January. |
+| **A yearly reset needs the year in the number** | Otherwise next January would issue `IT-0001` a second time. Refused when the format is saved. |
 | **`PRJ-0042` works for ever** | It is in old emails, calendar entries and reports. `projectIdFromRef()` finds a project by either. |
 | **Number existing projects** only when pressed | Ed, 9 Dec 2026 (decision 10): optional, oldest first, idempotent. |
 
@@ -61,7 +61,7 @@ The settings live in `system_settings` and are written only by `api/projects/num
 | Key | Default | Meaning |
 |---|---|---|
 | `project_number_enabled` | `0` | Numbering on |
-| `project_number_format` | `''` | JSON parts: `[{"t":"text","v":"CNSS"},{"t":"list","id":2},{"t":"list","id":1},{"t":"year"},{"t":"seq","digits":4}]` |
+| `project_number_format` | `''` | JSON parts: `[{"t":"text","v":"ORG"},{"t":"list","id":2},{"t":"list","id":1},{"t":"year"},{"t":"seq","digits":4}]` |
 | `project_number_separator` | `-` | One of `-`, `/`, `.`, empty (`PROJECT_NUMBER_SEPARATORS`) |
 | `project_number_scope` | `all` | The lists the counter counts within: `all`, or a JSON array of list ids |
 | `project_number_reset` | `yearly` | `yearly` or `never` |
@@ -184,7 +184,7 @@ function projectIdFromRef(PDO $conn, string $ref): ?int
 }
 ```
 
-There is no scope check here on purpose: every caller still asks whether this person may see the project (`projectAssistRows()` with its scope, Ctrl-K's `activeTenantFilter` + `projectVisibleSql`, REST's company scope). The comparison is case-insensitive through the column's collation. Global Search indexes `number` in the project's corpus row (`includes/search/records.php`), and Ctrl-K also matches part of a number (`DTIC-2027`).
+There is no scope check here on purpose: every caller still asks whether this person may see the project (`projectAssistRows()` with its scope, Ctrl-K's `activeTenantFilter` + `projectVisibleSql`, REST's company scope). The comparison is case-insensitive through the column's collation. Global Search indexes `number` in the project's corpus row (`includes/search/records.php`), and Ctrl-K also matches part of a number (`IT-2027`).
 
 ## 8. Number existing projects (decision 10)
 

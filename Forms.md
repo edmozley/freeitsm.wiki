@@ -338,7 +338,7 @@ Two things on a form that are read rather than answered:
 
 ## Table questions
 
-One question whose answer is many rows, with the rows added by whoever fills the form in — the CNSS purchase requisition's ITEM / DESCRIPCIÓN / UNIDAD / CANTIDAD.
+One question whose answer is many rows, with the rows added by whoever fills the form in — a purchase requisition's Item / Description / Unit / Quantity.
 
 The author defines the columns once; each is text, number, dropdown, choose-one, tick box or date. The palette is deliberately restricted: a file upload or a signature pad in a 200px column is unusable, and per-cell conditional logic is combinatorial.
 

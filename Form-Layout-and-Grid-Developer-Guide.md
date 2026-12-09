@@ -1,6 +1,6 @@
 # Form Layout and the Grid — Developer Guide
 
-Two related requests from the CNSS (Dominican Republic) users:
+Two related requests from a supporter of the project:
 
 > Could the forms support multiple columns per row — specifically, having two or three columns so that several controls can be placed on the same line.
 >
