@@ -775,6 +775,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔒 Watchtower ran code hidden in a title](Watchtower-Titles-Ran-As-Code-December-2026)
   - [↳ ☑️ #542 Checkbox condition never showed the question](Issue-542-Checkbox-Condition-Never-Showed-The-Question)
   - [↳ 🐳 #541 Containers did not restart after a reboot](Issue-541-Containers-Did-Not-Restart-After-A-Reboot)
   - [↳ 🔄 #507 Restored tab refused every save](Issue-507-Restored-Tab-Refused-Every-Save)

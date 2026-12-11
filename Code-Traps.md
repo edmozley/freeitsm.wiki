@@ -23,6 +23,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **Text from a record is escaped where it is drawn - every `${...}` of a record's property in a template literal goes through `escapeHtml()`** *(found 2026-12-11, [Watchtower ran code hidden in a title](Watchtower-Titles-Ran-As-Code-December-2026))*. Titles and names are stored as plain text and nothing strips markup on the way in, so the screen that draws them is the only line of defence. Watchtower's article and event titles were missed for years beside lines that were escaped; `tests/watchtower-title-escaping.php` now guards that page.
+
 - **A file that throws `ServiceError` loads `includes/service_context.php` itself** - never relies on its caller. A missing class is a fatal error, not an exception, so the one caller that hadn't loaded it took a whole page down ([#288](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)). `tests/service-error-loaded.php` enforces it.
 
 - **A centred row that can scroll uses `justify-content: safe center`**, never plain `center`. Centred content wider than its box spills past both edges, and the part past the start edge is outside the scroll range - no scrolling reaches it - and is not counted in `scrollWidth`, so a "does the container fit?" test passes while a button is lost ([#411](Issue-411-Header-Buttons-Out-Of-Reach)). Check each item's rectangle, not the container's width.

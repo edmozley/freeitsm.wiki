@@ -22,6 +22,7 @@ half failed before deciding how worried to be.
 | [`record-preview.php`](#testsrecord-previewphp) | Database |
 | [`record-preview-security.php`](#testsrecord-preview-securityphp) | Database (rolled back) |
 | [`record-preview-hover.php`](#testsrecord-preview-hoverphp) | Chrome; no database |
+| [`watchtower-title-escaping.php`](#testswatchtower-title-escapingphp) | Nothing - **CI runs it** |
 | [`sso-dangling-link.php`](#testssso-dangling-linkphp) | Database |
 | [`ldap/01_empty_password_guard.php`](#testsldap01_empty_password_guardphp) | Nothing |
 | [`oidc-discovery.php`](#testsoidc-discoveryphp) | Nothing |
@@ -635,3 +636,21 @@ FREEITSM_CSRF_JS=/path/to/old/csrf.js php tests/csrf-token-refresh.php
 ### If it fails
 
 A "sent again" check failing means `csrf.js` no longer retries a refused `fetch()` - read [CSRF protection §7.1](CSRF-Protection-Developer-Guide#71-a-token-that-went-out-of-date-gh-507). A "never retried" check failing is the dangerous one: the page would retry a cross-site refusal or keep asking while signed out.
+
+## `tests/watchtower-title-escaping.php`
+
+### What it tests
+
+That Watchtower (`watchtower/index.php`) never writes a record's own text into the page raw. Until 6.5.0 the Knowledge card wrote `${art.title}` and the Calendar card `${ev.title}` into innerHTML, so a title could carry script ([write-up](Watchtower-Titles-Ran-As-Code-December-2026)). The scan finds any `${ident.prop}` interpolation - a record property not wrapped in `escapeHtml()` - and expects none.
+
+Controls: a hand-written line must be flagged and its escaped form must not; and, where git history is there, the 6.4.1 file must show both old lines (skipped in a shallow CI checkout).
+
+### How to run it
+
+```bash
+php tests/watchtower-title-escaping.php
+```
+
+### If it fails
+
+The line it names draws a record's property unescaped: wrap it in `escapeHtml()`. If the value is genuinely safe (a number, a value checked against a fixed list), give it a local name first - `const n = row.count;` then `${n}` - so the intent is visible.
