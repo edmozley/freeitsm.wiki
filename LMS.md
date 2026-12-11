@@ -67,6 +67,14 @@ After **Save as new version** in Knowledge, the editor is asked whether it is a 
 
 Someone who accepted an older version sees *"This policy has changed since you accepted version 2 - please read it again and accept version 3"*.
 
+### Reaching the right people *(stage 2)*
+
+- **By department, by company, by location** - in **Assign**, *Who for* now also lists the departments, companies and locations people have, each with how many it reaches. It goes to whoever is there **now**: somebody who joins or moves picks it up, somebody who leaves drops it. A department reaches analysts and people on the portal, however the name is written; a company or location reaches people on the portal. This works for any course, not just policies.
+- **People who join later get N days** - set on the assignment (14 unless you change it). Somebody reached after it was made gets that many days from when they arrive, instead of a deadline that may have passed. Leave it blank to give them the assignment's deadline. Assignments made before this existed are left blank.
+- **Tell their manager** - **LMS → Settings → Reminders**: once somebody is a set number of days overdue (7 unless you change it), their manager gets one email listing the people in their team who are behind - again only when that list changes. The manager is the one named on the person in People; for an analyst, the manager of the portal user with the same email. Off unless you switch it on, and only when reminders are on.
+- **What changed?** - somebody asked to accept a new version can press **What changed?** for a short summary of the difference from the version they accepted (when **LMS AI** is set up under LMS → Settings). FreeITSM works out which paragraphs were taken out and put in; the AI only puts that into words.
+- **Elsewhere** - Report Packs have **Policy acceptance** and **Who has not accepted** blocks (under LMS), for the monthly report or the slide deck; Watchtower's Knowledge card shows how many people are overdue accepting a policy, to LMS managers; and the AI's *what training do I have to do?* includes policies.
+
 ### Good to know
 
 - **You accept the version on your screen.** If the policy changes while somebody is reading it, their Accept is refused and they are shown the new version.

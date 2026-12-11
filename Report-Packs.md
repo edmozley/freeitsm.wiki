@@ -52,6 +52,7 @@ Right-click any block for cut, copy, paste, duplicate, move, width and delete.
 | **Projects** | Project summary · project health (a doughnut in green, amber and red) · project status table · milestones in the period · top project risks |
 | **Starters & leavers** *(5.2.0)* | Starters & leavers summary · a chart of the period's cases by starter / mover / leaver, status or template · a list of the period's cases with their progress · overdue steps now - see [below](#the-starters--leavers-blocks-520) |
 | **Morning Checks** *(5.11.0)* | Morning Checks summary (per check, days at each status and days not checked) · the days that need a look, with their notes · a chart by status - see [below](#the-morning-checks-blocks-5110) |
+| **LMS** *(after 6.4.1)* | **Policy acceptance** - each [policy](LMS#policies): the version in force and how many have accepted it, must accept again, have not yet and are overdue · **Who has not accepted** - everyone outstanding on each policy, with their deadline. Today, not the period; the same figures as the policy's own page |
 | **Layout** | Heading · text box · line · space · page break |
 
 A block can be turned into its neighbour without starting again: *Tickets by status* becomes *by priority* by changing **Group by**, and a doughnut becomes a bar chart by changing **Chart type**.

@@ -1,6 +1,8 @@
 # 📜 Policies: sign-off and acceptance - design
 
-**Status: stage 1 BUILT** (11 December 2026) - see **[Policies - Developer Guide](Policies-Developer-Guide)** and [LMS - Policies](LMS#policies). Stages 2-4 not started. The decisions are recorded [below](#decided-11-december-2026); the questions they answer are at the end.
+**Status: stages 1 and 2 BUILT** (11 December 2026) - see **[Policies - Developer Guide](Policies-Developer-Guide)** and [LMS - Policies](LMS#policies). Stages 3 (exceptions) and 4 (approval) not started. The decisions are recorded [below](#decided-11-december-2026); the questions they answer are at the end.
+
+**Where stage 2 differs:** rules are worked out **live**, not daily - a mover is reached at once; they are ordinary assignment targets, so they work for any course; Watchtower's count is a line on the **Knowledge** card (a policy is an article), not a card of its own; and "new joiners" is a per-assignment setting, *People who join later get N days*.
 
 **Where the build differs:** only an **LMS manager or the article's owner** may ask everyone to accept again (not anyone who saves a new version - an ordinary edit must not wipe everyone's acceptance); questions before accepting (decision 8 / §2) are **not in stage 1**; and an **analysts-only** article is refused to portal learners per request, with a warning on the policy's page - found during the build.
 

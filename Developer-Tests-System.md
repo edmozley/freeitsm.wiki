@@ -15,6 +15,7 @@ purpose.
 |---|---|
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
+| [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
 | [`accounts.php`](#testsaccountsphp) | Database (rolled back) |
 | [`accounts-http.php`](#testsaccounts-httpphp) | Database + HTTP + Chrome |
@@ -1015,4 +1016,12 @@ Policies in the LMS ([Policies - Developer Guide](Policies-Developer-Guide)). Ne
 
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_SESS_DIR=<session dir> php tests/lms-policies.php http://localhost/<install>
+```
+
+## `tests/lms-policies-stage2.php`
+
+Policies stage 2 ([Policies - Developer Guide §7](Policies-Developer-Guide#7-stage-2-3483-3486)). Needs `FREEITSM_TEST_DATABASE` and Database Verification. 31 checks over a ZZ company, location, portal users (with a department, company, location and a manager), an analyst, an article and a policy, all removed afterwards: department rules matching whatever the case and spacing, not another department (control), both reach functions agreeing, a mover dropping one and picking up another, two departments on one course; company and location rules; seeding and a later joiner's own deadline, with the control (joiner days off); manager notices - one per manager per course, an analyst's manager through the same email, not before *N* days (control), sent again only when the list changes; the Report Pack block matching the policy page; Watchtower's count for an LMS manager and nothing for anyone else; My Courses; and *What changed?* - the paragraph diff, and only the changed paragraphs sent to the stand-in AI.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/lms-policies-stage2.php
 ```

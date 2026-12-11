@@ -1,6 +1,6 @@
 # 📜 Policies - Developer Guide
 
-**Changelog #3481** · For using it, see **[LMS - Policies](LMS#policies)** · Design: **[Policies: sign-off and acceptance](Policies-Design)** (stage 1 of 4)
+**Changelog #3481, #3483-#3486** · For using it, see **[LMS - Policies](LMS#policies)** · Design: **[Policies: sign-off and acceptance](Policies-Design)** (stage 1 of 4)
 
 A policy is a kind of LMS course that **is** a Knowledge article: people read it and accept it, and FreeITSM keeps a permanent record of who accepted which version. This page explains how it fits into the LMS without changing it, the rules that make the record trustworthy, and the traps.
 
@@ -162,11 +162,78 @@ $safe = fn($v) => preg_match('/^[=+\-@\t\r]/', (string)$v) ? "'" . $v : $v;
 
 Checked by hand on prtest through the real screens: New → A policy, the player before and after Accept, the policy's page, the Knowledge note, and *Save as new version* → *Accept again* through `knowledge.js`.
 
+## 7. Stage 2 *(#3483-#3486)*
+
+### Rules: by department, company or location
+
+Three more assignment targets, for **any** course, not only policies. They reach whoever has the department, company or location **now** - worked out live in the reach queries, not by a daily job as the design said, so somebody who moves picks the new one up at once and drops the old.
+
+| `target_type` | Reaches | Stored |
+|---|---|---|
+| `department` | analysts **and** portal users with that `department`, case and spacing ignored | `target_value` = the name |
+| `company` | portal users with `users.tenant_id` | `group_id` = `tenants.id` |
+| `location` | portal users with `users.location_id` (behind `recordLocationReady()`) | `group_id` = `asset_locations.id` |
+
+> **TRAP:** `lmsAssignedLearnersSql()` (who does this reach) and `lmsAssignmentReachSql()` (what reaches this person) must say the same for every rule - one drives the manager's lists and the reminders, the other the learner's own access and My Courses.
+
+A department has no row of its own, so its `group_id` is a number made from the name:
+
+```php
+$k = crc32(lmsNormDept($department)) & 0x7fffffff;
+return $k > 0 ? $k : 1;
+```
+
+> **TRAP:** it is there for the unique key `(course_id, target_type, group_id)` - with 0 for every department a course could only ever go to one. It is an identity, never looked up: matching is always on `target_value`.
+
+The target list (`api/lms/assignment_targets.php`) offers only departments, companies and locations people actually have, with how many each reaches - never a typed name. `lmsReadAssignmentTarget()` turns a request into `[type, group_id, target_value]` for both create and edit.
+
+### People who join later
+
+`lms_course_assignments.joiner_days` (14 on a new assignment, blank on old ones) and `lms_assignment_reached` - who each assignment reached and when. `lmsJoinersRecord()`:
+
+- **seeds** an assignment the first time it is looked at: everyone it reaches is recorded with no deadline of their own;
+- after that, anyone **new** gets the later of the assignment's deadline and today + `joiner_days`:
+
+```php
+$own = (!$first && $a['joiner_days'] !== null && $a['deadline'] !== null)
+    ? max(substr((string)$a['deadline'], 0, 10), date('Y-m-d', strtotime('+' . max(1, (int)$a['joiner_days']) . ' days'))) . ' 00:00:00'
+    : null;
+```
+
+> **TRAP:** the seeding is what stops an upgrade turning every existing learner into a newcomer with a fresh deadline. An assignment whose target changes forgets its record (`lmsJoinersForget()`) and is seeded again - the people it reaches now start together.
+
+Both deadline sources read the personal deadline first - `lmsAssignedLearnersSql()` wraps its union:
+
+```php
+COALESCE(ar.deadline, u.deadline) AS deadline, u.assignment_id
+```
+
+and `lmsMyCourses()` does the same. It is recorded when an assignment is saved, when a policy page is opened, and (at most every 5 minutes) from My Courses, the Progress tab and the reminder run.
+
+### Telling managers
+
+LMS -> Settings -> Reminders, off by default: `lmsManagerNoticesDue($conn, $days)` groups everyone at least *N* days overdue by their manager - `users.manager_id`, or for an analyst the manager of the portal user with the same email - and course. Sent once per distinct list:
+
+```php
+$fp = 'mgr:' . substr(md5(implode(',', $keys)), 0, 20);
+```
+
+claimed in `lms_reminders_sent` (`learner_type = 'manager'`) before sending and given back if the send fails, as a learner's reminder is.
+
+### Report Packs, Watchtower, the AI, "What changed?"
+
+- **Report Packs** - `lms.policies` (`includes/report_packs/blocks_lms.php`): one line per policy, or who has not accepted. A snapshot of now, from `lmsPolicyReport()`, so a pack and the policy page cannot disagree. The LMS has no company, so the pack's company does not narrow it.
+- **Watchtower** - the Knowledge card's `policy_overdue`, for LMS managers only (null for everyone else, and on any failure).
+- **`training_due`** - already read My Courses; its description now names policies.
+- **What changed?** - `lmsPolicyDiff()` compares the accepted version (`knowledge_article_versions`) with the current text **paragraph by paragraph** (a longest-common-subsequence over `lmsPolicyParagraphs()`), and only the paragraphs taken out and put in go to LMS AI to be put into words. Offered when LMS AI is set up.
+
 ## Traps for the next person
 
 - **`policy_version`, never the article's current version** (§2).
 - **Whoever it is assigned to can read the article** - keep `lmsPolicyEligibleSql()` and the per-learner audience check (§4).
 - **`as=portal`** on every learner call (§5).
+- **Both reach functions, every rule** (§7) - and a department's `group_id` is only a key.
+- **Seed before you date joiners** (§7) - or an upgrade makes everyone a newcomer.
 - **The record is append-only.** Never update or delete `lms_policy_acceptances` rows from the app; tests clean up their own ZZ rows only.
 
 ## Related
