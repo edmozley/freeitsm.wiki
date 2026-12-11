@@ -1,6 +1,22 @@
 # 📜 Policies: sign-off and acceptance - design
 
-**Status: PROPOSAL** (11 December 2026). Nothing is built. Questions at the end.
+**Status: AGREED - stage 1 being built** (11 December 2026). The decisions are recorded [below](#decided-11-december-2026); the questions they answer are at the end.
+
+## Decided (11 December 2026)
+
+Taken as recommended when building started - "are you ready to get started or do you need anything from me". Any can be changed.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Where it lives | **A** - a kind of LMS course pointing at a Knowledge article |
+| 2 | Accept again on a new version | **A** - asked each time a new version is saved, *Minor change* pre-selected |
+| 3 | Accept without opening | **A** - the Accept box is at the foot of the article; no forced scrolling |
+| 4 | Rules by department, company or location | **A** - in stage 2, worked out daily |
+| 5 | Tell managers | **A** - a setting, off by default (stage 2) |
+| 6 | Approval before publishing | **B for now** - not built; stage 4 if someone asks (#466) |
+| 7 | Exceptions | **A** - the small version in stage 3, designed for Compliance to take over |
+
+Also from the conversation the same day: **a form at the accept step** (a BYOD-style *"I accept, and here is my device"*) is a possible later addition - a policy may carry a Forms form whose answers go with the acceptance. Not in stage 1.
 
 ## The request
 
