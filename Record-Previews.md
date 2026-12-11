@@ -45,7 +45,7 @@ The **ⓘ** sits beside a linked record wherever one is shown:
 - On a phone the card comes up from the bottom of the screen rather than floating beside the badge, because there is nowhere sensible to put a floating card on a narrow screen.
 - Scrolling closes it. The card is positioned against the badge, so it does not follow the page.
 
-### Opening it on hover *(after 6.4.1)*
+### Opening it on hover *(6.5.0)*
 
 If you would rather not click, switch on **System -> Preferences -> Record previews -> Open record previews when I hover over the badge**. It is a personal choice - it changes nothing for anyone else - and it is **off** unless you switch it on.
 

@@ -1,6 +1,6 @@
 # Record previews on hover - PR review (#543)
 
-**Pull request:** [#543](https://github.com/edmozley/freeitsm/pull/543) by @cloudcogsio · **Discussion:** [#459](https://github.com/edmozley/freeitsm/discussions/459) · **Verdict:** Merge + fix · **Ships in:** the next release after 6.4.1
+**Pull request:** [#543](https://github.com/edmozley/freeitsm/pull/543) by @cloudcogsio · **Discussion:** [#459](https://github.com/edmozley/freeitsm/discussions/459) · **Verdict:** Merge + fix · **Ships in:** 6.5.0
 
 ## What it set out to do
 

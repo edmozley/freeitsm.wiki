@@ -46,7 +46,11 @@ Full detail: **[LMS Authoring](LMS-Authoring)**. The three AI helpers (article �
 
 ## Policies
 
-*(after 6.4.1 - [design](Policies-Design), [developer guide](Policies-Developer-Guide))* A **policy** is a Knowledge article people must read and accept - the Acceptable Use Policy, the Information Security Policy - with a permanent record of who accepted which version. The text stays in **Knowledge**, where it is written, versioned and reviewed; the LMS gives it to people, chases them, and keeps the record.
+*(6.5.0 - [design](Policies-Design), [developer guide](Policies-Developer-Guide))*
+
+**Step by step, with screenshots:** [Policies - how to use them (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Policies-Guide.pdf) - making one, rules and newcomers, the record, asking again, managers, reports.
+
+ A **policy** is a Knowledge article people must read and accept - the Acceptable Use Policy, the Information Security Policy - with a permanent record of who accepted which version. The text stays in **Knowledge**, where it is written, versioned and reviewed; the LMS gives it to people, chases them, and keeps the record.
 
 1. Write the policy in Knowledge and **publish** it. It must be meant for everyone: shared across companies and not on an access list - whoever it is assigned to will be able to read it.
 2. **LMS → New → Make → A policy**, and choose the article. The title is the article's unless you give another.

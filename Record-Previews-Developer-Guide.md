@@ -436,7 +436,7 @@ rpField(t('common.preview.held_by'), (int)$r['holders'] > 1
 
 ## Hover (opt-in)
 
-*(after 6.4.1 - [PR #543](Record-Preview-Hover-PR-Review) by @cloudcogsio, discussion #459.)* A personal preference, off by default: `user_preferences.record_preview_hover`, `'on'` or `''`. `renderWaffleMenuJS()` (`includes/waffle-menu.php`) reads it with the other per-analyst keys and prints it on every analyst page:
+*(6.5.0 - [PR #543](Record-Preview-Hover-PR-Review) by @cloudcogsio, discussion #459.)* A personal preference, off by default: `user_preferences.record_preview_hover`, `'on'` or `''`. `renderWaffleMenuJS()` (`includes/waffle-menu.php`) reads it with the other per-analyst keys and prints it on every analyst page:
 
 ```php
 <script>window.RECORD_PREVIEW_HOVER = <?php echo json_encode($previewHover === 'on'); ?>;</script>
