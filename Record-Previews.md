@@ -45,6 +45,19 @@ The **ⓘ** sits beside a linked record wherever one is shown:
 - On a phone the card comes up from the bottom of the screen rather than floating beside the badge, because there is nowhere sensible to put a floating card on a narrow screen.
 - Scrolling closes it. The card is positioned against the badge, so it does not follow the page.
 
+### Opening it on hover *(after 6.4.1)*
+
+If you would rather not click, switch on **System -> Preferences -> Record previews -> Open record previews when I hover over the badge**. It is a personal choice - it changes nothing for anyone else - and it is **off** unless you switch it on.
+
+With it on:
+
+- **Rest the mouse on an ⓘ** and its card opens after a short pause - so moving the mouse down a list does not open a card for every badge it passes.
+- **Move into the card** to reach its **Open** link; move away from both the badge and the card and it closes.
+- **Click the badge** and the card stays open, exactly as with the setting off, until you click somewhere else or press **Escape**. Resting on another badge does not replace a card you clicked.
+- **Only with a mouse.** On a phone, a tablet or a touch screen, and from the keyboard, previews work exactly as before.
+
+Asked for by @cloudcogsio in [discussion #459](https://github.com/edmozley/freeitsm/discussions/459) and built by them in [PR #543](Record-Preview-Hover-PR-Review).
+
 ## It is read-only, deliberately
 
 You cannot edit a record from its preview. This was dschipfel's own request when the feature was designed — *"allowing edits from the preview would add complexity and could increase the risk of accidental changes"* — and it is right. A preview is something you open in passing, often several in a row while scanning a list. Making it editable turns every glance into an opportunity to change the wrong record.
@@ -64,6 +77,8 @@ So if you see it, the question to ask is "should I have access to this?", not "i
 ## Why a badge and not a hover
 
 Hovering is invisible until you happen to do it, and does not exist on a tablet or a phone at all. A right-click menu has the same two problems. dschipfel asked for a visible badge for exactly this reason, and it is a proper button — clickable, focusable and reachable from the keyboard.
+
+Hover is now available **as well**, for anyone who wants it (above) - the badge is still there, and still the way in for touch and the keyboard. It is off by default so nobody's previews started opening under the mouse after an upgrade (decided 9 December 2026, discussion #459).
 
 ## What it does not do
 

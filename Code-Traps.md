@@ -68,6 +68,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **What failed inside a job run is a `details` reader, never extra `job_run_sources` rows.** Health treats each source's newest row as its current state, so a device written as a failing source stays "failing" until a success row is written for it - every item, every run. Read the job's own tables instead (`includes/job_registry.php` `details`, called through `jobRunDetails()`; [Background jobs - Developer Guide §2a](Background-Jobs-Developer-Guide#2a-what-failed-inside-a-run---the-details-reader-630)).
 
+- **A browser test that re-sends a device override before every step cannot scroll.** The override puts the page back at the top, so anything below the first screen is clicked where it is not - its clicks land on nothing, and checks nearby fail at random. Make the window tall enough for everything the test clicks. `tests/preferences-switch-hit-area.php` broke this way when PR #543 added an eleventh switch ([review](Record-Preview-Hover-PR-Review)).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

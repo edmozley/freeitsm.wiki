@@ -327,6 +327,7 @@
   - [↳ 🔗 Linking tickets](Linking-Tickets)
   - [↳ ⓘ Record previews](Record-Previews)
     - [↳ 🛠️ Record previews — Developer Guide](Record-Previews-Developer-Guide)
+    - [↳ 🛠️ Record previews on hover - review (#543)](Record-Preview-Hover-PR-Review)
   - [↳ 📝 Ticket notes: internal or shared](Ticket-Notes)
     - [↳ 🛠️ Ticket notes — Developer Guide](Ticket-Notes-Developer-Guide)
   - [↳ 🗒️ Canned responses](Canned-Responses)

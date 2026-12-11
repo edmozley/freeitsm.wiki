@@ -21,6 +21,7 @@ half failed before deciding how worried to be.
 | [`security-report-2026-10-part2.php`](#testssecurity-report-2026-10-part2php) | Database (temporary ZZ rows); the web server and Chrome for some checks |
 | [`record-preview.php`](#testsrecord-previewphp) | Database |
 | [`record-preview-security.php`](#testsrecord-preview-securityphp) | Database (rolled back) |
+| [`record-preview-hover.php`](#testsrecord-preview-hoverphp) | Chrome; no database |
 | [`sso-dangling-link.php`](#testssso-dangling-linkphp) | Database |
 | [`ldap/01_empty_password_guard.php`](#testsldap01_empty_password_guardphp) | Nothing |
 | [`oidc-discovery.php`](#testsoidc-discoveryphp) | Nothing |
@@ -242,6 +243,26 @@ php tests/record-preview.php
 A refusal going red means a preview is rendering a record the reader has no route
 to. The preview is a summary, so the leak is small but real — names, titles,
 statuses.
+
+---
+
+## `tests/record-preview-hover.php`
+
+### What it tests
+
+Record previews opening on hover, the opt-in preference from [PR #543](Record-Preview-Hover-PR-Review). It loads the real `assets/js/record-preview.js` into headless Chrome with `fetch()` stubbed, and sends pointer events the way a mouse or a finger does: preference off (click-only, as before), preference on (the delay, the grace, into the card and back, a click pins, Escape and click-away close, one badge to the next, the cache), touch, and a device that cannot hover. Then five checks that the preference is off by default and reaches every analyst page.
+
+### Run it
+
+```
+php tests/record-preview-hover.php
+```
+
+No database and no install - 36 checks. Against the code before PR #543, 15 of them fail.
+
+### If it fails
+
+An "off:" check failing means previews changed for everyone, not just for people who chose hover - the default must stay click-only. A "touch" or "cannot hover" check failing means a tap starts a hover open.
 
 ---
 

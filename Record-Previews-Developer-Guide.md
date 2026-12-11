@@ -434,6 +434,75 @@ rpField(t('common.preview.held_by'), (int)$r['holders'] > 1
 
 ---
 
+## Hover (opt-in)
+
+*(after 6.4.1 - [PR #543](Record-Preview-Hover-PR-Review) by @cloudcogsio, discussion #459.)* A personal preference, off by default: `user_preferences.record_preview_hover`, `'on'` or `''`. `renderWaffleMenuJS()` (`includes/waffle-menu.php`) reads it with the other per-analyst keys and prints it on every analyst page:
+
+```php
+<script>window.RECORD_PREVIEW_HOVER = <?php echo json_encode($previewHover === 'on'); ?>;</script>
+```
+
+`record-preview.js` reads it **when a mouse rests on a badge**, not at load, so it does not matter that some pages load the script before the waffle menu prints the flag. The Preferences page also sets `window.RECORD_PREVIEW_HOVER` after saving, so the change applies on that page without a reload.
+
+### Two gates: the preference and a real mouse
+
+```js
+/**
+ * Whether hovering a badge opens it: the analyst's preference AND a device that
+ * can hover. Asked each time rather than once, because a tablet can gain or
+ * lose a mouse while the page is open.
+ */
+function hoverOn() {
+    if (window.RECORD_PREVIEW_HOVER !== true || !window.matchMedia) return false;
+    return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+```
+
+The handlers use **pointer events, not mouse events**, so they can also check `e.pointerType === 'mouse'`: a laptop with a touch screen says "can hover" to the media query, and a tap there must still be a tap.
+
+### Hovered or pinned
+
+One flag, `pinned`, says how the card was opened. `show(anchor, pin)` sets it - `true` from a click or a key, `false` from the hover timer:
+
+```js
+clearHoverTimers();
+pinned = pin !== false;
+// The previous badge's open state goes with its card: one popover, one open badge.
+if (openFor && openFor !== anchor) {
+    openFor.setAttribute('aria-expanded', 'false');
+    openFor.classList.remove('rp-badge--open');
+}
+```
+
+- **A pinned card** closes only on click-away, Escape, scroll, or a second click on its badge - as before. Passing over another badge does not replace it.
+- **A hovered card** closes `HOVER_GRACE` (300 ms) after the mouse leaves both the badge and the card, so the mouse can travel into the card to reach **Open**. Moving between the badge and its card is not leaving.
+- **A click on a hovered card pins it** instead of closing it - the badge's toggle only closes a card that was already pinned:
+
+```js
+if (openFor === b && pop && !pop.hidden) {
+    if (pinned) { close(); return; }
+    clearHoverTimers();
+    pinned = true;
+    return;
+}
+show(b, true);
+```
+
+### The delay is also about requests
+
+`HOVER_DELAY` (300 ms) must pass on one badge before `show()` runs, and `pointerout` from that badge cancels the timer. A mouse crossing a list therefore opens nothing **and fetches nothing**. And an answer that lands after its card was closed is cached before the "is this still the open badge?" check, so a second hover over the same record costs no request:
+
+```js
+// Cached before the check below, so a card closed before its answer
+// landed (a mouse passing over with hover on) does not fetch again.
+var found = !!(data.success && data.preview);
+cache[key] = found ? data.preview : 'gone';
+```
+
+On hover the badge's `title` is removed - the card replaces the browser tooltip - and its `aria-label` still names it.
+
+**TRAP:** a new kind of opener must call `show(anchor, true)` (or `show(anchor)`, which also pins). Only the hover timer passes `false`; a card opened unpinned by anything else would close the moment the mouse moves.
+
 ## Testing
 
 Three layers, and they catch different things.
@@ -441,6 +510,7 @@ Three layers, and they catch different things.
 ```bash
 php tests/record-preview.php            # 34 — types, fields, refusals
 php tests/record-preview-security.php   # 29 — the boundary
+php tests/record-preview-hover.php      # 36 — hover on and off, mouse, touch, no hover; no database
 ```
 
 ```
@@ -494,6 +564,8 @@ Every one of these produced a confident wrong answer during development:
 ## Design decisions, and why
 
 **A badge, not a hover or a right-click.** Hover is invisible until you happen to do it and does not exist on touch; right-click has the same two problems. This was dschipfel's request and it is the right one.
+
+**Hover as well, as a personal preference that is off by default** (Ed, 9 December 2026, discussion #459). Opinions differ on hover cards, so it is a choice per analyst rather than a change for everyone; the badge stays the way in for touch and the keyboard.
 
 **A `<span role="button">`, not a `<button>`.** Half the places a linked record appears are anchors. Enter and Space are handled by hand as the price of that.
 
