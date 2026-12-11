@@ -119,6 +119,15 @@ From discussion [#363](https://github.com/edmozley/freeitsm/discussions/363) (@c
 - **About eight font sizes, not five**: five would push headings and dashboard figures off the scale.
 - **Who builds what:** the tokens, the colour guard and the accent are built in-house (the release after 5.4.1). Converting modules - one module per PR, with before-and-after screenshots that should look the same - is open to contributors.
 
+### Decided (11 December 2026, Ed, on issue [#544](https://github.com/edmozley/freeitsm/issues/544))
+
+@cloudcogsio offered to convert modules (Projects first) and asked three questions first.
+
+- **The colour guard also counts `<style>` blocks.** Only the CSS inside them, over the same files as the font-size guard (`fontSizeScopeFiles()`), with today's counts as the baseline - counts may only go down, a new file starts at zero. Inline `style=""` is left for later.
+- **Corners and spacing: one pass for exact matches, then module by module.** A script swaps every corner and spacing value already on the scale, app-wide, keeping the old value as the fallback so nothing moves, followed by a per-file guard that may only go down (a contributor may write it). The in-between values (spacing 10, 6, 14, 2, 1px; corners 3, 5, 12, 14, 18px) are settled per module with before-and-after screenshots. `99px` may move to `--radius-pill` in the sweep if it looks the same. No `--radius-2xl` until a module shows it needs one.
+- **One red, one amber, one green for status.** Add `--warning-accent` (light `#d97706`, a lighter dark-mode value like the others), and move modules' own RAG reds and ambers onto the shared status tokens, with screenshots of the slight change of shade in each PR. Off track, at risk and on track look the same in every module.
+- **Why it matters (count on 11 December 2026):** outside `theme.css` and `var()` fallbacks, stylesheets and `<style>` blocks write a literal colour about 4,000 times, using **864 different colours** - 439 of them used only once. `theme.css` defines 148 colour tokens.
+
 ### Font sizes: done in one pass (20 November 2026)
 
 Ed asked for the font sizes to be tokenised across every module at once rather than module by module. `scripts/tokenise_font_sizes.php` swapped **4,994 sizes in 305 files** - stylesheets, `<style>` blocks, inline `style=""` and the HTML that scripts build - wherever the size was already **on** the scale: `font-size: 13px` became `font-size: var(--font-size-md, 13px)`. Because each token equals the size it replaced and keeps it as the fallback, **nothing on screen moved**: 34 pages screenshotted before and after on the test install were pixel-identical, apart from clocks and a chart's animation.
