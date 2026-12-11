@@ -11,6 +11,7 @@ request. The exceptions are `caldav-provider.php` and `zabbix/run.php`, which re
 
 | Test | Needs |
 |---|---|
+| [`report-pack-slides.php`](#testsreport-pack-slidesphp) | Database (settings restored) + Chrome |
 | [`integrations/run.php`](#testsintegrationsrunphp) | Nothing |
 | [`entra-sync-mapping.php`](#testsentra-sync-mappingphp) | Nothing |
 | [`entra-sync-identity.php`](#testsentra-sync-identityphp) | A disposable database |
@@ -673,6 +674,16 @@ MCP expansion Wave 3 - `workflow_failures` (`WorkflowRunsService::failuresFor()`
 
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-workflow-tools.php
+```
+
+## `tests/report-pack-slides.php`
+
+Slide decks, the PowerPoint export and Ask AI on a slide ([Slide decks - Developer Guide](Report-Pack-Slides-Developer-Guide)). Needs `FREEITSM_TEST_DATABASE` and Chrome. 26 PHP checks and 13 in the browser. The deck's design and `rpCleanDesign()` keeping a slide landscape; `rpAiFiguresText()` never giving a table's cells and cleaning chart labels; `rpAiCleanPlan()` dropping made-up blocks; someone without Tickets never offered a ticket block (the admin is - the control); Ask AI end to end against the stand-in AI server (`tests/ai-compatible/mock.php`, model `script`), with **a real ticket subject from the period checked for in everything sent to the AI** and shown to be in the designer's table (the control); then the real `zip-writer.js` and `render-pptx.js` build a package in Chrome, opened with `ZipArchive::CHECKCONS` and `DOMDocument`: every part, no `viewProps.xml`, slide size, escaping, character spacing, shapes, one picture per chart. Reporting AI settings are restored afterwards.
+
+What it cannot prove is how PowerPoint itself draws the file - after changing `render-pptx.js`, open an exported deck in PowerPoint and compare it with the designer (the guide says how).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/report-pack-slides.php
 ```
 
 ## `tests/mcp-report-pack-tools.php`

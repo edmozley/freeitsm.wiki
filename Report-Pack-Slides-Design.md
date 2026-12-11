@@ -1,6 +1,8 @@
 # 🖼️ Slide decks and PowerPoint export - design
 
-**Status: AGREED and being built** (11 December 2026). The decisions below are my recommendations, taken as the defaults so the build could start the same day - each says what the alternative was.
+**Status: BUILT** (11 December 2026), all three stages - see **[Slide decks, PowerPoint and Ask AI - Developer Guide](Report-Pack-Slides-Developer-Guide)** for what was built and where it differs from this page. The decisions below were my recommendations, taken as the defaults so the build could start the same day - each says what the alternative was.
+
+**Where the build differs:** charts placed by Ask AI on a slide get a height that fits a slide (66 mm, or 50 mm beside KPI tiles); the PowerPoint text is fitted to the preview's widths with character spacing, because Arial is about 7% narrower than the PDF's font; and the AI is never shown a table's cells, only its columns and row count.
 
 ## The request
 

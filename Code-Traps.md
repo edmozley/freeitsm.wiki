@@ -70,6 +70,10 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **A browser test that re-sends a device override before every step cannot scroll.** The override puts the page back at the top, so anything below the first screen is clicked where it is not - its clicks land on nothing, and checks nearby fail at random. Make the window tall enough for everything the test clicks. `tests/preferences-switch-hit-area.php` broke this way when PR #543 added an eleventh switch ([review](Record-Preview-Hover-PR-Review)).
 
+- **PowerPoint refuses a whole file for one bad optional part.** A `viewProps.xml` written with `<p:normalViewPr/>` and none of its required children made PowerPoint call the entire deck "corrupted and unreadable"; Python's zip and an XML parser had both passed it. Find such a part by halving the package, and check any change to `render-pptx.js` in PowerPoint itself ([Slide decks - Developer Guide](Report-Pack-Slides-Developer-Guide#the-package)).
+- **Bump a script's `?v=` every time it changes, not once per feature.** On 11 December 2026 the PowerPoint export was fixed in `render-pptx.js` but its `?v=1` was left as it was; a browser that had loaded the first version kept it and went on writing files PowerPoint refused - the fix existed and nobody got it. Changing a file after its version was bumped means bumping it again.
+- **A ribbon built from the design goes stale after a one-click change.** The Report Packs designer's `commit()` never rebuilds the ribbon (that would destroy a colour picker mid-drag), so a one-click control that shows its own state - a scheme, a palette, the page size - rebuilds it itself after committing.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

@@ -2,7 +2,7 @@
 
 **Changelog #2085–#2088** · For using it, see **[Report Packs](Report-Packs)**
 
-Report Packs is a Word-like designer for multi-page reports that export to PDF. This page explains the one idea everything rests on, the files, the design document, how a block gets its data, and the traps that were hit building it.
+Report Packs is a Word-like designer for multi-page reports that export to PDF - and, since a pack can be a 16:9 slide deck, to PowerPoint ([Slide decks, PowerPoint and Ask AI - Developer Guide](Report-Pack-Slides-Developer-Guide)). This page explains the one idea everything rests on, the files, the design document, how a block gets its data, and the traps that were hit building it.
 
 Requested by **Enrique Cabrera**, whose own monthly *Reporte de disponibilidad de Servicios e Incidencias* was the model: a repeating header with logo and dates, a summary, two software charts, per-service uptime with daily bars, and a multi-page incident log.
 
@@ -65,7 +65,10 @@ Chart.js draws each chart on a canvas whose **CSS size is fixed in millimetres**
 | 🖊️ | `assets/js/report-packs/editor.js` | In-place rich text: contentEditable ⇄ the paragraph model |
 | 🔌 | `api/reporting/packs/` | `list`, `get`, `create`, `save`, `delete`, `shares`, `catalogue`, `block_data`, `context` |
 | 🖥️ | `reporting/packs/index.php`, `designer.php`, `assets/js/report-packs/list.js`, `assets/css/report-packs*.css` | The list and the designer |
+| 🖼️ | `assets/js/report-packs/render-pptx.js`, `assets/js/zip-writer.js` | The PowerPoint renderer - the third twin of the SVG and PDF ones - and its zip writer. [Slide decks - Developer Guide](Report-Pack-Slides-Developer-Guide) |
+| 🤖 | `includes/report_packs/ai.php`, `api/reporting/packs/ai_slide.php` | Ask AI fills a slide: three tools, a checked plan. [Slide decks - Developer Guide §4](Report-Pack-Slides-Developer-Guide#4-ask-ai) |
 | 🧪 | `tests/report-packs-blocks.php` | Every block × every option on real data; module refusal; ranges; the design check |
+| 🧪 | `tests/report-pack-slides.php` | Slide decks, Ask AI's tools (a table's cells never reach the AI), and the PowerPoint package built by the real renderer |
 | 🧪 | `tests/report-packs-designer-live.html` | Drives the real designer in a browser (30 checks) |
 | 📄 | `lang/en/reporting.php` (`packs.*`), `reporting/help.php` §2, `includes/feature_bingo/cards/reporting.php` | Strings, in-app help, two Bingo cards |
 

@@ -527,6 +527,7 @@
       - [↳ Starters & leavers blocks](Report-Packs-Starters-Blocks-Developer-Guide)
       - [↳ Assets and their tickets](Report-Packs-Asset-Tickets-Developer-Guide)
     - [↳ 🖼️ Slide decks and PowerPoint - design](Report-Pack-Slides-Design)
+      - [↳ 🛠️ Slide decks, PowerPoint and Ask AI - Developer Guide](Report-Pack-Slides-Developer-Guide)
 - [Software](Software)
   - [↳ 🎫 Licence seats and software by hand — Developer Guide](Licence-Seats-Developer-Guide)
   - [↳ ☁️ Cloud applications & renewals](Cloud-Applications-and-Renewals)

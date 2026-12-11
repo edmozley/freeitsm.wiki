@@ -2,7 +2,7 @@
 
 **Reporting → Packs** · Requested by **Enrique Cabrera** · 🛠️ How it works underneath: **[Report Packs — Developer Guide](Report-Packs-Developer-Guide)**
 
-A report pack is a multi-page document you design once — a cover, headings, charts, tables and your own commentary — and export as a PDF for whatever period you choose. The monthly service report stops being an afternoon of screenshots: pick the period, read the figures, write the summary, export.
+A report pack is a multi-page document you design once — a cover, headings, charts, tables and your own commentary — and export as a PDF - or as PowerPoint slides - for whatever period you choose. The monthly service report stops being an afternoon of screenshots: pick the period, read the figures, write the summary, export.
 
 The designer works like a word processor. There is a ribbon along the top, real pages with rulers in the middle, a list of blocks to drag in on the left and the properties of whatever you have selected on the right. What you see on the pages is exactly what goes into the PDF — the same line breaks, the same page breaks.
 
@@ -218,7 +218,65 @@ Only the owner can share or delete a pack.
 
 The file is named after the pack and the period, for example *Monthly service report - 01.09.2026 to 30.09.2026.pdf*.
 
-> ⚠️ The PDF uses the standard Helvetica, Times and Courier fonts, which cover English and the other Western European languages, including Spanish accents and ñ. Text in other scripts — Chinese, Arabic, Hindi or Cyrillic, for example — shows on screen but appears as **?** in the PDF. The status bar warns you when a pack contains any.
+> ⚠️ The PDF prints every language FreeITSM ships - Polish, Russian, Greek, Hindi, Tamil and the rest. Chinese, Japanese and Korean show on screen but not in the PDF, and the status bar warns you when a pack contains any. The PowerPoint file has no such limit (below).
+
+**PowerPoint**, beside Export PDF, saves the same pages as slides - see the next section.
+
+---
+
+## Slide decks and PowerPoint
+
+*(after 6.4.1 - [design](Report-Pack-Slides-Design))*
+
+A report pack can also be a **slide deck**: the same blocks, period and sharing as any pack, laid out on 16:9 slides and exported to PowerPoint - for the monthly service review, or the deck for management.
+
+### Making a deck
+
+**New**, then **Make → A slide deck**, and how many slides (the title slide included). You can add or remove slides later.
+
+![The New report pack dialog with Make set to A slide deck and 6 slides](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/slides-new-deck.png)
+
+The deck starts with a **title slide** - your logo, the deck's name and the period - and a titled slide for each of the rest (*Slide 2*, *Slide 3*...), with your logo in the corner and the slide number at the foot. They are the ordinary cover, header and footer, so you change them as on any pack.
+
+Each title at the top level starts a new slide. Drag blocks onto a slide as onto any page - two charts side by side, a table, a row of figures. **A block that does not fit moves to the next slide**, as it would onto the next page, so keep a slide to one or two things.
+
+**Layout → Size → Slide (16:9)** turns any existing pack into slides, and back again.
+
+![A slide in the designer: its title, a sentence of commentary and two charts side by side](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/slides-designer.png)
+
+### Colour schemes
+
+**Design → Schemes** sets the heading, accent and table colours and the chart colours together: **Navy** (the usual), **Ocean**, **Forest**, **Sunset**, **Graphite** or **Vivid**. You can still change any colour on its own afterwards - a scheme is a starting point.
+
+![The Schemes group on the Design tab, with Ocean chosen](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/slides-schemes.png)
+
+Charts that use FreeITSM's own colours - statuses and priorities - keep them whatever the scheme.
+
+### Export PowerPoint
+
+**PowerPoint**, at the top right beside Export PDF, saves every page as a slide - a document's pages too.
+
+- The slides **match what you see in the designer**, line for line.
+- The **text is real PowerPoint text** - change a word, restyle a heading, translate it. Tables and figure tiles are shapes; **charts are pictures**.
+- **Every language shows**, Chinese, Japanese and Korean included, because PowerPoint uses the fonts on the computer it is opened on.
+- The file is named like the PDF: *Monthly service review - 01.11.2026 to 30.11.2026.pptx*.
+
+| The title slide in PowerPoint | A slide of charts in PowerPoint |
+|---|---|
+| ![The title slide as PowerPoint draws it: logo, name and period](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/slides-pptx-title.png) | ![Two charts on a slide as PowerPoint draws it](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/slides-pptx-charts.png) |
+
+### Ask AI to fill the slides
+
+When Reporting AI is set up (an administrator does it on **Reporting → Settings**), **Home → Ask AI** opens a box for each slide. Say what it should show - *"ticket volumes by priority and status, with a sentence on what stands out"*, *"service uptime for the month"* - and press **Build**.
+
+![The Ask AI dialog with a request typed for each of three slides](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/slides-ask-ai.png)
+
+For each slide the AI picks **blocks from the ones you have access to**, decides how wide each should be, gives the slide a title and writes a short commentary from the blocks' figures.
+
+- **It never makes up a number.** The charts and tables it places are ordinary blocks, worked out by FreeITSM every time the deck is opened - so next month the same deck shows next month's figures. The commentary is written only from figures FreeITSM gave it.
+- **It never sees what is inside a table** - ticket subjects, names, what requesters wrote. It is told a table's columns and how many rows it has, and that is all.
+- What it puts on a slide **replaces what was there**. **Undo** takes it back, a slide at a time.
+- The commentary is written **for the period at the time**. Change the period later and the charts change; the sentence does not - read it again, or ask again.
 
 ---
 
@@ -244,6 +302,8 @@ The file is named after the pack and the period, for example *Monthly service re
 Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: **"What report packs do we have?"**, **"Is there a pack about SLAs?"** - `report_packs` lists the packs you can open (yours and those shared with you), with the description, owner and when each last changed. It does not run a pack or read its figures - open it in Reporting for that. See [MCP server](MCP-Server).
 
 ## Related pages
+
+- [Slide decks, PowerPoint and Ask AI - Developer Guide](Report-Pack-Slides-Developer-Guide)
 
 - [Report Packs — Developer Guide](Report-Packs-Developer-Guide)
 - [Reporting](Reporting)
