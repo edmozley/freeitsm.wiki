@@ -526,6 +526,7 @@
       - [↳ 3. PHP and SQL](Report-Packs-Internals-3-PHP-and-SQL)
       - [↳ Starters & leavers blocks](Report-Packs-Starters-Blocks-Developer-Guide)
       - [↳ Assets and their tickets](Report-Packs-Asset-Tickets-Developer-Guide)
+    - [↳ 🖼️ Slide decks and PowerPoint - design](Report-Pack-Slides-Design)
 - [Software](Software)
   - [↳ 🎫 Licence seats and software by hand — Developer Guide](Licence-Seats-Developer-Guide)
   - [↳ ☁️ Cloud applications & renewals](Cloud-Applications-and-Renewals)
