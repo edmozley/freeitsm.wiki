@@ -233,6 +233,7 @@
   - [↳ 🛠️ Every number is a link — Developer Guide](Watchtower-Links-Developer-Guide)
   - [↳ 🏷️ Never identify a lookup row by its name](Configurable-Lookups-Developer-Guide)
 - [Tickets](Tickets)
+  - [↳ 🚨 Major incidents - design (proposal)](Major-Incidents-Design)
   - [↳ 🛠️ Known error workaround, long subject - review (#515, #518)](Tickets-Known-Error-and-Long-Subject-PR-Review)
   - [↳ 🛠️ Participants and automatic replies - review (#440)](Ticket-Participants-PR-Review)
   - [↳ Reply subject and replying to one message](Reply-Subject-Developer-Guide)

@@ -1,0 +1,171 @@
+# 🚨 Major incidents - design
+
+**Status: PROPOSAL** (11 December 2026). Nothing is built. Questions at the end.
+
+## The request
+
+11 December 2026: *"do you think FreeITSM provides sufficient tool for major incident handling in the ITIL sense"*, and then *"write up a design page for major incidents - do you think we can come up with a major incident process designer that is flexible and adapts to differing needs of differing organisations"*.
+
+## What ITIL asks for
+
+ITIL 4's incident management practice treats a **major incident** as an incident with significant business impact, handled by **a separate procedure with shorter timescales and greater urgency**. In practice that means:
+
+1. **Clear criteria** for when something is a major incident, and someone with the authority to **declare** it.
+2. **A major incident manager** who runs it, and a team that comes together around it.
+3. **One incident at the centre** - every ticket from an affected person tied to it rather than worked separately.
+4. **Regular communication** - to the people affected, to the business and to management, at a known interval.
+5. **A clear end**, and a **post-incident review** that feeds problem management, so it does not happen again.
+
+## What exists today
+
+FreeITSM has most of the pieces. What it does not have is **a major incident as a thing you can declare** - the glue that makes the pieces one procedure.
+
+| Need | Today | Gap |
+|---|---|---|
+| Declare it | A high priority is the only signal | No flag, no criteria, no "declared by / at" |
+| Bring people together | [War Room](War-Room) channels, @everyone, situation report; Teams and Slack alerts; following a ticket | The War Room page itself lists *"Messages are not linked to an incident record"* |
+| Tell users | [Service Status](Service-Status) incidents with per-service impact, public updates, the portal, Watchtower | A status incident is a separate record: `status_incidents` has no link to a ticket |
+| One incident at the centre | Parent / child [ticket links](Linking-Tickets) | Links are *informational*: nothing updates or resolves the children with the parent ("a planned, Workflows-driven phase") |
+| Who is running it | Assignee, team, followers | No major incident manager or other roles, no single timeline |
+| Afterwards | [Problem Management](Problem-Management): root cause, known error, workaround, the fixing change | Nothing prompts it; no post-incident review record |
+| Out of hours | Bell, email, Teams / Slack alerts, the rota | No paging of whoever is on call |
+
+## The shape
+
+**A major incident is a ticket that has been declared major** - not a new module, and not a separate kind of record. ITIL calls it an incident with its own procedure; keeping it a ticket means every existing screen, report, SLA, permission, company and department rule, workflow and API keeps working on it unchanged.
+
+### 1. Declaring
+
+- A **Declare major incident** action on a ticket (header and right-click), for anyone with a new capability, *Declare major incidents*.
+- The declare dialog shows **your organisation's criteria** as a checklist to tick ("more than one site affected", "a business-critical service down"...) and asks for the major incident manager. The criteria are rows you set up, not typed text.
+- **Suggestions, never automatic by default.** FreeITSM can *suggest* declaring - a banner on the ticket, a bell for the people who may declare - when a configured signal fires: a Service Status major outage, several tickets about the same CMDB object within a set time, a P1 opened out of hours. Whether a signal may declare on its own is a setting, off by default.
+- **Stand down.** A declaration made in error can be withdrawn, with a reason; it stays in the history.
+
+### 2. The major incident panel
+
+A declared ticket gets one panel at the top of the reading pane, which is the hub:
+
+- **Roles** - major incident manager, plus the roles your organisation uses (communications lead, technical lead, scribe...). The role list is yours to edit; the manager is the one that always exists.
+- **The timeline** - one list, in time order: declared, roles changed, updates sent, children linked, status changes, key War Room messages pinned to it, resolved. Built from what already happens, not typed in twice.
+- **Linked records** - the War Room channel, the Service Status incident, child tickets (with a count), CMDB objects, and later the problem and the review.
+- **Next update due** - a countdown to the next communication (section 4).
+
+### 3. The children
+
+- Tickets about the same outage are **linked as children** - by hand, from the parent's "Link tickets" picker with several ticked at once, or *suggested* (same CMDB object, same service, words in common) for an analyst to confirm.
+- **One reply to everyone**: an update written on the major incident can go to every child ticket's requester, each on their own ticket, in their own thread.
+- **Resolve together**: when the major incident is resolved, the children can be resolved with it, with the resolution note copied. A setting, because some teams want to confirm each one.
+- This is the parent / child cascade the Linking Tickets page already promises, built once and used by major incidents first.
+
+### 4. Communication
+
+- **One update box, several audiences.** An update is written once and ticked for where it goes: internal only, the Service Status page, the children's requesters, a Teams / Slack channel, a stakeholder list. Each audience can have its own wording; the War Room situation report can draft it.
+- **A cadence.** "Update every 30 minutes" (per priority, or per major incident). When an update is due, the manager and the communications lead get a bell and a banner; overdue is shown, never silent.
+- **Linking Service Status.** Declaring offers to open a Service Status incident for the affected services, linked both ways; resolving the major incident offers to resolve it.
+
+### 5. Closing and the review
+
+- **Resolve** closes the major incident (and, by setting, its children and its status incident).
+- **Post-incident review.** Resolving creates a review, due within a set number of days, owned by the manager: the timeline is already in it; the questions are your template (what happened, impact, what went well, what didn't, root cause known?); actions become **tasks**, and "the root cause is not known" becomes a **problem** linked to the major incident.
+- The review is a record with a status, so "reviews outstanding" is something Watchtower and a report can show.
+
+### 6. Seeing it
+
+- A **Major incidents** view in Tickets: open ones at the top, then history.
+- Reporting: how many, time to declare, time to resolve, updates on time, reviews done, by service and by month - a Report Pack block and dashboard widgets.
+- **AI** (the tools-first rule): an AI tool that reads a major incident - roles, timeline, children count, last update - under the usual ticket rules (confidential tickets, company and department scope). The War Room's situation report gains "about this major incident".
+
+## The question: a major incident process designer?
+
+**Yes - but a playbook designer, not a general process designer.**
+
+Organisations really do differ here: who may declare, what the criteria are, which roles exist, how often to update and whom, whether children resolve automatically, what the review asks. A fixed procedure would fit some teams and annoy the rest, and "configurable where opinions differ" points straight at making it theirs.
+
+But a blank canvas that can draw any process is the wrong tool, for three reasons:
+
+- **FreeITSM already has two.** [Workflows](Workflows) runs "when this happens, do that" with conditions, branches and a full action library; [Process Mapper](Process-Mapper) draws processes. A third engine would duplicate both, and be the one nobody understands at 3am.
+- **During a major incident nobody reads a flowchart.** People need *the next thing to do*, ticked off in order.
+- **An empty designer gets left empty.** The teams that most need a procedure are the ones without one written down.
+
+So the proposal is a **Major incident playbook** - Tickets -> Settings -> Major incidents:
+
+| Part of the playbook | What you choose | Default (the ITIL starter) |
+|---|---|---|
+| **Criteria** | The checklist shown when declaring | 4 sensible criteria |
+| **Who may declare** | A capability, given through roles | Administrators; give it to any role you choose |
+| **Signals** | Which may *suggest*, and whether any may *declare* | Suggest only |
+| **Roles** | The list of roles, which are required | Manager (required), Communications, Technical lead |
+| **On declare** | Ticked steps: open a War Room channel, open a Service Status incident, alert a Teams / Slack channel, notify people or teams, set priority - plus **any workflow you choose** | Channel + status incident + notify the manager |
+| **Stages** | Ordered stages (Declared -> Investigating -> Fix applied -> Monitoring -> Resolved), each with its own checklist and its own steps on entering it | The five above, with a short checklist each |
+| **Cadence** | Update interval and audiences, per priority | 30 minutes, internal + status page |
+| **Children** | Resolve with the parent, or ask | Ask |
+| **Review** | Template questions, due in N days, required or optional | 5 questions, 5 working days, required |
+
+The **steps** inside a playbook are the existing Workflows actions (*create a ticket*, *send an email*, *send a webhook*, *add a note*...), picked from a list - so everything Workflows can do, a playbook can do, and anything new added to Workflows is in playbooks for free. The **stage checklists** are the same kind of checklist the Checklists module already keeps. And Process Mapper can **draw** the playbook (an export), so the procedure document and the thing FreeITSM actually runs are the same.
+
+**Several playbooks** can exist - say, *Cyber incident* beside *Service outage*, or one per company on a multi-company install - with one picked when declaring. One ships, as the ITIL starter.
+
+## What changes for existing installs
+
+Nothing until someone declares a major incident. The playbook ships with the defaults above but nothing happens without a declaration; there is no automatic declaring, no new emails, and the Linking Tickets cascade only acts on declared major incidents unless a later setting extends it.
+
+## Settings, and where they live
+
+| Setting | Level | Default |
+|---|---|---|
+| The playbook(s) - criteria, roles, stages, steps, cadence, review | Tickets -> Settings -> Major incidents (per company where companies differ) | The ITIL starter |
+| Who may declare | Capability *Declare major incidents*, through roles | Administrators, plus any role it is given to |
+| Signals that suggest | Tickets -> Settings -> Major incidents | Service Status major outage only |
+| Whether a signal may declare by itself | Same page, per signal | Off |
+| Children resolve with the parent | Per playbook | Ask |
+| Whether I get the "update due" banner when I'm not in a role | User preferences | Off |
+
+## Building it, in stages
+
+1. **Declare + the panel** - the flag, roles, the timeline, the criteria; Major incidents view; capability. Small and useful on its own.
+2. **Children** - linking several, one reply to all, resolve together (the Linking Tickets cascade).
+3. **Communication** - the update box with audiences, the cadence, the two-way Service Status link, the War Room channel linked.
+4. **The review** - the record, the template, actions to tasks and problems, Watchtower.
+5. **The playbook designer** - stages, checklists and steps from Workflows; several playbooks; the Process Mapper export.
+6. **Signals and reporting** - suggestions, the Report Pack block, widgets, the AI tool.
+
+Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That order means something useful ships early, and the designer is built once the real procedure has been used.
+
+## Not included
+
+- **Paging / on-call** (SMS, phone calls, escalation until someone answers). That is a product of its own (PagerDuty, Opsgenie and similar); a playbook step can already call them by webhook. See question 6.
+- **Conference bridges.** A link to a Teams / Zoom meeting can be put in the panel; FreeITSM does not host calls.
+- **Security incident response** as its own discipline (evidence, chain of custody). A *Cyber incident* playbook covers the coordination side only.
+
+## Questions
+
+1. **Where does a major incident live?**
+   - **A - a ticket declared major** (recommended, **Closest to ITIL**: ITIL treats it as an incident with its own procedure, not a different record).
+   - B - a separate Major Incidents module that links tickets.
+2. **Who may declare?**
+   - **A - anyone given the *Declare major incidents* capability** (recommended, **Closest to ITIL**: ITIL expects defined authority, which a capability gives).
+   - B - any analyst.
+   - C - administrators only.
+3. **May a signal declare a major incident by itself?**
+   - **A - suggest only, a person declares** (recommended, **Closest to ITIL**: declaring is a judgement by someone with authority).
+   - B - allow it, as an opt-in setting per signal.
+4. **Children when the major incident is resolved:**
+   - A - always resolved with it.
+   - **B - ask each time, by default; a playbook setting can make it automatic** (recommended).
+   - C - never; each is resolved by hand. ITIL is silent on the mechanics; it only expects the people affected to be told.
+5. **The process designer:**
+   - **A - a playbook designer as above, steps taken from Workflows** (recommended).
+   - B - a fixed procedure only, with a few settings.
+   - C - a free-form process designer that runs anything Process Mapper can draw.
+   ITIL says to have a documented procedure and follow it; A is the closest, because the documented procedure and the one FreeITSM runs are the same.
+6. **Paging out of hours:**
+   - **A - out of scope; a webhook step to a paging service** (recommended).
+   - B - basic SMS / call via a provider in FreeITSM.
+7. **Is the post-incident review required by default?**
+   - **A - required, due in 5 working days** (recommended, **Closest to ITIL**: a review of every major incident is expected).
+   - B - optional.
+
+## Related pages
+
+- [Tickets](Tickets) · [Linking tickets](Linking-Tickets) · [War Room](War-Room) · [Service Status](Service-Status) · [Problem Management](Problem-Management)
+- [Workflows](Workflows) · [Process Mapper](Process-Mapper) · [Checklists and SOPs](Checklists-and-SOPs) · [Watchtower](Watchtower) · [Report Packs](Report-Packs)
