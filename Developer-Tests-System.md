@@ -14,6 +14,7 @@ purpose.
 | Test | Needs |
 |---|---|
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
+| [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
 | [`accounts.php`](#testsaccountsphp) | Database (rolled back) |
 | [`accounts-http.php`](#testsaccounts-httpphp) | Database + HTTP + Chrome |
@@ -1006,4 +1007,12 @@ Links between tasks ([#441](https://github.com/edmozley/freeitsm/issues/441)). N
 
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/task-links.php
+```
+
+## `tests/lms-policies.php`
+
+Policies in the LMS ([Policies - Developer Guide](Policies-Developer-Guide)). Needs `FREEITSM_TEST_DATABASE`; the HTTP half needs the install URL as the argument and `FREEITSM_SESS_DIR`. 38 checks over ZZ articles, a ZZ learning group and an assignment, all removed afterwards: which articles may become a policy (a draft and one on an access list refused; the picker list); accepting the version on screen and refusing a stale one; the permanent record and progress marked completed; a minor change leaving acceptances standing (the `policy_version` TRAP) and *everyone must accept again* not - progress reset, deadline moved, logged, old row kept; overdue; who may ask again (a manager and the article's owner - the control - and nobody else); then over HTTP as an administrator (learner view, stale version refused, report, CSV, Knowledge's question) and as a portal user (the page, an analysts-only article refused and the manager warned, accepted once the audience includes the portal - the control; the report refused).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_SESS_DIR=<session dir> php tests/lms-policies.php http://localhost/<install>
 ```

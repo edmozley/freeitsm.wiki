@@ -44,6 +44,36 @@ Full detail: **[LMS Authoring](LMS-Authoring)**. The three AI helpers (article �
 
 > The database is the source of truth for authored content, so fixing a typo is instant and nobody's progress resets. *"Export as SCORM"* is a possible future feature (generate a package on demand for portability), deliberately **not** the runtime.
 
+## Policies
+
+*(after 6.4.1 - [design](Policies-Design), [developer guide](Policies-Developer-Guide))* A **policy** is a Knowledge article people must read and accept - the Acceptable Use Policy, the Information Security Policy - with a permanent record of who accepted which version. The text stays in **Knowledge**, where it is written, versioned and reviewed; the LMS gives it to people, chases them, and keeps the record.
+
+1. Write the policy in Knowledge and **publish** it. It must be meant for everyone: shared across companies and not on an access list - whoever it is assigned to will be able to read it.
+2. **LMS → New → Make → A policy**, and choose the article. The title is the article's unless you give another.
+3. **Assign** it like any course - a learning group, a people group, one person, or everyone on the portal - with a deadline. People added to the group later get it too.
+4. People find it in **My courses** or on the portal, read it, tick **I have read and accept**, and press **Accept**.
+
+![A policy in the player: the article, its version, and the Accept box](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/policy-player.png)
+
+Once accepted, the policy says so - and shows the version and when:
+
+![You accepted version 3 on ...](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/policy-accepted.png)
+
+**The policy's page** - the pencil beside it in the course list - shows everyone it is assigned to: **Accepted**, **Must accept again**, **Not yet** and **Overdue** (overdue first), then **the record**: every acceptance ever made, older versions included, with the time and the address it came from. Nothing on the record is ever changed or removed. **Export** downloads the list as CSV for an auditor.
+
+### When the policy changes
+
+After **Save as new version** in Knowledge, the editor is asked whether it is a **Minor change** - a typo or a link, so every acceptance still stands - or whether everyone must **Accept again**. Accepting again makes the new version the one that counts, asks everyone again with 14 days to do it, and starts the reminders again; what people accepted before stays on the record against the old version. **Ask again** on the policy's page does the same with the number of days you choose. Only an **LMS manager** or the article's **owner** can ask everyone again.
+
+Someone who accepted an older version sees *"This policy has changed since you accepted version 2 - please read it again and accept version 3"*.
+
+### Good to know
+
+- **You accept the version on your screen.** If the policy changes while somebody is reading it, their Accept is refused and they are shown the new version.
+- **Analysts-only articles and the portal.** A policy whose article's audience is *analysts only* works for staff, but people on the portal it is assigned to cannot open it - the policy's page warns you. Change the article's audience in Knowledge, or assign it to analysts only.
+- A policy whose article is a draft or in the recycle bin cannot be accepted by anyone until it is published or restored.
+- Everything else is the LMS as it is: My courses, the portal's Training page, the **Progress** tab, reminder emails and the AI's *what training do I have to do?* all treat a policy as a course - accepted is completed.
+
 ## SCORM courses (`content_type = 'scorm'`)
 
 - Upload a SCORM **ZIP** — the `imsmanifest.xml` is parsed for the SCORM version and launch URL.

@@ -164,6 +164,14 @@ Developer view: [Knowledge - reading and lists: Developer Guide](Knowledge-Readi
 
 **For developers:** `KnowledgeService::listVersions()`, `getVersion()`, `restoreVersion()` and `autoVersionOn()` (`includes/services/knowledge.php`), served by `api/knowledge/versions.php`. A row in `knowledge_article_versions` holds the text **as it was before** the save that kept it, under the number it had then; the article row is always the current version. A restore is an ordinary `saveArticle()` with `save_as_version`, so it takes the same locks, size checks and events, plus the `version_restore` audit action. The comparison is in `assets/js/knowledge.js` - `kbVersionText()` turns each version into plain text, `kbDiff()` is Myers' algorithm on words. Tested by `tests/knowledge-versions.php`. Full detail: [Knowledge versions - Developer Guide](Knowledge-Versions-Developer-Guide).
 
+### Policies
+
+An article can be a **policy** in the LMS - something people must read and accept ([LMS - Policies](LMS#policies)). It then shows a **Policy** note under its title, with a link to who has accepted it for LMS managers:
+
+![The Policy note under an article's title](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/policy-knowledge-note.png)
+
+After **Save as new version** of a policy article you are asked whether it is a **Minor change** (everyone's acceptance stands - also what happens if you close the question) or whether everyone must **Accept again**. With **Keep a version** set to *every time*, an ordinary save makes a new version without asking - it counts as a minor change. Only an LMS manager or the article's owner can ask everyone again.
+
 ## Drafts and Publish (5.7.0)
 
 Some articles start as **drafts**: anything the AI writes for you (the [Assistant](#assistant), **Write up** on a ticket, a project's document) and anything a migration script imports with `is_published: false`. A draft shows a **Draft** badge in the article list and under its title - *"Only analysts can see this article until it is published"* - and requesters, the Help Centre, web chat and AI answers ignore it.

@@ -1,6 +1,8 @@
 # 📜 Policies: sign-off and acceptance - design
 
-**Status: AGREED - stage 1 being built** (11 December 2026). The decisions are recorded [below](#decided-11-december-2026); the questions they answer are at the end.
+**Status: stage 1 BUILT** (11 December 2026) - see **[Policies - Developer Guide](Policies-Developer-Guide)** and [LMS - Policies](LMS#policies). Stages 2-4 not started. The decisions are recorded [below](#decided-11-december-2026); the questions they answer are at the end.
+
+**Where the build differs:** only an **LMS manager or the article's owner** may ask everyone to accept again (not anyone who saves a new version - an ordinary edit must not wipe everyone's acceptance); questions before accepting (decision 8 / §2) are **not in stage 1**; and an **analysts-only** article is refused to portal learners per request, with a warning on the policy's page - found during the build.
 
 ## Decided (11 December 2026)
 
