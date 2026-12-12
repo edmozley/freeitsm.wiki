@@ -21,7 +21,7 @@ Each row shows:
 - **Always there / On / Off** - *Always there* is a front door that cannot be switched off (the sign-in pages); *On* means something is set up that someone outside could use (an active key, a channel, a link that still works).
 - **Now** - counted when the page opens: keys, keys acting as an administrator, links still open, connected apps.
 - **Protected by** - lockout, IP bans, MFA, hashed keys, secret links that expire, signatures on incoming messages - as configured now.
-- **Amber** - worth a second look, each saying why: administrators without MFA, an admin API key usable from any address, an LDAP directory without encryption or without groups, a chat widget allowed on any website, survey links that never expire.
+- **Amber** - worth a second look, each saying why: administrators without MFA, an admin API key usable from any address, an LDAP directory without encryption or without groups, a chat widget allowed on any website, survey links that never expire. Where it is about particular people or things it **names them** (the first ten, then "and N more"), each linking to where it is fixed - an administrator opens at `system/analysts/?edit=<id>`. Names only: never a secret link, token or key.
 - **Settings** and **Log** links.
 
 At the top: how many ways in are on, how many rows are amber, and how many addresses are banned. At the bottom: **Banned right now** - every address blocked at this moment by the analyst sign-in's IP ban, the portal's, or the API's (which also covers MCP and MCP sign-in), and until when.
@@ -63,6 +63,16 @@ function secoverAgents(PDO $conn): array
     return $d;
 }
 ```
+
+An amber line that names its items comes from `secoverItems()` - a SELECT of `id, name` and a function that turns an id into the page that fixes it:
+
+```php
+    if ($adminsNoMfa) $d['warn'][] = secoverItems($conn, 'wl.admins_no_mfa',
+        'SELECT id, full_name AS name FROM analysts WHERE is_active = 1 AND is_admin = 1 AND (totp_enabled = 0 OR totp_enabled IS NULL) ORDER BY full_name',
+        [], fn($id) => 'system/analysts/?edit=' . $id, ['of' => (int)$admins]);
+```
+
+> ⚠️ **TRAP:** names only - never select a token, key, secret link or password into an amber list. The page would become something worth stealing.
 
 **Adding a way in:** a new endpoint reachable without the module check goes in `tests/module-access-coverage.php` (with its reason, as before) **and** in a door's list in `securityOverviewDoorFiles()` - or in `securityOverviewSessionOnly()` if it still needs a signed-in session. CI fails until it is in one of them. Then give the door (or the existing one) its facts and guards.
 
