@@ -1,6 +1,6 @@
 # 🔐 The Access module, and access reviews - design
 
-**Status: PROPOSAL - 7 of 8 questions answered** (12 December 2026). Nothing built yet. Answers in [section 8a](#8a-answers-12-december-2026); question 7 is still open.
+**Status: AGREED** (12 December 2026) - every question answered, see [section 8a](#8a-answers-12-december-2026). Nothing built yet.
 
 Access services ([#505](https://github.com/edmozley/freeitsm/issues/505), requested by @bigtrodat) already record who has which access, change directory groups, and let owners manage their services on the portal. This design does two things:
 
@@ -138,6 +138,7 @@ Every decision is kept, append-only (like policy acceptances): who reviewed, whi
 | Fallback reviewer | Module | A named person per company, else everyone who manages Access (answer 5) |
 | Starting sensitivity for a service | Module | **Medium**; or low, high, or *not set until someone chooses* (answer 8) |
 | Reason required to keep | Module | Off |
+| Analysts can review in the Access module | Module | **Off** (answer 7) |
 
 ## 5. Laid now, built later
 
@@ -163,6 +164,7 @@ Every decision is kept, append-only (like policy acceptances): who reviewed, whi
 | **1** | Part A: the Access module, with access services moved and nothing lost (the proof test) | The home everything else lives in, and the riskiest part to get right |
 | **2** | Part B: campaigns, schedules, the portal review screen, Keep/Remove, removals through the normal path, the record and CSV, reminders | The feature itself |
 | **3** | Watchtower card, Report Pack blocks, the MCP tool, manager notices, the sensitivity field | Elsewhere in FreeITSM |
+| **Each stage** | `is_demo` on its tables and its part of the Access demo data; in-app help. The HTML + PDF guide once stage 2 is done | So the demo shows everything built so far |
 | Later | Segregation of duties, risk scoring, connectors, time-limited access | When wanted |
 
 ## 8. Questions
@@ -188,10 +190,15 @@ Each has a recommendation; the one closest to ITIL is marked.
 | 4 | Agreed | An overdue review stays open, chased and escalated; nothing changes automatically. |
 | 5 | Agreed - and don't box ourselves in if this changes later | Reviewers are worked out by an **ordered list of rules** (owner -> deputy -> owning team -> named fallback -> Access managers), stored as data, not written into the code, so a rule can be added, removed or reordered later without changing reviews already done. Each decision records who reviewed and which rule made them the reviewer. |
 | 6 | Make it a setting | *A removal decided in a review*: **goes ahead straight away** (default) or *goes through the service's Giving it up approval*. *Keep at least N* applies either way. |
-| 7 | Open - needed explaining | Still to answer. |
+| 7 | Make it a setting | *Analysts can review in the Access module*: **off** by default - owners review on the portal, and Access managers can hand a review to someone else. When on, an Access manager can also make Keep / Remove decisions in the module, and each decision records who actually made it (owner, or analyst on the owner's behalf). |
 | 8 | Make it a setting | *Starting sensitivity for a service*: **medium** by default; low, high, or not set. Each service can still be changed on its own. |
 
 All settings changes on the Access module are recorded in the system log (who, when, old and new value).
+
+### Also asked for (12 December 2026)
+
+- **Demo data.** Every table in the module gets an `is_demo` column - the five existing access tables and the three new review tables - and **System -> Demo data** gets an **Access** card (`database/demo-data/access.json`, following the [Demo data developer guide](Demo-Data-Developer-Guide#8--adding-demo-data-for-a-new-module)). It seeds a handful of services with owners and deputies, members with different sources (request, added by hand, found in the directory), a leaver and a mover to show the flags, one review finished with its decisions and a removal, and one review in progress and overdue. **TRAP to build in: demo services only ever use the *By hand* method**, so importing demo data can never add or remove anyone in a real Entra ID or Active Directory, and re-importing clears demo rows only (`is_demo = 1`).
+- **Documentation.** In-app help for the module **and** an HTML + PDF guide with screenshots (from the demo data): setting up a service, running a review as an owner, what the flags mean, removals, the settings, and the auditor's export.
 
 ## 9. Not in this design
 
