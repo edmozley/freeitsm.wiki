@@ -6,7 +6,7 @@ An **access service** is something people can have access to - "Access to the fi
 
 Approving a catalogue request for an item that gives a service **adds the person who asked to its group**: in Entra ID, or as a task for your team to do by hand. FreeITSM keeps the record of who has which access, since when and why, and compares it with the directory after every import.
 
-**The whole module, step by step:** [The Access module and access reviews - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Access-Module-Guide.pdf), with screenshots - services, a service's page, the portal, Access -> Settings, running a review and the auditor's export.
+**The whole module, step by step:** [The Access module - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Access-Module-Guide.pdf), with screenshots - services, a service's page, the portal, access reviews and the auditor's export, privileged access, leavers, access for a limited time, a policy first, the audit trail, Watchtower, People and Report Packs.
 
 **Testing it?** A step-by-step guide with screenshots: [Access services - how to test them (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Access-Services-Test-Guide.pdf).
 
