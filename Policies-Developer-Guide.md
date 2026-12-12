@@ -21,7 +21,7 @@ A policy is a kind of LMS course that **is** a Knowledge article: people read it
 | 🔌 | `api/lms/knowledge_articles.php` | `?for=policy` - only the articles that may become a policy |
 | 📚 | `assets/js/knowledge.js` | The Policy note on an article; the question after *Save as new version* |
 | 🎨 | `assets/css/lms.css` | The player and the page |
-| 📄 | `lang/*/lms.php` (`policy.*`, `create_modal.*`, `help.policies_*`), `lang/*/knowledge.php` (`policy.*`), `lms/help.php` §4, `includes/feature_bingo/cards/lms.php` (`lms.policy_accepted`) | Strings in 28 languages, in-app help, Bingo |
+| 📄 | `lang/*/lms.php` (`policy.*`, `create_modal.*`, `help.policies_*`), `lang/*/knowledge.php` (`policy.*`), `lms/help.php` §4, `includes/feature_bingo/cards/lms.php` (`lms.policy_accepted`; stage 2: `lms.assign_by_rule`, `lms.manager_reminders`) | Strings in 28 languages, in-app help, Bingo |
 | 🧪 | `tests/lms-policies.php` | 38 checks - [Developer Tests](Developer-Tests-System#testslms-policiesphp) |
 
 ---
