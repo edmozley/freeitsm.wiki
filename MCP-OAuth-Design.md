@@ -125,6 +125,31 @@ Built 12 December 2026 for 6.6.0, stages 1 and 2 together. Where the build diffe
 
 Code: `includes/mcp_oauth.php` (everything), `api/oauth/*`, `oauth/authorize.php`, the token check in `api/mcp/index.php`. Tests: `tests/mcp-oauth.php` (31 checks over HTTP).
 
+## Security review (12 December 2026)
+
+Before 6.6.0 I had the build checked against independent advice built on RFC 9700 (OAuth 2.0 Security Best Current Practice) and the MCP authorization spec - 15 controls plus state, HTTPS and key management. Where it stood, and what changed the same evening:
+
+| Control | Before the review | After |
+|---|---|---|
+| 1-2 Random, hashed, opaque tokens | 32 bytes from `random_bytes()`, SHA-256 hashes only, shown once | - |
+| 3 Short-lived access tokens | 60 minutes by default | **15 minutes** by default (a setting) |
+| 4 Refresh rotation, reuse ends the family | Built | - |
+| 5 Audience bound to this install | Resource stored and checked on every request | Tested: another install's address is refused |
+| 6-7 Strict PKCE S256, single-use 60 s codes, atomic claim | Built | Tested: expired code, missing verifier, two swaps at once |
+| 8 Exact return-address match | Exact, but an app's own document was not held to the scheme rule | **One rule** for both (`mcpOAuthRedirectOk()`) |
+| 9 Least privilege, never widened on refresh | Read-only, no write or admin scopes; refresh only narrows | Tested |
+| 10 Immediate revocation | End, delete, RFC 7009, inactive or permission removed | **A password change or reset ends connections**; an administrator's reset ends all of them |
+| 11 Client control | Approve under *only approved*; Delete undone by an app identifying itself again | **Block**, under every policy |
+| 12 Rate limits, flooding | None; the token endpoint fetched and saved unknown apps without sign-in | **Never fetches there**; guesses count towards the **address ban API keys already had** (one ban for the API, MCP and sign-in) |
+| 13 Storage | Prepared statements, unique hashes, UTC, no tokens in logs or the API | - |
+| 14 Audit | Connections, reuse, revokes, apps, settings | **Failed requests logged**, and the **address** on every row |
+| 15 Race conditions | Atomic claims for codes and refresh tokens | Tested with two requests at once |
+| A `state` | Returned untouched (the app's own); the Allow form has its own CSRF token | - |
+| B HTTPS | Cannot be switched on without it; a token over plain HTTP fails the audience check | - |
+| C JWT key management | Not applicable - opaque tokens, as the advice prefers | - |
+
+**Decided (Ed, 12 Dec 2026):** make all eight changes before 6.6.0, and reuse the existing IP ban rather than build a second one. **Counted towards the ban: guesses only** - an unknown code, token or app, a wrong verifier, a reused refresh token. An expired genuine token is not counted: apps meet those every 15 minutes, and many people's apps share one provider's addresses, so counting them would ban the provider. **Still advised:** an independent penetration test before calling sign-in production-ready; it ships off by default.
+
 ## Decisions
 
 | Date | Decision | By |
@@ -138,6 +163,7 @@ Code: `includes/mcp_oauth.php` (everything), `api/oauth/*`, `oauth/authorize.php
 | 12 Dec 2026 | Q5: **stage 0 first** - the 2026-07-28 protocol alongside 2025-06-18 - before sign-in | Ed |
 | 12 Dec 2026 | Q6: **an email on a new connection, on by default** (a setting) | Ed |
 | 12 Dec 2026 | Stages 1 and 2 built together for 6.6.0, the same evening ("let's try and do mcp oauth all tonight") | Ed |
+| 12 Dec 2026 | All eight fixes from the RFC 9700 review before 6.6.0, with the existing IP ban reused ([Security review](#security-review-12-december-2026)) | Ed |
 
 ## Sources
 

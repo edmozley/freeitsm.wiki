@@ -32,7 +32,7 @@ The key list marks a key with restrictions as **Restricted**, shows its download
 |---|---|---|
 | **Document downloads** - many files or a lot of data in an hour | Past the alert level, administrators are told. At the limit, further downloads are **refused** until the hour has passed - or, if you choose, **the key is switched off**. | Alert at **50 files or 500 MB** an hour; stop at **200 files or 2 GB** |
 | **Probing** - a key refused again and again (403 or 404) | Alert, then **switch the key off**. | Alert at **20**, off at **100**, in 10 minutes |
-| **Key guessing** - an address sending missing or wrong keys | That address is **blocked** from the API for a while, and administrators are told. | **50** bad keys in **15** minutes blocks it for 15 minutes |
+| **Key guessing** - an address sending missing or wrong keys, or guessing at [MCP sign-in](MCP-Server#signing-in-instead-of-a-key---mcp-sign-in-after-651) *(after 6.5.1: unknown codes, tokens or apps, wrong PKCE verifiers - never an app's expired token)* | That address is **blocked** from the API, MCP and MCP sign-in for a while, and administrators are told. | **50** bad keys in **15** minutes blocks it for 15 minutes |
 | **A new address** - a key used from somewhere it has not been used in 30 days | Alert only - never a block. Choose bell and email, bell only, or nobody. | Bell and email |
 | **Outside a key's address list or hours** | Refused (or, for hours, allowed with an alert), and logged. | Set per key |
 | **A key that acts as an administrator** | *Allowed (with a warning)*, *allowed only with allowed addresses*, or *not allowed*. Checked on every request, so an analyst made an administrator after their key was created is caught too. | Allowed (with a warning) |

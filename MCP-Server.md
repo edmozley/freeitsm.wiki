@@ -39,14 +39,14 @@ Instead of copying a key into an AI app, a person can connect the app by **signi
 | Let people sign in to FreeITSM from AI apps | Off | The switch. API keys work either way. |
 | What an app may be allowed to read | The tools only | The same choices as a key's ticks. Ticket text, ticket messages and people's details are offered on the consent page only if ticked here - the same risks as on a key (see [Ticket text](#ticket-text---two-separate-ticks)). |
 | Which apps may connect | Any app that identifies itself | Or *Only apps I have approved* - then approve them in the Apps list. |
-| An app's access lasts (minutes) | 60 | Then the app renews it by itself. |
+| An app's access lasts (minutes) | 15 | Then the app renews it by itself - a stolen access token is soon useless. (60 before the review below.) |
 | A connection ends if unused for (days) | 30 | |
 | Email the person when an app is connected | On | With a link to their Connected apps. |
 | Let an app identify itself from a private address | Off | Testing only. |
 
-**Apps.** Most apps identify themselves - they publish a small document at an HTTPS address, which is their client ID - and need no adding. An app whose instructions ask for a *client ID* is added by hand (name and return addresses) and gets one.
+**Apps.** Most apps identify themselves - they publish a small document at an HTTPS address, which is their client ID - and need no adding. An app whose instructions ask for a *client ID* is added by hand (name and return addresses) and gets one. **Block** stops one app under either policy: everyone's connection to it ends and it cannot connect again until **Unblock** - **Delete** only tidies the list, and an app that identifies itself comes straight back.
 
-**Connections.** Everyone sees and ends their own in **Preferences → Connected apps**; administrators see everyone's on the tab. A connection stops working at once if the person loses the permission or is made inactive.
+**Connections.** Everyone sees and ends their own in **Preferences → Connected apps**; administrators see everyone's on the tab. A connection stops working at once if the person loses the permission, is made inactive, or changes or resets their password (or an administrator resets it). Guessing at sign-in counts towards the same address ban as bad API keys ([API Threat Protection](API-Threat-Protection)).
 
 ![Preferences - Connected apps](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mcp-signin-connected-apps.png)
 
@@ -260,7 +260,7 @@ function mcpTicketTextLevel(array $apiKey): string
 
 ### MCP sign-in (OAuth) *(after 6.5.1 - [MCP-OAuth-Design](MCP-OAuth-Design) stages 1 and 2)*
 
-FreeITSM is its own **authorization server**: issuer `<base>api/oauth`, protected resource `<base>api/mcp/`. OAuth 2.1 with PKCE (S256 only), public clients only (`token_endpoint_auth_method: none`), `iss` on every authorization response (RFC 9207), clients identified by **CIMD** (the `client_id` is an HTTPS URL to a JSON document) or added by hand - no dynamic client registration. Tokens are opaque random strings stored only as SHA-256 hashes: access `fitsmo_…` (60 minutes by default), refresh `fitsmr_…` (rotated on every use; unused for 30 days, it ends).
+FreeITSM is its own **authorization server**: issuer `<base>api/oauth`, protected resource `<base>api/mcp/`. OAuth 2.1 with PKCE (S256 only), public clients only (`token_endpoint_auth_method: none`), `iss` on every authorization response (RFC 9207), clients identified by **CIMD** (the `client_id` is an HTTPS URL to a JSON document) or added by hand - no dynamic client registration. Tokens are opaque random strings stored only as SHA-256 hashes: access `fitsmo_…` (15 minutes by default), refresh `fitsmr_…` (rotated on every use; unused for 30 days, it ends).
 
 | File | What it is |
 |---|---|
@@ -343,7 +343,26 @@ HTTPS with a path only; every address the name resolves to must be public; `CURL
 
 **First real connection (Claude, 12 December 2026) found two things the tests had not:** Claude trims the trailing slash and calls `.../api/mcp`, and Apache's usual 301 to the folder is not followed on a POST - so `api/mcp/.htaccess` has `DirectorySlash Off` and the root `.htaccess` rewrites `^api/mcp$` to `api/mcp/index.php`; the challenge then links `protected-resource.php?form=bare`, whose `resource` has no slash (RFC 9728: it must be the address the app used). And PHP on Windows has no CA bundle, so the client document fetch uses `includes/ssl.php`'s resolver (php.ini, then the shipped `includes/cacert.pem`).
 
-Tests: `tests/mcp-oauth.php` (34 checks over HTTP, on a throwaway database) - discovery, consent, PKCE, one-use codes, rotation and reuse, revoke, an undeclared return address, the permission, and the CIMD fence.
+**Hardened after an independent review against RFC 9700** *(12 December 2026, before 6.6.0)* - the review's 15 controls were checked against the code (the table is on [MCP-OAuth-Design](MCP-OAuth-Design#security-review-12-december-2026)); what changed:
+
+- **The token endpoint never fetches an app.** `mcpOAuthClient($conn, $id, false)` - anyone can call the token endpoint without signing in, so it must not make FreeITSM fetch an address or save a row. An app is first read on the consent page, after sign-in.
+- **Block** (`oauth_clients.is_blocked`): `mcpOAuthClientAllowed()` refuses a blocked app under every policy, and `mcpOAuthSetClient(..., 'block')` revokes its tokens and codes.
+- **A password change ends connections** - `mcpOAuthBeforePasswordChange()` compares `analysts.password_changed_datetime` with each token row's `created_datetime` (rows a refresh makes after the change can only come from a refused row, so the whole connection dies); an administrator's reset (`api/tickets/reset_analyst_password.php`, which does not stamp that column) calls `mcpOAuthEndAllFor()`.
+- **15-minute access tokens** by default (`MCP_OAUTH_DEFAULTS`).
+- **One address ban.** `mcpOAuthError(..., $guess)` marks what only a guesser sends; `mcpOAuthFailed()` logs every refusal (with the address - every sign-in log row now carries `ip`) and hands guesses to `apiAuthFailed()`, the API keys' counter, so the API, MCP and sign-in share one ban and one alert. `mcpOAuthAddressBlocked()` refuses first (429 `slow_down`).
+
+```php
+function mcpOAuthError(string $error, string $description, int $status = 400, bool $guess = false): array
+{
+    // $guess: the request could only come from someone guessing (an unknown code, token or app, a wrong
+    // PKCE verifier) - those count towards the address ban. An expired or ended connection does not:
+    // apps meet those in normal use, and many people's apps share one provider's addresses.
+    return [$status, ['error' => $error, 'error_description' => $description], $guess];
+```
+
+- **One rule for return addresses**: `mcpOAuthRedirectOk()` - HTTPS, loopback, or an app's own scheme; never `javascript:`, `data:`, `file:`, plain http elsewhere, or a fragment - for hand-added apps and for the addresses an app declares about itself.
+
+Tests: `tests/mcp-oauth.php` (53 checks over HTTP, on a throwaway database) - discovery, consent, PKCE, one-use codes, rotation and reuse, revoke, an undeclared return address, the permission, and the CIMD fence.
 
 **Not built yet:** write tools; an outside authorization server (Entra, Okta) issuing the tokens; company scoping inside the Warbot tools (so they can be offered to a single-company key); a log of which tools an assistant called.
 
