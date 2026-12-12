@@ -23,6 +23,7 @@ Thirteen module-themed cards, in an order your administrator can set. Each opens
 | **Calendar** | Today's events, weekly event count |
 | **Service Status** | Degraded services with their impact level, active incidents |
 | **Contracts** | Expiring contracts (30/90 day), upcoming notice periods |
+| **Access** *(after 6.5.1)* | Access reviews overdue, removals a review decided that have not happened, access changes that failed, **leavers still holding access**, services nobody owns, and people given **privileged access** in the last 7 days - counts only, never names. Needs the Access module and *Manage access services*; follows the company switcher ([Access services](Access-Services#access-elsewhere-in-freeitsm)) |
 | **Knowledge** | Recently published articles, overdue reviews |
 | **Assets** | Total count, assets not seen in 7+ days — and, when enabled in Asset Settings → Warranty alerts, a red card for assets whose warranty has expired or is expiring soon |
 | **Tasks** | Open tasks by status with a total, overdue and due today |
@@ -102,6 +103,7 @@ Click a number on a card and the list opens **already filtered to exactly the it
 | Contracts | ending in 30 / 90 days · notice in 30 days | `contracts/?expiring=30` / `90` · `?notice=30` |
 | Software | renewing in 30 / 90 days · notice in 30 days | `software/licences/?expiring=30` / `90` · `?notice=30` |
 | Domains | expiring in 30 / 90 days · certificates | `domains/?expiring=30` / `90` · `?ssl=due` |
+| Access | reviews overdue · leavers · privileged | `access/reviews.php` · `access/leavers.php` · `access/` |
 | Projects | off track · at risk · with dates this week | `projects/?health=red` · `amber` · `?stages=week` |
 | Morning Checks, Calendar, totals | | their module |
 
