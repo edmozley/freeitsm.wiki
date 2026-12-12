@@ -10,7 +10,7 @@ Approving a catalogue request for an item that gives a service **adds the person
 
 Nothing changes on upgrade. No group is touched until a catalogue item gives a service, and FreeITSM never writes to Entra ID until an administrator turns on **Directory writes** for the connection.
 
-> **Now in its own module** *(after 6.5.1)*. Access services moved from **Forms -> Settings -> Access services** to the new **Access** module (**Access -> Services**), with nothing lost: the same services, members, history and changes. Old links to the Forms tab forward to it, and anyone who could manage access services still can (see [Who can manage access services](#who-can-manage-access-services)). Giving access from a catalogue item stays in Forms. Next comes **access reviews** - [design](Access-Module-Design).
+> **Now in its own module** *(after 6.5.1)*. Access services moved from **Forms -> Settings -> Access services** to the new **Access** module (**Access -> Services**), with nothing lost: the same services, members, history and changes. Old links to the Forms tab forward to it, and anyone who could manage access services still can (see [Who can manage access services](#who-can-manage-access-services)). Giving access from a catalogue item stays in Forms. **Access reviews** came next - see [below](#access-reviews).
 
 ---
 
@@ -140,9 +140,60 @@ People manage their own access, and owners theirs, without an analyst account.
 - **When the owner adds or removes someone** (service editor): *it happens straight away* (default), or *the owner's line manager approves first* - the manager sees it under *Waiting for you* on their own My access. An owner with no manager on record is told so.
 - The tabs only appear for somebody with access, or who owns a service. Every change goes through the service's groups exactly as an approved request does.
 
+## Access reviews
+
+> *(after 6.5.1 - [design](Access-Module-Design), stage 2.)*
+
+Access piles up: people move teams, change jobs and leave, and nobody takes the access away. An **access review** asks each service's owner, every so often, to go through the people who have it and say **Keep** or **Remove** for each one. Every answer is kept, with who gave it and when - the record an auditor asks for.
+
+**Setting it up.** Run **System -> Database Verification** once, then look at **Access -> Settings -> Reviews**. Nothing happens on upgrade: reviews only start by schedule once you tick *Start reviews by themselves*, so nobody is emailed the day you update. A review started by hand works either way.
+
+**Starting one.**
+
+- **By schedule** (once *Start reviews by themselves* is on) - each service says how often it is reviewed on its **Details** tab (*Review every* 1, 3, 6 or 12 months, or never; 3 by default), or Settings can give every service the same schedule. Once a day FreeITSM starts a review for the services that are due.
+- **By hand** - **Access -> Reviews -> Start**: name it, choose all services or some, and a due date. Useful before an audit, or after an incident.
+
+**Who reviews.** The first of these, in the order you set on the Settings page, who can act: the service's **owner**, its **deputy**, the **owning people group**, a **fallback reviewer** you name for each company, and finally the **Access managers** themselves, so a review is never left with nobody. An Access manager can hand a review to someone else (**Reassign**).
+
+**Reviewing.** The reviewer gets an email with a link to the portal's **Services I own -> Reviews** - no analyst account needed. They see everyone with the access, since when and why, with flags:
+
+| Flag | Means |
+|---|---|
+| *Has left* | The person's account is no longer active |
+| *Moved* | Their department or manager changed after they were given the access |
+| *Never reviewed* | Nobody has kept or removed them in a review before |
+| *Not added by FreeITSM* | They were found in the directory group - FreeITSM did not give them the access |
+| *You* | The reviewer's own access - nobody decides on their own; an Access manager does |
+
+**Remove** needs a reason (a reason to **Keep** too, if Settings says so). The access is then taken away the way the service always does it - the directory, a workflow, or a task for your team - or, if Settings says so, it waits for the owner's approval. *Keep at least* still applies: a removal that would leave too few members waits for the owner. A decision cannot be changed once made. A review of a service is only **done** when every person is decided **and** every removal has actually happened.
+
+Each review also says how far its list can be trusted: *checked against the directory* (every group is an Entra ID or Active Directory group, compared after each import), or *FreeITSM's record only* (a By hand or Workflow group - access given in the other system cannot be seen).
+
+**Reminders.** An email when the review opens, a reminder a few days before it is due, then chasing every few days once it is overdue - and, if you switch it on, one email to the reviewer's manager when it is a set number of days late. All of them are in the email log under *Access review*.
+
+**For the auditor.** **Access -> Reviews** shows each review's progress, service by service; **Export** gives a CSV of every decision, the reason, who made it and when, and whether each removal was done.
+
+| Setting (Access -> Settings -> Reviews) | Default |
+|---|---|
+| Start reviews by themselves | Off - you can still start a review by hand |
+| How reviews are scheduled | Each service has its own schedule (or the same for all) |
+| Days to complete a review | 14 |
+| Reminder before the due date / chase every | 3 days / 7 days |
+| Tell the reviewer's manager when overdue | Off (after 7 days when on) |
+| Allow a Keep everyone button | Off - when on, a confirm box, and a separate decision is kept for every person |
+| When a review removes someone | Straight away - the review is the approval; or through the service's own approval for giving it up |
+| Who reviews, and in what order | Owner, deputy, owning group, fallback reviewer, Access managers |
+| Fallback reviewer | None (per company) |
+| A reason is needed to keep someone | Off (a reason is always needed to remove) |
+| Access managers can decide in the Access module | Off |
+
+The page shows what the next daily run would do with the settings you have saved.
+
+**Demo data:** System -> Demo data -> Access includes a finished review from last quarter and an overdue one.
+
 ## Coming next
 
-Stages 2 and 3 are built (after 5.19.0). Later, when wanted: time-limited access and access reviews. Stage 3 was: the portal's **My access** (see what you have, ask for it to be removed) and **Services I own** (owners see members, add and remove). Each service already stores who approves a removal (default: the owner), a *keep at least* number of members, and whether the owner's own changes need a second approval - [the design](Access-Services-Design) has the details.
+The Access module's stage 3: an Access card on Watchtower (reviews overdue, removals not done, services with no owner), Report Pack blocks, a read-only AI tool for review progress, and a sensitivity for each service - [design](Access-Module-Design). Later, when wanted: time-limited access, segregation of duties and connectors to other systems.
 
 ## See also
 

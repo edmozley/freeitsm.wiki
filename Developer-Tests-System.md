@@ -471,6 +471,14 @@ The Access module, stage 1 ([design](Access-Module-Design)): access services mov
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/access-module-move.php
 ```
 
+## `tests/access-reviews.php`
+
+Access reviews, the Access module's stage 2 ([design](Access-Module-Design), [developer guide](Access-Services-Developer-Guide#access-reviews-access-module-design-stage-2)). Needs `FREEITSM_TEST_DATABASE`; `FREEITSM_TEST_URL` for the last three (the portal endpoint, with forged portal sessions removed at the end). 41 checks over ZZ people, services and grants, every setting saved first and put back, and every service's `review_months` restored exactly: who reviews (owner; nobody -> Access managers; the named fallback; the saved order; an owner who has left -> deputy); starting (nothing starts by itself while the switch is off; a dry run sees the due service and writes nothing; one pending row per person; the flags left, moved, never, directory, self; *FreeITSM's record only* for a By hand group); deciding (a stranger and the owner's own row refused; a decision is written once; Remove needs a reason and is a real removal with source `review`; Access managers refused while the setting is off; Keep everyone refused while off, and when on one marked decision per person, never the reviewer's own); finishing (an item stays open while a removal is under way, done once it is); the owner's approval route, reassigning, a formula-safe CSV; Keep at least (held for the owner; with no owner, refused and nothing written - fails on the code before the fix, the control); the schedule (due after 3 months, not under one schedule of 6); saving settings validates and is logged; and the portal endpoint (the owner sees the review, may not decide their own row, a stranger is refused).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/access-reviews.php
+```
+
 ## `tests/person-acts-for.php`
 
 May also raise requests for ([#398](https://github.com/edmozley/freeitsm/issues/398)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Part 1 in a transaction always rolled back: no list = no picker; their own company never added; the portal offers own first then the list, a retired company left out; a ticket for a listed company goes there, one not offered goes to their own; #228 supporters offered too as `with`; the change audited; the list replaced; a merge joins the lists and still deletes the duplicate; a delete removes it. Part 2 over ZZ398 records removed at the end: the person editor saves and reads it; an unknown company refuses the whole save; REST GET lists it, PATCH replaces it, a key not scoped to a company gets 403. 18 checks.

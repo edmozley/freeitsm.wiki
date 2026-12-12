@@ -16,6 +16,11 @@
 | `includes/access_module.php` *(Access module)* | `accessModuleUpgrade()` - the one-time move of permissions, run by Database Verification |
 | `database/demo-data/access.json` *(Access module)* | System -> Demo data -> Access; every group *By hand* |
 | `tests/access-module-move.php` *(Access module)* | 23 checks: permissions, the upgrade (with controls), the data through the endpoint, the gates, the old address |
+| `includes/services/access_reviews.php` *(access reviews)* | `AccessReviewsService` - the settings and their defaults, who reviews (`reviewerFor()`), starting a review (`start()`, `flagsFor()`), deciding (`decide()`, `keepAll()`, `carryOutRemoval()`), finishing (`settleItem()`), reassigning, the CSV, and the scheduled run with its emails (`runScheduled()`) |
+| `api/access/reviews.php`, `api/access/settings.php` *(access reviews)* | Access -> Reviews (`list`, `campaign`, `item`, `csv`, `start`, `reassign`, `review_decide`, `review_keep_all`) and Access -> Settings (GET with the dry-run preview, POST save) - Access module + `Cap::ACCESS_SERVICES` |
+| `access/reviews.php`, `access/settings/index.php`, `assets/js/access-reviews.js`, `assets/js/access-settings.js`, `assets/js/access-review-item.js` *(access reviews)* | The two screens, and the one review renderer the module and the portal share (`AccessReviewItem.render(host, data, {api, keepAll, reasonKeep, onChanged})`) |
+| `cron/access_reviews.php` *(access reviews)* | The `access_reviews` job - CLI only, daily, `--dry-run` |
+| `tests/access-reviews.php` *(access reviews)* | 41 checks - who reviews, starting, the flags, deciding, Keep everyone, finishing, Keep at least, the schedule, the settings, the portal endpoint |
 | `api/system/test_entra_write.php` | Test on the Directory writes tab - admin only, changes nothing |
 | `assets/js/forms-access-services.js`, `assets/css/forms-access-services.css` | The services screen (on Access -> Services since the Access module; the endpoint path comes from `window.ACCESS_SERVICES_API`), the editor, the Members and Remove windows. Classes are `asv-*` - the approval-step editor on the same page already owns `as-*` |
 | `forms/help/access-services.php` | The in-app help topic |
@@ -219,10 +224,278 @@ if (($_GET['tab'] ?? '') === 'access_services') {
 
 `database/demo-data/access.json` (in `DEMO_MODULES`): four services, 13 members, a removed member, a failed change and a waiting request. It declares the Core people and teams it uses as `_skip_insert` match rows, like every module file. TRAP: every group is `manual` (By hand) so an import can never change a real directory. All five tables have `is_demo`.
 
+## Access reviews (Access-Module-Design, stage 2)
+
+Every so often each service's owner confirms, person by person, who still needs the access ([design](Access-Module-Design#3-part-b---access-reviews), [user page](Access-Services#access-reviews)). Built on top of grants: a review never changes a grant itself - **Remove** calls the same removal everything else uses.
+
+### The tables
+
+A **campaign** (one round), an **item** per service in it (its reviewer, and how far the list can be trusted), and a **decision** row per person who had the access when it started:
+
+```sql
+-- Access reviews (Access-Module-Design, stage 2): a round of review, one item per service in
+-- it, and one decision row per person who had the access when it started - written once
+-- (pending -> keep | remove) and never changed after: the auditors' record.
+CREATE TABLE IF NOT EXISTS `access_review_campaigns` (
+    `id`                    INT NOT NULL AUTO_INCREMENT,
+    `name`                  VARCHAR(150) NOT NULL,
+    `due_date`              DATE NOT NULL,
+    `state`                 VARCHAR(10) NOT NULL DEFAULT 'open',   -- open | closed
+    `is_auto`               TINYINT(1) NOT NULL DEFAULT 0,          -- started by the schedule, not by hand
+    `started_by_analyst_id` INT NULL,
+    `started_datetime`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `closed_datetime`       DATETIME NULL,
+    `is_demo`               TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`),
+    KEY `idx_arc_state` (`state`, `due_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `access_review_items` (
+    `id`                        INT NOT NULL AUTO_INCREMENT,
+    `campaign_id`               INT NOT NULL,
+    `service_id`                INT NOT NULL,
+    `reviewer_kind`             VARCHAR(10) NOT NULL,          -- user | group | managers
+    `reviewer_user_id`          INT NULL,
+    `reviewer_group_id`         INT NULL,
+    `reviewer_rule`             VARCHAR(20) NOT NULL,          -- which rule chose them: owner | deputy | owner_group | fallback | managers | reassigned
+    `trust`                     VARCHAR(10) NOT NULL,          -- directory (compared after each import) | record (FreeITSM's record only)
+    `state`                     VARCHAR(10) NOT NULL DEFAULT 'open',   -- open | done
+    `completed_datetime`        DATETIME NULL,
+    `notified_datetime`         DATETIME NULL,
+    `reminded_datetime`         DATETIME NULL,
+    `chased_datetime`           DATETIME NULL,
+    `manager_notified_datetime` DATETIME NULL,
+    `reassigned_by_analyst_id`  INT NULL,
+    `is_demo`                   TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_ari_campaign_service` (`campaign_id`, `service_id`),
+    KEY `idx_ari_service` (`service_id`),
+    KEY `idx_ari_reviewer` (`reviewer_user_id`, `state`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `access_review_decisions` (
+    `id`                    INT NOT NULL AUTO_INCREMENT,
+    `item_id`               INT NOT NULL,
+    `campaign_id`           INT NOT NULL,
+    `service_id`            INT NOT NULL,
+    `grant_id`              INT NOT NULL,
+    `user_id`               INT NOT NULL,
+    `person_name`           VARCHAR(255) NULL,             -- kept, so the record outlives the person
+    `flags`                 VARCHAR(100) NULL,             -- left,moved,never,directory,self - when the review started
+    `source_at_review`      VARCHAR(10) NULL,
+    `decision`              VARCHAR(10) NOT NULL DEFAULT 'pending',   -- pending | keep | remove (written once)
+    `reason`                VARCHAR(500) NULL,
+    `via_keep_all`          TINYINT(1) NOT NULL DEFAULT 0,
+    `decided_by_user_id`    INT NULL,
+    `decided_by_analyst_id` INT NULL,
+    `decided_datetime`      DATETIME NULL,
+    `removal_state`         VARCHAR(10) NULL,              -- pending | done | failed | request (waits for the owner)
+    `is_demo`               TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_ard_item_grant` (`item_id`, `grant_id`),
+    KEY `idx_ard_campaign` (`campaign_id`),
+    KEY `idx_ard_grant` (`grant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+Plus `access_services.review_months` (0 = never, 1, 3 - the default - 6 or 12). Every column is read behind `AccessReviewsService::ready()` (the three tables) and `AccessServicesService::reviewColReady()`, so the pages work before Database Verification.
+
+### Settings
+
+`system_settings` rows, read through `AccessReviewsService::settings()`, which lays them over `DEFAULTS`; saved by `saveSettings()` (Access -> Settings), which checks every value and writes an `access_review_settings` row to `system_logs` with the old and new values.
+
+| Key | Default | Read by |
+|---|---|---|
+| `access_reviews_enabled` | `0` - **off on upgrade**, so no install emails every owner the day it updates | `runScheduled()`, the job's `needed` |
+| `access_review_schedule_mode` / `access_review_all_months` | `service` / `3` | `dueServiceIds()` |
+| `access_review_days` | `14` | `start()` - the due date |
+| `access_review_remind_before` / `access_review_chase_every` | `3` / `7` (0 = never) | `runScheduled()` |
+| `access_review_manager` / `access_review_manager_days` | `0` / `7` | `runScheduled()` - the reviewer's manager, once |
+| `access_review_keep_all` | `0` | `keepAll()`, the renderer's button (with a confirm box) |
+| `access_review_removal` | `direct` (or `giveup`) | `carryOutRemoval()` |
+| `access_review_fallback` | `{}` - JSON, company id -> portal user id | `reviewerFor()` |
+| `access_review_rules` | `["owner","deputy","owner_group","fallback","managers"]` | `reviewerFor()` |
+| `access_review_reason_keep` | `0` | `decide()` |
+| `access_review_analysts_decide` | `0` | `analystMayDecide()` |
+
+### Who reviews
+
+The rules in the saved order; the first that gives somebody who can act wins. `managers` (the Access managers, in the module) always ends the list, so an item is never left with nobody:
+
+```php
+    public static function reviewerFor(PDO $conn, array $svc, array $settings): array
+    {
+        $active = function (?int $uid) use ($conn): bool {
+            if (!$uid) return false;
+            $s = $conn->prepare('SELECT 1 FROM users WHERE id = ? AND is_active = 1');
+            $s->execute([$uid]);
+            return (bool)$s->fetchColumn();
+        };
+        $fallback = json_decode($settings['access_review_fallback'] ?? '{}', true) ?: [];
+        foreach (self::rules($settings) as $rule) {
+            switch ($rule) {
+                case 'owner':
+                    if ($active((int)$svc['owner_user_id'] ?: null)) return ['user', (int)$svc['owner_user_id'], null, 'owner'];
+                    break;
+                case 'deputy':
+                    if ($active((int)$svc['deputy_user_id'] ?: null)) return ['user', (int)$svc['deputy_user_id'], null, 'deputy'];
+                    break;
+                case 'owner_group':
+                    if (!empty($svc['owner_group_id'])) {
+                        try {
+                            $g = $conn->prepare('SELECT 1 FROM knowledge_user_groups WHERE id = ? AND is_active = 1');
+                            $g->execute([(int)$svc['owner_group_id']]);
+                            if ($g->fetchColumn()) return ['group', null, (int)$svc['owner_group_id'], 'owner_group'];
+                        } catch (Throwable $e) { /* no people groups */ }
+                    }
+                    break;
+                case 'fallback':
+                    $uid = (int)($fallback[(int)$svc['tenant_id']] ?? 0);
+                    if ($active($uid ?: null)) return ['user', $uid, null, 'fallback'];
+                    break;
+                case 'managers':
+                    return ['managers', null, null, 'managers'];
+            }
+        }
+        return ['managers', null, null, 'managers'];
+    }
+```
+
+### Starting a review, and the flags
+
+`start()` writes the campaign, an item per service and a `pending` decision row per `active` grant (someone still being added is not reviewed yet), with the flags the reviewer sees, worked out **once, when the review starts** (and kept, so the record says what the reviewer was shown):
+
+```php
+    private static function flagsFor(PDO $conn, array $g, ?int $reviewerUserId): array
+    {
+        $f = [];
+        if ((int)$g['is_active'] !== 1) $f[] = 'left';
+        if (!empty($g['granted_datetime'])) {
+            try {
+                $m = $conn->prepare("SELECT 1 FROM user_audit WHERE user_id = ? AND field_name IN ('department', 'manager_id') AND created_datetime > ? LIMIT 1");
+                $m->execute([(int)$g['user_id'], $g['granted_datetime']]);
+                if ($m->fetchColumn()) $f[] = 'moved';
+            } catch (Throwable $e) { /* no history */ }
+        }
+        $p = $conn->prepare("SELECT 1 FROM access_review_decisions WHERE grant_id = ? AND decision <> 'pending' LIMIT 1");
+        $p->execute([(int)$g['id']]);
+        if (!$p->fetchColumn()) $f[] = 'never';
+        if ($g['source'] === 'directory') $f[] = 'directory';
+        if ($reviewerUserId && (int)$g['user_id'] === $reviewerUserId) $f[] = 'self';
+        return $f;
+    }
+```
+
+`trustFor()` marks the item `directory` only when **every** group of the service is an Entra or AD group with a directory group behind it - anything By hand or through a Workflow makes it `record` (honesty rule 1).
+
+### Deciding - written once
+
+```php
+        $st = $conn->prepare("UPDATE access_review_decisions
+                                 SET decision = ?, reason = ?, via_keep_all = ?, decided_by_user_id = ?, decided_by_analyst_id = ?, decided_datetime = UTC_TIMESTAMP(),
+                                     removal_state = ?
+                               WHERE id = ? AND decision = 'pending'");
+        $st->execute([$decision, $reason !== '' ? $reason : null, $viaKeepAll ? 1 : 0, $by['user'] ?? null, $by['analyst'] ?? null,
+                      $decision === 'remove' ? 'pending' : null, $decisionId]);
+        if ($st->rowCount() === 0) throw new ServiceError('conflict', 'already', 'This has already been decided.');
+```
+
+The `WHERE decision = 'pending'` is the whole guarantee: a second click, two reviewers at once, or a replayed request finds no row to change and is refused. Before that `decide()` checks who is deciding - the item's reviewer or anyone who answers for the service on the portal (`AccessPortal::owns()`), never their own access (the `self` flag, or the person deciding is the person on the row); an analyst only with `Cap::ACCESS_SERVICES` and *Analysts can decide* on, or always for a reviewer's own access. A Remove needs a reason; a Keep needs one when the setting says so. `keepAll()` calls `decide()` for each pending row except `self`, marking each `via_keep_all` - one audited decision per person.
+
+### Remove means removed
+
+```php
+    private static function carryOutRemoval(PDO $conn, array $d, array $item, string $reason, array $by, array $settings): void
+    {
+        $svc = self::serviceRow($conn, (int)$d['service_id']);
+        $byOwner = in_array($item['reviewer_rule'], ['owner', 'deputy', 'owner_group'], true) && isset($by['user']);
+        $hold = ($settings['access_review_removal'] === 'giveup' && !$byOwner) || AccessPortal::belowMinimum($conn, $svc);
+        if ($hold && !empty($svc['owner_user_id'])) {
+            AccessPortal::requestFromReview($conn, $svc, (int)$d['grant_id'], (int)$d['user_id'], (int)($by['user'] ?? $svc['owner_user_id']), 'Access review: ' . $reason);
+            $conn->prepare("UPDATE access_review_decisions SET removal_state = 'request' WHERE id = ?")->execute([(int)$d['id']]);
+            return;
+        }
+        try {
+            $r = AccessServicesService::remove($conn, (int)$d['grant_id'], ['source' => 'review', 'reason' => 'Access review: ' . $reason,
+                'by_user_id' => $by['user'] ?? null, 'by_analyst_id' => $by['analyst'] ?? null]);
+            $state = ($r['state'] ?? '') === 'removed' || !empty($r['already']) ? 'done' : (($r['ok'] ?? false) ? 'pending' : 'failed');
+        } catch (Throwable $e) {
+            error_log('access review removal: ' . $e->getMessage());
+            $state = 'failed';
+        }
+        $conn->prepare("UPDATE access_review_decisions SET removal_state = ? WHERE id = ?")->execute([$state, (int)$d['id']]);
+    }
+```
+
+`AccessServicesService::remove()` gained `'review'` as a removal source. It does **not** check *Keep at least* (only the portal did), so `carryOutRemoval()` asks `AccessPortal::belowMinimum()` and holds such a removal for the owner, the same as a give-up; with no owner, `decide()` refuses the Remove before writing anything.
+
+### Finishing - honesty rule 2
+
+```php
+    public static function settleItem(PDO $conn, int $itemId): void
+    {
+        $conn->prepare("UPDATE access_review_decisions d JOIN access_grants g ON g.id = d.grant_id
+                           SET d.removal_state = CASE WHEN g.state = 'removed' THEN 'done' WHEN g.state = 'failed' THEN 'failed' ELSE d.removal_state END
+                         WHERE d.item_id = ? AND d.decision = 'remove' AND d.removal_state IN ('pending', 'failed', 'request')")->execute([$itemId]);
+        $left = $conn->prepare("SELECT COUNT(*) FROM access_review_decisions WHERE item_id = ? AND (decision = 'pending' OR (decision = 'remove' AND removal_state <> 'done'))");
+        $left->execute([$itemId]);
+        if ((int)$left->fetchColumn() === 0) {
+            $conn->prepare("UPDATE access_review_items SET state = 'done', completed_datetime = UTC_TIMESTAMP() WHERE id = ? AND state = 'open'")->execute([$itemId]);
+        }
+        // A review is closed when all its items are done.
+        $c = $conn->prepare("SELECT campaign_id FROM access_review_items WHERE id = ?");
+        $c->execute([$itemId]);
+        $cid = (int)$c->fetchColumn();
+        if ($cid) {
+            $conn->prepare("UPDATE access_review_campaigns SET state = 'closed', closed_datetime = UTC_TIMESTAMP()
+                             WHERE id = ? AND state = 'open' AND NOT EXISTS (SELECT 1 FROM access_review_items WHERE campaign_id = ? AND state = 'open')")->execute([$cid, $cid]);
+        }
+    }
+```
+
+An item is done only when nothing is pending **and** every removal is done - a by-hand task still open, or a failed change, keeps it open. `settleItem()` runs after each decision and at every scheduled run (never in a dry run).
+
+### The scheduled run and its emails
+
+`cron/access_reviews.php` (job `access_reviews`, daily, CLI only; registered in `includes/job_registry.php`, needed while reviews are on or an item is open, and switched off with the Access module). `runScheduled()` starts reviews for services that are due, settles open items, and sends, per item, at most one of: *a review is waiting* (`notified_datetime`), *a reminder* before the due date (`reminded_datetime`), *chasing* once overdue (`chased_datetime`, repeated every N days) - and the manager's notice once (`manager_notified_datetime`). Each send is claimed first:
+
+```php
+    private static function sendClaimed(PDO $conn, int $itemId, string $col, array $emails, array $msg, bool $dryRun, array &$out): void
+    {
+        if ($dryRun) { $out['sent'] += count($emails); return; }
+        $prev = $conn->prepare("SELECT $col FROM access_review_items WHERE id = ?");
+        $prev->execute([$itemId]);
+        $was = $prev->fetchColumn();
+        $claim = $conn->prepare("UPDATE access_review_items SET $col = UTC_TIMESTAMP() WHERE id = ? AND " . ($was === null ? "$col IS NULL" : "$col = ?"));
+        $claim->execute($was === null ? [$itemId] : [$itemId, $was]);
+        if ($claim->rowCount() === 0) return;   // another run got there first
+        require_once __DIR__ . '/../self_service_email.php';
+        $any = false;
+        foreach ($emails as $e) {
+            $ok = false;
+            try { $ok = ssSendSystemEmail($conn, $e, $msg['subject'], $msg['body'], 'access_review'); } catch (Throwable $ex) { $ok = false; }
+            $ok ? $out['sent']++ : $out['failed']++;
+            $any = $any || $ok;
+        }
+        if (!$any) $conn->prepare("UPDATE access_review_items SET $col = ? WHERE id = ?")->execute([$was === false ? null : $was, $itemId]);
+    }
+```
+
+The claim's `WHERE` matches the value that was read, so two runs at once send once; when every send fails the column is put back and the next run tries again. Every send goes through `ssSendSystemEmail()` under the email log route `access_review` (*Access review*). `--dry-run` (and the preview on Access -> Settings, which is a GET) counts what would happen and writes nothing.
+
+### The portal
+
+`api/self-service/access.php` gained `view=reviews`, `view=review&item=`, `review_decide` and `review_keep_all` (named so they never meet the owner's existing `decide` action on requests). Its module gate is now `access` (it was `forms`), and so are the portal header's *My access* / *Services I own* entries; *Services I own* also shows to someone with only a review to do (a fallback reviewer). Each row comes back with `may_decide`, worked out on the server.
+
+### Demo data
+
+`database/demo-data/access.json` adds two reviews: a closed one from last quarter and an open, overdue one, with decisions in every state.
+
 ## Stage 2 and 3 hooks
 
 - **LDAP / Workflow:** built in stage 2 (above).
 - **Portal pages:** built in stage 3 (above).
+- **Access reviews:** built (above); Watchtower, Report Packs, the MCP tool and sensitivity are the Access module's stage 3.
 
 ## See also
 
