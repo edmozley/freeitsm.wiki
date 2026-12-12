@@ -19,8 +19,10 @@ claude mcp add --transport http freeitsm https://your-server/api/mcp/ --header "
 
 Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer token works the same way: the address, and the header `Authorization: Bearer <key>`.
 
+**Both protocol versions** *(after 6.5.1)*: the server speaks the newest MCP revision, **2026-07-28** (no handshake - every request says its own version), alongside **2025-06-18** and older. An assistant uses whichever it knows; nothing to set up, and clients already connected keep working exactly as before.
+
 > [!NOTE]
-> Connectors that only sign in with OAuth (rather than a key in a header) cannot connect yet: FreeITSM uses its API keys.
+> Connectors that only sign in with OAuth (rather than a key in a header) cannot connect yet: FreeITSM uses its API keys. Sign-in with OAuth is designed and agreed - [MCP-OAuth-Design](MCP-OAuth-Design).
 
 ---
 
@@ -149,10 +151,64 @@ If you use it:
 
 | File | What it is |
 |---|---|
-| `api/mcp/index.php` | The protocol: MCP Streamable HTTP, stateless JSON responses (no event stream, no session). `initialize`, `notifications/*` (202), `ping`, `tools/list`, `tools/call`. Speaks 2025-06-18, 2025-03-26 and 2024-11-05. JSON-RPC errors: -32700 parse, -32600 invalid (batches are refused - 2025-06-18 removed them), -32601 unknown method, -32602 unknown or forbidden tool. GET/DELETE are 405. A request whose `Origin` is not the request's own `Host` is refused - a second fence only: the real protection from browsers is that the endpoint takes nothing but a bearer key (no cookies, no CORS). |
+| `api/mcp/index.php` | The protocol: MCP Streamable HTTP, stateless JSON responses (no event stream, no session). **Two eras** *(after 6.5.1)*: legacy `initialize`, `notifications/*` (202), `ping`, `tools/list`, `tools/call` for 2025-06-18, 2025-03-26 and 2024-11-05; and **2026-07-28** (per-request `_meta`, `server/discover`, `tools/list`, `tools/call` - see below). JSON-RPC errors: -32700 parse, -32600 invalid (batches are refused - 2025-06-18 removed them), -32601 unknown method, -32602 unknown or forbidden tool. GET/DELETE are 405. A request whose `Origin` is not the request's own `Host` is refused - a second fence only: the real protection from browsers is that the endpoint takes nothing but a bearer key (no cookies, no CORS). |
 | `includes/mcp/tools.php` | The tools and **the gate**. `mcpEffectiveScope()` narrows the key's companies to its analyst's, once, straight after authentication. Warbot handlers are called directly (not through `warbotRunTool()`, which returns exception text). MCP has its own `search_knowledge` through `KnowledgeViewer::forApiKey()`. A thin adapter over the Warbot registry (`includes/warbot/tools.php`): each Warbot tool is mapped to its **module** and marked **company-safe** or not in `mcpWarbotToolMap()`; the Projects tools are MCP-only and company-scoped by the key. `mcpToolAllowed()` = module access + capability + (company-safe, or single-company install, or a key covering every company). |
 | `api/v1/lib/auth.php` | Reused as is: `apiAuthenticate()`, the `mcp` permission (`api/v1/lib/permissions.php`). |
 | `api/mcp/.htaccess` | Passes the Authorization header through on FastCGI / PHP-FPM ([#115](https://github.com/edmozley/freeitsm/issues/115)). |
+
+### The 2026-07-28 protocol, alongside the old one *(after 6.5.1 - [MCP-OAuth-Design](MCP-OAuth-Design) stage 0)*
+
+2026-07-28 drops the `initialize` handshake and sessions: **every request** carries `params._meta` with `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities`, and the same in headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name` on `tools/call`). New method `server/discover`; `ping` is gone; results carry `resultType` and the server info in `_meta`, and `tools/list` / `server/discover` add `ttlMs` and `cacheScope` (`private` here - the tools depend on the key). The era is chosen **per request**:
+
+```php
+// ---- 2026-07-28 (modern): checked here, then answered below ---------------------
+$meta = is_array($params['_meta'] ?? null) ? $params['_meta'] : [];
+// A legacy version named in _meta (a client that picked it from our "supported" list)
+// is served the legacy way - only a modern or unknown version takes the modern path.
+$modern = (array_key_exists(MCP_META_VERSION, $meta) && !in_array($meta[MCP_META_VERSION], MCP_PROTOCOL_VERSIONS, true))
+          || $msg['method'] === 'server/discover';
+if ($modern) {
+    $ver = $meta[MCP_META_VERSION] ?? null;
+    if (!is_string($ver) || $ver === '' || !is_array($meta[MCP_META_CAPS] ?? null)) {
+        mcpModernError($id, 400, -32602, 'Every request needs params._meta with "' . MCP_META_VERSION . '" and "' . MCP_META_CAPS . '".');
+    }
+    if (!in_array($ver, MCP_MODERN_VERSIONS, true)) {
+        mcpModernError($id, 400, -32022, 'Unsupported protocol version', ['supported' => array_merge(MCP_MODERN_VERSIONS, MCP_PROTOCOL_VERSIONS), 'requested' => $ver]);
+    }
+    // The headers must say what the body says (a proxy or gateway routes on them).
+    $hv = mcpHeader('MCP-Protocol-Version');
+    if ($hv !== $ver) mcpModernError($id, 400, -32020, "Header mismatch: MCP-Protocol-Version header value '" . ($hv ?? '') . "' does not match body value '$ver'");
+    $hm = mcpHeader('Mcp-Method');
+    if ($hm !== $msg['method']) mcpModernError($id, 400, -32020, "Header mismatch: Mcp-Method header value '" . ($hm ?? '') . "' does not match body value '{$msg['method']}'");
+    if ($msg['method'] === 'tools/call') {
+        $hn = mcpHeader('Mcp-Name');
+        $bn = (string)($params['name'] ?? '');
+        if ($hn !== null && str_starts_with($hn, '=?base64?') && str_ends_with($hn, '?=')) $hn = base64_decode(substr($hn, 9, -2), true);
+        if ($hn !== $bn) mcpModernError($id, 400, -32020, "Header mismatch: Mcp-Name header value '" . ($hn ?? '') . "' does not match body value '$bn'");
+    }
+    $serverInfo = ['name' => 'freeitsm', 'title' => systemName(), 'version' => MCP_SERVER_VERSION];
+    $done = fn(array $r) => mcpResult($id, ['resultType' => 'complete'] + $r + ['_meta' => ['io.modelcontextprotocol/serverInfo' => $serverInfo]]);
+    switch ($msg['method']) {
+        case 'server/discover':
+            // 'private': the instructions name the key's analyst, and the tools depend on the key.
+            $done(['supportedVersions' => MCP_MODERN_VERSIONS, 'capabilities' => ['tools' => ['listChanged' => false]],
+                   'instructions' => mcpInstructions($apiKey), 'ttlMs' => 3600000, 'cacheScope' => 'private']);
+        case 'tools/list':
+            $done(['tools' => mcpToolsFor($conn, $apiKey), 'ttlMs' => 300000, 'cacheScope' => 'private']);
+        case 'tools/call':
+            $name = (string)($params['name'] ?? '');
+            $args = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
+            $r = mcpRunTool($conn, $apiKey, $name, $args);
+            if ($r === null) mcpModernError($id, 400, -32602, 'Unknown tool: ' . $name);
+            $done(['content' => [['type' => 'text', 'text' => $r[0]]], 'isError' => $r[1]]);
+        default:
+            // initialize, ping and the rest do not exist in this revision.
+            mcpModernError($id, 404, -32601, 'Method not found: ' . $msg['method']);
+    }
+}
+```
+
+Errors in the modern era carry the transport's HTTP status: 400 with `-32602` (missing `_meta` fields), `-32022` *UnsupportedProtocolVersion* (with `data.supported` and `data.requested`), `-32020` *HeaderMismatch*; 404 with `-32601` for a method this revision does not have (`initialize`, `ping`). A legacy version named in `_meta` is served the legacy way. ⚠️ **TRAP:** never require the modern fields of a request without them - that is every client configured before 6.6.0. Test: `tests/mcp-protocol-2026.php` (17), with the existing MCP tests as the control.
 
 **Adding a tool:** a Warbot tool appears once it has a row in `mcpWarbotToolMap()` - module and whether it is company-safe. Do not mark a tool company-safe unless its handler genuinely scopes by company or reads install-wide data. An MCP-only tool is a `mcpTools()` entry with `module`, `company_safe`, `capability` and a handler `(PDO, args, analystId, apiKey)` returning text; throw `ServiceError` for a problem the assistant should see as a tool error.
 

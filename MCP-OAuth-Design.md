@@ -1,6 +1,6 @@
 # 🔐 Signing in to FreeITSM's MCP server with OAuth - design
 
-**Status: AGREED** (12 December 2026) - all six questions answered (see [Decisions](#decisions)). Nothing is built yet; stage 0 (the 2026-07-28 protocol) comes first. Proposed 9 December 2026.
+**Status: AGREED** (12 December 2026) - all six questions answered (see [Decisions](#decisions)). **Stage 0 BUILT 12 December 2026, in 6.6.0**: the MCP server speaks 2026-07-28 alongside 2025-06-18 ([MCP Server](MCP-Server#the-2026-07-28-protocol-alongside-the-old-one-after-651---mcp-oauth-design-stage-0)). Stages 1 and 2 (sign-in) are next. Proposed 9 December 2026.
 
 ## The request
 

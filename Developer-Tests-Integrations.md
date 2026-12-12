@@ -532,6 +532,14 @@ Use a database created from `freeitsm.sql`, so it has the `fk_notes_analysts` fo
 FREEITSM_TEST_DATABASE=<a throwaway database> php tests/tracker-comment-import.php
 ```
 
+## `tests/mcp-protocol-2026.php`
+
+The MCP server speaks 2026-07-28 alongside 2025-06-18 ([MCP-OAuth-Design](MCP-OAuth-Design) stage 0). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL` (it calls `api/mcp/` over HTTP with a ZZ key, removed afterwards). 17 checks: legacy `initialize`, `ping`, `tools/list` and `tools/call` with no `_meta` answer as before (the control); `server/discover` gives versions, capabilities, server info, instructions and caching hints; modern `tools/list` returns the same tools with `resultType`, `ttlMs` and `cacheScope`; modern `tools/call` answers with server info in `_meta`, and a base64 `Mcp-Name` is decoded; refusals - no `clientCapabilities` (400, -32602), an unknown version (400, -32022 with the supported list), the version, method and tool-name headers not matching the body (400, -32020), `initialize` and `ping` in the modern era (404, -32601), an unknown tool (-32602); a legacy version in `_meta` is served the legacy way.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-protocol-2026.php
+```
+
 ## `tests/mcp-person-tools.php`
 
 The one-to-one MCP tools added for the voice assistant (stage 1). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 24 checks over ZZ tickets, a ZZ priority with a one-hour target on a ZZ 24x7 calendar (SLAs switched on for the run, then put back) and ZZ changes: `my_tickets` lists only open tickets the person owns, most urgent first, a confidential one never by its subject; `sla_watch` finds the breached P1 and the one due within the hour; `ticket_summary` gives the header and the note, a confidential ticket neither subject nor text, an unknown number not found; `my_approvals` lists the change naming the person and the one awaiting their CAB vote, not someone else's, and drops the CAB one once voted; through the real MCP endpoint with a ZZ key: the four are listed, `my_tickets` answers, `ticket_summary` gives no note without `ticket_text` and the note with it, and `list_projects` still answers after its company filter moved to `mcpCompanySql()`.
