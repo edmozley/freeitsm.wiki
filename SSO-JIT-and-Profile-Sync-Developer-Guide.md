@@ -352,6 +352,79 @@ The providers table gets a **Profile sync** column (Never / Initial / Always; *N
 
 ---
 
+## 7. Changing a password when you sign in elsewhere *(after 6.5.0)*
+
+Requested by @bigtrodat. Because of strict isolation (`auth_provider_id`), an account on a provider never uses its FreeITSM password: `auth/login.php` and `api/self-service/login.php` refuse it (or, for LDAP, check the directory instead). So **Change Password** is greyed out for those accounts and both endpoints refuse. User-facing: [Single Sign-On](Single-Sign-On#changing-a-password-when-you-sign-in-elsewhere-after-650).
+
+### The one rule - `includes/password_managed_elsewhere.php`
+
+```php
+function passwordManagedElsewhere(PDO $conn, string $kind, int $id): ?string
+{
+    if ($id <= 0 || !in_array($kind, ['analyst', 'user'], true)) return null;
+    $table = $kind === 'analyst' ? 'analysts' : 'users';
+    try {
+        $st = $conn->prepare("SELECT t.auth_provider_id, p.protocol
+                                FROM {$table} t
+                           LEFT JOIN auth_providers p ON p.id = t.auth_provider_id
+                               WHERE t.id = ?");
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable) {
+        return null;   // before Database Verification added auth_provider_id, or no providers table
+    }
+    if (!$row || (int)($row['auth_provider_id'] ?? 0) <= 0) return null;
+    $protocol = strtolower((string)($row['protocol'] ?? ''));
+    if ($kind === 'user' && $protocol === 'carddav') return null;   // the TRAP above
+    return $protocol === 'ldap' ? 'directory' : 'sso';
+}
+```
+
+`'sso'` / `'directory'` pick the message (`common.password_modal.managed_*`, `self-service.account.pw_managed_*`). A provider that is switched off or deleted still counts as `'sso'`, because the password form refuses those accounts too.
+
+### Where it is used
+
+| File | What it does |
+|---|---|
+| `includes/waffle-menu.php` | `$__pwElsewhere` - the menu item gets `is-muted` and a *Not here* badge; the dialog shows `#pwElsewhere` and renders the inputs and Save `disabled` |
+| `self-service/includes/user-menu.php` | `$__ssPwElsewhere` - the same on the portal's My Account (`#ssPwElsewhere`) |
+| `api/myaccount/change_password.php` | Refuses with `managed_elsewhere` and the message, before any field is checked |
+| `api/self-service/change_password.php` | The same for portal users |
+
+### The forced-change exception
+
+The SSO callback still honours `must_change_password` (only the default `admin` account is ever flagged) and sends that person to `auth/force_password_change.php`, which posts to the analyst endpoint. Refusing there would trap them, so:
+
+```php
+// TRAP: except when must_change_password is set. The SSO callback still sends a flagged
+// account to auth/force_password_change.php, which posts here; refusing would leave that
+// person with no way past the gate. (Only the default admin account is ever flagged.)
+require_once __DIR__ . '/../../includes/password_managed_elsewhere.php';
+try {
+    $__pmConn = connectToDatabase();
+    $__pm = passwordManagedElsewhere($__pmConn, 'analyst', (int)$_SESSION['analyst_id']);
+    if ($__pm !== null) {
+        $__flag = 0;
+        try {
+            $__f = $__pmConn->prepare("SELECT must_change_password FROM analysts WHERE id = ?");
+            $__f->execute([(int)$_SESSION['analyst_id']]);
+            $__flag = (int)$__f->fetchColumn();
+        } catch (Throwable) { /* no column yet: nobody is flagged */ }
+        if ($__flag !== 1) {
+            require_once __DIR__ . '/../../includes/i18n.php';
+            I18n::initFromSession();
+            echo json_encode(['success' => false, 'managed_elsewhere' => $__pm,
+                              'error' => t('common.password_modal.managed_' . $__pm)]);
+            exit;
+        }
+    }
+} catch (Throwable) { /* no database here: the checks below fail as before */ }
+```
+
+### Tests
+
+`tests/password-managed-elsewhere.php` (17 checks): the rule for every kind of account (CardDAV included), both endpoints through HTTP (with a local account and the flagged account as controls), the stored hash unchanged, and both screens rendered for an SSO and a local account.
+
 ## What changed at merge time
 
 The review asked for ten changes; Sandy made them in one commit (`f8d57cf0`). When merging I found two review items only half done, a few new issues, and one thing neither of us had thought about. For the record:

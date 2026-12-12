@@ -23,6 +23,7 @@ half failed before deciding how worried to be.
 | [`record-preview-security.php`](#testsrecord-preview-securityphp) | Database (rolled back) |
 | [`record-preview-hover.php`](#testsrecord-preview-hoverphp) | Chrome; no database |
 | [`watchtower-title-escaping.php`](#testswatchtower-title-escapingphp) | Nothing - **CI runs it** |
+| [`password-managed-elsewhere.php`](#testspassword-managed-elsewherephp) | Database (ZZ rows, removed) + HTTP |
 | [`sso-dangling-link.php`](#testssso-dangling-linkphp) | Database |
 | [`ldap/01_empty_password_guard.php`](#testsldap01_empty_password_guardphp) | Nothing |
 | [`oidc-discovery.php`](#testsoidc-discoveryphp) | Nothing |
@@ -654,3 +655,22 @@ php tests/watchtower-title-escaping.php
 ### If it fails
 
 The line it names draws a record's property unescaped: wrap it in `escapeHtml()`. If the value is genuinely safe (a number, a value checked against a fixed list), give it a local name first - `const n = row.count;` then `${n}` - so the intent is visible.
+
+## `tests/password-managed-elsewhere.php`
+
+### What it tests
+
+Change Password for an account whose password is managed elsewhere ([SSO developer guide](SSO-JIT-and-Profile-Sync-Developer-Guide#7-changing-a-password-when-you-sign-in-elsewhere-after-650)): `passwordManagedElsewhere()` for local, OIDC, LDAP and CardDAV accounts; both change-password endpoints through HTTP - an SSO account refused with the My Account words, its stored hash unchanged, while a local account and an SSO account flagged `must_change_password` still reach the password check (the controls); and both screens rendered for an SSO and a local account.
+
+Fixtures: three **disabled** providers (never shown on a sign-in page), analysts and portal users - all removed afterwards.
+
+### How to run it
+
+```bash
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest \
+  php tests/password-managed-elsewhere.php
+```
+
+### If it fails
+
+"A local analyst still reaches the password check" failing means the refusal is catching local accounts - check `auth_provider_id` handling in `includes/password_managed_elsewhere.php`. The flagged-account check failing means the forced-change exception was lost (Code Traps).

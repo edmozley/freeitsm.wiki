@@ -23,6 +23,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **An SSO account's password change is refused - except when `must_change_password` is set** *(2026-12-12, [SSO developer guide](SSO-JIT-and-Profile-Sync-Developer-Guide#7-changing-a-password-when-you-sign-in-elsewhere-after-650))*. The SSO callback still sends a flagged account to the forced-change page, which posts to `api/myaccount/change_password.php`; refusing there leaves the person with no way past the gate. And a portal contact linked to **CardDAV** still signs in with a FreeITSM password - `passwordManagedElsewhere()` returns null for it, as `userSignsInElsewhere()` does.
+
 - **Text from a record is escaped where it is drawn - every `${...}` of a record's property in a template literal goes through `escapeHtml()`** *(found 2026-12-11, [Watchtower ran code hidden in a title](Watchtower-Titles-Ran-As-Code-December-2026))*. Titles and names are stored as plain text and nothing strips markup on the way in, so the screen that draws them is the only line of defence. Watchtower's article and event titles were missed for years beside lines that were escaped; `tests/watchtower-title-escaping.php` now guards that page.
 
 - **A file that throws `ServiceError` loads `includes/service_context.php` itself** - never relies on its caller. A missing class is a fatal error, not an exception, so the one caller that hadn't loaded it took a whole page down ([#288](Issue-288-Change-Failed-To-Open-With-Enforce-Approvals)). `tests/service-error-loaded.php` enforces it.

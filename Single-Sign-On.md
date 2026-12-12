@@ -184,6 +184,24 @@ The price is that every place that can change the answer has to recalculate it: 
 - Setting **Allow local login** to off hides that link too (a clean SSO-only look), **but local auth is never hard-disabled**: the URL `…/login.php?local=1` and the master kill switch always restore local login, so no one can be locked out.
 - **MFA:** SSO users authenticate (and do MFA) at the identity provider, so FreeITSM skips its own local TOTP step for them.
 
+## Changing a password when you sign in elsewhere *(after 6.5.0)*
+
+Because of [strict isolation](#strict-isolation), an account signs in **one** way. For an analyst or portal user who signs in with SSO or with LDAP / Active Directory, the FreeITSM password is never used - the password form refuses them - so changing it in FreeITSM would change nothing. Asked for by @bigtrodat, whose SSO-only users were finding a Change Password form that did nothing for them.
+
+So for those accounts:
+
+- the analyst's account menu marks **Change Password** *Not here*, and the dialog shows a note with the form greyed out: *"You sign in to FreeITSM with single sign-on, so your password is not managed here. To change it, follow your organisation's usual password process."* (LDAP accounts read "your organisation's directory account");
+- the portal's **My Account** does the same;
+- both change-password endpoints refuse, with the same words.
+
+![The account menu: Change Password marked Not here](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/sso-password-menu.png)
+
+![The Change Password dialog, greyed out with the note](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/sso-password-dialog.png)
+
+![The portal's My Account, greyed out with the note](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/sso-password-portal.png)
+
+**Not affected:** accounts with a FreeITSM password (nothing changes for them), and portal contacts imported from a **CardDAV** address book, which still sign in with a FreeITSM password. There is no setting: no install would want a form that changes an unused password. How it works: [SSO developer guide](SSO-JIT-and-Profile-Sync-Developer-Guide#7-changing-a-password-when-you-sign-in-elsewhere-after-650).
+
 ## Single logout
 
 Signing out of FreeITSM also ends the session at the identity provider via its `end_session_endpoint`, so the user isn't silently re-authenticated on the next visit.
