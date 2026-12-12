@@ -405,6 +405,7 @@
     - [↳ 🛠️ Moving a task between companies — Developer Guide](Moving-a-Task-Between-Companies-Developer-Guide)
 - [🚀 Projects](Projects)
   - [↳ 🛠️ Projects - Developer Guide](Projects-Developer-Guide)
+  - [↳ 🛠️ Theme tokens - review (#550)](Projects-Theme-Tokens-PR-Review)
   - [↳ 🛠️ Project numbering - Developer Guide](Project-Numbering-Developer-Guide)
   - [↳ 🛠️ Nested projects - Developer Guide](Nested-Projects-Developer-Guide)
   - [↳ 🛠️ Second account catalogue - Developer Guide](Second-Account-Catalogue-Developer-Guide)
@@ -775,6 +776,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🌓 Projects: dark stance colours on the light page (PR #550)](Projects-Theme-Tokens-PR-Review#dark-mode-stance-colours-on-the-light-page)
   - [↳ 🔒 Watchtower ran code hidden in a title](Watchtower-Titles-Ran-As-Code-December-2026)
   - [↳ ☑️ #542 Checkbox condition never showed the question](Issue-542-Checkbox-Condition-Never-Showed-The-Question)
   - [↳ 🐳 #541 Containers did not restart after a reboot](Issue-541-Containers-Did-Not-Restart-After-A-Reboot)

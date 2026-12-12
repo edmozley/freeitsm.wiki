@@ -63,11 +63,13 @@ Defined in [`assets/css/theme.css`](https://github.com/edmozley/freeitsm/blob/ma
 | **Text** | `--text`, `--text-muted`, `--text-dim`, `--text-faint` |
 | **Borders** | `--border`, `--border-soft` |
 | **Accent** | `--accent`, `--accent-hover`, `--accent-soft`, `--on-accent` |
-| **Semantic pairs** | `--success-*`, `--danger-*`, `--warning-*` (bg / text / accent or border) |
+| **Semantic pairs** | `--success-*`, `--danger-*`, `--warning-*`, `--info-*` (bg / text / accent / border). The `-accent` of each is the status colour itself - **one red, amber and green for every module's RAG** (`--warning-accent` added in PR #550) |
 | **Module families** | `--problem-*` (purple), `--channel-*` (messaging green) |
 | **Misc** | `--shadow` |
 
 When tokenising a page, reach for the closest existing token rather than inventing one. The fallback should always be the colour the element had before.
+
+**Dark-mode rules key on `[data-theme="dark"]`, never on `@media (prefers-color-scheme: dark)`.** The palette is chosen in FreeITSM, not by the operating system, and the light palette is `data-theme="default"` - so `:not([data-theme="light"])` matches the light page ([PR #550 review](Projects-Theme-Tokens-PR-Review#dark-mode-stance-colours-on-the-light-page)).
 
 ---
 

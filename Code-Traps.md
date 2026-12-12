@@ -23,6 +23,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **Dark-mode CSS keys on `[data-theme="dark"]`, never on `prefers-color-scheme`** *(2026-12-12, [PR #550 review](Projects-Theme-Tokens-PR-Review#dark-mode-stance-colours-on-the-light-page))*. The light palette is `data-theme="default"`, not `"light"`, so `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) ... }` paints dark-mode colours on the light page for anyone whose computer is dark.
+
 - **An SSO account's password change is refused - except when `must_change_password` is set** *(2026-12-12, [SSO developer guide](SSO-JIT-and-Profile-Sync-Developer-Guide#7-changing-a-password-when-you-sign-in-elsewhere-after-650))*. The SSO callback still sends a flagged account to the forced-change page, which posts to `api/myaccount/change_password.php`; refusing there leaves the person with no way past the gate. And a portal contact linked to **CardDAV** still signs in with a FreeITSM password - `passwordManagedElsewhere()` returns null for it, as `userSignsInElsewhere()` does.
 
 - **Text from a record is escaped where it is drawn - every `${...}` of a record's property in a template literal goes through `escapeHtml()`** *(found 2026-12-11, [Watchtower ran code hidden in a title](Watchtower-Titles-Ran-As-Code-December-2026))*. Titles and names are stored as plain text and nothing strips markup on the way in, so the screen that draws them is the only line of defence. Watchtower's article and event titles were missed for years beside lines that were escaped; `tests/watchtower-title-escaping.php` now guards that page.
