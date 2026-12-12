@@ -162,6 +162,7 @@
   - [↳ 🔐 Access services (#505)](Access-Services)
     - [↳ 🛠️ Access services - Developer Guide](Access-Services-Developer-Guide)
     - [↳ 📐 Access through directory groups - design (#505)](Access-Services-Design)
+    - [↳ 📐 The Access module and access reviews - design (PROPOSAL)](Access-Module-Design)
     - [↳ 📐 Deleting records made by mistake - design (#530)](Delete-Records-Design)
     - [↳ 📐 A person in several companies - design (#398)](Person-In-Several-Companies-Design)
     - [↳ 📐 Translating without a dev environment - design (#329)](Translations-Upload-Design)
