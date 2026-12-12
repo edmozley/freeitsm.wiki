@@ -193,9 +193,45 @@ The page shows what the next daily run would do with the settings you have saved
 
 **Demo data:** System -> Demo data -> Access includes a finished review from last quarter and an overdue one.
 
+## The audit trail
+
+> *(after 6.5.1)*
+
+Every change to a service itself - its name, owner, deputy, groups, *Giving it up*, *Keep at least*, *Review every*, sensitivity, whether it is active, and creating or deleting it - is recorded with who made it, when, and what it was before. Open the service and its **Audit trail** tab. Changes to **Access -> Settings** are under **History** at the bottom of that page. Who was given or lost the access is, as before, on the **Changes** and **Who had it before** tabs.
+
+The trail names people rather than storing ids, so it still reads after an account is gone, and it outlives a deleted service. Run **System -> Database Verification** once for it to start.
+
+## Privileged access
+
+> *(after 6.5.1 - [design](Access-Module-Design), stage 3)*
+
+Each service has a **Sensitivity** on its Details: **Low**, **Medium** or **High - privileged access** (administrator rights, payroll, anything an auditor asks about first). A privileged service carries a red **Privileged** label. Existing services start at Medium.
+
+| Setting (Access -> Settings -> Privileged access) | Default |
+|---|---|
+| A new service starts as | Medium |
+| For high sensitivity, a reason is always needed to keep someone | On |
+| For high sensitivity, never offer Keep everyone | On |
+
+Watchtower counts people given privileged access in the last 7 days, and the Report Pack block **Privileged access** lists everyone holding it, since when, and when a review last kept them - the privileged access report auditors ask for. FreeITSM records and reviews privileged access; it does not hand out temporary administrator rights or keep passwords - specialist tools do that.
+
+## Leavers still holding access
+
+> *(after 6.5.1)*
+
+**Access -> Leavers** lists everyone whose account is no longer active but who still has access, with each service and since when. **Remove** takes all of it away - each through its service's usual way (the directory, a workflow, or a task for your team) - and each service's **Changes** tab records it, with the reason *Has left*. *Keep at least* does not stop it: a leaver keeping access to keep a shared folder company is exactly what an audit finds.
+
+## Access elsewhere in FreeITSM
+
+> *(after 6.5.1)*
+
+- **Watchtower** has an **Access** card: reviews overdue, removals a review decided that have not happened, changes that failed, leavers still holding access, services nobody owns, and privileged access given this week. It needs the Access module and the permission to manage access services, follows the company switcher, and never names anybody. Watchtower -> Settings can hide it like any card.
+- **Report Packs** have an **Access** area with four blocks: *Access summary*, *Access given and removed* over time, *Access reviews* (each review with what it kept and removed) and *Privileged access*. They need the same permission as the Access pages.
+- **AI**: an assistant connected over MCP, or Talk, can ask **access_overview** how the reviews are going - counts and review names only, never who has which access. Report Pack Ask AI sees the Access tables' headings and row counts, never their contents.
+
 ## Coming next
 
-The Access module's stage 3: an Access card on Watchtower (reviews overdue, removals not done, services with no owner), Report Pack blocks, a read-only AI tool for review progress, and a sensitivity for each service - [design](Access-Module-Design). Later, when wanted: time-limited access, segregation of duties and connectors to other systems.
+The Access module's stage 4: access for a limited time (an end date, the owner reminded, removed on the day), an **Access** tab on a person in People, a service that needs a **policy** accepted before the access is given, and a **knowledge article** per service shown on My access - [design](Access-Module-Design).
 
 ## See also
 

@@ -479,6 +479,22 @@ Access reviews, the Access module's stage 2 ([design](Access-Module-Design), [de
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/access-reviews.php
 ```
 
+## `tests/access-audit.php`
+
+The Access audit trail (`access_audit`). Needs `FREEITSM_TEST_DATABASE`; `FREEITSM_TEST_URL` for the last three. 14 checks over ZZ people, a team and services, removed afterwards with their rows, settings put back: a new service is one `created` row by the analyst; an edit is one row per field that changed, the owner by name with what it was before; a save that changes nothing, and a refused one, write nothing; changing the groups records their names; deleting leaves a `deleted` row and keeps the earlier ones; `auditTrail()` reads newest first with the analyst's name; a settings change lands with no service, the fallback reviewer by name; over HTTP the Audit trail tab and Settings -> History get their rows, and a service that does not exist is refused.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/access-audit.php
+```
+
+## `tests/access-stage3.php`
+
+The Access module's stage 3 ([design](Access-Module-Design)). Needs `FREEITSM_TEST_DATABASE`. 29 checks: a new service starts at medium, then at the setting's choice; an unknown sensitivity is refused; high needs a reason to keep and never offers Keep everyone, each its own setting, and in a real review Keep without a reason and Keep everyone are refused while Keep with a reason works; a leaver still holding access is listed with each service, Watchtower counts them and the privileged grant, Remove all is refused for an active person and starts one removal per service through the normal path; the four Report Pack blocks run, the privileged table lists the holder, and an analyst with the Access module but not the permission is refused the blocks and not offered them (with the control that they can open the module); `access_overview` is registered with the capability, not offered without it, and answers with counts - never a person's name.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/access-stage3.php
+```
+
 ## `tests/person-acts-for.php`
 
 May also raise requests for ([#398](https://github.com/edmozley/freeitsm/issues/398)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Part 1 in a transaction always rolled back: no list = no picker; their own company never added; the portal offers own first then the list, a retired company left out; a ticket for a listed company goes there, one not offered goes to their own; #228 supporters offered too as `with`; the change audited; the list replaced; a merge joins the lists and still deletes the duplicate; a delete removes it. Part 2 over ZZ398 records removed at the end: the person editor saves and reads it; an unknown company refuses the whole save; REST GET lists it, PATCH replaces it, a key not scoped to a company gets 403. 18 checks.

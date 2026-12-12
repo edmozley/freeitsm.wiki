@@ -21,6 +21,9 @@
 | `access/reviews.php`, `access/settings/index.php`, `assets/js/access-reviews.js`, `assets/js/access-settings.js`, `assets/js/access-review-item.js` *(access reviews)* | The two screens, and the one review renderer the module and the portal share (`AccessReviewItem.render(host, data, {api, keepAll, reasonKeep, onChanged})`) |
 | `cron/access_reviews.php` *(access reviews)* | The `access_reviews` job - CLI only, daily, `--dry-run` |
 | `tests/access-reviews.php` *(access reviews)* | 41 checks - who reviews, starting, the flags, deciding, Keep everyone, finishing, Keep at least, the schedule, the settings, the portal endpoint |
+| `includes/report_packs/blocks_access.php` *(stage 3)* | The Report Pack Access blocks |
+| `access/leavers.php`, `assets/js/access-leavers.js` *(stage 3)* | Access -> Leavers |
+| `tests/access-audit.php`, `tests/access-stage3.php` | 14 and 29 checks: the audit trail; sensitivity, leavers, Watchtower, Report Packs, MCP |
 | `api/system/test_entra_write.php` | Test on the Directory writes tab - admin only, changes nothing |
 | `assets/js/forms-access-services.js`, `assets/css/forms-access-services.css` | The services screen (on Access -> Services since the Access module; the endpoint path comes from `window.ACCESS_SERVICES_API`), the editor, the Members and Remove windows. Classes are `asv-*` - the approval-step editor on the same page already owns `as-*` |
 | `forms/help/access-services.php` | The in-app help topic |
@@ -491,11 +494,153 @@ The claim's `WHERE` matches the value that was read, so two runs at once send on
 
 `database/demo-data/access.json` adds two reviews: a closed one from last quarter and an open, overdue one, with decisions in every state.
 
+## The audit trail (stage 2a)
+
+One table, `access_audit`, for a service's own settings and for Access -> Settings (`service_id` NULL):
+
+```sql
+-- The Access module's audit trail: one row per field changed on a service (field 'created' /
+-- 'deleted' for the whole service), and per Access -> Settings value (service_id NULL).
+-- No foreign key on purpose: the trail outlives a deleted service, so its name is kept too.
+CREATE TABLE IF NOT EXISTS `access_audit` (
+    `id`               INT NOT NULL AUTO_INCREMENT,
+    `service_id`       INT NULL,
+    `service_name`     VARCHAR(150) NULL,
+    `analyst_id`       INT NULL,                       -- NULL: not a person (the REST API without one, a script)
+    `field_name`       VARCHAR(60) NOT NULL,
+    `old_value`        VARCHAR(500) NULL,
+    `new_value`        VARCHAR(500) NULL,
+    `source`           VARCHAR(10) NOT NULL DEFAULT 'ui',   -- ui | api
+    `created_datetime` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `is_demo`          TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`),
+    KEY `idx_aa_service` (`service_id`, `created_datetime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- GH #329: translations uploaded under System -> Translations - the master copy. Pages
+```
+
+`AccessServicesService::save()` takes a snapshot of the service in words (`auditSnapshot()` - names, not ids; enum fields keep their code and the History tab shows the editor's own label) before and after, and writes one row per field that changed - **after the commit**, so a refused save leaves nothing:
+
+```php
+        // The audit trail (after the commit): a new service is one 'created' row; an edit, a row
+        // per field that changed.
+        $after = self::auditSnapshot($conn, $id);
+        $rows = [];
+        if (!$current) {
+            $rows[] = ['created', null, $after['name'] ?? $name];
+        } else {
+            foreach ($after as $f => $v) {
+                if (array_key_exists($f, $before) && (string)$before[$f] !== (string)$v) $rows[] = [$f, $before[$f], $v];
+            }
+        }
+        self::audit($conn, $id, $after['name'] ?? $name, $actor->actorId ?: null, $actor->source, $rows);
+        return $id;
+```
+
+`delete()` writes a `deleted` row; `AccessReviewsService::saveSettings()` writes its changes too (the fallback reviewers by name, `fallbackNames()`), next to the `system_logs` row it always wrote. Read by `auditTrail()`: `api/forms/access_services.php?action=history&id=` (after `load()`, the company check) for the service's **Audit trail** tab, and `api/access/settings.php?view=history` for Settings -> History.
+
+## Stage 3: privileged access, leavers, Watchtower, Report Packs, MCP
+
+### Sensitivity
+
+`access_services.sensitivity` (`low` | `medium` | `high`, default `medium`), read behind `sensColReady()`. A new service takes `access_new_sensitivity` when none is sent. The review rules ask two helpers, used by `decide()`, `keepAll()` and both endpoints' `options`:
+
+```php
+    public static function reasonKeepNeeded(array $settings, string $sensitivity): bool
+    {
+        return $settings['access_review_reason_keep'] === '1' || ($sensitivity === 'high' && $settings['access_high_reason_keep'] === '1');
+    }
+    public static function keepAllAllowed(array $settings, string $sensitivity): bool
+    {
+        return $settings['access_review_keep_all'] === '1' && !($sensitivity === 'high' && $settings['access_high_no_keep_all'] === '1');
+    }
+```
+
+### Leavers
+
+`leaversHolding()` lists active grants of users with `is_active = 0`, per person, in the companies the actor can reach; `removeAllFor()` removes each through `remove()`:
+
+```php
+    public static function removeAllFor(PDO $conn, ActorContext $actor, int $userId, string $reason): array
+    {
+        $u = $conn->prepare('SELECT is_active FROM users WHERE id = ?');
+        $u->execute([$userId]);
+        $active = $u->fetchColumn();
+        if ($active === false) throw new ServiceError('not_found', 'not_found', 'That person was not found.');
+        if ((int)$active === 1) throw new ServiceError('conflict', 'still_active', 'This person\'s account is still active - remove their access service by service.');
+        $reason = trim($reason) !== '' ? $reason : 'Has left';
+        $out = ['started' => 0, 'failed' => 0];
+        foreach (self::leaversHolding($conn, $actor) as $p) {
+            if ($p['user_id'] !== $userId) continue;
+            foreach ($p['services'] as $g) {
+                $r = self::remove($conn, $g['grant_id'], ['source' => 'analyst', 'reason' => $reason, 'by_analyst_id' => $actor->actorId ?: null]);
+                $r['ok'] ? $out['started']++ : $out['failed']++;
+            }
+        }
+        return $out;
+    }
+```
+
+Page `access/leavers.php` + `assets/js/access-leavers.js`; actions `leavers` (GET) and `remove_all` (POST) on `api/forms/access_services.php`.
+
+### Watchtower
+
+`AccessServicesService::watchtower($conn, $scopeSql, $scopeArgs)` returns the counts; `getWatchtowerData()` gates and scopes it, and `wtCardRegistry()` has `'access' => ['element' => 'wtAccess', 'module' => 'access']`:
+
+```php
+    // -- Access (Access-Module-Design stage 3) --
+    //
+    // What needs somebody to act: reviews overdue, removals a review decided that have not
+    // happened, changes still failed, leavers still holding access, services nobody owns,
+    // privileged access given this week. Scoped like Domains - by company and by the
+    // module - and also by the permission, because the card links to who has what. Counts
+    // only: never a name (the design's rule that no summary lists who has which access).
+    $acAllowed = true;
+    $accessWt = ['show' => false];
+    try {
+        require_once __DIR__ . '/services/access_services.php';
+        require_once __DIR__ . '/rbac.php';
+        $acAllowed = $analystId <= 0 || (analystCanAccessModule($conn, $analystId, 'access') && analystHasCapability($conn, (int)$analystId, Cap::ACCESS_SERVICES));
+        if ($acAllowed) {
+            [$acT, $acA] = $analystId > 0 ? activeTenantReadFilter($conn, (int)$analystId, 's') : ['', []];
+            $accessWt = AccessServicesService::watchtower($conn, $acT, $acA);
+        }
+    } catch (Throwable) {
+        $accessWt = ['show' => false];   // never break the dashboard
+    }
+    $accessWt['allowed'] = $acAllowed;
+```
+
+`renderAccess()` on `watchtower/index.php` draws it; labels `watchtower.access.*`, `cards.access`, `settings.card_access(_desc)`.
+
+### Report Packs
+
+`includes/report_packs/blocks_access.php`: `access.kpis`, `access.trend`, `access.reviews`, `access.privileged` (area `access`). Who holds which access is its own permission, so a handler can now name a capability as well as a module, and every place that offers or fetches a block asks one function:
+
+```php
+function rpBlockAllowed(PDO $conn, int $analystId, array $h): bool
+{
+    if (!analystCanAccessModule($conn, $analystId, $h['module'])) return false;
+    if (!empty($h['cap'])) {
+        require_once __DIR__ . '/../rbac.php';
+        return analystHasCapability($conn, $analystId, $h['cap']);
+    }
+    return true;
+}
+```
+
+Ask AI over a pack (`includes/report_packs/ai.php`) reads a table's headings and row count, never its cells - so the *Privileged access* table naming people never reaches an AI.
+
+### MCP
+
+`access_overview` in `includes/mcp/tools.php` (`module` access, `capability` access.services, company-safe: it narrows to the key's companies itself). It answers from `watchtower()` plus the open reviews' names and progress - counts only, by design (section 6 of the design).
+
 ## Stage 2 and 3 hooks
 
 - **LDAP / Workflow:** built in stage 2 (above).
 - **Portal pages:** built in stage 3 (above).
-- **Access reviews:** built (above); Watchtower, Report Packs, the MCP tool and sensitivity are the Access module's stage 3.
+- **Access reviews:** built (above); the audit trail (stage 2a) and stage 3 too (above). Stage 4 - time-limited access, a People tab, a policy before access, a knowledge article per service - is next.
 
 ## See also
 
