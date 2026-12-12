@@ -1,6 +1,6 @@
 # 🔐 Signing in to FreeITSM's MCP server with OAuth - design
 
-**Status: PROPOSAL** (9 December 2026) - for 6.5.0. Nothing is built. Questions for Ed at the end.
+**Status: AGREED** (12 December 2026) - all six questions answered (see [Decisions](#decisions)). Nothing is built yet; stage 0 (the 2026-07-28 protocol) comes first. Proposed 9 December 2026.
 
 ## The request
 
@@ -105,7 +105,7 @@ The notes' seven stages put "integration with existing permissions" fifth. It ha
 ## Questions for Ed
 
 1. **Switched off until an administrator turns it on** (recommended), or on by default where the install is HTTPS? *Closest to ITIL: off - information security management favours explicit enablement of a new access path.*
-2. **Who may connect:** everyone who can sign in to FreeITSM as an analyst (recommended, since a token can never see more than the person can), or only people given a new permission *Connect AI apps to FreeITSM*?
+2. **Who may connect:** everyone who can sign in to FreeITSM as an analyst (recommended, since a token can never see more than the person can), or only people given a new permission *Connect AI apps to FreeITSM*? **Answered: the permission.**
 3. **Which apps by default:** *any app that identifies itself*, with the consent screen as the gate (recommended), or *only apps I have approved*? *Closest to ITIL: only approved - but it makes every new app a request to the administrator.*
 4. **Scopes:** agree there are no write scopes, and that the scopes are the existing key ticks?
 5. **Stage 0 first** (the new protocol), even before sign-in?
@@ -117,6 +117,12 @@ The notes' seven stages put "integration with existing permissions" fifth. It ha
 |---|---|---|
 | 9 Dec 2026 | FreeITSM issues the tokens; Entra / Okta / Keycloak / LDAP / local do the signing-in through the existing login and SSO. An outside authorization server only later, if needed | Ed (after discussing Entra and Okta) |
 | 9 Dec 2026 | Design first; build after 6.4.0 ships | Ed |
+| 12 Dec 2026 | Q1: **off until an administrator switches it on** (System -> API), on every install | Ed |
+| 12 Dec 2026 | Q2: **only people given a new permission**, *Connect AI apps to FreeITSM* (System -> Roles) - least privilege, not every analyst | Ed |
+| 12 Dec 2026 | Q3: **any app that identifies itself**, the consent screen as the gate; *only apps I have approved* stays a setting | Ed |
+| 12 Dec 2026 | Q4: **read-only; the scopes are the existing MCP key ticks** - no write or admin scopes; writes, if ever, get their own design | Ed |
+| 12 Dec 2026 | Q5: **stage 0 first** - the 2026-07-28 protocol alongside 2025-06-18 - before sign-in | Ed |
+| 12 Dec 2026 | Q6: **an email on a new connection, on by default** (a setting) | Ed |
 
 ## Sources
 
