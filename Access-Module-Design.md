@@ -1,6 +1,6 @@
 # 🔐 The Access module, and access reviews - design
 
-**Status: PROPOSAL** (12 December 2026). Nothing built yet. The questions are in [section 8](#8-questions).
+**Status: PROPOSAL - 7 of 8 questions answered** (12 December 2026). Nothing built yet. Answers in [section 8a](#8a-answers-12-december-2026); question 7 is still open.
 
 Access services ([#505](https://github.com/edmozley/freeitsm/issues/505), requested by @bigtrodat) already record who has which access, change directory groups, and let owners manage their services on the portal. This design does two things:
 
@@ -128,11 +128,15 @@ Every decision is kept, append-only (like policy acceptances): who reviewed, whi
 
 | Setting | Level | Default |
 |---|---|---|
-| Review schedule | Per service | Every 3 months |
+| How reviews are scheduled | Module | **Each service has its own schedule**; or *the same schedule for every service* (answer 2) |
+| Review schedule | Per service (or module, per the setting above) | Every 3 months |
 | Days to complete a review | Module | 14 |
 | Reminder before the due date / chase every | Module | 3 days before / every 7 days |
 | Tell the reviewer's manager when overdue | Module | Off; after 7 days when on |
-| Fallback reviewer | Module | Everyone who manages Access (question 5) |
+| Allow a "Keep everyone" button | Module | **Off**. When on: a confirmation box, and a separate audited decision for every person it keeps (answer 3) |
+| A removal decided in a review | Module | **Goes ahead straight away** (the review is the approval); or *goes through the service's Giving it up approval* (answer 6) |
+| Fallback reviewer | Module | A named person per company, else everyone who manages Access (answer 5) |
+| Starting sensitivity for a service | Module | **Medium**; or low, high, or *not set until someone chooses* (answer 8) |
 | Reason required to keep | Module | Off |
 
 ## 5. Laid now, built later
@@ -173,6 +177,21 @@ Each has a recommendation; the one closest to ITIL is marked.
 6. **Should Remove from a review skip the service's *Giving it up* approval?** (a) **Yes - the review is the approval; *Keep at least N* still holds** (b) No - it goes through the usual approval. *Recommended and closest to ITIL: (a)* - the owner deciding is the authorised decision ITIL looks for; a second approval for the same decision only slows removals.
 7. **Can analysts review in the Access module as well as owners on the portal?** (a) **Owners on the portal only; managers of the module can reassign a review** (b) both. *Recommended: (a)* - the owner is the one who knows who needs access.
 8. **Does stage 3's sensitivity field start medium for every service?** (a) **Yes** (b) unset until someone chooses. *Recommended: (a)* - a sensible default, so nothing waits on it.
+
+## 8a. Answers (12 December 2026)
+
+| # | Answer | What the design does |
+|---|---|---|
+| 1 | **Access** | The module is called Access. |
+| 2 | Per service - and a setting if possible | A module setting: *each service has its own schedule* (default) or *the same schedule for every service*. |
+| 3 | Make it a setting; if the button exists, a confirmation box, and every decision and change audited | *Allow a "Keep everyone" button*, **off** by default. When on, it asks for confirmation and writes a separate decision for each person it keeps, marked *kept with Keep everyone*, by whom and when - the record never shows one bulk entry. Turning the setting on or off is itself logged. |
+| 4 | Agreed | An overdue review stays open, chased and escalated; nothing changes automatically. |
+| 5 | Agreed - and don't box ourselves in if this changes later | Reviewers are worked out by an **ordered list of rules** (owner -> deputy -> owning team -> named fallback -> Access managers), stored as data, not written into the code, so a rule can be added, removed or reordered later without changing reviews already done. Each decision records who reviewed and which rule made them the reviewer. |
+| 6 | Make it a setting | *A removal decided in a review*: **goes ahead straight away** (default) or *goes through the service's Giving it up approval*. *Keep at least N* applies either way. |
+| 7 | Open - needed explaining | Still to answer. |
+| 8 | Make it a setting | *Starting sensitivity for a service*: **medium** by default; low, high, or not set. Each service can still be changed on its own. |
+
+All settings changes on the Access module are recorded in the system log (who, when, old and new value).
 
 ## 9. Not in this design
 
