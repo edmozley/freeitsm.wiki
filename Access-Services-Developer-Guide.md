@@ -10,9 +10,14 @@
 | `includes/access_ldap.php` *(stage 2)* | Active Directory: `ldapImportGroups()` (the group import), `accessLdapChange()` (add / remove one person), `accessLdapColumnsReady()` |
 | `api/system/save_ldap_access.php` *(stage 2)* | The LDAP connection's **Groups & access** tab - its own save, so the connection's save (which rebuilds every column) never needs to know |
 | `includes/access_entra.php` | Graph writes: the write app's config, `accessEntraChange()` (add / remove one person), `accessEntraWriteTest()` (reads the token's `roles`) |
-| `api/forms/access_services.php` | The screen's endpoint: `options` (any Forms user - the editor's list), `list`, `people`, `members`, and the POST actions. Everything but `options` needs `Cap::FORMS_ACCESS_SERVICES` |
+| `api/forms/access_services.php` | The screen's endpoint - it stayed here when the screen moved: `options` (the form designer's list - Access **or** Forms module), `list`, `people`, `members`, and the POST actions, which need the **Access** module and `Cap::ACCESS_SERVICES` |
+| `access/index.php`, `access/help.php`, `access/includes/header.php`, `access/settings/manifest.php`, `assets/css/access.css` *(Access module)* | The module's page (the services list, moved from Forms -> Settings), its help, header and the manifest that owns `Cap::ACCESS_SERVICES` |
+| `access/service.php`, `access/includes/service_editor.php`, `access/includes/service_modals.php` *(Access module)* | One service on its own page - facts at the top, tabs **Members** (search + state filter), **Changes**, **Who had it before** and **Details** (the editor, on the page; `?new=1` is the New page) - replacing the members window and the editor dialog. Only *Remove somebody* is still a dialog. `access/?service=ID` and the old Forms tab forward here; `entityLinkPath('access_service')` points here. The editor and remove dialogs are shared by both pages |
+| `includes/access_module.php` *(Access module)* | `accessModuleUpgrade()` - the one-time move of permissions, run by Database Verification |
+| `database/demo-data/access.json` *(Access module)* | System -> Demo data -> Access; every group *By hand* |
+| `tests/access-module-move.php` *(Access module)* | 23 checks: permissions, the upgrade (with controls), the data through the endpoint, the gates, the old address |
 | `api/system/test_entra_write.php` | Test on the Directory writes tab - admin only, changes nothing |
-| `assets/js/forms-access-services.js`, `assets/css/forms-access-services.css` | The tab, the editor, the Members and Remove windows. Classes are `asv-*` - the approval-step editor on the same page already owns `as-*` |
+| `assets/js/forms-access-services.js`, `assets/css/forms-access-services.css` | The services screen (on Access -> Services since the Access module; the endpoint path comes from `window.ACCESS_SERVICES_API`), the editor, the Members and Remove windows. Classes are `asv-*` - the approval-step editor on the same page already owns `as-*` |
 | `forms/help/access-services.php` | The in-app help topic |
 | `tests/access-portal.php` *(stage 3)* | 19 checks over the portal endpoint as a member, the owner and the owner's manager |
 | `tests/access-services-stage2.php` *(stage 2)* | 19 checks: the AD refusals, validation, the Workflow round trip over REST, the trigger |
@@ -149,7 +154,70 @@ Grants still `adding` / `removing` are left alone - the import may predate the c
 
 ## Failures are never silent
 
-`finishChange()` with `failed` calls `tellFailure()`: the bell type `access.change_failed` (entity `access_service`, opening `forms/settings/?tab=access_services&service=ID`) to every analyst holding `Cap::FORMS_ACCESS_SERVICES` and to the analyst who triggered it. `failedRecently()` feeds Watchtower's Workflows card (`access_failed`, red).
+`finishChange()` with `failed` calls `tellFailure()`: the bell type `access.change_failed` (entity `access_service`, opening `access/?service=ID` - `entityLinkPath()`) to every analyst holding `Cap::ACCESS_SERVICES` and to the analyst who triggered it. `failedRecently()` feeds Watchtower's Workflows card (`access_failed`, red).
+
+## The Access module (Access-Module-Design, stage 1)
+
+Access services moved from Forms -> Settings into their own module, **Access** ([design](Access-Module-Design)). The data did not move: the same five tables, `AccessServicesService` and endpoint. What moved is the screen (`access/index.php`, the tab's markup unchanged) and the permission.
+
+### The permission
+
+`Cap::ACCESS_SERVICES` (`access.services`) replaced `forms.access_services`. It is declared by `access/settings/manifest.php`, so `capRegistry()` puts it under the Access module and the Access umbrella (`access.manage`) covers it - no longer the Forms umbrella. Two layers keep everyone's access:
+
+**1. An alias** (`capAliases()`, `includes/capabilities.php`) - a role still holding the old key keeps the power from the moment the code is updated:
+
+```php
+        // Access services moved from Forms to the Access module (Access-Module-Design). The
+        // alias keeps a role's old grant working from the moment the code is updated - before
+        // Database Verification rewrites it (accessModuleUpgrade()).
+        'forms.access_services' => 'access.services',
+```
+
+**2. A one-time upgrade** (`accessModuleUpgrade()`, `includes/access_module.php`, run by Database Verification behind the marker setting `access_module_upgraded`). The alias cannot reach the Forms **umbrella**, which used to cover access services - so the umbrella's roles are given the new key, and the old key is rewritten:
+
+```php
+        // 1. Roles: the old key becomes the new one; the Forms umbrella also gets it.
+        $ins = $conn->exec(
+            "INSERT IGNORE INTO rbac_role_capabilities (role_id, capability_key, is_demo)
+             SELECT role_id, 'access.services', MAX(is_demo)
+               FROM rbac_role_capabilities
+              WHERE capability_key IN ('forms.access_services', 'forms.manage')
+              GROUP BY role_id"
+        );
+        $conn->exec("DELETE FROM rbac_role_capabilities WHERE capability_key = 'forms.access_services'");
+```
+
+It then adds `access` beside `forms` in `analyst_modules` / `team_modules`, at the same access level, for restricted analysts and teams who hold the permission - and nobody else. TRAP: guarded by the marker, never by "is an old key left?", so an administrator who later takes Access away is never overruled.
+
+### The endpoint and the old address
+
+```php
+// The form designer's "Give access to" list (action=options) is read from Forms; managing
+// services is the Access module's (Access-Module-Design) - gated again below.
+requireAnyModuleAccessJson(['access', 'forms']);
+```
+
+`forms/settings/index.php` forwards the old tab before its own module check, so someone with Access but not Forms is forwarded, not refused:
+
+```php
+// Access services moved to their own module (Access-Module-Design): bookmarks, help
+// links and bell notifications that still point here are sent on, ?service= and all.
+// TRAP: before requireModuleAccess('forms') - someone with Access but not Forms must
+// still be forwarded, not refused.
+if (($_GET['tab'] ?? '') === 'access_services') {
+    $svc = (int)($_GET['service'] ?? 0);
+    header('Location: ../../access/' . ($svc > 0 ? '?service=' . $svc : ''));
+    exit;
+}
+```
+
+### One script, two pages
+
+`assets/js/forms-access-services.js` drives both. The page sets `window.ACCESS_ROOT` (the app root from the page) and, on a service's page, `window.ACCESS_SERVICE_ID`; `SERVICE_PAGE` (and `NEW_PAGE` for `?new=1`) then switches `load()` to `renderServiceHead()` and `refreshMembers()` to `paintServicePanes()`, which redraws the three tabs from the last GET (the search and filter never ask the server again). TRAP: links to other modules are built from `ROOT` - the screen was written two folders deep in Forms, and its catalogue item, request and task links pointed nowhere once it moved.
+
+### Demo data
+
+`database/demo-data/access.json` (in `DEMO_MODULES`): four services, 13 members, a removed member, a failed change and a waiting request. It declares the Core people and teams it uses as `_skip_insert` match rows, like every module file. TRAP: every group is `manual` (By hand) so an import can never change a real directory. All five tables have `is_demo`.
 
 ## Stage 2 and 3 hooks
 

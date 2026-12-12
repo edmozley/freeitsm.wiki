@@ -23,6 +23,9 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **A capability that moves module keeps working through `capAliases()` and a marker-guarded upgrade** *(2026-12-12, [Access services developer guide](Access-Services-Developer-Guide#the-access-module-access-module-design-stage-1))*. The alias covers a role's old key at once; only a one-time step can cover the old module's **umbrella**, which no longer reaches the capability. Guard that step with a marker setting, never with "is an old key left?", or a re-run overrules an administrator.
+- **Demo data never touches a real directory** *(2026-12-12)*. Demo access services use only *By hand* groups - an Entra or AD group in a demo file would add and remove real people on import.
+
 - **Dark-mode CSS keys on `[data-theme="dark"]`, never on `prefers-color-scheme`** *(2026-12-12, [PR #550 review](Projects-Theme-Tokens-PR-Review#dark-mode-stance-colours-on-the-light-page))*. The light palette is `data-theme="default"`, not `"light"`, so `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) ... }` paints dark-mode colours on the light page for anyone whose computer is dark.
 
 - **An SSO account's password change is refused - except when `must_change_password` is set** *(2026-12-12, [SSO developer guide](SSO-JIT-and-Profile-Sync-Developer-Guide#7-changing-a-password-when-you-sign-in-elsewhere-after-650))*. The SSO callback still sends a flagged account to the forced-change page, which posts to `api/myaccount/change_password.php`; refusing there leaves the person with no way past the gate. And a portal contact linked to **CardDAV** still signs in with a FreeITSM password - `passwordManagedElsewhere()` returns null for it, as `userSignsInElsewhere()` does.

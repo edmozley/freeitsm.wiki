@@ -1,6 +1,8 @@
 # 🔐 The Access module, and access reviews - design
 
-**Status: AGREED** (12 December 2026) - every question answered, see [section 8a](#8a-answers-12-december-2026). Nothing built yet.
+**Status: stage 1 BUILT** (12 December 2026, after 6.5.1) - the Access module, with access services moved in and nothing lost: [developer guide](Access-Services-Developer-Guide#the-access-module-access-module-design-stage-1), [Access services](Access-Services). Every question answered, see [section 8a](#8a-answers-12-december-2026). Stages 2 (reviews) and 3 not started.
+
+**Where stage 1 differs:** the screen's endpoint stays at `api/forms/access_services.php` (the form designer's *Give access to* list uses it too, and nothing outside FreeITSM calls it); the old `forms.access_services` grant also keeps working through a capability **alias** until Database Verification rewrites it; the Access module is added only for restricted analysts and teams who **hold** the permission (all-access ones need nothing); demo data covers services only - reviews add theirs in stage 2.
 
 Access services ([#505](https://github.com/edmozley/freeitsm/issues/505), requested by @bigtrodat) already record who has which access, change directory groups, and let owners manage their services on the portal. This design does two things:
 

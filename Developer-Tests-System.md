@@ -463,6 +463,14 @@ Access services ([#505](https://github.com/edmozley/freeitsm/issues/505)). Both 
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/access-services-stage2.php
 ```
 
+## `tests/access-module-move.php`
+
+The Access module, stage 1 ([design](Access-Module-Design)): access services moved out of Forms with nothing lost. 23 checks: the permission belongs to Access and the old key still resolves (alias); `accessModuleUpgrade()` on sample roles, a restricted analyst and a restricted team - with a role, an analyst and a team it must leave alone as controls - and that it runs once; a service and its member read the same through the endpoint; the form designer's list works from Forms alone while managing needs Access; a holder of the module without the permission lands on Help; the old Forms address forwards with `?service=`. ZZ rows removed, and the upgrade marker put back exactly as it was.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/access-module-move.php
+```
+
 ## `tests/person-acts-for.php`
 
 May also raise requests for ([#398](https://github.com/edmozley/freeitsm/issues/398)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Part 1 in a transaction always rolled back: no list = no picker; their own company never added; the portal offers own first then the list, a retired company left out; a ticket for a listed company goes there, one not offered goes to their own; #228 supporters offered too as `with`; the change audited; the list replaced; a merge joins the lists and still deletes the duplicate; a delete removes it. Part 2 over ZZ398 records removed at the end: the person editor saves and reads it; an unknown company refuses the whole save; REST GET lists it, PATCH replaces it, a key not scoped to a company gets 403. 18 checks.

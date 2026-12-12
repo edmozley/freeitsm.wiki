@@ -72,6 +72,12 @@ A separate card at the bottom of the page, and the only one with a **Remove** bu
 
 ---
 
+## Access: services, members and a waiting request *(after 6.5.1)*
+
+**System -> Demo data -> Access** adds four access services: a finance share (with a deputy), an HR system, remote access, and design software with **no owner**, so it shows *Needs an owner*. Thirteen members, given by analysts, by owners and found in the directory; someone who moved team and lost access; a change that **failed**, to try **Retry** on; and a request to give access up, **waiting for its owner** on the portal's *Services I own*.
+
+Every group is **By hand** - never Entra ID or Active Directory - so importing it can never add or remove anyone in a real directory. Import **Core** first.
+
 ## Tips
 
 - On a throwaway **Docker** instance (`docker compose up`), import Core Data and you can log straight in as `admin` / `freeitsm`, or as a demo analyst with `demo1234`.

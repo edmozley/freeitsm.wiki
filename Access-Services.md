@@ -10,11 +10,13 @@ Approving a catalogue request for an item that gives a service **adds the person
 
 Nothing changes on upgrade. No group is touched until a catalogue item gives a service, and FreeITSM never writes to Entra ID until an administrator turns on **Directory writes** for the connection.
 
+> **Now in its own module** *(after 6.5.1)*. Access services moved from **Forms -> Settings -> Access services** to the new **Access** module (**Access -> Services**), with nothing lost: the same services, members, history and changes. Old links to the Forms tab forward to it, and anyone who could manage access services still can (see [Who can manage access services](#who-can-manage-access-services)). Giving access from a catalogue item stays in Forms. Next comes **access reviews** - [design](Access-Module-Design).
+
 ---
 
 ## Setting up a service
 
-**Forms -> Settings -> Access services -> New.**
+**Access -> Services -> New.**
 
 | Field | |
 |---|---|
@@ -78,9 +80,9 @@ In the form designer, **What happens next -> When approved -> Give access to**: 
 
 In the item's approval steps, or a chain, **Who decides -> The access service's owner**. The owner (or anyone in the owner group) decides on the portal's **Approvals** page and the deputy stands in, exactly as for [a cost centre's owner](Catalogue-Request-Approvals). Nobody decides their own request. "The manager says they need it, then the owner agrees" is two steps.
 
-## The Members window
+## A service's page
 
-The people icon on a service, or its **Members** count.
+Click a service's name, the people icon or its **Members** count *(after 6.5.1 - it used to be a window over the list)*. The page shows the owner and deputy, the groups and the catalogue items that give the service, then three tabs - **Members** (search it, or show only those being added or removed, or whose change failed), **Changes** and **Who had it before** - with **Edit** and **Delete** at the top. **Edit** opens the **Details** tab - the service's settings, on the page rather than in a window - and **New** on the list opens the same form on a page of its own, landing on the new service's page when saved. It has its own address, so the bell and Watchtower open it directly.
 
 - **Who has it** - since when, why (*Request #1234*, *Added by ...*, or *Found in the directory*), and the state: *Has access*, *Being added*, *Being removed*, *Failed - not added / not removed*.
 - **Add** gives somebody the access straight away, recorded as added by you. **Remove** asks why and takes them out of every group; the reason stays with your name.
@@ -110,7 +112,11 @@ Fix the cause, then **Retry**.
 
 ## Who can manage access services
 
-**Manage access services and who has them** (System -> Roles, under Forms), or the Forms settings umbrella. Choosing a service in *Give access to* is part of designing a form.
+Two things: the **Access** module (System -> Modules), and **Manage access services and who has them** (System -> Roles, under **Access**), or the Access umbrella. Choosing a service in *Give access to* is part of designing a form, in the Forms module.
+
+**After upgrading,** run **System -> Database Verification** once: every role that had the permission under Forms - or the Forms settings umbrella - is given it under Access, and an analyst or team restricted to a list of modules who manages access services is given the Access module beside Forms. Until then the old permission still works.
+
+**Demo data:** **System -> Demo data -> Access** adds four sample services with members, a failed change and a waiting request. Every demo group is *By hand*, so it never touches a real directory.
 
 ## On the portal: My access and Services I own *(after 5.19.0)*
 
