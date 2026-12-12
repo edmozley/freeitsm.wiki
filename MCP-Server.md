@@ -341,7 +341,9 @@ HTTPS with a path only; every address the name resolves to must be public; `CURL
 
 > ⚠️ **TRAP:** `oauth/authorize.php` must stay out of `api/` and must keep its frame headers. Under `api/` it would lose the login round trip; without `frame-ancestors 'none'` another site could frame the Allow button.
 
-Tests: `tests/mcp-oauth.php` (31 checks over HTTP, on a throwaway database) - discovery, consent, PKCE, one-use codes, rotation and reuse, revoke, an undeclared return address, the permission, and the CIMD fence.
+**First real connection (Claude, 12 December 2026) found two things the tests had not:** Claude trims the trailing slash and calls `.../api/mcp`, and Apache's usual 301 to the folder is not followed on a POST - so `api/mcp/.htaccess` has `DirectorySlash Off` and the root `.htaccess` rewrites `^api/mcp$` to `api/mcp/index.php`; the challenge then links `protected-resource.php?form=bare`, whose `resource` has no slash (RFC 9728: it must be the address the app used). And PHP on Windows has no CA bundle, so the client document fetch uses `includes/ssl.php`'s resolver (php.ini, then the shipped `includes/cacert.pem`).
+
+Tests: `tests/mcp-oauth.php` (34 checks over HTTP, on a throwaway database) - discovery, consent, PKCE, one-use codes, rotation and reuse, revoke, an undeclared return address, the permission, and the CIMD fence.
 
 **Not built yet:** write tools; an outside authorization server (Entra, Okta) issuing the tokens; company scoping inside the Warbot tools (so they can be offered to a single-company key); a log of which tools an assistant called.
 
