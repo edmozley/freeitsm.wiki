@@ -116,6 +116,7 @@
   - [↳ 🧰 Mobile: Techniques & Tricks](Mobile-Friendly-Techniques)
 - [Security](Security)
   - [↳ 🛡️ Security overview - every way in (6.6.0)](Security-Overview)
+  - [↳ 🔒 Five security fixes in 6.6.0](Security-Fixes-6-6-0)
   - **Layer 1 — which modules you can enter**
   - [↳ 🧩 Module Access Control](Module-Access-Control)
   - [↳ 🛠️ Module Access — Developer Guide](Module-Access-Developer-Guide)
