@@ -495,6 +495,14 @@ The Access module's stage 3 ([design](Access-Module-Design)). Needs `FREEITSM_TE
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/access-stage3.php
 ```
 
+## `tests/access-stage4.php`
+
+The Access module's stage 4 ([design](Access-Module-Design)). Needs `FREEITSM_TEST_DATABASE`. 32 checks over ZZ people, a team, services, Knowledge articles and an LMS policy, all removed afterwards (with the tasks by-hand changes make): the how-to article - saved with its title, a missing one refused, audited, linked on My access only when readable on the portal (an internal article never - the control), cleared; a person's Access section - listed, not for a reader of another company, on the person page; limited time - the service's default, the giver's date winning, past and impossible dates refused, No end, audited by name, the owner refused on a second-approval service and allowed otherwise, a stranger refused, the daily run's dry run changing nothing, removal on the day with source `expired`, the reminder sent or given back, a grant not yet due untouched; a policy first - a missing policy refused, the grant waiting with no group change and the policy assigned to the person, settling leaving it waiting, removing it closing it, accepting giving the access, someone who already accepted getting it at once, a retired policy holding nothing up.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/access-stage4.php
+```
+
 ## `tests/person-acts-for.php`
 
 May also raise requests for ([#398](https://github.com/edmozley/freeitsm/issues/398)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. Part 1 in a transaction always rolled back: no list = no picker; their own company never added; the portal offers own first then the list, a retired company left out; a ticket for a listed company goes there, one not offered goes to their own; #228 supporters offered too as `with`; the change audited; the list replaced; a merge joins the lists and still deletes the duplicate; a delete removes it. Part 2 over ZZ398 records removed at the end: the person editor saves and reads it; an unknown company refuses the whole save; REST GET lists it, PATCH replaces it, a key not scoped to a company gets 403. 18 checks.

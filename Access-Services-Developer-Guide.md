@@ -23,7 +23,7 @@
 | `tests/access-reviews.php` *(access reviews)* | 41 checks - who reviews, starting, the flags, deciding, Keep everyone, finishing, Keep at least, the schedule, the settings, the portal endpoint |
 | `includes/report_packs/blocks_access.php` *(stage 3)* | The Report Pack Access blocks |
 | `access/leavers.php`, `assets/js/access-leavers.js` *(stage 3)* | Access -> Leavers |
-| `tests/access-audit.php`, `tests/access-stage3.php` | 14 and 29 checks: the audit trail; sensitivity, leavers, Watchtower, Report Packs, MCP |
+| `tests/access-audit.php`, `tests/access-stage3.php`, `tests/access-stage4.php` | 14, 29 and 32 checks: the audit trail; sensitivity, leavers, Watchtower, Report Packs, MCP; the how-to article, People, limited time, a policy first |
 | `api/system/test_entra_write.php` | Test on the Directory writes tab - admin only, changes nothing |
 | `assets/js/forms-access-services.js`, `assets/css/forms-access-services.css` | The services screen (on Access -> Services since the Access module; the endpoint path comes from `window.ACCESS_SERVICES_API`), the editor, the Members and Remove windows. Classes are `asv-*` - the approval-step editor on the same page already owns `as-*` |
 | `forms/help/access-services.php` | The in-app help topic |
@@ -636,11 +636,92 @@ Ask AI over a pack (`includes/report_packs/ai.php`) reads a table's headings and
 
 `access_overview` in `includes/mcp/tools.php` (`module` access, `capability` access.services, company-safe: it narrows to the key's companies itself). It answers from `watchtower()` plus the open reviews' names and progress - counts only, by design (section 6 of the design).
 
+## Stage 4: limited time, a policy first, How to use it, People
+
+### Access for a limited time
+
+`access_services.default_days` (NULL = until removed) and, on the grant, `access_grants.expires_at` (00:00 of the day the access ends) and `expiry_reminded_datetime`; guarded by `expiryReady()`. `grant()` works out the end date - the giver's `until`, else the service's default:
+
+```php
+        // Stage 4: when it ends - the giver's date, else the service's "Access lasts", else never.
+        $ends = null;
+        if (self::expiryReady($conn)) {
+            $ends = self::cleanEndDate($why['until'] ?? '');
+            if ($ends === null && !empty($svc['default_days'])) $ends = gmdate('Y-m-d', strtotime('+' . (int)$svc['default_days'] . ' days'));
+        }
+```
+
+`setEnd()` changes one grant's date (analyst: `set_end`; owner on the portal: `AccessPortal::setEnd()`, refused when `owner_change_mode` is `manager`) and writes an `access_ends` audit row with the person's name. The daily run (`AccessReviewsService::runExpiry()`, called at the end of `runScheduled()`) sends the reminder - claimed on the grant and given back if every send fails, like the review emails - and removes what has ended:
+
+```php
+        // 2. Access whose end date has come.
+        $due = $conn->prepare("SELECT id, expires_at FROM access_grants WHERE state IN ('active', 'adding') AND expires_at IS NOT NULL AND expires_at <= ?");
+        $due->execute(["$today 00:00:00"]);
+        foreach ($due->fetchAll(PDO::FETCH_ASSOC) as $g) {
+            $out['ended']++;
+            if ($dryRun) continue;
+            try {
+                $r = AccessServicesService::remove($conn, (int)$g['id'], ['source' => 'expired',
+                    'reason' => 'Access ended on ' . date('j F Y', strtotime(substr((string)$g['expires_at'], 0, 10) . ' UTC')) . ' (its end date).']);
+                if (!($r['ok'] ?? false)) $out['failed']++;
+            } catch (Throwable $e) {
+                error_log('access expiry: ' . $e->getMessage());
+                $out['failed']++;
+            }
+        }
+```
+
+TRAP: Keep at least is not applied to an ending - the end date was chosen when the access was given. The job is `needed` while any grant has an end date. Email route `access_expiry` (*Access ending*); settings `access_expiry_remind_days` (7) and `access_expiry_tell_person` (1).
+
+### A policy to accept first
+
+`access_services.policy_course_id` names an active LMS policy course. `grant()` asks `policyAccepted()` (a counting acceptance of the version in force - `lmsPolicyLatestAcceptance()`); if not, the grant waits in the new state `policy`:
+
+```php
+            // Stage 4: a policy to accept first. The access waits (state 'policy', no change to
+            // any group), the policy is assigned to the person in the LMS - so it reaches them
+            // with its reminders - and afterPolicyAccepted() gives the access once they accept.
+            if ($waitPolicy) {
+                $conn->prepare("UPDATE access_grants SET state = 'policy' WHERE id = ?")->execute([$grantId]);
+                $conn->prepare("INSERT IGNORE INTO lms_course_assignments (course_id, target_type, group_id, deadline, assigned_by_id)
+                                VALUES (?, 'user', ?, ?, ?)")
+                     ->execute([(int)$svc['policy_course_id'], $userId, gmdate('Y-m-d 23:59:59', strtotime('+14 days')), $why['by_analyst_id'] ?? null]);
+                $conn->commit();
+                return ['grant_id' => $grantId, 'ok' => true, 'state' => 'policy'];
+            }
+```
+
+`lmsPolicyAccept()` (`includes/lms/policies.php`) then gives every waiting grant - after its own commit, so the acceptance can never be undone by an access failure:
+
+```php
+    // Access waiting for this policy (Access-Module-Design stage 4) is given now. After the
+    // commit, and never able to undo the acceptance: a failure is logged and shows as a
+    // failed change on the access service, like any other.
+    if (!$learner->isAnalyst()) {
+        try {
+            require_once __DIR__ . '/../services/access_services.php';
+            AccessServicesService::afterPolicyAccepted($conn, $learner->id(), $courseId);
+        } catch (Throwable $e) {
+            error_log('policy accepted -> access: ' . $e->getMessage());
+        }
+    }
+```
+
+`afterPolicyAccepted()` queues the group changes as `grant()` would. TRAPs: `settleGrant()` returns early for a `policy` grant (it has no changes and would otherwise read as `adding`); `remove()` of a waiting grant just closes it; a retired or missing policy makes `policyAccepted()` true, so nothing waits for ever.
+
+### How to use it, and People
+
+`access_services.knowledge_article_id`; My access returns `article_id` only when `portalCanReadArticle()` says the person may read it. `api/knowledge/knowledge_articles.php` now opens to the Access module too (the picker). `AccessServicesService::forPerson()` feeds the **Access** section of `personDetail()` (`includes/people.php`), gated by the module and `Cap::ACCESS_SERVICES`, narrowed by `readerCompanyScope()`.
+
+### Access -> Settings in tabs
+
+The manifest has tabs `reviews`, `privileged`, `expiry` and `history` (plus `services`, the module's main page, left out of the settings bar). The page draws them with the shared `renderSettingsTabBar()`, so `assets/js/settings-view.js` gives it Tabs / One page like every module.
+
 ## Stage 2 and 3 hooks
 
 - **LDAP / Workflow:** built in stage 2 (above).
 - **Portal pages:** built in stage 3 (above).
-- **Access reviews:** built (above); the audit trail (stage 2a) and stage 3 too (above). Stage 4 - time-limited access, a People tab, a policy before access, a knowledge article per service - is next.
+- **Access reviews:** built (above); the audit trail (stage 2a) and stage 3 too (above). Stage 4 is built too (above).
 
 ## See also
 

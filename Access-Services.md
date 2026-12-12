@@ -207,6 +207,8 @@ The trail names people rather than storing ids, so it still reads after an accou
 
 Each service has a **Sensitivity** on its Details: **Low**, **Medium** or **High - privileged access** (administrator rights, payroll, anything an auditor asks about first). A privileged service carries a red **Privileged** label. Existing services start at Medium.
 
+**Access -> Settings** has four tabs: *Reviews*, *Privileged access*, *Limited time* and *History* (every change to the settings) - and, like every module's settings, can be shown as one page.
+
 | Setting (Access -> Settings -> Privileged access) | Default |
 |---|---|
 | A new service starts as | Medium |
@@ -229,9 +231,33 @@ Watchtower counts people given privileged access in the last 7 days, and the Rep
 - **Report Packs** have an **Access** area with four blocks: *Access summary*, *Access given and removed* over time, *Access reviews* (each review with what it kept and removed) and *Privileged access*. They need the same permission as the Access pages.
 - **AI**: an assistant connected over MCP, or Talk, can ask **access_overview** how the reviews are going - counts and review names only, never who has which access. Report Pack Ask AI sees the Access tables' headings and row counts, never their contents.
 
+## Access for a limited time
+
+> *(after 6.5.1 - [design](Access-Module-Design), stage 4)*
+
+A contractor for three months, a project for six weeks: access can end by itself.
+
+- **Access lasts** on a service's Details: *Until removed* (the default), or 30, 90, 180 or 365 days - used whenever someone is given the access without an end date, from a catalogue request for example.
+- **Until**, beside **Add** on the Members tab: the date this person's access ends. Each member's **Ends** button changes it, extends it, or takes it away (**No end**).
+- On the portal, the owner does the same under **Services I own** - except on a service whose owner changes need the line manager's approval, because extending access is giving more of it.
+- The owner is reminded before the access ends (7 days by default), and the person too unless you switch that off - **Access -> Settings -> Limited time**. On the day, the daily run removes the access the way the service always does, and the Changes tab records it. Every change to an end date is in the Audit trail.
+
+## A policy to accept first
+
+> *(after 6.5.1)*
+
+A service's Details can name an LMS policy (**LMS -> Policies**) - acceptable use before remote access, for example. Someone given the access without having accepted the version in force **waits**: nothing changes in any group, the member shows as *Waiting for the policy*, and the policy is assigned to them with its reminders. On the portal, **My access** shows the wait with a link to the policy; the moment they accept it, the access is given the normal way. Removing someone still waiting just closes it. A retired policy holds nothing up.
+
+## How to use it, and a person's access
+
+> *(after 6.5.1)*
+
+- A service's Details can name a Knowledge article - *How to use it*. **My access** on the portal links to it for people who may read it there; an internal article is never linked.
+- In **People**, each person's page has an **Access** section: what they have now and what they had, each linked to the service, privileged ones labelled. It needs the Access module and *Manage access services*, and follows the reader's companies.
+
 ## Coming next
 
-The Access module's stage 4: access for a limited time (an end date, the owner reminded, removed on the day), an **Access** tab on a person in People, a service that needs a **policy** accepted before the access is given, and a **knowledge article** per service shown on My access - [design](Access-Module-Design).
+The design's four stages are built. Later, only if asked: a panel beside a ticket with the requester's access, links to CMDB items, segregation of duties, connectors to other systems - [design](Access-Module-Design).
 
 ## See also
 
