@@ -1,6 +1,6 @@
 # 🔐 Signing in to FreeITSM's MCP server with OAuth - design
 
-**Status: AGREED** (12 December 2026) - all six questions answered (see [Decisions](#decisions)). **Stage 0 BUILT 12 December 2026, in 6.6.0**: the MCP server speaks 2026-07-28 alongside 2025-06-18 ([MCP Server](MCP-Server#the-2026-07-28-protocol-alongside-the-old-one-after-651---mcp-oauth-design-stage-0)). Stages 1 and 2 (sign-in) are next. Proposed 9 December 2026.
+**Status: AGREED** (12 December 2026) - all six questions answered (see [Decisions](#decisions)). **Stage 0 BUILT 12 December 2026, in 6.6.0**: the MCP server speaks 2026-07-28 alongside 2025-06-18 ([MCP Server](MCP-Server#the-2026-07-28-protocol-alongside-the-old-one-after-651---mcp-oauth-design-stage-0)). **Stages 1 and 2 BUILT 12 December 2026, in 6.6.0** - sign-in, consent, tokens, CIMD, Connected apps; see [Built, and where it differs](#built-and-where-it-differs) and [MCP Server - Signing in](MCP-Server#signing-in-instead-of-a-key---mcp-sign-in-after-651). Proposed 9 December 2026.
 
 ## The request
 
@@ -111,6 +111,20 @@ The notes' seven stages put "integration with existing permissions" fifth. It ha
 5. **Stage 0 first** (the new protocol), even before sign-in?
 6. **Email on a new connection** on by default?
 
+## Built, and where it differs
+
+Built 12 December 2026 for 6.6.0, stages 1 and 2 together. Where the build differs from the text above, and why:
+
+| Above | Built | Why |
+|---|---|---|
+| Scopes `mcp`, `mcp.ticket_subjects`, `mcp.ticket_text`, `mcp.people`; default `mcp` + `mcp.ticket_subjects` | `mcp` -> `read`, `mcp.ticket_text` -> `ticket_text`, `mcp.ticket_messages` -> `ticket_messages`, `mcp.people` -> `people_details`; default **`mcp` only** | Q4 says the scopes *are* the key ticks. A key has no "subjects" tick - subjects come with `read` - and it has two ticket ticks (text, messages), so the scopes follow the real ticks. The cautious end of today's ticks is `read` alone. |
+| A tool needing a missing scope answers `403 insufficient_scope` | The tool is **not offered** (`tools/list`), exactly as for a key without the tick | One gate for keys and tokens (`mcpToolAllowed()`); asking for more is a new sign-in with the scope ticked. |
+| *Connect AI apps to FreeITSM* in System -> Roles | `reporting.mcp_connect`, listed under **Reporting** | MCP belongs to no one module and Reporting holds FreeITSM's AI (AI tools, Ask AI). Sensitive, given to nobody by default. |
+| Stage 1 then stage 2 | One build | CIMD is how real AI apps identify themselves; stage 1 alone would have worked only with apps added by hand. |
+| The sign-in screen | `oauth/authorize.php` - a page, not under `api/` | It needs the analyst's session and the normal login (with SSO) to send them back to it; `api/oauth/` holds only the cookie-less endpoints (token, revoke, metadata). |
+
+Code: `includes/mcp_oauth.php` (everything), `api/oauth/*`, `oauth/authorize.php`, the token check in `api/mcp/index.php`. Tests: `tests/mcp-oauth.php` (31 checks over HTTP).
+
 ## Decisions
 
 | Date | Decision | By |
@@ -123,6 +137,7 @@ The notes' seven stages put "integration with existing permissions" fifth. It ha
 | 12 Dec 2026 | Q4: **read-only; the scopes are the existing MCP key ticks** - no write or admin scopes; writes, if ever, get their own design | Ed |
 | 12 Dec 2026 | Q5: **stage 0 first** - the 2026-07-28 protocol alongside 2025-06-18 - before sign-in | Ed |
 | 12 Dec 2026 | Q6: **an email on a new connection, on by default** (a setting) | Ed |
+| 12 Dec 2026 | Stages 1 and 2 built together for 6.6.0, the same evening ("let's try and do mcp oauth all tonight") | Ed |
 
 ## Sources
 

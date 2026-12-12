@@ -22,7 +22,33 @@ Any other client that supports MCP over HTTP ("Streamable HTTP") with a bearer t
 **Both protocol versions** *(after 6.5.1)*: the server speaks the newest MCP revision, **2026-07-28** (no handshake - every request says its own version), alongside **2025-06-18** and older. An assistant uses whichever it knows; nothing to set up, and clients already connected keep working exactly as before.
 
 > [!NOTE]
-> Connectors that only sign in with OAuth (rather than a key in a header) cannot connect yet: FreeITSM uses its API keys. Sign-in with OAuth is designed and agreed - [MCP-OAuth-Design](MCP-OAuth-Design).
+> Connectors that only sign in (rather than taking a key in a header) can connect too *(after 6.5.1)* - see [Signing in instead of a key](#signing-in-instead-of-a-key---mcp-sign-in-after-651).
+
+### Signing in instead of a key - MCP sign-in *(after 6.5.1)*
+
+Instead of copying a key into an AI app, a person can connect the app by **signing in to FreeITSM** (OAuth). The app opens a FreeITSM page that says which app is asking and what it will be able to read; the person clicks **Allow**, and the app reads FreeITSM **as them** - their modules and companies, read-only, exactly like a key for that person.
+
+![The MCP sign-in tab: Apps and Connections](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mcp-signin-admin.png)
+
+1. **System → API → MCP sign-in** → tick *Let people sign in to FreeITSM from AI apps* → **Save**. Off until you do; it needs HTTPS (a test install on `localhost` is allowed).
+2. **System → Roles** → give **Connect AI apps to FreeITSM** (under Reporting) to the people who may connect. Nobody has it by default.
+3. Give people the address the tab shows (`https://your-server/api/mcp/`). Their AI app finds the sign-in page by itself.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Let people sign in to FreeITSM from AI apps | Off | The switch. API keys work either way. |
+| What an app may be allowed to read | The tools only | The same choices as a key's ticks. Ticket text, ticket messages and people's details are offered on the consent page only if ticked here - the same risks as on a key (see [Ticket text](#ticket-text---two-separate-ticks)). |
+| Which apps may connect | Any app that identifies itself | Or *Only apps I have approved* - then approve them in the Apps list. |
+| An app's access lasts (minutes) | 60 | Then the app renews it by itself. |
+| A connection ends if unused for (days) | 30 | |
+| Email the person when an app is connected | On | With a link to their Connected apps. |
+| Let an app identify itself from a private address | Off | Testing only. |
+
+**Apps.** Most apps identify themselves - they publish a small document at an HTTPS address, which is their client ID - and need no adding. An app whose instructions ask for a *client ID* is added by hand (name and return addresses) and gets one.
+
+**Connections.** Everyone sees and ends their own in **Preferences → Connected apps**; administrators see everyone's on the tab. A connection stops working at once if the person loses the permission or is made inactive.
+
+![Preferences - Connected apps](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mcp-signin-connected-apps.png)
 
 ---
 
@@ -232,6 +258,91 @@ function mcpTicketTextLevel(array $apiKey): string
 
 `mcpPersonContext($conn, $analystId)` is the context FreeITSM's own doors (the Talk page) pass instead of an API key: the analyst, every company they may see (`apiEffectiveCompanyScope()`), and `ticket_text` on - the same reading the Tickets AI panel does for them.
 
-**Not built yet:** write tools; OAuth sign-in for connectors that need it; company scoping inside the Warbot tools (so they can be offered to a single-company key); a log of which tools an assistant called.
+### MCP sign-in (OAuth) *(after 6.5.1 - [MCP-OAuth-Design](MCP-OAuth-Design) stages 1 and 2)*
+
+FreeITSM is its own **authorization server**: issuer `<base>api/oauth`, protected resource `<base>api/mcp/`. OAuth 2.1 with PKCE (S256 only), public clients only (`token_endpoint_auth_method: none`), `iss` on every authorization response (RFC 9207), clients identified by **CIMD** (the `client_id` is an HTTPS URL to a JSON document) or added by hand - no dynamic client registration. Tokens are opaque random strings stored only as SHA-256 hashes: access `fitsmo_…` (60 minutes by default), refresh `fitsmr_…` (rotated on every use; unused for 30 days, it ends).
+
+| File | What it is |
+|---|---|
+| `includes/mcp_oauth.php` | Everything: settings (`system_settings` keys `mcp_oauth_*`), the CIMD fetch and its fence, consent checks, codes, minting, refresh rotation, revoking, `mcpOAuthAuthenticate()`, connections, the email. |
+| `oauth/authorize.php` | The consent page. A **page**, not an endpoint: it needs the analyst's session, and the normal login (SSO included) brings them back to it. `X-Frame-Options: DENY` + `frame-ancestors 'none'` so it cannot be clickjacked. |
+| `api/oauth/token.php`, `revoke.php` | `authorization_code` and `refresh_token` grants (form or JSON); RFC 7009 revoke, always 200. In `CSRF_EXEMPT_PATHS` - no cookies, the code or token is the credential. |
+| `api/oauth/protected-resource.php`, `metadata.php`, `.htaccess` | RFC 9728 and RFC 8414 documents (404 while switched off). The `.htaccess` answers `<issuer>/.well-known/oauth-authorization-server`; the root `.htaccess` answers the host-level well-known addresses for an install at the top of its domain. |
+| `api/mcp/index.php` | A bearer starting `fitsmo_` goes to `mcpOAuthAuthenticate()`, anything else to `apiAuthenticate()` as before. The 401 challenge names `resource_metadata` while sign-in is on. |
+| `api/system/api_keys/mcp_signin.php` | System -> API -> MCP sign-in (settings, Apps, Connections). |
+| `api/system/my_connected_apps.php`, `assets/js/connected-apps.js` | Preferences -> Connected apps - only ever the caller's own. |
+| Tables | `oauth_clients`, `oauth_codes`, `oauth_tokens` (one row per access/refresh pair; `grant_id` ties a connection's rotations together). |
+| Permission | `reporting.mcp_connect` (*Connect AI apps to FreeITSM*), sensitive, given to nobody. |
+
+**A token becomes an API key.** The MCP server and every tool already know how to limit an API key, so a token is turned into the same shape and nothing downstream changes. The person and their permission are checked **on every request**, not only at sign-in:
+
+```php
+function mcpOAuthAuthenticate(PDO $conn, string $raw): ?array
+{
+    if (!mcpOAuthEnabled($conn) || !str_starts_with($raw, 'fitsmo_')) return null;
+    $s = $conn->prepare("SELECT t.*, a.full_name AS analyst_name, c.name AS client_name
+                           FROM oauth_tokens t JOIN analysts a ON a.id = t.analyst_id
+                      LEFT JOIN oauth_clients c ON c.client_id_hash = t.client_id_hash
+                          WHERE t.access_hash = ? AND t.revoked = 0 AND t.access_expires > UTC_TIMESTAMP()");
+    $s->execute([hash('sha256', $raw)]);
+    $t = $s->fetch(PDO::FETCH_ASSOC);
+    if (!$t || !mcpOAuthSameResource($t['resource'], mcpOAuthResource())) return null;
+    if (!mcpOAuthAnalystMay($conn, (int)$t['analyst_id'])) return null;
+    try { $conn->prepare('UPDATE oauth_tokens SET last_used_datetime = UTC_TIMESTAMP() WHERE id = ?')->execute([(int)$t['id']]); } catch (Throwable $e) {}
+    require_once dirname(__DIR__) . '/api/v1/lib/auth.php';
+    return [
+        'id' => null, 'analyst_id' => (int)$t['analyst_id'], 'analyst_name' => $t['analyst_name'],
+        'permissions' => ['mcp' => mcpOAuthTicks(explode(' ', $t['scopes']))],
+        // Never wider than the analyst - the same narrowing an API key gets.
+        'company_scope' => apiEffectiveCompanyScope($conn, (int)$t['analyst_id'], null),
+        'oauth_grant' => $t['grant_id'], 'oauth_client' => $t['client_name'],
+    ];
+}
+```
+
+The scopes map onto the key ticks (`mcpOAuthTicks()`): `mcp` -> `read`, `mcp.ticket_text` -> `ticket_text`, `mcp.ticket_messages` -> `ticket_messages`, `mcp.people` -> `people_details`. A scope the administrator has not allowed is never offered on the consent page and never granted, even if the app asks for it.
+
+**A code works once, and only with its verifier.** The claim is one statement, so two requests racing with the same code cannot both win:
+
+```php
+    // TRAP: claimed in one statement - two requests with the same code cannot both win.
+    $claim = $conn->prepare('UPDATE oauth_codes SET used = 1 WHERE id = ? AND used = 0');
+    $claim->execute([(int)$c['id']]);
+    if ($claim->rowCount() === 0) return mcpOAuthError('invalid_grant', 'The code has already been used.');
+    if ((string)($p['redirect_uri'] ?? $c['redirect_uri']) !== $c['redirect_uri']) return mcpOAuthError('invalid_grant', 'The return address does not match.');
+    $verifier = (string)($p['code_verifier'] ?? '');
+    $calc = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+    if ($verifier === '' || !hash_equals($c['code_challenge'], $calc)) return mcpOAuthError('invalid_grant', 'The PKCE verifier does not match.');
+```
+
+**A refresh token used twice ends the whole connection.** Rotation means the old refresh token is `replaced`; if it turns up again, either the app has a bug or someone copied it - FreeITSM cannot tell which, so it revokes every token with that `grant_id` and logs `refresh_reused_connection_revoked`.
+
+**The CIMD fetch is a fence.** FreeITSM fetches a URL an outsider chose, so it must not become a way to reach the internal network (SSRF):
+
+```php
+    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+    if (!$ips) throw new RuntimeException('The app\'s address does not resolve.');
+    $private = mcpOAuthSettings($conn)['mcp_oauth_allow_private'] === '1';
+    foreach ($ips as $ip) {
+        if (!$private && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            throw new RuntimeException('The app\'s address is a private or reserved one.');
+        }
+    }
+    $body = '';
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => false, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 5, CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_RESOLVE => ["$host:$port:{$ips[0]}"],
+```
+
+HTTPS with a path only; every address the name resolves to must be public; `CURLOPT_RESOLVE` pins the connection to the address that was checked (so a DNS answer that changes between the check and the fetch - DNS rebinding - cannot slip a private address in); no redirects; 5 seconds; 64 KB; and the document must name itself as the `client_id`. The result is cached for a day in `oauth_clients`.
+
+**Errors on the consent page are never sent to the app.** `mcpOAuthCheckRequest()` throws code 0 for anything that makes the return address untrustworthy (unknown app, an undeclared `redirect_uri`) - shown on the page, never redirected to - and code 1 for the rest, which goes back to the app as `error=` with `state` and `iss`.
+
+> ⚠️ **TRAP:** `oauth/authorize.php` must stay out of `api/` and must keep its frame headers. Under `api/` it would lose the login round trip; without `frame-ancestors 'none'` another site could frame the Allow button.
+
+Tests: `tests/mcp-oauth.php` (31 checks over HTTP, on a throwaway database) - discovery, consent, PKCE, one-use codes, rotation and reuse, revoke, an undeclared return address, the permission, and the CIMD fence.
+
+**Not built yet:** write tools; an outside authorization server (Entra, Okta) issuing the tokens; company scoping inside the Warbot tools (so they can be offered to a single-company key); a log of which tools an assistant called.
 
 *See also: [REST API](REST-API) · [Projects](Projects) · [War Room](War-Room)*

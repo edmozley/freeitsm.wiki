@@ -540,6 +540,14 @@ The MCP server speaks 2026-07-28 alongside 2025-06-18 ([MCP-OAuth-Design](MCP-OA
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-protocol-2026.php
 ```
 
+## `tests/mcp-oauth.php`
+
+MCP sign-in, end to end over HTTP ([MCP-OAuth-Design](MCP-OAuth-Design) stages 1 and 2, [MCP Server](MCP-Server#mcp-sign-in-oauth-after-651---mcp-oauth-design-stages-1-and-2)). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`; switches sign-in on for the run (with *private address* allowed, so a local client document can be fetched) and puts the settings back; ZZ analysts with and without *Connect AI apps to FreeITSM*, ZZ apps and tokens, all removed. 31 checks: the 401 challenge names `resource_metadata`; the protected-resource and server metadata documents (also at the well-known path); the consent page names the app and leaves out a scope the administrator has not allowed, and cannot be framed; Allow returns `code`, `state` and `iss`, Deny returns `access_denied`; a wrong PKCE verifier is refused and the right one works, once; the token works on `api/mcp/`; refresh rotates, and the old refresh token used again ends the whole connection; revoke works; refusals - an undeclared return address is shown on the page and never redirected to, `plain` PKCE, someone without the permission, signed out goes to the login page, the CIMD fence (a private address, `http`, no path), and an unapproved app when only approved apps may connect.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/mcp-oauth.php
+```
+
 ## `tests/mcp-person-tools.php`
 
 The one-to-one MCP tools added for the voice assistant (stage 1). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 24 checks over ZZ tickets, a ZZ priority with a one-hour target on a ZZ 24x7 calendar (SLAs switched on for the run, then put back) and ZZ changes: `my_tickets` lists only open tickets the person owns, most urgent first, a confidential one never by its subject; `sla_watch` finds the breached P1 and the one due within the hour; `ticket_summary` gives the header and the note, a confidential ticket neither subject nor text, an unknown number not found; `my_approvals` lists the change naming the person and the one awaiting their CAB vote, not someone else's, and drops the CAB one once voted; through the real MCP endpoint with a ZZ key: the four are listed, `my_tickets` answers, `ticket_summary` gives no note without `ticket_text` and the note with it, and `list_projects` still answers after its company filter moved to `mcpCompanySql()`.
