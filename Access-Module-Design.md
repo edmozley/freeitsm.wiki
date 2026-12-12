@@ -167,9 +167,25 @@ Every decision is kept, append-only (like policy acceptances): who reviewed, whi
 |---|---|---|
 | **1** | Part A: the Access module, with access services moved and nothing lost (the proof test) | The home everything else lives in, and the riskiest part to get right |
 | **2** | Part B: campaigns, schedules, the portal review screen, Keep/Remove, removals through the normal path, the record and CSV, reminders | The feature itself |
-| **3** | Watchtower card, Report Pack blocks, the MCP tool, manager notices, the sensitivity field | Elsewhere in FreeITSM |
+| **2a** | The audit trail: every change to a service itself and to Access -> Settings (`access_audit`), on the service's **Audit trail** tab and under Settings -> **History** - BUILT 12 December 2026 | A gap found after stage 2: service edits left no trail |
+| **3** | Sensitivity (low / medium / high = privileged) with stricter rules for high; the Watchtower Access card; **leavers still holding access**, with one Remove for everything a person has; Report Pack blocks (review progress, removed by reviews, privileged access, leavers holding access, access given per month); the read-only MCP tool. (Manager notices were built in stage 2.) | Elsewhere in FreeITSM - and the two findings auditors raise most |
+| **4** | Access for a limited time (an end date, the owner reminded before it, removed on the day, extendable); an **Access** tab on a person in People; a service can require a **policy** to be accepted before the access is given; a **knowledge article** per service, shown on My access | Each one makes the record do work |
 | **Each stage** | `is_demo` on its tables and its part of the Access demo data; in-app help. The HTML + PDF guide once stage 2 is done | So the demo shows everything built so far |
-| Later | Segregation of duties, risk scoring, connectors, time-limited access | When wanted |
+| Later, only if asked | A panel beside a ticket with the requester's access; links to CMDB items; segregation of duties; connectors | When wanted |
+
+### Decided 12 December 2026 (stages 3 and 4)
+
+I asked for more value from the module - Ask AI, links to other modules, policies, knowledge, privileged access reports - "where data doesn't get recorded for its own sake". The test for each idea: does it make someone act (remove, chase, answer an auditor)? Agreed:
+
+| Decision | |
+|---|---|
+| Stages 3 and 4 as in the table above | Agreed |
+| **Privileged access is reporting and stricter rules, not a PAM tool** - no vault, session recording or temporary admin rights | Agreed - those stay with specialist products |
+| **Ask AI stays small**: only over the Report Pack Access blocks (counts and trends) and the read-only MCP tool; no AI lists who has what (section 6) | Agreed |
+| Tickets panel, CMDB links, segregation of duties | Later, only if asked |
+| The audit trail (stage 2a) | A fix before 6.6.0; 6.6.0 itself waits until more is built |
+
+Where people could reasonably want it differently, it is a setting (Access -> Settings), today's behaviour the default.
 
 ## 8. Questions
 
