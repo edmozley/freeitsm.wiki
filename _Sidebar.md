@@ -72,6 +72,7 @@
   - [↳ 🎨 UI style guide (buttons, New, full width)](UI-Style-Guide)
   - [↳ 📘 Help page house style](Help-Page-House-Style)
   - [↳ 📐 System page layout — Developer Guide](System-Page-Layout)
+  - [↳ 🧱 The page shell - every new page scrolls](Page-Shell)
 - [🗂️ Recent — getting back to what you were doing](Recent-Trail)
   - [↳ 🛠️ Recent trail — Developer Guide](Recent-Trail-Developer-Guide)
 - [⌨️ Command palette (⌘K)](Command-Palette)
@@ -782,6 +783,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📜 #552 A lease cut off on a desktop](Issue-552-Lease-Page-Cut-Off-On-Desktop)
   - [↳ 🌓 Projects: dark stance colours on the light page (PR #550)](Projects-Theme-Tokens-PR-Review#dark-mode-stance-colours-on-the-light-page)
   - [↳ 🔒 Watchtower ran code hidden in a title](Watchtower-Titles-Ran-As-Code-December-2026)
   - [↳ ☑️ #542 Checkbox condition never showed the question](Issue-542-Checkbox-Condition-Never-Showed-The-Question)

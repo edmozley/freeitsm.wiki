@@ -87,6 +87,19 @@ The row brings its own stylesheet (`assets/css/action-row.css`, through `BASE_UR
 
 ---
 
+## 3a. Scrolling: every new page uses the page shell
+
+*Decided 13 December 2026 (Ed), after [#552](https://github.com/edmozley/freeitsm/issues/552).*
+
+- **Every new page uses the [page shell](Page-Shell)** - `assets/css/page-shell.css`, `<body class="page-shell">`, the header, then one `<div class="page-shell-main">` that scrolls. The header takes the height it needs and the main box takes the rest, so the page can always be scrolled to its bottom, at every width, without knowing how tall the header is.
+- **Why:** `inbox.css`, loaded by nearly every page, sets `body { height: 100vh; overflow: hidden }`. A page that does not build its own scrolling box is cut off below the window - and it only shows with real data (a lease with 15 assets), never with a short demo list. A page that sizes its box as `calc(100vh - 48px)` guesses the header's height and loses the bottom of the page when the header is taller ([#323](https://github.com/edmozley/freeitsm/issues/323)).
+- **Never** `calc(100vh - <header height>)` for a page's scroller, and never a scroll rule only inside a phone media query (the lease page had exactly that: fixed for phones, cut off on desktop).
+- **The exception:** screens built from panes that scroll on their own - the inbox, calendars, editors, canvases, a list beside a reading pane. They manage their own scrolling; give each pane `min-height: 0` and `overflow-y: auto`.
+- **Existing pages move onto the shell when someone reports them cut off** - not on a guess. A sweep in December 2026 flagged many pages, with too many false alarms to act on blindly.
+- **Proved by** `tests/page-shell.php`: it finds every page on the shell and checks, in a real browser at three widths, that its bottom can be reached.
+
+---
+
 ## 4. Colour and theme
 
 - **Theme tokens only** - `var(--surface)`, `var(--text)`, `var(--border)`, `var(--accent)` - never a hard-coded colour, so dark mode works. See [Theming and dark mode](Theming-and-Dark-Mode).

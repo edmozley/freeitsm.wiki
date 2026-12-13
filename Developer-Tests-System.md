@@ -62,6 +62,14 @@ purpose.
 
 ---
 
+## `tests/page-shell.php`
+
+The [page shell](Page-Shell) ([#552](Issue-552-Lease-Page-Cut-Off-On-Desktop)), in headless Chrome. Finds every page with `<body class="page-shell">` by itself; for each, at 1600x900, 900x600 and 390x740, adds 3000px of content and a marker to the end of `.page-shell-main`, scrolls only what a person could scroll, and checks the marker is on screen and the box ends inside the window. **Control** above phone width: with the class taken off, the marker cannot be reached. Needs `FREEITSM_BASE_URL`; writes nothing.
+
+```bash
+FREEITSM_BASE_URL=http://localhost/<install> php tests/page-shell.php
+```
+
 ## `tests/db-verify-indexes/run.php`
 
 ### What it tests
