@@ -380,7 +380,14 @@ A task can need a form ([Forms on tasks](Forms-on-Tasks), #190). Its draft belon
 
 ## Who can request a form
 
-By default any customer who can reach the request catalogue can request any form in it. **Who can request this form**, on the Forms list, restricts it to one or more groups from **Tickets → Users → Groups** — the one group kind in FreeITSM that holds customers as well as members of staff.
+By default any customer who can reach the request catalogue can request any form in it. **Who can request this form**, on the Forms list, restricts it to one or more groups of two kinds:
+
+- **Groups** from **Tickets → Users → Groups** - the people groups, which hold customers as well as members of staff.
+- **Groups from your directory** *(after 6.6.2, [#547](https://github.com/edmozley/freeitsm/issues/547))* - groups brought in from **Microsoft Entra ID** or **Active Directory** by the people import (**System → Authentication** → the connection → *Groups*). They appear once an import has brought some in, each with the connection's name and how many people FreeITSM matched, and a filter when there are many. Who is in them is brought up to date every time the import runs, so somebody added to the group in Entra can request the form after the next import. A group that is no longer imported matches nobody.
+
+Somebody in **any** of the chosen groups, of either kind, can request the form.
+
+![Who can request this form, with groups from the directory](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/form-audience-directory-groups.png)
 
 - **No groups means everyone**, so no existing form narrowed when this arrived.
 - An **expired** membership and a **deactivated** group both fail *closed*.
@@ -388,6 +395,8 @@ By default any customer who can reach the request catalogue can request any form
 - A customer outside the groups is told the form does not exist, not that they are not allowed — "you cannot see this one" tells somebody which forms are worth asking about.
 - Enforced on the catalogue list, opening by id, drafts, images **and submitting**. A hidden card has never been a check.
 - **Analysts are unaffected**: this answers who may *request*, not who may administer.
+
+How it works, and why: [Who can request a form - Developer Guide](Form-Audiences-Developer-Guide).
 
 ## Settings (`settings/`)
 

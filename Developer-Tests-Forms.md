@@ -284,6 +284,10 @@ first thing the test proves is that an unrestricted form is unaffected — a
 restriction feature that quietly narrows existing forms is the worst possible
 outcome.
 
+**Directory groups ([#547](https://github.com/edmozley/freeitsm/issues/547), 12 more checks, 26 in all).** A ZZ group in `directory_groups` under the first sign-in provider: its member may use the form and somebody else may not; both kinds together let either in; saving only people groups (`$dirGroupIds = null`) leaves the directory groups alone; the catalogue's SQL fragment works with **one** `:audUser` binding; a group that left the import (`is_active = 0`) fails closed and cannot be chosen; an unknown id is refused; clearing both lists opens the form again. Skipped (and said so) without a provider. See [Who can request a form - Developer Guide](Form-Audiences-Developer-Guide).
+
+> Run it **from the test install** (`cd ../freeitsm-prtest && php tests/form-audiences.php`): it reads `config.php`, so in the main folder it writes to that install's real database (and removes what it made).
+
 ### Run it
 
 ```
