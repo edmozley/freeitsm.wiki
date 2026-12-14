@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
+| [`ticket-reply-drafts.php`](#teststicket-reply-draftsphp) | Files + Database (ZZ rows, removed) |
 | [`problem-resolved-tickets.php`](#testsproblem-resolved-ticketsphp) | Database (rolled back) |
 | [`problems-table-and-report-packs.php`](#testsproblems-table-and-report-packsphp) | Database (rolled back) + HTTP |
 | [`form-request-links.php`](#testsform-request-linksphp) | Database (ZZ426, removed) |
@@ -41,6 +42,28 @@ a calendar.
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
+
+## `tests/ticket-reply-drafts.php`
+
+### What it tests
+
+Reply and forward drafts ([#563](https://github.com/edmozley/freeitsm/issues/563)), 18 checks:
+
+- **files:** the endpoint keys on the session's analyst, checks ticket access and the Tickets module; `send_email.php` deletes the draft **after** `saveSentEmail()`; closing the window keeps the draft before the editor is cleared; only `input paste ExecCommand` mark the reply dirty;
+- **service:** kept and read back; saving again keeps one row; **another analyst never sees it**; reply and forward are separate; deleting one leaves the other; another analyst's delete touches nothing; a body over 4 MB is refused, not cut off; an unknown mode is refused; discard deletes it;
+- **setting:** never saved = on, saved `0` = off (the original value is put back).
+
+Any real drafts the two analysts have on the test ticket are kept and put back.
+
+### Run it
+
+From the **test install** - it reads `config.php`:
+
+```
+cd ../freeitsm-prtest && php tests/ticket-reply-drafts.php
+```
+
+See [Reply drafts - Developer Guide](Reply-Drafts-Developer-Guide).
 
 ## `tests/ticket-numbering.php`
 

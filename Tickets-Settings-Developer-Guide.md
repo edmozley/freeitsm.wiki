@@ -190,6 +190,10 @@ The **Department field** panel on the Custom fields tab (`#deptFieldPanel`) hide
 
 The full write-up - storage, the default on every channel, the guards, the panel and the inbox code - is **[Department field settings - Developer Guide](Department-Field-Settings-Developer-Guide)**.
 
+## Drafts (`ticket_reply_drafts`, #563)
+
+A tick on the General tab, owned by that tab in `manifest.php`. Stored `'1'` / `'0'`; **absent means on** - `ticketReplyDraftsOn()` in `includes/ticket_reply_drafts.php` and the tab's loader both read it that way, and `tickets/index.php` hands the answer to the reply window as `window.TICKET_REPLY_DRAFTS`. See [Reply drafts - Developer Guide](Reply-Drafts-Developer-Guide).
+
 ## Reply goes to (`ticket_reply_to`, #120)
 
 Who the Reply box is addressed to. `includes/ticket_reply_to.php`:

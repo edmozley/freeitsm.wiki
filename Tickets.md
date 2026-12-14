@@ -387,6 +387,20 @@ Laid out to give the message the room *(2.10.0)*:
 
 For developers: the markup is in `tickets/index.php` (the reply modal), the menus and their mutual exclusion in `assets/js/inbox.js`, the look in `assets/css/inbox.css`.
 
+### Drafts (#563)
+
+*(After 6.6.2, [#563](https://github.com/edmozley/freeitsm/issues/563).)* What you write in **Reply** or **Forward** is kept as a draft while you type - a line at the top says *Saved as a draft at 14:32* - and when you close the window (*Draft kept - press Reply on this ticket to carry on*). So you can close it, read the requester's last message again or deal with whoever just walked up, and carry on: **Reply** (or **Forward**) on the same ticket brings your draft back, with **Discard** beside it if you would rather start again.
+
+![A reply draft brought back](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reply-draft-restored.png)
+
+- A reply and a forward on the same ticket are separate drafts.
+- **Only you see your drafts.** Sending or discarding deletes them.
+- **Attachments are not kept** - add them again before you send.
+- A reply you opened and never typed in leaves no draft behind.
+- **Tickets → Settings → General → Drafts** - *Keep unsent replies and forwards as drafts*. On unless changed; switched off, nothing is kept or offered.
+
+How it works: [Reply drafts - Developer Guide](Reply-Drafts-Developer-Guide).
+
 ### Who sent each reply *([#452](https://github.com/edmozley/freeitsm/issues/452))*
 
 A reply from a ticket - email or any chat channel - records the analyst who sent it. The thread shows *by Jane* beside it, and the ticket's **Audit** says *Reply sent*. What FreeITSM sends by itself (acknowledgements, CSAT, workflows) has no name.
