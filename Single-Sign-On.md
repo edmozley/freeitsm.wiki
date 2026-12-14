@@ -141,7 +141,7 @@ An OIDC sign-in carries **claims** - facts about the person - and most identity 
 | Setting | Stored in | What it does |
 |---|---|---|
 | **Where the groups come from** | `auth_providers.oidc_group_claim` | `groups`, `roles`, `realm_access.roles` (Keycloak) or another claim name. A dotted path walks nested claims; a claim whose own name has dots (a URL) is matched whole first. Setting it also makes FreeITSM read the userinfo endpoint. Nothing below happens while it's unset. |
-| **Analyst group** | `oidc_analyst_group` | Only members may sign in as, and be auto-created as, analysts. An existing analyst who has left it is **refused** and their account isn't changed. This is LDAP's `ldap_analyst_group` rule. |
+| **Analyst group** | `oidc_analyst_group` | Only members may sign in as, and be auto-created as, analysts. An existing analyst who has left it is **refused** and their account isn't changed. This is LDAP's `ldap_analyst_group` rule. *(6.6.2)* It can only be saved once the provider has sent at least one group - with none arriving (an Entra app registration with no groups claim) it would refuse everyone. See [Locked out of FreeITSM?](Locked-Out-Of-FreeITSM). |
 | **Administrator group** | `oidc_admin_group` | Members are administrators; non-members are not. The last active administrator is never demoted. Empty means admins are managed by hand. |
 | **Teams** | `sso_group_teams` (provider, group, team) | At each sign-in, the analyst is added to every **mapped** team whose group they're in and removed from mapped teams whose group they've left. Unmapped teams are never touched. The team decides modules, companies and roles as usual. |
 | **Groups seen** | `sso_groups_seen` (+ `label`), `oidc_groups_last_seen` | Every group the provider has sent, each with a **name** the admin can give it. Microsoft Entra sends object IDs, so naming `78d21822-…` "FreeITSM Staff" makes every dropdown read "FreeITSM Staff". The group boxes are dropdowns of these, plus *Type a group…* for one not seen yet (warned). |
@@ -182,6 +182,9 @@ The price is that every place that can change the answer has to recalculate it: 
 
 - When SSO is active the login page leads with email-first + provider buttons; the local form is tucked behind a **"Sign in with a local account"** link.
 - Setting **Allow local login** to off hides that link too (a clean SSO-only look), **but local auth is never hard-disabled**: the URL `…/login.php?local=1` and the master kill switch always restore local login, so no one can be locked out.
+- *(6.6.2)* Unticking **Allow local login** shows the `?local=1` address and how many active administrators can still use a FreeITSM password (red when none can), and Save asks first.
+- *(6.6.2)* **The recovery switch** - `FREEITSM_FORCE_LOCAL_LOGIN` in `db_config.php`, or `=1` in the Docker environment - opens the password form for any active administrator, even one moved onto single sign-on. For when nobody can get in at all; Security overview warns while it is on.
+- **Locked out already?** [Locked out of FreeITSM?](Locked-Out-Of-FreeITSM) walks through every way back in, with a read-only query that says which one you need.
 - **MFA:** SSO users authenticate (and do MFA) at the identity provider, so FreeITSM skips its own local TOTP step for them.
 
 ## Changing a password when you sign in elsewhere *(after 6.5.0)*

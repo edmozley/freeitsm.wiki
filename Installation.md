@@ -216,6 +216,16 @@ define('FREEITSM_DISPLAY_ERRORS', true);
 
 In Docker, set `FREEITSM_DISPLAY_ERRORS=1` in the app's `environment:` in `docker-compose.yml` instead (errors also go to `docker logs` either way). Never turn it on for an install people use.
 
+### Getting back in when single sign-on locks everyone out
+
+*(6.6.2)* If no administrator can sign in - every admin account moved onto single sign-on, or the provider refusing everyone - add this to **`db_config.php`**:
+
+```php
+define('FREEITSM_FORCE_LOCAL_LOGIN', true);
+```
+
+In Docker, set `FREEITSM_FORCE_LOCAL_LOGIN=1` in the app's `environment:` (for example in `docker-compose.override.yml`) and restart the container. The login page then opens on the password form and any active administrator can sign in with their FreeITSM password. Take it out again once you are back in - System → Security overview warns while it is on. The whole walk-through: [Locked out of FreeITSM?](Locked-Out-Of-FreeITSM).
+
 ## Technology Stack
 
 | Component | Technology |

@@ -139,6 +139,7 @@
   - [↳ 🛠️ Round three — Developer Guide](Security-Hardening-2026-08-Round-Three-Developer-Guide)
   - [↳ 🛡️ CSRF protection (S4) — Developer Guide](CSRF-Protection-Developer-Guide)
 - [Single Sign-On (SSO)](Single-Sign-On)
+  - [↳ 🔑 Locked out of FreeITSM?](Locked-Out-Of-FreeITSM)
   - [↳ Keycloak (Docker) setup](Setting-up-SSO-with-Keycloak)
   - [↳ 🛠️ Sign-in method per team — Developer Guide](Team-Sign-In-Method-Developer-Guide)
   - [↳ 🛠️ Auto-create + profile sync - Developer Guide](SSO-JIT-and-Profile-Sync-Developer-Guide)
@@ -784,6 +785,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🔑 #561 Single sign-on could lock everyone out](Locked-Out-Of-FreeITSM)
   - [↳ 📜 #552 A lease cut off on a desktop](Issue-552-Lease-Page-Cut-Off-On-Desktop)
   - [↳ 🌓 Projects: dark stance colours on the light page (PR #550)](Projects-Theme-Tokens-PR-Review#dark-mode-stance-colours-on-the-light-page)
   - [↳ 🔒 Watchtower ran code hidden in a title](Watchtower-Titles-Ran-As-Code-December-2026)

@@ -25,6 +25,7 @@ half failed before deciding how worried to be.
 | [`watchtower-title-escaping.php`](#testswatchtower-title-escapingphp) | Nothing - **CI runs it** |
 | [`link-and-access-guards.php`](#testslink-and-access-guardsphp) | Database (ZZ companies, contract, settings - all put back) + HTTP |
 | [`password-managed-elsewhere.php`](#testspassword-managed-elsewherephp) | Database (ZZ rows, removed) + HTTP |
+| [`sso-lockout-recovery.php`](#testssso-lockout-recoveryphp) | A scratch database it creates and drops |
 | [`sso-dangling-link.php`](#testssso-dangling-linkphp) | Database |
 | [`ldap/01_empty_password_guard.php`](#testsldap01_empty_password_guardphp) | Nothing |
 | [`oidc-discovery.php`](#testsoidc-discoveryphp) | Nothing |
@@ -696,3 +697,27 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 ### If it fails
 
 "A local analyst still reaches the password check" failing means the refusal is catching local accounts - check `auth_provider_id` handling in `includes/password_managed_elsewhere.php`. The flagged-account check failing means the forced-change exception was lost (Code Traps).
+
+## `tests/sso-lockout-recovery.php`
+
+### What it tests
+
+The ways back in when single sign-on locks everyone out ([Locked out of FreeITSM?](Locked-Out-Of-FreeITSM), GH #561), each with its control:
+
+- **An Analyst group before any groups** - refused on a new provider and on one that has never sent a group; saves once a group has been seen; an unchanged value re-saves; clearing it is allowed.
+- **The recovery switch** - an administrator moved onto single sign-on is refused at the password form without `FREEITSM_FORCE_LOCAL_LOGIN` and signs in with it; a non-administrator is still refused with it; the form opens without `?local=1` only while it is on.
+- **System -> Single Sign-On** - the note carries the `login?local=1` address and the count, and turns red when no administrator can use a password.
+- **Security overview** - warns while the switch is on, and when local login is off with no administrator able to use a password.
+
+It imports `database/freeitsm.sql` into a throwaway `zz_ssorec_*` database and drops it at the end. Every call is its own PHP process, so the switch can be defined in one and not the next.
+
+### How to run it
+
+```bash
+php tests/sso-lockout-recovery.php
+```
+
+### If it fails
+
+A save check failing means the `sso_groups_seen` count in `api/system/save_sso_provider.php` changed. A switch check failing usually means a new branch in `auth/login.php` refuses an SSO-assigned account before the `$recoveryAdmin` test.
+
