@@ -785,6 +785,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📥 #557 Fixing an import file did not take](Issue-557-Import-Kept-The-Old-File)
   - [↳ 🔑 #561 Single sign-on could lock everyone out](Locked-Out-Of-FreeITSM)
   - [↳ 📜 #552 A lease cut off on a desktop](Issue-552-Lease-Page-Cut-Off-On-Desktop)
   - [↳ 🌓 Projects: dark stance colours on the light page (PR #550)](Projects-Theme-Tokens-PR-Review#dark-mode-stance-colours-on-the-light-page)

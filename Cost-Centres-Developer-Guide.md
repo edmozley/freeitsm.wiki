@@ -37,6 +37,29 @@
 
 The screen's Preview is `dry_run`; the REST `/cost-centres/sync` is the same call with JSON rows.
 
+## The screen's Preview and Import send the same bytes (#557)
+
+`system/cost-centres/index.php` (and its twin `system/accounts/index.php`) take a copy of the chosen file at Preview with `fileSnapshot()` from `assets/js/file-snapshot.js`, and Import sends **that copy** - never `input.files[0]` again:
+
+```js
+async function runImport(apply) {
+    let f = apply ? previewed : null;
+    if (!f) {
+        const chosen = $('ccFile').files[0];
+        if (!chosen) { toast(T('import_choose'), 'warning'); return null; }
+        try {
+            f = await fileSnapshot(chosen);
+        } catch (e) {
+            $('ccFile').value = ''; previewed = null; importStep(1);
+            toast(T('import_changed', { file: chosen.name }), 'warning');
+            return null;
+        }
+        previewed = f;
+    }
+```
+
+A `File` from a file input is a reference to the disk. Read twice, a file saved in between is either imported unpreviewed or refused by Chrome (`ERR_UPLOAD_FILE_CHANGED`) - and the old screen could only say "The import failed". `fileSnapshot()` rejects with `err.code === 'changed'` when the disk copy changed since it was chosen; the screen then clears the choice and asks for the file again by name (`system.cost_centres.import_changed`). Guarded by `tests/import-file-snapshot.php`, in CI. Story: [#557](Issue-557-Import-Kept-The-Old-File).
+
 ## `includes/spreadsheet.php`
 
 The Docker image has **no `zip` extension**, so .xlsx (a zip of XML) is read and written in pure PHP: a minimal zip reader/writer and just enough SpreadsheetML. CSV detection handles commas, semicolons (Excel in much of Europe) and tabs. Codes are written to the .xlsx as **text cells**, so a round trip through Excel keeps leading zeros; a numeric cell with a `0000` format is read the way it's shown. Reuse this for any future import or export rather than adding a library.

@@ -48,7 +48,7 @@ CREATE TABLE accounts (
 
 - **`openapi_schemas.php` has hand-written comments** - the schemas were added by text insertion (copying the `CostCentre` blocks), never by round-tripping through `var_export`. Same rule as cost centres.
 - **Delete has no usage check yet.** `AccountsService::delete()` refuses only while an account has children. When budget lines and tasks start naming accounts (slices 2-3), add a usage check there as `CostCentresService::delete()` has - a TRAP comment marks the spot.
-- **Keep the twins in step.** A fix to the cost-centre import, sync or code rules almost certainly belongs in the accounts copy too, and the other way round.
+- **Keep the twins in step.** A fix to the cost-centre import, sync or code rules almost certainly belongs in the accounts copy too, and the other way round. Example: [#557](Issue-557-Import-Kept-The-Old-File) - both screens now send the bytes Preview read (`fileSnapshot()`), checked for both by `tests/import-file-snapshot.php`.
 
 ## Slice 2 - accounts on budget lines *(5.1.0)*
 

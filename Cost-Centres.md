@@ -56,6 +56,7 @@ The **Owner** column shows both. A person who has since left is **kept and marke
 - **Import** reads .xlsx or CSV with headings in the first row. Only **Code** is required (plus **Name** for a new one). Common alternatives are recognised (*Cost centre*, *Number*, *Kostenstelle*…), unknown columns are ignored, and CSVs with commas, semicolons or tabs all work.
 - Codes already in the list are **updated**, new ones **added**, and nothing is deleted. Tick **Make cost centres that are not in the file inactive** when the file is your complete list.
 - **Preview** shows exactly what will happen first. If any row has a problem, every problem is listed with its line number and **nothing** is imported.
+- **Fixed the file? Choose it again.** Preview keeps a copy of the file as it was when you pressed it, and **Import** brings in exactly that copy. After you fix and save the file, choose it again before pressing Preview - if you forget, the screen names the file and asks you to *(after 6.6.2, [#557](Issue-557-Import-Kept-The-Old-File))*.
 
 > ⚠️ **Excel and CSV eat leading zeros.** Open a CSV in Excel and save it, and `0010` becomes `10` before FreeITSM ever sees it. Edit your list in the **.xlsx export** instead — its codes are stored as text.
 

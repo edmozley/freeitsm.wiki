@@ -283,6 +283,14 @@ php tests/cost-centres.php
 
 ---
 
+## `tests/import-file-snapshot.php`
+
+**After 6.6.2, [#557](https://github.com/edmozley/freeitsm/issues/557).** System -> Cost centres and System -> Accounts import the bytes their Preview read: both pages load `assets/js/file-snapshot.js`, snapshot the file at Preview, send the snapshot to Import, never send `input.files[0]` straight to the server, forget the snapshot when another file is chosen, and name the file when it changed on disk (`import_changed`). Files only, 6 checks, in CI (*Imports send what they previewed*). **Control:** the same checks against the `v6.6.2` copy of the cost centre page must fail (skipped in a shallow clone). Story: [#557](Issue-557-Import-Kept-The-Old-File).
+
+```
+php tests/import-file-snapshot.php
+```
+
 ## `tests/cost-centre-assign.php`
 
 **3.5.0, [#160](https://github.com/edmozley/freeitsm/issues/160) stage 2.** Charging assets, contracts and people to a cost centre (`includes/cost_centre_assign.php`), 30 checks, rolled back:

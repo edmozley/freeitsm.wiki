@@ -23,6 +23,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **A two-step import sends the bytes its preview read, never `input.files[0]` twice** *(2026-12-14, [#557](Issue-557-Import-Kept-The-Old-File))*. A `File` from a file input is a reference to the disk: a file saved between the steps is imported unpreviewed, or refused by Chrome (`ERR_UPLOAD_FILE_CHANGED`) with nothing to tell the person why. Take a copy with `fileSnapshot()` (`assets/js/file-snapshot.js`) at Preview, send the copy to Import, and on `err.code === 'changed'` ask for the file again by name.
+
 - **A setting that can refuse everyone is checked against evidence before it is saved** *(2026-12-14, [Locked out of FreeITSM?](Locked-Out-Of-FreeITSM#for-developers), GH #561)*. An SSO Analyst group saved before the provider had sent a single group refused every analyst. `save_sso_provider.php` now counts `sso_groups_seen` (never only `oidc_groups_last_seen`) for a new or changed value. And the recovery switch `FREEITSM_FORCE_LOCAL_LOGIN` only ever widens the password form to **active administrators** - never skip the password check, lockout or IP ban for it.
 
 - **A link with a secret in it (reset, verification, survey) is never built from the request's Host header** *(2026-12-14, [6.6.1 fixes](Security-Fixes-6-6-1#1-a-password-reset-link-could-point-at-someone-elses-website))*. The person asking for the email need not be signed in, so they choose that header. Use `publicTrustedBaseUrl()`; an empty answer means send no link and log why. Only an **administrator's** address is ever remembered - anyone else's would be a route to an administrator's account.
