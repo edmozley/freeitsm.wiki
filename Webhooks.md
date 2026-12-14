@@ -102,6 +102,8 @@ Every webhook send is **queued** into `webhook_deliveries` and handed to a backg
 - **Replay** — re-send any delivery by hand from that log (great for "the receiver was down, send it again once it's back").
 - **An overview dashboard** — the same page opens with an at-a-glance health panel: 7-day success rate, volume and average delivery time, how many are queued or dead-lettered, a 14-day delivered-vs-failed chart, and which endpoints and workflows send the most (each with its own success rate) — so you can spot a failing integration without reading the log line by line.
 
+- **Addresses on your own network are refused unless you allow them** *(6.6.1)* — a webhook to this server itself or to a private address (10.x, 172.16-31.x, 192.168.x) is refused, by **Send test** and by real deliveries, because whoever builds a workflow types the address. If you post to an internal tool, set **System → Webhooks → Delivery → Addresses on your own network** to *Allow them*. Cloud metadata and link-local addresses (169.254.x) are always refused, and every send goes to the exact address that was checked. A refused send fails with *Refused: the address ... is on this server or its own network*; allow it, then **Replay**. Why: [Five security fixes in 6.6.1](Security-Fixes-6-6-1#4-a-webhook-could-reach-inside-the-network).
+
 Because sending is asynchronous, a slow or dead endpoint **never blocks** the thing that triggered it — a ticket still saves instantly even if your Slack workspace is on fire.
 
 ---

@@ -23,6 +23,7 @@ half failed before deciding how worried to be.
 | [`record-preview-security.php`](#testsrecord-preview-securityphp) | Database (rolled back) |
 | [`record-preview-hover.php`](#testsrecord-preview-hoverphp) | Chrome; no database |
 | [`watchtower-title-escaping.php`](#testswatchtower-title-escapingphp) | Nothing - **CI runs it** |
+| [`link-and-access-guards.php`](#testslink-and-access-guardsphp) | Database (ZZ companies, contract, settings - all put back) + HTTP |
 | [`password-managed-elsewhere.php`](#testspassword-managed-elsewherephp) | Database (ZZ rows, removed) + HTTP |
 | [`sso-dangling-link.php`](#testssso-dangling-linkphp) | Database |
 | [`ldap/01_empty_password_guard.php`](#testsldap01_empty_password_guardphp) | Nothing |
@@ -655,6 +656,27 @@ php tests/watchtower-title-escaping.php
 ### If it fails
 
 The line it names draws a record's property unescaped: wrap it in `escapeHtml()`. If the value is genuinely safe (a number, a value checked against a fixed list), give it a local name first - `const n = row.count;` then `${n}` - so the intent is visible.
+
+## `tests/link-and-access-guards.php`
+
+### What it tests
+
+The five fixes in 6.6.1 ([write-up](Security-Fixes-6-6-1)), each through its real code path: reset links only on a trusted address (and the reset endpoint with a forged `Host:` sends no link); the PHP cleaner's scheme allow-list and the browser copy's rule; SCORM course files refused from `lms/content/` and served by `lms/play.php` only with a valid, unexpired signed address, no climbing out of the course, and *Manage the LMS* not including the upload permission; webhook addresses (loopback, private, link-local, metadata, IPv4-mapped IPv6) and the pin, plus *Send test* to `127.0.0.1` refused; and contract terms refused to an analyst limited to another company.
+
+Controls: an administrator still reads the contract terms; public addresses and ordinary links are still allowed. Run against the old contract endpoint, the company check fails as it should.
+
+### How to run it
+
+```bash
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_SESS_DIR=C:/wamp64/tmp \
+FREEITSM_TEST_URL=http://localhost/freeitsm-prtest php tests/link-and-access-guards.php
+```
+
+On a single-company install it makes two ZZ companies for the run. Everything it changes is put back in `finally`.
+
+### If it fails
+
+The check names the guard. A reset-link failure usually means a new link builder read `$_SERVER['HTTP_HOST']` - use `publicTrustedBaseUrl()`. A webhook failure means a new outbound call bypassed `webhookHttpSend()`.
 
 ## `tests/password-managed-elsewhere.php`
 

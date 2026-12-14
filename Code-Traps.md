@@ -23,6 +23,14 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **A link with a secret in it (reset, verification, survey) is never built from the request's Host header** *(2026-12-14, [6.6.1 fixes](Security-Fixes-6-6-1#1-a-password-reset-link-could-point-at-someone-elses-website))*. The person asking for the email need not be signed in, so they choose that header. Use `publicTrustedBaseUrl()`; an empty answer means send no link and log why. Only an **administrator's** address is ever remembered - anyone else's would be a route to an administrator's account.
+
+- **URL checks in an HTML cleaner are an allow-list of schemes, after removing every U+0000-U+0020** *(2026-12-14, [6.6.1 fixes](Security-Fixes-6-6-1#2-a-link-could-get-past-the-email-cleaner))*. Browsers ignore those characters at the start of a URL and `\s` does not match all of them, so `&#1;javascript:` passed a block-list. `safeHtmlUrlAllowed()` (JS) and `sanitiseUrlSchemeAllowed()` (PHP) hold the same rule - change both together.
+
+- **A server-side request to an address someone typed is checked in the one transport, and pinned** *(2026-12-14, [6.6.1 fixes](Security-Fixes-6-6-1#4-a-webhook-could-reach-inside-the-network))*. `webhookHttpSend()` resolves the host, refuses link-local/metadata always and the own network unless allowed, and connects with `CURLOPT_RESOLVE` to the address it checked, with redirects off. A check in one caller is walked round by the others; a check without the pin is walked round by DNS.
+
+- **SCORM content cannot be sandboxed on the app's own address** *(2026-12-14, [6.6.1 fixes](Security-Fixes-6-6-1#3-scorm-courses-run-as-freeitsm))*. The ADL API search starts at `window.parent` and a course's frames call each other; without `allow-same-origin` both throw. Protection is who may upload (`Cap::LMS_SCORM_UPLOAD`, `outside_umbrella`) and course files only through `lms/play.php`'s signed address - never serve `lms/content/` again.
+
 - **A capability that moves module keeps working through `capAliases()` and a marker-guarded upgrade** *(2026-12-12, [Access services developer guide](Access-Services-Developer-Guide#the-access-module-access-module-design-stage-1))*. The alias covers a role's old key at once; only a one-time step can cover the old module's **umbrella**, which no longer reaches the capability. Guard that step with a marker setting, never with "is an old key left?", or a re-run overrules an administrator.
 - **Demo data never touches a real directory** *(2026-12-12)*. Demo access services use only *By hand* groups - an Entra or AD group in a demo file would add and remove real people on import.
 

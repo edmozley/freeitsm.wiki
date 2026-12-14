@@ -34,6 +34,7 @@ Some everyday actions decide who approves what, so an approver or a reviewer has
 | **Run the evidence report** - open a repeating task's evidence report and print or export it *(#181)* | Tasks | Tasks → Settings → **Evidence** → *Who can run the evidence report* = *Only roles with "Run the evidence report"* |
 | **View background job health** - Reporting → System logs → Background jobs, and the Watchtower card *(#182)* | Reporting | Always. Also needs access to every company |
 | **Change what background jobs are expected to do** - intervals, and "not used here" *(#182)* | Reporting | Always. Sensitive: it can silence a job's alarm |
+| **Upload SCORM packages** - a package is code that runs as FreeITSM for everyone who opens the course *(6.6.1)* | LMS | Always. Sensitive. **Not** part of *Manage the LMS* - the one permission a module's umbrella does not carry (`outside_umbrella`), so it has to be given on its own |
 
 **An Auditor role** *(#181)*: Read only access to Tasks (Module access) plus **Run the evidence report** - every task, its history and the evidence, and nothing that changes them. See [Repeating task evidence](Repeating-Task-Evidence#7-an-auditor-role).
 

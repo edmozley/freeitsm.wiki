@@ -79,6 +79,12 @@ The same address builds the link FreeITSM puts into a **Jira issue or Azure DevO
 
 The general one wins where both are set. If you only ever configured the messaging one, it is still used and the folder is added for you, so nothing needs re-entering.
 
+### Password reset and sign-up links *(6.6.1)*
+
+A link that carries a secret - an analyst or portal **password reset**, a portal **sign-up confirmation**, a link to **confirm another email address** - is only ever built on an address FreeITSM trusts: this setting, or, while it is empty, an address an **administrator** has used while signed in (FreeITSM remembers it when an administrator opens the home page or System). It is never taken from whoever asked for the email, because they do not have to be signed in - see [Five security fixes in 6.6.1](Security-Fixes-6-6-1#1-a-password-reset-link-could-point-at-someone-elses-website).
+
+On a new install where neither exists yet, **no link is sent** and the Email log says why. Setting this address, or an administrator signing in once on the usual address, fixes it.
+
 ---
 
 ## 6. 📁 For developers

@@ -90,6 +90,8 @@ Someone who accepted an older version sees *"This policy has changed since you a
 
 - Upload a SCORM **ZIP** — the `imsmanifest.xml` is parsed for the SCORM version and launch URL.
 - Files extract to `lms/content/<course-id>/`. **Uploads are vetted before extraction** — an allowlist of course file types (never `.php`), zip-slip rejection, and size/ratio caps against zip bombs, plus an `.htaccess` that disables code execution for the whole tree. See **[LMS Authoring → SCORM upload safety](LMS-Authoring#scorm-upload-safety)**.
+- **Who can upload** *(6.6.1)*: a package is code that runs inside FreeITSM as whoever opens the course, so uploading one is its own permission, **Upload SCORM packages** (System → Roles) - administrators only unless a role gives it. *Manage the LMS* does not include it. Only upload packages from a source you trust.
+- **Course files are not public** *(6.6.1)*: they are served by `lms/play.php` to the signed-in learner the course is for, through a signed address that lasts 24 hours; `lms/content/` itself is closed to the web. Nginx installs need the `/lms/play.php/` block from `deploy/nginx/freeitsm.conf`. Why: [Five security fixes in 6.6.1](Security-Fixes-6-6-1#3-scorm-courses-run-as-freeitsm).
 - **Player** (`player.php`): a sandboxed full-viewport iframe with a **dual JavaScript API bridge** — both `window.API` (SCORM 1.x) and `window.API_1484_11` (2004) — so a package finds whichever it looks for. CMI calls bridge to the backend; `cmi.suspend_data` / `cmi.location` persist for **resume**.
 
 ## Groups & assignments
