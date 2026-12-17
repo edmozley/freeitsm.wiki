@@ -108,12 +108,63 @@ On the settings tab, **Add** opens the editor:
 |---|---|
 | **Name** | What analysts see in the Templates menu |
 | **Template text** | The rich-text body, with merge-code buttons underneath |
+| **Shown on** | *Every ticket* (the default) or *Tickets in these departments* - see [Templates for a department](#templates-for-a-department) |
 | **Display order** | Lower numbers appear first in the menu — put your most-used at the top |
 | **Active** | Turn a template off without deleting it. Inactive ones vanish from the menu but stay on the settings tab |
 
-The list shows a plain-text **Preview** of each template so you can tell two similarly-named ones apart at a glance.
+The list shows a plain-text **Preview** of each template so you can tell two similarly-named ones apart at a glance, and a **Shown on** column. The **Show** filter above it narrows the list to the templates for every ticket, or to the ones an analyst would see first on a ticket in one department.
+
+![The Reply templates tab with the Shown on column, the Show filter and a suggestion waiting](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reply-templates-shown-on-and-suggestions.png)
 
 > ⚠️ Deleting a shared template removes it from **everyone's** menu immediately. If you're only retiring it for now, switch **Active** off instead.
+
+### Templates for a department
+
+*New in 6.8.0 ([#565](https://github.com/edmozley/freeitsm/issues/565)).*
+
+A long Team list is slow to scan, and most of it is for other kinds of ticket. Give a template a **Shown on** of *Tickets in these departments* and tick the departments it is for - the same departments as **Tickets → Settings → Departments**.
+
+In the reply window the **Team** list then shows, first, the templates for **every ticket** and the ones for **the department of the ticket you are answering**. The rest are folded under **Other departments** at the bottom, with their departments named beside them - one click opens them. Nothing is hidden: a ticket in the wrong department, or a template that also fits here, is still one click away.
+
+![The Templates menu on an IT Support ticket: Password reset done first, two templates folded under Other departments](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reply-templates-other-departments.png)
+
+| | |
+|---|---|
+| **Where** | Tickets → Settings → Reply templates → the template → **Shown on** |
+| **Default** | *Every ticket* - every template you already have stays exactly as it was |
+| **Who can change it** | Anyone with *Manage the shared reply templates* |
+| **Your own (Mine) templates** | Not affected - they always show, on every ticket |
+
+### Suggesting your own template for everyone
+
+*New in 6.8.0 ([#564](https://github.com/edmozley/freeitsm/issues/564)).*
+
+Written a private template the whole desk could use? Suggest it.
+
+1. Open the **Templates** menu in the reply window and point at the template under **Mine**.
+2. Click the **people** icon (*Suggest for everyone*).
+3. Choose where it would be shown - *Every ticket*, or the departments it is for - and add a note if it helps (*"I use this for every VPN ticket"*). Click **Suggest**.
+
+![The Suggest for everyone window](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reply-templates-suggest.png)
+
+Everyone who can manage the shared reply templates gets a notification. While they decide, your template shows a small **Suggested** label instead of the icon. You get a notification when it is accepted or declined, with their reason if they declined - and your own copy stays in **Mine** either way.
+
+**If you decide suggestions:** they wait under **Suggestions** at the bottom of **Tickets → Settings → Reply templates**, with who suggested it, the departments, the note and the date.
+
+- **Accept** opens the usual template editor filled in with the suggestion. Change the name, wording or departments if you want, then click **Accept** - it joins everyone's Team list.
+- **Decline** asks for a reason, which the analyst reads in their notification.
+- **Recently decided** (folded, below) shows the last 50 decisions and who made them.
+
+![Accept opens the editor filled in with the suggestion](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reply-templates-accept.png)
+
+| | |
+|---|---|
+| **Who decides** | Anyone with *Manage the shared reply templates* (administrators included) - no new permission |
+| **Notifications** | *A reply template was suggested for everyone* and *Your suggested reply template was decided* - both on by default, switchable in your Preferences |
+| **What is suggested** | A copy of the template as it was when you suggested it - editing or deleting yours afterwards does not change it |
+| **Suggest again?** | Once it has been decided, yes; while it is waiting, no |
+
+Why it works this way - departments rather than teams, folded rather than hidden, who decides - is recorded on [Reply templates for departments - Design](Reply-Templates-For-Teams-Design).
 
 ### Some that earn their keep
 
@@ -143,7 +194,7 @@ On a single-company install none of this is visible: every template is simply av
 Being straight about the edges of the first version:
 
 - The picker is on the **email reply window**. Portal, WhatsApp and web-chat replies don't have it yet.
-- There are **no folders or categories** — templates are one flat list per section, ordered by *Display order*.
+- There are **no folders or categories** - templates are one list per section, ordered by *Display order* (with templates for other departments folded away - see above).
 - There's **no usage reporting**, so you can't yet see which templates actually get used.
 - New installs ship with **no templates at all** — the list starts empty and you fill it with your own.
 
@@ -153,5 +204,6 @@ Being straight about the edges of the first version:
 
 - [Tickets](Tickets) — the inbox these live in
 - [Roles & Permissions](Roles-and-Permissions) — who can edit the shared list
+- [Reply templates for departments - Design](Reply-Templates-For-Teams-Design) — the decisions behind departments and suggestions
 - [Canned Responses — Developer Guide](Canned-Responses-Developer-Guide) — how it works under the hood
 - [Internationalisation](Internationalisation) — the UI is translated; your template text is not

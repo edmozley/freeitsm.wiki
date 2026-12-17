@@ -644,3 +644,13 @@ The way back from a ticket or task to the request that made it ([#426](https://g
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/form-request-links.php
 ```
+
+## `tests/reply-template-departments.php`
+
+Reply templates for departments ([#565](https://github.com/edmozley/freeitsm/issues/565)) and suggestions ([#564](https://github.com/edmozley/freeitsm/issues/564)), through the real endpoints with forged sessions (an administrator and a ZZ analyst with no roles). 30 checks: a shared template saved with a department keeps it; a save that leaves `department_ids` out keeps it too; `[]` means every ticket; an unknown id is dropped; `?ticket_id=` answers the ticket's department (and `null` for one that does not exist); suggesting somebody else's template is refused, your own works once while pending; the reply window marks it Suggested; the deciders get a bell; listing and accepting need *Manage the shared reply templates*; Accept makes a new shared template with the edited wording and departments, keeps the private copy, tells the analyst, and a second Accept is refused; Decline keeps the reason and tells them too; both show under Recently decided; deleting a shared template removes its department links. Everything named `ZZrtd...` is removed in `finally`, and the last check confirms nothing was left.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/reply-template-departments.php
+```
+
+See [Canned Responses - Developer Guide §9](Canned-Responses-Developer-Guide).

@@ -1,6 +1,6 @@
-# Reply templates for teams - Design
+# Reply templates for departments - Design
 
-**Status: PROPOSAL** (14 December 2026) - waiting for answers to the [questions](#questions) from @bigtrodat.
+**Status: AGREED** (17 December 2026) - @bigtrodat answered the [questions](#questions) on 15 December; the [decisions](#decisions) are recorded below and the build follows them. The proposal below is kept as it was written; where the answers changed it, the **Agreed shape** section says so.
 
 Covers two requests about [canned responses](Canned-Responses) (reply templates):
 - [#565](https://github.com/edmozley/freeitsm/issues/565) **Assign reply templates to a department or team**
@@ -55,6 +55,17 @@ In the reply window's **Mine** list, each private template gets **Suggest for th
 
 Who decides is [question 2](#questions) - FreeITSM has no team lead today.
 
+## Agreed shape (17 December 2026)
+
+The answers narrowed the proposal:
+
+- **Departments only** (answer 1 = B). A shared template is shown on **every ticket** (default, today's behaviour) or on **tickets in these departments** - the same departments as Tickets -> Settings -> Departments. No team choice.
+- **Templates for other departments are folded away, not hidden** (answer 3 = B). In the reply window the Team list shows the templates for every ticket and for the ticket's department first; the rest sit under a folded **Other departments** heading, so an analyst can still reach them.
+- **Who decides a suggestion:** anyone with *Manage the shared reply templates* (answer 2 = A). A team lead may come later if more people ask.
+- **Accepting keeps the private copy** (answer 4 = A).
+- **Managing stays all-or-nothing** (answer 5 = A).
+- *Suggest* lets the analyst pick the departments it would be for (or every ticket) and add a note.
+
 ## What changes for existing installs
 
 Nothing: every shared template stays *Everyone*, nobody is a deciding person until you say so, and *Suggest* only appears once there is somebody to suggest to.
@@ -98,4 +109,9 @@ Each option closest to ITIL 4 is marked. ITIL's *Knowledge management* practice 
 |---|---|---|---|---|
 | 2026-12-14 | One design page for #564 and #565 | Separate · together | **Together** - suggesting a template to a team needs templates that belong to teams | Me |
 | 2026-12-14 | Existing templates on upgrade | Assign to a team · everyone | **Everyone** - today's behaviour stays the default | Me, house rule |
-| | Questions 1-5 | | *waiting for answers* | @bigtrodat |
+| 2026-12-15 | Department or team | Teams · Departments · Both | **Departments** - the word already used on Tickets -> Settings -> Departments, and the ticket decides the wording whoever answers (closest to ITIL) | @bigtrodat |
+| 2026-12-15 | Who decides a suggestion | Permission holders · Team lead · Both | **Anyone with *Manage the shared reply templates*** - no new concept; team lead "could become something for later" | @bigtrodat |
+| 2026-12-15 | Templates for other departments | Hidden · Folded away | **Folded away under *Other departments*** - out of the way, but still reachable | @bigtrodat |
+| 2026-12-15 | Private copy on accept | Kept · Removed | **Kept** - never delete somebody's work for them | @bigtrodat |
+| 2026-12-15 | Managing per department | All-or-nothing · Per department | **All-or-nothing** - "keep it simple" | @bigtrodat |
+| 2026-12-17 | Status | | **AGREED** - build Part A then Part B | Me |

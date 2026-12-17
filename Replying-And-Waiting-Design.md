@@ -1,6 +1,6 @@
 # Replying and waiting - Design
 
-**Status: PROPOSAL** (14 December 2026) - waiting for answers to the [questions](#questions) from @bigtrodat.
+**Status: AGREED** (17 December 2026) - @bigtrodat answered the [questions](#questions) on 15 December, all as recommended, with one addition (answer 5: the wake-up status is also something workflows can decide). The answers are in the [decisions](#decisions) table; the build follows them.
 
 Covers two requests that meet in the same place - what happens to a ticket once an analyst has answered and is waiting for the requester:
 - [#560](https://github.com/edmozley/freeitsm/issues/560) **Action when replying to a ticket**
@@ -98,4 +98,10 @@ Each option closest to ITIL 4 is marked. ITIL's *Incident management* and *Servi
 | Date | Decision | Options | Chosen, and why | Who |
 |---|---|---|---|---|
 | 2026-12-14 | One design page for #560 and #562 | Separate · together | **Together** - "snooze until reply" in #560 and #562 are the same feature, and the Send choice sets the status that does the snoozing | Me |
-| | Questions 1-6 | | *waiting for answers* | @bigtrodat |
+| 2026-12-15 | Where "after I reply" lives | Workflow · Send choice · Both | **Both** - the workflow for rules that are always true, the Send choice for the status of this reply (closest to ITIL) | @bigtrodat |
+| 2026-12-15 | A limit on "snooze until reply" | None · Until reply or at most N days · Fixed days | **Until the requester replies, or at most N days (default 14)** - nothing sleeps for ever unseen (closest to ITIL) | @bigtrodat |
+| 2026-12-15 | Owner empty -> the analyst who replied | Workflow only · Also a tick | **Both** - the workflow, and a tick on Tickets -> Settings (off by default) | @bigtrodat |
+| 2026-12-15 | Team empty -> which team | Default team per department · The only team · Replying analyst's team | **A Default team on each department** (closest to ITIL) | @bigtrodat |
+| 2026-12-15 | Status when a snoozed-by-status ticket wakes on a reply | Leave it · Move it | **Move it to a status chosen on that status, AND let workflows decide too** (the workflow trigger *reply received* already sees the ticket wake) | @bigtrodat |
+| 2026-12-15 | Statuses that snooze on a fresh install | None · Awaiting Response and On Hold | **None** - with a clear note in the help that the option exists | @bigtrodat |
+| 2026-12-17 | Status | | **AGREED** - build stages 1-3 | Me |

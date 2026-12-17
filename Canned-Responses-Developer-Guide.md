@@ -219,8 +219,214 @@ Two front-end details that will bite if you copy this pattern:
 
 - **Another channel.** The picker is on the email reply modal only. Portal, WhatsApp and web-chat replies would each need the button plus a call to the same render endpoint — the server side already works for any ticket.
 - **New merge codes.** Add them to `buildTicketMergeData()` and they appear in both kinds of template; add the label to `replyTemplateMergeCodes()` to surface a chip in the editor.
-- **Categories, usage counts, per-department templates** — all unbuilt. Categories are the most-requested shape; they'd be a column plus a grouping in `renderReplyTemplateMenu()`.
+- **Categories and usage counts** - unbuilt. Per-department templates shipped in 6.8.0 (section 9); categories would be a column plus a grouping in `renderReplyTemplateMenu()`, next to the department folding.
 - **Seeded defaults on install** would mean rows in `freeitsm.sql`, and they'd need translating — the table stores one body per template, with no locale column.
+
+---
+
+## 9. 🏷️ Departments and suggestions (#565, #564 - 6.8.0)
+
+Two requests from @bigtrodat, designed together on [Reply templates for departments - Design](Reply-Templates-For-Teams-Design) (the decisions table there says who chose what, and why). The user side is on [Canned responses](Canned-Responses#templates-for-a-department).
+
+- **#565** - a shared template can be shown on *every ticket* (default) or on *tickets in chosen departments*. The picker puts the matching ones first and folds the rest under **Other departments**.
+- **#564** - an analyst suggests one of their private templates for everyone; whoever holds `Cap::TICKETS_REPLY_TEMPLATES` accepts (editable) or declines (with a reason); both sides get a bell.
+
+### Files
+
+| 🎨 | File | What changed |
+|---|---|---|
+| 🗄️ | `database/freeitsm.sql`, `includes/db_verify_schema.php` | two new tables (below); indexes regenerated |
+| 🗄️ | `api/system/db_verify.php` | composite primary key in `$primaryKeys` |
+| ⚙️ | `includes/reply_templates.php` | `replyTemplateDeptLinksReady()`, `replyTemplateDepartmentMap()`, `replyTemplateCleanDepartmentIds()`, `replyTemplateSetDepartments()`, `replyTemplateTicketDepartment()`, `replyTemplateDepartmentList()`, `replyTemplateSharedTenantId()`; `replyTemplatesVisibleTo()` adds `department_ids` |
+| ⚙️ | `includes/reply_template_suggestions.php` | **new** - suggest, list, accept, decline, the two bells |
+| 🔌 | `api/tickets/reply_template_suggestions.php` | **new** - `GET ?view=pending\|decided`, `POST action=suggest\|accept\|decline` |
+| 🔌 | `api/tickets/get_reply_templates.php` | `?ticket_id=`; answers `departments`, `ticket_department_id`, `departments_ready`, `suggestions_ready`, and `suggested` on Mine rows |
+| 🔌 | `api/tickets/save_reply_template.php` | `department_ids`; the tenant rule moved to `replyTemplateSharedTenantId()` |
+| 🔌 | `api/tickets/delete_reply_template.php` | removes the department links |
+| 🔔 | `includes/services/notifications.php`, `includes/entity_links.php` | `reply_template.suggested` / `reply_template.decided`; links for `reply_template_suggestion` and `reply_template` |
+| 🖥️ | `tickets/settings/index.php` | Shown on column + filter, the editor's Shown on field, Suggestions + Recently decided, the Decline window |
+| 🖥️ | `tickets/index.php`, `assets/js/inbox.js`, `assets/css/inbox.css` | the folded group, the Suggest icon / Suggested label, the Suggest window |
+| 🔐 | `includes/analyst_lifecycle.php` | `analyst_id` and `decided_by` on suggestions, kind `history` |
+| 🌍 | `lang/en/tickets.php`, `lang/en/common.php` + 23 locales | 54 strings (kn, pa, te skipped - their Tickets file is partial) |
+| ✅ | `tests/reply-template-departments.php` | 30 checks through the real endpoints |
+
+### The tables
+
+```sql
+CREATE TABLE IF NOT EXISTS `ticket_reply_template_departments` (
+    `template_id`       INT NOT NULL,
+    `department_id`     INT NOT NULL,
+    PRIMARY KEY (`template_id`, `department_id`),
+    KEY `idx_reply_tpl_dept_department` (`department_id`),
+    CONSTRAINT `fk_reply_tpl_dept_template` FOREIGN KEY (`template_id`) REFERENCES `ticket_reply_templates` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_reply_tpl_dept_department` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ticket_reply_template_suggestions` (
+    `id`                  INT NOT NULL AUTO_INCREMENT,
+    `template_id`         INT NULL,
+    `analyst_id`          INT NULL,
+    `name`                VARCHAR(100) NOT NULL,
+    `body`                LONGTEXT NOT NULL,
+    `department_ids`      TEXT NULL,
+    `note`                VARCHAR(500) NULL,
+    `status`              VARCHAR(20) NOT NULL DEFAULT 'pending',
+    `decided_by`          INT NULL,
+    `decided_datetime`    DATETIME NULL,
+    `decline_reason`      VARCHAR(500) NULL,
+    `shared_template_id`  INT NULL,
+    `created_datetime`    DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_reply_tpl_sugg_status` (`status`),
+    KEY `idx_reply_tpl_sugg_template` (`template_id`),
+    KEY `idx_reply_tpl_sugg_analyst` (`analyst_id`),
+    CONSTRAINT `fk_reply_tpl_sugg_template` FOREIGN KEY (`template_id`) REFERENCES `ticket_reply_templates` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_reply_tpl_sugg_analyst` FOREIGN KEY (`analyst_id`) REFERENCES `analysts` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+A template with **no rows** in the link table is for every ticket - so on upgrade every existing template keeps doing exactly what it did. The composite key needs registering, or Database Verification builds `PRIMARY KEY (id)` and fails:
+
+```php
+    // GH #565: one row per shared reply template and department it is shown on.
+    'ticket_reply_template_departments' => ['template_id', 'department_id'],
+```
+
+### Reading the departments - one extra query, not one per template
+
+`replyTemplatesVisibleTo()` is still the single visibility rule; it now decorates each shared row:
+
+```php
+// GH #565: the departments each shared one is shown on ([] = every ticket).
+$deptMap = replyTemplateDepartmentMap($conn, array_column($shared, 'id'));
+foreach ($shared as &$row) {
+    $row['scope'] = 'shared';
+    $row['department_ids'] = $deptMap[(int)$row['id']] ?? [];
+}
+unset($row);
+```
+
+`replyTemplateDepartmentMap()` joins `departments`, so a link to a deleted department never counts:
+
+```php
+$stmt = $conn->prepare(
+    "SELECT l.template_id, l.department_id
+       FROM ticket_reply_template_departments l
+       JOIN departments d ON d.id = l.department_id
+      WHERE l.template_id IN ($in)
+      ORDER BY l.template_id, l.department_id"
+);
+$stmt->execute($ids);
+```
+
+### The ticket's department - only for a ticket you may open
+
+The picker sends `?ticket_id=`. The server answers the department only through `analystCanAccessTicket()`; anything else is `null`, which simply folds every department template away:
+
+```php
+function replyTemplateTicketDepartment(PDO $conn, int $analystId, int $ticketId): ?int {
+    if ($ticketId <= 0) return null;
+    try {
+        if (!analystCanAccessTicket($conn, $analystId, $ticketId)) return null;
+        $stmt = $conn->prepare('SELECT department_id FROM tickets WHERE id = ?');
+        $stmt->execute([$ticketId]);
+        $d = $stmt->fetchColumn();
+        return ($d === false || $d === null) ? null : (int)$d;
+    } catch (Throwable) {
+        return null;
+    }
+}
+```
+
+### First or folded - in the picker, never on the server
+
+```js
+const ticketDept = replyTemplateMeta.ticket_department_id;
+const forHere = tpl => !(tpl.department_ids || []).length || (ticketDept !== null && tpl.department_ids.includes(Number(ticketDept)));
+const sharedHere  = shared.filter(forHere);
+const sharedOther = shared.filter(tpl => !forHere(tpl));
+```
+
+> **TRAP:** this is about ORDER, not access. `render_reply_template.php` does not look at departments, and must not - a template under *Other departments* still has to insert. Hiding it server-side would quietly break the folded group (answer 3 on the design page: folded, never hidden).
+
+### Saving - "left out" is not "every ticket"
+
+```php
+// GH #565: the departments it is shown on. Private templates have none (they
+// follow their author), so making one private clears any it had.
+if ($scope === 'mine') {
+    replyTemplateSetDepartments($conn, $id, []);
+} elseif (array_key_exists('department_ids', $data ?? [])) {
+    replyTemplateSetDepartments($conn, $id, replyTemplateCleanDepartmentIds($conn, $data['department_ids']));
+}
+```
+
+An older caller that never sends `department_ids` keeps the template's choice; `[]` means every ticket. A private template never has departments.
+
+### Deleting - the foreign key is not there on upgraded installs
+
+```php
+// GH #565: its department links first - the foreign key that would cascade them
+// exists on fresh installs only (Database Verification does not add it).
+if (replyTemplateDeptLinksReady($conn)) {
+    $conn->prepare("DELETE FROM ticket_reply_template_departments WHERE template_id = ?")->execute([$id]);
+}
+```
+
+> **TRAP:** Database Verification creates tables and columns, **not foreign keys**. The `ON DELETE CASCADE` in `freeitsm.sql` only exists on fresh installs, so the delete endpoint removes the links itself.
+
+### Suggestions
+
+Who decides is the existing capability - no team lead (answer 2):
+
+```php
+function replyTplSuggestDeciders(PDO $conn): array {
+    $who = [];
+    foreach ($conn->query('SELECT id FROM analysts WHERE COALESCE(is_active, 1) = 1')->fetchAll(PDO::FETCH_COLUMN) as $aid) {
+        if (analystHasCapability($conn, (int)$aid, Cap::TICKETS_REPLY_TEMPLATES)) $who[] = (int)$aid;
+    }
+    return $who;
+}
+```
+
+Accept **claims** the row before it creates anything, inside a transaction, so two people pressing Accept at once make one template, not two:
+
+```php
+// Claim it first, so two deciders pressing Accept at once make ONE template.
+$claim = $conn->prepare(
+    "UPDATE ticket_reply_template_suggestions
+        SET status = 'accepted', decided_by = ?, decided_datetime = UTC_TIMESTAMP()
+      WHERE id = ? AND status = 'pending'"
+);
+$claim->execute([$deciderId, $id]);
+if ($claim->rowCount() !== 1) throw new RuntimeException('already_decided');
+```
+
+The new shared template goes through the same company rule as a template typed in on the settings tab - now one function, called by both:
+
+```php
+function replyTemplateSharedTenantId(PDO $conn, int $analystId): ?int {
+    $multi        = isMultiTenant($conn);
+    $activeId     = getActiveTenantId($conn, $analystId);
+    $isDefaultCtx = (!$multi || $activeId === getDefaultTenantId($conn));
+    return $isDefaultCtx ? null : $activeId;
+}
+```
+
+The suggestion keeps a **copy** of the name and wording, so the analyst can go on editing (or delete) their own; accepting never touches the private template (answer 4: kept).
+
+### The two notification types
+
+```php
+'reply_template.suggested'   => ['default' => true,  'entity' => 'reply_template_suggestion'],
+'reply_template.decided'     => ['default' => true,  'entity' => 'reply_template'],
+```
+
+`reply_template_suggestion` links to `tickets/settings/#reply-templates` (the deciders can open it); `reply_template` links to `tickets/` - the suggester may not be able to open the settings tab, but the new template is in their Templates menu. Both have `common.notifications.event.*` and `.pref.*` labels in every complete language (`tests/notification-labels.php`).
+
+### Tests
+
+`tests/reply-template-departments.php` (run from the test install, with `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`): saving with and without departments, an unknown id dropped, the ticket's department, suggest only your own and only once while pending, the permission on list/accept, accept making a new template with the edited wording and keeping the private copy, a second Accept refused, decline with a reason, both bells, the department links gone on delete, and nothing left behind. **30 checks.**
 
 ---
 
@@ -228,6 +434,7 @@ Two front-end details that will bite if you copy this pattern:
 
 - [Canned responses](Canned-Responses) — the analyst-facing page
 - [Roles — Developer Guide](Roles-Developer-Guide) — how a manifest tab becomes a capability
+- [Reply templates for departments - Design](Reply-Templates-For-Teams-Design) — the agreed shape and its decisions
 - [Multi-Tenancy — Developer Guide](Multi-Tenancy-Developer-Guide) — the config-list scoping primitive
 - [Database Verification — Developer Guide](Database-Verification-Developer-Guide) — `$schema`, the drift guard, generated indexes
 - [Internationalisation](Internationalisation) — why the pt-BR twin ships in the same commit
