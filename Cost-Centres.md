@@ -60,6 +60,8 @@ The **Owner** column shows both. A person who has since left is **kept and marke
 
 > ⚠️ **Excel and CSV eat leading zeros.** Open a CSV in Excel and save it, and `0010` becomes `10` before FreeITSM ever sees it. Edit your list in the **.xlsx export** instead — its codes are stored as text.
 
+- **Want to see exactly what an import read?** Switch on **Reporting → Settings → Imports** and every Preview and Import is logged step by step - the file, its fingerprint, the columns and every row: [Import logs](Import-Logs).
+
 ## Syncing from your finance system
 
 Your accounting or ERP system can send the whole list to **`POST /cost-centres/sync`** as often as you like — nightly is typical. It works exactly like an import: matched on code, nothing duplicated, all or nothing, with a dry-run option. See [REST API: Cost centres](REST-API-Cost-Centres).

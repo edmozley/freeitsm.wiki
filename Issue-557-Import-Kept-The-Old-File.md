@@ -100,6 +100,10 @@ A browser cannot read a changed file without being asked again (a web page can n
 
 After fixing an import file, **choose it again** before pressing Preview; the screen now tells you when you have forgotten to. What you import is always what you previewed.
 
+## Still happening? (15 - 17 December 2026)
+
+After 6.7.0 the reporter said the same error still came back - in another browser, in incognito, as another user, with the source file deleted. That rules out the browser's stale file reference this page fixed. Nothing on the server keeps a file between uploads (the upload is read in memory and its temporary file deleted), so the next step is evidence rather than a guess: **[Import logs](Import-Logs)** record, for every upload, the file's fingerprint and what was read from every row. The same fingerprint twice means the same bytes arrived; a different one means the new file was read, and the refused rows say why - which may be a different row, or an owner who is deactivated or in another company.
+
 ## Related
 
 - [Cost centres](Cost-Centres#importing-and-exporting) · [Cost centres developer guide](Cost-Centres-Developer-Guide#the-screens-preview-and-import-send-the-same-bytes-557)

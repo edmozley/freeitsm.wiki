@@ -15,6 +15,7 @@ purpose.
 |---|---|
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
 | [`corner-spacing-guard.php`](#testscorner-spacing-guardphp) | Nothing (files only) - in CI |
+| [`import-log.php`](#testsimport-logphp) | Nothing (no database) - in CI |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
@@ -1093,4 +1094,12 @@ php tests/corner-spacing-guard.php --update   # after a conversion lowers a coun
 ```
 
 Runs in CI (*Web exposure* job), next to the font-size guard.
+
+## `tests/import-log.php`
+
+Verbose import logs ([Import logs - Developer Guide](Import-Logs-Developer-Guide), GH #557). No database: drives an `ImportLog` built by reflection and reads its lines back - the heading row (each heading's column and what it was read as, the known columns not in the file, a missing Code as an error) and one line per row (skipped, refused with every reason and the values read, create, update with its fields, unchanged, inactive). Checks the temporary upload is deleted with logging off (`importLogDone(null, ...)`), and that both import endpoints start a log, hand it every stage and end through `importLogDone` - the 6.7.0 copy of `api/system/cost_centres.php` (from git) is the control and must fail.
+
+```
+php tests/import-log.php
+```
 

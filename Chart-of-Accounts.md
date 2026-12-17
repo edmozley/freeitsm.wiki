@@ -49,6 +49,8 @@ A new account placed under a parent starts with the parent's kind.
 
 > 💡 **Leading zeros.** Opening a CSV in Excel and saving it turns `0010` into `10` before FreeITSM sees it. Edit in the **.xlsx** export instead - its codes are stored as text.
 
+**Want to see exactly what an import read?** Switch on **Reporting → Settings → Imports** and every Preview and Import is logged step by step: [Import logs](Import-Logs).
+
 ## What it is used for
 
 The list is part 1 of [the design](Project-Chart-Of-Accounts-Design). All five parts shipped together in 5.1.0:
