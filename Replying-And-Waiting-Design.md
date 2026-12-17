@@ -1,6 +1,6 @@
 # Replying and waiting - Design
 
-**Status: AGREED** (17 December 2026) - @bigtrodat answered the [questions](#questions) on 15 December, all as recommended, with one addition (answer 5: the wake-up status is also something workflows can decide). The answers are in the [decisions](#decisions) table; the build follows them.
+**Status: AGREED** (17 December 2026) - @bigtrodat answered the [questions](#questions) on 15 December, all as recommended, with one addition (answer 5: the wake-up status is also something workflows can decide). The answers are in the [decisions](#decisions) table; the build follows them. Built in 6.8.0 - see [Replying and waiting](Replying-And-Waiting).
 
 Covers two requests that meet in the same place - what happens to a ticket once an analyst has answered and is waiting for the requester:
 - [#560](https://github.com/edmozley/freeitsm/issues/560) **Action when replying to a ticket**

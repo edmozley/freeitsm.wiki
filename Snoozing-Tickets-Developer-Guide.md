@@ -208,6 +208,10 @@ Every snooze and wake writes a `ticket_audit` row under the field name `Snooze`,
 - **Snooze from the REST API** — deliberately not built. `snoozed_until` is exposed read-only; making it writable means deciding what a preset means to a caller with no timezone, which wants a design conversation first.
 - **Per-analyst snooze** — would be a new table, not a new column, and a different feature (§9).
 
+## 12. Snoozed by a status (#562), and by a workflow (#560)
+
+Since 6.8.0 a status can snooze every ticket that enters it, and a workflow action can snooze a ticket. Both call `snoozeTicket()` above, so nothing in this page changes - the predicates, the folder and the four wake doors all apply. `wakeSnoozedTicketOnCustomerReply()` now also moves the ticket to the status's *move it to* status. The whole story is in [Replying and waiting - Developer Guide](Replying-And-Waiting-Developer-Guide).
+
 ## See also
 
 - [Tickets](Tickets#snoozing-tickets) — the analyst-facing description

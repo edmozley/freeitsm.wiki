@@ -375,6 +375,8 @@
     - [↳ 🐞 When counts did not match the list](Folder-Counts-Did-Not-Match-The-List)
     - [↳ 🛠️ Bulk actions — Developer Guide](Bulk-Actions-Developer-Guide)
   - [↳ 🛠️ Snoozing tickets — Developer Guide](Snoozing-Tickets-Developer-Guide)
+  - [↳ ⏳ Replying and waiting](Replying-And-Waiting)
+    - [↳ 🛠️ Replying and waiting — Developer Guide](Replying-And-Waiting-Developer-Guide)
   - [↳ 👥 Collision detection](Collision-Detection)
     - [↳ 🛠️ Collision detection — Developer Guide](Collision-Detection-Developer-Guide)
   - [↳ ⏱️ Time tracking](Time-Tracking)

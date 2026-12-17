@@ -654,3 +654,13 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ```
 
 See [Canned Responses - Developer Guide §9](Canned-Responses-Developer-Guide).
+
+## `tests/replying-and-waiting.php`
+
+Replying and waiting ([#560](https://github.com/edmozley/freeitsm/issues/560), [#562](https://github.com/edmozley/freeitsm/issues/562)). 26 checks: a snoozing status saved through the real `save_ticket_status.php` (a closed one refused, a save without the field keeping it); a ticket moved into it sleeps for the limit, the requester's reply wakes it and moves it to the chosen status, leaving the status wakes it, no limit sleeps to the ceiling, the workflow *Set ticket status* snoozes too; after a reply - both settings off change nothing, a forward does not assign, a reply does, plain Send keeps the status, *Send and set to* sets the configured one and snoozes, a closed status turns the button off; the trigger is offered; *the analyst who replied* (and its refusal when nobody did), *its department's default team* (and a department with none), *Snooze ticket*. ZZrw rows removed in `finally`, the settings put back.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/replying-and-waiting.php
+```
+
+See [Replying and waiting - Developer Guide](Replying-And-Waiting-Developer-Guide).
