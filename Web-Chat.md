@@ -102,6 +102,8 @@ Managed under **Tickets → Settings → Web chat** (its own `tickets.webchat` p
 - **When the analyst replies**, the chat shows *"Sam has joined the chat."* and the reply carries the analyst's name (see the setting above), not the widget's.
 - These are rules in the code, not requests to the AI: it is not asked again once a person is involved.
 - **Rules for what the AI may say** - for example *"Never suggest installing or uninstalling software"* - are set once for all Knowledge AI under **Knowledge -> Settings -> AI -> Rules the assistant must follow** ([Knowledge](Knowledge#rules-the-assistant-must-follow-after-5190-525)).
+  - The AI sees the last 20 messages of the chat and is told how many times it has answered, so a rule like *"after three troubleshooting steps, offer a technician"* can be followed (after 6.7.0, [#580](https://github.com/edmozley/freeitsm/issues/580)). A rule is still a request to the AI, not a guarantee - for a hard stop, set **AI answers before offering a person** on the widget: after that many answers it offers a person, in code, whatever the AI would have said.
+- Once a person has been asked for or has joined, the visitor no longer sees the AI's typing dots when they write (after 6.7.0, [#580](https://github.com/edmozley/freeitsm/issues/580)).
 - A web chat ticket now fires **A ticket is created** for [workflows](Workflows), with its **Origin** - see [Issue 525](Issue-525-Web-Chat-Hand-Off-And-Workflow-Origin).
 - The visitor-facing sentences are English, like the rest of the widget's own messages.
 

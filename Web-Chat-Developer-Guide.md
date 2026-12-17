@@ -91,12 +91,28 @@ The subtlety: because the poller rebuilds the transcript **from the server**, th
 
 A **typing indicator** (three blinking dots, agent side) fills the gap between the echo and the reply. It's shown only when a reply is genuinely expected (`ai_enabled` and within hours) and removed the moment the reply lands — or after a 30s safety timeout, so it can never spin forever.
 
+**After a hand-off the dots stay away** (after 6.7.0, [#580](https://github.com/edmozley/freeitsm/issues/580)). Before, the widget showed them on every send while `ai_enabled` - including after a person had taken over, when the AI is silent by rule - so they sat there until the analyst's next message. Now:
+
+```js
+// widget.js - set from every poll (and from send.php's answer)
+if (d.handed_off) { handedOff = true; hideEscBar(); }
+...
+// TRAP: not after a hand-off (GH #580)
+if (cfg && cfg.ai_enabled && cfg.is_open !== false && !handedOff) { showTyping(); }
+...
+// send.php waits for the AI, so ai === false means no AI answer is coming.
+if (d.ai === false) { hideTyping(); }
+```
+
+`send.php` answers `ai` (was an AI answer written this turn?) and `handed_off` (re-read after any hand-off this turn made). The second covers the visitor whose own message did the handing over. Tested in `tests/webchat-handoff.php`.
+
 SSE is the obvious later upgrade; the widget funnels all *incoming* rendering through one `poll()`, so it's a contained change — but the echo/cursor reconciliation above still applies (an optimistic echo always has to be deduped against whatever channel delivers the server's copy).
 
 ## AI answers — how it works (live)
 
 - **Retrieval** — `kbRetrieveArticles()` + `kbBuildContext()` (shared, in `kb_ai.php`): embedding search over published `knowledge_articles` (falls back to all articles if no OpenAI key/embeddings). *(Knowledge isn't multi-tenant yet, so no company filter — add one here when it is.)*
 - **Answer** — `webchatAiReply($conn, $question, $history)` (`ai.php`): builds a strictly-grounded, KB-only system prompt and calls `aiProviderChat()` with the shared `knowledge_ai` provider/key. Returns `{ok, answer, articles}`.
+- **How much of the chat it sees** (after 6.7.0, [#580](https://github.com/edmozley/freeitsm/issues/580)) - the last `WEBCHAT_AI_HISTORY_MESSAGES` (20) messages, newest kept when they pass `WEBCHAT_AI_HISTORY_CHARS` (8,000), plus a line saying how many times it has already replied and not to repeat a step. It used to see 6, so a rule such as *"after three troubleshooting steps, offer a technician"* could not be counted and it went round in circles. Rules are still a request to the model; the hard limit is the widget's **AI answers before offering a person** (`ai_max_replies`), enforced in `send.php`.
 - **The `send.php` decision** — for an `ai_enabled` widget: record the visitor message in `webchat_messages`, then
   - *lands on a ticket now?* — assist always; deflect only once escalated (`ticket_id` set) or when **closed** (capture to answer later).
   - *AI answers?* — `$isOpen && ($mode === 'assist' || !$hasTicket)`. So: assist while open; deflect while open and still bot-handled; **never** after a hand-off to a human, and **never** out of hours.
