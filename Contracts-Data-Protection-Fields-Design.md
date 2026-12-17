@@ -1,0 +1,52 @@
+# Contracts: data processing agreements, TOMs, third-country transfers and field explanations - Design
+
+**Status: PROPOSAL** (17 Dec 2026) - for [#569](https://github.com/edmozley/freeitsm/issues/569), raised by @Dr4inder. The German wording part of #569 (**Ausschreibung** throughout) is **built** - see the changelog for the next release. The rest is below; nothing of it is built yet.
+
+## The request
+
+When reviewing a supplier contract, see which data protection agreements and safeguards have been reviewed, what is still open and where the evidence is - without reading the contract text.
+
+- **DPA** (German *Auftragsverarbeitungsvertrag, AVV*): required? (not assessed / yes / no), status (outstanding / received / signed), date signed, document or DMS link.
+- **TOMs** (*technische und organisatorische Maßnahmen*): review status (not assessed / requested / received / reviewed / not applicable), last review date, evidence link.
+- **Third-country transfers** (*Drittlandübermittlungen*): not assessed / yes / no; if yes, one or more destination countries, each with its mechanism (adequacy decision, standard contractual clauses...) and a link.
+- Independent of the existing **personal data** and **DPIA** fields (a signed DPA with no third-country transfer is valid). Existing contracts start **not assessed**. Reuse contract permissions and document links.
+- **ⓘ explanations** beside unfamiliar labels throughout Contracts - on hover, keyboard focus or tap, dismissible, localised; explaining what to enter, not just the acronym.
+
+## What exists today
+
+Under **Terms & data protection**: whether personal data is shared, DPIA required + link, terms status, DMS link. Help text exists on the help page, not beside the fields.
+
+## The proposed shape
+
+1. **Data protection** section on the contract form and view (in Terms & data protection), with the three groups above exactly as asked. Countries from the install's country list; mechanisms from a short list (*Adequacy decision*, *Standard contractual clauses*, *Binding corporate rules*, *Derogation (Art. 49)*, *Other*) - a dropdown, never typed text.
+2. **Open items at a glance**: the contract list gets a filter *Data protection: open* (DPA required but not signed, TOMs not reviewed, a transfer without a mechanism), and the contract view shows a small summary line.
+3. **ⓘ buttons**: one shared component (`button` with `aria-describedby`, opens a small popover on click/tap/focus, Esc closes) used beside *Terms*, *DPIA*, *DPA*, *TOMs*, *DMS*, *Third-country transfer* and *Personal data shared*. Texts in `lang/`, so every language gets them; the German ones in German legal terms (AVV, TOM, DSFA).
+4. Workflow conditions and the REST API carry the new fields, like the existing ones.
+
+## What changes for existing installs
+
+Nothing: every contract starts **Not assessed**; the ⓘ buttons only add text.
+
+## Settings
+
+None needed - the fields are optional. (If a team never uses them, a Contracts -> Settings tick *Show data protection fields* could hide them - see question 3.)
+
+## Stages
+
+1. The fields, schema, form, view, REST, history.
+2. The *open* filter and summary line.
+3. The ⓘ component and its texts in Contracts (then reusable elsewhere).
+
+## Questions
+
+1. **TOMs - per contract or per supplier?** TOMs are usually the supplier's, reviewed once and reused for every contract with them. *My recommendation: per supplier, shown on each of its contracts, with an optional per-contract override.*
+2. **DPA - same question**: many suppliers have one DPA covering several contracts. Per contract (as asked), or per supplier with a per-contract override? *Closest to GDPR practice: the DPA is tied to the processing, which usually means the contract; my recommendation: per contract, as you asked.*
+3. **A tick to hide the section** for teams that never record data protection - wanted, or always shown? *My recommendation: always shown, collapsed when everything is Not assessed.*
+4. **Review reminders** - should *TOMs last reviewed* raise a reminder after N months (Watchtower / workflow)? *Closest to ITIL (information security management: controls are reviewed on a schedule): yes. My recommendation: yes, 12 months, as a setting.*
+
+## Decisions
+
+| Date | Decision | Options | Picked | Why | Who |
+|---|---|---|---|---|---|
+| 17 Dec 2026 | German wording built straight away | design / build | build | a wording change, no decision needed | me |
+| 17 Dec 2026 | Mechanisms as a fixed dropdown | typed / dropdown | dropdown | house rule: no typed config | me |
