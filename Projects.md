@@ -423,6 +423,10 @@ The **People** tab lists who is on the project. **Add someone** puts one of thes
 
 Nobody can be added twice. The project manager leads the project whether or not they are listed here.
 
+**A role is a label, not access** *(after 6.8.0, [#540](https://github.com/edmozley/freeitsm/issues/540))*. A role such as *Project manager* says what someone does on the project - it gives no access and sends no notifications, and the dialog now says so under **Role**. To let someone open and manage the project, give them an analyst account with the Projects module (**System → Analysts**) - the guide [Analysts and people (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Analysts-And-People-Guide.pdf) walks through it, including a project manager from outside IT who sees only their own project.
+
+![The Add someone dialog, with the note under Role](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/540-role-note.png)
+
 **Being on a project never lets anyone past its company.** Every way into a project - the portfolio, the project page, search, the REST API - checks the project's company first, and only then whether you are on it. So on an install with more than one company, the pickers offer only analysts and teams that can see the project's company, the **project manager** list does the same, and the server refuses anyone else *(4.1.0)*. Somebody added before 4.1.0 who cannot see the company stays listed, with a note on their card - give them access to the company, or take them off.
 
 **What a Person is for.** A sponsor, a key user or a board member often has no analyst account, but the project still needs to record their part: their **role**, their column in the **RACI matrix**, their place on the **stakeholder map** and in the **communications plan**. They cannot sign in to see the project. Analysts see the projects a person is on from that person's page in [People](People), and an approved report can be emailed to them.
