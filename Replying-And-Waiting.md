@@ -4,6 +4,8 @@
 
 Once you have answered a ticket, the ball is often in the requester's court. These options let FreeITSM handle that moment for you: set the status in the same click as Send, take tickets out of the queue until the requester answers, and bring them back - with the right status - when they do.
 
+📘 **Step-by-step guide with screenshots:** [What's new in FreeITSM 6.8.0 (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Whats-New-In-6.8.0.pdf) - this feature and everything else in 6.8.0.
+
 **None of it is switched on in a new install.** Every status behaves as before, there is one Send button, and replying assigns nothing, until you choose otherwise.
 
 ---
