@@ -586,6 +586,7 @@
     - [↳ 🛠️ Internal domain monitoring - Developer Guide](Internal-Domain-Monitoring-Developer-Guide)
     - [↳ 🔀 Split DNS - Developer Guide (#249)](Split-DNS-Developer-Guide)
   - [↳ 🏠 Internal monitoring - design (#203)](Domains-Internal-Monitoring-Design)
+  - [↳ 📝 Monitoring improvements - design (#551)](Domains-Monitoring-Improvements-Design)
 - [🗂️ Files](Files)
   - [↳ 🛠️ S3 follow-ups - review (#528)](Files-S3-Follow-Ups-PR-Review)
   - [↳ 🛠️ Files - Developer Guide](Files-Developer-Guide)
