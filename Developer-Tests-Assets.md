@@ -625,3 +625,23 @@ A licence linked to the contract it is bought under ([#577](https://github.com/e
 ```
 FREEITSM_TEST_DATABASE=<db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/software-licence-contract.php
 ```
+
+---
+
+## `tests/cmdb-redundant-supply.php`
+
+Redundant supplies and combined failures ([#523](https://github.com/edmozley/freeitsm/issues/523)) - the requester's own table and acceptance cases on CIs drawn by hand: one UPS gives SERVER-A *redundancy reduced* and SERVER-B *affected*; both UPSs together give SERVER-A *affected* (the union of single failures cannot); the outage travels on to the VM; two PDUs on one UPS are not independent; other dependencies stay mandatory; *treat as unknown* keeps it visible; `supply_switching` is listed; nothing marked = as before; the single-CI call is unchanged. 18 checks, ZZRS rows removed. See [CMDB impact analysis §10c](CMDB-Impact-Analysis-Developer-Guide#10c--redundant-supply-and-several-failed-cis-after-680-523).
+
+```
+php tests/cmdb-redundant-supply.php
+```
+
+---
+
+## `tests/cmdb-impact-scenario.php`
+
+"If these failed" over HTTP ([#523](https://github.com/edmozley/freeitsm/issues/523)): the CI page's endpoint with `also=` (SERVER-A affected, the other CI named, an unreadable or non-existent id refused), `GET /cmdb/impact?objects=` (and 422 without), and a change linked to both UPSs showing SERVER-A affected. 10 checks; its CIs, type, change and key are removed.
+
+```
+FREEITSM_TEST_DATABASE=<db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/cmdb-impact-scenario.php
+```

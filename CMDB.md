@@ -189,6 +189,7 @@ A failure that reaches a VM in a two-node cluster does not always take it down: 
 |---|---|---|
 | **Redundant membership** | "is a member of" (a node to its cluster) | Losing some members gives the group **Redundancy reduced**; losing all of them, **Affected** |
 | **Placement with failover** | "runs on", **only for highly available roles** | When the host fails, the role **May be interrupted** while its cluster has another member, and is **Affected** when it has none |
+| **Redundant supply** *(after 6.8.0, [#523](https://github.com/edmozley/freeitsm/issues/523))* | "is powered by", "uplinks to", a service on two servers - a consumer's alternative supplies | Losing **some** of its supplies gives the consumer **Redundancy reduced**; losing **all** of them, **Affected** - which then travels on through its other dependencies |
 | None | everything else | An ordinary dependency: **Affected** |
 
 A VM that merely runs on a cluster node and is not a clustered role is an ordinary dependency - give it an ordinary "runs on" type, so it shows as **Affected**.
@@ -205,6 +206,20 @@ With either marked, every item in the panel carries a grade:
 **How paths combine:** an item takes the grade of what it depends on, and the **most severe** grade among its paths wins. A possible failover on one path never softens a hard dependency on another: an application that needs both a highly available VM and an ordinary one is **Affected**. **Unknown is never hidden:** an item graded by one path still says *"Also unknown, by way of …"* for another.
 
 Under the chain, **What this analysis does not know** is always listed when grades are used - quorum and the witness, shared storage, capacity, placement rules - and which members were **assumed available** because nothing records their state. **CMDB → Settings → Impact** decides what such a member counts as: *assume available, and say so* (the default) or the stricter *treat as unknown*. The headline tile then counts only what is **affected**.
+
+### Redundant supplies and "If these failed" *(after 6.8.0, [#523](https://github.com/edmozley/freeitsm/issues/523))*
+
+**A server with two power feeds keeps running when one UPS fails.** Mark your *is powered by* (or *uplinks to*, or *is served by*) type as **Redundant supply** and the panel says so: when UPS-A fails, SERVER-A shows **Redundancy reduced** - UPS-B remains - and a server fed only by UPS-A shows **Affected**. It is one generic kind, not power only: a directory service on two domain controllers, or DNS on two resolvers, works the same way.
+
+- **Two PDUs on one UPS are not independent.** If both of a server's feeds come from PDUs that hang off the same UPS, that UPS failing takes both PDUs, so the server is **Affected**.
+- **Other dependencies still count on their own.** A server's storage or switch makes it **Affected** whatever its power does.
+- **What it does not know** now also lists **capacity and switching**: a remaining feed is no proof it can carry the whole load, or that the switch-over works.
+
+**If these failed.** Beside *If this failed* on an item's page, **Add another** adds more items that fail at the same time - both UPSs, say. The panel becomes **If these failed**, lists them all under *Starts here* (each with a × to take it out), and works the result out for them **together**: both UPSs failing makes SERVER-A **Affected**, which two separate single failures could never show. The page address keeps the scenario (`?id=…&also=…`), so you can share or bookmark it. A **change**'s *could affect* ([Change Management](Change-Management)) now works out its linked items together in the same way, so a change that works on both UPSs in one window shows the server affected.
+
+![If these failed: both UPSs, and the servers and VM they reach](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/523-if-these-failed.png)
+
+How it was agreed: [CMDB redundant supply - Design](CMDB-Redundant-Supply-Design).
 
 It is a what-if view: it never opens an incident or changes a status page. [Hyper-V discovery](Hyper-V-Discovery) (#199, 4.2.0) can draw these relationships for you; they work just as well on relationships drawn by hand, which is how every other source is modelled for now.
 

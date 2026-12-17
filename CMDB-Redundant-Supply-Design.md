@@ -1,6 +1,6 @@
 # CMDB - redundant supplies and "If these failed" - Design
 
-**Status: PROPOSAL** - waiting on @Dr4inder's answers to the questions at the end. Nothing is built yet.
+**Status: AGREED and BUILT** (after 6.8.0) - @Dr4inder answered all five questions on 14 Dec 2026, each with my recommendation. User page: [CMDB - Redundant supplies and "If these failed"](CMDB#redundant-supplies-and-if-these-failed-after-680-523). Developer guide: [CMDB impact analysis §10c](CMDB-Impact-Analysis-Developer-Guide#10c--redundant-supply-and-several-failed-cis-after-680-523).
 
 *Requested in [#523](https://github.com/edmozley/freeitsm/issues/523) by @Dr4inder, extending the redundancy-aware impact analysis of #199.*
 
@@ -79,4 +79,9 @@ UPS polling, live state, automatic Service Status updates (as you said); N-of-M 
 
 | Date | Decision | Who |
 |---|---|---|
-| | *(waiting for answers)* | |
+| 14 Dec 2026 | 1a - any one supply is enough; a "supplies needed" number can follow if somebody needs it | @Dr4inder |
+| 14 Dec 2026 | 2a - one generic kind, used for power and network uplinks; its name and help text must not say "power" (@BWS-Support's case - a service on two domain controllers or two DNS resolvers - fits the same rule) | @Dr4inder, @BWS-Support |
+| 14 Dec 2026 | 3a - started from a CI's page; no separate Scenarios page for now | @Dr4inder |
+| 14 Dec 2026 | 4a - the URL (ids) is the saved scenario; named scenarios can follow | @Dr4inder |
+| 14 Dec 2026 | 5a - a change's *could affect* uses the combined walk straight away (closest to ITIL change enablement: assess the change as a whole) | @Dr4inder |
+| 17 Dec 2026 | Built in three stages as proposed; an `also` id that does not exist is refused, not dropped | me |

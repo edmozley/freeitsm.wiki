@@ -199,10 +199,65 @@ The target takes the most severe established grade (`cmdbImpactGradeRank()`); un
 - **TRAP: placement is for highly available roles only.** Part B gives a clustered VM and a non-clustered one different *runs on* types for this reason.
 - **`cmdbMemberState()` returns null today** (nothing records a CI's state). Part B will answer it from discovery for source-bound CIs: *up*, *down*, or *unknown* for a host the last report could not read. The setting decides what null counts as.
 
+## 10c. 🔌 Redundant supply and several failed CIs (after 6.8.0, #523)
+
+Design: [CMDB redundant supply - Design](CMDB-Redundant-Supply-Design) (agreed 14 Dec 2026).
+
+| Piece | Where |
+|---|---|
+| 🗄️ `cmdb_relationship_types.redundancy = 'supply'` | the same column; `CmdbSchemaService::saveRelationshipType()` accepts it (and, like the others, refuses it without an impact direction) |
+| ⚙️ `cmdbBlastRadiusMany($conn, array $rootIds, $tenantScope, ...)` | `includes/cmdb_impact.php` - `cmdbBlastRadius()` is now this with one root |
+| ⚙️ the `supply` branch in `cmdbImpactGrade()` | same file; `$roots` may be an int or a list |
+| 🔌 `api/cmdb/get_object_impact.php?id=&also=` | each extra CI must exist, be readable and be in the same company |
+| 🔌 `GET /cmdb/impact?objects=` | `apiCmdbImpactMany()` in `api/v1/resources/cmdb.php` |
+| ⚙️ `ChangesService::ciPicture()` | *could affect* = one combined walk per company over the linked CIs |
+| 🖥️ `cmdb/object.js` | `alsoFailed`, `openAlsoFailed()`, `removeAlsoFailed()`, `setAlsoInUrl()` |
+| 🧪 `tests/cmdb-redundant-supply.php`, `tests/cmdb-impact-scenario.php` | the requester's table and five cases; the page, REST and change over HTTP |
+
+**Several roots.** The walk starts with every failed CI already *seen* and on the first frontier, so none of them is listed as affected and each reached node's `depth` is its distance from the nearest one. Grading starts with all of them `affected`:
+
+```php
+$rootIds   = array_values(array_unique(array_map('intval', $rootIds)));
+$seen      = array_fill_keys($rootIds, true);
+$frontier  = $rootIds;
+...
+$grade = array_fill_keys($roots, 'affected');
+```
+
+That is the whole point of #523: **the union of two single failures** gives SERVER-A *redundancy reduced* twice; one combined walk gives *affected*.
+
+**The supply rule.** Like membership, a consumer's supplies are read from **all** supply relationships (the ones that still work are exactly the ones the walk did not reach). For a supply edge, the consumer is judged across all of its supplies at once:
+
+```php
+if ($e['kind'] === 'supply') {
+    // lost = graded affected; shaky = may_be_interrupted; the rest are checked with
+    // $alternatives() (up / assumed / unknown; a recorded "down" counts as lost)
+    if ($alive) {
+        if (!$lost && !$shaky && $downCount <= 0) { continue; }   // nothing of its supply was lost
+        $got = 'redundancy_reduced';
+    } elseif ($shaky) { $got = 'may_be_interrupted'; }
+    elseif ($alt['unknown']) { $unknownVia[$e['from']] = true; continue; }
+    else { $got = 'affected'; }
+```
+
+- It runs **before** the ordinary "a source graded unknown makes this path unknown" rule: one unknown UPS must be weighed against the other supplies, not decide on its own.
+- A supply that is itself only *redundancy reduced* still counts as up.
+- **Shared upstream** needs no special code: two PDUs on UPS-A are both graded *affected* by the ordinary walk before the server's supply rule looks at them.
+- When a supply type was used, `limits` gains `supply_switching`.
+
+**The supplier is the side whose failure reaches the other**, read from the type's direction (`to_from`: *SERVER-A is powered by UPS-A* - the `to` side supplies). Supplier rows are filtered to the walk's company and exclude retired CIs (`cmdbNotRetiredSql()`), like every other edge.
+
+**TRAPs found while building**
+
+- **`analystCanAccessCmdbObject()` lets an administrator through for any id - even one that does not exist.** `get_object_impact.php` checks each `also` id exists first, or a mistyped one would vanish from the scenario without a word (caught by `tests/cmdb-impact-scenario.php`).
+- **`cmdb/object.js` has a top-level `let history`** (the CI's change history, #508), which hides the browser's own. The scenario's address is written with `window.history.replaceState()` - a bare `history.replaceState` throws and the panel never updates.
+
+**Design decisions (#523)** - all five were answered *a* by the requester on 14 Dec 2026, which were my recommendations: any one supply is enough (no N-of-M yet); one generic kind, not power only (so its name and help never say "power"); started from a CI's page; the URL is the saved scenario; changes switch to the combined walk straight away.
+
 ## 11. ⬜ Not built yet
 
 - **Prose summary of the blast radius.** `docs/cmdb.md` V2 §1 — the walk now returns hop counts and how each object was reached, so this is a prompt change, not a traversal.
 - **An in-page graph visualisation.** The panel itself is a grouped list, and that is now a settled choice rather than a gap — **§10 above ships the picture** by handing off to [Network Mapper](Network-Mapper) instead of adding a second renderer and a charting dependency here. `docs/cmdb.md` V2 §4 records why.
 - **Impact-weighted ticket priority.** iTop derives priority from impact × urgency fed by the CMDB. FreeITSM has no `urgency` concept at all — it would be a tickets-side change.
-- ~~**Impact on the change record.**~~ *Built after 5.19.0 ([#509](https://github.com/edmozley/freeitsm/issues/509)): a change lists the CIs it touches and the union of their blast radius - see [Change Management - Developer Guide](Change-Management-Developer-Guide#configuration-items-after-5190-509). Several failed CIs at once is designed in [CMDB redundant supply - Design](CMDB-Redundant-Supply-Design) (#523).*
+- ~~**Impact on the change record.**~~ *Built after 5.19.0 ([#509](https://github.com/edmozley/freeitsm/issues/509)): a change lists the CIs it touches and the union of their blast radius - see [Change Management - Developer Guide](Change-Management-Developer-Guide#configuration-items-after-5190-509). Since 6.8.0 its *could affect* is one combined walk over the linked CIs (§10c, #523).*
 - **Status-page linkage.** `status_services` and `cmdb_objects` know nothing about each other, so a CI outage cannot propose the status update.

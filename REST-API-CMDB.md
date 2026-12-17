@@ -121,7 +121,21 @@ The blast radius before you touch something:
 
 The first three lists are what is attached **directly**. `blast_radius` is everything ultimately affected - each object once, at its shortest `depth`, with the hop that reached it (`via_kind`: `child`, `relationship` or `property`; `via_label` is the verb or property label). If `blast_radius_truncated` is `true` the walk hit its depth or size limit and the list is incomplete - say so rather than presenting it as the whole picture.
 
-**Grades (#199):** when a relationship type is marked as redundant membership or placement with failover, each `blast_radius` entry also has `grade` (`affected`, `may_be_interrupted`, `redundancy_reduced`, `unknown`), `grade_via` and `unknown_via`, and `blast_radius_grades` gives `used`, `counts` and `limits` - see [CMDB](CMDB#clusters-failover-and-the-four-grades-199).
+**Grades (#199, #523):** when a relationship type is marked as redundant membership, placement with failover or redundant supply, each `blast_radius` entry also has `grade` (`affected`, `may_be_interrupted`, `redundancy_reduced`, `unknown`), `grade_via` and `unknown_via`, and `blast_radius_grades` gives `used`, `counts` and `limits` - see [CMDB](CMDB#clusters-failover-and-the-four-grades-199).
+
+### 🟢 `GET /cmdb/impact?objects=12,15` — if these failed &nbsp; `🔑 cmdb_objects.read`
+
+*(after 6.8.0, [#523](https://github.com/edmozley/freeitsm/issues/523))* One walk from several CIs that fail **at the same time**, graded together - not the union of each one's own blast radius. With a relationship type marked *redundant supply*, a server fed by two UPSs is `redundancy_reduced` when either fails alone and `affected` when both are in `objects`.
+
+```json
+{ "data": { "objects": [ { "id": 12, "name": "UPS-A", "class_name": "UPS" }, { "id": 15, "name": "UPS-B", "class_name": "UPS" } ],
+    "blast_radius": [ { "id": 31, "name": "SERVER-A", "depth": 1, "grade": "affected", "...": "as above" } ],
+    "blast_radius_truncated": false,
+    "blast_radius_grades": { "used": true, "counts": { "affected": 1, "may_be_interrupted": 0, "redundancy_reduced": 0, "unknown": 0 },
+        "limits": [ "quorum", "storage", "capacity", "placement_rules", "supply_switching" ] } } }
+```
+
+Every object must be within the key's companies (`404` otherwise) and all in the same company (`422`); at most 20. The objects themselves are not listed in `blast_radius`.
 
 ### 🟢 `GET /cmdb/objects/{id}/history` — change history &nbsp; `🔑 cmdb_objects.read`
 
