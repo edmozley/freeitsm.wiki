@@ -14,6 +14,7 @@ purpose.
 | Test | Needs |
 |---|---|
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
+| [`corner-spacing-guard.php`](#testscorner-spacing-guardphp) | Nothing (files only) - in CI |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
@@ -1081,3 +1082,15 @@ Policies stage 2 ([Policies - Developer Guide §7](Policies-Developer-Guide#7-st
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/lms-policies-stage2.php
 ```
+
+## `tests/corner-spacing-guard.php`
+
+Added by PR [#555](https://github.com/edmozley/freeitsm/pull/555) (@cloudcogsio, [review](Corners-Spacing-Tokens-PR-Review)). Counts the literal corners (`border-radius`) and spacing (`padding`, `margin`, `gap`) in every stylesheet and page and compares them with `tests/baselines/corners.json` and `spacing.json`: a file's count may only go down, and a new file starts at zero - use the `--radius-*` / `--space-*` tokens. It also checks `theme.css` still defines each token at the value the one-pass swap relied on. The files and exemptions (emails, TinyMCE's iframe, uploaded courses in `lms/content/`) are the font-size guard's, from `tests/support/font_size_scope.php`.
+
+```
+php tests/corner-spacing-guard.php            # check
+php tests/corner-spacing-guard.php --update   # after a conversion lowers a count: lock it in
+```
+
+Runs in CI (*Web exposure* job), next to the font-size guard.
+
