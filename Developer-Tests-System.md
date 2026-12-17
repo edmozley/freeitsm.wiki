@@ -53,6 +53,7 @@ purpose.
 | [`project-numbering.php`](#testsproject-numberingphp) | Database (ZZPN lists and projects, removed; numbering settings put back) |
 | [`job-logs.php`](#testsjob-logsphp) | Database (ZZ runs and settings, put back), a temporary folder, and the install's `logs/` for the HTTP part |
 | [`domain-transfer-lock.php`](#testsdomain-transfer-lockphp) | Nothing |
+| [`domain-status-checks.php`](#testsdomain-status-checksphp) | Database (a zz- domain and a ZZ status, removed) |
 | [`domain-cost-centre.php`](#testsdomain-cost-centrephp) | Database (zzcc domains and a ZZCC cost centre, removed) |
 | [`job-scheduler.php`](#testsjob-schedulerphp) | Database (job_schedules rows; never starts a real job) |
 | [`domains-internal-endpoints.php`](#testsdomains-internal-endpointsphp) | Nothing for parts 1-2 (local TLS servers it starts); part 3 the database (zz- rows, removed) |
@@ -449,6 +450,16 @@ It creates a throwaway project, two stages and three tasks named **ZZPO**. The t
 
 ```
 php tests/project-plan-order.php
+```
+
+---
+
+## `tests/domain-status-checks.php`
+
+Statuses that pause the security checks, and the cost that "changed" on every save ([#551](https://github.com/edmozley/freeitsm/issues/551)): an unchanged cost writes no history and a real change does (shown as `13.00`); a status with **Run security checks** off leaves its domains out of the scheduled checks and the weekly watches but not the registry lookups; the domain page is told which status paused it; a save without the field keeps it. 12 checks. Against the old code the first one fails - the reported bug. See [Domains developer guide §8.1](Domains-Developer-Guide#81-statuses-that-pause-the-checks-after-670-551).
+
+```
+FREEITSM_TEST_DATABASE=<db> php tests/domain-status-checks.php
 ```
 
 ---

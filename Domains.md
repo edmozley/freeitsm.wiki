@@ -177,6 +177,9 @@ Email alerts are **off until you switch them on** in **Domains → Settings → 
 - After a domain lapses, a reminder every 7 days for 45 days, while it can still be rescued.
 - **One digest per person**, not one email per domain.
 - Domains whose status has alerts off (*Letting lapse*, *Cancelled*) and domains set to *Do not renew* are left out.
+- **A status can also pause the security checks** (after 6.7.0, [#551](https://github.com/edmozley/freeitsm/issues/551)). In **Domains -> Settings -> Statuses**, edit a status and clear **Run security checks for domains with this status**. Its domains then get no scheduled health checks and no weekly certificate or look-alike watches - so a domain you are letting go stops losing points as its DNS moves to the registrar's parking page. The domain's **Security** tab says the checks are paused and that the results shown are from the last check. Registration lookups carry on (you still see when it is released), and **Check now** still works. **On for every status by default** - nothing changes until you clear it.
+
+![The status dialog with "Run security checks for domains with this status" switched off](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/551-status-checks.png)
 - Optionally raise a **task or ticket** at the renewal window, assigned to the domain's owner.
 - The owner's **notification bell** hears about expiring domains, expiring certificates and detected changes whether or not email is on - each switchable in **System → Preferences**.
 - **Workflows** can trigger on any domain event.

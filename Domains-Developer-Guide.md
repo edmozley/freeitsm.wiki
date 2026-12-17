@@ -152,6 +152,35 @@ Serious changes (registrar, name servers, MX moving; a lock or DNSSEC going off)
 
 `domainScheduledRun()` works to a **time budget**, not a count: lookups (paced per registry host), then checks, then the weekly watches, then alerts, the calendar (both kinds) and `domainStatusRun()` - Service Status raising (mode auto) and resolving (§12). Oldest first, never-looked-up first; each domain finished or not started. `cron/domains.php` holds a MySQL `GET_LOCK` so two runs never overlap. The page-load fallback (`api/domains/tick.php`) runs a 25-second batch at most once an hour and never waits the page.
 
+### 8.1 Statuses that pause the checks (after 6.7.0, [#551](https://github.com/edmozley/freeitsm/issues/551))
+
+`domain_statuses.security_checks` (`TINYINT(1) NOT NULL DEFAULT 1`) - 0 takes a status's domains out of step 2 (health checks) and step 3 (CT and look-alike watches). Step 1, registry lookups, is deliberately left alone: a domain being let go still needs its registration followed until it is released. The helpers live in `includes/domains/status_checks.php`:
+
+```php
+function domainStatusChecksSql(PDO $conn, string $alias = 'd'): string
+{
+    if (!domainStatusChecksReady($conn)) return '';
+    return " AND NOT EXISTS (SELECT 1 FROM domain_statuses dsc WHERE dsc.id = $alias.status_id AND dsc.security_checks = 0)";
+}
+```
+
+- `NOT EXISTS`, not a join on the status: a domain with **no** status must stay checked.
+- Empty before Database Verification, so an old schema checks everything as before.
+- The scheduler adds it as `$checksOn` to the step 2 query and to both `domainWatchDue()` `$where` strings (alias `d`).
+- `domainChecksPausedBy($conn, $id)` gives the status name to `domainDetail()` (`checks_paused_by`), which the Security tab shows above the results.
+- `DomainsService::saveStatus()` writes the column only when `security_checks` is sent and the column exists, so an older caller (the REST API, a cached page) cannot reset it.
+- **Check now** is not filtered - asking is deliberate.
+
+Tests: `tests/domain-status-checks.php` (12 checks; also proves registry lookups are not filtered).
+
+### 8.2 Money fields compare with two decimals (#551)
+
+`validateField()`'s `money` case returns `number_format(round($v, 2), 2, '.', '')`, so `'12.5'` becomes `'12.50'` - what the `DECIMAL(10,2)` column reads back. With `(string)round(12.5, 2)` (`'12.5'`) `same()` saw a change on every save and wrote a `cost` history row. Assets already compared decimals as floats; contracts and software keep no field history, so Domains was the only one affected.
+
+### 8.3 "No certificate found" is not "not checked"
+
+`renderCerts()` in `assets/js/domains-view.js` used `cert.none_live` ("No certificates checked yet") whenever the list was empty. It now uses `cert.none_found` ("Checked {when} - no website certificate was found") once `D.checked_at` is set - a defensive domain with no website no longer looks as if it is waiting for a check.
+
 ---
 
 ## 9. Companies
