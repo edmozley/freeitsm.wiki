@@ -38,6 +38,7 @@ half failed before deciding how worried to be.
 | [`workflow-task-actions.php`](#testsworkflow-task-actionsphp) | The throwaway database config.php uses (two ZZ tasks, a workflow, notes, comments and runs, removed) |
 | [`workflow-attach-checklist-scope.php`](#testsworkflow-attach-checklist-scopephp) | The throwaway database config.php uses (two ZZ checklist templates, the checklist attached to the oldest ticket, a ZZ note and the runs, removed) |
 | [`workflow-run-order.php`](#testsworkflow-run-orderphp) | A scratch database it creates and drops; the mysql client |
+| [`ticket-category-picker.php`](#teststicket-category-pickerphp) | The database (the setting, put back) and the install's URL (forged analyst and portal sessions, removed) |
 | [`workflow-category-routing.php`](#testsworkflow-category-routingphp) | The throwaway database config.php uses (ZZ categories, workflows, tickets and runs, removed; other workflows on the same triggers paused and put back) |
 | [`project-member-companies.php`](#testsproject-member-companiesphp) | A scratch database it creates and drops; the mysql client |
 | [`people-org.php` and `people-org-api.php`](#testspeople-orgphp-and-testspeople-org-apiphp) | Database (rolled back); the API suite also a running install (tagged rows, removed) |
@@ -591,6 +592,16 @@ FREEITSM_TEST_DATABASE=<the throwaway db config.php uses> php tests/workflow-att
 ```
 
 13 checks. Runs Database Verify first. The attached checklist, the templates, the note and the runs are deleted in `finally`. See [Workflow engine - Developer Guide](Workflow-Engine-Developer-Guide).
+
+## `tests/ticket-category-picker.php`
+
+Category, then subcategory ([#549](https://github.com/edmozley/freeitsm/issues/549)): never saved = one list, `levels` read, anything else falls back; the reading pane's and the portal's endpoints say which over HTTP; both pages mark their selects only in `levels` mode, give every option its depth and load `category-cascade.js`; the helper writes back to the original select. 12 checks. See [Ticket categories - Developer Guide §6a](Ticket-Categories-Developer-Guide#6a--a-dropdown-for-each-level-after-680-549).
+
+```
+FREEITSM_TEST_DATABASE=<db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/ticket-category-picker.php
+```
+
+---
 
 ## `tests/workflow-category-routing.php`
 

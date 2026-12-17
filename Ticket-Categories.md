@@ -77,6 +77,21 @@ The picker is **optional** and only appears if you have switched the category fi
 
 Categories tied to a ticket type are never offered on the portal, because the portal form has no ticket type field to give them any context.
 
+### Category, then subcategory *(after 6.8.0, [#549](https://github.com/edmozley/freeitsm/issues/549))*
+
+With many subcategories, one long list gets hard to read. **Tickets → Settings → Categories → How the category is chosen** offers:
+
+| Choice | What you get |
+|---|---|
+| **One list, subcategories indented** *(default - as before)* | One dropdown with the whole tree |
+| **A dropdown for each level** | A dropdown of the top-level categories; choose one and a second dropdown shows only its subcategories (and a third for the level below). Leaving a lower dropdown on **-** keeps the level above |
+
+It applies to the ticket (**Category** and **Category at close**) and to the portal's *What is this about?*. The ticket still stores one category, exactly as before - only the way it is picked changes - so reports and workflows see no difference.
+
+![How the category is chosen, on the Categories tab](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/549-setting.png)
+
+![A ticket's category as a dropdown for each level](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/549-reading-pane.png)
+
 ---
 
 ## 5. 🗄️ Retiring, not deleting

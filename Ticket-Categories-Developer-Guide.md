@@ -135,6 +135,41 @@ The keys are declared as `setting_keys` on the Categories tab in `tickets/settin
 
 ---
 
+## 6a. 🪜 A dropdown for each level (after 6.8.0, #549)
+
+`ticket_category_picker` in `system_settings` - `list` (default, never saved) or `levels` - read by `ticketCategoryPickerMode()` in `includes/ticket_categories.php`, owned by the Categories tab (`setting_keys` in `tickets/settings/manifest.php`), saved on change like `workflow_category_match`. `get_ticket_classification.php` returns it as `category_picker`, the portal's `get_ticket_categories.php` as `picker`.
+
+**The original `<select>` stays the one source of truth.** In `levels` mode the pages only *mark* their category selects - `data-cat-cascade` - and give every option its depth; `assets/js/category-cascade.js` does the rest:
+
+```js
+// inbox.js - categoryOptionsFor()
+return `<option value="${c.id}" data-depth="${Number(c.depth || 1)}" ...>`;
+// the reading pane's selects
+<select ... id="categorySelect" onchange="assignCategory()"${ticketCategoryPicker === 'levels' ? ' data-cat-cascade' : ''}>
+```
+
+The helper hides the original, reads the tree from its options (they are already in tree order, so an option's parent is the nearest one above it a level up), and draws a dropdown per level beside it. A choice sets the original's value and fires **its** `change`:
+
+```js
+const value = s.value || (i > 0 ? (path[i - 1] ? path[i - 1].id : '') : '');
+select.value = value;
+select.dispatchEvent(new Event('change', { bubbles: true }));
+```
+
+so `assignCategory()` and the portal's submit save exactly as before. **"-"** on a lower level keeps the level above - the same as choosing that level in the long list.
+
+TRAP: `refilterCategoriesForType()` rebuilds a select's options with `innerHTML` when the ticket type changes. The helper therefore watches the page with a `MutationObserver` and rebuilds the dropdowns whenever a marked select appears or its options change - attaching once would leave them stale.
+
+Tests: `tests/ticket-category-picker.php` (12 checks: the setting, both endpoints over HTTP, the marking and the helper's write-back). The dropdowns were checked in a browser on prtest: three levels drawn, a choice moves the original's value, and the ticket saved the leaf.
+
+### Design decisions (#549)
+
+| Date | Decision | Options | Picked | Why | Who |
+|---|---|---|---|---|---|
+| 17 Dec 2026 | A setting, default one list | always cascade / setting | setting | opinions differ - a short list reads best as one; nothing changes on upgrade | me, house rule |
+| 17 Dec 2026 | Install-wide, not per company | per company / install | install | it is how the field is drawn, not what it holds; one Categories-tab choice like the workflow match | me |
+| 17 Dec 2026 | Keep the original select, enhance it | new field / enhance | enhance | one value, one save path; the ticket still stores the leaf only (§2) | me, house rule |
+
 ## 7. 🎨 Two UI notes worth keeping
 
 **The real toggle classes are `toggle-switch` / `toggle-slider`.** There is no `.switch` / `.slider` rule anywhere in FreeITSM — the Time tracking tab had been shipping bare checkboxes because of it (fixed as #1547). Grep before assuming a class exists.
