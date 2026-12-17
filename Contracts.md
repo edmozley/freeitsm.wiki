@@ -37,6 +37,10 @@ Read-only detail view with all fields organised into sections. Contract-terms co
 
 Below the contract details: an **Equipment** panel, plus **Related Tasks** and **Related Calendar Events** sections listing everything currently linked.
 
+**Software licences** *(after 6.7.0, [#577](https://github.com/edmozley/freeitsm/issues/577))* lists the licences bought under the contract - application, status, how it is counted, seats and renewal - each linking to the licence. Link a licence from **Software -> Licences** (its **Contract** field). Shown to people who can open Software.
+
+![A contract's Software licences section](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/577-contract-licences.png)
+
 **Equipment** lists the assets this contract covers — phones and SIMs on a mobile agreement, a router on an internet agreement, machines on a maintenance contract. Add them with a search picker; each link carries an optional reference such as a phone number, and an asset gains a **Contracts** tab showing the supplier, the end date and the notice date. See [Equipment covered by a contract](Linking-Equipment-to-Contracts).
 
 > ⚠️ Since 3.5.0 a contract belongs to a company and covers only that company's equipment — the picker offers only its assets, and linking another company's is refused. The equipment list is still filtered to what the reader can reach, and reports no count of what was withheld.

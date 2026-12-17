@@ -615,3 +615,13 @@ Retiring a CI ([#510](https://github.com/edmozley/freeitsm/issues/510)). Needs `
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/cmdb-retire.php
 ```
+
+---
+
+## `tests/software-licence-contract.php`
+
+A licence linked to the contract it is bought under ([#577](https://github.com/edmozley/freeitsm/issues/577)): it saves with a contract and keeps it when a save leaves the field out; an unknown contract is refused; the list endpoint, over HTTP as the analyst, gives the contract's label, offers it in the picker and lists the licence under `?contract_id`; deleting the contract and an empty value both clear the link. 9 checks; its ZZ application, contract and licence are removed. See [Cloud applications and renewals - Developer Guide §8](Cloud-Applications-and-Renewals-Developer-Guide#8--a-licence-under-a-contract-577).
+
+```
+FREEITSM_TEST_DATABASE=<db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/software-licence-contract.php
+```

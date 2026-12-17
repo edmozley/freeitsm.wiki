@@ -57,6 +57,9 @@ Term is optional: a licence with no term behaves as before.
 - Vendor contact
 - Notes
 - Status (Active / Expired / Cancelled)
+- **Contract** *(after 6.7.0, [#577](https://github.com/edmozley/freeitsm/issues/577))* - the contract the licence is bought under, so its renewal date, notice period and cost are read in one place. Shown to people who can open Contracts, offering the contracts they can see; a licence linked to a contract you cannot see says so and keeps the link when you save. **None by default.** The contract's page lists its licences under **Software licences**, and deleting the contract clears the link.
+
+![The Contract field on a licence](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/577-licence-contract.png)
 
 ### Listing
 
@@ -92,6 +95,6 @@ Interactive guide at `software/help.php` covering software inventory, dashboard 
 | Table | Purpose |
 |-------|---------|
 | `software_inventory` | One row per machine × installed application |
-| `software_licences` | Licence records. `licence_type` = how it is counted; `licence_term` (5.11.0) = how long it lasts. `SoftwareService` (`includes/services/software.php`) is the one place they are written: `TERMS`, `legacyTerm()` (the old "Subscription" type, sent), `migrateLegacyTerms()` (Database Verification), `termReady()` (the column exists yet). Test: `tests/software-licence-term.php` |
+| `software_licences` | Licence records. `contract_id` (after 6.7.0, #577) = the contract it is bought under - see [Cloud applications and renewals - Developer Guide §8](Cloud-Applications-and-Renewals-Developer-Guide#8--a-licence-under-a-contract-577). `licence_type` = how it is counted; `licence_term` (5.11.0) = how long it lasts. `SoftwareService` (`includes/services/software.php`) is the one place they are written: `TERMS`, `legacyTerm()` (the old "Subscription" type, sent), `migrateLegacyTerms()` (Database Verification), `termReady()` (the column exists yet). Test: `tests/software-licence-term.php` |
 | `software_licence_assignments` | *(#437)* A licence's seats: a person (`user_id`) or a device (`asset_id`); `removed_datetime` set = an earlier holder. `SoftwareSeats` (`includes/services/software_seats.php`) |
 | `apikeys` | Generated API keys with usage tracking. ⚠️ Note the spelling: `apikeys`, **not** `api_keys`, which is the separate REST API v1 key store behind **System → API**. Two different key systems, and only this one authenticates the [inventory agent](Inventory-Agent) |

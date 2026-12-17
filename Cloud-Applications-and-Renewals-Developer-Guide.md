@@ -142,6 +142,33 @@ The mistake behind the wrong claim: a `grep` of `watchtower/` returned nothing, 
 
 ---
 
+## 8. 📄 A licence under a contract (#577)
+
+After 6.7.0 ([#577](https://github.com/edmozley/freeitsm/issues/577)) `software_licences.contract_id` (`INT NULL`, index `idx_software_licences_contract`; `ON DELETE SET NULL` in `freeitsm.sql`) names the contract a licence is bought under.
+
+**The rule: software has no company, the contract does.** So the link is allowed to any contract the person saving can **see**, and a licence shows its contract's name only to someone who can see that contract:
+
+```php
+// SoftwareService::checkContract() - on save
+[$vis, $args] = contractVisibilitySqlForScope($conn, $ctx->companyScope, 'k');
+$st = $conn->prepare("SELECT 1 FROM contracts k WHERE k.id = ?$vis");
+
+// api/software/get_licences.php - on read
+[$kVis, $contractArgs] = contractVisibilitySql($conn, $analystId, 'k');
+$contractCols = ", l.contract_id,
+        (SELECT CONCAT(k.contract_number, ' - ', k.title) FROM contracts k WHERE k.id = l.contract_id$kVis) AS contract_label";
+```
+
+- `saveLicence()` writes `contract_id` on update **only when it is sent** - the form sends it only when it offered the field (`licenceContracts !== null`), so an analyst without Contracts cannot clear a link by saving.
+- A licence linked to a contract the reader cannot see gets the option *A contract you cannot see* with that id, so saving keeps it.
+- `get_licences.php?with=contracts` adds the picker list (null without Contracts access); `?contract_id=N` lists one contract's licences for `contracts/view.php` (`loadRelatedLicences()`, behind `CT_SHOW_SOFTWARE`).
+- TRAP: Database Verification creates no foreign keys, so `ContractsService::deleteContract()` clears `software_licences.contract_id` itself, beside tasks, calendar events and RFPs.
+- `contractLinkReady()` guards every use - before Database Verification the field is hidden and nothing is written.
+
+Tests: `tests/software-licence-contract.php` (9 checks, including the list endpoint over HTTP).
+
+Not in this (yet): keeping the licence's renewal date and notice period in step with the contract's - the requester called that a bonus; the link is the part that removes the double entry from view.
+
 ## See also
 
 - [Cloud applications and licence renewals](Cloud-Applications-and-Renewals) — the user-facing page
