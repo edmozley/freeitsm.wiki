@@ -664,3 +664,13 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ```
 
 See [Replying and waiting - Developer Guide](Replying-And-Waiting-Developer-Guide).
+
+---
+
+## `tests/ticket-portal-origin.php`
+
+The origin a portal ticket gets, and the workflow action that sets one ([discussion #568](https://github.com/edmozley/freeitsm/discussions/568)): Database Verification pointed the setting at the shared **Portal** origin without seeding a second one; a new portal ticket gets it, **None** leaves it empty, an origin already set is kept; both portal paths apply it; **Set ticket origin** sets an origin and refuses an inactive one. 11 checks; its ZZ tickets and origin are removed and the setting put back. See [Tickets settings developer guide](Tickets-Settings-Developer-Guide#portal-origin-tickets_portal_origin_id-discussion-568).
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/ticket-portal-origin.php
+```

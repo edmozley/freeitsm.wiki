@@ -661,7 +661,7 @@ Each module has an interactive help guide at `tickets/help.php` — scroll-spy s
 **Tickets → Settings**:
 - Departments
 - Ticket types
-- Ticket origins
+- Ticket origins - and, on **General**, **Origin for tickets raised in the self-service portal** (after 6.7.0, [discussion #568](https://github.com/edmozley/freeitsm/discussions/568)): tickets raised in the portal - *Report a problem*, and catalogue requests that become tickets - get this origin, so reports and workflows (*A ticket is created* with a condition on **Origin**) can tell them apart. Database Verification sets it once to the **Portal** origin that the default origins have always included; choose **None** to leave portal tickets without one. A workflow can also change a ticket's origin with the action **Set ticket origin**.
 - Statuses (with Pause-SLA flag per status — see [SLA Management](SLA-Management))
 - Priorities (with response and resolution targets per priority — see [SLA Management](SLA-Management))
 - Rota locations

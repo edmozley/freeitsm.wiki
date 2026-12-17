@@ -102,7 +102,7 @@ The owners come from `setting_keys` on each manifest tab, gathered by `settingKe
 | `indexing` | `attachment_extract_cron`, `attachment_extract_opportunistic` |
 | `rota` | `rota_include_weekends` |
 | `numbering` | `ticket_number_style`, `ticket_number_format`, `ticket_number_start`, `ticket_number_scope`, `ticket_number_reset`, `ticket_number_renumber` |
-| `general` | `reopen_on_customer_reply`, `snooze_wake_hour`, `ticket_workspace_mode`, `ticket_list_export`, `ticket_reply_to`, `ticket_collapse_*` (5), `ticket_group_older`, `ticket_group_show`, `ticket_flag_duplicates`, `ticket_team_folders`, `ticket_ai_summary_*` (4), `ticket_ai_read_enabled`, `ticket_ai_confidential` |
+| `general` | `reopen_on_customer_reply`, `tickets_portal_origin_id`, `snooze_wake_hour`, `ticket_workspace_mode`, `ticket_list_export`, `ticket_reply_to`, `ticket_collapse_*` (5), `ticket_group_older`, `ticket_group_show`, `ticket_flag_duplicates`, `ticket_team_folders`, `ticket_ai_summary_*` (4), `ticket_ai_read_enabled`, `ticket_ai_confidential` |
 | `privacy` | `portal_third_party_visibility` |
 | `reply-cleanup` | `tickets_reply_cleanup_provider`, `_model`, `_api_key`, `_verify_ssl`, `_tone` |
 
@@ -189,6 +189,18 @@ There are no `TRAP:` comments in this file. These are the warnings its comments 
 The **Department field** panel on the Custom fields tab (`#deptFieldPanel`) hides the ticket Department field and sets the department new tickets start in, install-wide and per company. It reads and saves through `api/tickets/department_field_settings.php` (under `TICKETS_CUSTOM_FIELDS`), not the generic writer, because that endpoint runs the guards: Department cannot be hidden where Mandatory fields requires it at closure, and a default must be an active department. Two other tabs carry guards for it - Mandatory fields (`save_mandatory_fields_settings.php`) refuses ticking Department where it is hidden, and Departments (`save_department.php`, `delete_department.php`) refuses deactivating or deleting a department that is a default. Hiding is presentation only; departments decide folders, rules and routing, not who may open a ticket.
 
 The full write-up - storage, the default on every channel, the guards, the panel and the inbox code - is **[Department field settings - Developer Guide](Department-Field-Settings-Developer-Guide)**.
+
+## Portal origin (`tickets_portal_origin_id`, discussion #568)
+
+A dropdown on the General tab, owned by that tab in `manifest.php`: the id of the origin a portal ticket gets, `0` for none. `includes/ticket_portal_origin.php` reads it - only an active origin that is shared or the ticket's company's counts - and both portal paths call it straight after their INSERT, before anything fires `ticket.created`:
+
+```php
+// api/self-service/create_ticket.php and includes/catalogue_approvals.php
+require_once __DIR__ . '/../../includes/ticket_portal_origin.php';
+ticketApplyPortalOrigin($conn, (int)$ticketId);   // UPDATE ... WHERE origin_id IS NULL
+```
+
+Database Verification (`api/system/db_verify.php`, after the channel origins) writes the setting **only when it has never been saved**, pointing at the shared **Portal** origin the default seed has always made (or a hand-made *Self-service portal*), and creates **Portal** only if neither exists. TRAP: it must reuse that origin - an earlier draft seeded a second "Self-service portal" beside the default "Portal". The workflow action `set_ticket_origin` (`WorkflowEngine::action_set_ticket_origin`) uses the same "active, shared or the ticket's company's" rule. Tests: `tests/ticket-portal-origin.php` (11 checks).
 
 ## Drafts (`ticket_reply_drafts`, #563)
 
