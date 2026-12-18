@@ -107,6 +107,20 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 **The AI tools** follow FreeITSM's AI rule - tools first, screens and voice are just doors ([How AI fits together](How-AI-Fits-Together)): `search_purchase_orders` (filters: supplier, status, direction, cost centre, dates, text), `get_purchase_order` (with lines, links and sign-offs), and `purchase_order_spend` (totals grouped by supplier, cost centre, contract or month). They use the same service as the screens and the REST API, so they can never see more than the person asking.
 
+## Added after a checklist review (18 Dec 2026)
+
+*I checked the design against a 30-point list of what a good purchase order system should do. Most points were already built or planned; these were missing, and are added here with their stage.*
+
+| Addition | What it does | Stage | Why |
+|---|---|---|---|
+| **A category on every PO** | A category (hardware, software, services... - your own list, like ticket categories) on the record, in the list's filters and in spend reports | 2 | The approval chains already choose a chain "by category", but the PO had nowhere to hold one. Small, and it closes a gap in the design itself |
+| **Budget check and over-budget warning** | When a PO names a cost centre with a budget, the form shows what is committed, spent and left; going over **warns** by default, or **blocks** if a setting says so | 3 | The heart of #533's budgets - the design said "committed against budgets" but never what happens when a PO goes over |
+| **A PDF of an issued PO, emailed to the supplier** | For POs you issue: a PDF with your logo, the lines, the total and your terms, added to the PO's folder and sent to the supplier's contact from FreeITSM (sent through the email module, on the PO's history) | 3 | Without it an issued PO has to be retyped in a word processor. Belongs with approving POs before they are issued |
+| **VAT and tax** | Net, tax rate and gross - per line when line items are on, on the total otherwise; tax rates are a list in Settings | 3 | Anyone reconciling with finance needs net and gross apart, and the issued PDF needs them |
+| **Received quantity per line** *(optional)* | Each line records how many have arrived, so "ordered 10, received 6" shows on the PO and partial deliveries are visible | 3, optional | Useful for partial deliveries without bringing in invoices; only matters to teams that use line items, so built only if asked for |
+
+**Later, if asked:** standing and recurring POs (one PO with an end date and several deliveries, with an "expiring soon" notice). Most IT teams cover this with a contract, and Contracts already has renewal reminders - so it is written down, not planned.
+
 ## Settings
 
 | Setting | Level | Default |
@@ -118,6 +132,10 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 | Approval chains, and which POs use which (by category, or an *Only when* on the total) | Purchase orders -> Settings | one chain: supervisor, then manager |
 | Who is told when a PO is registered or approved | Purchase orders -> Settings | the approvers and the person who registered it |
 | When a returned PO comes back | Purchase orders -> Settings | carry on from the step that returned it (or: start again from the first step) |
+| Categories | Purchase orders -> Settings | a short starter list (Hardware, Software, Services, Other), renameable (stage 2) |
+| When a PO goes over its cost centre's budget | Purchase orders -> Settings | warn (or: block) (stage 3) |
+| Tax rates, and whether totals are entered net or gross | Purchase orders -> Settings | no tax shown until a rate is added (stage 3) |
+| The issued PO's PDF: logo, terms text, who it is sent from | Purchase orders -> Settings | the install's branding logo, no terms text (stage 3) |
 | Keep records for | Purchase orders -> Settings | forever (or: delete after N years, with a warning first) |
 | Separate companies | per company, like Contracts | a single-company install just has the one - nothing to set |
 | Register POs; approve; see all POs; manage settings | System -> Roles, under Purchase orders | not granted |
@@ -125,13 +143,15 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 ## Stages
 
 1. **Records** - the module, permissions, numbering, statuses, received and issued, supplier, customer or one-off organisation, optional line items, the module-managed Files folder with the original locked, register / edit / search / list, **the dashboard**, history. Usable on its own as a records system.
-2. **Approvals** - the approval-steps rules extracted and used for POs, notifications, Waiting for me (staff and portal), sign-offs, Returned for corrections, the signed approval page, Watchtower and workflow triggers.
-3. **Issued POs and budgets** - with @Shadowtech87's #533: approving POs before they are issued, cost-centre budgets, what is committed against them, and turning line items into assets and consumable stock.
+2. **Approvals** - the approval-steps rules extracted and used for POs, notifications, Waiting for me (staff and portal), sign-offs, Returned for corrections, the signed approval page, Watchtower and workflow triggers, **a category on every PO**.
+3. **Issued POs and budgets** - with @Shadowtech87's #533: approving POs before they are issued, cost-centre budgets, what is committed against them **with the over-budget warning (or block)**, **the issued PO's PDF emailed to the supplier**, **VAT and tax**, turning line items into assets and consumable stock, and **(optional) a received quantity per line**.
 
 ## Not in this
 
-- A purchasing request portal (people asking to buy things) - the catalogue already does requests.
-- Invoices, goods received, three-way matching, payments.
+- A purchasing request portal (people asking to buy things) - the catalogue already does requests. A "Request a purchase" catalogue item that opens a draft PO once approved is the FreeITSM way, if it is wanted later.
+- Invoices, goods received notes, three-way matching, payments - accounts payable, which the finance system already does; doing it here too would make two sources of truth for money.
+- Comparing supplier quotations side by side - a procurement platform's job. Each quote can be attached to the PO, with a note on which one won.
+- Built-in connectors to particular accounting or ERP products - the REST API (stage 1) and workflow triggers (stage 2) let them connect, without a connector to maintain for each product.
 - Legally qualified e-signatures.
 - Moving other file stores into Files.
 
@@ -165,4 +185,5 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 18 Dec 2026 | Joining POs up with other modules | standalone / **linked throughout** | links to contracts, suppliers, cost centres, tickets, changes, projects, assets and software in stage 1; calendar, Watchtower, reporting and workflows in stage 2; assets and consumables from line items in stage 3; REST API and read-only AI tools in stage 1 | a PO's value is what it connects to; the links are cheap once the record exists, and the AI can only answer questions about data it can reach | Ed |
 | 18 Dec 2026 | @acelr22's answers | - | total and currency enough (line items stay optional, off); suppliers, customers **and one-off organisations**; recorded sign-off enough; dashboard in stage 1; original never overwritten, versions and decisions kept, everything in backups | the requester's own needs; the dashboard and one-off senders are added to stage 1, the rest was already in the design | @acelr22 |
 | 18 Dec 2026 | A person who only does POs | - | module access to Purchase orders plus the Register permission, nothing else - already how FreeITSM permissions work | @acelr22's secretary must not see Tickets or Contracts | @acelr22 |
+| 18 Dec 2026 | A 30-point checklist of a good PO system | - | **added:** category (stage 2); budget check with warn-or-block, issued PO PDF emailed to the supplier, VAT and tax (stage 3); received quantity per line (stage 3, optional). **Later, if asked:** standing and recurring POs. **Not in this:** requisitions outside the catalogue, quote comparison, invoices and three-way matching, product-specific ERP connectors | the additions close real gaps (the category was already assumed by the approval chains); the rest belongs to the catalogue, a procurement platform or the finance system | Ed, me |
 | 18 Dec 2026 | Backups | a separate PO backup / **the existing backup** | PO records are in the database and PO documents in the Files store, both already in the backup manifest (scripts/backup_manifest.php) | nothing new to configure, nothing to forget | me |
