@@ -80,15 +80,14 @@ A separate card at the bottom of the page, and the only one with a **Remove** bu
 
 Every group is **By hand** - never Entra ID or Active Directory - so importing it can never add or remove anyone in a real directory. Import **Core** first.
 
-## Problems, Purchase orders, Files, War Room and Wiki *(after 6.9.0)*
+## Problems, Purchase orders, Files and War Room *(after 6.9.0)*
 
-From 7.0.0 every module has demo data. These five were added together:
+From 7.0.0 every module has demo data. These four were added together:
 
 - **Problems** - six problems from *New* to *Closed*: one being investigated, one with its root cause found (a failing switch module), a **known error** with a workaround, one resolved and one closed - each with notes and history, and linked to the incidents behind it.
 - **Purchase orders** - ten purchase orders, received and issued, in every status - two of them **overdue** - with their history. They are numbered by your own format (**Purchase orders -> Settings -> Numbering**), so the numbers carry on from your counter.
 - **Files** - four folders (*IT policies*, *Network diagrams*, *Suppliers*, *Projects / Office move 2027*) with nine real documents - policies, a network diagram, a VLAN plan, supplier contacts, a project plan - one of them with **two versions**. The administrator has full control, the Service Desk may download from three folders, and *Suppliers* is for the Escalation Team, so you can see a folder someone is not given.
 - **War Room** - a major incident room about email delays, from the first call to resolved, with a pinned status update and reactions, and a room planning a network upgrade weekend. Team channels and direct messages are never seeded, so a demo can never clash with one a real person has opened.
-- **Wiki** - a snapshot of a real scan of part of FreeITSM's own code: 32 files with their functions, the tables they use and what they include. The Wiki's scanner runs on Windows only, so this is how a Linux, Docker or hosted install has something to show.
 
 ### Which demo data needs which
 
@@ -98,7 +97,7 @@ Every pack needs **Core** (the demo analysts, teams and people). Some also link 
 |---|---|---|
 | Problems | Core | Tickets (each problem's incidents) |
 | Purchase orders | Core | Contracts (six POs are issued to its suppliers - without Contracts those six are left out, the other four import), Tickets and Assets (a PO linked to a ticket and a laptop) |
-| Files, War Room, Wiki | Core | - |
+| Files, War Room | Core | - |
 
 **Import all** (and `php scripts/demo_data_cli.php --all --apply`) already imports everything in an order that satisfies this.
 

@@ -180,9 +180,9 @@ It is **not** in `DEMO_MODULES`; the JSON importer never sees it.
 
 ---
 
-## 8c. Every module covered: Problems, Purchase orders, Files, War Room, Wiki (after 6.9.0)
+## 8c. Every module covered: Problems, Purchase orders, Files, War Room (after 6.9.0)
 
-These five packs closed the last gaps - every module now has demo data. Each one shows a pattern worth reusing.
+These four packs closed the last gaps - every module now has demo data. Each one shows a pattern worth reusing.
 
 ### Using another pack's rows without writing its table
 
@@ -233,22 +233,13 @@ foreach ($paths as $p) {
 
 > ⚠️ **TRAP:** if an import rolls back after `demoAfterFiles()` has stored bytes, those bytes stay on disk with nothing pointing at them. Harmless, and Files' storage check reports orphans like any other - but it is why the clean-up never assumes the stored file is there.
 
-### A snapshot instead of a scan: Wiki
-
-The System Wiki is filled by `system-wiki/scanner/Scan-Codebase.ps1` - PowerShell, Windows only - so a Linux, Docker or hosted install could never show it. Its demo pack is a **snapshot of a real scan** of part of FreeITSM's own code, built by `scripts/build_wiki_demo.php` and recorded exactly as the scanner records it: relative paths with `/`, file type `PHP` or `JS`, functions and classes from PHP's tokenizer, the calls between them, table references (`SELECT`, `JOIN`, `INSERT`, `UPDATE`, `DELETE`, `CREATE` - only names that are real tables in `database/freeitsm.sql`, so "from each" in a comment is not a table) and includes, resolved to the file they point at. Run it again when the code changes:
-
-```
-php scripts/build_wiki_demo.php
-wiki.json: 32 files, 208 functions, 4 classes, 119 calls, 208 table references, 110 dependencies
-```
-
 ### War Room: what is never seeded
 
 Team channels (one per team) and direct messages (one per pair) are unique, and a real person may already have opened one for a demo team or pair - so the War Room pack seeds only two public **custom** rooms, with members, messages, reactions and pins.
 
 ### The `is_demo` columns
 
-Every table a pack inserts into needs `is_demo` - the importer's only way to tell its rows from yours. These packs added it to `problems`, `problem_notes`, `problem_tickets`, `problem_audit`, the five `warroom_*` tables they write, `files_folders`, `files_items`, `files_versions`, `files_audit`, `files_permissions` and the seven `wiki_*` tables. Tables no pack writes - logs, settings, lookup lists, caches - do not need it, and `tests/demo-data-ownership.php` checks the ones that do.
+Every table a pack inserts into needs `is_demo` - the importer's only way to tell its rows from yours. These packs added it to `problems`, `problem_notes`, `problem_tickets`, `problem_audit`, the five `warroom_*` tables they write, `files_folders`, `files_items`, `files_versions`, `files_audit` and `files_permissions` (and the old System Wiki's `wiki_*` tables, before that module was marked for retirement - its PowerShell scanner is being removed in favour of the PHP [Engineering wiki](Engineering-Wiki-Scanner-Developer-Guide)). Tables no pack writes - logs, settings, lookup lists, caches - do not need it, and `tests/demo-data-ownership.php` checks the ones that do.
 
 ## 9. Worked example — the RBAC seed (#48)
 
