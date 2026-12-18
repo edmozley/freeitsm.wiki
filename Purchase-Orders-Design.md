@@ -92,7 +92,7 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 | **Tickets** | Link a PO to the ticket that asked for the purchase (a new starter's laptop); the ticket shows "PO-2026-0042 - Fully approved", and the PO shows the ticket | 1 |
 | **Changes and Projects** | A change or project lists the POs bought for it; a project's costs include them | 1 (links), later (project costs) |
 | **Assets** | An asset records the PO it was bought on; the PO lists the assets it bought. Stage 3 creates assets from line items | 1 (links), 3 (create from lines) |
-| **Consumables** | A delivery into stock can name its PO; stage 3 books line items into stock | 3 |
+| **Consumables** | A delivery into stock names the PO it came on; the PO lists its deliveries (what arrived, into which store, when) - "did we receive what we ordered?". Stage 3 books line items into stock in one click | 1 (links), 3 (from lines) |
 | **Software** | A licence records the PO it was bought on, beside the contract it already names | 1 |
 | **Calendar** | An expected delivery date, and POs waiting too long, on the calendar | 2 |
 | **Watchtower** | *POs waiting on me*, *POs stuck*, *spend this month* cards | 2 |
