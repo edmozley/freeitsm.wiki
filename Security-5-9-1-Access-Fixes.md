@@ -1,6 +1,6 @@
 # Security: two access fixes in 5.9.1
 
-**Fixed in 5.9.1 · Reported privately by @M4ru-0x03 ([GHSA-p5pp-7cqw-rcmc](https://github.com/edmozley/freeitsm/security/advisories/GHSA-p5pp-7cqw-rcmc), [GHSA-33pg-6935-h22c](https://github.com/edmozley/freeitsm/security/advisories/GHSA-33pg-6935-h22c)) · Modules: Tickets, Assets, REST API**
+**Fixed in 5.9.1 · Reported privately by @M4ru-0x03 ([GHSA-p5pp-7cqw-rcmc](https://github.com/edmozley/freeitsm/security/advisories/GHSA-p5pp-7cqw-rcmc) - **CVE-2026-150182**, [GHSA-33pg-6935-h22c](https://github.com/edmozley/freeitsm/security/advisories/GHSA-33pg-6935-h22c) - **CVE-2026-150183**) · Modules: Tickets, Assets, REST API**
 
 ---
 
@@ -12,6 +12,8 @@
 | 22 November 2026 | **Reproduced** on a test install, **fixed**, and **released in 5.9.1** the same day. |
 | 22 November 2026 | A second researcher reported the asset problem independently by email - the same fault, already fixed. |
 | 22 November 2026 | **The advisories and this write-up published**, after the release. |
+| 23 November 2026 | CVE IDs requested through GitHub, at @M4ru-0x03's suggestion ([#428](https://github.com/edmozley/freeitsm/issues/428)). |
+| December 2026 | **CVE IDs assigned:** CVE-2026-150182 (ticket writes ignored the department rule) and CVE-2026-150183 (asset custom field endpoints skipped the company check). |
 
 **Upgrading to 5.9.1 is the fix.** Nothing else needs doing.
 
