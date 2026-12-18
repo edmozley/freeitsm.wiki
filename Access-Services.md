@@ -84,6 +84,8 @@ In the item's approval steps, or a chain, **Who decides -> The access service's 
 
 ### For somebody else *(after 6.8.0, [#572](https://github.com/edmozley/freeitsm/issues/572))*
 
+> 📘 **Walk-through with screenshots:** [Access for someone else, approvers and saved views - how it works (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Access-For-Someone-Else-And-Approvers.pdf)
+
 Often the person who knows the access is needed is not the person who needs it: a head of department asks for a member of staff, and the board approves. Set the item up like this:
 
 1. **A People question.** On the item's **Questions**, add a **Lookup** question - *Member of staff* - with **Search which records: People**. Tick **Chosen people groups can use this on the portal**, then tick the people group that may ask (*Heads of department*). Mark it **Required**. See [Forms - People on the portal](Forms#people-on-the-portal-after-680-330-572) for what those people can and cannot see.

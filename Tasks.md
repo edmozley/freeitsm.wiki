@@ -67,6 +67,8 @@ How it is built: [Task board and subtasks - Developer Guide §9](Task-Board-and-
 
 #### View and Filter, and what a saved view keeps *(after 6.8.0, [#584](https://github.com/edmozley/freeitsm/issues/584))*
 
+> 📘 Walk-through with screenshots: [Access for someone else, approvers and saved views - how it works (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Access-For-Someone-Else-And-Approvers.pdf), section 8.
+
 The left panel is in two groups. **View** decides *how* tasks are shown: the saved view picker, Board or List, **Columns by** (Status or Analyst), **Hide done**, **Card order** and **Subtasks on cards**. **Filter** decides *which* tasks: My or All, Team, Analyst, Project, Contractor, Tag, and the **Archived** link at the bottom. The phone's filter sheet has the same two groups.
 
 - **A saved view keeps the View settings too.** Save one with *Hide done* on and choosing it turns *Hide done* on. Views saved before 6.8.0 keep only their columns and filter and leave the View settings as they are, until you update them.
