@@ -5,6 +5,7 @@
 ### Getting Started
 
 - [Installation](Installation)
+  - [↳ ⌨️ Unattended install: database and demo data from the command line](Unattended-Install)
   - [↳ 💾 Backup and restore](Backup-And-Restore)
     - [↳ 🧩 Backup companion tools - decision and contract](Backup-Companion-Tools)
       - [↳ 📐 A companion tool - reference design](Backup-Companion-Tool-Design)

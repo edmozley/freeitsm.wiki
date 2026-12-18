@@ -149,7 +149,7 @@ All check the session and `requireModuleAccessJson('process-mapper')`. The write
 ## Elsewhere in the app
 
 - **Documents on a process**: `toggleProcessDocs()` mounts the shared documents panel with `parentType: 'process'` - [Attached documents - Developer Guide](Attached-Documents-Developer-Guide).
-- **Demo data**: `autoLayoutProcessMapper()` in `api/system/import_demo_data.php` lays out demo steps left to right, because the demo JSON has no coordinates - [Demo data - Developer Guide](Demo-Data-Developer-Guide).
+- **Demo data**: `demoAutoLayoutProcessMapper()` in `includes/demo_import.php` lays out demo steps left to right, because the demo JSON has no coordinates - [Demo data - Developer Guide](Demo-Data-Developer-Guide).
 - **Export**: `captureCanvas()` (html2canvas, vendored), `exportToPdf()` (the picture placed in a PDF by the shared writer, `window.FitsmPdf` - see [PDF writer - Developer Guide](PDF-Writer-Developer-Guide)), `exportToMermaid()`. The user page covers what each produces.
 
 ## The AI tool `find_diagram` *(after 6.1.0)*

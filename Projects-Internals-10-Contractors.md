@@ -222,7 +222,7 @@ Contracts' demo data may not be imported, and a demo **task** must not vanish be
 ```
 
 ```php
-// api/system/import_demo_data.php
+// includes/demo_import.php
 foreach ((array)($record['_optional_fields'] ?? []) as $f) {
     $v = $record[$f] ?? null;
     if (is_string($v) && str_starts_with($v, '@') && !isset($idMap[substr($v, 1)])) unset($record[$f]);

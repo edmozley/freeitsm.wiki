@@ -4,6 +4,8 @@ FreeITSM can seed itself with realistic sample data so you can evaluate it, test
 
 > **Use it on an evaluation or fresh install, not a live one.** Importing a module **replaces** that module's data — it clears the relevant tables first (see [What "import" does](#what-import-does)). It is perfect for a demo or a throwaway Docker instance; it is not something to run against a system holding real tickets.
 
+> **No browser? (6.9.0)** A hosting platform, Docker image or deploy script can import all of it - every module, the bonus packs and the virtualisation demo - with one command: `php scripts/demo_data_cli.php --all --apply`. See [Unattended install](Unattended-Install).
+
 ---
 
 ## Start with Core Data

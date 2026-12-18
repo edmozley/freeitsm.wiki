@@ -13,7 +13,10 @@ Colour key: 📋 data · ⚙️ importer · 🖥️ UI · 🔌 diagnostic · �
 | | File | What it does |
 |---|---|---|
 | 📋 | `database/demo-data/<module>.json` | the sample rows for one module (e.g. `core.json`, `tickets.json`) |
-| ⚙️ | `api/system/import_demo_data.php` | **the engine.** Loads the JSON, resolves references + tokens, inserts in a transaction |
+| ⚙️ | `includes/demo_import.php` | **the engine** (6.9.0, moved out of the endpoint): `demoImportModule($conn, $module)` loads the JSON, resolves references + tokens, inserts in a transaction |
+| 🔌 | `api/system/import_demo_data.php` | the Import button's endpoint - admin + CSRF checks, then `demoImportModule()` |
+| ⌨️ | `scripts/demo_data_cli.php` | the same import from the command line, for unattended installs - see [Unattended install](Unattended-Install) |
+| 📋 | `includes/demo_data.php` | `DEMO_MODULES`, `DEMO_BONUS_MODULES`, `demoImportOrder()`, and the per-module before/after hooks |
 | 🖥️ | `system/demo-data/index.php` | the **System → Demo Data** page — one card/button per module |
 | 🔌 | `api/system/debug-tools/D001_demo_core_import.php` | the *Demo Core Data Import* diagnostic (traces a failing core import) |
 | 📄 | this wiki | you are here |
@@ -117,17 +120,17 @@ A couple of bespoke cases live near it: `morningChecks_Results` resolves `Status
 
 - **One transaction.** Any error → full rollback, nothing changes. The response is `{ success, imported: {table: count}, total }`.
 - **Repeatable.** Before inserting, every table that has insertable rows loses its **previous demo rows** (`DELETE ... WHERE is_demo = 1`, reverse tier order, FK checks ON - a delete that would strand a real row fails and rolls the import back). Every inserted row is stamped `is_demo = 1`; `_skip_insert` rows are matched, never created or removed - that's how the admin account survives.
-- **Primary keys.** Ids are mapped via `getPrimaryKeyColumn()`, which defaults to `id`. Override it there for a table whose PK isn't `id` (e.g. `morningChecks_Checks` → `CheckID`), or map to `null` for a pure join table with no id worth referencing.
+- **Primary keys.** Ids are mapped via `demoPrimaryKeyColumn()` (`includes/demo_import.php`), which defaults to `id`. Override it there for a table whose PK isn't `id` (e.g. `morningChecks_Checks` → `CheckID`), or map to `null` for a pure join table with no id worth referencing.
 
 ---
 
 ## 8. ✅ Adding demo data for a new module
 
 1. **Write** `database/demo-data/<module>.json` — tiers, tables, rows, using `_ref` / `@refs` / tokens above. Order tables so referenced rows insert first.
-2. **Allowlist it** — add `<module>` to `$allowedModules` in `api/system/import_demo_data.php` (the import refuses any module not on this list).
+2. **Allowlist it** — add `<module>` to `DEMO_MODULES` in `includes/demo_data.php` (the import refuses any module not on this list). Its position matters: `demoImportOrder()` - used by `scripts/demo_data_cli.php --all` - imports in that order, so put it after every module its `_optional` rows point at. A pack that only joins other modules' data goes in `DEMO_BONUS_MODULES` instead, so it is imported last.
 3. **Add a card** for it in `system/demo-data/index.php` so it appears on the Demo Data page, with a one-line description of what it seeds.
 4. **Lookup translations (only if needed)** — if the module stores a name-as-id, add its columns to `$lookupTranslations` (§6).
-5. **Primary key (only if needed)** — if a table's PK isn't `id`, add it to `getPrimaryKeyColumn()` (§7).
+5. **Primary key (only if needed)** — if a table's PK isn't `id`, add it to `demoPrimaryKeyColumn()` (§7).
 6. **Test** on a fresh install (a throwaway [Docker](Installation) instance is ideal): import Core Data first, then your module. Confirm the counts, and that re-importing gives a clean copy, not duplicates.
 
 > 🔑 **Core Data first, always.** Nearly every module references analysts, teams, departments or users by `@ref`, and those refs are only in scope once `core.json` has been imported in the same database. Document any cross-module dependency in the module's Demo Data card.
@@ -187,3 +190,38 @@ It is **not** in `DEMO_MODULES`; the JSON importer never sees it.
 - links roles to teams via `rbac_team_roles`.
 
 All of it is `@ref` wiring across `rbac_roles`, `rbac_role_capabilities`, `rbac_team_roles`, `team_modules`, `teams` and `analysts` — a good template for any permissions-related demo. See the [Demo Data](Demo-Data#the-role-based-access-example) user page for what it looks like in the UI.
+
+---
+
+## 10. From the command line (6.9.0)
+
+`scripts/demo_data_cli.php` imports demo data with no browser - for hosted demos, Docker images and test servers. The user-facing page is [Unattended install](Unattended-Install). The design points:
+
+**One importer.** The import used to live inline in `api/system/import_demo_data.php`. In 6.9.0 it moved, unchanged, into `includes/demo_import.php` as `demoImportModule()`; the endpoint keeps its admin and CSRF checks and calls it, and so does the script. A deploy script therefore cannot produce different data from the button - `tests/demo-data-cli.php` fails if the endpoint grows an importer of its own again.
+
+```php
+// api/system/import_demo_data.php (after the admin, CSRF and module checks)
+$result = demoImportModule(connectToDatabase(), $module);
+```
+
+**One order.** `--all` imports `demoImportOrder()`: Core, then `DEMO_MODULES` in order, then the bonus packs (`DEMO_BONUS_MODULES`: software installations, dashboards), then the virtualisation demo, which is code rather than JSON and goes through `demoVirtImport()` with `ActorContext::system('Demo data (command line)')`.
+
+```php
+function demoImportOrder(): array {
+    $main = array_values(array_filter(DEMO_MODULES, function ($m) {
+        return $m !== 'core' && !in_array($m, DEMO_BONUS_MODULES, true);
+    }));
+    return array_merge(['core'], $main, DEMO_BONUS_MODULES);
+}
+```
+
+**Idempotent, not replacing.** `--all` skips modules whose `demoRowCount()` is above zero, so a deploy can run it every time. It never tries to replace everything: re-importing Core while other modules' demo rows point at it is refused by the foreign keys (deliberately left on, §7), so a "replace all" would fail at the first step. `--module=x` replaces one module, as the button does.
+
+**Safety:** preview is the default (`--apply` to change anything), the first statement refuses anything but `PHP_SAPI === 'cli'`, and `scripts/` is denied by `.htaccess`, `web.config` and the nginx sample - see [Web exposure tests](Developer-Tests-Web-Exposure).
+
+| Test | What it proves |
+|---|---|
+| `tests/demo-data-cli.php` | static: the CLI guard is the first statement, preview is the default, both the button and the script use `demoImportModule()`, `--all` covers every module once (Core first, bonus packs last, dependencies in order) |
+| `tests/demo-data-cli.php --run` | against an install: status and preview run, the preview changes nothing, bad arguments exit 2; with `FREEITSM_TEST_URL` set, the web server refuses the script |
+
+The full fresh-install run was checked by hand on a throwaway database (empty database, then `db_verify_cli.php --apply`, then `demo_data_cli.php --all --apply`: 26 imports, about 2,700 rows, about 2 seconds; a second run imports nothing).

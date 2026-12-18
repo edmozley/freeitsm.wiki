@@ -27,7 +27,7 @@ Every write to a change goes through one class, `ChangesService` in `includes/se
 | REST `POST /changes/{id}/cab/vote` | `voteCab()` | As the UI vote |
 | Create a change from a ticket (`assets/js/inbox.js`) | `createChange()` via `api/change-management/save.php` | Default status only |
 | Analyst offboarding (`includes/analyst_lifecycle.php`) | `updateChange()` | Assignee only |
-| Demo data import (`api/system/import_demo_data.php`) | direct `INSERT` | Seeds demo rows; not a user path |
+| Demo data import (`includes/demo_import.php`, from the button or `scripts/demo_data_cli.php`) | direct `INSERT` | Seeds demo rows; not a user path |
 
 Nothing else writes `changes.status_id`. No workflow action targets changes, there is no bulk edit, and the calendar is read-only.
 

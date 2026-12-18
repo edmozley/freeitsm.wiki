@@ -52,7 +52,7 @@ A task's status follows from its days (done in the past → Done, started → In
 
 Builders keep the definitions short - `$project()`, `$stage()`, `$task()`, `$dep()`, `$milestone()`, `$member()`, `$raid()`, `$item()`, `$raci()`, `$tol()`, `$line()`, `$benefit()`, `$gateItem()`, `$cr()`, `$baseline()`, `$report()`, `$link()`, `$audit()`. The CLI guard (`if (PHP_SAPI !== 'cli')`) keeps it from running over the web.
 
-### The importer features it relies on (`api/system/import_demo_data.php`)
+### The importer features it relies on (`includes/demo_import.php`)
 
 The generic importer was extended for Projects in 3.3.0 (#2240):
 
@@ -60,7 +60,7 @@ The generic importer was extended for Projects in 3.3.0 (#2240):
 
 ```php
 if (!empty($record['_optional'])) {
-    try { $record = resolveReferences($record, $idMap); }
+    try { $record = demoResolveReferences($record, $idMap); }
     catch (Exception $e) { continue; }
     unset($record['_optional']);
 }
