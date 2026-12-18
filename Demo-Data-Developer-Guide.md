@@ -180,6 +180,76 @@ It is **not** in `DEMO_MODULES`; the JSON importer never sees it.
 
 ---
 
+## 8c. Every module covered: Problems, Purchase orders, Files, War Room, Wiki (after 6.9.0)
+
+These five packs closed the last gaps - every module now has demo data. Each one shows a pattern worth reusing.
+
+### Using another pack's rows without writing its table
+
+**Two packs must never write the same table**: an import clears the demo rows of every table it inserts into, so a second writer would have its rows deleted by the first (and the ownership test, `tests/demo-data-ownership.php`, fails). Purchase orders needs suppliers, which the **Contracts** pack owns - so it matches them instead of inserting them, and marks the rows that need them `_optional`:
+
+```json
+"suppliers": [
+  { "_ref": "sup1", "_skip_insert": true, "_match_by": "legal_name", "_match_value": "TechDirect Solutions Ltd" }
+],
+...
+{ "_ref": "laptops", "_optional": true, "party_type": "supplier", "supplier_id": "@suppliers.sup1", ... }
+```
+
+Without the Contracts demo the match finds nothing, `@suppliers.sup1` does not resolve, and those POs are left out - the four POs with a one-off organisation (`party_type: other`) always import. Problems links to the Tickets demo's incidents the same way (`_skip_insert` on `tickets.subject`, `_optional` on each `problem_tickets` row).
+
+### Values known only after insert: `demoAfterImport()`
+
+A problem's number is `PRB-` and its id, so it is set once the rows are in (`includes/demo_data.php`):
+
+```php
+if ($module === 'problems') {
+    $conn->exec("UPDATE problems SET problem_number = CONCAT('PRB-', LPAD(id, 5, '0')) WHERE is_demo = 1 AND problem_number IS NULL");
+    return;
+}
+```
+
+Purchase order numbers come from the **shared NumberingEngine**, so they follow the install's own format and use its counter - a demo PO can never take a number a real one will want. `demoAfterPurchaseOrders()` calls `NumberingEngine::issueIfReady()` for each demo PO, oldest first, then writes the history row registering would have written. The engine opens no transaction of its own, so it is safe inside the import's. A re-import deletes the demo POs but not the counter, so the numbers carry on - as they would after a real deletion.
+
+Status (both modules) and priority (Problems) are written by **name** and translated by `$lookupTranslations` in `includes/demo_import.php` - the `problems` and `purchase_orders` entries.
+
+### Real files: Files
+
+Folders and permissions are plain JSON (`files.json`). The **documents** are real files in `database/demo-data/files/<folder name>/`, stored by `demoAfterFiles()` through `filesStoreLocalFile()` - the path an upload takes - so each has stored bytes, a SHA-256 fingerprint, a version and history. A file named `<name> (v1).<ext>` is stored first under `<name>.<ext>`, then the file itself on top of it, so one document shows a version history. Everything made is stamped `is_demo = 1` by id above a mark taken first (`files_items`, `files_versions`, `files_audit`), and dated back over the last six weeks.
+
+Stored bytes live outside the database, so the clean-up has to remove them too - `demoBeforeFiles()`, called by `demoBeforeImport()`:
+
+```php
+$paths = $conn->query("SELECT v.storage_path FROM files_versions v JOIN files_items i ON i.id = v.item_id WHERE i.is_demo = 1")->fetchAll(PDO::FETCH_COLUMN);
+$conn->exec("DELETE FROM files_audit WHERE is_demo = 1");
+$conn->exec("DELETE FROM files_items WHERE is_demo = 1");
+foreach ($paths as $p) {
+    try { filesPurgeBytesIfUnused($conn, (string)$p); }
+    catch (Throwable $e) { error_log('demo files: could not remove stored bytes ' . $p . ': ' . $e->getMessage()); }
+}
+```
+
+`filesPurgeBytesIfUnused()` deletes a stored copy only when nothing else points at it. Files gives an administrator no automatic access, so the pack grants the `admin` account Full control on its four folders - otherwise the person evaluating the demo could not see the restricted one.
+
+> ⚠️ **TRAP:** if an import rolls back after `demoAfterFiles()` has stored bytes, those bytes stay on disk with nothing pointing at them. Harmless, and Files' storage check reports orphans like any other - but it is why the clean-up never assumes the stored file is there.
+
+### A snapshot instead of a scan: Wiki
+
+The System Wiki is filled by `system-wiki/scanner/Scan-Codebase.ps1` - PowerShell, Windows only - so a Linux, Docker or hosted install could never show it. Its demo pack is a **snapshot of a real scan** of part of FreeITSM's own code, built by `scripts/build_wiki_demo.php` and recorded exactly as the scanner records it: relative paths with `/`, file type `PHP` or `JS`, functions and classes from PHP's tokenizer, the calls between them, table references (`SELECT`, `JOIN`, `INSERT`, `UPDATE`, `DELETE`, `CREATE` - only names that are real tables in `database/freeitsm.sql`, so "from each" in a comment is not a table) and includes, resolved to the file they point at. Run it again when the code changes:
+
+```
+php scripts/build_wiki_demo.php
+wiki.json: 32 files, 208 functions, 4 classes, 119 calls, 208 table references, 110 dependencies
+```
+
+### War Room: what is never seeded
+
+Team channels (one per team) and direct messages (one per pair) are unique, and a real person may already have opened one for a demo team or pair - so the War Room pack seeds only two public **custom** rooms, with members, messages, reactions and pins.
+
+### The `is_demo` columns
+
+Every table a pack inserts into needs `is_demo` - the importer's only way to tell its rows from yours. These packs added it to `problems`, `problem_notes`, `problem_tickets`, `problem_audit`, the five `warroom_*` tables they write, `files_folders`, `files_items`, `files_versions`, `files_audit`, `files_permissions` and the seven `wiki_*` tables. Tables no pack writes - logs, settings, lookup lists, caches - do not need it, and `tests/demo-data-ownership.php` checks the ones that do.
+
 ## 9. Worked example — the RBAC seed (#48)
 
 `core.json` seeds a realistic role-based-access example purely as data — no importer changes were needed, which is the whole point of the generic design. It:
