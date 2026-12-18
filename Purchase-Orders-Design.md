@@ -61,7 +61,7 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 ## The shape
 
-**A PO record:** an automatic internal number (`PO-2026-0042`, the format a setting), **direction** (*received* or *issued* - see below), the other party (a **supplier or a customer**, with a quick *add new* from the PO form), their own PO number, the date, a title, a total and currency, **optional line items** (description, quantity, unit price - the total is then added up from them), an optional cost centre and contract, notes, its status, its documents, its approval chain and its history.
+**A PO record:** an automatic internal number (`PO-2026-0042`, the format a setting), **direction** (*received* or *issued* - see below), the other party (a **supplier**, a **customer**, or a **one-off organisation** named on the PO itself - @acelr22 - with a quick *add new* supplier from the PO form), their own PO number, the date, a title, a total and currency, **optional line items** (description, quantity, unit price - the total is then added up from them), an optional cost centre and contract, notes, its status, its documents, its approval chain and its history.
 
 **Numbering** uses the **project numbering builder** (6.4.0, Projects -> Settings -> Numbering), made into one shared engine for Projects and Purchase orders rather than copied: parts you build the number from - fixed text, your own **lists with codes** (Division IT/HR/OPS - each PO picks a value), the year, a counter of N digits - joined by a separator; **one counter per combination and year** (resets each January without a midnight job); **issued once, never renumbered**; claimed atomically so two POs saved together never share a number. POs add one built-in part: the **direction**, with your own codes (e.g. RCV/ISS), so `PO-ISS-IT-2026-0042` tells you which way it went. Default `PO-2026-0042` (fixed text, year, four-digit counter, yearly). The same engine later names budgets (#533). It also covers @Shadowtech87's asset-tag comparison: everything asset tags offer (a code, the year, a counter, yearly reset) is a subset of it.
 
@@ -72,6 +72,8 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 **Returned for corrections:** an approver can send a PO back with a reason. It goes to whoever registered it, who fixes it and sends it on. By default the chain carries on from the step that returned it; a setting makes it start again from the first step instead.
 
 **Screens:**
+
+- **The dashboard** (stage 1, @acelr22): tiles for total POs received, awaiting registration or documentation, awaiting supervisor approval, awaiting manager approval, returned for corrections, **overdue** (waiting longer than a set number of days in a waiting status - a setting, default 5 working days) and fully approved. Each tile opens the list filtered to it. Counts follow the statuses' stages, so renamed or added statuses still land in the right tile.
 
 - **The list** - every PO with its status, who it is waiting on and for how long, with filters (status, supplier, waiting on me, date range) and full search: number, supplier, their PO number, title, notes.
 - **A PO's page** - details, documents, the approval chain with its sign-offs, and the history.
@@ -111,6 +113,7 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 |---|---|---|
 | PO number format | Purchase orders -> Settings -> Numbering | `PO-2026-0042` (fixed text, year, 4-digit counter, yearly) - the shared numbering builder: fixed text, your lists with codes, direction code, year, counter, separator |
 | Use line items | Purchase orders -> Settings | off (a total only); on shows a lines table on every PO |
+| Overdue after | Purchase orders -> Settings | 5 working days in a waiting status (awaiting documentation or approval) |
 | Statuses (names, order, meaning) | Purchase orders -> Settings | the nine above |
 | Approval chains, and which POs use which (by category, or an *Only when* on the total) | Purchase orders -> Settings | one chain: supervisor, then manager |
 | Who is told when a PO is registered or approved | Purchase orders -> Settings | the approvers and the person who registered it |
@@ -121,7 +124,7 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 ## Stages
 
-1. **Records** - the module, permissions, numbering, statuses, received and issued, supplier or customer, optional line items, the module-managed Files folder, register / edit / search / list, history. Usable on its own as a records system.
+1. **Records** - the module, permissions, numbering, statuses, received and issued, supplier, customer or one-off organisation, optional line items, the module-managed Files folder with the original locked, register / edit / search / list, **the dashboard**, history. Usable on its own as a records system.
 2. **Approvals** - the approval-steps rules extracted and used for POs, notifications, Waiting for me (staff and portal), sign-offs, Returned for corrections, the signed approval page, Watchtower and workflow triggers.
 3. **Issued POs and budgets** - with @Shadowtech87's #533: approving POs before they are issued, cost-centre budgets, what is committed against them, and turning line items into assets and consumable stock.
 
@@ -160,3 +163,6 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 18 Dec 2026 | Sign-offs | **recorded sign-off** / legal e-signature | recorded sign-off (stage 2), as proposed | @Shadowtech87: fine for them, paper copies kept too | @Shadowtech87 |
 | 18 Dec 2026 | Start building | wait for @acelr22 / **start stage 1** | start stage 1 | nothing @acelr22 could answer changes stage 1's shape - line items are optional either way | Ed |
 | 18 Dec 2026 | Joining POs up with other modules | standalone / **linked throughout** | links to contracts, suppliers, cost centres, tickets, changes, projects, assets and software in stage 1; calendar, Watchtower, reporting and workflows in stage 2; assets and consumables from line items in stage 3; REST API and read-only AI tools in stage 1 | a PO's value is what it connects to; the links are cheap once the record exists, and the AI can only answer questions about data it can reach | Ed |
+| 18 Dec 2026 | @acelr22's answers | - | total and currency enough (line items stay optional, off); suppliers, customers **and one-off organisations**; recorded sign-off enough; dashboard in stage 1; original never overwritten, versions and decisions kept, everything in backups | the requester's own needs; the dashboard and one-off senders are added to stage 1, the rest was already in the design | @acelr22 |
+| 18 Dec 2026 | A person who only does POs | - | module access to Purchase orders plus the Register permission, nothing else - already how FreeITSM permissions work | @acelr22's secretary must not see Tickets or Contracts | @acelr22 |
+| 18 Dec 2026 | Backups | a separate PO backup / **the existing backup** | PO records are in the database and PO documents in the Files store, both already in the backup manifest (scripts/backup_manifest.php) | nothing new to configure, nothing to forget | me |
