@@ -484,6 +484,22 @@ php tests/domain-cost-centre.php
 
 ---
 
+## `tests/access-permissions-split.php`
+
+Four narrower Access permissions ([#566](https://github.com/edmozley/freeitsm/issues/566)). Needs `FREEITSM_TEST_DATABASE`; `FREEITSM_TEST_URL` and `FREEITSM_SESS_DIR` for the HTTP part. One non-administrator per role, over ZZ566 rows removed at the end. 22 checks: *Manage access services* = all four; each `_high` includes low/medium, the plain ones never reach high; through `api/forms/access_services.php` - the list opens for any grant, members adds to medium not high, members_high to high, configure adds nobody but sees members, edits medium, cannot raise to high, edit high, or lower high; configure_high edits high; members edits nothing; Leavers stays with the full permission.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/access-permissions-split.php
+```
+
+## `tests/access-approvers.php`
+
+Access approvers and *Changes need an approved request* ([#574](https://github.com/edmozley/freeitsm/issues/574)). Same variables. 25 checks: another company's person refused as an approver; approvers kept once each; who may approve now (people + group members); the step - any approver, never requester or recipient, the deputy covers, else nobody; end to end - the request waits, an approver gets the Approvals tab and the card says why, nothing of the owner's, one approval gives the access; the flag - the owner's add waits, an approver sees it on My access, the owner cannot decide, an approver approves and the access is given; over HTTP the desk's add is refused, an emergency add needs the Access umbrella and a reason, lands on the audit trail and the owner's portal bell.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/access-approvers.php
+```
+
 ## `tests/access-request-for-someone.php`
 
 Access asked for somebody else ([#572](https://github.com/edmozley/freeitsm/issues/572)) and People questions on the portal ([#330](https://github.com/edmozley/freeitsm/discussions/330)). Needs `FREEITSM_TEST_DATABASE`; `FREEITSM_TEST_URL` (and `FREEITSM_SESS_DIR`) for the two HTTP checks. Over ZZ572 people, a second company, a people group, a team, a by-hand access service and items, removed at the end. 31 checks: a People question is offered on the portal only when ticked AND to members of its chosen groups (fails closed with no person); the portal search finds by name not email, never a hidden, inactive or other-company person, and the submit check agrees; the request snapshots who it is for; a hidden person, somebody from another company or who has left is refused when it is sent; approval gives the access to the person chosen, not the requester; once the by-hand task is done they are told on their portal bell and My access says who asked; left empty it is for the requester; the owner asked for does not decide (the deputy does); the recipient's manager decides a `manager_rcpt` step, nobody when that manager asked, the requester's own with nobody named; the step keeps `manager_of`; end to end the request waits for the recipient's manager; over HTTP the head finds colleagues and a non-member is told it is not available.

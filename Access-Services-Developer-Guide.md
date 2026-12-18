@@ -228,6 +228,72 @@ When that manager is the requester, `$active()` refuses them, `decide` is empty,
 | `forms/edit/index.php`, `api/forms/get_form.php` | the **To** select, filled from the form's People questions |
 | `assets/js/forms-approval-steps.js` (v6), `forms/settings/index.php` | the manager step's *Of the person who asks / Of the person the access is for* |
 
+## Access approvers and finer permissions (after 6.8.0, #574, #566)
+
+Design and decisions: [Access-Approvers-And-Permissions-Design](Access-Approvers-And-Permissions-Design). Tests: `tests/access-permissions-split.php` (22) and `tests/access-approvers.php` (25).
+
+### Four narrower permissions (#566)
+
+`Cap::ACCESS_CONFIGURE`, `ACCESS_CONFIGURE_HIGH`, `ACCESS_MEMBERS`, `ACCESS_MEMBERS_HIGH` are **everyday actions** in `access/settings/manifest.php` (deny by default - safe, because they only ever add a power). They are read in **one** place, `accessRights()` in `includes/access_module.php`, never one by one:
+
+```php
+    $full = $on && analystHasCapability($conn, $analystId, Cap::ACCESS_SERVICES);
+    $cfgHigh = $full || ($on && analystHasCapability($conn, $analystId, Cap::ACCESS_CONFIGURE_HIGH));
+    $memHigh = $full || ($on && analystHasCapability($conn, $analystId, Cap::ACCESS_MEMBERS_HIGH));
+    $cfg = $cfgHigh || ($on && analystHasCapability($conn, $analystId, Cap::ACCESS_CONFIGURE));
+    $mem = $memHigh || ($on && analystHasCapability($conn, $analystId, Cap::ACCESS_MEMBERS));
+```
+
+Written out one guard call per grant on purpose: `tests/cap-enum-usage.php` (not in CI - run it) wants every check handed a `Cap::X` directly, and a helper closure failed it. `accessMayConfigure()` / `accessMayChangeMembers()` add the sensitivity rule.
+
+`api/forms/access_services.php` asks per action, on the service **as stored** - and for `save`, on the sensitivity asked for too:
+
+```php
+            $sid = (int)($in['id'] ?? 0);
+            if ($sid > 0) $needConfigure($sensOf($sid));
+            if (array_key_exists('sensitivity', $in) || $sid <= 0) {
+```
+
+> ⚠️ **TRAP:** check BOTH. Checking only the new sensitivity lets a low/medium configurer lower a high service and then add people; checking only the stored one lets them raise a service they could not then manage.
+
+The pages open for any of the five (`access/index.php`, `service.php`, the header); Reviews, Leavers, Settings and Leavers' *remove all* stay with `ACCESS_SERVICES`. `window.ACCESS_RIGHTS` lets `forms-access-services.js` hide what a person cannot use (`canCfg()`, `canMem()`); the server refuses it anyway.
+
+### Access approvers (#574)
+
+`access_service_approvers` (`service_id`, `member_type` user | group, `member_id`) - saved by `save()` through `storeApprovers()` (people must be active and in the service's company), read by `approversOf()`. Who may approve **now** is `approverPeople($conn, $serviceId, $exclude)` - the people plus the current, unexpired members of the groups, active only, minus the requester and the recipient. Worked out at every decision, like a team's members.
+
+The step `who: svc_approvers` (`catalogue_approval_steps.php`) is a people kind like `svc_owner`. `catalogueStepPeople()`:
+
+```php
+        $out['owners'] = AccessServicesService::approverPeople($conn, $sid, [$requester, $recipient]);
+        $out['decide'] = $out['owners'];
+        if (!$out['decide']) {
+            $dep = (int)($svc['deputy_user_id'] ?? 0);
+            if ($active($dep)) { $out['deputy'] = $dep; $out['deputy_decides'] = true; $out['decide'] = [$dep]; }
+            else $out['reason'] = 'no_approver';
+        }
+```
+
+**Approve only** falls out of what already exists: deciding a step gives nothing else, and *Services I own* is keyed to the owner columns, not to approvers. `catalogueUserIsApprover()` gives them the portal Approvals tab; the card says *as an access approver of {service}* (`'as' => 'approver'`).
+
+### Changes need an approved request (#574)
+
+`access_services.changes_need_request` (default 0), read by `needsRequest()`.
+
+- **The owner** (`AccessPortal::ownerChange()`, add only): an `access_requests` row with `waits_for = 'approvers'` - the table the owner's line-manager approval already used. `requestsFor($conn, $uid, 'approvers')` and `decide()` both go through `mayApprove()` = `approverPeople()` minus the requester and the person, so the list and the decision agree. They show on **My access** beside the second approvals; `hasMyAccess()` counts them.
+- **The service desk** (`grant` in the API): refused with code `needs_request`, unless `emergency` - the Access umbrella (`Cap::ACCESS_MANAGE`), a reason, then `emergencyAdded()`: an `access_audit` row `emergency_add` (*person - reason*) and the portal bell `access.emergency_add` (`portal_only`, links to *Services I own*) for the owner, the owner group's members and the deputy.
+
+| File | What changed |
+|---|---|
+| `includes/capabilities.php`, `access/settings/manifest.php` | the four caps, as everyday actions |
+| `includes/access_module.php` | `accessRights()`, `accessMayConfigure()`, `accessMayChangeMembers()` |
+| `api/forms/access_services.php` | per-action checks; `approvers_ready`; the emergency add |
+| `includes/services/access_services.php` | `approversReady()`, `approversOf()`, `approverPeople()`, `needsRequest()`, `storeApprovers()`, `emergencyAdded()`; `save()` and the row shape |
+| `includes/catalogue_approval_steps.php`, `catalogue_approval_people.php` | `svc_approvers`; the Approvals tab and card |
+| `includes/services/access_portal.php` | `waits_for = 'approvers'`, `mayApprove()` |
+| `access/includes/service_editor.php`, `access/service.php`, `assets/js/forms-access-services.js` (v19) | approvers chips, the tick, the emergency reason, hidden buttons |
+| `assets/js/forms-approval-steps.js` (v7), `forms/settings/index.php`, `self-service/approvals.php` | the step option and its labels |
+
 ## After an import
 
 `entraSyncRun()` (live runs only) calls `AccessServicesService::reconcileProvider()` after the groups. For each service following an active imported group:

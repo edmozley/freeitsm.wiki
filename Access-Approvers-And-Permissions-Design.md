@@ -1,6 +1,6 @@
 # Access: approve-only approvers and finer permissions - Design
 
-**Status: PROPOSAL** (17 Dec 2026) - for [#574](https://github.com/edmozley/freeitsm/issues/574) (@Dr4inder) and [#566](https://github.com/edmozley/freeitsm/issues/566) (@srinivasansanthosh). Both ask the same underlying thing - **separation of duties in Access** - one for portal approvers, one for analysts, so they share one design. Nothing is built yet.
+**Status: AGREED and BUILT** (18 Dec 2026, after 6.8.0; @Dr4inder and @srinivasansanthosh answered on 18 Dec). User side: [Access services - Access approvers](Access-Services#access-approvers-after-680-574) and [Who can manage access services](Access-Services#who-can-manage-access-services); how it is built: [Access services - Developer Guide](Access-Services-Developer-Guide#access-approvers-and-finer-permissions-after-680-574-566). Was: **PROPOSAL** (17 Dec 2026) - for [#574](https://github.com/edmozley/freeitsm/issues/574) (@Dr4inder) and [#566](https://github.com/edmozley/freeitsm/issues/566) (@srinivasansanthosh). Both ask the same underlying thing - **separation of duties in Access** - one for portal approvers, one for analysts, so they share one design. Nothing is built yet.
 
 ## The requests
 
@@ -68,3 +68,11 @@ Nothing: existing roles keep `access.services`/`access.manage`, which still mean
 |---|---|---|---|---|---|
 | 17 Dec 2026 | One design for #574 and #566 | two pages / one | one | both are separation of duties in Access and touch the same checks | me |
 | 17 Dec 2026 | Keep `access.services` meaning all four | rename / keep | keep | no role changes on upgrade | me, house rule |
+| 18 Dec 2026 | #574 Q1: who approves | a named person / group step (exists) / a per-service **Access approvers** list | **the per-service list** (closest to ITIL: access is authorised by the service's business owner, separately from IT) - set once on the finance application, used by every item | @Dr4inder |
+| 18 Dec 2026 | #574 Q2: emergency add | anyone with access.services / **full Access administrators only**; tell the owner at once? | **the Access umbrella only, the owner told at once** (portal bell), plus a required reason on the audit trail | @Dr4inder |
+| 18 Dec 2026 | #566 Q1: all four, or the sensitivity split alone | two / **four** | **four** (closest to ITIL: least privilege, separation of duties) | @srinivasansanthosh |
+| 18 Dec 2026 | #566 Q2: configure sees the member list | yes / no | **yes, read only** | @srinivasansanthosh |
+| 18 Dec 2026 | "Changes need an approved request" - what a direct add becomes | run an item's approval chain / **wait for the service's access approvers** (owner) and **refused** (service desk) | the owner's add becomes an `access_requests` row waiting for the approvers (the table the owner's line-manager approval already uses); the service desk's add is refused except the emergency add | a direct add has no form answers, so running an item's chain would need a form filled in for it; the approvers are exactly who the chain would ask (Q1). I deviated from the proposal's wording for that reason | me |
+| 18 Dec 2026 | Removals under "Changes need an approved request" | hold them too / not held up | **not held up** | taking access away is the safe direction | me |
+| 18 Dec 2026 | No approver can decide | approve / the service's deputy / fallback | **the deputy covers, else the step's fallback, else Stuck** | "waits for a deputy rather than auto-approving" (#574) | design |
+| 18 Dec 2026 | Watchtower flag for emergency adds | now / later | **later** - the audit trail and the owner's bell carry it now | kept the round to what was asked first | me |

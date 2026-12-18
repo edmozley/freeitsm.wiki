@@ -104,7 +104,26 @@ What happens:
 
 ![A manager step for the person the access is for](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/572-manager-step.png)
 
-Why it works this way: [Access requested for someone else - Design](Access-Request-For-Someone-Else-Design). How it is built: [Access services - Developer Guide](Access-Services-Developer-Guide#access-for-somebody-else-after-680-572).
+Why it works this way: [Access requested for someone else - Design](Access-Request-For-Someone-Else-Design).
+
+### Access approvers *(after 6.8.0, [#574](https://github.com/edmozley/freeitsm/issues/574))*
+
+The owner looks after a service; the people who **authorise** access to it are often somebody else - a board for a finance application, a data owner for an HR system. Name them on the service: **Details -> Access approvers** - people (from the service's company) or people groups. Then, in any item that gives the service, add an approval step **Who decides -> The access service's approvers**.
+
+- **Any one of them decides**, on the portal's **Approvals** page (they get the tab), seeing the request - who, for whom, which service - and nothing else. They do not get *Services I own*, cannot see the member list and cannot add or remove anyone.
+- **Never the person asking, never the person it is for.** If none of the approvers can decide, the service's **deputy** covers; with no deputy, the step's fallback, else it waits for an administrator - it never approves itself.
+- Set once on the service, used by every item that gives it - so with [access for somebody else](#for-somebody-else-after-680-572), a head of department asks, the board decides, IT fulfils.
+
+![Access approvers and Changes need an approved request, on a service's Details](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/574-approvers.png)
+
+### Changes need an approved request
+
+Tick it on a service's **Details** (off by default) when even the owner and the service desk should not add people without an approval:
+
+- The owner's **Add** in *Services I own* becomes a request that waits for an access approver (never the owner, never the person). The approver decides it on **My access**. Removals are not held up.
+- The service desk's **Add** on the service's page is refused, pointing to the catalogue item. A **full Access administrator** (*Manage everything in Access*) can make an **emergency add**: the reason is required, it goes on the service's **Audit trail** as *Emergency add*, and the owner (owner group, deputy) is told on their portal bell at once.
+
+Why it works this way: [Approve-only approvers and finer permissions - Design](Access-Approvers-And-Permissions-Design). How it is built: [Access services - Developer Guide](Access-Services-Developer-Guide#access-for-somebody-else-after-680-572).
 
 ## A service's page
 
@@ -139,6 +158,17 @@ Fix the cause, then **Retry**.
 ## Who can manage access services
 
 Two things: the **Access** module (System -> Modules), and **Manage access services and who has them** (System -> Roles, under **Access**), or the Access umbrella. Choosing a service in *Give access to* is part of designing a form, in the Forms module.
+
+**Narrower permissions** *(after 6.8.0, [#566](https://github.com/edmozley/freeitsm/issues/566))* - for separating duties, four more under **Access** in System -> Roles:
+
+| Permission | Lets you |
+|---|---|
+| Set up low and medium access services (and see who has them) | create and edit services up to medium; see members, read only |
+| Set up access services of every sensitivity, including high (privileged) | the same for high too |
+| Add and remove people on low and medium access services | add, remove, change an end date, retry or close a change - up to medium |
+| Add and remove people on access services of every sensitivity, including high (privileged) | the same for high too |
+
+*Manage access services and who has them* still means all four, so nothing changes for an existing role. A high service cannot be edited, raised to high or lowered from it without the high *set up* permission - so nobody can lower the bar and then add themselves. **Reviews**, **Leavers** and **Settings** stay with the full permission; the page hides the buttons a person cannot use, and the server refuses them anyway.
 
 **After upgrading,** run **System -> Database Verification** once: every role that had the permission under Forms - or the Forms settings umbrella - is given it under Access, and an analyst or team restricted to a list of modules who manages access services is given the Access module beside Forms. Until then the old permission still works.
 
