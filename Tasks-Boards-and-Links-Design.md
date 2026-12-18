@@ -82,3 +82,8 @@ ITIL has nothing specific to say about task boards; the closest practice is *wor
 | 2026-12-05 | **The six link kinds are fixed** for now; editable kinds only if teams ask | @pappas81 |
 | 2026-12-05 | **No separate "prevents closing" tick** - with fixed kinds it only makes sense on *blocks*, which the setting above covers | @pappas81 |
 | 2026-12-05 | No decision needed from Ed beyond these | Ed |
+| 2026-12-18 | [#584](https://github.com/edmozley/freeitsm/issues/584): the sidebar is grouped into **View** (how) and **Filter** (which), the saved boards at the top of View, Save / Update / Edit / Delete in a **&#8943;** menu. Boards are called **saved views** on screen; the table and keys keep the name `task_boards` (renaming them would touch the schema for no user gain) | @Dr4inder (mock-up), me |
+| 2026-12-18 | **A saved view also keeps the View group** - Board/List, Columns by, Hide done, Card order, Subtasks - so Save saves exactly what View shows (question 1). Views saved earlier keep none and leave those settings alone, so nothing changes on upgrade | @Dr4inder |
+| 2026-12-18 | The default entry is **Default** (German *Standard*), not *No saved view* (question 2) | @Dr4inder |
+| 2026-12-18 | A changed view shows **Changed - not saved** and offers **Update this view**; nothing saves itself (question 3). The marker is worked out on every redraw, never stored | @Dr4inder, me (how) |
+| 2026-12-18 | No setting: the grouping is a layout, and everything a person could set before is still there in the same form | me (house rule: settings only where teams would want it to differ) |

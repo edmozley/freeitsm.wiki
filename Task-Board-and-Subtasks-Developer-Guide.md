@@ -28,7 +28,7 @@ Only one of them touched the schema, and not with a new column: subtask order re
 | 🧪 | `includes/feature_bingo/cards/tasks.php` | `tasks.board_by_analyst`, `tasks.hide_done_subtasks` | |
 | 🖥️ | `assets/js/tasks.js` (v56), `tasks/index.php`, `assets/css/tasks.css` (v48) | **Card order** (3.12.0, #191): `setBoardSort()`, `boardDueRank()`, `applyBoardSort()`, `dropWithStatus()`; preference `tasks_board_sort`; `.sidebar-hint` | [7](#7-card-order-by-due-date-3120-191) |
 | 🗄️🔌⚙️ | `includes/tasks/boards.php`, `api/tasks/boards.php`, table `task_boards` | **Saved boards** (#441): `taskBoardCleanConfig()`, `taskBoardsFor()`, `taskBoardCanEdit()`, `taskBoardSave()`, `taskBoardDelete()` | [9](#9-saved-boards-after-5190-441) |
-| 🖥️ | `assets/js/tasks.js` (v92), `tasks/index.php`, `assets/css/tasks.css` (v68) | `loadTaskBoards()`, `fillBoardPicker()`, `applyBoardFilter()`, `chooseBoard()`, `openBoardForm()`, `saveBoardForm()`, `deleteBoard()`; preference `tasks_board_id` | [9](#9-saved-boards-after-5190-441) |
+| 🖥️ | `assets/js/tasks.js` (v94), `tasks/index.php`, `assets/css/tasks.css` (v69) | `loadTaskBoards()`, `fillBoardPicker()`, `applyBoardFilter()`, `applyBoardView()`, `boardIsChanged()`, `chooseBoard()`, `openBoardForm()`, `saveBoardForm()`, `updateBoard()`, `deleteBoard()`; preference `tasks_board_id` | [9](#9-saved-boards-after-5190-441), [9a](#9a-saved-views-keep-the-view-group-after-680-584) |
 | ⚙️🔌 | `includes/services/tasks.php`, `api/tasks/clone.php`, `api/v1/resources/tasks.php`, `assets/js/tasks-ctx-menu.js` (v11), `assets/js/tasks.js` (v93) | **Clone** (#441): `TasksService::cloneTask()`, `apiTasksClone()`, `cloneTask()`; menu item `#ctxClone` | [10](#10-clone-a-task-after-5190-441) |
 
 **What is not touched:** `api/tasks/reorder.php` (the status board's drag), the table, timeline and calendar views, and the REST API. The calendar has its own subtasks switch (`tasks_calendar_subtasks`) and is unaffected.
@@ -343,7 +343,7 @@ function taskDependencyLoops(PDO $conn, int $a, int $b): bool
 
 ## 9. Saved boards (after 5.19.0, #441)
 
-Design and decisions: [Tasks-Boards-and-Links-Design](Tasks-Boards-and-Links-Design) (question 1: shape **a** - "different boards ARE filtered views", @pappas81). User side: [Tasks - Several boards](Tasks#several-boards-after-5190-441). Rules in `includes/tasks/boards.php`, the session endpoint `api/tasks/boards.php` (GET the boards plus the analyst's teams; POST `save` / `delete`), the UI in `tasks/index.php` + `assets/js/tasks.js`, the test `tests/task-boards.php` (12).
+Design and decisions: [Tasks-Boards-and-Links-Design](Tasks-Boards-and-Links-Design) (question 1: shape **a** - "different boards ARE filtered views", @pappas81). User side: [Tasks - Several boards](Tasks#several-boards-after-5190-441). Rules in `includes/tasks/boards.php`, the session endpoint `api/tasks/boards.php` (GET the boards plus the analyst's teams; POST `save` / `delete`), the UI in `tasks/index.php` + `assets/js/tasks.js`, the test `tests/task-boards.php` (15 since #584).
 
 **One table, no copies of tasks.** `task_boards` holds `name`, `owner_id`, `visibility` (`private` / `team` / `public`), `team_id` and `config` - a small JSON document. It is modelled on saved table views (`includes/table_views.php`): like them it holds no data, so it needs no company column, and a board naming a tag or project the reader cannot see just shows nothing for it.
 
@@ -360,6 +360,7 @@ function taskBoardCleanConfig(array $c): array
         'filter'   => ($c['filter'] ?? '') === 'all' ? 'all' : 'my',
         'tag'      => (string)max(0, (int)($c['tag'] ?? 0)) === '0' ? '' : (string)(int)$c['tag'],
         'project'  => $project === '0' ? '' : $project,
+        'view'     => taskBoardCleanView($c['view'] ?? null),   // GH #584, §9a
     ];
 }
 ```
@@ -382,6 +383,8 @@ function applyBoardFilter(b) {
     currentFilter = b.config.filter === 'all' ? 'all' : 'my';
     currentFilterTeamId = null; currentFilterAnalystId = null;
     document.querySelectorAll('.filter-btn').forEach(x => x.classList.toggle('active', x.dataset.filter === currentFilter));
+    const team = document.getElementById('teamFilter'); if (team) team.value = '';
+    const an = document.getElementById('analystFilter'); if (an) an.value = '';
     currentTagFilter = b.config.tag || '';
     currentProjectFilter = b.config.project || '';
     const tf = document.getElementById('tagFilter'); if (tf) tf.value = currentTagFilter;
@@ -399,9 +402,74 @@ The columns are the only thing the board changes in the drawing itself, after th
 
 > ⚠️ **TRAP:** `buildBoardColumns()` already has a `board` variable (the board element) - the saved board is `saved`. Calling it `board` again is a redeclaration and the whole script stops parsing.
 
-**Save** starts from what is on screen - the ticked columns are the ones currently drawn - so "set it up, then Save" is all a person has to do. Before Database Verification creates `task_boards`, the endpoint answers `ready: false` and the Board section stays hidden.
+**Save** starts from what is on screen - the ticked columns are the ones currently drawn - so "set it up, then Save" is all a person has to do. Before Database Verification creates `task_boards`, the endpoint answers `ready: false` and the saved view picker stays hidden.
 
 **Not included (stage 2):** boards with their own status lists (shape b), drag-to-reorder within a board's own column order, and REST endpoints for boards (they are a screen preference, like saved table views).
+
+## 9a. Saved views keep the View group (after 6.8.0, #584)
+
+Asked by @Dr4inder on [#584](https://github.com/edmozley/freeitsm/issues/584), with a mock-up and three questions answered with his own suggestions (decisions: [Tasks-Boards-and-Links-Design](Tasks-Boards-and-Links-Design#decisions)). User side: [Tasks - View and Filter](Tasks#view-and-filter-and-what-a-saved-view-keeps-after-680-584). Test: `tests/task-boards.php` (15).
+
+**No schema change.** A board's `config` is JSON, so the View group goes in as one more key, cleaned like the rest. A view saved before 6.8.0 has no `view` key and the cleaner returns `null` for it, which the page reads as "leave the View settings as they are":
+
+```php
+function taskBoardCleanView($v): ?array
+{
+    if (!is_array($v)) return null;
+    return [
+        'mode'      => ($v['mode'] ?? '') === 'list' ? 'list' : 'board',
+        'group'     => ($v['group'] ?? '') === 'analyst' ? 'analyst' : 'status',
+        'hide_done' => !empty($v['hide_done']),
+        'sort'      => ($v['sort'] ?? '') === 'due' ? 'due' : 'manual',
+        'subtasks'  => in_array($v['subtasks'] ?? '', ['all', 'open', 'none'], true) ? $v['subtasks'] : 'all',
+    ];
+}
+```
+
+**Choosing a view applies it once, then it is just preferences.** `applyBoardView()` sets the five variables and their buttons, and saves each as the analyst's preference exactly as clicking them would - without each setter's redraw, because `chooseBoard()` redraws once after. On page load only the filter is re-applied:
+
+```js
+    // Only the filter on load. TRAP: not the view settings - those are already this
+    // analyst's remembered preferences, which hold any change made since choosing the
+    // view; re-applying the saved ones here would quietly undo it on every reload.
+    if (activeBoard()) applyBoardFilter(activeBoard());
+```
+
+**"Changed - not saved" is computed, never stored.** `boardIsChanged()` compares what is on screen with the chosen view - the filter always (a team or analyst picked by hand counts), the View settings only for a view that has them. It runs from the top of `renderBoard()` and `renderList()`, because every setter ends in one of those - one hook instead of one per control:
+
+```js
+function boardIsChanged() {
+    const b = activeBoard();
+    if (!b) return false;
+    const f = currentBoardFilter();
+    if (currentFilter !== 'my' && currentFilter !== 'all') return true;
+    if (f.filter !== b.config.filter || f.tag !== String(b.config.tag || '') || f.project !== String(b.config.project || '')) return true;
+    const v = b.config.view;
+    if (!v) return false;
+    const now = currentBoardView();
+    return ['mode', 'group', 'hide_done', 'sort', 'subtasks'].some(k => now[k] !== v[k]);
+}
+```
+
+**Update this view** (`updateBoard()`) posts the same `save` with the view's own name, columns, visibility and team, and the screen's filter and View settings - the API needed nothing new.
+
+**The sidebar stays flat.** The two group headings are `.sidebar-section` elements of their own, not wrappers:
+
+> ⚠️ **TRAP:** keep every child of `.tasks-sidebar` a flat `.sidebar-section`. `mobile.css` (LAYER 25g) shows only `> .sidebar-section--view` on the phone strip and hides the rest by that child selector, so a wrapper div - or a bare heading - would put its whole group on the strip. The phone's filter sheet (LAYER 25h) shows the sections in order, so the headings appear there with no phone CSS at all.
+
+> ⚠️ **TRAP:** the **&#8943;** menu opens *leftward* (`right: 0`). The sidebar scrolls (`overflow-y: auto`, which clips sideways too), so a menu opening right is cut off and adds a scrollbar - the first try did exactly that.
+
+**A bug found on the way.** The remembered view (`tasks_board_id`) had never come back on reload since #441: `tasks/index.php` read it in the loop but its `IN (...)` list did not fetch it. Added to the list; the remembered view now opens next time, as the help always said.
+
+| File | What changed |
+|---|---|
+| `includes/tasks/boards.php` | `taskBoardCleanView()`; `view` in `taskBoardCleanConfig()`; messages say "view" |
+| `tasks/index.php` | Sidebar as View / Filter; picker + &#8943; menu + changed marker; `tasks_board_id` in the preference query |
+| `assets/js/tasks.js` (v94) | `currentBoardView()`, `currentBoardFilter()`, `boardIsChanged()`, `refreshBoardChanged()`, `applyBoardView()`, `toggleBoardMenu()`, `updateBoard()`, `postBoard()` |
+| `assets/css/tasks.css` (v69) | `.sidebar-group-heading`, `.board-pick-row`, `.board-menu*`, `.board-changed` |
+| `lang/en/tasks.php` | `boards.*` wording (Default, View name...), `boards.menu` / `save_new` / `update` / `edit_menu` / `updated` / `changed` / `changed_title`, `board.group_label` = Columns by, `help.boards` |
+| `tests/task-boards.php` | 3 new checks (keeps, cleans, updates in place) |
+
 ## 10. Clone a task (after 5.19.0, #441)
 
 Stage 3 of the [design](Tasks-Boards-and-Links-Design). User side: [Tasks - Clone a task](Tasks#clone-a-task-after-5190-441). One service method, `TasksService::cloneTask()` in `includes/services/tasks.php`, behind `api/tasks/clone.php` (the right-click menu) and `POST /tasks/{id}/clone` (REST, `tasks.create`, answers 201 with the new task). Test: `tests/task-clone.php` (10).

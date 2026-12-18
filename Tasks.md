@@ -48,12 +48,14 @@ Due date is a personal view (`user_preferences.tasks_board_sort`). It orders the
 
 One board does not suit every kind of work - quick "status is the data" jobs (*Waiting on supplier*) sit badly beside tasks full of forms and subtasks. A **saved board** is a name, the columns it shows and its filter, over the same tasks:
 
-1. Set the board up the way you want it: **My Tasks** or **All Tasks**, a **Tag**, a **Project**.
-2. Under **Board** at the top of the left panel, click **Save**.
+On screen these are called **saved views** (since [#584](https://github.com/edmozley/freeitsm/issues/584), below).
+
+1. Set the board up the way you want it: the **View** settings (Board or List, columns by, Hide done, card order, subtasks on cards) and the **Filter** (**My Tasks** or **All Tasks**, a **Tag**, a **Project**).
+2. At the top of **View** in the left panel, click **&#8943;** beside the list and choose **Save as new view**.
 3. Give it a name, tick the **Columns** it should show (the ones on screen are ticked to start with) and choose who sees it - **Only me**, **A team** (one of your own teams) or **Everyone**.
 4. **Save**. It is chosen straight away.
 
-Choosing a board from the list shows only its columns, with its filter; **All columns** goes back to everything. The board you last chose opens next time (a personal preference). **Edit** and **Delete** appear on boards you own; an administrator can change anyone's. Deleting a board never touches a task.
+Choosing a view from the list shows only its columns, with its filter and its View settings; **Default** is the board as the View settings describe it, with every column. The view you last chose opens next time (a personal preference). **Update this view**, **Edit...** and **Delete** are in the **&#8943;** menu on views you own; an administrator can change anyone's. Deleting a view never touches a task.
 
 Boards are views, not separate piles of tasks: a task appears on every board whose filter and columns it fits, and statuses, reports, workflows and the REST API work exactly as before. A board naming a tag or project you cannot see simply shows nothing for it. Nothing changes for anyone until they save a board.
 
@@ -62,6 +64,22 @@ Boards are views, not separate piles of tasks: a task appears on every board who
 ![A saved board chosen: only its columns, with its filter](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/441-board.png)
 
 How it is built: [Task board and subtasks - Developer Guide §9](Task-Board-and-Subtasks-Developer-Guide#9-saved-boards-after-5190-441).
+
+#### View and Filter, and what a saved view keeps *(after 6.8.0, [#584](https://github.com/edmozley/freeitsm/issues/584))*
+
+The left panel is in two groups. **View** decides *how* tasks are shown: the saved view picker, Board or List, **Columns by** (Status or Analyst), **Hide done**, **Card order** and **Subtasks on cards**. **Filter** decides *which* tasks: My or All, Team, Analyst, Project, Contractor, Tag, and the **Archived** link at the bottom. The phone's filter sheet has the same two groups.
+
+- **A saved view keeps the View settings too.** Save one with *Hide done* on and choosing it turns *Hide done* on. Views saved before 6.8.0 keep only their columns and filter and leave the View settings as they are, until you update them.
+- **Changed - not saved.** Change any setting while a view is chosen and *Changed - not saved* appears under the list. **&#8943; &rarr; Update this view** keeps the change (the name, columns and sharing stay); choosing the view again puts it back as it was. Nothing saves itself.
+- **Columns** only apply on the board with columns by **Status**. By Analyst, and in the List, the view's filter and View settings apply.
+
+| Before | After |
+|---|---|
+| ![The left panel before: Board, View, Columns, Filter, Show mixed together](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/584-before.png) | ![The left panel after: a View group with the saved view and its menu, then a Filter group](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/584-view-menu.png) |
+
+![On a phone, the filter sheet with the same View and Filter groups](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/584-phone.png)
+
+Why it works this way: [Tasks-Boards-and-Links-Design - Decisions](Tasks-Boards-and-Links-Design#decisions). How it is built: [Developer Guide §9a](Task-Board-and-Subtasks-Developer-Guide#9a-saved-views-keep-the-view-group-after-680-584).
 
 Drag a **column header** left or right to reorder the columns — this rewrites the underlying `task_statuses.display_order` (via `reorder_task_statuses.php`), so the board and the Settings tab stay in sync.
 
