@@ -82,6 +82,30 @@ In the form designer, **What happens next -> When approved -> Give access to**: 
 
 In the item's approval steps, or a chain, **Who decides -> The access service's owner**. The owner (or anyone in the owner group) decides on the portal's **Approvals** page and the deputy stands in, exactly as for [a cost centre's owner](Catalogue-Request-Approvals). Nobody decides their own request. "The manager says they need it, then the owner agrees" is two steps.
 
+### For somebody else *(after 6.8.0, [#572](https://github.com/edmozley/freeitsm/issues/572))*
+
+Often the person who knows the access is needed is not the person who needs it: a head of department asks for a member of staff, and the board approves. Set the item up like this:
+
+1. **A People question.** On the item's **Questions**, add a **Lookup** question - *Member of staff* - with **Search which records: People**. Tick **Chosen people groups can use this on the portal**, then tick the people group that may ask (*Heads of department*). Mark it **Required**. See [Forms - People on the portal](Forms#people-on-the-portal-after-680-330-572) for what those people can and cannot see.
+2. **To.** On **What happens next**, beside **Give access to**, set **To** to *The person chosen in "Member of staff"*. *The person who asks* is the default - today's behaviour.
+3. **The approval.** Any steps you like - *The access service's owner*, a named person, a team. A manager step can be **The manager - Of the person the access is for**.
+
+![The item's People question, offered on the portal to one people group](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/572-people-question.png)
+
+![Give access to, and To: the person chosen in the question](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/572-item-to.png)
+
+What happens:
+
+- **When it is asked for**, the person chosen is checked: somebody from another company than the service's, or somebody who has left, is **refused there and then**, with a sentence saying why - not after every approval. Left empty, the request is for the person asking.
+- **Nobody decides access for themselves.** Neither the person asking nor the person it is for decides any step - not a manager step, not the owner step, not a named approver (whatever *Exclude the requester* says). If the owner is the person it is for, the deputy decides.
+- **The recipient's manager.** If that manager is the person who asked (a head of department asking for one of their own staff), nobody is left to decide the step, so it goes to its fallback, or waits for an administrator - never to the person asking. With nobody else named on the request, it is simply the requester's own manager.
+- **Approval gives the access to the person chosen**, not to the one who asked. If they have left by the time it is approved, the access is refused and the service's people are told, as for any failed change.
+- **The person it is for is told** on their portal bell once the access is given (not when it is asked for), and **My access** says *requested for you by {name}, request #N*.
+
+![A manager step for the person the access is for](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/572-manager-step.png)
+
+Why it works this way: [Access requested for someone else - Design](Access-Request-For-Someone-Else-Design). How it is built: [Access services - Developer Guide](Access-Services-Developer-Guide#access-for-somebody-else-after-680-572).
+
 ## A service's page
 
 Click a service's name, the people icon or its **Members** count *(after 6.5.1 - it used to be a window over the list)*. The page shows the owner and deputy, the groups and the catalogue items that give the service, then three tabs - **Members** (search it, or show only those being added or removed, or whose change failed), **Changes** and **Who had it before** - with **Edit** and **Delete** at the top. **Edit** opens the **Details** tab - the service's settings, on the page rather than in a window - and **New** on the list opens the same form on a page of its own, landing on the new service's page when saved. It has its own address, so the bell and Watchtower open it directly.

@@ -81,7 +81,19 @@ A lookup is **not** offered on the self-service portal unless you tick it for th
 
 The staff directory is never offered to customers, whatever you tick.
 
-A lookup a customer cannot use - People, or one not ticked for the portal - is **left off the form on the portal altogether** (5.4.0). It used to be drawn as a search box that could only ever answer *No matches*; now the customer never sees it, and a required one never stops them sending the form. Staff filling in the same form still get it.
+#### People on the portal *(after 6.8.0, [#330](https://github.com/edmozley/freeitsm/discussions/330), [#572](https://github.com/edmozley/freeitsm/issues/572))*
+
+The **People** source is your staff directory, so on the portal it follows three rules of its own:
+
+1. **Off unless you turn it on, for chosen groups.** Tick **Chosen people groups can use this on the portal** on the question, then tick the people groups (Tickets -> Users -> Groups) whose members may use it - *Heads of department*, say. Nobody else on the portal sees the question. With no group ticked it stays staff-only.
+2. **Own company, names only.** They find colleagues in their own company, by name, and see names only - no email, phone or job title, and the search does not match on those either.
+3. **Never somebody who asked not to be.** A person record has **Never appear in portal lookups** (in the person editor). They are left out of every People question on the portal; staff still find them as before. People who have left are never offered.
+
+The same rules are checked again when the form is sent, so a hand-made request cannot name somebody the search would not have offered. The first use is [access asked for somebody else](Access-Services#for-somebody-else-after-680-572).
+
+![Never appear in portal lookups, on the person record](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/572-person-hidden.png)
+
+A lookup a customer cannot use - People not offered to them, or one not ticked for the portal - is **left off the form on the portal altogether** (5.4.0). It used to be drawn as a search box that could only ever answer *No matches*; now the customer never sees it, and a required one never stops them sending the form. Staff filling in the same form still get it.
 
 > ⚠️ Two things are **not** available as lookup sources yet: **contracts** (the contracts table has no company column, so a lookup over it could not be restricted properly) and **software**. Both are wanted; neither is a one-line addition.
 

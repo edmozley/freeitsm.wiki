@@ -151,6 +151,83 @@ The nav caps `has_access` and `owns_service` (`self-service/includes/header.php`
 
 A third people-kind beside `manager` and `cc_owner`. `catalogueStepPeople()` reads the service from the **request's snapshot** (`form_submissions.access_service_id`) and hands owner / group / deputy to `catalogueOwnerPeople()` - the cost-centre owner rules, now shared: never the requester, the people group's current members, the deputy as an equal or only as cover. No service -> reason `no_service` -> the step's fallback, as for any step that finds nobody. The portal list adds `step_service` so the card says "as the owner of {service}".
 
+## Access for somebody else (after 6.8.0, #572)
+
+Design and decisions: [Access-Request-For-Someone-Else-Design](Access-Request-For-Someone-Else-Design) (@Dr4inder). User side: [Access services - For somebody else](Access-Services#for-somebody-else-after-680-572). Test: `tests/access-request-for-someone.php` (31, incl. 2 over HTTP).
+
+**Two columns, both labels-or-snapshots, the house pattern:**
+
+| Column | Holds | Why that shape |
+|---|---|---|
+| `forms.access_recipient_question` | the LABEL of a People question, or NULL (= the requester) | a step's cost-centre question is named by label too: field ids change with every form version. Carried to a new version by `copyForForm()` |
+| `form_submissions.access_recipient_user_id` | the person chosen, as asked; NULL = the requester | a snapshot, like the service and the price - a later edit of the item never changes who an approval gives to |
+
+`recipientReady()` guards both; before Database Verification nothing is read or written and every request gives to the requester, as before.
+
+**Checked when it is asked for, not after the approvals.** `recipientForRequest()` (called from `FormsService::submitForm()` right after the service is known) finds the answer by label, then refuses somebody who has left or belongs to another company with a `ServiceError` - the same two checks `grant()` makes at the end, moved to the front so a head of department hears at once:
+
+```php
+        if ($id <= 0 || $id === $requesterId) return null;
+        $svc = self::loadRow($conn, $serviceId);
+        ...
+        if (!(int)$person['is_active']) throw new ServiceError('validation', 'invalid_field', $name . ' has been deactivated, so cannot be given ' . ($svc['name'] ?? 'this access') . '.');
+        if ($svc && self::personCompany($conn, $person['tenant_id'] !== null ? (int)$person['tenant_id'] : null) !== (int)$svc['tenant_id']) {
+            throw new ServiceError('validation', 'invalid_field', $name . ' belongs to another company than ' . $svc['name'] . ', so cannot be given it.');
+        }
+```
+
+**The grant goes to the recipient.** `afterApproval()` reads the recipient from the row when the caller did not pass it:
+
+```php
+            // TRAP: read the recipient from the row when the caller did not pass it - a
+            // decision hands over the locked form_submissions row, the no-approval path a
+            // hand-built array. Falling back to the requester here would give the access
+            // to the wrong person, silently.
+```
+
+A recipient who has left by the time it is approved is still refused by `grant()` and the service's people are told (decision 1).
+
+**Nobody decides access for themselves - three places, one rule:**
+
+- *People steps* - `catalogueStepPeople()` and `catalogueOwnerPeople()` exclude `access_recipient_user_id` wherever they exclude the requester (the `$active` closures and the owner-group loop).
+- *Staff steps* - `catalogueAnalystIsRequester()` now matches an analyst against the requester **or** the recipient (same email rule).
+- *Forced* - a named-person step can turn *Exclude the requester* off. For a request with a recipient that tick is overridden where every step is reached:
+
+```php
+    $forced = (int)($sub['access_recipient_user_id'] ?? 0) > 0;
+    $cols = catalogueStepColumns($step);
+    if ($forced) $cols['approval_exclude_requester'] = 1;
+```
+
+(`catalogueReachStep()`, also applied to the fallback columns; the single-policy gate in `submitForm()` does the same.)
+
+**"The recipient's manager" is its own kind on the request.** The step JSON keeps `who: manager, manager_of: recipient`, but `catalogueStepColumns()` snapshots `approver_kind = 'manager_rcpt'`. Why not read `manager_of` from the step list? Because the first step is reached in `catalogueStepsPlan()` **before** the step list is stored on the request - the kind has to carry it. `catalogueStepPeople()` reads it as a manager step (`'kind' => 'manager'`, `'of' => 'recipient'`), so every screen that knows manager steps keeps working:
+
+```php
+    if ($kind === 'manager' || $kind === 'manager_rcpt') {
+        $ofRecipient = $kind === 'manager_rcpt' && $recipient > 0;
+        $out['kind'] = 'manager';
+        $out['of'] = $ofRecipient ? 'recipient' : 'requester';
+```
+
+When that manager is the requester, `$active()` refuses them, `decide` is empty, and the step goes to its fallback or Stuck - @Dr4inder's note, now in the help.
+
+**Told when it is given.** `settleGrant()` calls `tellRecipient()` when a grant turns `active` after an add. It sends `access.given` to the person's **portal** bell only when the request named them and somebody else asked. The type is `portal_only` in `NotificationsService::types()` (a new flag: an analyst's Preferences never offers it), links to `self-service/my-access.php`, and is labelled in `lang/*/common.php` (`notifications.event.access.given`, `notifications.pref.access.given` - `tests/notification-labels.php` checks every language). `AccessPortal::myAccess()` adds `requested_by` / `request_id` for the *requested for you by* line.
+
+**It needs a People question on the portal** - which the staff directory never was. That is [Forms lookup fields - Developer Guide §6b](Forms-Lookup-Fields-Developer-Guide#6b--people-on-the-portal-after-680-330-572).
+
+| File | What changed |
+|---|---|
+| `includes/services/access_services.php` | `recipientReady()`, `recipientQuestionForForm()`, `recipientForRequest()`, `afterApproval()` to the recipient, `saveForForm()` / `copyForForm()` carry the question, `tellRecipient()` from `settleGrant()` |
+| `includes/services/forms.php` | `submitForm()` resolves and snapshots the recipient, forces exclusion on the single gate |
+| `includes/catalogue_approval_people.php` | recipient excluded; `manager_rcpt`; routing label *The recipient's manager* |
+| `includes/catalogue_approval_steps.php` | `manager_of` kept; `manager_rcpt` kind; exclusion forced in `catalogueReachStep()` |
+| `includes/catalogue_approvals.php` | `catalogueAnalystIsRequester()` matches the recipient too |
+| `includes/services/notifications.php` | `access.given` (`portal_only`), its portal link and module |
+| `includes/services/access_portal.php`, `self-service/my-access.php` | *requested for you by* |
+| `forms/edit/index.php`, `api/forms/get_form.php` | the **To** select, filled from the form's People questions |
+| `assets/js/forms-approval-steps.js` (v6), `forms/settings/index.php` | the manager step's *Of the person who asks / Of the person the access is for* |
+
 ## After an import
 
 `entraSyncRun()` (live runs only) calls `AccessServicesService::reconcileProvider()` after the groups. For each service following an active imported group:

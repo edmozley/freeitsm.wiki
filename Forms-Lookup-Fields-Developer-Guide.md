@@ -178,7 +178,7 @@ On a single-company install **every** row is NULL, so that second line is not an
 
 `lookupPortalAllowed()` requires **both**:
 
-1. the source is `portal_safe` — the staff directory never is, whatever a form builder ticks;
+1. the source is `portal_safe` — the staff directory never is, whatever a form builder ticks (with one fenced exception since 6.8.0: [§6b](#6b--people-on-the-portal-after-680-330-572));
 2. the field has `config.portal_lookup` — **off by default**, so nothing is exposed by accident.
 
 Both are re-checked in the endpoint, and again in `submitForm()`, because a crafted post never goes through the search. The stored label is read from the record, never taken from the post. Markup appearing is not permission, and the builder's tickbox is a convenience, not the enforcement. The AI generator may set the source but is **never** allowed to set `portal_lookup`: exposing records to customers is the form owner's decision.
@@ -190,6 +190,53 @@ The posted answer is an id, and nothing stops a crafted request naming another c
 🔑 This is the **generalisation of a rule the module already had** — *"a choice field must be answered with one of its own choices"* — to a list built at answer time rather than stored on the field.
 
 Without it, the id would be whatever the client posted, and the crafted answer would appear **resolved and correctly labelled** on a submission an analyst reads and reasonably believes.
+
+### 6b. 👥 People on the portal (after 6.8.0, [#330](https://github.com/edmozley/freeitsm/discussions/330), [#572](https://github.com/edmozley/freeitsm/issues/572))
+
+Gate 2's first rule - *the staff directory never is portal-safe* - now has one exception, built for [access asked for somebody else](Access-Services-Developer-Guide#access-for-somebody-else-after-680-572) and following, word for word, the three rules promised publicly on discussion #330 (20 Nov 2026): **off unless switched on, per question, for chosen portal groups; own company only, names only; a per-person "never appear in portal lookups"**.
+
+`user` stays `portal_safe => false`. The exception is a separate block in its registry entry, so nothing that reads `portal_safe` alone can open the directory by accident:
+
+```php
+            'portal_people' => [
+                'search_cols' => ['display_name', 'preferred_name'],
+                'where'       => 'is_active = 1 AND COALESCE(portal_lookup_hidden, 0) = 0',
+                'needs_col'   => 'portal_lookup_hidden',
+            ],
+```
+
+**Rule 1 - who may use it** is `lookupPortalAllowed($field, $conn, $portalUserId)`. A portal-safe source behaves as before; People needs the tick, at least one id in `config.portal_groups`, the hide column, and the asker in one of the groups:
+
+```php
+        // Discussion #330 / GH #572: People, for the chosen people groups only. TRAP: fails
+        // closed - with no connection or no portal user (a caller that was not updated),
+        // no groups chosen, or before Database Verification added the hide column.
+        $pp = self::LOOKUP_SOURCES[$src]['portal_people'] ?? null;
+        if (!$pp || !$conn || !$portalUserId) return false;
+```
+
+The three callers - `api/forms/lookup_search.php`, `api/self-service/get_catalogue_form.php` and `submitForm()` (visibility and the anti-tamper check) - all pass the portal user now. One left on the old signature can only ever say no.
+
+**Rules 2 and 3 - what they see** live in one place, `portalSourceRules()`, which both `lookupSearch()` and `lookupValueAllowed()` call with `$portal = true` for a portal user - so the list and the submit can never disagree (the rule of §6):
+
+```php
+    private static function portalSourceRules(array $s, bool $portal): ?array
+    {
+        if (!$portal || !empty($s['portal_safe'])) return $s;
+        $pp = $s['portal_people'] ?? null;
+        if (!$pp) return null;
+        $s['search_cols'] = $pp['search_cols'];
+        unset($s['custom_values']);
+        $s['where'] = trim(($s['where'] ?? '') !== '' ? $s['where'] . ' AND ' . $pp['where'] : $pp['where']);
+        return $s;
+    }
+```
+
+Name columns only (an email or phone typed finds nobody), no custom-field matching, active people only, never `portal_lookup_hidden`; the company scope is the existing `lookupPortalScope()` (their own company). The label is `display_name` - names only.
+
+**Where the pieces are set:** `config.portal_groups` is cleaned on save (`normaliseFieldConfig`: ints, People lookups only, at most 50); the form designer shows a group list under the tick (people groups from `api/forms/audience.php`, which now answers `form_id=0` for an unsaved form). `users.portal_lookup_hidden` is the tick **Never appear in portal lookups** in the shared person editor (`includes/person_editor.php`, read by `api/tickets/get_person.php`, saved by `api/tickets/save_user.php`, guarded by `userPortalLookupHiddenReady()`).
+
+Test: `tests/access-request-for-someone.php` (the first eleven checks, and two over HTTP through `lookup_search.php` with a forged portal session).
 
 ---
 
