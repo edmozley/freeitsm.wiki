@@ -1,6 +1,6 @@
 # 🧾 Purchase orders - design
 
-**Status: PROPOSAL** (18 Dec 2026) - for [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget). Nothing is built yet. Building starts once the questions at the end are answered.
+**Status: AGREED** (18 Dec 2026) - stage 1 is being built. For [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget). The questions at the end were answered by @Shadowtech87 on 18 Dec; @acelr22 can still adjust anything before stage 1 ships.
 
 ## The request, in short
 
@@ -61,7 +61,11 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 ## The shape
 
-**A PO record:** an automatic internal number (`PO-2026-0042`, the format a setting), **direction** (*received* or *issued* - see below), the supplier, their own PO number, the date received, a title, a total and currency, an optional cost centre and contract, notes, its status, its documents, its approval chain and its history.
+**A PO record:** an automatic internal number (`PO-2026-0042`, the format a setting), **direction** (*received* or *issued* - see below), the other party (a **supplier or a customer**, with a quick *add new* from the PO form), their own PO number, the date, a title, a total and currency, **optional line items** (description, quantity, unit price - the total is then added up from them), an optional cost centre and contract, notes, its status, its documents, its approval chain and its history.
+
+**Numbering** uses the same pattern engine as asset tags: placeholders for the year and a sequence (and the other variables asset tags offer), a sequence that can **reset each year**, and the same engine later names budgets (#533). Default `PO-{YYYY}-{####}`, resetting yearly.
+
+**Line items** are in the record from day one but optional (a setting): a team that only needs a total never sees them. Later stages can turn a line into an asset or consumable stock (a laptop into Assets, ten mice into Consumables) - not in stage 1.
 
 **Statuses:** seeded with @acelr22's nine. Each status has a fixed **meaning** the module acts on (new, waiting for documents, in approval, returned, rejected, approved, archived), like ticket statuses - so you can rename them and add your own without breaking reports.
 
@@ -74,13 +78,14 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 - **Waiting for me** - for approvers. Staff decide in FreeITSM; people without an analyst account decide on the portal's **Approvals** page, as catalogue requests do today. Both work from the start - no choice to make.
 - **Settings** - number format, statuses, approval chains, who is told, retention.
 
-**Received and issued:** v1 builds **received** (this request), but the record carries `direction` from day one so **issued** POs (#533) can be added without reshaping anything.
+**Received and issued:** stage 1 keeps records of **both** - a PO someone sent you, and a PO you issued - because the record carries `direction` from day one. Approving POs before they are issued, and budgets, come in stage 3 (#533).
 
 ## Settings
 
 | Setting | Level | Default |
 |---|---|---|
-| PO number format | Purchase orders -> Settings | `PO-{year}-{seq}` |
+| PO number format | Purchase orders -> Settings | `PO-{YYYY}-{####}`, sequence reset yearly - the asset-tag pattern engine |
+| Use line items | Purchase orders -> Settings | off (a total only); on shows a lines table on every PO |
 | Statuses (names, order, meaning) | Purchase orders -> Settings | the nine above |
 | Approval chains, and which POs use which (by category, or an *Only when* on the total) | Purchase orders -> Settings | one chain: supervisor, then manager |
 | Who is told when a PO is registered or approved | Purchase orders -> Settings | the approvers and the person who registered it |
@@ -91,9 +96,9 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 ## Stages
 
-1. **Records** - the module, permissions, numbering, statuses, the module-managed Files folder, register / edit / search / list, history. Usable on its own as a records system.
+1. **Records** - the module, permissions, numbering, statuses, received and issued, supplier or customer, optional line items, the module-managed Files folder, register / edit / search / list, history. Usable on its own as a records system.
 2. **Approvals** - the approval-steps rules extracted and used for POs, notifications, Waiting for me (staff and portal), sign-offs, Returned for corrections, the signed approval page, Watchtower and workflow triggers.
-3. **Issued POs and budgets** - with @Shadowtech87's #533: POs FreeITSM raises, cost-centre budgets, what is committed against them.
+3. **Issued POs and budgets** - with @Shadowtech87's #533: approving POs before they are issued, cost-centre budgets, what is committed against them, and turning line items into assets and consumable stock.
 
 ## Not in this
 
@@ -102,7 +107,10 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 - Legally qualified e-signatures.
 - Moving other file stores into Files.
 
-## Questions
+## Questions (answered 18 Dec 2026)
+
+*Answered by @Shadowtech87 on the discussion; the decisions are in the table below.*
+
 
 Anything that could reasonably differ between teams is a **setting** above, with today's practice as its default - your statuses, who registers, how a returned PO restarts, how long records are kept, analysts or portal approvers. What is left is only what the module has to **hold**, which no setting can decide:
 
@@ -120,3 +128,9 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 18 Dec 2026 | "Electronic signatures" | a legal e-signature / **a recorded sign-off plus a signed approval page** | recorded sign-off | covers "documented sign-off with date and time"; a legally qualified signature would need an outside service | me |
 | 18 Dec 2026 | Questions for the requester | ask about each choice / **settings for anything teams could want differently** | statuses, registering, how a returned PO restarts, retention and approver kind are settings or permissions with defaults; only what the record must hold is asked | Ed's rule: a decision that can be a setting is not a question | Ed |
 | 18 Dec 2026 | Received and issued POs | received only / **both, received built first** | both in the record, received in v1 | #533 is the issued side; one field now saves reshaping later | me |
+| 18 Dec 2026 | What a PO carries | total only / **line items** | line items in the record from day one, optional by a setting (off by default); the total adds up from them when used | @Shadowtech87 needs them long term to feed Assets and Consumables; building them in now avoids reshaping the record; the setting keeps a total-only team's screen simple | @Shadowtech87, me |
+| 18 Dec 2026 | PO numbering | a fixed format / **the asset-tag pattern engine** | the same engine as asset tags: variables, sequence, yearly reset; reused for budgets later | @Shadowtech87 asked for it; one engine instead of two | @Shadowtech87, me |
+| 18 Dec 2026 | Who the other party is | suppliers only / **a supplier or a customer** | a supplier or customer record with a quick add | in-house IT issues POs to suppliers; an MSP receives them from customers - both are real | @Shadowtech87, me |
+| 18 Dec 2026 | Received or issued in stage 1 | received only / **both as records** | both as records in stage 1; approving before issuing in stage 3 | the direction field makes it free; @Shadowtech87 issues, @acelr22 receives | me |
+| 18 Dec 2026 | Sign-offs | **recorded sign-off** / legal e-signature | recorded sign-off (stage 2), as proposed | @Shadowtech87: fine for them, paper copies kept too | @Shadowtech87 |
+| 18 Dec 2026 | Start building | wait for @acelr22 / **start stage 1** | start stage 1 | nothing @acelr22 could answer changes stage 1's shape - line items are optional either way | Ed |
