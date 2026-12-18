@@ -28,7 +28,7 @@ Some jobs are done the same way every time, and the cost of getting one step wro
 |---|---|
 | **Title** | What the procedure is, as somebody searching would say it. *New starter onboarding*, not *Process 4b*. |
 | **Category** | Groups templates on the list and colours their pill. Yours to define, in **Settings → Categories**. |
-| **Applies to** | Whether it is offered on tickets, on tasks, or on both. |
+| **Applies to** | Whether it is offered on tickets, on tasks, or on both. The template's card shows it as a badge: *TICKET*, *TASK* or *TICKET & TASK* (after 6.8.0, PR [#582](Checklist-Badge-And-Report-Card-Titles-PR-Review)). |
 | **Description** | When and why to use this one. This is what somebody reads when choosing between two similar procedures. |
 | **Keywords** | Comma separated, and the reason a procedure finds its own ticket — see below. |
 

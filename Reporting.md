@@ -24,7 +24,7 @@ Multi-page reports designed once — cover, headings, charts, tables and your ow
 
 ![Reporting - Logs, a card per log](images/reporting-logs-landing.png)
 
-The link above each log's title goes back to the cards. Old links to `reporting/logs/?tab=jobs` still work - they are sent to `reporting/logs/jobs/`.
+Long titles - German *Benutzeranmeldungen*, say - wrap inside their card, hyphenated where the browser can (after 6.8.0, PR [#583](Checklist-Badge-And-Report-Card-Titles-PR-Review)). The link above each log's title goes back to the cards. Old links to `reporting/logs/?tab=jobs` still work - they are sent to `reporting/logs/jobs/`.
 
 **Reporting → Settings** *(6.3.0)* - for people with *Change what background jobs are expected to do* - holds how background jobs are started: the built-in scheduler and its scheduled-task line, the Docker timezone note, and the switch for installs with no scheduled task. See [Background jobs §6](Background-Jobs#6-when-each-job-runs).
 

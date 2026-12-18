@@ -20,6 +20,8 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| 18 Dec 2026 | [#583](https://github.com/edmozley/freeitsm/pull/583) | Reporting: long card titles wrap inside the card | @Dr4inder | Merge | [Checklist badge and report card titles - review](Checklist-Badge-And-Report-Card-Titles-PR-Review#583---long-card-titles-wrap-inside-the-card) |
+| 18 Dec 2026 | [#582](https://github.com/edmozley/freeitsm/pull/582) | Checklists: TICKET & TASK instead of BOTH on the template badge, and the badge escaped | @Dr4inder | Merge | [Checklist badge and report card titles - review](Checklist-Badge-And-Report-Card-Titles-PR-Review#582---ticket--task-instead-of-both) |
 | 17 Dec 2026 | [#579](https://github.com/edmozley/freeitsm/pull/579) | German: the 587 strings missing in 6.7.0 - German at 100% | @Dr4inder | Merge + fix (multi-line strings back as `\n` escapes) | [German strings - review](German-Missing-Strings-PR-Review) |
 | 17 Dec 2026 | [#575](https://github.com/edmozley/freeitsm/pull/575) | Contracts: the sidebar Quick links that only repeated the header | @Dr4inder | Merge | [Contracts Quick links - review](Contracts-Quick-Links-PR-Review) |
 | 17 Dec 2026 | [#555](https://github.com/edmozley/freeitsm/pull/555) | Corners and spacing onto the theme tokens, app-wide, and a guard - #544 | @cloudcogsio | Merge + fix (guards skip uploaded courses) | [Corners and spacing - review](Corners-Spacing-Tokens-PR-Review) |
