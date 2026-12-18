@@ -179,6 +179,16 @@ Ed asked for the font sizes to be tokenised across every module at once rather t
 
 Decided with Ed, prompted by a second opinion he asked for (it spotted that the table text was outsizing the headings, which was right; its pixel estimates read 15-25% high because of display scaling in the screenshots).
 
+### Layout of a settings page (18 December 2026)
+
+*Written down when Ed asked for Purchase orders' first settings page to match the other modules - it had its own pill tabs, so it had no Tabs / One page switch, and inline edit boxes with a Save on every row.* Copy an existing page (Projects, Domains, Purchase orders) rather than inventing one:
+
+- **Tabs come from the manifest** - `renderSettingsTabBar($visibleTabs, $activeTabId)` (`includes/settings_manifest.php`), one `.tab-content` panel per tab with the id `<tab>-tab`, emitted only for someone holding the tab's permission, and a `window.switchTab()` on the page. That is what gives the page the [Tabs / One page](Settings-One-Page) switch, the index and the search - a home-made tab bar silently loses all three. `tests/settings-one-page-order.php` checks every page.
+- **A panel starts with its title** - `.section-header` with an `h2` and a one-line intro under it; an Add button for the panel's list sits at the right of that header.
+- **A setting is a row**: its name and what it does on the left (a 300-320px column), the control and `Default: …` under it on the right; the rows stack below 900px. On/off is the shared switch (`.toggle-switch`), never a bare tick box. **Save** sits under the rows, on the left.
+- **A list of records** (statuses, types, lists) is a table: name first, then what matters, then row actions as icons - a pencil, and a bin only when it can be deleted (`.table-action-btn`, see section 1). Editing opens the shared dialog (`.modal`), never boxes inside the table. Order, where it matters, is up and down arrows in their own column.
+- Examples: `projects/settings/index.php`, `domains/settings/index.php`, `purchase-orders/settings/index.php`.
+
 ### Converting a module
 
 1. Swap hard-coded colours for tokens **with the old value as the fallback**: `#ef6c00` → `var(--cal-accent, #ef6c00)`. Light mode stays pixel-identical.
