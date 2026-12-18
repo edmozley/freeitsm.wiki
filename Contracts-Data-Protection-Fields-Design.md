@@ -1,6 +1,6 @@
 # Contracts: data processing agreements, TOMs, third-country transfers and field explanations - Design
 
-**Status: PROPOSAL** (17 Dec 2026) - for [#569](https://github.com/edmozley/freeitsm/issues/569), raised by @Dr4inder. The German wording part of #569 (**Ausschreibung** throughout) is **built** - see the changelog for the next release. The rest is below; nothing of it is built yet.
+**Status: AGREED** (18 Dec 2026 - @Dr4inder answered every question; build next). Was **PROPOSAL** (17 Dec 2026) - for [#569](https://github.com/edmozley/freeitsm/issues/569), raised by @Dr4inder. The German wording part of #569 (**Ausschreibung** throughout) is **built** - see the changelog for the next release. The rest is below; nothing of it is built yet.
 
 ## The request
 
@@ -50,3 +50,8 @@ None needed - the fields are optional. (If a team never uses them, a Contracts -
 |---|---|---|---|---|---|
 | 17 Dec 2026 | German wording built straight away | design / build | build | a wording change, no decision needed | me |
 | 17 Dec 2026 | Mechanisms as a fixed dropdown | typed / dropdown | dropdown | house rule: no typed config | me |
+| 18 Dec 2026 | Q1: TOMs | per contract / **per supplier, shown on each contract, with a per-contract override** | per supplier + override | TOMs are the supplier's, reviewed once for all its contracts | @Dr4inder |
+| 18 Dec 2026 | Q2: DPA | per contract (first asked) / **per supplier, with the same per-contract override** | per supplier + override - changed from the first ask | in practice a DPA is one framework agreement covering everything a supplier processes; contracts under it come and go, and the override covers the occasional contract with its own DPA | @Dr4inder |
+| 18 Dec 2026 | Q3: hide the section | a tick to hide / **always shown, collapsed while everything is Not assessed** | always shown, collapsed | | @Dr4inder |
+| 18 Dec 2026 | Q4: TOM review reminder | none / **after N months, 12 by default** (a Contracts setting) | yes, 12 months | closest to ITIL information security management: controls reviewed on a schedule | @Dr4inder |
+| 18 Dec 2026 | Third-country transfers | per supplier / per contract | **per contract**, as asked | a transfer belongs to the processing; nobody asked to move it | me |

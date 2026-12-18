@@ -1,6 +1,6 @@
 # Contracts: notice deadlines, renewals and costs - Design
 
-**Status: PROPOSAL** (17 Dec 2026) - for [#570](https://github.com/edmozley/freeitsm/issues/570) and [#576](https://github.com/edmozley/freeitsm/issues/576), both raised by @Dr4inder. #576 builds on #570's renewal dates, so they share one page in two parts. Nothing is built yet.
+**Status: AGREED** (18 Dec 2026 - @Dr4inder answered every question; build next, Part A first). Was **PROPOSAL** (17 Dec 2026) - for [#570](https://github.com/edmozley/freeitsm/issues/570) and [#576](https://github.com/edmozley/freeitsm/issues/576), both raised by @Dr4inder. #576 builds on #570's renewal dates, so they share one page in two parts. Nothing is built yet.
 
 ## The requests
 
@@ -68,3 +68,9 @@ Nothing until used: no contract has a term, cost items or a decision; `notice_da
 |---|---|---|---|---|---|
 | 17 Dec 2026 | One page for #570 and #576 | two / one | one | the forecast's "if renewed" needs #570's renewal terms | me |
 | 17 Dec 2026 | Typed notice dates kept as overrides | recompute / keep | keep | no dates move on upgrade | me, house rule |
+| 18 Dec 2026 | A Q1: roll-forward | automatic / a *Roll forward* button | **automatic, only when the contract renews automatically and nobody chose Terminate** - what the contract itself says will happen | a reviewed step is closest to ITIL supplier management, but an auto-renewing contract renews whether anyone clicks or not | @Dr4inder |
+| 18 Dec 2026 | A Q2: who records the decision | the owner only / **anyone who can edit the contract** | anyone who can edit it, with who and when recorded | the person on the case may not be the owner | @Dr4inder |
+| 18 Dec 2026 | A Q3: order | together / **Part A, then #576** | Part A first | the "if renewed" forecast needs Part A's terms | @Dr4inder |
+| 18 Dec 2026 | B Q1: the headline value once a contract has cost items | editable with a warning / **read-only, worked out from the items** | read-only | nothing counted twice, one source of truth | @Dr4inder |
+| 18 Dec 2026 | B Q2: tax | a rate per item / **named rates in Contracts -> Settings** | named rates - **with effective dates**, like the price changes, so earlier periods keep the rate they were billed at | @Dr4inder's example: Germany's VAT cut from 19 % to 16 % in 2020 lasted six months | @Dr4inder |
+| 18 Dec 2026 | B Q3: financial year | **a start month in Contracts -> Settings** (January by default) | a start month is enough | | @Dr4inder |
