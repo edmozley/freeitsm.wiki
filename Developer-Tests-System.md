@@ -484,6 +484,14 @@ php tests/domain-cost-centre.php
 
 ---
 
+## `tests/licence-seats-groups.php`
+
+Licence seats filled from directory groups ([#578](https://github.com/edmozley/freeitsm/issues/578)). Needs `FREEITSM_TEST_DATABASE`. Over a ZZ578 provider, two groups, five people, an app and two licences, removed at the end. 19 checks: adding a group gives each member a seat marked with it, past the quantity; a hand-given seat gets no twin and stays hand-given; one seat for a person in two groups; the licence window's groups, member total and *from group*; a group seat cannot be removed by hand; after `syncProvider()` a new member gets a seat, a leaver from the group or the organisation loses theirs (kept, by the sync), a hand-given seat and a person still in another group keep theirs; removing a group; a per-device licence refuses a group.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/licence-seats-groups.php
+```
+
 ## `tests/access-permissions-split.php`
 
 Four narrower Access permissions ([#566](https://github.com/edmozley/freeitsm/issues/566)). Needs `FREEITSM_TEST_DATABASE`; `FREEITSM_TEST_URL` and `FREEITSM_SESS_DIR` for the HTTP part. One non-administrator per role, over ZZ566 rows removed at the end. 22 checks: *Manage access services* = all four; each `_high` includes low/medium, the plain ones never reach high; through `api/forms/access_services.php` - the list opens for any grant, members adds to medium not high, members_high to high, configure adds nobody but sees members, edits medium, cannot raise to high, edit high, or lower high; configure_high edits high; members edits nothing; Leavers stays with the full permission.

@@ -1,6 +1,6 @@
 # Licence seats from a directory group - Design
 
-**Status: PROPOSAL** (17 Dec 2026) - for [#578](https://github.com/edmozley/freeitsm/issues/578), raised by @BWS-Support. Nothing is built yet.
+**Status: AGREED and BUILT** (18 Dec 2026, after 6.8.0; @BWS-Support: "go with your recommendations on all four points"). How it is built: [Licence seats - Developer Guide](Licence-Seats-Developer-Guide#seats-filled-from-directory-groups-after-680-578).
 
 ## The request
 
@@ -51,3 +51,9 @@ Nothing until a group is chosen on a licence.
 | Date | Decision | Options | Picked | Why | Who |
 |---|---|---|---|---|---|
 | 17 Dec 2026 | Group seats marked with their source group | separate table / marker column | marker column | one seat list, one "used" count, history kept the same way | me |
+| 18 Dec 2026 | Q1: a hand-given seat when the person leaves the group | **keep it** / take it back | kept - hand-given seats are never touched by the sync | the person who gave it decided | @BWS-Support |
+| 18 Dec 2026 | Q2: device groups | **later** / now | people groups only; a per-device licence refuses a group | people first, as asked | @BWS-Support |
+| 18 Dec 2026 | Q3: more members than seats | **fill everyone, show red** / stop at the quantity | fill everyone (closest to ITIL software asset management: record actual use, then true up) | the record must say who really uses it | @BWS-Support |
+| 18 Dec 2026 | Q4: nested groups | **direct members only** / expand | direct, as the import records them; said on screen | their groups are flat | @BWS-Support |
+| 18 Dec 2026 | Removing a group seat by hand | allow / **refuse, with why** | refused | the next import would only give it back; the fix is the group or the licence's group list | me |
+| 18 Dec 2026 | When the seats are brought in step | a schedule of its own / **straight after each directory import**, and when a group is added or removed | after each import, beside the access services' reconcile | the members only change when the import runs | me |

@@ -98,6 +98,38 @@ POST { action: remove, asset_id, app_id }    only a manual row
 
 The licence list, the Seats panel, a person's card and a device's Software tab were also checked in a browser.
 
+## Seats filled from directory groups *(after 6.8.0, [#578](https://github.com/edmozley/freeitsm/issues/578))*
+
+Design and decisions: [Licence-Seats-From-Groups-Design](Licence-Seats-From-Groups-Design) (@BWS-Support). Test: `tests/licence-seats-groups.php` (19).
+
+**Two schema pieces.** `software_licence_groups (licence_id, group_id)` names the directory groups that fill a licence; `software_licence_assignments.source_group_id` marks a seat that came from one. NULL means given by hand, and that is the whole safety rule. Both are behind `SoftwareSeatGroups::ready()`.
+
+**One service, `includes/services/software_seat_groups.php`.** `syncLicence()` brings one licence in step: the active members of its active groups (direct members, as `directory_group_members` records them) against its live seats:
+
+```php
+            if ($s['source_group_id'] !== null && !isset($members[$uid])) {
+                $conn->prepare('UPDATE software_licence_assignments SET removed_datetime = UTC_TIMESTAMP(), removed_by_analyst_id = NULL
+                                 WHERE id = ? AND removed_datetime IS NULL')->execute([(int)$s['id']]);
+```
+
+> ⚠️ **TRAP:** only rows with a `source_group_id` are ever removed. A hand-given seat stays whatever the groups say (decision 1), and a member who has one gets no second.
+
+New seats are given with `assigned_by_analyst_id = NULL` and the person's first group. The screen shows *From group ...* and *Directory sync* for the missing analyst. Over the quantity is filled, never refused (decision 3).
+
+**When it runs:** `addGroup()` and `removeGroup()` sync at once, and `syncProvider($conn, $providerId)` runs after every directory import for the licences filled from that provider's groups. It is called from `includes/entra_sync.php` and `includes/directory_sync.php`, beside `AccessServicesService::reconcileProvider()`, and adds *Licence seats from groups: N given, M taken back.* to the import's message. It never throws: a failure is logged and the import carries on.
+
+**Removing a group seat by hand is refused** in `SoftwareSeats::remove()`, with why. The next import would only give it back, so the fix is the person's group membership, or removing the group from the licence. The screen hides **Remove** on those seats.
+
+**API** (`api/software/licence_seats.php`): `GET ?search=group&q=` (active directory groups by name), `POST {action: add_group|remove_group, licence_id, group_id}` → `{added, removed}`. `forLicence()` adds `groups_ready`, `groups` (each with its active member count) and `group_members` (distinct people across them), and each seat's `from_group`.
+
+| File | What changed |
+|---|---|
+| `includes/services/software_seat_groups.php` | new - add / remove a group, `syncLicence()`, `syncProvider()`, the group search |
+| `includes/services/software_seats.php` | `forLicence()` - groups, member total, `from_group`; `remove()` refuses a group seat |
+| `includes/entra_sync.php`, `includes/directory_sync.php` | the sync after each import |
+| `api/software/licence_seats.php` | group search, add / remove |
+| `software/licences/index.php` | *Fill from directory groups* under the seats |
+
 ## Related
 
 - [Software](Software)

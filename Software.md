@@ -71,6 +71,16 @@ Open a licence: **Seats** says who uses it.
 - **Give a seat:** search for a **person** or a **device** to give them one, and use **Remove** to take it back. *Per user* licences take people, *Per device* take devices, and any other kind takes either.
 - **Used:** the list's **Used** column says *22 of 25 used*. Giving out more seats than the licence has is allowed, because the software is usually in use already while a true-up is ordered, and it shows in red.
 - **History:** a removed seat is kept under *Earlier holders*.
+- **Fill from directory groups** *(after 6.8.0, [#578](https://github.com/edmozley/freeitsm/issues/578))*: under the seats, add one or more Entra ID or Active Directory groups (the ones the directory import brings in). Everyone in them gets a seat, marked *From group ...*, kept in step after every directory import:
+  - joining the group gives a seat; leaving it - or leaving the organisation - takes the seat back, kept under *Earlier holders* as removed by *Directory sync*;
+  - a seat **given by hand is never taken back**, and a person who already had one gets no second; a person in two of the licence's groups has one seat;
+  - everyone is filled even past the quantity, which shows red, and *The groups hold N people for Q seats* says why;
+  - a group seat has no **Remove**: take the person out of the group in the directory, or remove the group from the licence;
+  - direct members only; a licence counted **per device** is not filled from a group (device groups may come later).
+
+![A licence filled from a group, with one seat given by hand](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/578-seats-from-group.png)
+
+Why it works this way: [Licence seats from a directory group - Design](Licence-Seats-From-Groups-Design).
 
 Where seats show:
 - **A person's page** in People lists the licences they use, both their own seats and those on a device they hold.
