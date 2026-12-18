@@ -63,7 +63,7 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 **A PO record:** an automatic internal number (`PO-2026-0042`, the format a setting), **direction** (*received* or *issued* - see below), the other party (a **supplier or a customer**, with a quick *add new* from the PO form), their own PO number, the date, a title, a total and currency, **optional line items** (description, quantity, unit price - the total is then added up from them), an optional cost centre and contract, notes, its status, its documents, its approval chain and its history.
 
-**Numbering** uses the same pattern engine as asset tags: placeholders for the year and a sequence (and the other variables asset tags offer), a sequence that can **reset each year**, and the same engine later names budgets (#533). Default `PO-{YYYY}-{####}`, resetting yearly.
+**Numbering** uses the **project numbering builder** (6.4.0, Projects -> Settings -> Numbering), made into one shared engine for Projects and Purchase orders rather than copied: parts you build the number from - fixed text, your own **lists with codes** (Division IT/HR/OPS - each PO picks a value), the year, a counter of N digits - joined by a separator; **one counter per combination and year** (resets each January without a midnight job); **issued once, never renumbered**; claimed atomically so two POs saved together never share a number. POs add one built-in part: the **direction**, with your own codes (e.g. RCV/ISS), so `PO-ISS-IT-2026-0042` tells you which way it went. Default `PO-2026-0042` (fixed text, year, four-digit counter, yearly). The same engine later names budgets (#533). It also covers @Shadowtech87's asset-tag comparison: everything asset tags offer (a code, the year, a counter, yearly reset) is a subset of it.
 
 **Line items** are in the record from day one but optional (a setting): a team that only needs a total never sees them. Later stages can turn a line into an asset or consumable stock (a laptop into Assets, ten mice into Consumables) - not in stage 1.
 
@@ -109,7 +109,7 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 | Setting | Level | Default |
 |---|---|---|
-| PO number format | Purchase orders -> Settings | `PO-{YYYY}-{####}`, sequence reset yearly - the asset-tag pattern engine |
+| PO number format | Purchase orders -> Settings -> Numbering | `PO-2026-0042` (fixed text, year, 4-digit counter, yearly) - the shared numbering builder: fixed text, your lists with codes, direction code, year, counter, separator |
 | Use line items | Purchase orders -> Settings | off (a total only); on shows a lines table on every PO |
 | Statuses (names, order, meaning) | Purchase orders -> Settings | the nine above |
 | Approval chains, and which POs use which (by category, or an *Only when* on the total) | Purchase orders -> Settings | one chain: supervisor, then manager |
@@ -154,7 +154,7 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 18 Dec 2026 | Questions for the requester | ask about each choice / **settings for anything teams could want differently** | statuses, registering, how a returned PO restarts, retention and approver kind are settings or permissions with defaults; only what the record must hold is asked | Ed's rule: a decision that can be a setting is not a question | Ed |
 | 18 Dec 2026 | Received and issued POs | received only / **both, received built first** | both in the record, received in v1 | #533 is the issued side; one field now saves reshaping later | me |
 | 18 Dec 2026 | What a PO carries | total only / **line items** | line items in the record from day one, optional by a setting (off by default); the total adds up from them when used | @Shadowtech87 needs them long term to feed Assets and Consumables; building them in now avoids reshaping the record; the setting keeps a total-only team's screen simple | @Shadowtech87, me |
-| 18 Dec 2026 | PO numbering | a fixed format / **the asset-tag pattern engine** | the same engine as asset tags: variables, sequence, yearly reset; reused for budgets later | @Shadowtech87 asked for it; one engine instead of two | @Shadowtech87, me |
+| 18 Dec 2026 | PO numbering | a fixed format / the asset-tag engine / **the project numbering builder, shared** | the project numbering builder (a supporter's request, 6.4.0) extracted into one engine for Projects and POs, plus a direction part; reused for budgets later | richer than asset tags (lists with codes, counter per combination, issued once) and already proven; one engine, not a copy; @Shadowtech87's asset-tag ask is a subset | Ed, @Shadowtech87, me |
 | 18 Dec 2026 | Who the other party is | suppliers only / **a supplier or a customer** | a supplier or customer record with a quick add | in-house IT issues POs to suppliers; an MSP receives them from customers - both are real | @Shadowtech87, me |
 | 18 Dec 2026 | Received or issued in stage 1 | received only / **both as records** | both as records in stage 1; approving before issuing in stage 3 | the direction field makes it free; @Shadowtech87 issues, @acelr22 receives | me |
 | 18 Dec 2026 | Sign-offs | **recorded sign-off** / legal e-signature | recorded sign-off (stage 2), as proposed | @Shadowtech87: fine for them, paper copies kept too | @Shadowtech87 |
