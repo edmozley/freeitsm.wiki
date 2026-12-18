@@ -80,6 +80,31 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 **Received and issued:** stage 1 keeps records of **both** - a PO someone sent you, and a PO you issued - because the record carries `direction` from day one. Approving POs before they are issued, and budgets, come in stage 3 (#533).
 
+## Joined up with the rest of FreeITSM
+
+*Added 18 Dec 2026 at Ed's request: a PO is most useful for what it connects to.* Every link respects both modules' permissions and company scope - a link never shows a record the viewer could not open.
+
+| Where | What it does | Stage |
+|---|---|---|
+| **Contracts** | A PO can name the contract it is bought under; the contract's page lists its POs and **spend so far against the contract value** | 1 |
+| **Suppliers and customers** | The supplier's (or customer's) page lists its POs and total spend by year | 1 |
+| **Cost centres** | A PO names its cost centre; the cost centre shows its POs - the base #533's budgets build on | 1 (list), 3 (budgets) |
+| **Tickets** | Link a PO to the ticket that asked for the purchase (a new starter's laptop); the ticket shows "PO-2026-0042 - Fully approved", and the PO shows the ticket | 1 |
+| **Changes and Projects** | A change or project lists the POs bought for it; a project's costs include them | 1 (links), later (project costs) |
+| **Assets** | An asset records the PO it was bought on; the PO lists the assets it bought. Stage 3 creates assets from line items | 1 (links), 3 (create from lines) |
+| **Consumables** | A delivery into stock can name its PO; stage 3 books line items into stock | 3 |
+| **Software** | A licence records the PO it was bought on, beside the contract it already names | 1 |
+| **Calendar** | An expected delivery date, and POs waiting too long, on the calendar | 2 |
+| **Watchtower** | *POs waiting on me*, *POs stuck*, *spend this month* cards | 2 |
+| **Reporting** | Report Pack sections: spend by supplier, by cost centre and by month; how long approvals take | 2 |
+| **Workflows** | Triggers (a PO was registered / approved / rejected / returned) and actions (set PO status, link to ticket) | 2 |
+| **Search** | Global search and Ctrl+K find POs by number, their number, supplier, title and line text; recent items and hover previews | 1 |
+| **Files** | Each PO's documents, in its module-managed folder | 1 |
+| **REST API v1** | `/purchase-orders`: list with filters, get, create, update, lines, links and documents list, in the OpenAPI spec | 1 |
+| **AI (MCP, Talk, the help assistant)** | Read tools so you can ask: *"what did we spend with Dell this year?"*, *"which POs are waiting for approval and on whom?"*, *"show the PO for the new starter's laptop"*, *"how much is left on the Microsoft contract?"* - each answer limited to the POs the person may see. Writing a PO through the AI waits until approvals exist, and then only with a confirmation | 1 (read), later (write) |
+
+**The AI tools** follow FreeITSM's AI rule - tools first, screens and voice are just doors ([How AI fits together](How-AI-Fits-Together)): `search_purchase_orders` (filters: supplier, status, direction, cost centre, dates, text), `get_purchase_order` (with lines, links and sign-offs), and `purchase_order_spend` (totals grouped by supplier, cost centre, contract or month). They use the same service as the screens and the REST API, so they can never see more than the person asking.
+
 ## Settings
 
 | Setting | Level | Default |
@@ -134,3 +159,4 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 18 Dec 2026 | Received or issued in stage 1 | received only / **both as records** | both as records in stage 1; approving before issuing in stage 3 | the direction field makes it free; @Shadowtech87 issues, @acelr22 receives | me |
 | 18 Dec 2026 | Sign-offs | **recorded sign-off** / legal e-signature | recorded sign-off (stage 2), as proposed | @Shadowtech87: fine for them, paper copies kept too | @Shadowtech87 |
 | 18 Dec 2026 | Start building | wait for @acelr22 / **start stage 1** | start stage 1 | nothing @acelr22 could answer changes stage 1's shape - line items are optional either way | Ed |
+| 18 Dec 2026 | Joining POs up with other modules | standalone / **linked throughout** | links to contracts, suppliers, cost centres, tickets, changes, projects, assets and software in stage 1; calendar, Watchtower, reporting and workflows in stage 2; assets and consumables from line items in stage 3; REST API and read-only AI tools in stage 1 | a PO's value is what it connects to; the links are cheap once the record exists, and the AI can only answer questions about data it can reach | Ed |
