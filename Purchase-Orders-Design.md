@@ -63,15 +63,15 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 **A PO record:** an automatic internal number (`PO-2026-0042`, the format a setting), **direction** (*received* or *issued* - see below), the supplier, their own PO number, the date received, a title, a total and currency, an optional cost centre and contract, notes, its status, its documents, its approval chain and its history.
 
-**Statuses:** seeded with @acelr22's nine. Each status has a fixed **meaning** the module acts on (new, waiting for documents, in approval, returned, rejected, approved, archived), like ticket statuses (question 1).
+**Statuses:** seeded with @acelr22's nine. Each status has a fixed **meaning** the module acts on (new, waiting for documents, in approval, returned, rejected, approved, archived), like ticket statuses - so you can rename them and add your own without breaking reports.
 
-**Returned for corrections:** an approver can send a PO back with a reason. It goes to whoever registered it, who fixes it and sends it on, and the chain picks up again (question 4).
+**Returned for corrections:** an approver can send a PO back with a reason. It goes to whoever registered it, who fixes it and sends it on. By default the chain carries on from the step that returned it; a setting makes it start again from the first step instead.
 
 **Screens:**
 
 - **The list** - every PO with its status, who it is waiting on and for how long, with filters (status, supplier, waiting on me, date range) and full search: number, supplier, their PO number, title, notes.
 - **A PO's page** - details, documents, the approval chain with its sign-offs, and the history.
-- **Waiting for me** - for approvers. Staff decide in FreeITSM; people without an analyst account decide on the portal's **Approvals** page, as catalogue requests do today (question 2).
+- **Waiting for me** - for approvers. Staff decide in FreeITSM; people without an analyst account decide on the portal's **Approvals** page, as catalogue requests do today. Both work from the start - no choice to make.
 - **Settings** - number format, statuses, approval chains, who is told, retention.
 
 **Received and issued:** v1 builds **received** (this request), but the record carries `direction` from day one so **issued** POs (#533) can be added without reshaping anything.
@@ -84,7 +84,9 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 | Statuses (names, order, meaning) | Purchase orders -> Settings | the nine above |
 | Approval chains, and which POs use which (by category, or an *Only when* on the total) | Purchase orders -> Settings | one chain: supervisor, then manager |
 | Who is told when a PO is registered or approved | Purchase orders -> Settings | the approvers and the person who registered it |
-| Keep records for | Purchase orders -> Settings | forever (question 5) |
+| When a returned PO comes back | Purchase orders -> Settings | carry on from the step that returned it (or: start again from the first step) |
+| Keep records for | Purchase orders -> Settings | forever (or: delete after N years, with a warning first) |
+| Separate companies | per company, like Contracts | a single-company install just has the one - nothing to set |
 | Register POs; approve; see all POs; manage settings | System -> Roles, under Purchase orders | not granted |
 
 ## Stages
@@ -102,12 +104,11 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 ## Questions
 
-1. **Statuses** - a fixed list, or a list you can rename and add to, each with a fixed meaning (like ticket statuses)? *Closest to ITIL: configurable, with fixed meanings, so reports stay right. My recommendation: configurable, seeded with your nine.*
-2. **Approvers** - are your supervisors and managers FreeITSM analysts, or people who would approve on the self-service portal (as catalogue approvals can today)? *My recommendation: both work; tell me which you have so v1 is tested that way first.*
-3. **Who registers** - only the secretary (a permission), or anyone with access to the module? *My recommendation: a permission, **Register POs**.*
-4. **Returned for corrections** - when the PO comes back, does the approval start again from the first step, or carry on from the step that returned it? *Closest to ITIL (change enablement re-assesses after a change): from the first step. My recommendation: the step that returned it, with a setting to restart from the first.*
-5. **Keeping records** - keep every PO forever, or delete after a number of years (with a warning first)? *My recommendation: forever by default, with an optional retention period in Settings.*
-6. **One company or several** - do you run FreeITSM for one organisation, or several companies whose POs must stay apart? *My recommendation: per company from the start, like Contracts.*
+Anything that could reasonably differ between teams is a **setting** above, with today's practice as its default - your statuses, who registers, how a returned PO restarts, how long records are kept, analysts or portal approvers. What is left is only what the module has to **hold**, which no setting can decide:
+
+1. **What a PO carries** - is a **total and currency** enough for v1, or do you need **line items** (description, quantity, price) on the record? *My recommendation: the total in v1 - the PDF holds the detail - and line items later if you need to report on them.*
+2. **Who sends them** - are POs always from organisations you would keep as **suppliers** in Contracts, or also from **customers** (Contracts' customer records) or one-off senders? *My recommendation: a supplier or a customer record, with a quick "add new" from the PO form, so every sender is searchable later.*
+3. **Sign-offs** - is a **recorded sign-off** (name typed, date and time, IP) plus the generated **signed approval page** enough for your auditors, or do any POs need a legally qualified e-signature from an outside service? *My recommendation: the recorded sign-off in v1.*
 
 ## Decisions
 
@@ -117,4 +118,5 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 | 18 Dec 2026 | Where the documents live | a new document store / the per-record Documents panel / **Files** | Files, through a module-managed folder | Files already has versions, fingerprints, the view audit, view only, watermarks and storage choices - the records management asked for | Ed, me |
 | 18 Dec 2026 | Moving other stores into Files | now / **later, one at a time** | not in this | they work; moving them is its own careful job ([File storage design](File-Storage-Locations-Design)) | me |
 | 18 Dec 2026 | "Electronic signatures" | a legal e-signature / **a recorded sign-off plus a signed approval page** | recorded sign-off | covers "documented sign-off with date and time"; a legally qualified signature would need an outside service | me |
+| 18 Dec 2026 | Questions for the requester | ask about each choice / **settings for anything teams could want differently** | statuses, registering, how a returned PO restarts, retention and approver kind are settings or permissions with defaults; only what the record must hold is asked | Ed's rule: a decision that can be a setting is not a question | Ed |
 | 18 Dec 2026 | Received and issued POs | received only / **both, received built first** | both in the record, received in v1 | #533 is the issued side; one field now saves reshaping later | me |
