@@ -128,6 +128,7 @@
   - **Layer 2 — what you can administer**
   - [↳ 🎭 Roles & Permissions](Roles-and-Permissions)
   - [↳ 🛠️ Roles — Developer Guide](Roles-Developer-Guide)
+  - [↳ 📝 Read only for more modules - design (#585)](Read-Only-Access-More-Modules-Design)
   - [↳ 🔤 Why capabilities are constants](PHP-Enums-and-RBAC)
   - **Layer 3 — the System module**
   - [↳ 🔑 Admin Access Control](Admin-Access-Control)
