@@ -629,6 +629,7 @@
   - [↳ 🛠️ Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide)
   - [↳ 🛠️ Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide)
   - [↳ 🛠️ Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide)
+  - [↳ 🛠️ Purchase orders stage 4 - Developer Guide](Purchase-Orders-Stage-4-Developer-Guide)
   - [↳ 📐 Purchase orders - design (discussion #559)](Purchase-Orders-Design)
 - [Service Status](Service-Status)
   - [↳ 🛠️ Service Status — Developer Guide](Service-Status-Developer-Guide)

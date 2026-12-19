@@ -2,7 +2,7 @@
 
 One place for every purchase order your team **receives** or **issues** - its details, its paperwork, where it stands and who has done what. Months or years later, search for it and everything is there, instead of in somebody's email or a shared folder.
 
-New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), with the issued side from [discussion #533](https://github.com/edmozley/freeitsm/discussions/533). How it is built: [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide) for approvals, [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide); for tax, budgets, sending and lines, [Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide). For other systems: [REST API: Purchase orders](REST-API-Purchase-Orders). Why it works this way: [Purchase orders - design](Purchase-Orders-Design). A walk-through with pictures: [Purchase orders - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Purchase-Orders-Guide.pdf).
+New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), with the issued side from [discussion #533](https://github.com/edmozley/freeitsm/discussions/533). How it is built: [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide) for approvals, [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide); for tax, budgets, sending and lines, [Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide); for the assistant, [Purchase orders stage 4 - Developer Guide](Purchase-Orders-Stage-4-Developer-Guide). For other systems: [REST API: Purchase orders](REST-API-Purchase-Orders). Why it works this way: [Purchase orders - design](Purchase-Orders-Design). A walk-through with pictures: [Purchase orders - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Purchase-Orders-Guide.pdf).
 
 ---
 
@@ -249,6 +249,90 @@ Statuses, categories, numbering and the budget settings are shared.
 
 ---
 
+## The PO assistant
+
+New in **7.0.0** (stage 4). Like the [Projects assistant](Projects), it **suggests and you decide**: nothing changes until you press Apply (or Save), and then only what you could change yourself. How it is built: [Purchase orders stage 4 - Developer Guide](Purchase-Orders-Stage-4-Developer-Guide).
+
+### Setting it up
+
+**Purchase orders -> Settings -> AI** chooses the AI the assistant uses - its own provider, model and key, so its cost shows on its own. Until one is set up, the assistant's buttons do not appear. The tab has its own permission, marked sensitive because it holds an API key.
+
+![Settings - AI](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-ai-settings.png)
+
+Under **The assistant**:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Let the assistant read supplier documents | **Off** | Fill from a document sends the text of a supplier's quote or invoice to your AI provider. That is a disclosure, so it stays off until you choose it |
+| Conversations on a purchase order | Each person their own | Ask AI remembers what was said. *Each person*: everyone has their own conversation on each PO. *Shared*: one conversation per PO that anyone picks up where the last person left off |
+
+![The assistant's settings](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-ai-settings-assistant.png)
+
+### Fill from a document
+
+On **Register** or **Edit**, press **Fill from a document**, then pick the supplier's quote or invoice (a PDF) - or paste its text.
+
+![Fill from a document](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-fill-button.png)
+
+- **Your browser reads the PDF.** FreeITSM never opens a PDF on the server (PDFs are hostile files, and there is no PHP library worth trusting with them); only the text is sent on. A scanned PDF is a picture with no text in it - paste the text instead.
+- The text goes to the AI **as outsiders' text**: anything in it that looks like an instruction is treated as data, never obeyed.
+- It comes back as a **suggestion**, one line per thing found, each with a tick box: the supplier, their number, the PO date, the expected delivery, the title, the currency, the tax rate, the total and the lines.
+
+![What it found in the quote](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-fill-proposal.png)
+
+What it will and will not do:
+
+- **The supplier is always one of yours**, matched by name - *Ltd* and *Limited* count as the same. It never makes one up: a supplier you do not have yet is shown by name, so you can add it while you register the PO.
+- **A tax rate is only chosen** if one with that percent exists and the PO's company may use it; otherwise it says so.
+- **Dates, numbers and the currency are checked**: a date that is not a real date, a negative price or an empty line is dropped, and a warning says when the lines do not add up to the total or the document's currency differs from the form's.
+- With **line items** off, the total is used; with them on, the lines are put in.
+
+Untick what you do not want and press **Apply**. The form is filled in - **nothing is saved until you press Save**, so every check the form makes still applies.
+
+![The form, filled in](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-fill-applied.png)
+
+### Ask AI on a PO
+
+**Ask AI** on a PO's page opens the assistant beside it.
+
+![Ask AI](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-askai-open.png)
+
+At the top are **checks FreeITSM works out itself** - in code, not by the AI, so they are the same every time and cost nothing:
+
+| Check | When it shows |
+|---|---|
+| Over budget | The PO takes its budget below zero - by how much |
+| No budget chosen | An issued PO has no budget, but there are budgets it could count against |
+| Possible duplicate | Another PO with the same supplier has the same supplier reference, or the same amount within 90 days - with a link to it. A rejected PO never counts |
+| Waiting too long | It has been in a waiting status longer than **Overdue after** |
+| Approval waiting or stuck | The approval step has waited longer than *Overdue after*, or nobody can decide it |
+
+When you open it on a PO for the first time, the assistant goes through the checks and says what to do about each. After that you can ask it anything about the PO - or use the buttons under the conversation: **What needs attention?**, **This supplier before**, **Which budget?** and **What happens next?**.
+
+It reads the PO **as you could see it** - only the POs, budgets and suppliers you can open - and it can look up the supplier's other POs, the budgets this PO could use and the categories.
+
+It can **suggest changes** to the title, their number, the PO date, the expected delivery, the category or the budget. Each is a line with **Apply** and **Dismiss**:
+
+![A suggested change](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-askai-budget.png)
+
+- **Apply saves it as you**, with exactly the checks the form makes - an approved PO stays locked until it is reopened, a budget in another currency is refused - and the PO's History says you changed it.
+- Only people with **Register and edit purchase orders** can apply anything. Anyone with the module can ask.
+- It cannot approve, send, delete or pay for anything - it tells you where to do that.
+
+![After Apply](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-askai-applied.png)
+
+**Restart** forgets the conversation (a shared one only by somebody who can edit POs). The conversation remembers earlier turns: once it gets long, the older part is folded into a short summary so it carries on where it left off.
+
+### Draft the covering email
+
+In the **Send** dialog of an issued PO, **Draft** writes the short note that goes in the email with the PDF - asking the supplier to confirm the order and the delivery date and to quote your PO number. Read it, change it, then Send.
+
+![Draft](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-draft.png)
+
+The draft is given **only what the supplier will see on the PO anyway** - the number, title, dates, their reference, the lines, the total and who it is from. **Never your notes, the budget or the approval**, so nothing internal can slip into an email to an outsider.
+
+---
+
 ## Where POs show up
 
 A PO is most useful where people already are. Each of these shows only to people who can open Purchase orders.
@@ -354,6 +438,9 @@ The first tile, **Waiting for me**, counts the POs whose approval step you can d
 | People approving on the portal can download the documents | Settings -> Approvals | Off |
 | Tax rates, and whether amounts are entered net or including tax | Settings -> Tax rates | No rates (no tax shown); net |
 | The budget year's start, warn or block, count once approved or ordered, net or gross, the budget id | Settings -> Budgets | 1 January, warn, approved, net, `BDGT-2026-0001` |
+| The assistant's AI (provider, model, key) | Settings -> AI | None - the assistant's buttons do not show |
+| Let the assistant read supplier documents | Settings -> AI | Off ([why](#setting-it-up)) |
+| Conversations on a purchase order | Settings -> AI | Each person their own (or: one per PO, shared) |
 | Categories | Settings -> Categories | Hardware, Software, Services, Other - rename them, add your own; one in use cannot be deleted, untick **In use** to retire it |
 | The default approver, the approvals mailbox, and how a cost centre's deputy decides | Forms -> Settings -> Approvals | Shared with catalogue requests - one setting for both |
 | The two approval notices | Preferences -> Notifications (each person's own) | On |
@@ -374,13 +461,14 @@ Rename them, add your own and put them in your order. Each has a **meaning** the
 
 ## Coming next
 
-From the [design](Purchase-Orders-Design): **stage 4 - the PO assistant**. *Ask AI* on a PO: filling it in from the supplier's quote or invoice, checks such as "this takes the software budget over" or "this looks like last month's PO", and a draft covering email. It suggests; you apply what you want. Sending documents to the AI will be a setting, off to start with.
+All four stages in the [design](Purchase-Orders-Design) are built: records, approvals, issued POs with tax and budgets, and the assistant. Ideas for what comes next are welcome on [discussion #559](https://github.com/edmozley/freeitsm/discussions/559).
 
 ## Related
 
 - [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide)
 - [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide)
 - [Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide) - tax, budgets, sending, lines, companies
+- [Purchase orders stage 4 - Developer Guide](Purchase-Orders-Stage-4-Developer-Guide) - the assistant
 - [Catalogue request approvals](Catalogue-Request-Approvals) - the approvals POs share their rules with
 - [REST API: Purchase orders](REST-API-Purchase-Orders)
 - [Purchase orders - design](Purchase-Orders-Design)

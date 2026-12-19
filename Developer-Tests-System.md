@@ -30,6 +30,8 @@ purpose.
 | [`purchase-order-send.php`](#testspurchase-order-sendphp) | Database + a local SMTP catcher |
 | [`purchase-order-lines.php`](#testspurchase-order-linesphp) | Database (ZZ rows, removed) |
 | [`purchase-order-companies.php`](#testspurchase-order-companiesphp) | Database (a ZZ second company, removed) |
+| [`purchase-order-assistant.php`](#testspurchase-order-assistantphp) | Database (ZZ rows, removed); optional stand-in AI |
+| [`purchase-order-assistant-chat.php`](#testspurchase-order-assistant-chatphp) | Database + the stand-in AI server it starts |
 | [`project-budget-accounts.php`](#testsproject-budget-accountsphp) | Database (+ HTTP) |
 | [`project-task-accounts.php`](#testsproject-task-accountsphp) | Database (+ HTTP) |
 | [`project-income-lines.php`](#testsproject-income-linesphp) | Database (+ HTTP) |
@@ -1084,6 +1086,22 @@ Several companies ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#sev
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-companies.php
+```
+
+## `tests/purchase-order-assistant.php`
+
+Fill from a document ([developer guide](Purchase-Orders-Stage-4-Developer-Guide#fill-from-a-document)), with no AI: `interpret()` fed canned answers - the supplier matched by its legal or trading name and by its name without "Ltd"/"Limited", **never made up**, and no "read as" note when the document named it exactly; a tax rate chosen by percent, and not when the only one is kept to another company; dates that are not real dates, zero and negative lines and empty answers dropped; the total net, or gross when prices include tax; warnings for lines that do not add up and a different currency; `decodeJson()` with a code fence and a sentence round it. Then the gates: no AI set up, the setting off (the default), no Register permission, no text. With `FREEITSM_TEST_FAKE_AI_URL` pointing at an OpenAI-compatible stand-in it also runs end to end through the provider code. 32 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-assistant.php
+```
+
+## `tests/purchase-order-assistant-chat.php`
+
+Ask AI and Draft ([developer guide](Purchase-Orders-Stage-4-Developer-Guide#ask-ai-on-a-po)), against `tests/ai-compatible/mock.php` (model `script`), which it starts with `php -S` - nothing paid, nothing leaves the machine. The sense checks and their negatives (no warning on a plain PO; a duplicate by reference, by the same total within 90 days, not 200 days ago, not a rejected PO; no budget; over budget by how much; waiting); not configured; the opening greeting with the checks in the prompt and the notes fenced; a proposal pending, applied as the person through `save()` - only the fields it named, in History - and not applied twice; a budget, category or date it may not use refused; a reader told in the prompt, refused proposing, applying and drafting; memory per person and per PO, Restart; the draft's prompt carrying the PO number and **not** the notes or budget; MCP's `get_purchase_order` equal to `facts()`. 47 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-assistant-chat.php
 ```
 
 ## `tests/purchase-orders-api.php`
