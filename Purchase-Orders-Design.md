@@ -1,6 +1,6 @@
 # 🧾 Purchase orders - design
 
-**Status: AGREED** (18 Dec 2026) - **stage 1 is BUILT and ships in 7.0.0** (19 Dec 2026): see [Purchase orders](Purchase-Orders) and the [developer guide](Purchase-Orders-Developer-Guide). For [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget). The questions at the end were answered by @Shadowtech87 on 18 Dec; @acelr22 can still adjust anything before stage 1 ships.
+**Status: AGREED** (18 Dec 2026) - **stage 1 is BUILT; stage 2 (approvals) is being built** and both ship in 7.0.0 (19 Dec 2026 - see [Stage 2 - how approvals are built](#stage-2---how-approvals-are-built-decided-19-dec-2026)): see [Purchase orders](Purchase-Orders) and the [developer guide](Purchase-Orders-Developer-Guide). For [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget). The questions at the end were answered by @Shadowtech87 on 18 Dec; @acelr22 can still adjust anything before stage 1 ships.
 
 ## The request, in short
 
@@ -121,6 +121,58 @@ This is **not** a legally qualified electronic signature (DocuSign or eIDAS-grad
 
 **Later, if asked:** standing and recurring POs (one PO with an end date and several deliveries, with an "expiring soon" notice). Most IT teams cover this with a contract, and Contracts already has renewal reminders - so it is written down, not planned.
 
+## Stage 2 - how approvals are built (decided 19 Dec 2026)
+
+*Decided by Ed on 19 Dec 2026, before any stage 2 code was written. Stage 2 ships in 7.0.0 with stage 1 - the release waits for it. This section is the reference for "why are PO approvals built this way?" - read it before changing them, or before giving another module approvals.*
+
+### The choice: share the rules, keep a record of their own
+
+The design above said the catalogue's approval-steps rules would be "extracted so a PO can use the same rules, not copied". Reading the catalogue engine showed two ways to do that:
+
+| Option | What it means | Picked |
+|---|---|---|
+| **A. Share the rules, own record** | POs use the same step rules and the same way of finding who decides, through shared functions; where a PO's approval *stands* (its steps, votes, sign-offs) is kept in new tables of its own | ✅ |
+| B. One fully generic engine | Rework the catalogue engine (about 2,300 lines in `includes/catalogue_approvals.php`, `catalogue_approval_steps.php`, `catalogue_approval_people.php`) so it runs on any record | |
+
+**Why A:** the catalogue engine is built on the request row itself - each `form_submissions` row carries its current step's policy, its round, its step snapshot, and votes go in `form_submission_votes` and history in `form_submission_approval_events`. Making that generic means touching every catalogue approval path (decide, Stuck, Move, Override, Remind, the portal, deputies, cancel), on installs that use it every day. Option A gives POs the same behaviour at a fraction of the risk and time.
+
+**The danger with A, and how it is designed out:** the risk was being boxed in - a second approval engine that drifts from the first, or a PO-only design the next module has to copy. Ed asked about it before anything was built; these eight rules are the answer, and they are part of the decision:
+
+| # | Risk | Rule |
+|---|---|---|
+| 1 | Approvals built only for POs, so the next module (issued POs and budgets in stage 3, maybe contracts or changes later) has to copy them | **The new record is generic from day one.** Its tables are keyed by *what is being approved* - a subject type and id (`purchase_order`, 42) - not by `purchase_order_id`. Only POs use it in stage 2. A later module plugs in instead of copying, and catalogue requests *could* move onto it one day (not planned - that is option B) |
+| 2 | Two engines drifting apart - a rule added to the catalogue that POs never get | **The rules live in one shared place** that both call: who may decide (a person, a team with N approvals and M rejections, the manager, a cost centre's owner and deputy), nobody decides their own, a fallback when nobody can, the install's default fallback, *Stuck* for an administrator, and "Only when". A change made there reaches both |
+| 3 | "Only when" tied to form questions (the catalogue reads answers by question label) | **The condition checker takes a plain list of field and value** from whatever is approved. A form gives its answers; a PO gives its total, currency, category, cost centre, direction and supplier. Same checker, same safe rule: a condition that cannot be read means the step **runs** |
+| 4 | Two "Waiting for me" lists | **One list that each module feeds** - catalogue requests and POs together, for staff (the Forms approvals page and Watchtower) and for people on the portal's Approvals page |
+| 5 | Sign-offs cannot be added after the fact | **Every sign-off records everything from day one:** who (analyst or person), when (UTC), IP address, the typed name, the note, the decision, the round, and the step by name and number. Nothing is worked out later from other tables |
+| 6 | Editing a chain rewrites history | **The chain is snapshotted onto the approval when it starts**, as catalogue requests do. Editing or deleting a chain changes new approvals only |
+| 7 | "Total over 5,000" means different things in different currencies | **A condition on the total names its currency** (a PO in another currency makes that condition unreadable, so the step runs - never skipped) |
+| 8 | Returned for corrections and its setting | **Votes are counted per round.** Sending a PO back starts a new round, so both choices of the setting work: carry on from the step that returned it (default) or start again from the first step |
+
+### What a PO approval step can be
+
+| Kind | Who decides | Where |
+|---|---|---|
+| A named person | one analyst; a setting per step says whether they may approve a PO they registered (default: no) | FreeITSM |
+| A team | its members; N approvals and M rejections, never the person who registered the PO | FreeITSM |
+| The manager | the manager (in People) of the PO's **Requested by** person | the portal |
+| The cost centre's owner | the owner (a person or a people group) of the PO's cost centre, and its deputy - the same deputy rules as catalogue requests | the portal |
+
+**Requested by** is a new, optional field on the PO: the person (in People) who asked for the purchase. It exists because a manager step needs *somebody's* manager, and the person who registers a PO is an analyst, who has no manager in People. With no Requested by, or no manager, a manager step goes to its fallback; with no fallback, it is Stuck. It is never skipped or waved through.
+
+Not offered for POs: the access-service owner and approvers - they belong to access requests.
+
+### Smaller decisions made at the same time
+
+| Decision | Picked | Why |
+|---|---|---|
+| Where PO approval chains are set up | Purchase orders -> Settings -> Approvals, with the same step editor as Forms | POs are their own module with their own settings permission; sharing the catalogue's chains would let a form designer change who approves POs |
+| What starts an approval | **Send for approval** on the PO, by someone who can register POs; the chain is chosen then by its rules | a PO is often registered before its paperwork is complete; approval starts when it is ready |
+| Status while approving | the PO's status follows the approval: the step's status (*Awaiting supervisor approval*...) if a status is mapped to it, else the first status meaning *In approval*; *Returned*, *Rejected* and *Fully approved* the same way | the dashboard tiles and Overdue keep working without anyone moving the status by hand |
+| Moving a PO's status by hand while it is in approval | not allowed - Withdraw first | otherwise the status and the approval could disagree |
+| The signed approval page | a PDF made when the last step approves: the PO's details and every sign-off; added to the PO's Files folder beside the original, locked like the original | "download the fully signed documentation" = the original plus that page |
+| Legal e-signatures | still not in this (see above) | |
+
 ## Settings
 
 | Setting | Level | Default |
@@ -190,3 +242,9 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 19 Dec 2026 | "Spent so far" on panels | every panel / **contracts only** | contracts (against the contract value) and suppliers (by year) | on an asset or a change a PO's total covers more than that one record, so a total there would overstate | me |
 | 19 Dec 2026 | REST writes | the key's permission / **the key's permission and the analyst's** | both: create and update need Register, delete needs Delete | a key can never do more than the person it acts for - the same rule as Domains' internal monitoring | me |
 | 18 Dec 2026 | Backups | a separate PO backup / **the existing backup** | PO records are in the database and PO documents in the Files store, both already in the backup manifest (scripts/backup_manifest.php) | nothing new to configure, nothing to forget | me |
+| 19 Dec 2026 | Stage 2 in 7.0.0 | release stage 1 first / **build stage 2 on main, release together** | stage 2 goes into 7.0.0; the release waits for it | one release with the module complete enough to run @acelr22's process end to end | Ed |
+| 19 Dec 2026 | How PO approvals reuse the catalogue's | **share the rules, own record** / one fully generic engine | share the rules through shared functions; PO approvals keep their own steps, votes and sign-offs | the catalogue engine is built on the request row; making it generic would touch every catalogue approval path on live installs - see [Stage 2 - how approvals are built](#stage-2---how-approvals-are-built-decided-19-dec-2026) | Ed |
+| 19 Dec 2026 | Not getting boxed in | - | eight rules: a generic subject-keyed record, one shared rules file, a field-and-value condition checker, one Waiting for me list, full sign-off data from day one, a chain snapshot, currency on total conditions, votes per round | Ed asked before building whether option A could box us in later; these are the answer and part of the decision | Ed, me |
+| 19 Dec 2026 | Whose manager a manager step means | the registrar's / **a Requested by person on the PO** | a new optional Requested by (a person in People); no requester or no manager = the step's fallback, else Stuck | the registrar is an analyst, who has no manager in People; never skipped | me |
+| 19 Dec 2026 | Where PO chains live | the catalogue's chains / **Purchase orders -> Settings -> Approvals** | PO settings, same step editor | its own settings permission; a form designer must not change who approves POs | me |
+| 19 Dec 2026 | When approval starts, and the status during it | automatic on registering / **Send for approval** | Send for approval; the status follows the approval (a status can be mapped to each step) and cannot be moved by hand until withdrawn | paperwork often comes after registering; the dashboard and Overdue keep working without hand-moving | me |
