@@ -360,6 +360,12 @@ Every help page improved makes the [help assistant](Help-Assistant) better - but
 > **Turning a mailbox off**
 > To stop a mailbox being checked for a while, go to **Settings → Mailboxes**, edit it and untick **Active**. Nothing is lost, and ticking it again starts collecting mail again.
 
+### A help page drawn from its strings (19 Dec 2026)
+
+`purchase-orders/help.php` is the pattern for a long, well-split guide without hand-written markup. The page lists its groups and sections (and each section's `data-cap`); each section's body is drawn from the **order and prefixes of its English keys** under `help.<section>`: `p1` a paragraph, `s1..` numbered steps, `u1..` bullets, `d1t`/`d1d` a term and its description, `c1t`/`c1b` cards, `note1` a callout, `h_*` a sub-heading, `f1..` a flow and `l1a..` a loop (one flow per number). Adding a paragraph is adding a key - no markup - and every word goes through `t()`, so translations and the English fallback work as everywhere else. Text is escaped, then only `<strong>`, `<em>` and `<code>` are let back in.
+
+> ⚠️ A card body must be a `<span>`, not a `<p>`: the first `<strong>` inside a card is made a block title unless it sits in a span (the rule and its fix are in `help.css`). Found on the purchase orders help's "life of a PO" cards.
+
 ### After writing
 
 1. **Rebuild** on System → Help assistant (it warns you the help has changed). Vectors are rebuilt only for sections whose text changed.

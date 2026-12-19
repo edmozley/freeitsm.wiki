@@ -235,6 +235,10 @@ A PO's **notes** go through `aiUntrustedWrap()` - they are often pasted from a s
 
 ---
 
+## The help page
+
+`purchase-orders/help.php` is drawn from `lang/<locale>/purchase-orders.php` `help.*`: 46 sections in six groups, each section's body built from the order and prefixes of its English keys (paragraphs, steps, lists, definitions, cards, notes, and the flows of "The life of a purchase order"). The pattern and the span-in-cards trap: [Help page house style - A help page drawn from its strings](Help-Page-House-Style#a-help-page-drawn-from-its-strings-19-dec-2026). It was rewritten on 19 Dec 2026 for the [help assistant](Help-Assistant): one job per section, the way there written out, `data-cap` on the administrator sections; `tests/help-search-questions.php` has ten purchase order questions, all reaching a right section.
+
 ## Tests
 
 | Test | What | Run |
