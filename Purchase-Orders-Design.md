@@ -1,6 +1,6 @@
 # 🧾 Purchase orders - design
 
-**Status: AGREED** (18 Dec 2026) - **stages 1 and 2 (approvals) are BUILT** and both ship in 7.0.0 (19 Dec 2026 - see [Stage 2 - how approvals are built](#stage-2---how-approvals-are-built-decided-19-dec-2026)): see [Purchase orders](Purchase-Orders), the [developer guide](Purchase-Orders-Developer-Guide) and the [approvals developer guide](Purchase-Orders-Approvals-Developer-Guide). Stage 3 is not started. For [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget). The questions at the end were answered by @Shadowtech87 on 18 Dec; @acelr22 can still adjust anything before stage 1 ships.
+**Status: AGREED** (18 Dec 2026) - **stages 1 and 2 (approvals) are BUILT** and both ship in 7.0.0 (19 Dec 2026 - see [Stage 2 - how approvals are built](#stage-2---how-approvals-are-built-decided-19-dec-2026)): see [Purchase orders](Purchase-Orders), the [developer guide](Purchase-Orders-Developer-Guide) and the [approvals developer guide](Purchase-Orders-Approvals-Developer-Guide). Stage 3 (issued POs, budgets, tax) is being built - see [Stage 3](#stage-3---issued-pos-budgets-and-tax-decided-19-dec-2026). For [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget). The questions at the end were answered by @Shadowtech87 on 18 Dec; @acelr22 can still adjust anything before stage 1 ships.
 
 ## The request, in short
 
@@ -173,6 +173,56 @@ Not offered for POs: the access-service owner and approvers - they belong to acc
 | The signed approval page | a PDF made when the last step approves: the PO's details and every sign-off; added to the PO's Files folder beside the original, locked like the original | "download the fully signed documentation" = the original plus that page |
 | Legal e-signatures | still not in this (see above) | |
 
+## Stage 3 - issued POs, budgets and tax (decided 19 Dec 2026)
+
+Stage 3 is built on `main` after stages 1 and 2, in five slices, in this order: **tax**, **budgets**, **issued POs** (ordered, delivered, actual cost), **the issued PO's PDF emailed to the supplier**, **line items into assets and stock**. Tax comes first because a budget has to know whether it counts net or gross.
+
+### Tax
+
+- **Tax rates are a list** in Purchase orders -> Settings -> Tax rates: a name and a percentage (*Standard 20%*, *Reduced 5%*, *Zero 0%*, *Exempt*), one marked as the default. Nothing changes on a PO until the first rate is added - an install that never adds one sees exactly what it sees today.
+- A PO shows **net, tax and gross**. With line items on, each line has its own rate; with them off, the total has one.
+- **Entered net or gross** is a setting (default **net**): with *gross*, the person types what is on the paperwork including tax and FreeITSM works the net back out.
+- Amounts are kept as net, tax and gross on the record (not worked out again later), so a rate changed next year never changes an old PO.
+
+### Budgets (#533)
+
+**The shape (Ed, 19 Dec 2026): named budget pools within a budget year, each one optionally tied to a cost centre.** Closest to ITIL (service financial management allocates budgets to cost centres or cost units). It covers both @Shadowtech87's named pools (*BDGT-2026-SW_LIC*, software licences) and the plain "the IT cost centre has 50,000 this year".
+
+| Piece | How it works |
+|---|---|
+| **The budget year** | Starts on a day you choose: Purchase orders -> Settings -> Budgets, "Budget year starts on" (default **1 January**; @Shadowtech87 would pick 1 June). A year is named by the calendar year it starts in (*2026* = 1 June 2026 to 31 May 2027) |
+| **A budget** | id (built by the shared numbering builder, so *BDGT-2026-SW_LIC* is a format you set up, not typed by hand), name, budget year, approved amount, currency, optional cost centre, optional owner, notes. Its own page shows the POs counted against it |
+| **Which POs count** | **issued** POs only - a received PO is someone else's order to you, money coming in, not spending |
+| **Picking a budget on a PO** | an issued PO picks one budget. When its cost centre has exactly one budget in that year, it is picked for you; you can change it |
+| **Currency** | a PO can only count against a budget in **its own currency** - FreeITSM keeps no exchange rates, so a sum across currencies would be wrong (same rule as the Report Pack spend block) |
+| **Committed** | issued POs from the moment set by "Count a PO against its budget once it is" - **approved** (default) or **ordered** - until they are delivered |
+| **Spent** | delivered POs, at their **actual cost** when one is entered, else their total |
+| **Remaining** | approved amount - committed - spent. **It can go below zero** (#533) and shows in red |
+| **Going over** | Settings -> Budgets, "When a PO would take a budget over": **warn** (default - the form shows the shortfall and the PO still saves) or **block** (it cannot be sent for approval or marked ordered) |
+| **Net or gross** | "Budgets count" **net** (default - most organisations reclaim the tax) or gross (for those that cannot, such as many charities and public bodies) |
+| **Department** | no separate field: the cost centre is the finance unit that stands for a department. Companies are kept apart as everywhere else (a budget belongs to one company) |
+
+### Issued POs: ordered, delivered, actual cost
+
+- Two new status meanings, **Ordered** (sent to the supplier) and **Delivered** (the goods or service arrived). Existing installs get one status for each, added at the end of their list; renameable like the rest.
+- The stage 2 approval chain is what approves a PO **before it is issued** - nothing new to set up; an *Only when* on Direction already lets a chain apply to issued POs only.
+- **Actual cost** beside the original total (#533): entered when it is delivered (or later, when the invoice arrives). The PO and the budget show the difference as a saving (or an overspend).
+
+### The issued PO's PDF, emailed to the supplier
+
+- Made from the PO with your logo (the install's branding logo by default), the supplier's address, the lines or total with tax, and your **terms text** (Settings, empty by default).
+- **Send to supplier** emails it from the mailbox you choose in Settings (default: none chosen - the button explains what to set up), to the supplier's contact email (changeable before sending). The PDF sent is filed in the PO's Files folder, locked, and the PO moves to *Ordered*.
+- The PDF is drawn in the browser by the same PDF writer as the signed approval record, then sent to the server, which stores and emails exactly what was shown.
+
+### Line items into assets and stock
+
+- A line can be turned into **assets** (one per unit, linked back to the PO) or **booked into consumable stock** (a delivery into the store you choose, naming the PO) in one click.
+- **Received quantity per line** is a setting (default **off**): on, each line records how many arrived, and the PO shows *part delivered* until they all have.
+
+### What is still not in this
+
+Invoices and three-way matching, quote comparison, exchange rates between currencies, standing and recurring POs (later, if asked).
+
 ## Settings
 
 | Setting | Level | Default |
@@ -185,9 +235,15 @@ Not offered for POs: the access-service owner and approvers - they belong to acc
 | Who is told when a PO is registered or approved | Purchase orders -> Settings | the approvers and the person who registered it |
 | When a returned PO comes back | Purchase orders -> Settings | carry on from the step that returned it (or: start again from the first step) |
 | Categories | Purchase orders -> Settings | a short starter list (Hardware, Software, Services, Other), renameable (stage 2) |
-| When a PO goes over its cost centre's budget | Purchase orders -> Settings | warn (or: block) (stage 3) |
-| Tax rates, and whether totals are entered net or gross | Purchase orders -> Settings | no tax shown until a rate is added (stage 3) |
-| The issued PO's PDF: logo, terms text, who it is sent from | Purchase orders -> Settings | the install's branding logo, no terms text (stage 3) |
+| Budget year starts on | Purchase orders -> Settings -> Budgets | 1 January (stage 3) |
+| When a PO would take a budget over | Purchase orders -> Settings -> Budgets | warn (or: block) (stage 3) |
+| Count a PO against its budget once it is | Purchase orders -> Settings -> Budgets | approved (or: ordered) (stage 3) |
+| Budgets count | Purchase orders -> Settings -> Budgets | net (or: gross) (stage 3) |
+| Budget id format | Purchase orders -> Settings -> Budgets | the shared numbering builder, e.g. `BDGT-2026-0001` (stage 3) |
+| Tax rates | Purchase orders -> Settings -> Tax rates | none - no tax shown until a rate is added (stage 3) |
+| Amounts are entered | Purchase orders -> Settings -> Tax rates | net (or: gross) (stage 3) |
+| Received quantity per line | Purchase orders -> Settings | off (stage 3) |
+| The issued PO's PDF: logo, terms text, the mailbox it is sent from | Purchase orders -> Settings | the install's branding logo, no terms text, no mailbox (stage 3) |
 | Keep records for | Purchase orders -> Settings | forever (or: delete after N years, with a warning first) |
 | Separate companies | per company, like Contracts | a single-company install just has the one - nothing to set |
 | Register POs; approve; see all POs; manage settings | System -> Roles, under Purchase orders | not granted |
@@ -196,7 +252,7 @@ Not offered for POs: the access-service owner and approvers - they belong to acc
 
 1. **Records** - the module, permissions, numbering, statuses, received and issued, supplier, customer or one-off organisation, optional line items, the module-managed Files folder with the original locked, register / edit / search / list, **the dashboard**, history. Usable on its own as a records system.
 2. **Approvals** - the approval-steps rules extracted and used for POs, notifications, Waiting for me (staff and portal), sign-offs, Returned for corrections, the signed approval page, Watchtower and workflow triggers, **a category on every PO**.
-3. **Issued POs and budgets** - with @Shadowtech87's #533: approving POs before they are issued, cost-centre budgets, what is committed against them **with the over-budget warning (or block)**, **the issued PO's PDF emailed to the supplier**, **VAT and tax**, turning line items into assets and consumable stock, and **(optional) a received quantity per line**.
+3. **Issued POs and budgets** - with @Shadowtech87's #533: approving POs before they are issued, **budget pools per budget year, optionally tied to a cost centre** (decided 19 Dec), what is committed against them **with the over-budget warning (or block)**, **the issued PO's PDF emailed to the supplier**, **VAT and tax**, turning line items into assets and consumable stock, and **(optional) a received quantity per line**.
 
 ## Not in this
 
@@ -257,3 +313,13 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 19 Dec 2026 | Who may keep that PDF copy | anyone who can see the PO / **Register only** | Register only | the server cannot read a PDF's text to check it matches the record, so this is no more trust than adding any document to the PO; the server-written record, with its fingerprint (printed on the PDF too), stays the authoritative copy | me (told Ed) |
 | 19 Dec 2026 | After a PO is fully approved | lock / allow with a warning / **a setting** | a setting, Settings -> Approvals -> "After a PO is fully approved": **lock what it was approved on** (default, closest to ITIL - a changed approved purchase is a new decision; Reopen with a reason, then send again; the old record stays) or allow changes with a "changed since it was approved" warning | teams differ; locking is the safer default | Ed |
 | 19 Dec 2026 | A signed record for rejected POs | never / always / **a setting** | a setting, "Write a signed record when a PO is rejected", **on** by default ("Rejected - PO-...") | auditors like refusals on file too; some teams will not want them | Ed |
+| 19 Dec 2026 | The shape of budgets | **pools within a budget year, each optionally tied to a cost centre** (closest to ITIL) / an amount per cost centre per year / pools with no cost-centre link | pools + optional cost centre | covers @Shadowtech87's named pools (#533) and plain cost-centre budgets; the over-budget check can still follow a PO's cost centre | Ed |
+| 19 Dec 2026 | When the budget year starts | always 1 January / **a setting** | a setting, default 1 January | #533 asks for 1 June; financial years differ by country and organisation | me (Ed's rule: a setting where teams differ) |
+| 19 Dec 2026 | Going over a budget | warn / block / **a setting** | a setting, default warn; remaining may go below zero | #533 wants negative remaining allowed; some finance teams want a hard stop | design 18 Dec, confirmed |
+| 19 Dec 2026 | When a PO counts as committed | approved / ordered / **a setting** | a setting, default approved | approval is the commitment in most teams; others count only what has been ordered | me (a setting) |
+| 19 Dec 2026 | Net or gross against a budget | **a setting** | a setting, default net | organisations that reclaim tax budget net; charities and many public bodies cannot, so budget gross | me (a setting) |
+| 19 Dec 2026 | Which POs count against a budget | all / **issued only** | issued only | a received PO is someone else's order to you - money in, not spending | me |
+| 19 Dec 2026 | A PO in another currency than its budget | convert / **not allowed** | a PO only counts against a budget in its own currency | FreeITSM keeps no exchange rates; a sum across currencies would be wrong | me (same rule as the Report Pack spend block) |
+| 19 Dec 2026 | Department on a budget | a department field / **the cost centre** | the cost centre stands for the department | FreeITSM's departments are ticket access groups, not finance units; companies are kept apart as everywhere else | me |
+| 19 Dec 2026 | Tax amounts | worked out when shown / **stored on the record** | net, tax and gross stored | a rate changed next year must never change an old PO | me |
+| 19 Dec 2026 | New status meanings | **Ordered** and **Delivered**, one status each added for existing installs | - | #533's requested / approved / ordered / received; *Delivered* because *Received* already names a PO someone sent you | me |
