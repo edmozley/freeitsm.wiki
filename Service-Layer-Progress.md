@@ -32,6 +32,7 @@ harness proves the API is byte-identical.
 | **Problem Management** | ✅ **Done** (#733) | 467 removed / 98 kept (8 files) | ✅ byte-identical | **First company-scoped module.** Seven writes (create/update, delete, notes, link/unlink incident & change) in one service; every by-id op gated by `ctx->companyScope`. Proven with a scoped-key isolation battery. AI helpers / lookup settings / linkable pickers are UI-only and stay put. |
 | Service Status settings | ✅ folded into pilot | — | n/a | Incident-statuses + impact-levels are UI-only; moved into the service. |
 | **Tickets** | ✅ **Done** (#734) | 1272 removed / 186 kept (10 files) | ✅ byte-identical | The last + biggest. Seven writes (create, unified update, delete/restore, notes, time entries) in one company-scoped service. UI update endpoints (assign/owner/schedule) flow through one path; audit is a toggle (UI client-side, API server-side). Vast UI-only surface (mailboxes/SLA/rota/teams/CSAT/dashboards/email) untouched. |
+| **Purchase orders** (7.0.0) | ✅ **Born on it** | none to remove - built service-first | n/a (no twin ever existed) | `PurchaseOrdersService` is the only door for the screens, REST v1 (`/purchase-orders`) and the AI tools. Its approvals (stage 2) run on a generic engine underneath, `includes/approvals.php`, with the rules shared with catalogue requests (`includes/approval_rules.php`) - see [Purchase-Orders-Design](Purchase-Orders-Design#stage-2---how-approvals-are-built-decided-19-dec-2026). |
 
 ## Line savings — the honest picture
 

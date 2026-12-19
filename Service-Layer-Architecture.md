@@ -100,6 +100,10 @@ tenancy helpers. `ActorContext` is just the neutral shape they both collapse int
 
 1. **Signature** — `method(PDO $conn, ActorContext $ctx, array $input): <data>`. No `$_SESSION`,
    `$_GET`, `$apiKey`, or any superglobal.
+   That includes helpers that read the session for you: `sessionIsAdmin()` answers for the web
+   login, so a REST key or an AI tool acting for the same person would get a different answer.
+   Ask about the actor instead - `analystIsAdmin($conn, $ctx->actorId)`. *(Added 19 Dec 2026:
+   caught in the purchase order approvals before it shipped.)*
 2. **No transport** — never `echo`, `header()`, `http_response_code()`, `exit`, `apiRespond()`
    or `apiError()`. It **returns** plain data (usually the affected id) or **throws** a typed
    `ServiceError`. Serialising and HTTP framing belong to the adapter.
