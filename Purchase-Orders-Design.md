@@ -223,6 +223,27 @@ Stage 3 is built on `main` after stages 1 and 2, in five slices, in this order: 
 
 Invoices and three-way matching, quote comparison, exchange rates between currencies, standing and recurring POs (later, if asked).
 
+## Stage 4 - the PO assistant (agreed 19 Dec 2026, after stage 3)
+
+An **Ask AI** panel on a purchase order, built on the same shared chat code as the [Projects assistant](Projects-Internals-7-Alerts-Reports-and-AI#the-ai-project-assistant---ask-ai-330) and the [CMDB assistant](CMDB-Assistant-Developer-Guide) - not a copy. It follows their one rule: it **proposes, never changes**. Each suggestion is a line with Apply and Dismiss, and Apply runs through `PurchaseOrdersService` as the person, so every permission, approval lock and history entry applies exactly as on screen.
+
+**Why a different shape from Projects:** a project is long and needs coaching; a PO is short and structured. A chat panel on its own would add little - the value is in the jobs below.
+
+| What it does (most useful first) | Notes |
+|---|---|
+| **Fill in the PO from the quote or invoice** - drop in the supplier's PDF and it proposes the supplier, their reference, the lines, the tax rate and the total | the big time saver: the typing a PO registrar does by hand today |
+| **Sense checks** - "this takes BDGT-2026-SW_LIC to minus 1,200", "this looks like PO-2026-0031 from last month - a duplicate?", "it has waited 6 working days on the manager step" | reads budgets (stage 3), past POs from the same supplier and the approval |
+| **Draft the covering email** when the PO is sent to the supplier (stage 3) | a draft the person edits and sends |
+
+**Questions across POs** ("what have we spent with Cobalt this year?") are already answered by Talk and the AI tools from stage 2 - no new panel needed for those.
+
+| Rule | Decided |
+|---|---|
+| Whether supplier documents may be sent to the AI provider | **a setting, off by default** (Purchase orders -> Settings -> AI) - sending a document to a provider is a disclosure, like Projects -> Settings -> AI |
+| A supplier's PDF is outsiders' text | read through `aiUntrustedWrap()` (includes/ai_untrusted.php) so text inside it cannot give the assistant instructions |
+| What it can see | only what the person asking could see, read fresh each turn |
+| When | after stage 3 - most of its value (budgets, tax, lines) only exists once stage 3 is built |
+
 ## Settings
 
 | Setting | Level | Default |
@@ -253,6 +274,7 @@ Invoices and three-way matching, quote comparison, exchange rates between curren
 1. **Records** - the module, permissions, numbering, statuses, received and issued, supplier, customer or one-off organisation, optional line items, the module-managed Files folder with the original locked, register / edit / search / list, **the dashboard**, history. Usable on its own as a records system.
 2. **Approvals** - the approval-steps rules extracted and used for POs, notifications, Waiting for me (staff and portal), sign-offs, Returned for corrections, the signed approval page, Watchtower and workflow triggers, **a category on every PO**.
 3. **Issued POs and budgets** - with @Shadowtech87's #533: approving POs before they are issued, **budget pools per budget year, optionally tied to a cost centre** (decided 19 Dec), what is committed against them **with the over-budget warning (or block)**, **the issued PO's PDF emailed to the supplier**, **VAT and tax**, turning line items into assets and consumable stock, and **(optional) a received quantity per line**.
+4. **The PO assistant** - Ask AI on a PO: fill it in from the supplier's quote or invoice, budget and duplicate sense checks, a draft covering email; proposes, never changes; sending documents to the AI is a setting, off by default. See [Stage 4](#stage-4---the-po-assistant-agreed-19-dec-2026-after-stage-3).
 
 ## Not in this
 
@@ -323,3 +345,4 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 19 Dec 2026 | Department on a budget | a department field / **the cost centre** | the cost centre stands for the department | FreeITSM's departments are ticket access groups, not finance units; companies are kept apart as everywhere else | me |
 | 19 Dec 2026 | Tax amounts | worked out when shown / **stored on the record** | net, tax and gross stored | a rate changed next year must never change an old PO | me |
 | 19 Dec 2026 | New status meanings | **Ordered** and **Delivered**, one status each added for existing installs | - | #533's requested / approved / ordered / received; *Delivered* because *Received* already names a PO someone sent you | me |
+| 19 Dec 2026 | A PO assistant like the Projects one | a copy of the Projects coach / **jobs that fit a PO (fill from the quote, sense checks, draft email), on the shared chat code** / none | stage 4, after stage 3; propose-never-change; documents to the AI a setting, off | a PO is short and structured, so coaching adds little; filling it in from the paperwork saves real time; sending documents to a provider is a disclosure | Ed, me |
