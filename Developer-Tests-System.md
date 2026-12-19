@@ -23,6 +23,7 @@ purpose.
 | [`accounts-http.php`](#testsaccounts-httpphp) | Database + HTTP + Chrome |
 | [`purchase-orders.php`](#testspurchase-ordersphp) | Database |
 | [`purchase-orders-api.php`](#testspurchase-orders-apiphp) | Database + HTTP |
+| [`purchase-order-approvals.php`](#testspurchase-order-approvalsphp) | Database (ZZ rows, removed) |
 | [`purchase-orders-settings.php`](#testspurchase-orders-settingsphp) | Database + HTTP |
 | [`project-budget-accounts.php`](#testsproject-budget-accountsphp) | Database (+ HTTP) |
 | [`project-task-accounts.php`](#testsproject-task-accountsphp) | Database (+ HTTP) |
@@ -1042,10 +1043,18 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-orders.php
 
 ## `tests/purchase-orders-api.php`
 
-REST `/purchase-orders` through the real web server ([REST API: Purchase orders](REST-API-Purchase-Orders)): register (number issued, supplier as party, the full record), search by their number with paging, combined filters, a bad direction's 400, PATCH changing only what is sent, a company move refused, history, spend by supplier and its 400, statuses with their stage; a read-only key and a key without the permission refused; **a full key for an analyst without Register refused** for create, update and delete - after a positive control that the same key can read; 404 for a PO that does not exist; delete then 404. 24 checks; the ZZ POs, keys, analyst and supplier are removed in `finally`.
+REST `/purchase-orders` through the real web server ([REST API: Purchase orders](REST-API-Purchase-Orders)): register (number issued, supplier as party, the full record), search by their number with paging, combined filters, a bad direction's 400, PATCH changing only what is sent, a company move refused, history, spend by supplier and its 400, statuses with their stage; a read-only key and a key without the permission refused; **a full key for an analyst without Register refused** for create, update and delete - after a positive control that the same key can read; 404 for a PO that does not exist; delete then 404. **Approvals (7.0.0):** `GET .../approval` before sending (status null), `POST .../approval` answering 201 on the chain that fits, the analyst who registered it refused (422), a decision without a typed name refused (422), the approver approving with the typed name and an IP address, the server-written signed record's SHA-256 in the answer, Reopen refused without Register (403) and allowed with it, and `requested_by`, `category` and `expected_delivery_date` on a PO. 33 checks; the ZZ POs (and their approvals), the ZZ chain, keys, analyst and supplier are removed in `finally`.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/purchase-orders-api.php
+```
+
+## `tests/purchase-order-approvals.php`
+
+Purchase order approvals end to end through `PurchaseOrdersService` and the generic engine ([developer guide](Purchase-Orders-Approvals-Developer-Guide#tests)): the chain picked by "Use this chain when"; the PO's status following each step; "Only when over 5,000 GBP" skipped for a 1,200 GBP PO and **run** for a EUR one; the fields and status locked while it waits, notes not; whoever registered it refused, even as the named approver; return and resubmit as a new round (and back to step 1 with the restart setting on); a team vote of 2 of 3, a second vote by the same member refused; a manager step for the Requested by person, decided on the portal; the portal documents setting off by default and its three gates when on; the signed record written at once, its fingerprint equal to Files' SHA-256 and to the page re-made from `record_data`, and never carrying script; lock vs warn after approval, Reopen, the PDF copy kept once; withdraw, reject, a fallback and an administrator's override; notifications counted by `event_count` (the bell coalesces) and Remind once a day; the five workflow triggers and the two actions; expected deliveries on the Calendar; Waiting for me, the AI tools (no IP addresses) and the dashboard tile; a deleted PO taking its approvals with it. 111 checks; the test's chain only fits its own ZZ supplier and is tried first, so real chains are never used, and every ZZ PO, chain, team, analyst, person, cost centre, workflow and setting is removed or restored at the end.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-approvals.php
 ```
 
 ## `tests/purchase-orders-settings.php`

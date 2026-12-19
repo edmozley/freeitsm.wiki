@@ -2,7 +2,7 @@
 
 One place for every purchase order your team **receives** or **issues** - its details, its paperwork, where it stands and who has done what. Months or years later, search for it and everything is there, instead of in somebody's email or a shared folder.
 
-New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), with the issued side from [discussion #533](https://github.com/edmozley/freeitsm/discussions/533). How it is built: [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide). For other systems: [REST API: Purchase orders](REST-API-Purchase-Orders). Why it works this way: [Purchase orders - design](Purchase-Orders-Design). A walk-through with pictures: [Purchase orders - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Purchase-Orders-Guide.pdf).
+New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), with the issued side from [discussion #533](https://github.com/edmozley/freeitsm/discussions/533). How it is built: [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide) and, for approvals, [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide). For other systems: [REST API: Purchase orders](REST-API-Purchase-Orders). Why it works this way: [Purchase orders - design](Purchase-Orders-Design). A walk-through with pictures: [Purchase orders - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Purchase-Orders-Guide.pdf).
 
 ---
 
@@ -13,7 +13,9 @@ New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/fre
 | 📋 **Register** | A PO you received or issued: who it is from or to, their PO number, the date, the total (or line items), a cost centre and the contract it is bought under. |
 | 🔢 **Your own numbers** | FreeITSM gives every PO its own number in a format you build - `PO-2026-0042` to start with. Issued once, never renumbered. |
 | 📎 **Documents** | The original PO and every supporting paper, kept in **Files** with versions and fingerprints. The original is locked. |
-| 🚦 **Dashboard** | Tiles for received, waiting for documents, each approval status, returned, **overdue** and fully approved - click one for those POs. |
+| 🚦 **Dashboard** | Tiles for **waiting for me**, received, waiting for documents, each approval status, returned, **overdue** and fully approved - click one for those POs. |
+| ✍️ **Approvals** | Chains of approvers you build - a person, a team, the requester's manager, the cost centre's owner - with *only when the total is over...*. Each approver signs off with their typed name. |
+| 🧾 **A signed record** | The moment a PO is fully approved, FreeITSM writes a signed record of it - every sign-off - into its documents, with a PDF beside it. |
 | 🔗 **Joined up** | Link a PO to the ticket, change, project, asset or licence it was for. It shows on each of them, and on its contract and supplier. |
 | 🔎 **Found anywhere** | Ctrl+K search by number, their number, supplier or any word, with a hover preview. |
 | 🤖 **Ask about it** | "Have we got any open purchase orders?" - Talk and AI assistants can answer, seeing only what you could. |
@@ -25,8 +27,9 @@ New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/fre
 ## Getting started
 
 1. **System -> Modules**: Purchase orders is a module like any other. Give it to the people who need it - it can be the **only** module someone has.
-2. **System -> Roles**: seeing POs needs only the module. Registering and editing needs **Register and edit purchase orders**; deleting needs **Delete purchase orders for good**. Each settings tab has its own permission too.
+2. **System -> Roles**: seeing POs needs only the module. Registering, editing and sending for approval needs **Register and edit purchase orders**; deleting needs **Delete purchase orders for good**. Each settings tab has its own permission too - building approval chains is marked sensitive. **Approving needs no permission of its own**: being the person (or in the team) a step names is enough.
 3. **Purchase orders -> Settings**: check the number format, the statuses and when a PO counts as overdue. The defaults work as they are.
+4. **Purchase orders -> Settings -> Approvals**: if your POs need signing off, add an approval chain. There is none to start with - until you add one, a PO is simply a record. See [Approvals](#approvals).
 
 > [!TIP]
 > **Someone who only does POs** - a secretary or a finance assistant - needs the Purchase orders module and the Register permission, and nothing else. They never see tickets, contracts or anything else. That is the whole setup.
@@ -44,6 +47,9 @@ Press **New**, at the right of the strip under the header.
 - **Title**, **their PO number** and the **PO date**.
 - **Currency** and **total** - or the lines, if you have switched line items on (the total then adds itself up).
 - **Status**, **cost centre** and the **contract** it is bought under, all optional.
+- **Category** - hardware, software, services... your own list (Settings -> Categories). Optional; approval chains can be chosen by it, and Report Packs can total spend by it.
+- **Requested by** - the person (in People) who asked for the purchase. Optional, but a *manager* approval step needs it: it goes to this person's manager.
+- **Expected delivery** - the date it should arrive. Optional; it can go on the Calendar (see [Deliveries on the Calendar](#deliveries-on-the-calendar)).
 
 The number is given when you save. Everything you change afterwards is kept on the PO's **history**.
 
@@ -64,6 +70,90 @@ Add the **original** PO first and tick **This is the original**.
 ### Linked records
 
 Link the PO to the **ticket** that asked for the purchase, the **asset** it bought, or a **change**, **project** or **software licence**. People only see links to records they could open anyway.
+
+---
+
+## Approvals
+
+A PO can go through a chain of approvers - a supervisor, then a manager, say - each signing it off, before it counts as **Fully approved**. It works the same way as [catalogue request approvals](Catalogue-Request-Approvals), and shares their rules. Why it is built like this: [the design, stage 2](Purchase-Orders-Design#stage-2---how-approvals-are-built-decided-19-dec-2026).
+
+### Setting up approval chains
+
+**Purchase orders -> Settings -> Approvals -> Add.** A chain has a name (*Supervisor, then manager*) and up to ten steps, decided one at a time, in order. For each step, choose **who decides**:
+
+| Step | Who decides | Where they decide |
+|---|---|---|
+| **A named person** | One member of staff | FreeITSM |
+| **A team** | Its members - you set how many approvals it takes, and how many rejections | FreeITSM |
+| **The requester's manager** | The manager (in People) of the PO's **Requested by** person | The self-service portal |
+| **The cost centre's owner** | The owner (a person or a people group) of the PO's cost centre, and its deputy - the same deputy rules as catalogue requests (Forms -> Settings -> Approvals) | The self-service portal |
+
+Each step can also have:
+
+- **Only when** - the step runs only when its condition is true, for example *Total is more than 5,000 GBP*. A condition can look at the **total**, **category**, **cost centre**, **direction** and **supplier**. **A condition on the total names its currency**: a PO in another currency cannot be compared, so the step **runs** - it is never skipped by mistake. The same goes for a total that is blank.
+- **If nobody can decide it** - a fallback person or team, used when the step finds nobody (no manager in People, a team with nobody left to vote, a person who has left). With no fallback the install's default approver is used (Forms -> Settings -> Approvals); with neither, the step is **Stuck** for an administrator. A step is never skipped or waved through because nobody could decide it.
+- **PO status at this step** - for example *Awaiting supervisor approval* on step 1 and *Awaiting manager approval* on step 2. Leave it as *The first "In approval" status* if one status is enough.
+- **May approve a PO they registered or asked for** - on a named-person step only, and **unticked**: nobody approves a PO they registered, or one they are the Requested by person on. Tick it only if that person really must.
+
+**Which chain a PO uses.** A chain can have **Use this chain when** (for example *Category is Hardware*), with the same kind of conditions. When a PO is sent, the first chain in the list whose condition fits it is used - so put the most specific chains at the top, with the arrows, and a catch-all chain (no condition) at the bottom. Changing or deleting a chain never affects a PO already in approval: each approval keeps its own copy of the chain it started with.
+
+### Sending a PO for approval
+
+On the PO's page, the **Approval** card has **Send** (anyone with Register). If there is more than one chain you can pick one, or leave it on *The chain that fits this PO*. FreeITSM decides then which steps apply - a step whose *Only when* is not met is shown as skipped, with the reason - and sends it to the first step. If no step applies, it is approved at once and says so.
+
+While a PO **waits for an approver**, what it is being decided on is locked: its **total, currency, category, cost centre, Requested by, direction, other party and status**. Notes, documents and links can still change. To change a locked field, **Withdraw** it (with a reason - it goes back to the status it had, and the sign-offs so far stay on record) or have it returned for corrections.
+
+**Its status follows the approval.** You never move it by hand while it is in approval: it shows the step's own status (or the first *In approval* status), then *Returned for corrections*, *Rejected* or *Fully approved* - whatever your statuses with those meanings are called. So the dashboard tiles and *overdue* keep working on their own.
+
+### Approving
+
+Whoever a step waits on sees the PO in **Waiting for me** and, on its page, **Approve**, **Return** and **Reject**:
+
+- **Approve** - type your full name to sign it off, and add a note if you like.
+- **Return** - send it back for corrections. Say what needs changing. Whoever sent it corrects it (nothing is locked while it is returned) and presses **Resubmit**, with a note. By default it carries on from the step that returned it; a setting can make it start again from the first step.
+- **Reject** - give a reason. That ends it.
+
+Every sign-off is recorded with **your name as you typed it, the date and time, your IP address**, the step and your note. These are recorded sign-offs, not legally qualified electronic signatures.
+
+- **Nobody approves their own**: the person who registered or sent the PO, and its Requested by person, cannot decide it - unless a named-person step is ticked to allow it.
+- **A team step is a vote.** Each member signs once; the step passes when enough have approved (or ends when enough have rejected). The card shows *1 of 2 approvals* and who it is still waiting on. Members are checked at each vote, so a leaver cannot vote and a new member can.
+- **Stuck.** When nobody can decide a step any more - nobody left in the team, no manager and no fallback - the card says so. An **administrator** can then **Override** the step: approve or reject it without the approvers, with a reason and their typed name. It is recorded as an override, never as a vote. Overriding is on the screen only.
+
+### Waiting for me
+
+Approvers do not need to know where to look - the same list shows up wherever they already are:
+
+| Who | Where |
+|---|---|
+| Staff with Purchase orders | The **Waiting for me** tile, first on the Purchase orders dashboard |
+| Staff who approve catalogue requests too | The top of **Forms -> Approvals**: the POs waiting on you, each opening the PO |
+| A manager or cost centre owner (not staff) | The self-service portal's **Approvals** page, with the PO's details, lines and sign-offs so far; they approve, return or reject there, signing with their typed name. The portal's Approvals tab and home page count POs too |
+| Anyone | The Watchtower card, and the AI: *"what do I need to approve?"* |
+
+### Notifications and Remind
+
+- When a PO reaches a step, **whoever may decide it is told**: staff in the bell, people on the portal's bell, and by email too when Forms -> Settings -> Approvals names an approvals mailbox (the same mailbox catalogue approvals use).
+- When it is **fully approved, returned or rejected**, whoever sent it and whoever registered it are told, with the reason - never the person who just decided.
+- Both notices are on for everyone to start with; each member of staff can switch them off in **Preferences -> Notifications**.
+- **Remind** on the Approval card tells the current step's approvers again (Register needed). At most once a day per PO, so it cannot nag.
+
+### The signed record
+
+The moment a PO is **fully approved** - however it happened: on screen, on the portal, through the API - FreeITSM writes a **signed record** into the PO's documents: *Signed approval - PO-2026-0042*, a plain page with the PO's details and every sign-off (step, decision, who, typed name, date and time in UTC, IP address and note). It is locked like the original, and its **SHA-256 fingerprint** is shown on the Approval card.
+
+- **Download PDF** on the card makes a PDF of the record, in any language. And the first person with Register to open the PO afterwards keeps a **PDF copy** beside the record, quietly - nobody has to upload anything. The PDF prints the record's fingerprint, so it can always be checked against the record.
+- **Rejected POs get a record too** (*Rejected - PO-2026-0042*), unless you turn that setting off.
+- "Download the fully signed documentation" is the original plus the signed record.
+
+### After approval: locked, or a warning
+
+By default, once a PO is fully approved, what it was approved on (total, currency, category, cost centre, Requested by, the other party) is **locked** - a changed approved purchase is a new decision. The status is not locked, so it can still be archived. To change it, press **Reopen** on the Approval card and give a reason: it stops being approved, goes back to the status it had before it was sent, and can be changed and sent for approval again. The signed record of the old approval stays.
+
+If your team prefers, Settings -> Approvals can **allow changes, with a warning** instead: the card then lists everything *changed since it was approved*, approved value and now.
+
+### People approving on the portal: the documents
+
+A manager or cost centre owner approving on the portal sees the PO's details, but **not its documents** - unless you switch on **People approving on the portal can download the documents** (Settings -> Approvals, off to start with). When it is on, they can download the PO's files only while the PO is waiting on them, only that PO's own files, and every download is on the Files audit trail under their name.
 
 ---
 
@@ -101,13 +191,52 @@ Talk, and AI assistants connected over [MCP](MCP-Server), can answer questions s
 - *"Show me PO-2026-0042"* - its party, status, lines, links and document names
 - *"What did we spend with this supplier this year?"* - totals by supplier, cost centre, contract or month
 
-They read through the same rules as the screens, so they only ever see the POs you could. They can read, not change: registering a PO through the AI waits until approvals exist, and will then ask you to confirm.
+- *"Is PO-2026-0042 approved yet?"* - its approval: the chain, each step, who it is waiting on and every sign-off (without IP addresses)
+- *"What do I need to approve?"* - the POs waiting for your sign-off
+
+They read through the same rules as the screens, so they only ever see the POs you could. They can read, not change: approving, and registering a PO, stay on the screens, the portal and the REST API.
+
+### Other systems (REST API)
+
+The [REST API](REST-API-Purchase-Orders) can register, read and change POs, and - as the key's own person - send a PO for approval, approve, return or reject a step, withdraw, resubmit and reopen, exactly as on screen. Overriding is not in the API.
+
+---
+
+## Joined up with the rest of FreeITSM
+
+### Deliveries on the Calendar
+
+Switch on **Show expected deliveries on the Calendar** (Settings -> General, **off** to start with) and each live PO's expected delivery date goes on the Calendar as *Delivery due: PO-2026-0042 (supplier)*. Rejected and archived POs are left off, and moving the date moves the entry.
+
+> [!NOTE]
+> **Why it is off to start with:** everybody who can open the Calendar sees its entries - including people without Purchase orders. So an entry shows only the PO's number and the other party, never its title or total. Turn it on only if that is fine for your team.
+
+### Workflows
+
+Five [workflow](Workflows) triggers: **a purchase order is registered**, **sent for approval** (or resubmitted after corrections), **fully approved**, **returned for corrections** and **rejected**. They carry the PO's number, title, party, total, currency, status, category, cost centre, Requested by (with their email) and registered by, plus the chain, the step and the approver's comment where there is one - so a workflow can, for example, email the requester when their purchase is approved.
+
+Two actions: **Set purchase order status** and **Link a purchase order to a ticket**. They follow the same rules as the screen: a PO waiting for approval (or locked after it) refuses a status change, and the workflow step fails saying why.
+
+### Watchtower
+
+A **Purchase orders** card on [Watchtower](Watchtower): POs **waiting for you** to approve, **overdue** POs, **stuck** approvals (an administrator needs to override them), and **this month's spend** - one figure per currency, rejected POs left out. Only for people with Purchase orders, and only their POs.
+
+### Report Packs
+
+A **Purchase orders** area in the [Report Packs](Report-Packs) designer:
+
+- **Purchase order summary** - registered, approved and rejected in the period, spend per currency, and the average working days an approval took
+- **Spend by supplier**, **by cost centre** or **by month** (or by category, chosen on the block), as a chart. One currency per chart, chosen on the block: amounts in different currencies are never added together
+- **How long approvals take** - each approval that ended in the period: its chain, when it was sent and decided, the working days it took and the outcome
+- **Purchase orders** - the period's POs with the other party, date, total and status
+
+A PO belongs to the period by its PO date (or the day it was registered), and rejected POs never count as spend.
 
 ---
 
 ## The dashboard
 
-The tiles count POs **received**, **awaiting registration or documents**, in **each approval status** (so *Awaiting supervisor approval* and *Awaiting manager approval* each have their own), **returned for corrections**, **overdue** and **fully approved**. Click a tile to see those POs.
+The first tile, **Waiting for me**, counts the POs whose approval step you can decide now. The others count POs **received**, **awaiting registration or documents**, in **each approval status** (so *Awaiting supervisor approval* and *Awaiting manager approval* each have their own), **returned for corrections**, **overdue** and **fully approved**. Click a tile to see those POs.
 
 **Overdue** means waiting longer than the working days set in Settings -> General (5 to start with) in a status that waits: new, awaiting documents, in approval or returned. The list shows how long each PO has waited, in red once it is overdue.
 
@@ -121,8 +250,17 @@ The tiles count POs **received**, **awaiting registration or documents**, in **e
 | Default currency | Settings -> General | The install's currency |
 | Codes for the direction | Settings -> General | RCV and ISS |
 | Overdue after | Settings -> General | 5 working days |
+| Show expected deliveries on the Calendar | Settings -> General | Off - the Calendar is open to everybody ([why](#deliveries-on-the-calendar)) |
 | The number format | Settings -> Numbering | `PO-2026-0042`: fixed text, the year and a four-digit counter that starts again each year |
 | Statuses | Settings -> Statuses | Received, Registered, Awaiting documentation, Awaiting supervisor approval, Awaiting manager approval, Returned for corrections, Rejected, Fully approved, Archived |
+| Approval chains | Settings -> Approvals | None - add one to start using approvals |
+| When a returned PO is resubmitted | Settings -> Approvals | Carry on from the step that returned it (or: start again from the first step) |
+| After a PO is fully approved | Settings -> Approvals | Lock what it was approved on (or: allow changes, with a "changed since it was approved" warning) |
+| Write a signed record when a PO is rejected | Settings -> Approvals | On |
+| People approving on the portal can download the documents | Settings -> Approvals | Off |
+| Categories | Settings -> Categories | Hardware, Software, Services, Other - rename them, add your own; one in use cannot be deleted, untick **In use** to retire it |
+| The default approver, the approvals mailbox, and how a cost centre's deputy decides | Forms -> Settings -> Approvals | Shared with catalogue requests - one setting for both |
+| The two approval notices | Preferences -> Notifications (each person's own) | On |
 
 ### Numbering
 
@@ -140,14 +278,13 @@ Rename them, add your own and put them in your order. Each has a **meaning** the
 
 ## Coming next
 
-From the [design](Purchase-Orders-Design):
-
-- **Stage 2 - approvals**: approval chains like catalogue requests (supervisor, then manager; *only when the total is over...*), recorded sign-offs and a signed approval page, *Waiting for me*, notifications, Watchtower, workflow triggers and a category on every PO.
-- **Stage 3 - issued POs and budgets**: approving before issuing, cost-centre budgets with a warning (or a block) when a PO goes over, the issued PO as a PDF emailed to the supplier, VAT, and turning line items into assets and stock.
+From the [design](Purchase-Orders-Design): **stage 3 - issued POs and budgets** - approving before issuing, cost-centre budgets with a warning (or a block) when a PO goes over, the issued PO as a PDF emailed to the supplier, VAT, and turning line items into assets and stock. Approvals (stage 2) are in 7.0.0, described above.
 
 ## Related
 
 - [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide)
+- [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide)
+- [Catalogue request approvals](Catalogue-Request-Approvals) - the approvals POs share their rules with
 - [REST API: Purchase orders](REST-API-Purchase-Orders)
 - [Purchase orders - design](Purchase-Orders-Design)
 - [Files](Files) - where the documents live

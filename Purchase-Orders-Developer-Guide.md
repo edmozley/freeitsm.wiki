@@ -6,6 +6,8 @@ The one idea to hold on to: **`PurchaseOrdersService` is the only thing that dec
 
 ---
 
+
+> Approvals (stage 2, 7.0.0) have their own guide: [Purchase order approvals - developer guide](Purchase-Orders-Approvals-Developer-Guide).
 ## Files
 
 | File | What |
@@ -229,7 +231,7 @@ function mcpPurchaseOrderReader(int $analystId, array $apiKey): ActorContext
 }
 ```
 
-A PO's **notes** go through `aiUntrustedWrap()` - they are often pasted from a supplier's email. Writing through the AI waits for approvals (stage 2), and then only with a confirmation.
+A PO's **notes** go through `aiUntrustedWrap()` - they are often pasted from a supplier's email. The AI also reads a PO's approval and lists what is waiting for you - see [Purchase order approvals - developer guide](Purchase-Orders-Approvals-Developer-Guide#the-ai). It does not decide anything; deciding stays on the screens, the portal and REST.
 
 ---
 
@@ -238,7 +240,7 @@ A PO's **notes** go through `aiUntrustedWrap()` - they are often pasted from a s
 | Test | What | Run |
 |---|---|---|
 | `tests/purchase-orders.php` | 55: numbering, statuses, Files managed folders (incl. the year folder control), links, preview/summary, panels' `linkedTo` + `totals`, spend, AI tools and who is offered them | `FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/purchase-orders.php` from the test install |
-| `tests/purchase-orders-api.php` | 24 over HTTP: create/list/filter/get/patch/history/spend/statuses/delete; read-only key 403; a full key for an analyst without Register 403 (with a positive control) | `+ FREEITSM_TEST_URL=http://localhost/freeitsm-prtest` |
+| `tests/purchase-orders-api.php` | 33 over HTTP: create/list/filter/get/patch/history/spend/statuses/delete; read-only key 403; a full key for an analyst without Register 403 (with a positive control); the approval routes - send, the registrar refused, a typed name required, approve, the signed record, reopen needs Register | `+ FREEITSM_TEST_URL=http://localhost/freeitsm-prtest` |
 | `tests/purchase-orders-settings.php` | 19 over HTTP: the settings page's API | as above |
 
 ## Traps
