@@ -4,6 +4,9 @@ How projects get numbers in an organisation's own format (`ORG-AP-IT-2027-0001`)
 
 Requested by a supporter of the project who runs projects for a public-sector organisation.
 
+> [!NOTE]
+> **7.0.0: the builder is now a shared engine.** The rules below were extracted, unchanged, into `NumberingEngine` (`includes/numbering_engine.php`) so Purchase orders could use the same builder. Each module hands it a **profile** - its settings keys, tables and columns; Projects' is `projectNumberingProfile()` in `includes/projects/numbering.php`, which wraps the engine so every function on this page still works as described. `tests/project-numbering.php` (47) proves Projects behaves exactly as before. Purchase orders' profile, with its own *direction* part, is in the [Purchase orders developer guide](Purchase-Orders-Developer-Guide#numbering-the-shared-engine).
+
 ---
 
 ## 1. The rules, and why

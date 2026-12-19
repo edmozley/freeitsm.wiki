@@ -250,6 +250,16 @@ Copies always inherit from where they land, and copying never brings along anyth
 
 ---
 
+## Folders kept by a module *(7.0.0)*
+
+Some folders belong to a module rather than to a person. The first is **Purchase orders**: each PO keeps its documents in `Purchase orders / 2026 / PO-2026-0042`.
+
+- **Who may open them comes from the module**, not from sharing: anyone who can see the purchase order can browse to its folder and download its papers, and nobody else - an administrator included, unless they can see the PO.
+- **They cannot be shared, renamed or moved by hand**, and you cannot upload into them here: papers are added on the PO's own page, which keeps the original locked.
+- Everything else still applies: versions, fingerprints, the audit trail, view only, storage and backups.
+
+How it works: [Purchase orders developer guide](Purchase-Orders-Developer-Guide#documents-module-managed-folders-in-files).
+
 ## Shortcuts
 
 Right-click a file or folder and choose **Create shortcut**:

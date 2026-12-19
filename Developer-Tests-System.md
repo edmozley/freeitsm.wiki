@@ -21,6 +21,9 @@ purpose.
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
 | [`accounts.php`](#testsaccountsphp) | Database (rolled back) |
 | [`accounts-http.php`](#testsaccounts-httpphp) | Database + HTTP + Chrome |
+| [`purchase-orders.php`](#testspurchase-ordersphp) | Database |
+| [`purchase-orders-api.php`](#testspurchase-orders-apiphp) | Database + HTTP |
+| [`purchase-orders-settings.php`](#testspurchase-orders-settingsphp) | Database + HTTP |
 | [`project-budget-accounts.php`](#testsproject-budget-accountsphp) | Database (+ HTTP) |
 | [`project-task-accounts.php`](#testsproject-task-accountsphp) | Database (+ HTTP) |
 | [`project-income-lines.php`](#testsproject-income-linesphp) | Database (+ HTTP) |
@@ -1027,6 +1030,30 @@ The same through the real web server, as a signed-in administrator: the page's A
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/accounts-http.php
+```
+
+## `tests/purchase-orders.php`
+
+Purchase orders end to end through `PurchaseOrdersService` ([developer guide](Purchase-Orders-Developer-Guide)): numbering on by default and the direction part; statuses with their stage; one-off organisations; the module-managed Files folder - Download for someone who may see the PO, a hand-made Full grant ignored, **View on the year folder above it** (the `isset()`-on-null trap, failing first on the old code) and nothing for someone without the module; links by ticket number; the hover preview and `summary()` (with a positive control); `linkedTo()` for a supplier, an unknown type never reaching SQL; `totals()` leaving rejected POs out and never adding currencies; spend; the three AI tools and who is offered them. 55 checks; every ZZ PO, folder, supplier, analyst and setting is removed or restored in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-orders.php
+```
+
+## `tests/purchase-orders-api.php`
+
+REST `/purchase-orders` through the real web server ([REST API: Purchase orders](REST-API-Purchase-Orders)): register (number issued, supplier as party, the full record), search by their number with paging, combined filters, a bad direction's 400, PATCH changing only what is sent, a company move refused, history, spend by supplier and its 400, statuses with their stage; a read-only key and a key without the permission refused; **a full key for an analyst without Register refused** for create, update and delete - after a positive control that the same key can read; 404 for a PO that does not exist; delete then 404. 24 checks; the ZZ POs, keys, analyst and supplier are removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/purchase-orders-api.php
+```
+
+## `tests/purchase-orders-settings.php`
+
+Purchase orders -> Settings through the real web server: the general settings, numbering lists and values, statuses with their order and the in-use rule. 19 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/purchase-orders-settings.php
 ```
 
 ## `tests/project-budget-accounts.php`

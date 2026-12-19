@@ -1,0 +1,256 @@
+# 🛠️ Purchase orders - Developer Guide
+
+How the Purchase orders module (7.0.0, [discussion #559](https://github.com/edmozley/freeitsm/discussions/559)) is built. For what it does, see [Purchase orders](Purchase-Orders); for the decisions behind it, [Purchase orders - design](Purchase-Orders-Design); for the API contract, [REST API: Purchase orders](REST-API-Purchase-Orders).
+
+The one idea to hold on to: **`PurchaseOrdersService` is the only thing that decides who sees a PO.** The screens, the hover preview, the recent trail, Ctrl+K, the panels on other records, the REST API and the AI tools all ask it - none of them has its own copy of the rule.
+
+---
+
+## Files
+
+| File | What |
+|---|---|
+| `includes/services/purchase_orders.php` | 🔴 `PurchaseOrdersService` - settings, numbering profile, statuses, visibility (`scopeSql`, `canSee`), list / dashboard / get / summary / save / delete, history, links (`linkedTo`), documents (managed Files folder), `filesLevels`, `spend`, `totals` |
+| `includes/numbering_engine.php` | 🔴 `NumberingEngine` - the number builder shared with Projects (extracted from `includes/projects/numbering.php`) |
+| `includes/files/managed.php` + `includes/files/acl.php` (`withManaged`) | 🔴 Module-managed folders: who may open a PO's documents comes from the PO module, worked out at each access |
+| `api/purchase-orders/po.php`, `settings.php` | The screens' endpoints - thin, every action through the service |
+| `api/v1/resources/purchase_orders.php` | 🟡 REST `/purchase-orders` - serialiser + handlers over the service |
+| `includes/mcp/tools.php` (`mcpToolSearchPurchaseOrders` ...) | 🟡 The three read-only AI tools (Talk and MCP) |
+| `purchase-orders/index.php`, `view.php`, `edit.php`, `help.php`, `settings/` | The pages (page shell, action row) |
+| `assets/js/purchase-orders.js`, `purchase-orders-settings.js`, `assets/css/purchase-orders.css` | Their scripts and styles |
+| `assets/js/po-links.js` + `assets/css/po-links.css` | 🟢 `PoLinks` - the Purchase orders panel other modules mount |
+| `api/system/global_search.php`, `includes/recent_trail.php`, `includes/record_preview.php` | 🟢 Ctrl+K, Recently viewed, the hover preview - registered as type `purchase_order` |
+| `includes/people.php` + `people/includes/render.php` | 🟢 The supplier page's Purchase orders card |
+| `database/demo-data/purchase-orders.json` | Demo POs (numbers issued by `demoAfterPurchaseOrders`) |
+| `includes/feature_bingo/cards/purchase-orders.php` | Feature Bingo |
+| `tests/purchase-orders.php`, `-api.php`, `-settings.php` | Service end to end (55), REST over HTTP (24), settings over HTTP (19) |
+
+🔴 the rules · 🟡 adapters · 🟢 other modules showing POs
+
+---
+
+## The data
+
+| Table | What |
+|---|---|
+| `purchase_orders` | One PO: `tenant_id`, `number` (UNIQUE, NULL until issued), `number_issued_datetime`, `direction` received\|issued, `party_type` supplier\|customer\|other with `supplier_id` / `customer_tenant_id` + `customer_user_id` / `party_name`, `their_reference`, `po_date`, `title`, `notes`, `currency`, `total`, `status_id`, `status_changed_datetime`, `cost_centre_id`, `contract_id`, `files_folder_id`, `original_item_id`, `registered_by_analyst_id`, `is_demo` |
+| `purchase_order_lines` | Optional lines (Settings -> General -> Use line items) |
+| `purchase_order_statuses` | Name, colour, order, and `stage` - the fixed meaning: new, documents, approval, returned, rejected, approved, archived |
+| `purchase_order_links` | `entity_type` ticket\|change\|project\|asset\|software_licence + `entity_id` |
+| `purchase_order_audit` | Every change: field, old, new, who, source |
+| `purchase_order_number_lists`, `_list_values`, `_values`, `_counters` | The numbering engine's tables for POs |
+
+A NULL `tenant_id` is the Default company, as everywhere.
+
+**Code reads `stage`, never a status name.** Names belong to the install; `WAITING_STAGES = ['new', 'documents', 'approval', 'returned']` is what *overdue* is measured in.
+
+---
+
+## Who sees what: one rule
+
+```php
+private static function scopeSql(PDO $conn, int $analystId, ?array $narrow = null): array
+{
+    return readerCompanySql($conn, ['analyst_id' => $analystId, 'company_scope' => $narrow], 'po.tenant_id');
+}
+
+/** May this reader see this PO? Module access and company (narrowed by $narrow), nothing else. */
+public static function canSee(PDO $conn, int $analystId, int $poId, ?array $narrow = null): bool
+{
+    if ($poId <= 0 || !analystCanAccessModule($conn, $analystId, 'purchase-orders')) return false;
+    [$sql, $args] = self::scopeSql($conn, $analystId, $narrow);
+```
+
+- `$narrow` is an API key's own company list (`ActorContext::companyScope`). `readerCompanySql()` **narrows only** - it cuts the list back to the analyst's companies, so no caller can hand the service more. `list()` passes `$ctx->companyScope`, `mustSee()` does the same, so REST and the AI tools are scoped exactly like the screens.
+- Before 7.0.0 shipped this used `allAccessibleTenantsFilter()`, which ignored a key's narrower list - fixed in the same release (changelog 3584).
+
+Everything that only has an analyst id, not an ActorContext (the preview, the trail), goes through `summary()`:
+
+```php
+public static function summary(PDO $conn, int $analystId, int $id): ?array
+{
+    if (!self::canSee($conn, $analystId, $id)) return null;
+    $st = $conn->prepare(self::baseSelect() . " WHERE po.id = ?");
+    $st->execute([$id]);
+    $r = $st->fetch(PDO::FETCH_ASSOC);
+    return $r ? self::shape($r, self::settings($conn)['overdue_days']) : null;
+}
+```
+
+One answer - `null` - for "does not exist" and "may not see", so ids cannot be probed.
+
+---
+
+## Numbering: the shared engine
+
+The PO number is built by `NumberingEngine`, the Projects builder made into one engine (7.0.0). Each module gives it a **profile** - which settings, which tables, which columns:
+
+```php
+public static function numberingProfile(): array
+{
+    return [
+        'settings'   => ['enabled' => 'po_number_enabled', 'format' => 'po_number_format',
+                         'separator' => 'po_number_separator', 'scope' => 'po_number_scope',
+                         'reset' => 'po_number_reset', 'year' => 'po_number_year'],
+        // ON by default, unlike Projects: every PO needs a number from the first one.
+        'defaults'   => [
+            'po_number_enabled'   => '1',
+            'po_number_format'    => '[{"t":"text","v":"PO"},{"t":"year"},{"t":"seq","digits":4}]',
+```
+
+POs add one part of their own through `extra`: the **direction**, with the team's codes, and `scoped => true` so a received and an issued PO count separately when the direction is in the number. Numbers are claimed atomically (`INSERT ... ON DUPLICATE KEY UPDATE next_value = LAST_INSERT_ID(next_value + 1)`), one counter per combination and year, issued once. `tests/project-numbering.php` (47) proves Projects behaves exactly as before the extraction.
+
+---
+
+## Documents: module-managed folders in Files
+
+A PO's papers live in Files (`Purchase orders / 2026 / PO-2026-0042`), but Files' own rule - *private until shared* - is the wrong one: whoever may see the PO should see its papers, and nobody else. So Files has **module-managed folders**: `files_folders.managed_module` + `managed_record_id`, and a resolver per module.
+
+```php
+function filesManagedResolvers(): array
+{
+    return [
+        'purchase-orders' => function (PDO $conn, int $analystId, array $folders): array {
+            require_once __DIR__ . '/../services/purchase_orders.php';
+            return PurchaseOrdersService::filesLevels($conn, $analystId, $folders);
+        },
+    ];
+}
+```
+
+`FilesAcl::withManaged()` asks the resolver at each access, drops any hand-made grant on a managed folder, and caps the result at Download - every change goes through the PO page, which protects the original:
+
+```php
+foreach (($resolvers[$module])($conn, $analystId, $folders) as $fid => $lvl) {
+    $lvl = min((int)$lvl, self::DOWNLOAD);
+    // TRAP: array_key_exists, never isset - a module's own top and year folders map
+    // to NULL (no record), and isset() is false for null, which hid them from everyone.
+    if ($lvl > 0 && array_key_exists($fid, $folders)) $own[(int)$fid] = $lvl;
+}
+```
+
+`filesLevels()` gives View on the module's top and year folders (to browse) and Download on a PO's folder the person may see. `api/files/permissions.php` refuses to share a managed folder by hand. The original (`original_item_id`) is never replaced: a later upload with the same name is kept beside it.
+
+> [!WARNING]
+> **The `isset()` trap bit once** (fixed before 7.0.0 shipped, changelog 3587): `$folders` is `[folderId => recordId|null]`, and the top and year folders carry `null`. `isset($folders[$fid])` is false for them, so nobody could browse down to the PO folders in Files. `tests/purchase-orders.php` now checks the year folder is View for someone with the module and 0 for someone without.
+
+---
+
+## POs on other records
+
+### `linkedTo()` - one entry point for every panel
+
+```php
+public static function linkedTo(PDO $conn, int $analystId, string $type, int $entityId): array
+{
+    if ($entityId <= 0 || !self::ready($conn) || !analystCanAccessModule($conn, $analystId, 'purchase-orders')) return [];
+    [$scope, $args] = self::scopeSql($conn, $analystId);
+    if ($type === 'contract' || $type === 'supplier') {
+        // TRAP: the column is chosen from these two literals only - never from $type itself.
+        $col = $type === 'contract' ? 'po.contract_id' : 'po.supplier_id';
+```
+
+A ticket, change, project, asset or licence is found through `purchase_order_links`; a contract and a supplier through the PO's own columns. Any other `$type` returns `[]` before reaching SQL.
+
+### `PoLinks` - the panel
+
+`assets/js/po-links.js`, laid out like `ProjectLinks` so the two sit together. **List only**: a PO is linked from its own page, where Register is checked.
+
+```js
+PoLinks.mount(document.getElementById('relatedPurchaseOrdersList'), { kind: 'contract', id: currentContract.id, base: window.CT_BASE, bare: true, totals: true,
+    value: currentContract.contract_value ? { amount: Number(currentContract.contract_value), currency: currentContract.currency } : null });
+```
+
+| Host | Gate | How |
+|---|---|---|
+| Ticket Links strip | `window.TICKETS_SHOW_POS` | `loadTicketPurchaseOrders()` in `inbox.js` fills `#stripPurchaseOrderPills`, then `syncLinksStripEmpty()` |
+| Asset | `window.ASSET_SHOW_POS` | a Purchase orders tab, `PoLinks.mount(..., { kind: 'asset', bare: true })` |
+| Change | `window.CHG_SHOW_POS` | `PoLinks.mount(..., { kind: 'change', hideEmpty: true })` |
+| Contract | `window.CT_SHOW_POS` | a related section with `totals: true` and the contract's value |
+| Supplier (People) | `$can('purchase-orders')` | server-drawn: `peopleSupplierPurchaseOrders()` + `pplSectionPurchaseOrders()`, spend by year from `totals()` |
+
+Each gate is `analystCanAccessModule($conn, $analystId, 'purchase-orders')` on the host page; the endpoint applies the company rule.
+
+**`totals: true` is for contracts only.** On an asset or a change the PO's total covers more than that one record, so "spent so far" there would mislead.
+
+### `totals()` - spend that adds up
+
+```php
+foreach ($pos as $p) {
+    if ($p['stage'] === 'rejected' || $p['total'] === null) continue;
+    $year = $byYear ? substr((string)($p['po_date'] ?: $p['created']), 0, 4) : null;
+    $key = $year . '|' . $p['currency'];
+```
+
+Rejected POs were never spent; currencies are never added together. `spend()` follows the same rule (it counted rejected POs until changelog 3584).
+
+---
+
+## Search, Recently viewed, the preview
+
+Registered as type `purchase_order`, module `purchase-orders`:
+
+- **Ctrl+K** - `api/system/global_search.php` calls `PurchaseOrdersService::list($conn, ActorContext::fromSession($conn), ['q' => $q, 'limit' => $perType])`, so it finds exactly what the PO list would (number, their number, title, notes, party, line text). `command-palette.js` needs the type in its group list - **a type missing from that list is silently dropped**.
+- **Recently viewed** - `RECENT_TRAIL_MODULES['purchase_order']`; `view.php` calls `entityVisit()` only after `canSee()`.
+- **Preview** - `RECORD_PREVIEW_MODULES['purchase_order']` + `recordPreviewPurchaseOrder()`, through `summary()`.
+
+Not yet: the full-text **See all results** page (`includes/search/records.php` and nine other registration points). Ctrl+K covers line text already; the full-text page is a later job.
+
+---
+
+## REST API
+
+`api/v1/resources/purchase_orders.php`. Handlers are thin; every one goes through the service with `ActorContext::fromApiKey($apiKey)`. Writes check the analyst's capability as well as the key's permission:
+
+```php
+function apiPurchaseOrdersCreate(PDO $conn, array $apiKey, array $params, array $body): void {
+    apiPurchaseOrdersReady($conn);
+    apiPurchaseOrdersNeed($conn, $apiKey, Cap::PURCHASE_ORDERS_REGISTER, 'Register and edit purchase orders');
+    $ctx = ActorContext::fromApiKey($apiKey);
+    try {
+        $id = PurchaseOrdersService::save($conn, $ctx, apiPurchaseOrderInput($body));
+```
+
+PATCH and DELETE load the PO first (404 before 403, so ids cannot be probed). Registered in `routes.php`, `permissions.php` (`purchase_orders` read/create/update/delete), `modules.php` (`purchase-orders`), the `index.php` route list, a **Purchase orders** section in `spec.json` and typed schemas (`PurchaseOrder`, `PurchaseOrderStatus`, `PurchaseOrderHistoryEntry`, `PurchaseOrderSpend`) in `openapi_schemas.php`. `php api/v1/lib/openapi_check.php` passes; `openapi_verify.php` against prtest: 0 failed.
+
+`spec.json` was edited with PHP after proving a decode + `json_encode(JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)` reproduces the file byte for byte - so the diff is only the new section.
+
+---
+
+## The AI tools
+
+`search_purchase_orders`, `get_purchase_order`, `purchase_order_spend` in `includes/mcp/tools.php` - read only, `module => 'purchase-orders'`, `company_safe => true` (the service scopes itself). Talk uses the same tools (`mcpToolsFor()`), with a label each in `lang/en/talk.php`.
+
+```php
+function mcpPurchaseOrderReader(int $analystId, array $apiKey): ActorContext
+{
+    require_once __DIR__ . '/../services/purchase_orders.php';
+    return new ActorContext($analystId, $apiKey['company_scope'] ?? null, 'api', 'en', (string)($apiKey['analyst_name'] ?? ''));
+}
+```
+
+A PO's **notes** go through `aiUntrustedWrap()` - they are often pasted from a supplier's email. Writing through the AI waits for approvals (stage 2), and then only with a confirmation.
+
+---
+
+## Tests
+
+| Test | What | Run |
+|---|---|---|
+| `tests/purchase-orders.php` | 55: numbering, statuses, Files managed folders (incl. the year folder control), links, preview/summary, panels' `linkedTo` + `totals`, spend, AI tools and who is offered them | `FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/purchase-orders.php` from the test install |
+| `tests/purchase-orders-api.php` | 24 over HTTP: create/list/filter/get/patch/history/spend/statuses/delete; read-only key 403; a full key for an analyst without Register 403 (with a positive control) | `+ FREEITSM_TEST_URL=http://localhost/freeitsm-prtest` |
+| `tests/purchase-orders-settings.php` | 19 over HTTP: the settings page's API | as above |
+
+## Traps
+
+- **`isset()` on a `[id => null]` map** - see Documents above.
+- **The palette's type list** - a search result type not listed in `command-palette.js` is dropped with no error.
+- **`totals: true` on contracts only** - elsewhere "spent so far" would overstate.
+- **Read `stage`, not a status name.**
+- **Never build SQL from `linkedTo()`'s `$type`** - the contract/supplier column comes from two literals.
+
+## Related
+
+- [Purchase orders](Purchase-Orders) · [Purchase orders - design](Purchase-Orders-Design) · [REST API: Purchase orders](REST-API-Purchase-Orders)
+- [Project numbering - Developer Guide](Project-Numbering-Developer-Guide) - the builder the engine came from
+- [Files](Files) · [How AI fits together](How-AI-Fits-Together) · [Code traps](Code-Traps)
