@@ -243,6 +243,10 @@ An **Ask AI** panel on a purchase order, built on the same shared chat code as t
 | A supplier's PDF is outsiders' text | read through `aiUntrustedWrap()` (includes/ai_untrusted.php) so text inside it cannot give the assistant instructions |
 | What it can see | only what the person asking could see, read fresh each turn |
 | When | after stage 3 - most of its value (budgets, tax, lines) only exists once stage 3 is built |
+| How a supplier's PDF is read | **in the browser, with pdf.js** (already in the app) - the text only goes to the server. FreeITSM never parses PDFs on the server ([why](https://github.com/edmozley/freeitsm/blob/main/includes/search/extract.php)); the person can also paste the text. A scanned PDF (a picture, no text layer) cannot be read this way - paste its text |
+| Which AI it uses | its own AI settings (Purchase orders -> Settings -> AI: provider, model, key), like every other module, so its cost shows on its own |
+| Its memory | one conversation per person per PO by default, or one per PO the team shares - a setting, as in Projects |
+| Build order (19 Dec 2026) | 4a the AI tab and settings; 4b **Fill from a document** on the form (the big time saver; nothing saved until Save); 4c **Ask AI** on a PO's page (sense checks on opening, proposals applied as the person); 4d **draft the covering email** in Send |
 
 ## Settings
 
@@ -351,3 +355,4 @@ Anything that could reasonably differ between teams is a **setting** above, with
 | 19 Dec 2026 | Tax rates with several companies | one list for all / **one list, a rate can be kept to some companies** | one list; a rate can be limited to chosen companies (blank = every company) | companies in different countries have different rates (UK 20%, Ireland 23%); one list keeps a single-company install exactly as it is | Ed |
 | 19 Dec 2026 | Approval chains with several companies | shared / **Company as an Only when / Use this chain when condition** | Company added beside Total, Category, Cost centre, Direction, Supplier | each company can have its own chain without a second engine | Ed |
 | 19 Dec 2026 | Sending mailbox and terms with several companies | install-wide / **a per-company override** | Settings -> General keeps the install's mailbox and terms; each company can have its own, blank = the install's | an MSP emails each client's POs from that client's mailbox with its own terms | Ed |
+| 19 Dec 2026 | Reading a supplier's PDF for the assistant | a PHP PDF library on the server / an extractor container (Tika) only / **pdf.js in the browser, or pasted text** | pdf.js in the browser | FreeITSM deliberately never parses PDFs in the web request (hostile input, no library to patch); the browser already has pdf.js; works on every install with no extractor. Scans need their text pasted | me (following the extract.php security decision) |
