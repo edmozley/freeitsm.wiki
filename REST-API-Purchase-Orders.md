@@ -46,6 +46,9 @@ curl -s -H "$K" "$B/purchase-orders/spend?by=supplier&from=2026-01-01" | jq '.da
 | GET | `/purchase-orders` | purchase_orders.read | List / search, paged |
 | POST | `/purchase-orders` | purchase_orders.create | Register a PO *(+ the analyst's Register permission)* |
 | GET | `/purchase-orders/spend` | purchase_orders.read | Totals by supplier, cost centre, contract, month or status |
+| GET | `/purchase-orders/budgets` | purchase_orders.read | Budgets with approved, committed, spent and remaining *(7.0.0 stage 3; `year`, `q`)* |
+| GET | `/purchase-orders/budgets/{id}` | purchase_orders.read | One budget and the POs counted against it, with how each counts |
+| POST | `/purchase-orders/{id}/received` | purchase_orders.update | How many of each line arrived; `mark_delivered` moves it to Delivered once all are in *(+ Register; needs "Received quantity per line")* |
 | GET | `/purchase-orders/{id}` | purchase_orders.read | One PO with its lines, links and documents |
 | PATCH | `/purchase-orders/{id}` | purchase_orders.update | Change fields *(+ Register)* |
 | DELETE | `/purchase-orders/{id}` | purchase_orders.delete | Delete *(+ the analyst's Delete permission)* |
@@ -89,9 +92,13 @@ curl -s -H "$K" "$B/purchase-orders/spend?by=supplier&from=2026-01-01" | jq '.da
 | `requested_by` | `{id, name}` or null - the person (in People) who asked for it; a manager approval step goes to their manager *(7.0.0)* |
 | `category` | `{id, name}` or null - one of the install's purchase order categories *(7.0.0)* |
 | `expected_delivery_date` | `YYYY-MM-DD` or null *(7.0.0)* |
-| `lines`, `links`, `documents` | On the full record only (get, create, update) |
+| `tax_rate`, `tax_percent`, `total_net`, `total_tax`, `prices_include_tax` | Tax *(stage 3)*. `total` stays the gross; the percent is the one it was saved with. All null when no tax applies |
+| `budget` | `{id, name}` or null - the budget an issued PO counts against *(stage 3)* |
+| `actual_cost`, `actual_net` | What it finally cost, gross and net *(stage 3)* |
+| `delivered_date` | Stamped when it reached a Delivered status *(stage 3)* |
+| `lines`, `links`, `documents` | On the full record only (get, create, update). A line has its `id`, its tax, `received_qty`, `assets_made` and `stock_booked` |
 
-On create and update, send the writable fields by the same names, with `supplier_id`, `customer_tenant_id`, `status_id`, `cost_centre_id`, `contract_id`, `requested_by_user_id` and `category_id` as ids, `expected_delivery_date` as `YYYY-MM-DD`, and `lines` as an array of `{description, quantity, unit_price}` (it replaces every line). A PO cannot move between companies: `company_id` on PATCH is a 422.
+On create and update, send the writable fields by the same names, with `supplier_id`, `customer_tenant_id`, `status_id`, `cost_centre_id`, `contract_id`, `requested_by_user_id` and `category_id` as ids, `expected_delivery_date` as `YYYY-MM-DD`, and `lines` as an array of `{id, description, quantity, unit_price, tax_rate_id}` - send each line's `id` back to keep it (and what was made from it); a line without one is new, and a line not sent is deleted. **Stage 3:** `tax_rate_id` (on the total; `total` is then the amount as typed - net, or gross when the PO's prices include tax), `budget_id` (an issued PO, same company and currency - left out, the cost centre's only budget is picked) and `actual_cost`. A PO cannot move between companies: `company_id` on PATCH is a 422.
 
 While a PO waits for an approver, PATCH cannot change its `total`, `currency`, `category_id`, `cost_centre_id`, `requested_by_user_id`, `direction`, the other party or `status_id` (422 `in_approval`) - withdraw it, or have it returned, first. Once it is approved, the same fields except the status are refused with 422 `approved_locked`, unless Purchase orders -> Settings -> Approvals allows changes after approval; reopen it first.
 

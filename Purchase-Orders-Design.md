@@ -1,6 +1,6 @@
 # 🧾 Purchase orders - design
 
-**Status: AGREED** (18 Dec 2026) - **stages 1 and 2 (approvals) are BUILT** and both ship in 7.0.0 (19 Dec 2026 - see [Stage 2 - how approvals are built](#stage-2---how-approvals-are-built-decided-19-dec-2026)): see [Purchase orders](Purchase-Orders), the [developer guide](Purchase-Orders-Developer-Guide) and the [approvals developer guide](Purchase-Orders-Approvals-Developer-Guide). Stage 3 (issued POs, budgets, tax) is being built - see [Stage 3](#stage-3---issued-pos-budgets-and-tax-decided-19-dec-2026). For [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget). The questions at the end were answered by @Shadowtech87 on 18 Dec; @acelr22 can still adjust anything before stage 1 ships.
+**Status: AGREED** (18 Dec 2026) - **stages 1, 2 (approvals) and 3 (issued POs, budgets, tax) are BUILT** and ship in 7.0.0 (19 Dec 2026): see [Purchase orders](Purchase-Orders), the [developer guide](Purchase-Orders-Developer-Guide), the [approvals developer guide](Purchase-Orders-Approvals-Developer-Guide) and the [stage 3 developer guide](Purchase-Orders-Stage-3-Developer-Guide). Stage 4 (the PO assistant) is agreed and next. For [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), raised by @acelr22, with @Shadowtech87's related [discussion #533](https://github.com/edmozley/freeitsm/discussions/533) (an IT budget).
 
 ## The request, in short
 

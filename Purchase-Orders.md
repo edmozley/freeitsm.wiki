@@ -2,7 +2,7 @@
 
 One place for every purchase order your team **receives** or **issues** - its details, its paperwork, where it stands and who has done what. Months or years later, search for it and everything is there, instead of in somebody's email or a shared folder.
 
-New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), with the issued side from [discussion #533](https://github.com/edmozley/freeitsm/discussions/533). How it is built: [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide) and, for approvals, [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide). For other systems: [REST API: Purchase orders](REST-API-Purchase-Orders). Why it works this way: [Purchase orders - design](Purchase-Orders-Design). A walk-through with pictures: [Purchase orders - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Purchase-Orders-Guide.pdf).
+New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/freeitsm/discussions/559), with the issued side from [discussion #533](https://github.com/edmozley/freeitsm/discussions/533). How it is built: [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide) for approvals, [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide); for tax, budgets, sending and lines, [Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide). For other systems: [REST API: Purchase orders](REST-API-Purchase-Orders). Why it works this way: [Purchase orders - design](Purchase-Orders-Design). A walk-through with pictures: [Purchase orders - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Purchase-Orders-Guide.pdf).
 
 ---
 
@@ -157,6 +157,98 @@ A manager or cost centre owner approving on the portal sees the PO's details, bu
 
 ---
 
+## Issued POs: tax, budgets, ordering and delivery
+
+New in **7.0.0** (stage 3, with [discussion #533](https://github.com/edmozley/freeitsm/discussions/533)). How it is built: [Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide).
+
+### Tax
+
+Add your rates in **Settings -> Tax rates** - *Standard 20%*, *Reduced 5%*, *Zero* - and mark one as the default. Until a rate exists, no tax is shown anywhere, so an install that never adds one sees exactly what it saw before.
+
+A PO then picks a rate for its total - or, with line items, each line has its own - and shows **net**, **tax** and **total** as you type. **Amounts are entered** (same tab) says whether you type amounts net (the default) or including tax, as on the paperwork; each PO keeps the way it was first typed.
+
+A PO keeps the **percent it was saved with**: change *Standard* from 20% to 22% next year and last year's POs still say 20%.
+
+![Settings - Tax rates](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-tax-settings.png)
+
+![A PO's lines with their tax rates](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-tax-form.png)
+
+### Budgets
+
+A **budget** is a named pool of money for a **budget year** - *Software licences, 40,000* - optionally tied to a **cost centre**. Add them on the **Budgets** page (the button in the module's top bar), with the permission *Add and change budgets*. Everyone with the module can see them.
+
+| On a budget | Means |
+|---|---|
+| **Approved amount** | what it may spend |
+| **Committed** | issued POs that are approved (or only ordered - a setting) and not yet delivered |
+| **Spent** | delivered POs, at their actual cost when one is entered |
+| **Left** | approved - committed - spent. It **can go below zero**, shown in red |
+
+- Only **issued** POs count - a received PO is someone else's order to you.
+- A PO only counts against a budget in **its own currency** (FreeITSM keeps no exchange rates).
+- On an issued PO, pick the **Budget**. When its cost centre has exactly one budget for that year, it is picked for you.
+- A PO that would take its budget over shows how far. With **Block** (Settings -> Budgets) it cannot be sent for approval or marked Ordered until it fits.
+
+![The Budgets page](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-budgets.png)
+
+![One budget and the POs counted against it](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-budget.png)
+
+![A PO that takes its budget over](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-over-budget.png)
+
+**Settings -> Budgets**: when the **budget year starts** (default 1 January - "2026" is the year starting then; a budget keeps the dates it was made with), **warn or block**, **count a PO once it is approved or ordered**, **net or including tax**, and the **budget id**. The id is built with the same builder as PO numbers, with its own lists - and for budgets the counter can be left out, so *BDGT-2026-SW_LIC* (text, the year and a *Pool* value) is a valid format. A second budget that would get the same id is refused.
+
+![Settings - Budgets](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-budget-settings.png)
+
+### Ordered, delivered and the actual cost
+
+Two status meanings follow approval: **Ordered** (sent to the supplier) and **Delivered** (it arrived). Database Verification adds one status for each to an existing install, at the end of its list. Reaching Delivered **stamps the day** - and that is what budgets count as spent, so archiving the PO later keeps it spent.
+
+Type the **Actual cost** once the invoice is in: the PO shows what it saved (or cost more), and its budget counts the actual cost. The dashboard has an **Ordered, awaiting delivery** tile.
+
+![A delivered PO with its actual cost](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-delivered.png)
+
+### Sending a PO to the supplier
+
+On an issued PO, **PDF** makes the purchase order as a PDF, and **Send** emails it:
+
+- **The PDF**: your company's name and logo (System -> Companies, else System -> Branding), the supplier's address, the PO number and dates, the lines or total with tax, and your **terms** (Settings -> General).
+- **Send** goes from the mailbox chosen in **Settings -> General -> Send purchase orders from**. The supplier's contacts are suggested; add a message if you like.
+- The PDF sent is **filed with the PO**, the PO moves to **Ordered** (a budget on Block refuses first), and History says who it went to.
+- With approval chains set up, a PO is only sent once **fully approved**. If the email cannot be sent, the PO stays as it was and the failure is in the email send log.
+
+![Sending a PO](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-send.png)
+
+![The PDF the supplier receives](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-supplier-pdf.png)
+
+### Line items into assets and stock
+
+On an issued PO with line items, each line has **Assets** and **Stock**:
+
+- **Assets** makes one asset per item, with the PO number, supplier, cost (net or gross, as typed) and cost centre filled in, linked to the PO and the line. Each needs a hostname - a placeholder such as `PO-2026-0042-1-1` is offered - and **type the serial numbers** if you have them: an inventory agent then finds the same asset instead of reporting a second one.
+- **Stock** books the line into a consumable, as a delivery naming the PO (the same as receiving one in Assets -> Consumables).
+- **Received quantity per line** (Settings -> General, off to start with) adds **Receive**: how many of each line arrived. The PO shows *Part delivered* until everything is in, and moves to Delivered when you tick it.
+
+Making assets and booking stock also needs the Assets module.
+
+![Line items with what arrived and the assets made](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-lines.png)
+
+![Making assets from a line](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-assets-from-line.png)
+
+### Several companies
+
+Each PO and budget belongs to one company, and people see only the companies they can reach. With more than one company:
+
+- A PO sent to a supplier is **from its own company** - its name, logo and tax ID.
+- A **tax rate can be kept to some companies** (tick them in the rate; none ticked = every company).
+- **Company** is a condition in approval chains, beside Total, Category and the rest.
+- **Settings -> General -> Each company's own**: a company can send from its own mailbox, with its own terms; left as they are, the install's are used.
+
+Statuses, categories, numbering and the budget settings are shared.
+
+![Each company's own mailbox and terms](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-companies.png)
+
+---
+
 ## Where POs show up
 
 A PO is most useful where people already are. Each of these shows only to people who can open Purchase orders.
@@ -247,6 +339,8 @@ The first tile, **Waiting for me**, counts the POs whose approval step you can d
 | Setting | Where | Default |
 |---|---|---|
 | Use line items | Settings -> General | Off - a total only; the PDF holds the detail |
+| Received quantity per line | Settings -> General | Off - a PO is delivered or it is not |
+| Send purchase orders from / your logo / terms | Settings -> General | No mailbox, logo on, no terms - and, with several companies, each company's own |
 | Default currency | Settings -> General | The install's currency |
 | Codes for the direction | Settings -> General | RCV and ISS |
 | Overdue after | Settings -> General | 5 working days |
@@ -258,6 +352,8 @@ The first tile, **Waiting for me**, counts the POs whose approval step you can d
 | After a PO is fully approved | Settings -> Approvals | Lock what it was approved on (or: allow changes, with a "changed since it was approved" warning) |
 | Write a signed record when a PO is rejected | Settings -> Approvals | On |
 | People approving on the portal can download the documents | Settings -> Approvals | Off |
+| Tax rates, and whether amounts are entered net or including tax | Settings -> Tax rates | No rates (no tax shown); net |
+| The budget year's start, warn or block, count once approved or ordered, net or gross, the budget id | Settings -> Budgets | 1 January, warn, approved, net, `BDGT-2026-0001` |
 | Categories | Settings -> Categories | Hardware, Software, Services, Other - rename them, add your own; one in use cannot be deleted, untick **In use** to retire it |
 | The default approver, the approvals mailbox, and how a cost centre's deputy decides | Forms -> Settings -> Approvals | Shared with catalogue requests - one setting for both |
 | The two approval notices | Preferences -> Notifications (each person's own) | On |
@@ -270,7 +366,7 @@ Build the number from parts: **fixed text**, the **direction** (your RCV/ISS cod
 
 ### Statuses
 
-Rename them, add your own and put them in your order. Each has a **meaning** the module acts on - new, waiting for documents, in approval, returned, rejected, approved or archived - so the dashboard, *overdue* and the totals keep working whatever you call them. Two statuses can share a meaning: *Awaiting supervisor approval* and *Awaiting manager approval* are both *In approval*.
+Rename them, add your own and put them in your order. Each has a **meaning** the module acts on - new, waiting for documents, in approval, returned, rejected, approved, ordered, delivered or archived - so the dashboard, *overdue* and the totals keep working whatever you call them. Two statuses can share a meaning: *Awaiting supervisor approval* and *Awaiting manager approval* are both *In approval*.
 
 ![Settings - Statuses](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-settings-statuses.png)
 
@@ -278,12 +374,13 @@ Rename them, add your own and put them in your order. Each has a **meaning** the
 
 ## Coming next
 
-From the [design](Purchase-Orders-Design): **stage 3 - issued POs and budgets** - approving before issuing, cost-centre budgets with a warning (or a block) when a PO goes over, the issued PO as a PDF emailed to the supplier, VAT, and turning line items into assets and stock. Approvals (stage 2) are in 7.0.0, described above.
+From the [design](Purchase-Orders-Design): **stage 4 - the PO assistant**. *Ask AI* on a PO: filling it in from the supplier's quote or invoice, checks such as "this takes the software budget over" or "this looks like last month's PO", and a draft covering email. It suggests; you apply what you want. Sending documents to the AI will be a setting, off to start with.
 
 ## Related
 
 - [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide)
 - [Purchase orders approvals - Developer Guide](Purchase-Orders-Approvals-Developer-Guide)
+- [Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide) - tax, budgets, sending, lines, companies
 - [Catalogue request approvals](Catalogue-Request-Approvals) - the approvals POs share their rules with
 - [REST API: Purchase orders](REST-API-Purchase-Orders)
 - [Purchase orders - design](Purchase-Orders-Design)

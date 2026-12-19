@@ -25,6 +25,11 @@ purpose.
 | [`purchase-orders-api.php`](#testspurchase-orders-apiphp) | Database + HTTP |
 | [`purchase-order-approvals.php`](#testspurchase-order-approvalsphp) | Database (ZZ rows, removed) |
 | [`purchase-orders-settings.php`](#testspurchase-orders-settingsphp) | Database + HTTP |
+| [`purchase-order-tax.php`](#testspurchase-order-taxphp) | Database (ZZ rows, removed) |
+| [`purchase-order-budgets.php`](#testspurchase-order-budgetsphp) | Database (ZZ rows, removed) |
+| [`purchase-order-send.php`](#testspurchase-order-sendphp) | Database + a local SMTP catcher |
+| [`purchase-order-lines.php`](#testspurchase-order-linesphp) | Database (ZZ rows, removed) |
+| [`purchase-order-companies.php`](#testspurchase-order-companiesphp) | Database (a ZZ second company, removed) |
 | [`project-budget-accounts.php`](#testsproject-budget-accountsphp) | Database (+ HTTP) |
 | [`project-task-accounts.php`](#testsproject-task-accountsphp) | Database (+ HTTP) |
 | [`project-income-lines.php`](#testsproject-income-linesphp) | Database (+ HTTP) |
@@ -1041,9 +1046,49 @@ Purchase orders end to end through `PurchaseOrdersService` ([developer guide](Pu
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-orders.php
 ```
 
+## `tests/purchase-order-tax.php`
+
+Purchase order tax (7.0.0 stage 3, [developer guide](Purchase-Orders-Stage-3-Developer-Guide#tax)): `PurchaseOrderTax::split()` typed net and gross (net + tax always exactly the gross typed); no rate = exactly as before; rates, one default, a comma read as the decimal point; on the total - the percent **copied** (editing the rate never changes an old PO), changing only the title leaves the tax alone, changing only the rate re-splits the amount as typed, No tax; amounts typed including tax and the stamp kept when the setting changes; per line; a retired rate refused on a new PO but kept on its own; delete only when unused; history names the rate. 39 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-tax.php
+```
+
+## `tests/purchase-order-budgets.php`
+
+Budgets ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#budgets)): the budget year (a 1 June start, the 31st of a 30-day month, 30 February refused), dates stamped and kept; ids from the numbering builder - with a counter, and **without one** (ZZB-2026-SW_LIC) where a clash is refused and nothing half-made kept, with a positive control that PO numbers still need their counter; received POs and other currencies refused; the cost centre's only budget picked; committed net or gross, approved or ordered, below zero; warn and block (Send refused, a PO that fits let through); close and delete; **Ordered / Delivered** - the delivered date, committed to spent, the actual cost net and gross, archiving keeps it spent, moving back takes it off, Block at Ordered. 49 checks; counters restored.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-budgets.php
+```
+
+## `tests/purchase-order-send.php`
+
+An issued PO sent to its supplier ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#sending-a-po-to-its-supplier)), through a ZZ mailbox pointed at **`tests/helpers/smtp-sink.php`** - a tiny SMTP catcher on 127.0.0.1 the test starts itself, so nothing reaches a real person. Only issued, numbered POs; with an approval chain only fully approved; no mailbox chosen refused; bad addresses and non-PDFs refused; the email carries the PDF named after the PO, the typed message (decoded from base64) and the organisation in the subject; the PO moves to Ordered, the PDF is filed, history says who; a failed send puts the status back; a budget on Block stops it **before** anything is sent. 23 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-send.php
+```
+
+## `tests/purchase-order-lines.php`
+
+Line items into assets and stock ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#into-assets-and-stock-and-what-arrived)): lines saved in place (an edited line keeps its id); assets from a line - PO number, supplier, cost centre, net cost, serial, linked to the PO and line; hostnames in use or repeated refused; a received PO refused; a line into consumable stock (on hand up, the delivery naming the PO); a removed line's assets staying on the PO; received quantities - refused with the setting off, part delivered, more than ordered refused, everything in = Delivered. 25 checks; assets, deliveries, stock and items removed.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-lines.php
+```
+
+## `tests/purchase-order-companies.php`
+
+Several companies ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#several-companies)), with a ZZ second company added for the run: a PO sent to a supplier is from **its own** company (name, tax ID, logo fallback); a tax rate kept to one company refused on another's PO, a rate with no companies everyone's (positive control), a rate a PO already has kept; Company as an approval condition; each company's own mailbox and terms, falling back to the install's. 22 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-companies.php
+```
+
 ## `tests/purchase-orders-api.php`
 
-REST `/purchase-orders` through the real web server ([REST API: Purchase orders](REST-API-Purchase-Orders)): register (number issued, supplier as party, the full record), search by their number with paging, combined filters, a bad direction's 400, PATCH changing only what is sent, a company move refused, history, spend by supplier and its 400, statuses with their stage; a read-only key and a key without the permission refused; **a full key for an analyst without Register refused** for create, update and delete - after a positive control that the same key can read; 404 for a PO that does not exist; delete then 404. **Approvals (7.0.0):** `GET .../approval` before sending (status null), `POST .../approval` answering 201 on the chain that fits, the analyst who registered it refused (422), a decision without a typed name refused (422), the approver approving with the typed name and an IP address, the server-written signed record's SHA-256 in the answer, Reopen refused without Register (403) and allowed with it, and `requested_by`, `category` and `expected_delivery_date` on a PO. 33 checks; the ZZ POs (and their approvals), the ZZ chain, keys, analyst and supplier are removed in `finally`.
+REST `/purchase-orders` through the real web server ([REST API: Purchase orders](REST-API-Purchase-Orders)): register (number issued, supplier as party, the full record), search by their number with paging, combined filters, a bad direction's 400, PATCH changing only what is sent, a company move refused, history, spend by supplier and its 400, statuses with their stage; a read-only key and a key without the permission refused; **a full key for an analyst without Register refused** for create, update and delete - after a positive control that the same key can read; 404 for a PO that does not exist; delete then 404. **Approvals (7.0.0):** `GET .../approval` before sending (status null), `POST .../approval` answering 201 on the chain that fits, the analyst who registered it refused (422), a decision without a typed name refused (422), the approver approving with the typed name and an IP address, the server-written signed record's SHA-256 in the answer, Reopen refused without Register (403) and allowed with it, and `requested_by`, `category` and `expected_delivery_date` on a PO. **Stage 3:** `tax_rate_id` on POST (total, net and tax), `budget_id`, PATCH `actual_cost`, `GET /purchase-orders/budgets` and `/budgets/{id}` (and its 404), `POST .../received` refused while the setting is off. 40 checks; the ZZ POs (and their approvals), the ZZ chain, keys, analyst and supplier are removed in `finally`.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/purchase-orders-api.php
