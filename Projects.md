@@ -490,6 +490,23 @@ The count above the board reads, for example, *3 must, 2 should, 1 could*.
 - **Click** a card to open it. As well as its title and priority, a deliverable has a **Status** (Proposed, Agreed, In progress, Accepted or Dropped), the phase it belongs to (or **Any**), a **Description**, and **Done when...** - how you will know it has been delivered.
 - **Delete** in that dialog removes the deliverable and its row in the RACI matrix.
 
+### Lining deliverables up with the strategy *([#592](https://github.com/edmozley/freeitsm/issues/592))*
+
+A common shape: a **Strategic plan** project holds the organisation's objectives as its scope items, and each year's **operating plan** sits [inside it](#projects-inside-projects-640) with its own deliverables. To say *this deliverable contributes to that objective*:
+
+1. Open the deliverable on the operating plan's Scope tab.
+2. Under **Contributes to**, the scope items of every project above this one are listed, grouped by project. Tick each objective it helps to achieve - one or several.
+3. **Save**. The card shows *&#8593; contributes to 1*.
+
+The objective's card then shows *&#8595; 2 contribute*, and its dialog lists **Contributing deliverables** - every deliverable linked to it from all the projects below, with its project (a link to it) and its status. That is the line from what management set out to what is being delivered, in one place.
+
+- **Only upwards.** An objective must be in a project this one sits inside - never a sibling or one below.
+- **Only what you may see.** A members-only project you are not on is left out of every list, and saving never removes a link someone made to an objective you cannot see.
+- A **dropped** item is never offered as an objective. Deleting either item removes the link.
+- Each link added or removed is written to the project's history. Other systems can read and set it through the [REST API](REST-API-Projects) (`contributes_to` on a scope item).
+
+![Contributes to, and Contributing deliverables](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/projects-alignment.png)
+
 ---
 
 ## RACI

@@ -296,6 +296,41 @@ const MOSCOW = ['must', 'should', 'could', 'wont'];
 const ITEM_STATUSES = ['proposed', 'agreed', 'in_progress', 'accepted', 'dropped'];
 ```
 
+### 3.2a Strategic alignment - `includes/projects/alignment.php` *([#592](https://github.com/edmozley/freeitsm/issues/592))*
+
+A deliverable **contributes to** objectives - scope items of a project it sits inside. Table `project_item_contributions` (`item_id` -> `objective_item_id`, unique pair, both FKs `ON DELETE CASCADE` to `project_items`), so deleting either item takes its links.
+
+`saveItem()` now does its row in `saveItemRow()` and then, only when `contributes_to` is in the input, hands the whole list to `projectSetContributions()`, writing an `item_contributes` history line per link added or removed:
+
+```php
+public static function saveItem(PDO $conn, ActorContext $ctx, int $projectId, array $in): int
+{
+    $id = self::saveItemRow($conn, $ctx, $projectId, $in);
+    if (array_key_exists('contributes_to', $in) && is_array($in['contributes_to'])) {
+        require_once __DIR__ . '/../projects/alignment.php';
+        [$added, $removed] = projectSetContributions($conn, $ctx->actorId, $projectId, $id, $in['contributes_to']);
+        ...
+```
+
+`projectSetContributions()` refuses an objective that is not a live item of a **visible ancestor** (`projectAncestorIds()` filtered by `projectIdVisibleTo()`) - a sibling, a child, a dropped item or one that does not exist. Then it only removes links whose objective the analyst can see:
+
+```php
+// What is there now that this analyst can see - the only links they may remove.
+foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+    if (isset($ancestors[(int)$r['project_id']])) $have[(int)$r['objective_item_id']] = (string)$r['title'];
+}
+```
+
+TRAP: without that filter, a person who cannot see the strategic plan would silently delete every link to it each time they saved a deliverable - the dialog never showed them, so the list they send never includes them.
+
+`projectAlignment($conn, $analystId, $projectId)` is what `api/projects/get.php` returns as `alignment`: `options` (the objectives on offer, by visible ancestor, nearest first), `contributes` (`{item_id: [objectives]}`) and `contributors` (`{item_id: [deliverables from below]}`), each filtered by `projectIdVisibleTo()`. The page (`fillAlignment()` and `alignChips()` in `assets/js/projects-tools.js`) draws tick boxes, the read-only list and the card chips, and sends `contributes_to` only when the tick boxes were shown - so saving an item in a project with nothing above never touches the table.
+
+**REST:** `contributes_to` is in `API_PROJECT_ITEM_FIELDS`, and `apiSerializeProjectItem($i, $analystId)` adds the ids (only visible objectives) to GET / POST / PATCH answers.
+
+**Design decisions (2026-12-20):** many to many from the start - the issue left "several objectives per deliverable" to confirm, and a many-to-many table answers both ways (pick one if you like) where a single column would need a migration later. Upwards only, so the line always runs from the plan down and a link cannot point sideways into another plan. No new setting: the feature does nothing until a project sits inside another and someone ticks a box. Visibility follows the existing project rule rather than a new one.
+
+**Test:** `tests/project-alignment.php` (20).
+
 ### 3.3 RACI
 
 `setRaci($conn, $ctx, $pid, $itemId, $memberId, string $letter): array` - one cell. The item and the member must both belong to the project. `R`, `A`, `C`, `I` (upper-cased) or `''` to clear. Returns the whole row afterwards as `{member_id: letter}`, so the screen can redraw a demoted cell without a reload.

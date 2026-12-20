@@ -62,7 +62,7 @@ curl -s "$B/projects?status=proposed,active&health=red" -H "$K"
 | GET / POST | `/projects/{id}/stages` | read / update | Its phases, stages or sprints; add one |
 | PATCH / DELETE | `/projects/{id}/stages/{stage_id}` | `projects.update` | Change or delete a stage (its tasks stay in the project) |
 | POST | `/projects/{id}/stages/{stage_id}/gate` | `projects.update` | Record `go`, `go_with_conditions` (notes required) or `stop` |
-| GET / POST | `/projects/{id}/items` | read / update | Scope: deliverables with MoSCoW (`must`, `should`, `could`, `wont`) |
+| GET / POST | `/projects/{id}/items` | read / update | Scope: deliverables with MoSCoW (`must`, `should`, `could`, `wont`); `contributes_to` - the objective item ids, in projects above, each contributes to ([#592](Projects#lining-deliverables-up-with-the-strategy-592)) |
 | PATCH / DELETE | `/projects/{id}/items/{item_id}` | `projects.update` | Change or delete a deliverable |
 | GET / POST | `/projects/{id}/raid` | read / update | The RAID log (`?type=`, `?status=`); log an entry. 3.3.0: `type` may be `dependency`; a decision takes `decided_by`, `decided_date`, `rationale`; each entry returns `escalation` (or null) and `actions` (its follow-up tasks) |
 | PATCH / DELETE | `/projects/{id}/raid/{raid_id}` | `projects.update` | Change or delete an entry |
