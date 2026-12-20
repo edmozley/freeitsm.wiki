@@ -4,6 +4,32 @@ Part of [Developer Tests](Developer-Tests).
 
 ---
 
+## `tests/change-checklists.php`
+
+### What it tests
+
+Checklists on changes ([#558](https://github.com/edmozley/freeitsm/issues/558)) through `ChecklistsService` and `ChangesService`: attaching copies a Checklists template (skip-if-attached, later template edits ignored, history row); answers (Failed needs a comment, unknown answers refused, counts, who answered, Clear); the completion setting off and on (an unanswered mandatory step refused; a Failed answer and a blank optional step allowed; a completed change stays editable); Remove; a standard change template's version freezing the checklist and a change raised from it starting with a copy. 24 checks. Internals: [developer guide](Change-Management-Developer-Guide#checklists-on-a-change-558).
+
+```
+php tests/change-checklists.php
+```
+
+Runs against the database in `config.php` - use a test install. ZZ rows are removed in `finally`; the one setting it switches is put back. Control: with the completion rule taken out of `updateChange`, the two refusal checks fail.
+
+---
+
+## `tests/schema-table-names-unique.php`
+
+### What it tests
+
+That every table is defined once in `includes/db_verify_schema.php` (top-level keys of one PHP array - a duplicate silently replaces the first) and once in `database/freeitsm.sql`. Runs in the Schema drift Action. No database. Control: the #558 build's first version (a second `change_checklist_items`) fails both checks.
+
+```
+php tests/schema-table-names-unique.php
+```
+
+---
+
 ## `tests/service-error-loaded.php`
 
 ### What it tests

@@ -1,6 +1,6 @@
 # Checklists on changes and standard change templates - Design
 
-**Status: PROPOSAL** (17 Dec 2026) - for [#558](https://github.com/edmozley/freeitsm/issues/558), raised by @HerrBausW. Nothing is built yet.
+**Status: AGREED (18 Dec 2026) - BUILT (20 Dec 2026), in the next release** - for [#558](https://github.com/edmozley/freeitsm/issues/558), raised by @HerrBausW. User page: [Checklists on a change](Change-Management#checklists-on-a-change-558); internals: [developer guide](Change-Management-Developer-Guide#checklists-on-a-change-558); [guide with screenshots (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Checklists-On-Changes-Guide.pdf).
 
 ## The request
 
@@ -65,3 +65,12 @@ Nothing: no template has a checklist, the closing rule is off.
 | Date | Decision | Options | Picked | Why | Who |
 |---|---|---|---|---|---|
 | 17 Dec 2026 | Reuse the ticket/task checklist shape and service | new design / reuse | reuse | consistency over bespoke; one answering control everywhere | me, house rule |
+| 18 Dec 2026 | One checklist per template; several by hand on a change | one / several on the template | one on the template, several by hand | simple to approve and read; more can be attached | @HerrBausW (agreed my recommendation) |
+| 18 Dec 2026 | A failed step needs a comment and does not block completion | block / warn / show | show prominently, comment required, never blocks | *Closest to ITIL* (change enablement): a failed step is a reason to review or back out, and a change may legitimately complete with a known failure that has its own follow-up | @HerrBausW |
+| 18 Dec 2026 | Who answers steps | implementer and assignee / anyone who can edit | anyone who can edit the change; who answered is recorded | matches tickets and tasks; the record shows who | @HerrBausW |
+| 18 Dec 2026 | The old simple list | hide / show when it has items | show only when it has items | it turned out no screen draws it today, so nothing to hide; its table is left alone, nothing migrated | @HerrBausW |
+| 20 Dec 2026 | The template's checklist lives in the approved version content | a plain template column / version content | version content (`checklist_template_id`) | an approved standard change's steps cannot be swapped without a new approval | me, while building |
+| 20 Dec 2026 | Where the completion setting lives | Changes -> Settings general / Approvals tab | Settings -> Approvals | it is a rule about when a change may move on, beside the other completion and approval rules | me, while building |
+| 20 Dec 2026 | Every change step asks Done / Failed / N/A | per-step result mode (as tasks) / always | always | a change step is evidence; a plain tick says less than an answer | me, while building |
+| 20 Dec 2026 | Separate tables, not a third set of ticket/task columns | shared table / own tables | `change_checklists` + `change_checklist_steps`, same shape, same service class | the ticket and task tables have their own foreign keys and closure rules; one service keeps the code in one place | me, while building |
+| 20 Dec 2026 | Only mandatory steps hold up completion; Failed and N/A count as answered | all steps / mandatory | mandatory, any answer | optional steps are optional; see the failed-step decision | me, following the ticket rule |

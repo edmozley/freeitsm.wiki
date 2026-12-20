@@ -103,6 +103,8 @@ For changes in a *Done*-stage status (Completed, Failed), fields capture:
 
 They are optional: nothing stops a change closing without them.
 
+If the change has [checklists](#checklists-on-a-change-558), the review ends with their summary: the counts, and every failed and not-applicable step with its comment (#558).
+
 ## Linked Tickets
 
 The **Linked tickets** section of a change lists the tickets connected to it. These might be the incidents it caused or fixes, or the requests it delivers. Any type of ticket can be linked. Each ticket shows its type beside its number, so you can tell an incident from a request at a glance (4.9.0, [#245](https://github.com/edmozley/freeitsm/issues/245)).
@@ -112,6 +114,22 @@ The **Linked tickets** section of a change lists the tickets connected to it. Th
 - Linking and unlinking both appear in the change's activity timeline.
 
 Before 4.9.0 this section was called *Linked incidents*. It always accepted any ticket, so only the wording changed. The data, the API and the history are untouched.
+
+## Checklists on a change (#558)
+
+*In the next release - [#558](https://github.com/edmozley/freeitsm/issues/558), asked for by @HerrBausW.* A step-by-step guide with screenshots, following a quarterly TLS certificate renewal from start to finish: **[Checklists on changes - how to use it (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Checklists-On-Changes-Guide.pdf)**.
+
+A change can carry the same checklists tickets and tasks use: a copy of a template from the **Checklists** module, answered step by step as the work happens.
+
+- **Attach** - in the change's **Checklists** section, *Choose a checklist* -> **Attach**. A change can have several. **Remove** takes one off again with its answers (it asks first).
+- **Answer** - every step has **Done**, **Failed** and **N/A**, each with a comment. The comment is optional for Done and N/A and **required for Failed**. A failed step shows in red with its comment; the heading counts it ("5 of 7 answered - 1 failed - 1 not applicable"). **Clear** takes an answer back. Each answer shows who gave it and when.
+- **Who** - anyone who can edit the change can answer. People with Read only access to Change Management see the answers and no buttons.
+- **From a standard change template** - Settings -> Templates -> **Checklist** names one. It is part of the template's approved content: every change raised from an approved version starts with a copy, and choosing a different checklist needs a new version approved.
+- **A copy, not a link** - editing the checklist in the Checklists module later never changes a change that already has it.
+- **Completing** - by default a change completes with steps unanswered. **Settings -> Approvals -> Completing a change with a checklist -> Needs every mandatory step answered** refuses the move into a done-stage status (Completed, Failed...) while a mandatory step is blank, naming the steps left. A **Failed** or **N/A** answer counts as answered - a failed step never blocks completion, it stays on the record. Only the move into done is checked; a completed change stays editable.
+- **On the record** - every attach, answer and removal goes into the change's **Activity**; the **post-implementation review** ends with each checklist's counts and every failed and N/A step with its comment; the change's **PDF** shows the checklists and the **evidence export** lists every step with its answer, comment, who and when.
+
+Why it works this way: [Checklists on changes - design](Change-Checklists-Design). Internals: [developer guide](Change-Management-Developer-Guide#checklists-on-a-change-558).
 
 ## Configuration items on a change *(after 5.19.0, [#509](https://github.com/edmozley/freeitsm/issues/509))*
 
@@ -259,7 +277,7 @@ Tabs:
 - **Impacts** — impact bands describing how widely a change affects the business. A classification of its own: it does not feed the risk score, which comes from the risk ratings
 - **Risk policy** — the likelihood and impact levels, results and matrix changes are rated on; see [Change risk policies](Change-Risk-Policies)
 - **Templates** (3.8.0, `changes.templates`) — standard-change templates and their versions; visible to template approvers too
-- **Approvals** (3.8.0, `changes.approvals`, sensitive) — the approval rules
+- **Approvals** (3.8.0, `changes.approvals`, sensitive) — the approval rules, and *Completing a change with a checklist* (#558, default: allowed with steps unanswered)
 
 Each of the four lookup tabs (Statuses / Priorities / Types / Impacts) uses the canonical sentence-case settings layout with a single-word *Add* button and pencil / trash row icons.
 

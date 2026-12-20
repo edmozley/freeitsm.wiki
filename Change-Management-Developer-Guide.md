@@ -613,6 +613,105 @@ The design page also said "any freeze" for `upcoming_changes`. FreeITSM has no c
 
 Tests: [`tests/mcp-change-tools.php`](Developer-Tests-Integrations#testsmcp-change-toolsphp).
 
+## Checklists on a change (#558)
+
+User page: [Checklists on a change](Change-Management#checklists-on-a-change-558). Design and decisions: [Change-Checklists-Design](Change-Checklists-Design). Guide with screenshots: [PDF](https://github.com/edmozley/freeitsm/wiki/guides/Checklists-On-Changes-Guide.pdf).
+
+The ticket and task checklists' shape, keyed on a change: attaching **copies** a Checklists template's steps, so editing the template never changes a change already worked. Every step asks for a result (Done / Failed / N/A).
+
+### Files
+
+| File | What |
+|---|---|
+| `includes/services/checklists.php` | The change section of `ChecklistsService`: `changeChecklistsReady`, `changeChecklists`, `attachTemplateToChange`, `setChangeItemResult`, `removeChangeChecklist`, `changeUnansweredSteps`, `assertChangeCompletionAllowed`, private `changeAudit` |
+| `api/change-management/change_checklists.php` | GET `?change_id` (lists, active templates, `can_write`, `required`); POST `attach` / `result` / `remove` - each behind `requireModuleWriteJson('changes')` and `analystCanAccessChange` |
+| `assets/js/change-checklists.js` | `ChangeChecklists.mount(el, {changeId})` - the section, the comment dialog (`showConfirm` with `textarea`), and the review summary (`#pirChecklistSummary`) |
+| `includes/changes/templates.php` | `draftContent()` freezes `checklist_template_id` into a version |
+| `includes/services/changes.php` | Copy on create; the completion rule in `updateChange` |
+| `api/change-management/get_templates.php`, `save_template.php`, `change-management/settings/index.php` | The template editor's *Checklist* field |
+| `includes/changes/approvals.php`, `save_approval_settings.php` | `change_checklist_require_answers` -> `$cfg['checklist_required']` |
+| `change-management/evidence.php`, `assets/js/change-management.js` | Evidence export table; PDF; timeline `checklist` rows |
+| `tests/change-checklists.php`, `tests/schema-table-names-unique.php` | Tests (below) |
+
+### Tables
+
+```sql
+CREATE TABLE change_checklists (id, change_id, template_id, template_version, title, created_by_id, created_datetime)
+CREATE TABLE change_checklist_steps (id, change_checklist_id, title, description, is_mandatory, sort_order,
+    result VARCHAR(10) NULL,   -- pass (Done) | fail | na; NULL = not answered
+    exception_note TEXT NULL,  -- the comment; required for fail
+    answered_by_id, answered_by_name, answered_datetime)
+ALTER TABLE change_templates ADD checklist_template_id INT NULL
+```
+
+> **TRAP:** the steps table is `change_checklist_STEPS`. `change_checklist_items` is the **older simple list** on a change (description + done), still in the schema. The first build reused that name: `db_verify_schema.php` is one PHP array, so the second key silently replaced the first, and Database Verification grew the old table on the test install with nine columns and a foreign key. `tests/schema-table-names-unique.php` (Schema drift Action) now fails on any table defined twice. See [Code traps](Code-Traps).
+
+### Attaching: a copy, inside the caller's transaction
+
+```php
+$own = !$conn->inTransaction();
+if ($own) $conn->beginTransaction();
+try {
+    $conn->prepare("INSERT INTO change_checklists (change_id, template_id, template_version, title, created_by_id, created_datetime)
+                    VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())")
+         ->execute([$changeId, $templateId, self::templateVersionNo($conn, $templateId), (string)$t['title'],
+                    $ctx->actorId > 0 ? $ctx->actorId : null]);
+    ...
+    $ins = $conn->prepare("INSERT INTO change_checklist_steps (change_checklist_id, title, description, is_mandatory, sort_order)
+                           VALUES (?, ?, ?, ?, ?)");
+```
+
+It opens a transaction only when there is none - because `createChange` calls it **inside** the change's own create transaction (below), and a nested `beginTransaction()` throws.
+
+### The template's checklist is frozen into the version
+
+```php
+// includes/changes/templates.php - draftContent()
+if (!empty($t['checklist_template_id'])) $content['checklist_template_id'] = (int)$t['checklist_template_id'];
+```
+
+Only when set, so a template without one freezes exactly the content (and hash) it always did. A change raised from a version gets that version's checklist - choosing another is a content change and needs a new approval, which is the point of an approved standard change.
+
+```php
+// includes/services/changes.php - applyCreate(), after template_version_id is stored
+$chkId = (int)($templateVersion['content']['checklist_template_id'] ?? 0);
+if ($chkId > 0 && ChecklistsService::changeChecklistsReady($conn)) {
+    try {
+        ChecklistsService::attachTemplateToChange($conn, $ctx, $changeId, $chkId, true);
+    } catch (ServiceError $e) {
+        error_log('[changes] change ' . $changeId . ' template checklist ' . $chkId . ': ' . $e->getMessage());
+    }
+}
+```
+
+A checklist deleted since the version was approved is skipped and logged - the change is still created.
+
+### The completion rule
+
+```php
+// includes/services/changes.php - updateChange()
+if ($targetStage === 'done' && $oldStage !== 'done' && $cfg['checklist_required']) {
+    ChecklistsService::assertChangeCompletionAllowed($conn, $changeId, true);
+}
+```
+
+By **stage**, not status name, so a renamed or added done-stage status is covered. Only the move **into** done: a completed change stays editable. `changeUnansweredSteps()` counts `is_mandatory = 1 AND result IS NULL` - a `fail` is an answer (the requester's decision: show it, don't block). The refusal is `ServiceError('validation', 'checklist_unanswered', ...)` naming up to five steps; the UI shows it as a toast. Because the rule sits in the service, the REST API, the right-click status menu and the AI tools all obey it.
+
+### History
+
+`changeAudit()` writes `change_audit` rows with `action_type = 'checklist'`, `field_name` = the checklist's title, `new_value` = `"step": Done|Failed|Not applicable - comment`. `change_audit.analyst_id` is NOT NULL, so a system actor (id 0) writes no row. The timeline branch in `renderActivityTimeline()` turns them into "attached the checklist X" / "answered a step on X: ...".
+
+### Settings
+
+| Setting | Where | Key | Default | Read by |
+|---|---|---|---|---|
+| Completing a change with a checklist | Settings -> Approvals | `change_checklist_require_answers` (`system_settings`) | `0` - allowed with steps unanswered | `changeApprovalSettings()['checklist_required']` -> `updateChange` |
+| Checklist | Settings -> Templates (per template) | `change_templates.checklist_template_id` | none | `draftContent()` -> version content |
+
+### Tests
+
+`tests/change-checklists.php` (24 checks, ZZ rows removed in `finally`): attach copies in order, skip-if-attached, the copy ignores later template edits, the history row; Failed without a comment refused, an unknown answer refused, counts, who answered, Clear; the setting off completes with blanks, on refuses an unanswered mandatory step (control: with the rule removed those two checks fail), a failed answer and an unanswered optional step still complete, a completed change stays editable; Remove deletes steps; a template's version freezes the checklist and a change raised from it starts with it, a template without one freezes no key. Screen-tested on the test install: answer through the dialog, the history line, the template field saved through the editor, the refusal through `save.php`.
+
 ## REST API
 
 `api/v1/resources/changes.php` registers its routes in `api/v1/lib/routes.php` and calls the same `ChangesService` methods with `ActorContext::fromApiKey($apiKey)`, so every rule above applies to the API too. Changes are company-scoped there as well (`changes.tenant_id`). Usage: [REST API: Changes](REST-API-Changes).
