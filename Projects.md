@@ -66,7 +66,16 @@ To everybody else, a members-only project **does not exist** - it is *not found*
 | The shared Calendar | Its target date, stage ends and milestones are **never** drawn - the Calendar is for everyone |
 | Capacity | Its tasks still **count** - people's load is real - but the project is named only to those who may see it; to others it is *A members-only project* |
 
-What it does **not** hide: the project's **tasks** are Tasks records - somebody assigned a task sees it in Tasks whether or not they are a member. And somebody you ask to approve a proposal or sign off a gate must be a member (or manage Projects) to open the project - add them first.
+**Its tasks** *(setting after 7.1.0, [#585](https://github.com/edmozley/freeitsm/issues/585))*: by default a members-only project hides the project, not its tasks - they are Tasks records, seen by whoever the Tasks module shows them to, with the project's name left off. **Projects -> Settings -> General -> Who sees the tasks of a members-only project**:
+
+| Setting | Who sees the tasks |
+|---|---|
+| **Anyone who can see them in Tasks** *(default - as always)* | Whoever the Tasks module shows them to |
+| **Only the project's team, and the people on the task** | Those who may see the project, plus whoever a task is assigned to or collaborating on it - on the task board, opening a task, search, a ticket's tasks, previews and recent items, Report Packs, the REST API and the AI tools. To anyone else a task is *not found*. A subtask follows its parent's project. |
+
+Choose the second when members-only projects hold confidential work - a restructure, an HR case - whose tasks would give it away. Somebody given a task from outside the team still sees that task, so work can still be handed out.
+
+And somebody you ask to approve a proposal or sign off a gate must be a member (or manage Projects) to open the project - add them first.
 
 ---
 

@@ -19,6 +19,7 @@ purpose.
 | [`spreadsheet-sheet-choice.php`](#testsspreadsheet-sheet-choicephp) | Nothing (temporary workbooks) - in CI |
 | [`files-rename-redraw.php`](#testsfiles-rename-redrawphp) | Nothing (reads files-desktop.js) - in CI |
 | [`sso-login-log.php`](#testssso-login-logphp) | Database (a ZZ provider, removed) + HTTP |
+| [`project-task-visibility.php`](#testsproject-task-visibilityphp) | Database (ZZPTV analysts, project and tasks, removed) |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
@@ -1275,6 +1276,14 @@ php tests/corner-spacing-guard.php --update   # after a conversion lowers a coun
 ```
 
 Runs in CI (*Web exposure* job), next to the font-size guard.
+
+## `tests/project-task-visibility.php`
+
+**After 7.1.0, [#585](https://github.com/edmozley/freeitsm/issues/585).** Who sees the tasks of a members-only project ([Projects internals 8.1](Projects-Internals-1-Architecture)): off by default and then nothing changes; on - an outsider no longer sees the task nor its subtask with no project of its own, the project manager sees both, the person the task is given to outside the team still sees it (not the subtask), an everyone project's task and a task with no project are untouched, a collaborator sees theirs, the system sees all and search fails closed; `analystCanAccessTask()`, `TasksService::canRead()` and `listFor()` follow it; every read door asks. 25 checks; everything ZZPTV and the setting put back in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<test db> php tests/project-task-visibility.php
+```
 
 ## `tests/sso-login-log.php`
 

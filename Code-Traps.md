@@ -141,6 +141,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **Files: never redraw an Explorer under an open rename box, and never finish a rename inside its blur** *(20 December 2026, #587)*: removing a focused box fires its blur; a blur handler that redraws the same list from inside that removal throws "Failed to set innerHTML ... moved in a blur event handler". `render()` holds while `renaming`; the blur finishes on the next tick. See [#587](Issue-587-New-Folder-Error).
 
+- **A subtask's project is often its parent's** *(20 December 2026, #585)*: subtasks frequently carry no `project_id`. Any rule about a task's project must read `COALESCE(t.project_id, parent's project_id)` - `taskVisibleSql()` does - or every subtask of a hidden task leaks. See [Projects internals 8.1](Projects-Internals-1-Architecture).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

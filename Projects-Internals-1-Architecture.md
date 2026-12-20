@@ -719,7 +719,30 @@ function projectVisibleSql(PDO $conn, int $analystId, string $alias = 'p', bool 
 | `projectCapacity()` | `includes/projects/capacity.php` | `projectVisibleSql()` - the **work still counts** (people's load is real) but a project the viewer may not see is named `projects.visibility.hidden_name` |
 | `projectSyncCalendarKind()` - the shared Calendar | `includes/projects/calendar.php` | `AND p.visibility <> 'members'` - a members-only project's dates never go on the Calendar |
 
-🔑 **A new reader of `projects` must use one of these.** A project somebody may not see is **not found** to them, never "hidden". What it does not hide: tasks stay Tasks records, seen by whoever Tasks lets see them (an assignee who is not a member still sees their task).
+🔑 **A new reader of `projects` must use one of these.** A project somebody may not see is **not found** to them, never "hidden". What it does not hide, by default: tasks stay Tasks records, seen by whoever Tasks lets see them (an assignee who is not a member still sees their task).
+
+### 8.1 The tasks of a members-only project *(after 7.1.0, #585)*
+
+`project_task_visibility` (Projects -> Settings -> General; `tasks` default, or `project`) decides whether a members-only project's tasks are hidden too. One rule, in `includes/projects/task_visibility.php`:
+
+```php
+$pid = "COALESCE($t.project_id, (SELECT tvpt.project_id FROM tasks tvpt WHERE tvpt.id = $t.parent_task_id))";
+return [" AND ($pid IS NULL
+             OR $t.assigned_analyst_id = ?
+             OR EXISTS (SELECT 1 FROM task_collaborators tvc WHERE tvc.task_id = $t.id AND tvc.analyst_id = ?)
+             OR NOT EXISTS (SELECT 1 FROM projects tvm WHERE tvm.id = $pid AND tvm.visibility = 'members')
+             OR EXISTS (SELECT 1 FROM projects tvp WHERE tvp.id = $pid $pSql))", ...];
+```
+
+- `taskVisibleSql($conn, $analystId, $alias, $systemSeesAll = true)` - appended to a query; **empty** when the setting is off, for the system (analyst 0) and for people who manage Projects, so a query is unchanged for everyone else. Search passes `false`: no analyst means members-only projects' tasks are hidden (fail closed), as for projects.
+- `taskVisibleTo($conn, $analystId, $taskId)` - one task.
+- The project part is `projectVisibleSql()` itself, so the team of a project above (nested projects) sees the tasks too.
+
+**Where it is applied:** `analystCanAccessTask()` (the shared gate - previews, the recent trail, task links, the case report and the task endpoints that ask it), `TasksService::canRead()` and `listFor()` (opening a task, the AI doors), `api/tasks/list.php` (the board), `includes/search/records.php`, `api/tickets/get_ticket_tasks.php`, `search_linkable_tasks.php`, `api/tasks/search_links.php`, the REST `apiLoadTask()` and list, and the REST ticket relations. **Not filtered, on purpose:** the calendar feed and its enrolment (they read the analyst's OWN assigned tasks, which the rule always lets them see), and the Watchtower counts and live-update pulse (counts and ids, never content). People already hid members-only projects' tasks from supplier and contact pages.
+
+TRAP: a subtask often carries no `project_id` - it belongs to its parent's project. Reading only `t.project_id` would leak every subtask of a hidden task; the rule reads `COALESCE(own, parent's)`.
+
+Decisions (2026-12-20, Ed, #585): a **setting** with today's behaviour as the default (Ed: "make it a setting with current behaviour as default") rather than a change for everyone; the assignee and collaborators always keep their own task (the reason tasks were left visible); applies to everyone, not only Read only people - so an auditor is covered once it is switched on. Test: `tests/project-task-visibility.php` (25).
 
 Setting it: `createProject()` takes `project_default_visibility` unless the body says otherwise; changing it on an existing project needs the team or Manage Projects (§6). The banner shows `#pvPrivate` for a members-only project.
 
