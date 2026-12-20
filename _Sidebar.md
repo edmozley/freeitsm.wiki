@@ -477,6 +477,7 @@
   - [↳ 📦 Consumables](Consumables)
     - [↳ 🛠️ Consumables - Developer Guide](Consumables-Developer-Guide)
     - [↳ 📐 Consumables - design](Consumables-Design)
+    - [↳ 📐 Consumables - a store per office (design, #594)](Consumable-Stores-Per-Office-Design)
   - [↳ 🏷️ QR asset labels](Asset-QR-Labels)
     - [↳ 🛠️ QR asset labels — Developer Guide](Asset-QR-Labels-Developer-Guide)
     - [↳ 📐 Asset label designer - design (#229)](Asset-Label-Designer-Design)

@@ -105,6 +105,8 @@ At or below **Reorder at**, an item is marked **Low** (or **Out** at zero):
 
 ## One store per company, for now
 
+*A store per office is proposed: [Consumables - a store per office](Consumable-Stores-Per-Office-Design) ([#594](https://github.com/edmozley/freeitsm/issues/594)).*
+
 Stock belongs to the company you are working in (the company switcher), in one store per company. More stores - one per site - can come later without changing anything already recorded.
 
 ## Related pages
