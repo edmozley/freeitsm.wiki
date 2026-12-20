@@ -426,6 +426,7 @@
   - [↳ 🛠️ Project numbering - Developer Guide](Project-Numbering-Developer-Guide)
   - [↳ 🛠️ Nested projects - Developer Guide](Nested-Projects-Developer-Guide)
   - [↳ 🛠️ Second account catalogue - Developer Guide](Second-Account-Catalogue-Developer-Guide)
+  - [↳ 🗂️ Design: a second catalogue more detailed than the chart (#593, proposal)](Second-Catalogue-Detailed-Direction-Design)
     - [↳ 1 Architecture](Projects-Internals-1-Architecture)
     - [↳ 2 Schema](Projects-Internals-2-Schema)
     - [↳ 3 Services and API](Projects-Internals-3-Services-and-API)
