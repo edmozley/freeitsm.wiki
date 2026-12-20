@@ -1,6 +1,6 @@
 # Working on a task without leaving the page - Design
 
-**Status: PROPOSAL** (17 Dec 2026) - for [#556](https://github.com/edmozley/freeitsm/issues/556), raised by @BWS-Support. Nothing is built yet.
+**Status: AGREED (18 Dec 2026) - BUILT (20 Dec 2026), in the next release** - for [#556](https://github.com/edmozley/freeitsm/issues/556), raised by @BWS-Support. User page: [Tasks](Tasks#working-on-a-task-without-leaving-the-page-556); internals: [developer guide](Task-Work-In-Place-Developer-Guide); [guide with screenshots (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Task-Work-In-Place-Guide.pdf).
 
 ## The request
 
@@ -62,3 +62,11 @@ Clicking a task on these pages opens the panel instead of leaving the page. Noth
 | Date | Decision | Options | Picked | Why | Who |
 |---|---|---|---|---|---|
 | 17 Dec 2026 | Reuse `tasks/embedded.php` and its bridge | new lighter view / the real editor | the real editor | one task, one place - evidence and permissions cannot drift | me, house rule (consistency) |
+| 18 Dec 2026 | Side panel or an expanding area | panel / inline | a shared side panel | the host page stays visible; one component for every page | @BWS-Support (agreed my recommendation) |
+| 18 Dec 2026 | Keep "go to Tasks" as a preference | preference / always in place + link | always in place, with Open in Tasks in the panel (and Ctrl-click for a tab) | fewer settings | @BWS-Support |
+| 18 Dec 2026 | Close a Starters & leavers case after the last step | automatic / offer / nothing | offer, never automatic | closing a case is a decision | @BWS-Support |
+| 18 Dec 2026 | Phones | full-screen panel / go to Tasks | full-screen panel | same behaviour everywhere | @BWS-Support |
+| 20 Dec 2026 | Progress without changing the bridge | progress in the bridge's message / host re-reads | the host re-reads its own data on `changed` | the bridge, and so Tasks, stays unchanged (acceptance criterion 3); the host's data already holds the progress | me, while building |
+| 20 Dec 2026 | Changes had no list of their tasks | link from elsewhere / a Tasks section | a Tasks section on the change, hidden when empty | the request names Changes; there was nothing to click | me, while building |
+| 20 Dec 2026 | The offer to close a case: when | on every save / when the panel closes | when the panel closes, once per set of steps | a question mid-work would interrupt the last step | me, while building |
+| 20 Dec 2026 | The setting in the design (open in place or go to Tasks) | build it / drop it | dropped | the requester chose always in place | following the answer |

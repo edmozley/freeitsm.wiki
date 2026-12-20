@@ -416,6 +416,7 @@
         - [↳ 🛠️ Forms on tasks — Developer Guide](Task-Forms-Developer-Guide)
       - [↳ 📐 Task work view - design (#190)](Task-Work-View-Design)
       - [↳ 📝 Working on a task in place - design (#556)](Task-Work-In-Place-Design)
+        - [↳ 🛠️ Working on a task in place - Developer Guide](Task-Work-In-Place-Developer-Guide)
   - [↳ 📐 Complete history for tasks and tickets - design (#430)](Complete-History-Design)
     - [↳ 🕘 Complete history - Developer Guide](Complete-History-Developer-Guide)
   - [↳ 🏢 Moving a task between companies](Moving-a-Task-Between-Companies)

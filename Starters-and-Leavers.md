@@ -137,6 +137,10 @@ On a leaver's case, **Account → Left** switches the person off in Users - exac
 
 A person **kept up to date from a directory** (LDAP, Entra, CardDAV) is not switched off here: the next sync would switch them straight back on. The case says so; disable them in the directory and the sync marks them as left.
 
+## Working on the steps from the case *(#556)*
+
+**Tasks** at the top of a case, or any step's name, opens that task in a panel beside the case - tick the steps, fill in a checklist, add evidence or press **Complete** without leaving the case; its progress bar moves as you go. When you close the panel with every step done, the case asks whether to mark it **Done** (never automatically). See [Working on a task without leaving the page](Tasks#working-on-a-task-without-leaving-the-page-556).
+
 ## Done and cancelled
 
 **Done** closes the case, **Cancel** shelves it, **Reopen** brings it back. None of them touches the tasks: a step still open is somebody's work, and closing it quietly would hide that. Done asks first, and says how many steps are still open.

@@ -433,6 +433,23 @@ public static function canRead(PDO $conn, array $reader, int $taskId): bool
 
 Test: `tests/mcp-task-tools.php` (37) - see [Developer tests - integrations](Developer-Tests-Integrations).
 
+## Working on a task without leaving the page (#556)
+
+*In the next release - [#556](https://github.com/edmozley/freeitsm/issues/556). Step-by-step with screenshots: [Working on a task without leaving the page (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Task-Work-In-Place-Guide.pdf).*
+
+On a **Starters & leavers case**, a **project** (plan, timeline, lists), a **change** and a **ticket**, clicking a task opens it in a panel on the right of the page instead of taking you to Tasks.
+
+- It is the **same task window** as in Tasks: subtasks, checklist, forms, evidence, comments, status and **Complete**, with the same permissions (read only if you cannot edit the task). One task, one place - whatever you do here is on the task in Tasks.
+- The page behind **updates as you work**: a case's progress bar, a project's plan, a change's task list, a ticket's task pills.
+- **Open in Tasks** at the top of the panel goes to the task in Tasks; **Ctrl-click** or a middle click on a task still opens it in a new tab.
+- Closing never loses work: a save in progress is waited for, and anything unsaved is asked about.
+- On a **Starters & leavers case**, closing the panel with every step done **offers** to mark the case done - it never closes on its own.
+- A **change** now lists its linked tasks (status and subtasks done), only when it has some.
+- On a **ticket**, with the workspace switched on, a task opens in the workspace's Work tab as before.
+- On a **phone** the panel fills the screen.
+
+Nothing to switch on. Internals: [developer guide](Task-Work-In-Place-Developer-Guide).
+
 ## Related pages
 
 - [Projects](Projects) - plans, phases and health built on top of tasks

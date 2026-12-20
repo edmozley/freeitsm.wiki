@@ -420,6 +420,7 @@ Contributed by @Dr4inder with the [ticket workspace](Ticket-Workspace) and the [
 |---|---|---|
 | `ticket-workspace-settings.php` | Nothing | 20 |
 | `task-embed-bridge.php` | Chrome | 11 |
+| `task-side-panel.php` | Nothing ([#556](Task-Work-In-Place-Developer-Guide#tests) - the shared side panel's wiring, in CI) | 22 |
 | `data-table-server.php` | Chrome | 9 |
 | `data-table-row-open.php` | Chrome | 10 |
 | `ticket-workspace.php` | Chrome | 53 |
