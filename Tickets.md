@@ -593,6 +593,18 @@ If the [Checklists & SOPs](Checklists-and-SOPs) module is in use, a ticket can c
 
 **Tickets → Settings → Mandatory fields** lists the ticket's fields (priority, category, resolution code, owner and the rest), each with a tick for *must be filled in before closing*. Choose what happens when a ticket is closed with a ticked field empty: **warn**, **warn and email** named people such as a service delivery manager, or **refuse the close**. A separate switch records it on the ticket as an internal note. The same rule applies on the ticket screen, in bulk actions, through the REST API and in workflows. A field switched off for a company is never required, and merging never triggers it. Full detail: [Mandatory fields](Mandatory-Fields).
 
+### The Close button *(after 7.1.0, [#596](https://github.com/edmozley/freeitsm/issues/596))*
+
+**Tickets → Settings → General → Close button on a ticket** puts a **Close** button on every ticket that sets a status in one click. **Off** in a new install. Choose a closed status - or **Resolved**, if your team resolves first and closes later (the button is then named after that status).
+
+If the ticket still has [mandatory fields](Mandatory-Fields) empty, the button asks for them first in one small window - each one the same list or box as in the ticket's properties, saved exactly as if you had filled it in there - and then sets the status. Fields that are not a single box (the requester, scheduled work) are listed with *Fill this in on the ticket*. Everything else that is checked when you choose the status from the list - the mandatory field rule itself, checklists, unfinished tasks - is checked in the same way. The button disappears once the ticket has that status.
+
+| The button | The window |
+|---|---|
+| ![The Close button in the ticket toolbar](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/close-button-toolbar.png) | ![The Close window asking for a mandatory field](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/close-button-window.png) |
+
+*Developers:* [Mandatory fields - Developer Guide, section 5a](Mandatory-Fields-Developer-Guide#5a-the-close-button-596).
+
 ## Reopen on Customer Reply
 
 When a requester comes back on a ticket whose status is flagged `is_closed`, the ticket returns to your first open status (`includes/ticket_reply.php`; toggle under **Tickets → Settings → General**). It's one rule shared by **every** channel a customer can arrive on — the self-service portal, a reply to a notification email, WhatsApp, and web chat — because "reply to a finished ticket" means the same thing whichever door they used, and two copies of the rule would drift into a ticket that reopens by email but not from the portal.

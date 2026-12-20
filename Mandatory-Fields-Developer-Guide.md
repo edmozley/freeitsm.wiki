@@ -140,6 +140,44 @@ Any refused save now also puts the status dropdown back, so it never shows a sta
 
 ---
 
+## 5a. The Close button (#596)
+
+A button that sets the status named in **Tickets → Settings → General** (`tickets_close_button_status_id`, read by `ticketCloseButton()` in `includes/ticket_close_button.php`, handed to the page as `window.TICKET_CLOSE_BUTTON`). It adds one thing to the close: the mandatory fields still empty are asked for first, in one window (`#quickCloseModal` in `tickets/index.php`). Nothing about the rule itself changes.
+
+**Each field is a copy of its properties-panel control, saved through that control's own save function** - so a field filled in here is saved, audited and announced exactly as one changed in the panel:
+
+```js
+const QUICK_CLOSE_CONTROLS = {
+    priority:         ['prioritySelect',        () => assignPriority()],
+    ...
+    resolution_code:  ['resolutionCodeSelect',  () => assignResolutionCode()],
+    ...
+};
+```
+
+A custom field required at close (`cf:<key>`) is found in the panel by `[data-tf-key]` and saved through `saveTicketCustomField(el)`. The requester and scheduled work are not a single box: they are listed with *Fill this in on the ticket*.
+
+**Then the status is set through the dropdown's own path:**
+
+```js
+sel.value = cb.name;
+await assignStatus();
+```
+
+`assignStatus()` runs `confirmCloseWithMandatoryFields()` (now satisfied), the checklist rules and the unfinished-task warning, and the server's `TicketsService::updateTicket()` checks again - so the button cannot skip any of them. A refused or cancelled close leaves the old status and the button stays.
+
+**An open status** (Resolved) has no mandatory fields - they apply only on closing - so the button just sets it.
+
+### Design decisions (2026-12-20, @bigtrodat's #596)
+
+| Decision | Options | Chosen, and why | Who |
+|---|---|---|---|
+| Button on by default? | On / a setting, off | A setting, **off** - today's behaviour stays; a team that resolves before it closes (closest to ITIL: resolution and closure are separate steps) would not want a one-click Close | me (configurable where opinions differ) |
+| Which status | Always "Closed" / any active status | Any active status - Resolved for the ITIL resolve-then-close teams, a closed status for the rest; the button takes that status's name when it is not a closed one | me |
+| Where fields are filled | Send the analyst to the panel / the window | The window, with copies of the panel's own controls - Daniel's ask, and no second set of field rules | @bigtrodat |
+| How the close is applied | A new endpoint / `assignStatus()` | `assignStatus()` - one path, so checklists, tasks and the server-side rule apply unchanged | me (reuse) |
+| Confirm before closing when nothing is missing | Yes / no | No - one click was the ask, and a status change is undone from the same list | me |
+
 ## 6. 📧 The email
 
 `internalTicketEmail($conn, $ticketId, $recipients, $subject, $html, $route)` in `includes/template_email.php` was lifted out of `sla_send_breach_email()`, which now calls it. It picks the ticket's mailbox (or the first active one), handles Graph, Gmail and SMTP, does not save to Sent Items, and logs every recipient under `$route`.

@@ -102,7 +102,7 @@ The owners come from `setting_keys` on each manifest tab, gathered by `settingKe
 | `indexing` | `attachment_extract_cron`, `attachment_extract_opportunistic` |
 | `rota` | `rota_include_weekends` |
 | `numbering` | `ticket_number_style`, `ticket_number_format`, `ticket_number_start`, `ticket_number_scope`, `ticket_number_reset`, `ticket_number_renumber` |
-| `general` | `reopen_on_customer_reply`, `tickets_portal_origin_id`, `snooze_wake_hour`, `ticket_workspace_mode`, `ticket_list_export`, `ticket_reply_to`, `ticket_collapse_*` (5), `ticket_group_older`, `ticket_group_show`, `ticket_flag_duplicates`, `ticket_team_folders`, `ticket_ai_summary_*` (4), `ticket_ai_read_enabled`, `ticket_ai_confidential` |
+| `general` | `reopen_on_customer_reply`, `tickets_portal_origin_id`, `tickets_close_button_status_id`, `snooze_wake_hour`, `ticket_workspace_mode`, `ticket_list_export`, `ticket_reply_to`, `ticket_collapse_*` (5), `ticket_group_older`, `ticket_group_show`, `ticket_flag_duplicates`, `ticket_team_folders`, `ticket_ai_summary_*` (4), `ticket_ai_read_enabled`, `ticket_ai_confidential` |
 | `privacy` | `portal_third_party_visibility` |
 | `reply-cleanup` | `tickets_reply_cleanup_provider`, `_model`, `_api_key`, `_verify_ssl`, `_tone` |
 
@@ -189,6 +189,16 @@ There are no `TRAP:` comments in this file. These are the warnings its comments 
 The **Department field** panel on the Custom fields tab (`#deptFieldPanel`) hides the ticket Department field and sets the department new tickets start in, install-wide and per company. It reads and saves through `api/tickets/department_field_settings.php` (under `TICKETS_CUSTOM_FIELDS`), not the generic writer, because that endpoint runs the guards: Department cannot be hidden where Mandatory fields requires it at closure, and a default must be an active department. Two other tabs carry guards for it - Mandatory fields (`save_mandatory_fields_settings.php`) refuses ticking Department where it is hidden, and Departments (`save_department.php`, `delete_department.php`) refuses deactivating or deleting a department that is a default. Hiding is presentation only; departments decide folders, rules and routing, not who may open a ticket.
 
 The full write-up - storage, the default on every channel, the guards, the panel and the inbox code - is **[Department field settings - Developer Guide](Department-Field-Settings-Developer-Guide)**.
+
+## Close button (`tickets_close_button_status_id`, #596)
+
+A status id; `''` (or never saved) = no button, today's behaviour. Any **active** status may be named - closed, or Resolved for a team that resolves first.
+
+```php
+$st = $conn->prepare('SELECT id, name, is_closed FROM ticket_statuses WHERE id = ? AND is_active = 1');
+```
+
+A deleted or switched-off status turns the button off rather than pointing at nothing (`ticketCloseButton()` returns null). The General tab fills the list with `fillCloseButtonStatus()` (closed statuses first) and saves it with the other General keys; the key is on the `general` tab's `setting_keys`. What the button does: [Mandatory fields - Developer Guide, 5a](Mandatory-Fields-Developer-Guide#5a-the-close-button-596). Feature Bingo card `tickets.close_button`.
 
 ## Portal origin (`tickets_portal_origin_id`, discussion #568)
 

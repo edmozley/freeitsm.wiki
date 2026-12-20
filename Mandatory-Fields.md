@@ -63,6 +63,12 @@ Closing several tickets at once lists each ticket with its empty fields. If only
 
 ---
 
+### The Close button asks for them *(after 7.1.0, [#596](https://github.com/edmozley/freeitsm/issues/596))*
+
+With **Tickets → Settings → General → Close button on a ticket** set, each ticket has a **Close** button. When fields ticked here are still empty, it shows them in one window to fill in, saves them, then closes - so nobody has to hunt through the properties for the resolution code the close is waiting on. See [Tickets - The Close button](Tickets#the-close-button-after-710-596).
+
+![The Close window](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/close-button-window.png)
+
 ## 📐 The rules it follows
 
 - **Everywhere a ticket can be closed.** The ticket screen, bulk actions, the REST API and workflows all follow the same rule. A bulk close lists any tickets it could not close and says why. A workflow that tries to close a ticket under **Refuse the close** fails with the reason in its run history.

@@ -8,6 +8,7 @@ a calendar.
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`new-ticket-pictures.php`](#testsnew-ticket-picturesphp) | Database (ZZ tickets, files removed) + HTTP |
+| [`ticket-close-button.php`](#teststicket-close-buttonphp) | Database (setting and a ZZ status, put back) + Files |
 | [`ticket-reply-drafts.php`](#teststicket-reply-draftsphp) | Files + Database (ZZ rows, removed) |
 | [`problem-resolved-tickets.php`](#testsproblem-resolved-ticketsphp) | Database (rolled back) |
 | [`problems-table-and-report-packs.php`](#testsproblems-table-and-report-packsphp) | Database (rolled back) + HTTP |
@@ -50,6 +51,14 @@ a calendar.
 
 ```
 FREEITSM_TEST_DATABASE=<test db> FREEITSM_TEST_URL=<test install> php tests/new-ticket-pictures.php
+```
+
+## `tests/ticket-close-button.php`
+
+**After 7.1.0, [#596](https://github.com/edmozley/freeitsm/issues/596).** The Close button ([developer guide](Mandatory-Fields-Developer-Guide#5a-the-close-button-596)): never saved or Off = no button; a closed status, and an open one (Resolved first), are both allowed; a switched-off, missing or non-numeric status turns the button off. Then the wiring: the manifest guards the key, the General tab loads and saves it, the page hands it to the script, the toolbar draws the button, it closes through `assignStatus()` and a mandatory field is saved through its panel control's own save. 13 checks; the setting and the ZZ status are put back in `finally`. The screen was checked separately (a mandatory Origin asked for, saved, the ticket closed, the button gone).
+
+```
+FREEITSM_TEST_DATABASE=<test db> php tests/ticket-close-button.php
 ```
 
 ## `tests/ticket-reply-drafts.php`
