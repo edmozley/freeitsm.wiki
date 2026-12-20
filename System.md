@@ -63,6 +63,20 @@ See [Security](Security) for what's encrypted and how.
 
 **Self-service registration** and, from 5.12.0, **who may sign up** - approved domains, and whether anybody else waits for approval or is refused - with a **Portal sign-ups** card to approve or decline whoever is waiting and see every attempt ([Self-Service Portal § Who may sign up](Self-Service-Portal#who-may-sign-up-5120)). Trusted device (skip the one-time code), **[Keep me signed in](Keep-Me-Signed-In)** *(5.12.0, #443)* - stay signed in on a browser for 1 to 30 days, Off by default - password expiry, account lockout, IP ban and attachment limits. Each card is explained in the page's help. The IP ban counts through the shared [rate guard](Rate-Guard-Developer-Guide) since 5.12.0.
 
+## Links (`system/links/`) *([#591](https://github.com/edmozley/freeitsm/issues/591))*
+
+The other tools your team uses every day - a password manager, tenant admin portals, remote access, network monitoring - on a **Links** tab in the app launcher (the waffle menu), beside **Modules** and **Recent**, so FreeITSM is the one place to start from and a tool is never mistaken for a module. Until the first link is added, the launcher has no Links tab.
+
+**Add** asks for a **name**, a **web address** (`https://` or `http://` only - it opens in a new tab), an **icon** from about 30 drawn in the same outline style as the module icons (a padlock, a key, a cloud, a monitor for remote access, a pulse line for monitoring...) or the name's first letter, and a **tile colour** from twelve that work in light and dark mode. The arrows set the order.
+
+**Only for these roles**: tick none and everyone sees the link; tick roles and only people holding one of them (directly or through a team) see it - so a tenant admin portal shows only for the people who use it. Administrators always see every link. **Per company**: each company has its own links - the page edits the company chosen in the company switcher, and each person sees their working company's links.
+
+Deliberately not included: uploaded logos (every one a different shape, and an uploaded SVG can carry a script) and icons fetched from the sites (FreeITSM does not call out to third parties on its own).
+
+![The Links tab in the app launcher](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/app-launcher-links.png)
+
+Developer detail: [App Launcher Links - Developer Guide](App-Launcher-Links-Developer-Guide).
+
 ## Branding (`system/branding/`)
 
 Organisation-wide logo and default header/footer text used by [Network Mapper](Network-Mapper) diagrams (and future PDF/PNG exporters).
