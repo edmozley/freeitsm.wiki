@@ -13,7 +13,8 @@ New in **7.0.0**. Asked for in [discussion #559](https://github.com/edmozley/fre
 | 📋 **Register** | A PO you received or issued: who it is from or to, their PO number, the date, the total (or line items), a cost centre and the contract it is bought under. |
 | 🔢 **Your own numbers** | FreeITSM gives every PO its own number in a format you build - `PO-2026-0042` to start with. Issued once, never renumbered. |
 | 📎 **Documents** | The original PO and every supporting paper, kept in **Files** with versions and fingerprints. The original is locked. |
-| 🚦 **Dashboard** | Tiles for **waiting for me**, received, waiting for documents, each approval status, returned, **overdue** and fully approved - click one for those POs. |
+| 🚦 **Dashboard** | Tiles for **waiting for me**, received, waiting for documents, each approval status, returned, **overdue** and fully approved - click one for those POs - and every PO at a glance: value by month, by status, the busiest organisations. |
+| 🏢 **One organisation** | Click a supplier or customer in the list: all its POs, with its own totals and charts. |
 | ✍️ **Approvals** | Chains of approvers you build - a person, a team, the requester's manager, the cost centre's owner - with *only when the total is over...*. Each approver signs off with their typed name. |
 | 🧾 **A signed record** | The moment a PO is fully approved, FreeITSM writes a signed record of it - every sign-off - into its documents, with a PDF beside it. |
 | 🔗 **Joined up** | Link a PO to the ticket, change, project, asset or licence it was for. It shows on each of them, and on its contract and supplier. |
@@ -410,9 +411,29 @@ A PO belongs to the period by its PO date (or the day it was registered), and re
 
 ---
 
-## The dashboard
+## The Dashboard
 
-The first tile, **Waiting for me**, counts the POs whose approval step you can decide now. The others count POs **received**, **awaiting registration or documents**, in **each approval status** (so *Awaiting supervisor approval* and *Awaiting manager approval* each have their own), **returned for corrections**, **overdue** and **fully approved**. Click a tile to see those POs.
+**Dashboard** is the first button in the module's menu bar (since 7.0.0 the tiles have their own page; **Purchase orders** is the list, and still the page the module opens on).
+
+The first tile, **Waiting for me**, counts the POs whose approval step you can decide now. The others count POs **received**, **awaiting registration or documents**, in **each approval status** (so *Awaiting supervisor approval* and *Awaiting manager approval* each have their own), **returned for corrections**, **overdue**, **fully approved** and **ordered, awaiting delivery**. Click a tile and the list opens showing just those POs; **Show all** beside *Showing:* goes back to every PO.
+
+Under the tiles, **every PO at a glance**:
+
+- how many POs there are, how many are **still open** (not delivered, archived or rejected) and how many are **waiting**;
+- the value **issued** and **received** this year, with last year's figure underneath;
+- a chart **by month** for the last 12 months (issued and received side by side), and one **by status**;
+- the **busiest organisations** of the last 12 months - click one to see all its POs;
+- **Show the figures** opens the month-by-month numbers as a table.
+
+Rejected POs never count as value, and money in different currencies is never added together: with more than one, pick the currency from **Currency**. You only ever see the POs of the companies you can see.
+
+![The Dashboard](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-dashboard.png)
+
+### One organisation at a glance
+
+In the list, a supplier, customer or one-off organisation in the **From / to** column is a link. Click it and the list shows only that organisation's POs, with a panel above them: its count, still open and waiting, the value **issued to them** and **received from them** this year and last, the same two charts and, for a supplier or customer, **Open in People** to go to its record. The address of the page includes the organisation, so you can bookmark it or send it to someone. **Show all** clears it.
+
+![One organisation, in dark mode](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-organisation-dark.png)
 
 **Overdue** means waiting longer than the working days set in Settings -> General (5 to start with) in a status that waits: new, awaiting documents, in approval or returned. The list shows how long each PO has waited, in red once it is overdue.
 

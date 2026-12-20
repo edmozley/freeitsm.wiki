@@ -239,6 +239,58 @@ A PO's **notes** go through `aiUntrustedWrap()` - they are often pasted from a s
 
 `purchase-orders/help.php` is drawn from `lang/<locale>/purchase-orders.php` `help.*`: 46 sections in six groups, each section's body built from the order and prefixes of its English keys (paragraphs, steps, lists, definitions, cards, notes, and the flows of "The life of a purchase order"). The pattern and the span-in-cards trap: [Help page house style - A help page drawn from its strings](Help-Page-House-Style#a-help-page-drawn-from-its-strings-19-dec-2026). It was rewritten on 19 Dec 2026 for the [help assistant](Help-Assistant): one job per section, the way there written out, `data-cap` on the administrator sections; `tests/help-search-questions.php` has ten purchase order questions, all reaching a right section.
 
+## The Dashboard and one organisation (7.0.0)
+
+Two screens, one set of figures. `purchase-orders/dashboard.php` (`PO_PAGE = 'dashboard'`) holds the tiles and every PO at a glance; the list (`index.php`) shows one organisation's panel when its name in **From / to** is clicked. Both are drawn by `partySummaryHtml()` + `wirePartySummary()` in `assets/js/purchase-orders.js` from the same summary shape.
+
+| Piece | Where |
+|---|---|
+| `PurchaseOrdersService::partySummary($conn, $ctx, $party)` | one organisation: `supplier_id`, `customer_tenant_id` or `party_name` (a one-off, exact match) |
+| `PurchaseOrdersService::overview($conn, $ctx)` | every PO the reader can see, plus `top` per currency |
+| `summarise()` (private) | the shared figures: count, open, waiting, `years`, `months`, `money[]`, `statuses[]` |
+| `allRows()` (private) | pages through `list()` so nothing stops at 500 |
+| `po.php?action=party_summary` / `overview` / `dashboard` | the endpoints (the last is the tiles) |
+| `--chart-series-1` / `--chart-series-2` in `theme.css` | issued / received, validated for both themes |
+
+**Every row, not the latest 500.** `list()` caps a page at 500, which made the tiles and any total quietly wrong on a busy install. `allRows()` pages through it and says when it gave up:
+
+```php
+private const ROWS_CAP = 20000;
+private static function allRows(PDO $conn, ActorContext $ctx, array $f): array
+{
+    $rows = [];
+    for ($offset = 0; $offset < self::ROWS_CAP; $offset += 500) {
+        $page = self::list($conn, $ctx, $f + ['limit' => 500, 'offset' => $offset]);
+        $rows = array_merge($rows, $page);
+        if (count($page) < 500) return [$rows, false];
+    }
+    return [$rows, true];
+}
+```
+
+Because it goes through `list()`, company scope (`scopeSql()`) applies with no extra code - the Dashboard can never count a PO the reader could not open. `overview()` returns `capped` and the page says so.
+
+**The month list is arithmetic, not dates.** The first version built it with `strtotime("-N months")` (local time) and `gmdate()` (UTC); across the October clock change one month came out twice and October vanished. The test caught it:
+
+```php
+[$cy, $cm] = [(int)gmdate('Y'), (int)gmdate('n')];
+for ($i = 11; $i >= 0; $i--) { $k = $cy * 12 + ($cm - 1) - $i; $months[] = sprintf('%04d-%02d', intdiv($k, 12), $k % 12 + 1); }
+```
+
+**Money is per currency, never added together**, and a rejected PO is never value (the same rule as `spend()` and `totals()`); it still counts in `statuses`. The busiest organisations are keyed the way the list filters them, so each one links straight to its panel:
+
+```php
+if ($r['party_type'] === 'supplier' && $r['supplier_id']) $party = ['supplier_id' => $r['supplier_id']];
+elseif ($r['party_type'] === 'customer' && $r['customer_tenant_id']) { $party = ['customer_tenant_id' => $r['customer_tenant_id']]; $customerIds[$r['customer_tenant_id']] = true; }
+elseif ($r['party_type'] === 'other' && trim((string)$r['party_name']) !== '') $party = ['party_name' => trim((string)$r['party_name'])];
+```
+
+A customer's row says "Company - the person on this PO", so the company names are looked up once from `tenants` for the top list.
+
+**The tiles are links now.** On the Dashboard each tile is `<a href="index.php?tile=...">`; the list reads `?tile=` (and `?supplier_id=` / `?customer_tenant_id=` / `?party_name=`) on load and only fetches the tile's label for the *Showing:* line. `setParty()` keeps the address in step with `history.replaceState`, so a filtered list can be bookmarked.
+
+**The charts** follow the dataviz rules: bars by month with a legend only when both series are present, a `title` tooltip per bar, horizontal bars by status with the status's own colour as a dot beside its name (never as the bar), and **Show the figures** as the table view. The status names sit in a `minmax(0, 15em)` column and ellipsis past that; the full name is in the tooltip.
+
 ## Tests
 
 | Test | What | Run |
@@ -246,6 +298,8 @@ A PO's **notes** go through `aiUntrustedWrap()` - they are often pasted from a s
 | `tests/purchase-orders.php` | 55: numbering, statuses, Files managed folders (incl. the year folder control), links, preview/summary, panels' `linkedTo` + `totals`, spend, AI tools and who is offered them | `FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/purchase-orders.php` from the test install |
 | `tests/purchase-orders-api.php` | 33 over HTTP: create/list/filter/get/patch/history/spend/statuses/delete; read-only key 403; a full key for an analyst without Register 403 (with a positive control); the approval routes - send, the registrar refused, a typed name required, approve, the signed record, reopen needs Register | `+ FREEITSM_TEST_URL=http://localhost/freeitsm-prtest` |
 | `tests/purchase-orders-settings.php` | 19 over HTTP: the settings page's API | as above |
+| `tests/purchase-order-party.php` | 23: one organisation's summary (counts, open, waiting, per-currency money, this year and last, the 12 months, statuses, the People link), the list filtered by supplier / customer / one-off, the Dashboard's `overview()` (every PO, the busiest organisations), module access refused | `FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/purchase-order-party.php` from the test install |
+| `tests/purchase-order-link-search.php` | 20: `linkSearch()` for each record type - by number, name, make/model; the ones already linked left out; scope | as above |
 
 ## Traps
 

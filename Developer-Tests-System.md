@@ -32,6 +32,8 @@ purpose.
 | [`purchase-order-companies.php`](#testspurchase-order-companiesphp) | Database (a ZZ second company, removed) |
 | [`purchase-order-assistant.php`](#testspurchase-order-assistantphp) | Database (ZZ rows, removed); optional stand-in AI |
 | [`purchase-order-assistant-chat.php`](#testspurchase-order-assistant-chatphp) | Database + the stand-in AI server it starts |
+| [`purchase-order-party.php`](#testspurchase-order-partyphp) | Database (ZZ rows, removed) |
+| [`purchase-order-link-search.php`](#testspurchase-order-link-searchphp) | Database (ZZ rows, removed) |
 | [`project-budget-accounts.php`](#testsproject-budget-accountsphp) | Database (+ HTTP) |
 | [`project-task-accounts.php`](#testsproject-task-accountsphp) | Database (+ HTTP) |
 | [`project-income-lines.php`](#testsproject-income-linesphp) | Database (+ HTTP) |
@@ -1102,6 +1104,22 @@ Ask AI and Draft ([developer guide](Purchase-Orders-Stage-4-Developer-Guide#ask-
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-assistant-chat.php
+```
+
+## `tests/purchase-order-party.php`
+
+One organisation at a glance and the Dashboard ([developer guide](Purchase-Orders-Developer-Guide#the-dashboard-and-one-organisation-700)). A ZZ supplier with seven POs: named as the supplier; every PO counted; still open leaves out rejected and archived; waiting; one money block per currency, never added together; issued this year with the archived one counted and the rejected one never; last year; received on its own; the 12 months ending with this month (the control that caught the clock-change bug); statuses with the rejected one included; the People link. The list filtered by supplier, by a one-off's exact name (not one that only starts the same) and by customer company. `overview()`: every PO the person can see, the busiest organisations for the last 12 months only and busiest first. Someone without the module refused both. 23 checks; the ZZ rows and the PO counters put back in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-party.php
+```
+
+## `tests/purchase-order-link-search.php`
+
+The search behind Link on a PO's Linked records card: each record type found by number, name or (assets) make and model, the ones already linked left out, an empty search giving the latest, and only what the person can see. 20 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-link-search.php
 ```
 
 ## `tests/purchase-orders-api.php`
