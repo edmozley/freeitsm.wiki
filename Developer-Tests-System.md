@@ -1317,3 +1317,12 @@ Verbose import logs ([Import logs - Developer Guide](Import-Logs-Developer-Guide
 php tests/import-log.php
 ```
 
+
+## Domains: #551 monitoring improvements
+
+| Test | What it proves | Needs |
+|---|---|---|
+| `tests/domains-dkim.php` | selector@subdomain hosts; a published Microsoft 365 selector is "found" or "waiting for its key" (info, 0 points), never "not published"; a selector with no record is still the warning (13) | internet (microsoft.com) |
+| `tests/domains-accept-findings.php` | owner-only by default, reason required, a past review date refused, only a finding on the last check, never the fatal ones; points back, kept visible, history; a changed finding and a passed review date count again, the owner told once; withdraw; the "editors" setting (23) | test database, two non-admin analysts |
+| `tests/domains-ct-kinds.php` | names and issuer families; the router's bell (none for renewals); first / renewal / same / new_name / new_issuer; serial backfill (13) | test database, no crt.sh |
+| `tests/domains-registrar-expiry.php` | lookups never move the date while the registrar's is set; registry date kept; in grace; clearing goes back; reg_grace vs reg_expired (13) | test database; internet for the last part |

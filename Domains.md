@@ -54,6 +54,15 @@ Every domain has a **Purpose**: primary, secondary, redirect only, email only, d
 
 The parent's **Overview** lists its subdomains with their grades. Upgrading an existing register: Database Verification links subdomains already in it, once.
 
+## Certificate Transparency: renewal or new? (#551)
+
+With the watch on (Domains -> Settings -> Monitoring), FreeITSM asks crt.sh weekly for every certificate issued for each domain.
+
+- **One row per certificate** - a precertificate and its certificate share a serial number and show as one row ("In 2 log entries").
+- Each new certificate is labelled **Renewal** (the same names from the same issuer family - routine, recorded as already seen, so it is not "New"), **New name** (a host name never seen on the domain) or **New issuer** (known names, an issuer never seen).
+- The domain's owner gets a **notification for New name and New issuer only** - never for renewals (switchable in Preferences -> Notifications). Workflows still receive every new certificate, with its label in `kind`.
+- The list shows **Current** certificates by default; **All** brings back the expired ones (remembered in your browser).
+
 ## Recorded certificates
 
 *Since 3.16.0.* The checks read the certificates on the domain, on `www` and on the extra hosts you list - whatever answers on the internet. **Recorded certificates** are for the rest: an internal server, a VPN appliance, a SAML or ADFS token-signing certificate, a code-signing or S/MIME certificate.
@@ -87,6 +96,23 @@ Each check is a pass, a note, a warning or a failure. Warnings and failures cost
 The checks cover **registration** (expiry, transfer lock, registry lock, how it renews), **DNS** (name servers, DNSSEC, CAA), **email** (SPF including its 10-lookup limit, DKIM, DMARC, MTA-STS, TLS reporting) and **certificates** (the domain, www, and any sub-domains you list).
 
 The domain page's **Overview** shows the three things most worth fixing; **Security and email** lists every check.
+
+### Accepting a finding on purpose (#551)
+
+*In the next release - [#551](https://github.com/edmozley/freeitsm/issues/551). Step-by-step with screenshots: [Domains monitoring improvements (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Domains-Monitoring-Improvements-Guide.pdf).*
+
+Some warnings describe something you chose: a domain classed as **Redirect** that still receives mail while a business moves, for example. On the **Security and email** tab, press **Accept** on that warning or failure, say why, and choose a date to look at it again (a year ahead is suggested, and it is optional).
+
+- Its **points come back**; the finding **stays visible**, greyed, with who accepted it, when and why. **Withdraw** undoes it.
+- An acceptance belongs to the finding **as it was**. If the finding changes (a different mail server, another record) it counts again and says it was accepted before.
+- When the **review date** passes, it counts again and the domain's owner gets a notification (switchable in Preferences).
+- An expired, lapsed or non-existent registration can **never** be accepted.
+- **Who may accept** - Domains -> Settings -> Monitoring -> *Who may accept a finding*: the domain's owner or its technical contact when that is one of your analysts, and administrators (**default**), or anyone who can edit the domain.
+- Every accept and withdraw is in the domain's History.
+
+### DKIM: not published, or waiting for its key (#551)
+
+A DKIM selector with **no record at all** is a warning (*not published*). A selector that **is** published - a CNAME pointing at your provider - but has no key behind it yet is a note, **not counted against the grade** (*waiting for its key*), with what to do. Microsoft 365 does this until DKIM signing is switched on, and for whichever of its two selectors is not in use after a key rotation - so a healthy Microsoft 365 domain no longer loses 5 points for it. A selector on a **sending subdomain** is written `selector@subdomain` in the DKIM selectors field: `s1@mail` is checked at `s1._domainkey.mail.<domain>`.
 
 > [!TIP]
 > **.uk domains** move between registrars by a change of registrar tag rather than an auth code, so most have no transfer lock at all. FreeITSM does not mark them down for it, but says so, and shows the lock as on for the registrars that do offer one.
@@ -180,6 +206,7 @@ Email alerts are **off until you switch them on** in **Domains → Settings → 
 - **A status can also pause the security checks** (after 6.7.0, [#551](https://github.com/edmozley/freeitsm/issues/551)). In **Domains -> Settings -> Statuses**, edit a status and clear **Run security checks for domains with this status**. Its domains then get no scheduled health checks and no weekly certificate or look-alike watches - so a domain you are letting go stops losing points as its DNS moves to the registrar's parking page. The domain's **Security** tab says the checks are paused and that the results shown are from the last check. Registration lookups carry on (you still see when it is released), and **Check now** still works. **On for every status by default** - nothing changes until you clear it.
 
 ![The status dialog with "Run security checks for domains with this status" switched off](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/551-status-checks.png)
+- **When the registrar and the registry disagree** (#551). In the renewal grace period many registries renew automatically and show next year's date while the registrar says the domain has expired. Type the registrar's date into the domain's **Registrar's expiry date** (Edit): a lookup never overwrites it, and while it is set the expiry date, the countdown and **every reminder follow it**. The registry's date is shown beside it; between the two the domain shows **In grace period** and the check says *expired at the registrar - in the renewal grace period*. Clear it to follow the registry again. Empty by default - nothing changes until you use it.
 - Optionally raise a **task or ticket** at the renewal window, assigned to the domain's owner.
 - The owner's **notification bell** hears about expiring domains, expiring certificates and detected changes whether or not email is on - each switchable in **System → Preferences**.
 - **Workflows** can trigger on any domain event.

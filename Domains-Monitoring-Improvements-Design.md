@@ -1,6 +1,6 @@
 # Domains monitoring improvements - Design
 
-**Status: PROPOSAL** (17 Dec 2026) - for [#551](https://github.com/edmozley/freeitsm/issues/551), raised by @srinivasansanthosh. Nothing here is built yet. The small parts of #551 are already built: see [What is already done](#what-is-already-done).
+**Status: AGREED (18 Dec 2026) - BUILT (20 Dec 2026), in the next release** - for [#551](https://github.com/edmozley/freeitsm/issues/551), raised by @srinivasansanthosh. User page: [Domains](Domains#accepting-a-finding-on-purpose-551); internals: [developer guide §8.4-8.7](Domains-Developer-Guide#84-dkim-not-published-vs-waiting-for-its-key-551); [guide with screenshots (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Domains-Monitoring-Improvements-Guide.pdf).
 
 ## The request
 
@@ -94,3 +94,13 @@ Keep both dates:
 |---|---|---|---|---|---|
 | 17 Dec 2026 | Points 4, 5 and 6A built straight away | design first / build | build | small and clear; 6A is a per-status tick, on by default, so nothing changes on upgrade | me, house rule "configurable where opinions differ" |
 | 17 Dec 2026 | 6A pauses checks and watches, not registry lookups | pause all monitoring / checks only | checks + watches | the registration must still be followed until the domain is released, as the requester asked | me, from the request |
+| 18 Dec 2026 | CT alerts: a bell for New name and New issuer only; renewals stay in the history, no digest | bell for all / new only / weekly digest | new only, no digest | keep alerts on unexpected issuance | @srinivasansanthosh |
+| 18 Dec 2026 | An acceptance belongs to the specific finding; a material change means reassessment | inherit / reassess | reassess - the match is the finding's key and identifying details | the requester's point; evidence is kept | @srinivasansanthosh |
+| 18 Dec 2026 | Who may accept a finding | anyone who can edit / owners | the domain's owner or technical contact analyst (and administrators), as a setting (default) - or anyone who can edit | the requester asked for owners; administrators added so a domain with no owner is not stuck; a setting because teams differ | @srinivasansanthosh + me (setting) |
+| 18 Dec 2026 | Reminders follow the registrar date when both are known; registry date visible, used when there is no registrar date | registry / registrar | registrar | it is the date you have to act on | @srinivasansanthosh |
+| 18 Dec 2026 | DKIM on subdomains | a selector table / selector@subdomain | selector@subdomain, with an example in the field's hint | clear enough, no new UI | @srinivasansanthosh |
+| 18 Dec 2026 | Review date on an acceptance | required (*Closest to ITIL* - risk acceptance is reviewed on a schedule) / optional | optional, a year ahead pre-filled | not answered against my recommendation; pre-filling keeps most acceptances reviewed | me |
+| 20 Dec 2026 | A renewal is stored as already seen | new until marked seen / seen | seen | the issue was the noise of short-lived certificates; a renewal is history, not news | me, while building |
+| 20 Dec 2026 | expiry_date stays the date everything uses; the registrar date overrides it while set | change every query / one column follows the other | one column follows | alerts, calendar, Watchtower, list and REST all keep working unchanged | me, while building |
+| 20 Dec 2026 | In grace is still an F (reg_grace) | a warning / F | F | it is expired where it must be renewed; the wording says what it is | me, while building |
+| 20 Dec 2026 | Acceptances are applied when the domain is read as well as when checked | at check only / also on read | also on read | a check stored before #551 has no match - nobody could accept until the next check | me, from the screen test |

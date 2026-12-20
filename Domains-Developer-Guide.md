@@ -181,6 +181,64 @@ Tests: `tests/domain-status-checks.php` (12 checks; also proves registry lookups
 
 `renderCerts()` in `assets/js/domains-view.js` used `cert.none_live` ("No certificates checked yet") whenever the list was empty. It now uses `cert.none_found` ("Checked {when} - no website certificate was found") once `D.checked_at` is set - a defensive domain with no website no longer looks as if it is waiting for a check.
 
+### 8.4 DKIM: not published vs waiting for its key (#551)
+
+`domainRunChecks()` asks TXT at the selector first. No key: it asks **CNAME** at the same name. A CNAME → `dkim_key_pending` (info, 0 points, params `selector`, `target`); nothing → `dkim_selector_missing` (warn, 5) as before. `domainDkimHost()` turns `s1@mail` into `s1._domainkey.mail.<domain>` and returns null for anything that is not a selector, so a stray word never becomes a DNS question. Why it matters: every Microsoft 365 domain with DKIM on publishes CNAMEs for selector1 and selector2 but a key behind only the one in use - the probe for #551 found microsoft.com, github.com, tesco.com, bt.com all in that state. Tests: `tests/domains-dkim.php` (live DNS, 13).
+
+### 8.5 Accepted findings (#551)
+
+`includes/domains/acceptances.php`; table `domain_finding_acceptances` (domain_id, finding_key, match_hash, finding_params, reason, review_date, accepted_by_id/name, accepted_datetime, review_notified_datetime).
+
+```php
+function domainFindingMatch(array $f): string
+{
+    $p = is_array($f['params'] ?? null) ? $f['params'] : [];
+    foreach (DOMAIN_ACCEPT_VOLATILE_PARAMS as $k) unset($p[$k]);
+    ksort($p);
+    return sha1((string)($f['key'] ?? '') . '|' . json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+}
+```
+
+- The **match** is key + identifying params (the MX host, the selector...), minus `days` - otherwise every acceptance would lapse the next day. A changed finding has another hash: the acceptance does not fit, and `domainApplyAcceptances()` marks it `acceptance.state = 'changed'` (the requester's point: reassess, never inherit).
+- `domainApplyAcceptances($conn, $id, $findings)` takes earlier markers off first (so it can run on a stored list), then sets `match` on every acceptable finding, `acceptance` (`accepted` | `review_due` | `changed`) and for an accepted one `accepted_weight` + `weight = 0`. It returns the acceptances newly due for review.
+- It runs in **three** places: `DomainsService::runChecks()` before storing (then re-grades and dispatches `domain.finding_review_due` once per acceptance, stamping `review_notified_datetime`); `domainReapplyAcceptances()` after an accept or withdraw (re-grades the stored check, no DNS); and `domainDetail()` on read - a check stored before #551 has no `match`, and without this nobody could accept anything until the next check (the screen test found it).
+- `DOMAIN_UNACCEPTABLE_FINDINGS` (`reg_expired`, `reg_grace`, `reg_redemption`, `dns_nxdomain`): an F whatever the points.
+- Who may: `domainMayAcceptFindings()` - setting `domain_accept_findings_by` (`owners` default: `owner_analyst_id`, `tech_analyst_id`, or `analystIsAdmin`; `editors`). Checked by `DomainsService::acceptFinding()` / `withdrawAcceptance()`, and given to the screen as `can_accept_findings`.
+- Endpoint `api/domains/findings.php` (POST `accept` / `withdraw`). History rows `finding_accepted`, `finding_acceptance_withdrawn`.
+
+Tests: `tests/domains-accept-findings.php` (23).
+
+### 8.6 Certificate Transparency kinds (#551)
+
+`domainCtScan()` now hands crt.sh's rows to `domainCtStore()` (testable without crt.sh). New columns `domain_certificates.serial_number`, `ct_kind`.
+
+```php
+if ($firstScan)                                          $kind = 'first';
+elseif ($serial !== '' && isset($seenSerials[$serial]))  $kind = 'same';
+elseif (array_diff($names, array_keys($seenNames)))      $kind = 'new_name';
+elseif (!isset($seenFamilies[$family]))                  $kind = 'new_issuer';
+else                                                     $kind = 'renewal';
+```
+
+- Rows are processed **oldest crt.sh id first**, so a precertificate is stored before its certificate and the certificate becomes `same`.
+- The issuer **family** is the organisation without the intermediate (`domainCtIssuerFamily()`): Let's Encrypt R10 → R11 is still a renewal.
+- `renewal` and `same` are stored `acknowledged = 1` - a routine renewal is history, not news, so it does not count in the tab badge or the register.
+- Entries stored before #551 get their serial on the next scan (the `UPDATE ... WHERE serial_number IS NULL`), then group on screen (`ctGroups()` in `domains-view.js`, by serial).
+- `domain.certificate_issued` carries `kind` (the most notable of the batch), `new_names` and the owner; it is now also a bell type, and `notificationsEntityFor()` returns null for `renewal` - no bell; workflows still get every one.
+
+Tests: `tests/domains-ct-kinds.php` (13).
+
+### 8.7 Registrar vs registry expiry (#551)
+
+Columns `domains.registrar_expiry_date` (typed, in `fieldMap()`) and `registry_expiry_date` (lookup only). **`expiry_date` stays the date everything uses** - alerts, calendar, Watchtower, the countdown - so none of those queries changed:
+
+- `applyLookup()` always writes `registry_expiry_date`, and drops `expiry_date` from its map while `registrar_expiry_date` is set.
+- `saveDomain()`: when `registrar_expiry_date` is sent, `expiry_date` is forced to it; cleared, back to `registry_expiry_date`.
+- `domainRunChecks()` gives `reg_grace` (fail 40, fatal, params `date`, `days`, `registry`) instead of `reg_expired` when the registrar date has passed and the registry's has not.
+- `domainDetail()` returns both dates and `in_grace`; the hero and the Overview show the pill and the registry date.
+
+Tests: `tests/domains-registrar-expiry.php` (13).
+
 ---
 
 ## 9. Companies
