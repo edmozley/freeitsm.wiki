@@ -16,6 +16,7 @@ purpose.
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
 | [`corner-spacing-guard.php`](#testscorner-spacing-guardphp) | Nothing (files only) - in CI |
 | [`import-log.php`](#testsimport-logphp) | Nothing (no database) - in CI |
+| [`spreadsheet-sheet-choice.php`](#testsspreadsheet-sheet-choicephp) | Nothing (temporary workbooks) - in CI |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
@@ -1272,6 +1273,14 @@ php tests/corner-spacing-guard.php --update   # after a conversion lowers a coun
 ```
 
 Runs in CI (*Web exposure* job), next to the font-size guard.
+
+## `tests/spreadsheet-sheet-choice.php`
+
+**After 7.1.0, [#557](https://github.com/edmozley/freeitsm/issues/557) part 2.** Which sheet of a workbook the cost centre and Accounts imports read ([#557 write-up](Issue-557-Import-Kept-The-Old-File#part-2-the-wrong-sheet-20-december-2026)): several sheets with the second active reads the second; a hidden first sheet reads the first visible; a very hidden active tab falls back to the first visible; one sheet; a CSV reports no sheet; both endpoints return the sheet, both screens show it and the import log uses the same rule. Real workbooks built with `spreadsheetZipStore()` in a temp folder. 12 checks, in CI (*imports read the sheet that was showing*). **Control:** the old reader read the first sheet - the old copy.
+
+```
+php tests/spreadsheet-sheet-choice.php
+```
 
 ## `tests/import-log.php`
 

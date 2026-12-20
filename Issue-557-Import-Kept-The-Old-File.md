@@ -104,6 +104,35 @@ After fixing an import file, **choose it again** before pressing Preview; the sc
 
 After 6.7.0 the reporter said the same error still came back - in another browser, in incognito, as another user, with the source file deleted. That rules out the browser's stale file reference this page fixed. Nothing on the server keeps a file between uploads (the upload is read in memory and its temporary file deleted), so the next step is evidence rather than a guess: **[Import logs](Import-Logs)** record, for every upload, the file's fingerprint and what was read from every row. The same fingerprint twice means the same bytes arrived; a different one means the new file was read, and the refused rows say why - which may be a different row, or an owner who is deactivated or in another company.
 
+## Part 2: the wrong sheet (20 December 2026)
+
+**What you saw.** Pasting the table into a brand-new file made the import work; the original file kept failing, as if an older version were read.
+
+**What was wrong.** An .xlsx does not keep its own version history - so it was not an old *version*. It was a different **sheet**. Both imports read the **first sheet** of a workbook, always:
+
+```php
+if ($wb && $rels && isset($wb->sheets->sheet[0])) {
+    $rid = (string)$wb->sheets->sheet[0]->attributes(...)['id'];
+```
+
+A workbook whose first tab was the original export (with the edited copy on another tab), or which had a **hidden** first sheet, imported rows the person had never seen. A fresh file has one sheet, which is why pasting fixed it.
+
+**The fix.** One function decides which sheet, `spreadsheetChooseSheet()` in `includes/spreadsheet.php`: the tab that was **showing when the file was last saved** (`workbookView activeTab` in `xl/workbook.xml`), never a hidden one (`state="hidden"` or `"veryHidden"`); otherwise the first visible sheet.
+
+```php
+$active = ($wb && isset($wb->bookViews->workbookView[0])) ? (int)$wb->bookViews->workbookView[0]['activeTab'] : 0;
+if (isset($sheets[$active]) && !$sheets[$active]['hidden']) return $pick($active, 'active');
+foreach ($sheets as $i => $s) if (!$s['hidden']) return $pick($i, 'first_visible');
+```
+
+`spreadsheetRead($path, $name, $sheetInfo)` reports the choice; both endpoints (`api/system/cost_centres.php`, `api/system/accounts.php`) return it as `sheet` (`spreadsheetSheetSummary()`), and the preview names it when the workbook has more than one sheet - with any hidden ones - so a wrong tab is seen before anything is imported. The [import log](Import-Logs) calls the same function, so the log and the import can never disagree about which sheet was read. The import dialog's help says it too.
+
+![The preview naming the sheet it read](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/issue-557-sheet-read.png)
+
+**How it was proved.** `tests/spreadsheet-sheet-choice.php` (12) builds real workbooks: several sheets with the second active (reads the second), a hidden first sheet (reads the first visible), an active tab that is very hidden (the first visible instead), one sheet, and a CSV (no sheet to report); plus the wiring in both endpoints, both screens and the log. **Control:** the old reader, given a workbook whose active tab is the second, read the first - the old copy. Screen: a three-sheet workbook previewed on System -> Cost centres names *Edited by Controlling* and the hidden sheet it skipped.
+
+**What this means for you.** Open the tab you want in Excel, save, and import - and the preview tells you which sheet it read.
+
 ## Related
 
 - [Cost centres](Cost-Centres#importing-and-exporting) · [Cost centres developer guide](Cost-Centres-Developer-Guide#the-screens-preview-and-import-send-the-same-bytes-557)
