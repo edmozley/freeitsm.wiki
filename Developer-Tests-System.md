@@ -18,6 +18,7 @@ purpose.
 | [`import-log.php`](#testsimport-logphp) | Nothing (no database) - in CI |
 | [`spreadsheet-sheet-choice.php`](#testsspreadsheet-sheet-choicephp) | Nothing (temporary workbooks) - in CI |
 | [`files-rename-redraw.php`](#testsfiles-rename-redrawphp) | Nothing (reads files-desktop.js) - in CI |
+| [`sso-login-log.php`](#testssso-login-logphp) | Database (a ZZ provider, removed) + HTTP |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
@@ -1274,6 +1275,14 @@ php tests/corner-spacing-guard.php --update   # after a conversion lowers a coun
 ```
 
 Runs in CI (*Web exposure* job), next to the font-size guard.
+
+## `tests/sso-login-log.php`
+
+**After 7.1.0, [#586](https://github.com/edmozley/freeitsm/issues/586).** Single sign-on in the User logins log ([developer guide](SSO-JIT-and-Profile-Sync-Developer-Guide#8-sign-ins-in-the-log-after-710-586)): `loginLogWrite()` writes method, provider and reason with the address and browser; through the real `oidc_callback.php` with a forged session for a ZZ provider, a refusal (state mismatch) is logged as failed with the provider's name and the reason shown, on the service desk, and a sign-in cancelled at the provider is logged with the provider's words, marked portal. Success needs a live IdP: its two writes, and the viewer's tag and reason, are checked in the source. 11 checks; the ZZ provider and its rows removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<test db> FREEITSM_TEST_URL=<test install> php tests/sso-login-log.php
+```
 
 ## `tests/files-rename-redraw.php`
 

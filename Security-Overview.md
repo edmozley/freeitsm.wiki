@@ -30,7 +30,7 @@ At the top: how many ways in are on, how many rows are amber, and how many addre
 
 | What | Where |
 |---|---|
-| Analyst and portal sign-ins (successful and failed) | Reporting → Logs → User logins - portal rows carry a **Portal** tag |
+| Analyst and portal sign-ins (successful and failed) | Reporting → Logs → User logins - portal rows carry a **Portal** tag; single sign-on rows a **Single sign-on** tag with the provider, and refused ones the reason (after 7.1.0, [#586](https://github.com/edmozley/freeitsm/issues/586)) |
 | API and MCP calls | System → API → Activity (never the content) |
 | API refusals, alerts, bans | System → API → Threat protection |
 | Portal sign-ups | System → Security → Portal registrations |

@@ -425,6 +425,25 @@ try {
 
 `tests/password-managed-elsewhere.php` (17 checks): the rule for every kind of account (CardDAV included), both endpoints through HTTP (with a local account and the flagged account as controls), the stored hash unchanged, and both screens rendered for an SSO and a local account.
 
+## 8. Sign-ins in the log *(after 7.1.0, #586)*
+
+`api/auth/oidc_callback.php` wrote nothing to `system_logs`, so single sign-on never appeared in Reporting -> Logs -> User logins. Now one writer, `loginLogWrite()` in `includes/login_log.php`, writes the same `login` row a password sign-in does (`username`, `success`, `ip_address`, `user_agent`, `portal`) plus `method` = `'sso'`, `provider` (the `display_name`) and, for a refusal, `reason`.
+
+The callback keeps what it has learned so far in `$ssoLog` - the provider once it is loaded, the IdP's email (or preferred username), then the matched analyst - and writes one row:
+
+```php
+function ssoBail(string $msg): void {
+    ssoLogAttempt(false, $msg);   // GH #586: every refusal is recorded, with the reason - before the session is cleared
+```
+
+Every refusal already goes through `ssoBail()`, so one line covers them all - including the ones before the provider is known (state mismatch, an expired sign-in, a cancel at the IdP), where `ssoLogAttempt()` looks the provider up from `$_SESSION['oidc_provider_id']`. It runs **before** `ssoBail()` clears the OIDC session, or the provider and the portal would be lost. Success writes `ssoLogAttempt(true, '', false)` once the analyst's session is set, and `completeSelfServiceSso()` writes `ssoLogAttempt(true, '', true)` for the portal (and the analyst portal's fallback to it). `analyst_id` is set for an analyst; a portal row has none, as `portalLoginLog()` does.
+
+The viewer (`reporting/logs/includes/log_page.php`, `renderLoginLogs()`) adds the tag (`reporting.logs.sso_tag_provider`) and `.log-reason` under a Failed status. Rows written before this have no `method`: they are password or LDAP sign-ins, shown as before.
+
+**Not changed:** password and LDAP sign-ins still use `logLoginAttempt()` in `auth/login.php`, and the portal's `portalLoginLog()` - same row shape.
+
+Test: `tests/sso-login-log.php` (11) - the row, and refusals through the real callback with a forged session for a ZZ provider (state mismatch on the service desk; cancelled at the provider on the portal). A successful sign-in needs a live IdP, so its two writes are checked in the source.
+
 ## What changed at merge time
 
 The review asked for ten changes; Sandy made them in one commit (`f8d57cf0`). When merging I found two review items only half done, a few new issues, and one thing neither of us had thought about. For the record:

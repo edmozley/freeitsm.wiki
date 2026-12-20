@@ -205,6 +205,16 @@ So for those accounts:
 
 **Not affected:** accounts with a FreeITSM password (nothing changes for them), and portal contacts imported from a **CardDAV** address book, which still sign in with a FreeITSM password. There is no setting: no install would want a form that changes an unused password. How it works: [SSO developer guide](SSO-JIT-and-Profile-Sync-Developer-Guide#7-changing-a-password-when-you-sign-in-elsewhere-after-650).
 
+## Sign-ins in the log *(after 7.1.0, [#586](https://github.com/edmozley/freeitsm/issues/586))*
+
+Every sign-in through single sign-on is recorded in **Reporting -> Logs -> User logins**, the same as a password sign-in - so an audit (ISO 27001, TISAX) can show who signed in to the service desk and when, and who was refused, even when nobody has a local password.
+
+- A successful one is tagged **Single sign-on: <provider>** (the provider's name in System -> Single sign-on), with the account, the address and the browser.
+- A refused one is **Failed**, with the **reason the person was shown** underneath - for example *No analyst account exists for ...*, *Your account is not assigned to this sign-in method*, *Your account is inactive*, *not in the group that gives analyst access*, a security check that failed, or a sign-in cancelled at the provider.
+- Portal sign-ins carry the **Portal** tag as well.
+
+![Single sign-on rows in the User logins log](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/sso-login-log.png)
+
 ## Single logout
 
 Signing out of FreeITSM also ends the session at the identity provider via its `end_session_endpoint`, so the user isn't silently re-authenticated on the next visit.
