@@ -1,6 +1,6 @@
 # Read only access for more modules - design
 
-**Status: PROPOSAL** (18 Dec 2026) - for [#585](https://github.com/edmozley/freeitsm/issues/585), raised by @BWS-Support. Nothing is built yet.
+**Status: AGREED** (18 Dec 2026 - @BWS-Support: "go with the smaller modules first"; building from 20 Dec 2026, Projects first). Was **PROPOSAL** (18 Dec 2026) - for [#585](https://github.com/edmozley/freeitsm/issues/585), raised by @BWS-Support.
 
 ## The request, in short
 
@@ -81,3 +81,6 @@ Anything that could differ between teams is already the per-module level. The on
 | 18 Dec 2026 | Reuse #180's pattern unchanged | a new mechanism / **#180's** | #180's | it is complete, tested, and already guarded by a coverage test | me |
 | 18 Dec 2026 | A module joins only when every write asks | partial / **all or nothing** | all or nothing | a partial Read only would be a promise with a hole in it | #180's rule |
 | 18 Dec 2026 | "Read only everywhere" switch | build it / **not now** | not now | the per-module level covers the case; add it later if asked | me |
+| 18 Dec 2026 | Order | Tickets first / **smaller modules first** | smaller first: **CMDB, Projects, Knowledge, Contracts (and suppliers, if not already covered by Contracts), Assets** - Tickets matters least to their auditors | the modules their audit needs | @BWS-Support |
+| 20 Dec 2026 | Tasks of a members-only project (asked while planning Projects) | follow Tasks / follow the project / **a setting** | a setting, default today's behaviour: Projects -> Settings -> General -> *Who sees the tasks of a members-only project* - for everyone, not only Read only people ([Projects internals 8.1](Projects-Internals-1-Architecture)) | some teams want tasks handed outside the team to stay visible; confidential work does not | Ed |
+| 20 Dec 2026 | Which module first | **Projects** | Projects | the reporter's members-only question was about Projects; fewest writes of the five | me |
