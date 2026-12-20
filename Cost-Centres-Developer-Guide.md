@@ -100,6 +100,8 @@ TRAP: *chosen* with nothing ticked returns `1 = 0` - nothing, never everything. 
 
 **Design decisions (2026-12-20):** observers are **People groups** (the owner's kind of group), so they work for portal users and staff alike - the question of which the teams are is still open; **several groups per cost centre** answers "OR or AND?" either way; a parent's observer sees its children, like a parent's owner answers for its budget; the observe-all groups are a setting rather than ticking Controlling on every cost centre; *chosen* with nothing ticked fails closed. The observers' own view waits for the client's answers (which records, portal or staff, which fields).
 
+**Feature Bingo:** card `system.cost_centre_observers` (lights when any cost centre has an observer group).
+
 **Tests:** `tests/cost-centre-observers.php` (17) - several groups per cost centre, a parent's observer sees its child, AND as well as OR, analysts and portal users, a switched-off group counts for nothing and cannot be added, observe-all = every cost centre, removing, deleting a group cascades, the endpoint lists and saves. `tests/report-packs-po-cost-centres.php` (10) - every PO by default, ticked = it and those beneath, no cost centre, nothing ticked = nothing, the spend chart and figures follow, the choices. `tests/purchase-order-party.php` - the list's *none* filter.
 
 ## Traps
