@@ -100,6 +100,39 @@ The parent task's title and description and the custody note on issued kit are s
 
 `setStatus()` changes the case only. A step still open is someone's job; closing it silently would hide that. The UI says how many are open before **Done**.
 
+### Changing a case - `updateCase()` *([#588](https://github.com/edmozley/freeitsm/issues/588))*
+
+`updateCase($conn, $ctx, $id, $in)` changes only the fields sent - `person_name`, `person_email` (both only while `user_id` is null: after that they belong to Users), `job_title`, `effective_date`, `owner_analyst_id` (through `setOwner()`), `notes` - and writes one `jml_audit` row per real change, old and new value. A save with nothing changed writes nothing.
+
+When the date moves, the case's own task is set to the new date whatever happens, and - unless `move_steps` is false - every **open** step moves by the same number of days:
+
+```php
+$days = (int)round((strtotime($newDate) - strtotime($oldDate)) / 86400);
+$shift = fn(?string $d) => $d ? (new DateTimeImmutable(substr($d, 0, 10)))->modify(sprintf('%+d days', $days))->format('Y-m-d') : null;
+foreach (self::caseSteps($conn, (int)$c['parent_task_id']) as $s) {
+    if ($s['is_closed'] || (!$s['due_date'] && empty($s['start_date']))) continue;
+    $patch = ['id' => (int)$s['id']];
+    if ($s['due_date']) $patch['due_date'] = $shift($s['due_date']);
+    if (!empty($s['start_date'])) $patch['start_date'] = $shift($s['start_date']);
+    TasksService::saveTask($conn, $ctx, $patch);
+    $moved++;
+}
+foreach (self::caseTickets($conn, $id) as $t) {
+    if ($t['is_closed'] || $t['in_trash'] || !$t['due_date']) continue;
+    TicketsService::updateTicket($conn, $ctx, (int)$t['id'], ['work_start_at' => $shift($t['due_date']) . ' 00:00:00', 'work_all_day' => 1], true);
+    $moved++;
+}
+```
+
+- **The gap is kept, not recomputed from the template.** A step someone moved by hand keeps its own offset; the template may have changed since the case was opened.
+- **Through the services**, never a bare `UPDATE tasks`: `saveTask()` and `updateTicket()` write each record's own history, so a step's owner can see why its date changed.
+- **Closed steps never move** - a finished step happened when it happened. A ticket in the trash is left alone too.
+- **The text follows:** `refreshTaskText()` rewrites the case task's title (*Starter: Jo Bloggs (17 Nov 2026)*) when the name or date changed. A ticket's subject keeps the date it was raised with - it is the email subject the requester already has.
+
+`api/starters/update.php` allows the case's owner or `starters.manage` - the same rule as cancelling or reopening in `status.php`. The page (`starters/view.php`, `#jmlEditModal`; `editCase()` in `assets/js/starters-view.js`) shows the **Move the steps' dates too** tick only once the date has changed and something is still open to move.
+
+**Design decisions (2026-12-20):** whether the steps move is a **tick in the Edit dialog, on by default**, not a setting in Starters -> Settings as the issue first suggested: the right answer differs from one change to the next (a start date that slipped - move them; a date typed wrong when the steps were already right - do not), so it is decided where the change is made, with "move" as the default. Edit uses the cancel/reopen permission rather than a new capability: changing the details is the same kind of responsibility as shelving the case. Template is not on the dialog - **Use template** already exists for a case opened without one, and swapping the template of a case with steps is a different job.
+
 ### Kit and the account
 
 `issueKit()` / `recoverKit()` check `analystCanAccessAsset` (the custody methods do not check scope themselves) and then call Assets. `markLeft()` refuses a directory-managed person (`users.is_managed`) - the next sync would undo it - and otherwise runs `UPDATE users SET ` + `userActiveSets(false)`.
@@ -121,6 +154,7 @@ Every endpoint starts with `includes/starters/api_bootstrap.php` (signed in, `re
 | `templates.php` | GET - templates with steps; POST save/delete (needs `starters.templates`) |
 | `form_questions.php` | GET `?form_id=` - the answerable questions of the newest version of a form (label, type, options), for the rule and wording editors |
 | `use_template.php` | POST - apply a template to a case opened without one, or where no rule matched |
+| `update.php` | POST - change a case's details, and move its open steps with the date (#588; owner or `starters.manage`) |
 
 ## 4. Every place a module is registered
 
@@ -170,7 +204,7 @@ The steps in the demo were produced by evaluating each template's "only if" rule
 
 ## 7. Tests
 
-`tests/starters.php` (45 checks) - writes, so it needs both `FREEITSM_TEST_DATABASE` and `FREEITSM_BASE_URL` pointing at a throwaway install, and removes everything it makes. It checks that steps become subtasks due on the right days, that progress follows a step closed in Tasks, that kit goes through Assets custody and a Retired status retires it, that Left switches the person off (and is refused for a directory-managed one), that the People page lists the cases, that a form's answers choose the template, skip the steps whose "only if" fails and fill `{Question}`, that a template with questions waits for answers given on the task, and that a GET cannot change a case.
+`tests/starters.php` (66 checks) - writes, so it needs both `FREEITSM_TEST_DATABASE` and `FREEITSM_BASE_URL` pointing at a throwaway install, and removes everything it makes. It checks that steps become subtasks due on the right days, that progress follows a step closed in Tasks, that kit goes through Assets custody and a Retired status retires it, that Left switches the person off (and is refused for a directory-managed one), that the People page lists the cases, that a form's answers choose the template, skip the steps whose "only if" fails and fill `{Question}`, that a template with questions waits for answers given on the task, and that a GET cannot change a case. **Editing (#588):** a date a week later moves each open step by seven days and leaves a finished one, the case task follows (date and title), every change is in the history with both values, the tick off moves nothing, a save with no change writes nothing, a bad date, an empty name and a bad email are refused, and the endpoint saves for the owner. `tests/starters-tickets.php` adds that an open ticket step's start moves and a closed one does not.
 
 ## 8. Not built yet
 

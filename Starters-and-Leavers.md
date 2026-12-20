@@ -39,6 +39,19 @@ The case itself becomes a task, due on the date, called something like *Leaver: 
 
 If a step cannot be added (a team that has since been deleted, say), the case is still opened with the others, and its history says which step failed and why.
 
+### Changing a case *([#588](https://github.com/edmozley/freeitsm/issues/588))*
+
+Dates move - a start date slips, a notice period is cut short. **Edit** on the case page changes:
+
+- the **name** and **email** - while the case is not linked to anyone in Users (once it is, they come from the person's record there);
+- the **job title**, the **date**, the **owner** and the **notes**.
+
+When the date changes, **Move the steps' dates too** appears, ticked. Every step still open - a task or a [ticket](#steps-as-tickets-520) - moves by the same number of days, so a step due three days before the old first day is due three days before the new one. Finished steps stay where they are: they happened when they happened. Untick it when only the case's date was wrong and the steps were already right. The case's own task is always due on the case's date, and its title follows the new name and date.
+
+Every change goes in the case's **history**, with the old and new value - *Changed the date from 10 Nov 2026 to 17 Nov 2026*, then *Moved the dates of 7 open steps with it*. The owner, or anyone who manages Starters & leavers, can edit a case.
+
+![Edit the case](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/starters-edit-case.png)
+
 ## Templates
 
 **Settings → Templates** (permission: *Manage templates*). A template is for one kind - starters, movers or leavers - and lists its steps:
@@ -161,6 +174,7 @@ A case belongs to the person's company; a starter not yet in Users belongs to th
 | Issue and recover kit | ...and access to **Assets** |
 | Change templates | **Manage templates** (`starters.templates`) |
 | Cancel or reopen any case | **Manage Starters & leavers** (`starters.manage`), which also covers templates - or be the case's owner |
+| Edit a case's details (#588) | The same: **Manage Starters & leavers**, or be the case's owner |
 
 When an analyst leaves, the [analyst-leaving tool](Analysts-Leaving) lists the open cases they own and hands them on with the rest of their work.
 
