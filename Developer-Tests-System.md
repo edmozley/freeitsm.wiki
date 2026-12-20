@@ -17,6 +17,7 @@ purpose.
 | [`corner-spacing-guard.php`](#testscorner-spacing-guardphp) | Nothing (files only) - in CI |
 | [`import-log.php`](#testsimport-logphp) | Nothing (no database) - in CI |
 | [`spreadsheet-sheet-choice.php`](#testsspreadsheet-sheet-choicephp) | Nothing (temporary workbooks) - in CI |
+| [`files-rename-redraw.php`](#testsfiles-rename-redrawphp) | Nothing (reads files-desktop.js) - in CI |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
@@ -1273,6 +1274,14 @@ php tests/corner-spacing-guard.php --update   # after a conversion lowers a coun
 ```
 
 Runs in CI (*Web exposure* job), next to the font-size guard.
+
+## `tests/files-rename-redraw.php`
+
+**After 7.1.0, [#587](https://github.com/edmozley/freeitsm/issues/587).** Files never redraws under an open rename box ([#587 write-up](Issue-587-New-Folder-Error)): `render()` and `onChanged()` hold while renaming, the box marks and clears it, a held refresh is done when it closes, and the blur finishes on the next tick. 5 checks, in CI. **Control:** the file before the fix fails all five (`php tests/files-rename-redraw.php <old copy>`).
+
+```
+php tests/files-rename-redraw.php
+```
 
 ## `tests/spreadsheet-sheet-choice.php`
 

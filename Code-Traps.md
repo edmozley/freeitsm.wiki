@@ -139,6 +139,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **Forms: a per-form setting goes in `copyForm()`, never in one caller** *(20 December 2026, #597)*: Save as new version and Duplicate share `FormsService::copyForm()`; a setting copied by only one of them is kept by a new version and quietly lost by a duplicate (or the other way round). See [Forms - Duplicating a form](Forms#duplicating-a-form-after-710-597).
 
+- **Files: never redraw an Explorer under an open rename box, and never finish a rename inside its blur** *(20 December 2026, #587)*: removing a focused box fires its blur; a blur handler that redraws the same list from inside that removal throws "Failed to set innerHTML ... moved in a blur event handler". `render()` holds while `renaming`; the blur finishes on the next tick. See [#587](Issue-587-New-Folder-Error).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.
