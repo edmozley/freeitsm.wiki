@@ -12,7 +12,7 @@ Asked for in [discussion #54](https://github.com/edmozley/freeitsm/discussions/5
 
 | File | Role |
 |---|---|
-| `tickets/index.php` | The combobox, the chosen-state chip, the inline new-requester panel, and the browse modal — all inside `#newTicketModal` |
+| `tickets/index.php` | The combobox, the chosen-state chip, the inline new-requester panel, and the browse modal — all inside `#newTicketModal` (a full-screen view since #595 - [New ticket view - Developer Guide](New-Ticket-View-Developer-Guide)). The box's `blur` closes the list, because a click into the description editor (an iframe) never reaches the document click handler |
 | `assets/js/inbox.js` | `initRequesterPicker()` and the `req*` functions; `createNewTicket()` sends the result |
 | `assets/css/inbox.css` | `.req-*` rules, including the `[hidden]` override described in §7 |
 | `lang/en/tickets.php` | `tickets.new_ticket_modal.requester_*` |

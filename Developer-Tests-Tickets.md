@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
+| [`new-ticket-pictures.php`](#testsnew-ticket-picturesphp) | Database (ZZ tickets, files removed) + HTTP |
 | [`ticket-reply-drafts.php`](#teststicket-reply-draftsphp) | Files + Database (ZZ rows, removed) |
 | [`problem-resolved-tickets.php`](#testsproblem-resolved-ticketsphp) | Database (rolled back) |
 | [`problems-table-and-report-packs.php`](#testsproblems-table-and-report-packsphp) | Database (rolled back) + HTTP |
@@ -42,6 +43,14 @@ a calendar.
 | [`test_email_thread.php`](#teststest_email_threadphp) | ⚠️ Not a test — see below |
 
 ---
+
+## `tests/new-ticket-pictures.php`
+
+**After 7.1.0, [#595](https://github.com/edmozley/freeitsm/issues/595).** Pictures pasted into the New ticket description ([developer guide](New-Ticket-View-Developer-Guide)): a pasted picture is stored as an inline attachment of the first email and the body points at it through get_attachment.php; no `data:` image, remote picture or script survives; formatting is kept; a token typed into the text stays text; the preview is the words; bytes that are not a picture, and the 21st picture, are counted as skipped while the ticket still stands; plain text without the editor is unchanged; and the endpoint stores `body_html` with its picture. 19 checks. Creates real tickets (the ticket.created events fire) with a ZZ requester at example.invalid, and removes tickets, emails, pictures (rows and files) and the requester in `finally`. **Control:** on the code before #595 `description_html` is ignored, so every picture check fails.
+
+```
+FREEITSM_TEST_DATABASE=<test db> FREEITSM_TEST_URL=<test install> php tests/new-ticket-pictures.php
+```
 
 ## `tests/ticket-reply-drafts.php`
 

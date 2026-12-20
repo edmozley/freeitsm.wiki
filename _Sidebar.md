@@ -358,6 +358,7 @@
     - [↳ 🛠️ Ticket numbering — Developer Guide](Ticket-Numbering-Developer-Guide)
   - [↳ 🙋 Raising a ticket for someone else](Raising-Tickets-for-Others)
     - [↳ 🛠️ Raising tickets for others — Developer Guide](Raising-Tickets-for-Others-Developer-Guide)
+  - [↳ 🖼️ The New ticket view — Developer Guide](New-Ticket-View-Developer-Guide)
   - [↳ 🔀 Merging tickets](Merging-Tickets)
     - [↳ 🛠️ Merging tickets — Developer Guide](Merging-Tickets-Developer-Guide)
   - [↳ 🔒 Confidential tickets](Confidential-Tickets)

@@ -601,7 +601,7 @@ function syncNewTicketDepartment() {
 
 - It follows the company the ticket is **for**: the one chosen on the form in the all-companies view, else the active company. Before a company is chosen it shows the box if any company would.
 - **Hidden, the value is cleared.** `createNewTicket()` then sends `department_id: null`, `TicketsService::createTicket` gets no explicit department, and `ticketDepartmentForNewTicket()` applies that company's default on the server. Nothing in the browser knows what the default is, and nothing needs to.
-- The Department / Type / Priority row is a CSS grid; its column count is re-counted so a hidden box leaves no gap.
+- The Department / Type / Priority row is a CSS grid; its column count is re-counted so a hidden box leaves no gap. *Since the full-screen New ticket view (#595) that row is a flex column in the Details panel (`.nt-props`), which ignores the grid count - a hidden box leaves no gap there either. See [New ticket view - Developer Guide](New-Ticket-View-Developer-Guide).*
 
 It is called from `openNewTicketModal()` and from both branches of `onNewTicketCompanyChange()`, so it follows a company picked by hand or pre-selected from the analyst's preference (see [All companies ticket view - Developer Guide](All-Companies-Ticket-View-Developer-Guide) section 6).
 

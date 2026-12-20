@@ -362,6 +362,22 @@ Every 60 seconds an open inbox checks the mailboxes and then asks `api/tickets/g
 
 **Clicking the mail icon says why a mailbox failed** (6.0.0, [#507](Issue-507-Restored-Tab-Refused-Every-Save)): a message names the mailbox and gives the error - a server that cannot be reached, a password that was refused. The check every 60 seconds stays quiet, so a mailbox that is down doesn't pop up a message every minute; its failures are in the mailbox's activity as before.
 
+### The New ticket view, and pasting pictures *(after 7.1.0, [#595](https://github.com/edmozley/freeitsm/issues/595))*
+
+**New** opens a full-screen view laid out like a ticket opened full screen: what you write on the left - the **requester**, the **subject** and a **rich text editor** for the description - and the ticket's **Details** down the right: the company (in the all-companies view), the mailbox replies are sent from, department, type, priority, sensitivity and any custom fields. On a narrow screen the details move under the description.
+
+- **Paste a screenshot** (Ctrl+V) or **drag a picture** into the description, or use the picture button. It becomes part of the ticket: shown in the conversation like a picture in an email, and sent as a real picture when you reply. Large pictures are scaled down (longest side 1,600 pixels).
+- The editor has headings, bold, italic, underline, strikethrough, lists, links and tables - the formatting that is kept when the ticket is saved.
+- A picture that cannot be kept - too large, more than 20, or refused by your attachment rules - is left out and you are told, so you can add it as a note; the ticket is still created.
+
+| Before | After |
+|---|---|
+| ![The old New ticket dialog](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/new-ticket-before-595.png) | ![The full-screen New ticket view with a pasted picture](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/new-ticket-full-screen.png) |
+
+![A pasted picture in the ticket](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/new-ticket-pasted-picture.png)
+
+*Developers:* [New ticket view - Developer Guide](New-Ticket-View-Developer-Guide) (how pictures are stored, and why it works this way).
+
 ### Raising a ticket for someone else
 
 The **New Ticket** modal's requester is a single searchable field: type a name or an email address and pick the person, with their company shown beside them. Anyone not on the system yet is added inline, keeping whatever you already typed. See **[Raising a ticket for someone else](Raising-Tickets-for-Others)** — and the [Developer Guide](Raising-Tickets-for-Others-Developer-Guide) for the request flow, the two authorisation points, and the company-scoping fix that came with it.
@@ -370,7 +386,7 @@ The **New Ticket** modal's requester is a single searchable field: type a name o
 
 A ticket's send-from mailbox is resolved from its emails' `mailbox_id`. Emailed tickets get this for free, but a manually-raised ("on behalf of someone") ticket used to leave it NULL — so replying failed with *"Could not determine mailbox for this ticket."*
 
-The **New Ticket** modal now has a **"Send replies from"** dropdown so a manual ticket is paired with a mailbox up front. `create_ticket.php` stamps the chosen `mailbox_id` on the initial email, so replies just work.
+The **New Ticket** view has a **"Send replies from"** dropdown (in its Details panel) so a manual ticket is paired with a mailbox up front. `create_ticket.php` stamps the chosen `mailbox_id` on the initial email, so replies just work.
 
 - The list (via `api/tickets/get_sendable_mailboxes.php`) is scoped to the company the ticket is being raised in — its **pinned** mailbox(es) **plus shared-intake** ones — and only those that are **active and signed-in** (so the choice can actually send).
 - **Multi-tenant safe** — a read-only company label sits next to the field at N>1 so it's clear which company's mailboxes these are, and the server **rejects** a mailbox that doesn't belong to that company.
