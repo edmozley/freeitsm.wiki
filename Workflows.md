@@ -94,7 +94,7 @@ we are still waiting for your answer to our question of {{last_message.sent}}:
 - Closed and deleted tickets are never looked at.
 - It needs the **workflow_scheduled** job (System → Background jobs), like every time-based trigger.
 
-**Merge codes:** `{{waiting.days}}` is the step that fired, `{{waiting.actual}}` how many days it has really waited (more than the step after a catch-up), `{{waiting.since}}` when the wait began, plus every `{{ticket.*}}` code and `{{last_message.*}}` (below).
+**Merge codes:** `{{waiting.days}}` is the step that fired, `{{waiting.actual}}` how many days it has really waited (more than the step after a catch-up), `{{waiting.since}}` when the wait began (in your date and time format and time zone), plus every `{{ticket.*}}` code and `{{last_message.*}}` (below).
 
 **For developers**
 

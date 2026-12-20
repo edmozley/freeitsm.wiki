@@ -156,10 +156,17 @@ $fired += workflowEmitOnce($conn, TICKET_WAITING_EVENT, "ticket:{$id}:waiting:{$
     'waiting' => [
         'days'   => $latest,   // the step - what a Waiting · Days condition tests
         'actual' => $days,     // how long it has really waited (more than days after a catch-up)
-        'since'  => $fp,
+        // GH #581: {{waiting.since}} goes into emails, so it is the install's date and time
+        // format in its time zone ("17 Dec 2026 08:55"), as {{last_message.sent}} is.
+        // TRAP: format the PAYLOAD only, never $fp. $fp is the raw UTC value (GREATEST() of a
+        // DATETIME and a text default gives "2026-12-17 07:55:42.000000") and it is also the
+        // once-per-wait fingerprint above - change it and every step already sent fires again.
+        'since'  => fmt_datetime($fp),
     ],
 ]) ? 1 : 0;
 ```
+
+**`waiting.since` is formatted, the fingerprint is not** ([#581](Issue-581-Waiting-Since-Date-Unformatted)). Until the fix the payload carried `$fp` itself, so a reminder email said *2026-12-17 07:55:42.000000*, in UTC. The fingerprint has to stay the raw value: it is what `workflow_scheduled_emissions` matches to fire each step once per wait.
 
 | Ledger column | Value |
 |---|---|

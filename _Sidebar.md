@@ -814,6 +814,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🕐 #581 A reminder showed the date unformatted](Issue-581-Waiting-Since-Date-Unformatted)
   - [↳ 📥 #557 Fixing an import file did not take](Issue-557-Import-Kept-The-Old-File)
   - [↳ 🔑 #561 Single sign-on could lock everyone out](Locked-Out-Of-FreeITSM)
   - [↳ 📜 #552 A lease cut off on a desktop](Issue-552-Lease-Page-Cut-Off-On-Desktop)
