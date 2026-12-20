@@ -208,6 +208,14 @@ Calendar was the first, with GH #302: its 11 hard-coded oranges became `--cal-ac
 
 ---
 
+## 5a. Forms and pickers
+
+*(20 December 2026, learned on the full-screen New ticket, #595 - each one found by Ed using it.)*
+
+- **Never auto-focus a box that opens a list on focus** - a searchable picker such as the requester's opens its list over the rest of the form. Let the person click into it.
+- **A list opened from a box closes on the box's `blur`** as well as on a click elsewhere. A rich text editor is an iframe, so a document click handler never hears a click inside it. Example: `initRequesterPicker()` in `assets/js/inbox.js`.
+- **`autocomplete="off"` on free-text boxes whose old values are noise** - a ticket's Subject, a new person's name and email on a form for somebody else. The browser's own list pops up over the form otherwise. Leave it on where it helps the person typing (their own sign-in, their own address).
+
 ## 6. Phones
 
 Everything phone-specific lives inside `@media (max-width: 768px)`, so **the desktop never changes because of a phone fix**. See [Mobile-friendly techniques](Mobile-Friendly-Techniques) and the module's own mobile page before changing anything. A shared component may carry its own phone rules in its own stylesheet, gated the same way (`action-row.css` does).

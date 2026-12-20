@@ -133,6 +133,10 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 - **Read the existing seeds before seeding.** Database Verification has always seeded a "Portal" ticket origin; a new "Self-service portal" beside it was caught only in testing (discussion #568, [Tickets settings - Portal origin](Tickets-Settings-Developer-Guide#portal-origin-tickets_portal_origin_id-discussion-568)).
 - **A ribbon built from the design goes stale after a one-click change.** The Report Packs designer's `commit()` never rebuilds the ribbon (that would destroy a colour picker mid-drag), so a one-click control that shows its own state - a scheme, a palette, the page size - rebuilds it itself after committing.
 
+- **Report Packs: "only the ticked cost centres" with nothing ticked shows nothing** *(20 December 2026)*: `rpPoCostCentreClause()` returns `AND 1 = 0` for an empty list - "simplifying" it to no condition would turn a team's pack into every cost centre's orders. See [Cost centres - Developer Guide](Cost-Centres-Developer-Guide#observers-and-cost-centres-on-reports-71).
+- **New ticket pictures: the token carries a nonce per request** *(20 December 2026, #595)*: `ticketHtmlTakeImages()` swaps each pasted `data:` picture for `[[fitsm-img-<nonce>:N]]`, and only tokens with that request's nonce become `<img>` - so a token typed into the text stays text, and the only pictures in a stored body are ones the server wrote. Drop the nonce and anyone could forge a picture tag. See [New ticket view - Developer Guide](New-Ticket-View-Developer-Guide).
+- **New ticket: do not focus the Requester box on opening** *(20 December 2026, #595)*: focusing it opens the people list, which then covers the subject and the editor. And the list closes on the box's `blur`, because a click in the description editor (an iframe) never reaches the document click handler. See [UI style guide - Forms and pickers](UI-Style-Guide#5a-forms-and-pickers).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.
