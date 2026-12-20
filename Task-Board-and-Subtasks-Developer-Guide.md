@@ -360,6 +360,8 @@ function taskBoardCleanConfig(array $c): array
         'filter'   => ($c['filter'] ?? '') === 'all' ? 'all' : 'my',
         'tag'      => (string)max(0, (int)($c['tag'] ?? 0)) === '0' ? '' : (string)(int)$c['tag'],
         'project'  => $project === '0' ? '' : $project,
+        // GH #589: starters & leavers tasks - all (''), hidden, or only them
+        'jml'      => in_array($c['jml'] ?? '', ['hide', 'only'], true) ? $c['jml'] : '',
         'view'     => taskBoardCleanView($c['view'] ?? null),   // GH #584, §9a
     ];
 }
@@ -469,6 +471,50 @@ function boardIsChanged() {
 | `assets/css/tasks.css` (v69) | `.sidebar-group-heading`, `.board-pick-row`, `.board-menu*`, `.board-changed` |
 | `lang/en/tasks.php` | `boards.*` wording (Default, View name...), `boards.menu` / `save_new` / `update` / `edit_menu` / `updated` / `changed` / `changed_title`, `board.group_label` = Columns by, `help.boards` |
 | `tests/task-boards.php` | 3 new checks (keeps, cleans, updates in place) |
+
+## 9b. The Starters & leavers filter (after 7.0.1, #589)
+
+A [Starters & leavers](Starters-and-Leavers) case is **one parent task** (`jml_cases.parent_task_id`) with its steps as subtasks, so a busy month of joiners fills the board. The sidebar's **Starters & leavers** filter - All tasks / Hide / Only - is built exactly like the Project filter: the endpoint marks the tasks, the browser filters, and a saved view keeps the choice.
+
+**The endpoint marks both the case task and its steps** (`api/tasks/list.php`), in a separate read so a board on an install without `jml_cases` (before Database Verification) still loads:
+
+```php
+$jst = $conn->prepare("SELECT parent_task_id, kind FROM jml_cases WHERE parent_task_id IN ($ph)");
+$jst->execute($jIds);
+$caseKind = [];
+foreach ($jst->fetchAll(PDO::FETCH_ASSOC) as $j) $caseKind[(int)$j['parent_task_id']] = (string)$j['kind'];
+foreach ($tasks as &$tk) {
+    $tk['jml_kind'] = $caseKind[(int)$tk['id']] ?? $caseKind[(int)($tk['parent_task_id'] ?? 0)] ?? null;
+}
+```
+
+`jml_kind` is `starter`, `mover` or `leaver` - a step inherits its case's kind through `parent_task_id`, which matters on the calendar and timeline, where subtasks are listed on their own.
+
+**The browser filters** (`assets/js/tasks.js`) - `taskMatchesJml()` sits beside `taskMatchesProject()` in every filter chain (the board columns, the Done count, the list):
+
+```js
+function taskMatchesJml(t) {
+    if (currentJmlFilter === 'hide') return !t.jml_kind;
+    if (currentJmlFilter === 'only') return !!t.jml_kind;
+    return true;
+}
+```
+
+**Shown only when it can matter:** `refreshJmlFilter()` hides the section unless a loaded task belongs to a case - or a saved view has it switched on, so it can still be seen and cleared. An install that does not use Starters & leavers sees no change.
+
+**Saved views:** `currentBoardFilter()` sends `jml`, `boardIsChanged()` compares it, `applyBoardFilter()` sets it, and `taskBoardCleanConfig()` keeps only `hide` / `only` (anything else is all) - see the cleaner in section 9.
+
+| File | Change |
+|---|---|
+| `api/tasks/list.php` | `jml_kind` on each task |
+| `includes/tasks/boards.php` | `jml` in `taskBoardCleanConfig()` |
+| `tasks/index.php` | the `#jmlFilterSection` select |
+| `assets/js/tasks.js` (v95) | `currentJmlFilter`, `taskMatchesJml()`, `setJmlFilter()`, `refreshJmlFilter()`; `jml` in the saved-view functions |
+| `lang/en/tasks.php` | `sidebar.jml`, `filter.jml_all` / `jml_hide` / `jml_only`, `help.board_jml_589` |
+| `tests/starters.php` | the list marks the case and its steps; a view keeps `hide` / `only` |
+| `tests/task-boards.php` | the cleaned config now includes `jml` |
+
+**Design decisions (2026-12-20):** a dropdown like the Project filter, not two switches - it is the same kind of choice and sits in the same place. The default is All tasks (today's behaviour); it is a per-view choice, not a module setting, because it is one person's or one view's way of looking at the board. The filter does not wait for the parked question of whether a case should be one task with a checklist rather than subtasks (#589) - it is useful either way.
 
 ## 10. Clone a task (after 5.19.0, #441)
 
