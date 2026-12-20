@@ -211,6 +211,36 @@ A form's history is a chain of rows in the `forms` table — each pointing back 
 - **Versions dropdown** — lists every version in the chain with the current row badged green. Click any to navigate. Latest at the top.
 - **Read-only mode** — when viewing a frozen version, an orange banner appears, the Save button is disabled, and the *Save as new version* button is hidden. The banner links to the current version. Server-side guard rejects in-place saves of non-leaf rows so a stale tab can't mutate history.
 
+### Duplicating a form *(after 7.1.0, [#597](https://github.com/edmozley/freeitsm/issues/597))*
+
+The **copy** button on a form in the list (beside Delete) makes a **new, separate form** from it - for starting a similar form without building it again - and opens it in the editor, named *Copy of ...*, to rename.
+
+- **Copied:** the questions, the layout, conditions, calculated answers, approvals (named approver, team and steps), *What happens next*, *Who can request it* (the audience), the catalogue card and the access service it gives.
+- **Not copied:** submissions. The copy starts at **version 1** of its own chain (no parent), is **not in the catalogue** until you publish it - a copy of a published item would otherwise show twice - and joins **no collection**.
+- Needs the *Design forms* permission, like Save as new version. Use **Save as new version** to change a form; use **Duplicate** to start another one.
+
+![The copy button on a form in the list](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/forms-duplicate-button.png)
+
+**How it works.** `FormsService::duplicateForm()` (`api/forms/duplicate_form.php`) and `createVersion()` share **one** copy, `FormsService::copyForm()`. Everything the version copy has always carried - and every trap its comments describe, such as a condition or layout cell that must point at the copy's own new question ids, and an audience that must come along or the form opens to everyone - applies to a duplicate too. They differ only in what `$over` replaces:
+
+```php
+$newId = self::copyForm($conn, $ctx, $src, $sourceId, [
+    'title'             => $title,
+    'parent_form_id'    => null,
+    'version_number'    => 1,
+    'is_portal_visible' => 0,
+    'collection_id'     => null,
+]);
+```
+
+TRAP: one copy for both, so a per-form setting added later is carried by both or by neither - never kept by a new version and quietly lost by a duplicate. Add a new setting to `copyForm()`, not to one caller.
+
+The title is built in the browser from `forms.list.duplicate_name` (*Copy of {title}*, translated); the server falls back to English *Copy of ...* when none is sent.
+
+**Design decisions (2026-12-20):** not in the catalogue until published (a duplicate is a draft of something new, and two identical catalogue items would confuse requesters); no collection (a collection pairs forms on purpose); the copy keeps approvals and the audience (a copy that opened a restricted, approved form to everyone would be a surprise); one click, then rename in the editor, rather than asking for a name first. **Forms list:** the description line under a title had `white-space: nowrap; max-width: 480px`, which made the title column at least 480px wide; with an eighth row action the Delete icon slid off the edge at 1400px. `width: 0; min-width: 100%` lets the line take the cell's width instead of setting it.
+
+Tests: [`tests/forms-duplicate.php`](Developer-Tests-Forms#testsforms-duplicatephp).
+
 ## Catalogue tab - the item's card in the portal (5.4.0)
 
 A fourth tab beside **Fields**, **Preview** and **What happens next** ([#348](https://github.com/edmozley/freeitsm/issues/348), [PR #349](Catalogue-Card-PR-Review)). It sets how a catalogue item looks in the portal - a **picture** (drag, paste or click; PNG, JPG, GIF or WebP up to 4 MB, uploaded with the image-block rules), a **short description** (one line, up to 255 characters) and a **price** (one-off or a month, in the install's currency unless changed; 0 shows as *Free*) - with the card drawn beside them as the portal will show it. Saved by the form's own **Save**; carried to a new version like everything else. The forms list shows the price as a pill.

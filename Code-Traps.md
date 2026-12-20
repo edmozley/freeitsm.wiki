@@ -137,6 +137,8 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 - **New ticket pictures: the token carries a nonce per request** *(20 December 2026, #595)*: `ticketHtmlTakeImages()` swaps each pasted `data:` picture for `[[fitsm-img-<nonce>:N]]`, and only tokens with that request's nonce become `<img>` - so a token typed into the text stays text, and the only pictures in a stored body are ones the server wrote. Drop the nonce and anyone could forge a picture tag. See [New ticket view - Developer Guide](New-Ticket-View-Developer-Guide).
 - **New ticket: do not focus the Requester box on opening** *(20 December 2026, #595)*: focusing it opens the people list, which then covers the subject and the editor. And the list closes on the box's `blur`, because a click in the description editor (an iframe) never reaches the document click handler. See [UI style guide - Forms and pickers](UI-Style-Guide#5a-forms-and-pickers).
 
+- **Forms: a per-form setting goes in `copyForm()`, never in one caller** *(20 December 2026, #597)*: Save as new version and Duplicate share `FormsService::copyForm()`; a setting copied by only one of them is kept by a new version and quietly lost by a duplicate (or the other way round). See [Forms - Duplicating a form](Forms#duplicating-a-form-after-710-597).
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

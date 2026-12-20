@@ -9,6 +9,7 @@ things a lookup field made newly possible.
 |---|---|
 | [`forms-logic/run.php`](#testsforms-logicrunphp) | Database, optionally headless Chrome |
 | [`form-layout.php`](#testsform-layoutphp) | Nothing |
+| [`forms-duplicate.php`](#testsforms-duplicatephp) | Database (ZZDUP forms, removed) + HTTP |
 | [`field-widths-agree.php`](#testsfield-widths-agreephp) | Nothing |
 | [`form-class-collisions.php`](#testsform-class-collisionsphp) | Nothing |
 | [`form-drafts.php`](#testsform-draftsphp) | Database |
@@ -71,6 +72,14 @@ it has not compared the two evaluators at all.
   *both* `includes/form_logic.php` and `assets/js/form-logic.js`.
 
 ---
+
+## `tests/forms-duplicate.php`
+
+**After 7.1.0, [#597](https://github.com/edmozley/freeitsm/issues/597).** Duplicating a form ([Forms - Duplicating a form](Forms#duplicating-a-form-after-710-597)): a ZZDUP form with three questions (one conditional), a layout, an audience, a collection, published and with an approver is duplicated - the copy has the title asked for, version 1 and no parent, is not in the catalogue, in no collection, keeps the approval, has the same questions as new rows, its condition and layout pointing at its own questions, the audience, and no submissions; the original is untouched; no title gives *Copy of ...*. Then a new version of the original (the shared copy) is still version 4 of the chain, in the catalogue and in its collection. The endpoint duplicates too. 18 checks; every ZZDUP form removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<test db> FREEITSM_TEST_URL=<test install> php tests/forms-duplicate.php
+```
 
 ## `tests/form-layout.php`
 
