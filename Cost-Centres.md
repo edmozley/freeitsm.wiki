@@ -50,6 +50,21 @@ The **Owner** column shows both. A person who has since left is **kept and marke
 
 **From your finance system:** the import and the [API](REST-API-Cost-Centres) take **Owner email**, **Owner group** (the people group's name) and **Deputy email**, and the export writes them. An address that matches nobody in that company stops the whole import and is listed. Leave the columns out and the owners stay as they are; an empty cell clears that owner. German headings work too - *Verantwortlicher*, *Stellvertreter*.
 
+## Observers *(7.1)*
+
+Teams who may **see** what is charged to a cost centre - its orders and requests - without being its owner, and without approving or changing anything: a research office watching its own cost centres, a third-party funding team, Controlling.
+
+- **Observers on a cost centre** - in its **Edit** window, below Owner and Deputy, tick one or more **people groups**. Tick **several** when more than one team watches the same cost centre (Research *and* Third-party funding on a funded project) - one cost centre, any number of observing teams. A group observing a cost centre also observes the ones **beneath** it.
+- **Groups who observe every cost centre** - the panel at the top of the page, for a team such as Controlling. They may see everything charged to any cost centre, and the orders and requests with **no cost centre**, so the gaps can be found and fixed.
+
+People groups can hold portal users as well as service desk staff, so observers need no service desk account. A group switched off counts for nothing, and stays on the cost centre marked *switched off*.
+
+This records **who may see what**. The observers' own view of their orders is the next step. Until then a team can be emailed its orders by a [Report Pack](Report-Packs#the-purchase-orders-blocks-71-cost-centres) limited to its cost centres, and the [Purchase orders list](Purchase-Orders#search) filters by cost centre, including **No cost centre**.
+
+**Guide with screenshots:** [Cost centres - observers, reports and orders without one (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Cost-Centres-Observers-Reports-Guide.pdf)
+
+![Observers in the Edit window of a cost centre](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/cost-centre-observers.png)
+
 ## Importing and exporting
 
 - **Export** downloads the list as an **Excel workbook (.xlsx)** or **CSV**: Code, Name, Description, Parent code, Active. The easiest way to prepare an import is to export, edit, and import again.

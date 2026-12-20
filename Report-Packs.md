@@ -144,6 +144,20 @@ The monthly problem review in a pack. Asked for by @Dr4inder.
 
 ---
 
+### The Purchase orders blocks *(7.1: cost centres)*
+
+The Purchase orders blocks - the period's figures, spend by supplier, cost centre, category or month, how long approvals took, and the list of the period's POs - each have a **Cost centres** setting in **Properties**:
+
+| Cost centres | Shows |
+|---|---|
+| **Every purchase order** | All of them (the default, as before) |
+| **Only the ticked cost centres** | The orders on the cost centres ticked under **Cost centres to include**, and on the cost centres beneath them |
+| **Only orders with no cost centre** | The orders still waiting to be given one |
+
+So a team can be sent a pack of **only its own** orders - Research its cost centres, Controlling the orders with no cost centre. *Only the ticked cost centres* with nothing ticked shows **nothing**, never everything, so a team's pack can never widen by accident. See [Cost centres - Observers](Cost-Centres#observers-71).
+
+![A pack limited to two cost centres](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/report-pack-po-cost-centres.png)
+
 ## Writing and formatting
 
 **Double-click** a text box to type on the page. The **Home** tab then works on what you are writing:

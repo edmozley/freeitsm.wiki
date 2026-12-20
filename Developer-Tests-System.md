@@ -53,6 +53,8 @@ purpose.
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
+| [`cost-centre-observers.php`](#testscost-centre-observersphp) | Database (ZZ rows, removed) + HTTP |
+| [`report-packs-po-cost-centres.php`](#testsreport-packs-po-cost-centresphp) | Database (rolled back) |
 | [`cost-centre-assign.php`](#testscost-centre-assignphp) | Database (rolled back) |
 | [`system-settings-search/run.php`](#testssystem-settings-searchrunphp) | Nothing |
 | [`analyst-lifecycle.php`](#testsanalyst-lifecyclephp) | Database |
@@ -298,6 +300,22 @@ php tests/cost-centres.php
 ```
 
 ---
+
+## `tests/cost-centre-observers.php`
+
+**7.1.** Observers on a cost centre ([developer guide](Cost-Centres-Developer-Guide#observers-and-cost-centres-on-reports-71)): several People groups per cost centre; a parent's observer sees the cost centres beneath it; a person in two groups sees both sets (AND as well as OR); analysts and portal users both counted; a switched-off group counts for nothing and cannot be added; an observe-all group = every cost centre (`null`); removing a group; deleting a group removes it from the cost centre; the System endpoint lists (`?action=list&company_id=`) and saves observers and the observe-all groups. 17 checks; the ZZ rows removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_BASE_URL=<test install> php tests/cost-centre-observers.php
+```
+
+## `tests/report-packs-po-cost-centres.php`
+
+**7.1.** The Cost centres setting on the Purchase orders Report Pack blocks: every PO by default; *Only the ticked cost centres* = those and the ones beneath; *Only orders with no cost centre*; ticked with nothing ticked = **nothing** (the `1 = 0` TRAP); the spend chart and the period's figures follow the setting; the choices list. POs dated March 2001 so no real month is touched. 10 checks inside a transaction that is always rolled back.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/report-packs-po-cost-centres.php
+```
 
 ## `tests/import-file-snapshot.php`
 
@@ -1108,7 +1126,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-assistant-chat.ph
 
 ## `tests/purchase-order-party.php`
 
-One organisation at a glance and the Dashboard ([developer guide](Purchase-Orders-Developer-Guide#the-dashboard-and-one-organisation-700)). A ZZ supplier with seven POs: named as the supplier; every PO counted; still open leaves out rejected and archived; waiting; one money block per currency, never added together; issued this year with the archived one counted and the rejected one never; last year; received on its own; the 12 months ending with this month (the control that caught the clock-change bug); statuses with the rejected one included; the People link. The list filtered by supplier, by a one-off's exact name (not one that only starts the same) and by customer company. `overview()`: every PO the person can see, the busiest organisations for the last 12 months only and busiest first. Someone without the module refused both. 23 checks; the ZZ rows and the PO counters put back in `finally`.
+One organisation at a glance and the Dashboard ([developer guide](Purchase-Orders-Developer-Guide#the-dashboard-and-one-organisation-700)). A ZZ supplier with seven POs: named as the supplier; every PO counted; still open leaves out rejected and archived; waiting; one money block per currency, never added together; issued this year with the archived one counted and the rejected one never; last year; received on its own; the 12 months ending with this month (the control that caught the clock-change bug); statuses with the rejected one included; the People link. The list filtered by supplier, by **No cost centre** (7.1), by a one-off's exact name (not one that only starts the same) and by customer company. `overview()`: every PO the person can see, the busiest organisations for the last 12 months only and busiest first. Someone without the module refused both. 24 checks; the ZZ rows and the PO counters put back in `finally`.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-party.php

@@ -64,6 +64,44 @@ A `File` from a file input is a reference to the disk. Read twice, a file saved 
 
 The Docker image has **no `zip` extension**, so .xlsx (a zip of XML) is read and written in pure PHP: a minimal zip reader/writer and just enough SpreadsheetML. CSV detection handles commas, semicolons (Excel in much of Europe) and tabs. Codes are written to the .xlsx as **text cells**, so a round trip through Excel keeps leading zeros; a numeric cell with a `0000` format is read the way it's shown. Reuse this for any future import or export rather than adding a library.
 
+## Observers, and cost centres on reports *(7.1)*
+
+Three pieces, asked for by a team that follows spending by cost centre (Controlling, a research office, third-party funding): who observes which cost centre, a report of only one team's orders, and the orders with no cost centre.
+
+| File | What |
+|---|---|
+| `cost_centre_observers` (`database/freeitsm.sql`, `includes/db_verify_schema.php`, FKs in `api/system/db_verify.php`) | `cost_centre_id` -> `group_id` (`knowledge_user_groups`), unique pair, both cascade |
+| `includes/services/cost_centres.php` | `observersReady()`, `observers()`, `setObservers()`, `observeAllGroups()` / `setObserveAllGroups()` (setting `cost_centre_observe_all_groups`), `observedCostCentreIds()` |
+| `api/system/cost_centres.php` | the list returns `observers` per row, `observers_ready` and `observe_all`; save takes `observer_group_ids`; action `observe_all` |
+| `system/cost-centres/index.php` | the Observers ticks in the Edit window, the observe-all panel |
+| `includes/report_packs/blocks_purchase_orders.php` | `rpPoCostCentreClause()`, used by `rpPoScope()` and `rpPoFinishedApprovals()` |
+| `includes/report_packs/blocks.php` | `rpPoCostCentreOpts()` on the four PO blocks; the `cost_centres` option source |
+| `includes/services/purchase_orders.php`, `purchase-orders/index.php`, `assets/js/purchase-orders.js` | `list()` takes `cost_centre_id` `'none'`; the list's Cost centre filter, kept in the address |
+
+**The rule the observers' view will use** - one function, so the view (portal or staff screen) cannot get it wrong:
+
+```php
+public static function observedCostCentreIds(PDO $conn, string $memberType, int $memberId): ?array
+```
+
+`null` = every cost centre (they are in an observe-all group); an array = the cost centres one of their **active** groups observes, **plus every cost centre beneath them** (walked down `parent_id`, bounded); `[]` = none. `$memberType` is `'analyst'` or `'user'` - People groups hold either. Records with **no** cost centre are never in an observer's list; only observe-all groups (and administrators) see those.
+
+**The report blocks** - `rpPoCostCentreClause()` adds one condition to the scope every PO block already uses:
+
+```php
+$mode = $o['cc_mode'] ?? 'all';
+if ($mode === 'none') return [" AND $col IS NULL", []];
+if ($mode !== 'chosen') return ['', []];
+$ids = array_values(array_unique(array_filter(array_map('intval', (array)($o['cost_centres'] ?? [])), fn($i) => $i > 0)));
+if (!$ids) return [' AND 1 = 0', []];
+```
+
+TRAP: *chosen* with nothing ticked returns `1 = 0` - nothing, never everything. A pack meant for one team's cost centres must not quietly become every cost centre because the list was left empty.
+
+**Design decisions (2026-12-20):** observers are **People groups** (the owner's kind of group), so they work for portal users and staff alike - the question of which the teams are is still open; **several groups per cost centre** answers "OR or AND?" either way; a parent's observer sees its children, like a parent's owner answers for its budget; the observe-all groups are a setting rather than ticking Controlling on every cost centre; *chosen* with nothing ticked fails closed. The observers' own view waits for the client's answers (which records, portal or staff, which fields).
+
+**Tests:** `tests/cost-centre-observers.php` (17) - several groups per cost centre, a parent's observer sees its child, AND as well as OR, analysts and portal users, a switched-off group counts for nothing and cannot be added, observe-all = every cost centre, removing, deleting a group cascades, the endpoint lists and saves. `tests/report-packs-po-cost-centres.php` (10) - every PO by default, ticked = it and those beneath, no cost centre, nothing ticked = nothing, the spend chart and figures follow, the choices. `tests/purchase-order-party.php` - the list's *none* filter.
+
 ## Traps
 
 - **`api/v1/lib/openapi_schemas.php` has hand-written comments.** Never round-trip it through `var_export` (`api/v1/dev/openapi_fix.php` does exactly that on write) — add schemas by text insertion. The same for `api/v1/spec.json`: a JSON re-encode isn't byte-identical.

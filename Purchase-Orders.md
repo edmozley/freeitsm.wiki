@@ -356,6 +356,8 @@ Totals leave **rejected** POs out - they were never spent - and amounts in diffe
 
 ### Search
 
+**By cost centre** *(7.1)*: the **Cost centre** filter on the list shows one cost centre's POs - or **No cost centre**, the ones still waiting to be given one, so they can be found and fixed. The address keeps the filter, so the list of POs with no cost centre can be bookmarked or sent.
+
 Press **Ctrl+K** and type a PO number, their number, a supplier, or a word from the title, notes or lines. Recently opened POs are in **Recently viewed**, and the ⓘ beside one shows a preview.
 
 ![Purchase orders in the Ctrl+K search](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-search.png)
