@@ -68,7 +68,7 @@ Small or medium pieces of work, mostly built on things that already exist. Toget
 | Date | Decision | Options | Picked | Why | Who |
 |---|---|---|---|---|---|
 | 21 Dec 2026 | Write an enterprise roadmap from an RFI exercise | keep private / **public wiki page** | public, in general terms | shows direction to the next enterprise and to contributors; no organisation named and no RFI text reused | me |
-| 21 Dec 2026 | Order of phase 1 (question 1) | AI items first / quick fixes first / **3, 4 and 5 first** | 3, 4, 5 first, the activity log before Translate (which writes to it) | the three smallest; two of them are what AI governance reviewers look for | Ed |
-| 21 Dec 2026 | Activity log: where it lives | log files / **database, plus an optional JSON-lines file for a SIEM** | database + optional file | readable on screen by auditors without shell access; the file serves SIEMs | Ed |
-| 21 Dec 2026 | Activity log: prompts and responses | never / always / **a setting, off by default, readable only by named people** | setting | RFIs ask for retention to be stated and controlled; organisations differ on keeping them | Ed |
+| 21 Dec 2026 | Order of phase 1 (question 1) | AI items first / quick fixes first / **3, 4 and 5 first** | 3, 4, 5 first, the activity log before Translate (which writes to it) | the three smallest; two of them are what AI governance reviewers look for | me |
+| 21 Dec 2026 | Activity log: where it lives | log files / **database, plus an optional JSON-lines file for a SIEM** | database + optional file | readable on screen by auditors without shell access; the file serves SIEMs | me |
+| 21 Dec 2026 | Activity log: prompts and responses | never / always / **a setting, off by default, readable only by named people** | setting | RFIs ask for retention to be stated and controlled; organisations differ on keeping them | me |
 | 21 Dec 2026 | Automatic AI triage is a setting | always apply / **suggest by default, apply as a setting** | setting | teams differ on how far they trust AI with routing; a person stays in charge by default | me |
