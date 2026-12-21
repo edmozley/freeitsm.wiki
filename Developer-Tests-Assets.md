@@ -33,6 +33,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`hypervisor-sync.php`](#testshypervisor-syncphp) | `ZZHV` | Database (rolled back) |
 | [`leases.php`](#testsleasesphp) | `ZZLEASE` | Database (rolled back) |
 | [`contract-customer-party.php`](#testscontract-customer-partyphp) | `ZZ` | Database (rolled back) |
+| [`contracts-data-protection.php`](#testscontracts-data-protectionphp) | `ZZ569` | Database (deleted in finally) |
 | [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
 | [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
 | [`intune-primary-user.php`](#testsintune-primary-userphp) | `ZZ` | Database (rolled back) |
@@ -363,6 +364,22 @@ error message means an API consumer that matched on the old text has broken —
 change it back, or treat it as a deliberate API change and document it.
 
 ---
+
+## `tests/contracts-data-protection.php`
+
+### What it tests
+
+Data protection on suppliers and contracts (#569): the supplier's DPA and TOMs showing on its contracts, the per-contract override, transfers, validation refusing bad input before anything is written, the TOMs review reminder, and - the important one - that `contractDpEffective()` (PHP) and `contractDpOpenSql()` (the list filter) pick exactly the same open contracts. See [Contracts data protection - developer guide](Contracts-Data-Protection-Developer-Guide).
+
+### Run it
+
+```
+php tests/contracts-data-protection.php
+```
+
+### If it fails
+
+A PHP/SQL disagreement means one copy of the open rules changed without the other. A validation check going red means bad input is now accepted.
 
 ## `tests/contract-assets.php`
 

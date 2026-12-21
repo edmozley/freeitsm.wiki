@@ -627,6 +627,7 @@
   - [↳ 🛠️ Quick links - review (#575)](Contracts-Quick-Links-PR-Review)
   - [↳ 📝 Notice deadlines, renewals and costs - design (#570, #576)](Contracts-Renewals-And-Costs-Design)
   - [↳ 📝 Data protection fields and explanations - design (#569)](Contracts-Data-Protection-Fields-Design)
+  - [↳ 🛠️ Data protection - developer guide (#569)](Contracts-Data-Protection-Developer-Guide)
   - [↳ 🤝 Contracts with customers](Customer-Contracts)
     - [↳ 🛠️ Customer contracts — Developer Guide](Customer-Contracts-Developer-Guide)
   - [↳ 🗺️ People, customers and suppliers — roadmap](People-Customers-and-Suppliers-Roadmap)

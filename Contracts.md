@@ -45,6 +45,34 @@ Below the contract details: an **Equipment** panel, plus **Related Tasks** and *
 
 > ⚠️ Since 3.5.0 a contract belongs to a company and covers only that company's equipment — the picker offers only its assets, and linking another company's is refused. The equipment list is still filtered to what the reader can reach, and reports no count of what was withheld.
 
+## Data protection *(7.2.0, [#569](https://github.com/edmozley/freeitsm/issues/569))*
+
+When a supplier handles personal data for you, Contracts keeps the three records you are expected to have:
+
+- **Data processing agreement (DPA)** - required or not, Outstanding / Received / Signed, the date signed and a link to the signed copy.
+- **Technical and organisational measures (TOMs)** - Requested / Received / Reviewed / Not applicable, when you last reviewed them and a link to the evidence.
+- **Third-country transfers** - whether personal data goes outside the EU / EEA and, for each country, its safeguard (adequacy decision, SCC, BCR, Art. 49 derogation, other) and a link.
+
+**The DPA and TOMs are recorded once, on the supplier** (Suppliers -> edit -> *Data protection*) and show on each of its contracts, greyed out with "From the supplier". A contract with a separate agreement switches on **This contract has its own DPA** (or TOMs). **Transfers belong to the contract.**
+
+![A contract with its own DPA; its TOMs come from the supplier](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/569-dp-contract-own.png)
+
+The contract page shows a summary with **what is still open**: a DPA required but not signed, TOMs not reviewed or due for review, a transfer with no country or no safeguard. Tick **Data protection: open** above the contract list to see only those.
+
+![The data protection summary on a contract](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/569-dp-view.png)
+
+| Setting | Where | Default |
+|---|---|---|
+| Remind me to review TOMs after N months | Contracts -> Settings -> Contract terms | 12 (0 = no reminder) |
+
+**The ⓘ explanations** - an ⓘ beside DPA, TOMs, third-country transfers, terms, personal data, DPIA and the document link explains in plain words what to enter. Click or tab to it; Esc closes it.
+
+![The TOMs explanation in the supplier dialog](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/569-dp-supplier-tip.png)
+
+Workflows can test `data_protection_open` / `data_protection_open_items` on a contract, and the REST API returns `governance.data_protection`. Existing contracts start as *Not assessed* and nothing is open until you record something.
+
+📘 **Guide with screenshots:** [Data protection on contracts (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Data-Protection-On-Contracts-Guide.pdf) · Developer guide: [Contracts data protection](Contracts-Data-Protection-Developer-Guide) · Why it works this way: [design and decisions](Contracts-Data-Protection-Fields-Design)
+
 ## Suppliers (`suppliers/`)
 
 Supplier register with:

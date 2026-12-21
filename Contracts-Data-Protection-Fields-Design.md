@@ -1,6 +1,6 @@
 # Contracts: data processing agreements, TOMs, third-country transfers and field explanations - Design
 
-**Status: AGREED** (18 Dec 2026 - @Dr4inder answered every question; build next). Was **PROPOSAL** (17 Dec 2026) - for [#569](https://github.com/edmozley/freeitsm/issues/569), raised by @Dr4inder. The German wording part of #569 (**Ausschreibung** throughout) is **built** - see the changelog for the next release. The rest is below; nothing of it is built yet.
+**Status: BUILT** (21 Dec 2026, for 7.2.0 - user page [Contracts - Data protection](Contracts#data-protection-720-569), [developer guide](Contracts-Data-Protection-Developer-Guide), [guide with screenshots (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Data-Protection-On-Contracts-Guide.pdf)). Was **AGREED** (18 Dec 2026 - @Dr4inder answered every question). Was **PROPOSAL** (17 Dec 2026) - for [#569](https://github.com/edmozley/freeitsm/issues/569), raised by @Dr4inder. The German wording part of #569 (**Ausschreibung** throughout) is **built** - see the changelog for the next release. The rest is below, as built.
 
 ## The request
 
@@ -55,3 +55,7 @@ None needed - the fields are optional. (If a team never uses them, a Contracts -
 | 18 Dec 2026 | Q3: hide the section | a tick to hide / **always shown, collapsed while everything is Not assessed** | always shown, collapsed | | @Dr4inder |
 | 18 Dec 2026 | Q4: TOM review reminder | none / **after N months, 12 by default** (a Contracts setting) | yes, 12 months | closest to ITIL information security management: controls reviewed on a schedule | @Dr4inder |
 | 18 Dec 2026 | Third-country transfers | per supplier / per contract | **per contract**, as asked | a transfer belongs to the processing; nobody asked to move it | me |
+| 20 Dec 2026 | Country names | a countries table / **the list intl knows, named in the reader's language** | intl | FreeITSM has no country table; ISO codes are stored, names follow the reader's language for free | me |
+| 20 Dec 2026 | Where the open rules live | PHP only / **PHP plus the same rules in SQL, tested to agree** | both | the list filter must work in SQL; a test keeps the two copies identical | me |
+| 21 Dec 2026 | Explanations | a help link / a hover title / **an ⓘ button opening a short text** | ⓘ button | works on touch and keyboard (a hover title does not), keeps the form uncluttered; shared component so any module can use it | me |
+| 21 Dec 2026 | Where an open tip is drawn | inside the form / **moved to the page body, fixed beside its button** | body | the form card clips its content and hid the tip completely | me |
