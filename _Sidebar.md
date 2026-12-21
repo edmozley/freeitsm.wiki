@@ -577,6 +577,7 @@
     - [↳ 🛠️ Approvers change a request's answers — Developer Guide](Catalogue-Answer-Edits-Developer-Guide)
     - [↳ 📐 Catalogue group approvals — design (#220)](Catalogue-Group-Approvals-Design)
     - [↳ 📐 Catalogue as a shop — design (#348)](Catalogue-Shop-Design)
+    - [↳ 📝 Catalogue items that share a form - design (#598)](Catalogue-Items-Design)
       - [↳ 🛠️ Catalogue card - review (#349)](Catalogue-Card-PR-Review)
     - [↳ 📐 Financial approvals - design (#160)](Financial-Approvals-Design)
 - [🔑 Access](Access-Services)
