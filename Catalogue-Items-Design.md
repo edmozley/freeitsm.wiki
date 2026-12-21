@@ -1,6 +1,6 @@
 # Catalogue items that share a form - Design
 
-**Status: PROPOSAL** (21 Dec 2026) - for [#598](https://github.com/edmozley/freeitsm/issues/598), raised by @bigtrodat. Nothing is built yet.
+**Status: AGREED - stage 1** (21 Dec 2026, @bigtrodat answered every question); **stage 2 (the basket) PROPOSAL**. Was PROPOSAL (21 Dec 2026). For [#598](https://github.com/edmozley/freeitsm/issues/598), raised by @bigtrodat.
 
 ## The request
 
@@ -29,7 +29,8 @@ So "monitor", "notebook" and "docking station" today means three copies of the s
 | Name | "27-inch monitor" |
 | Picture, short description, price | The card, exactly as a form's Catalogue tab has it today |
 | **Form** | The form it opens - "Hardware request". Always its current version |
-| Who may request it | The form's audience by default; an item can narrow it (only Finance sees the high-end laptop) |
+| Who may request it | The form's audience by default; an item can narrow it to chosen groups (only Finance sees the high-end laptop), as a form's own visibility works |
+| Fills a field | Optional: a field of the form it fills with the item's name, shown read-only - so the answers make sense on their own |
 | Active | Off = not offered, kept for the requests already made |
 | Order | Its place in the catalogue |
 
@@ -55,8 +56,9 @@ A form published in the catalogue today stays a card of its own - **nothing chan
 |---|---|---|
 | Items use this form - show the form itself too | Per form | Off |
 | Who may request the item | Per item | The form's audience |
-| Fill a field on the form from the item (question 1) | Per item | None |
-| Approval and ticket routing (question 2) | Per item | The form's |
+| Fill a field on the form from the item, read-only (question 1) | Per item | None |
+
+**Approvals and ticket routing stay with the form** (question 2): one item can then be handled differently depending on who orders it, because the form's approval chain can already branch on the requester.
 
 ## What changes for existing installs
 
@@ -64,14 +66,26 @@ Nothing: there are no items until somebody adds one, and every form in the catal
 
 ## Stages
 
-1. The items: table, the Catalogue items tab, the portal showing items, the request recording its item and price.
-2. Approvals, ticket routing and the field fill per item (depending on the answers below).
-3. Reporting by item, REST, help, wiki, a guide with screenshots.
+1. **The items** (agreed - building): the table, **Forms -> Catalogue items**, who may request each item, the read-only field fill, the portal showing items as cards, the request recording its item and price, help and wiki.
+2. **The basket** (proposal - below): several items in one order.
+3. Reporting by item, REST, a guide with screenshots.
+
+## Stage 2 - the basket (proposal)
+
+@bigtrodat asked whether a starter's kit - 1 notebook, 2 monitors, 1 docking station, 1 headset - is one request or five. The answer, closest to ITIL (the service catalogue is what people choose from; **service request management** fulfils each predefined request through its own process):
+
+- **The basket is an order, not a ticket.** The person makes one submission - an *order* record (ORD-0042) holding its lines.
+- **Each line becomes its own request**, with a quantity - "2 x 27-inch monitor" is one request for two. Each line then has its own fulfilment team, status, dates and audit trail, and reporting by item stays simple.
+- **Approval once per form, not once per line.** Lines that share a form go through that form's approval chain together, as one decision covering those lines, and the approver sees the whole basket. A manager is never asked four times about one starter's kit.
+- **One thing for the requester.** The portal shows the order with each line's progress; when every line is done, the order completes by itself. Each request's ticket says "Part of order ORD-0042 (2 of 4 done)".
+- **Shared questions asked once.** Questions the lines of one form have in common - delivery address, needed by - are answered once per form in the basket; item-specific ones per line.
+- **Later:** a Starters & leavers template could raise a pre-filled basket, so a new starter's kit is one order.
+
+Built on stage 1 - nothing in stage 1 is wasted.
 
 ## Not in this
 
 - Stock: tying an item to a consumable so a request takes it from a store - that belongs with [stores per office](Consumable-Stores-Per-Office-Design) (#594) and can follow.
-- A basket of several items in one request.
 
 ## Questions
 
@@ -84,3 +98,7 @@ Nothing: there are no items until somebody adds one, and every form in the catal
 | Date | Decision | Options | Picked | Why | Who |
 |---|---|---|---|---|---|
 | 21 Dec 2026 | Items are an addition, not a migration | turn every form into an item / add items beside forms | add beside forms | nothing changes for existing installs; forms that are their own item keep working | me, house rule |
+| 21 Dec 2026 | Q1: the item fills a form field | no / **yes, read-only, optional per item** | yes, read-only | the answers make sense on their own | @bigtrodat |
+| 21 Dec 2026 | Q2: approvals | per item / **per form** | per form (changed from my recommendation) | one item can be handled differently depending on who orders it - the form's chain already branches on the requester | @bigtrodat |
+| 21 Dec 2026 | Q3: who may request an item | the form's audience / **narrowed per item, like a form's visibility** | per item | price-tiered hardware for some groups | @bigtrodat |
+| 21 Dec 2026 | Several items at once | one request / one per item / **an order with one request per line** | order + a request per line, approval once per form | ITIL: catalogue vs request fulfilment; separate lifecycles, teams, dates and reporting per line, one decision for the approver | me, after @bigtrodat's question (stage 2 proposal) |
