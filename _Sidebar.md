@@ -1,6 +1,7 @@
 ### FreeITSM
 
 - [Home](Home)
+  - [↳ 🗺️ Enterprise readiness roadmap (proposal)](Enterprise-Readiness-Roadmap)
 
 ### Getting Started
 
