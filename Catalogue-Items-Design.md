@@ -1,6 +1,6 @@
 # Catalogue items that share a form - Design
 
-**Status: AGREED - stage 1** (21 Dec 2026, @bigtrodat answered every question); **stage 2 (the basket) PROPOSAL**. Was PROPOSAL (21 Dec 2026). For [#598](https://github.com/edmozley/freeitsm/issues/598), raised by @bigtrodat.
+**Status: stage 1 BUILT** (21 Dec 2026, in the next release after 7.2.0 - [user guide](Forms#catalogue-items-many-items-one-form), [developer guide](Catalogue-Items-Developer-Guide)); **stage 2 (the basket) PROPOSAL**. Stage 1 was AGREED on 21 Dec 2026 when @bigtrodat answered every question. Was PROPOSAL (21 Dec 2026). For [#598](https://github.com/edmozley/freeitsm/issues/598), raised by @bigtrodat.
 
 ## The request
 
@@ -66,7 +66,7 @@ Nothing: there are no items until somebody adds one, and every form in the catal
 
 ## Stages
 
-1. **The items** (agreed - building): the table, **Forms -> Catalogue items**, who may request each item, the read-only field fill, the portal showing items as cards, the request recording its item and price, help and wiki.
+1. **The items** (BUILT 21 Dec 2026): the table, **Forms -> Catalogue items**, who may request each item, the read-only field fill, the portal showing items as cards, the request recording its item and price, help and wiki.
 2. **The basket** (proposal - below): several items in one order.
 3. Reporting by item, REST, a guide with screenshots.
 
@@ -102,3 +102,8 @@ Built on stage 1 - nothing in stage 1 is wasted.
 | 21 Dec 2026 | Q2: approvals | per item / **per form** | per form (changed from my recommendation) | one item can be handled differently depending on who orders it - the form's chain already branches on the requester | @bigtrodat |
 | 21 Dec 2026 | Q3: who may request an item | the form's audience / **narrowed per item, like a form's visibility** | per item | price-tiered hardware for some groups | @bigtrodat |
 | 21 Dec 2026 | Several items at once | one request / one per item / **an order with one request per line** | order + a request per line, approval once per form | ITIL: catalogue vs request fulfilment; separate lifecycles, teams, dates and reporting per line, one decision for the approver | me, after @bigtrodat's question (stage 2 proposal) |
+| 21 Dec 2026 | How the filled field is remembered | its field id / **its label** | label, case-insensitive, text questions only | field ids change with every form version; a label survives them, and a renamed question shows on the list instead of breaking silently | me, house rule (forms are versioned) |
+| 21 Dec 2026 | The form's own card once it has items | always shown / **hidden unless ticked** | hidden; per-form *Show the form itself too*; back by itself when the last item is switched off | the design's default; a team wanting a *Something else* card ticks it | me, as designed |
+| 21 Dec 2026 | Does the form need its own globe for its items to show? | yes / **no** | no - the item offers it; every other gate of the form (active, current version, collection, audience) still applies | otherwise "hide the form, show the items" needed two switches that fight; an item can narrow who sees a form, never widen it | me |
+| 21 Dec 2026 | Naming a request in lists | the form / **the item** | the item, in approvals, Your requests, People and the ticket subject; workflow payloads keep the form's name | people asked for a monitor, not a "Hardware request"; a workflow that checks the form's name must keep matching | me |
+| 21 Dec 2026 | Drafts for an item | allowed / **not offered** | not offered | a draft is stored against a form and would lose which item it was; revisit with the basket | me |

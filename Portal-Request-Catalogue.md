@@ -47,6 +47,16 @@ In the portal the card shows the picture on top, then the title, the line and th
 
 The price is shown, not charged: reporting and charging are planned with [#160](https://github.com/edmozley/freeitsm/issues/160). The design for the rest of the catalogue as a shop - the requester's manager approving, the item's responsible team, the cost centre - is [Catalogue as a shop](Catalogue-Shop-Design).
 
+## Catalogue items: many items, one form
+
+> **Where:** Forms → **Catalogue items** ([#598](https://github.com/edmozley/freeitsm/issues/598), after 7.2.0)
+
+The cards in the catalogue can also be **catalogue items** that share one form: a *27-inch monitor*, a *Notebook* and a *Docking station* each with their own picture and price, all opening the *Hardware request* form. Picking one opens the form under the item's name and price, with the question you chose filled in with the item's name and greyed out:
+
+![A catalogue item opened in the portal](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/catalogue-items-portal-item.png)
+
+Items and forms are listed together, alphabetically - the person sees things to ask for. An item can be narrowed to groups; a form with items is shown as its items unless you tick **Show the form itself too**. Setting them up: [Forms → Catalogue items](Forms#catalogue-items-many-items-one-form).
+
 ## What happens when they submit
 
 The answers are recorded as a **submission** against that form, exactly like one of your own staff filling it in. In **Forms → Submissions** you'll see:

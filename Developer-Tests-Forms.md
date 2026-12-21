@@ -17,6 +17,7 @@ things a lookup field made newly possible.
 | [`forms-lookup/run.php`](#testsforms-lookuprunphp) | Database (read-only) |
 | [`forms-lookup-portal-submit.php`](#testsforms-lookup-portal-submitphp) | A disposable database |
 | [`catalogue-card.php`](#testscatalogue-cardphp) | A disposable database (+ HTTP) |
+| [`catalogue-items.php`](#testscatalogue-itemsphp) | A disposable database + HTTP |
 
 ---
 
@@ -385,6 +386,18 @@ FREEITSM_TEST_DATABASE=<a throwaway database> php tests/forms-lookup-portal-subm
 
 ```
 FREEITSM_TEST_DATABASE=<a throwaway database> FREEITSM_TEST_URL=http://localhost/<that install> php tests/catalogue-card.php
+```
+
+---
+
+## `tests/catalogue-items.php`
+
+**After 7.2.0, [#598](https://github.com/edmozley/freeitsm/issues/598).** Catalogue items that share one form, in 30 checks: a form is its own card until it has an item; saving needs *Design forms*, a name, a fill question that is a text question on the form, and real groups; an item is a card and its form stops being one, and *Show the form itself too* puts it back; an item narrowed to a group is offered to its members only; a switched-off item is not offered; opening by `?item=` gives the item's name, price, line and locked question, and is refused to someone outside it; the request records the item, its name and the item's price, and the locked answer is the item's name whatever was sent; someone outside the groups, and an item that does not exist, are refused; an item offers its form when the form is not offered on its own, but the form alone still is not; a switched-off form takes its items with it; a new form version is followed, the question found again by its label; the approvals lists, Submissions and the ticket name the request by its item. See [Catalogue items - Developer Guide](Catalogue-Items-Developer-Guide).
+
+⚠️ **Writes to the real tables** - forms, items, a group, portal users, requests and tickets, all prefixed `ZZCI` and removed at the end (*nothing left behind*). Run it from a disposable install, never your live one - it connects through that install's `config.php` and refuses a database other than `FREEITSM_TEST_DATABASE`.
+
+```
+FREEITSM_TEST_DATABASE=<a throwaway database> FREEITSM_TEST_URL=http://localhost/<that install> php tests/catalogue-items.php
 ```
 
 ---

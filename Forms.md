@@ -253,6 +253,43 @@ A fourth tab beside **Fields**, **Preview** and **What happens next** ([#348](ht
 
 The whole of it for the people who run the catalogue: [Portal Request Catalogue → The catalogue card](Portal-Request-Catalogue#the-catalogue-card-540). How it works: [Catalogue approvals - Developer Guide §9](Catalogue-Request-Approvals-Developer-Guide#9-the-catalogue-card-and-cancelling-gh-348-540).
 
+## Catalogue items: many items, one form
+
+> **Where:** Forms → **Catalogue items** · needs *Design forms* · ([#598](https://github.com/edmozley/freeitsm/issues/598), after 7.2.0)
+
+When several things are requested with the same questions - a 27-inch monitor, a notebook, a docking station, a headset - make **one** form (*Hardware request*) and add the things as **catalogue items**. Each item has its own **name**, **picture**, **short description** and **price**, and opens the shared form. Change a question once on the form and every item using it changes too. Before, each of these was a copy of the form, edited one by one.
+
+![Catalogue items list](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/catalogue-items-list.png)
+
+**Add** (or click an item) opens its dialog:
+
+![Editing a catalogue item](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/catalogue-items-edit.png)
+
+| In the dialog | What it does | Default |
+|---|---|---|
+| **Name** | What the person sees on the card and the request is called ("27-inch monitor"), up to 150 characters | - |
+| **Form it opens** | The shared form - always its current version, whatever you saved against | - |
+| **Fill a question with the item's name** | One of the form's text questions (*What do you need?*) is filled with the item's name and shown read-only in the portal, so the answers make sense on their own. Remembered by the question's label, so it survives edits to the form | None |
+| **Short description, price, picture** | The card, exactly as a form's [Catalogue tab](#catalogue-tab---the-items-card-in-the-portal-540) has it; the request keeps the item's price | Empty |
+| **Who may request it** | Tick people groups or groups imported from your directory to offer the item to their members only. They must still be allowed the form | None ticked = whoever may use the form |
+| **Offered in the catalogue** | Untick to stop offering it without deleting it; requests already made keep it | On |
+| **Order** | Its place in the list | 0 |
+
+**Approvals and where the ticket goes stay on the form.** An item has no approval steps or routing of its own: one form, one set of rules, and the form's chain can already branch on who is asking.
+
+**Forms your items use** lists each form that has items, with **Show the form itself too** (off by default). Once a form has an item that is offered, the portal shows the items and not the form; tick it to show both - for a *Something else* card, say. Switching off the form's last item brings its own card back by itself. The form does not need its own globe to be offered through its items.
+
+**On your side**, a request made through an item is named by the item: in the analyst and portal **Approvals** lists, **Your requests**, a person's requests in People, and the subject of the ticket it raises. **Submissions** gains an **Item** column on forms that items use:
+
+![Submissions with the Item column](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/catalogue-items-submissions.png)
+
+- **Nothing changes until you add an item.** Every form in the catalogue shows exactly as before.
+- **A question renamed or removed** - the list says it is no longer on the form, and the item keeps working with nothing filled.
+- **A link straight to an item** is the catalogue address with `?item=` and its number.
+- **Before Database Verification** the page asks for it to be run, and the portal is unchanged.
+
+Why it works this way: [Catalogue items - Design](Catalogue-Items-Design#decisions). How it works: [Catalogue items - Developer Guide](Catalogue-Items-Developer-Guide). Several items in one order (a starter's kit) is the next stage - [the basket proposal](Catalogue-Items-Design#stage-2---the-basket-proposal).
+
 ## What happens next — the form's own actions (#95)
 
 *(3.3.0)* **Create a project proposal** turns a submission into a proposed project waiting for approval - see [Projects → Intake and approval](Projects#intake-and-approval-330). Arguments with fixed choices (How it is run, Priority) show as drop-downs.
