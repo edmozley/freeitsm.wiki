@@ -45,6 +45,8 @@
   - [↳ 🧰 MCP expansion - design (agreed)](MCP-Expansion-Design)
   - [↳ 🔐 MCP sign-in with OAuth - design (proposal)](MCP-OAuth-Design)
   - [↳ 🧰 System → AI tools - which tools Talk and Warbot may use](AI-Tools-Settings)
+  - [↳ 📜 System → AI activity - every AI call recorded](AI-Activity)
+    - [↳ 🛠️ AI activity log - developer guide](AI-Activity-Developer-Guide)
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 💬 The help assistant](Help-Assistant)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)
