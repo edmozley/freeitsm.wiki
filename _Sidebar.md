@@ -449,6 +449,7 @@
   - [↳ 🏢 Moving an asset between companies](Moving-an-Asset-Between-Companies)
     - [↳ 🛠️ Moving an asset between companies — Developer Guide](Moving-an-Asset-Between-Companies-Developer-Guide)
   - [↳ 📍 Shared asset locations](Shared-Asset-Locations)
+  - [↳ 📝 Asset logistics - dispatch, tracking and returns - design (#554)](Asset-Logistics-Design)
     - [↳ 🛠️ Shared asset locations — Developer Guide](Shared-Asset-Locations-Developer-Guide)
   - [↳ 🧑‍💼 Assigning assets to analysts](Assigning-Assets-to-Analysts)
     - [↳ 🛠️ Assigning assets to analysts — Developer Guide](Assigning-Assets-to-Analysts-Developer-Guide)
