@@ -381,6 +381,33 @@ Both use `TICKET_AI_NS = 'tickets_reply_cleanup'` — the same one the reply cle
 and merge summary already use, so an administrator configures "the AI that reads
 tickets" **once** rather than pasting a key into a third panel.
 
+## Translate a message (after 7.2.0)
+
+A third reading aid, on one message rather than the whole ticket (Enterprise readiness roadmap item 3). Same namespace, same gates.
+
+| Piece | Where |
+|---|---|
+| Setting | `ticket_ai_translate_enabled` in `ticketAiSettings()`, default 0 |
+| Endpoint | `api/tickets/ai_translate.php` - POST `{ticket_id, email_id}`; the target is the caller's own locale, never one they send |
+| Engine | `ticketAiTranslateMessage()`, `ticketAiMessagePlain()`, `ticketAiTranslatePrompt()` in `includes/ticket_ai.php` |
+| Store | `ticket_message_translations` - PK `(email_id, lang)`, `is_same`, FK to `emails` ON DELETE CASCADE |
+| Screen | `translateThreadMessage()` in `assets/js/inbox.js`; `.thread-translation` in `inbox.css` |
+| Test | `tests/ticket-message-translate.php` (13 checks, stand-in model `translate` in `tests/ai-compatible/mock.php`) |
+
+```php
+$st = $conn->prepare('SELECT source_lang, is_same, body FROM ticket_message_translations WHERE email_id = ? AND lang = ?');
+$st->execute([$emailId, $want]);
+if ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+    return ['lang' => (string)$row['source_lang'], 'same' => (bool)$row['is_same'], 'text' => $row['is_same'] ? null : (string)$row['body'], 'stored' => true];
+}
+```
+
+**Why stored per language, not per person:** the second reader in the same language pays nothing - and a message found to be already in that language is stored with `is_same = 1`, so it is never sent again. Both copied from the War Room's translation (`warRoomTranslate()`), which proved the pattern.
+
+**Plain text in, plain text out.** `ticketAiMessagePlain()` turns the HTML into text that keeps its line breaks (`<br>`, closing `p`/`div`/`li`... become newlines; `script` and `style` are removed with their contents), and the screen puts the answer in with `textContent` - so no HTML from a stranger's email, or from a model, is ever rendered as markup.
+
+**The JSON answer is checked.** The model must return `{"lang", "same", "text"}`; anything else is a `RuntimeException`, the endpoint answers `provider_failed` and the original simply stays on screen. The source language code is validated before it is stored or named.
+
 ## Testing it
 
 Use the messy fixture, not a clean database — see the

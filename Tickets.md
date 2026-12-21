@@ -230,6 +230,26 @@ Every saved version is kept under **History**, newest first, with when and who. 
 
 Button in ticket detail view opens a slide-in chat panel that searches the [Knowledge](Knowledge) base for relevant articles using ticket context. Useful for *"have we seen this before?"* on a fresh incident.
 
+## Translate a message
+
+*(after 7.2.0 - [Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), item 3)*
+
+When a message arrives in a language you do not read, press **Translate** on it - beside Reply, Forward and Split. The AI puts it into **your own FreeITSM language** and shows it under the message, labelled *Translated from French by AI* (or whichever language it came from). **Hide translation** folds it away.
+
+![A French message translated into English under the original](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/ticket-translate.png)
+
+- **The original never changes.** The translation is a reading aid underneath it, never the record.
+- **Names, references, error codes, addresses and commands are kept exactly as written** - `PRN-2F-01` and `49.4C02` above.
+- **Translated once.** Each translation is kept, so the next person reading in the same language sees it at once and nothing is paid twice. A message that is already in your language is remembered as such and never sent again.
+- **Confidential tickets** are not sent to AI unless Tickets -> Settings -> General allows it.
+- Every translation appears in [System -> AI activity](AI-Activity) against the ticket.
+
+| Setting | Where | Default |
+|---|---|---|
+| Offer "Translate" on each message | Tickets -> Settings -> General -> AI reading aids | **Off** |
+
+It uses the same AI as the reply clean-up and the ticket summary (the Tickets AI provider), so there is nothing else to set up.
+
 ## Linking
 
 A ticket can be linked to a **problem**, a **change**, another **ticket** (Related / Duplicate of / Parent-Child), or a **CMDB object**. Problems, changes and ticket links live together in the reading pane's **Links** section — one **Link to…** menu picks the type, then a searchable picker — with the same actions on the ticket right-click menu; CMDB objects have their own **Affected CMDB Objects** search area. Ticket-to-ticket links are directional (they read correctly from both ends), same-company only on multi-company installs, and informational in v1 (display + audit, no automatic state changes).
