@@ -240,6 +240,15 @@ All SLA settings live in `system_settings` (key/value).
 | `sla_cron_log_retention_days` | `30` | How long to keep `sla_cron_runs` rows |
 | `watchtower_paused_too_long_hours` | `24` | Threshold for the Watchtower paused-too-long attention row |
 
+## Reporting SLA compliance
+
+*(after 7.3.0 - Enterprise readiness roadmap item 6)*
+
+- **Report Packs** have an **SLA compliance** block: of the tickets **closed** in the pack's period, the share that met their **response** target and their **resolution** target - by **priority**, **team** or **month closed** (the block's **Group by**), with a total row and a **No target** count for tickets whose priority has none.
+- The **ticket dashboard** has an **SLA compliance by priority** widget in its library: the same two percentages for tickets closed in the last 30 days, as bars. Database Verification adds it to the library on an existing install.
+- Both count each ticket exactly as its own SLA pane does - business hours, holidays and paused statuses - through `sla_ticket_outcome()` in `includes/sla.php`, so a report never disagrees with a ticket. A target is **met** when the ticket did not breach it.
+- A block works through at most 5,000 tickets and says so when there were more. Test: `tests/report-pack-sla.php`.
+
 ## Key Tables
 
 | Table | Purpose |

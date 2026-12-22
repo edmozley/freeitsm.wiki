@@ -27,6 +27,8 @@ The **Blocks** list on the left holds everything you can put in a pack. Type in 
 - Drop it on the **left or right edge** of another block to put them **side by side**. If the row is full, room is made.
 - **Double-click** a block in the list to add it after the selected block.
 
+**SLA compliance** *(after 7.3.0)* is one of the ticket blocks: the share of response and resolution targets met by the tickets closed in the period, by priority, team or month - see [SLA Management](SLA-Management#reporting-sla-compliance).
+
 Pages are a grid of 12 columns. Blocks sit side by side until a row's 12 columns are used — two half-width charts, three thirds, a two-thirds table beside a third-width chart.
 
 | To… | Do this |
