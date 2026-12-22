@@ -15,6 +15,8 @@ Logistics keeps track of assets while they travel - kit sent to a new starter, r
 | **Purposes** | Why something is shipped, per direction - New joiner, Repair, Employee exit, Purchase, Between offices... Tick **Acknowledgement** when the person must confirm receipt before the shipment can close | eleven, acknowledgement off |
 | **States** | Draft, Ready for dispatch, Dispatched, In transit, Out for delivery, Delivered, Received, Delivery exception, Closed, Cancelled. Rename them and add your own: each has a **meaning** the module acts on, a colour, and can set the **status** of the assets in the shipment | ten |
 
+Each tab is a table: **Add** (top right) opens a dialog for a new one, the pencil opens the same dialog to change one, and the arrows change the order things are offered in. Nothing is deleted - untick **In use** to stop offering one, so older shipments keep theirs.
+
 ![States in Logistics -> Settings](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/logistics-settings-states.png)
 
 ## A shipment
@@ -51,9 +53,28 @@ Each state can also set the assets' **status** (e.g. *In transit* while moving) 
 
 From dispatch until the shipment closes, its assets' **status, Location, holder and company cannot be changed** anywhere in FreeITSM, and they cannot go in another shipment - an asset with a courier is not available. Someone with **Change an asset while it is in transit** (System → Roles, sensitive) can still change one, and the shipment's history records it.
 
+## The Dashboard
+
+**Dashboard** in the header counts the shipments of the company you are working in, one tile each, and every tile opens the Shipments list showing just those (it says **Showing:** and the tile's name; **Show all** goes back):
+
+| Tile | Counts |
+|---|---|
+| Open shipments | everything not closed or cancelled |
+| Being prepared | Draft or Ready |
+| In transit | left, not delivered yet |
+| Delivered, not yet received | the courier says it arrived - confirm it was received so the assets move |
+| Delivery exceptions | red when there are any |
+| Waiting for acknowledgement | delivered or received, and the purpose needs the person to confirm |
+| Past their expected date | not delivered and the Expected date has gone by (red when there are any) |
+| Closed in the last 30 days | finished recently |
+
+![The Logistics Dashboard](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/logistics-dashboard.png)
+
+The Shipments list itself uses the whole screen: search, state, direction and **Open only** above the table.
+
 ## Quick Track
 
-On the Shipments page, type or paste a tracking reference into **Quick Track**: it lists the shipments with that reference, and offers each courier service's tracking page for it - for a parcel that arrives before anyone has recorded it.
+On the **Dashboard**, type or paste a tracking reference into **Quick Track**: it lists the shipments with that reference, and offers each courier service's tracking page for it - for a parcel that arrives before anyone has recorded it.
 
 ## Not yet (later stages)
 

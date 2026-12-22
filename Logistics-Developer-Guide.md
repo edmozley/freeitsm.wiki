@@ -11,7 +11,7 @@ How the Logistics module works (stage 1 of [#554](https://github.com/edmozley/fr
 | `includes/services/asset_merge.php` | `logistics_shipment_assets` in `REFERENCES` - a merged asset's shipments follow it |
 | `api/logistics/shipments.php` | list, get, meta, quick, assets, people; save, state, add_assets, remove_asset, acknowledge (`Cap::LOGISTICS_SHIP`) |
 | `api/logistics/settings.php` | services, purposes, states - each under its tab's capability |
-| `logistics/index.php`, `view.php`, `help.php`, `settings/index.php`, `settings/manifest.php`, `includes/header.php` | the module's pages; the manifest declares the tabs and permissions |
+| `logistics/index.php`, `dashboard.php`, `view.php`, `help.php`, `settings/index.php`, `settings/manifest.php`, `includes/header.php` | the module's pages; the manifest declares the tabs and permissions |
 | `assets/js/logistics.js`, `logistics-settings.js`, `assets/css/logistics.css` | the screens |
 | `lang/en/logistics.php` | strings |
 | registration | `includes/functions.php` (module registry), `waffle-menu.php`, `module-colors.php`, `capabilities.php` (`LOGISTICS_*`), `db_verify_modules.php`, `feature_bingo.php`, `lang/*/common.php` |
@@ -109,11 +109,53 @@ Going through `AssetsService` (not straight SQL) means the asset's own history, 
 
 **TRAP:** `saveService()` accepts only `http(s)://` patterns - the address is opened for people from FreeITSM, so `javascript:` or `data:` would run here. The reference is URL-encoded. Quick Track (`quickTrack()`) looks the reference up in the active company's shipments and builds every active service's link, for a parcel nobody has recorded yet.
 
-## 7. Company scope
+## 7. The Dashboard (22 Dec 2026)
+
+`logistics/dashboard.php` draws eight tiles and Quick Track (moved off the list so the Shipments list uses the whole screen, as Purchase orders' list does). Each tile is a count AND the list filter its link opens (`index.php?tile=<key>`). Both come from ONE condition per tile, so the number on a tile is always the number of rows the list then shows - `tests/logistics.php` checks exactly that for every tile:
+
+```php
+    private static function tileSql(string $tile): string
+    {
+        $m = "COALESCE(ls.meaning, 'draft')";
+        switch ($tile) {
+            case 'open':         return "$m NOT IN ('closed', 'cancelled')";
+            case 'preparing':    return "$m IN ('draft', 'ready')";
+            case 'in_transit':   return "$m = 'in_transit'";
+            case 'arrived':      return "$m = 'delivered'";   // the courier says so; nobody has confirmed it yet
+            case 'exception':    return "$m = 'exception'";
+            case 'awaiting_ack': return "COALESCE(lp.needs_ack, 0) = 1 AND sh.acknowledged_datetime IS NULL AND $m IN ('delivered', 'received')";
+            case 'overdue':      return "sh.expected_date IS NOT NULL AND sh.expected_date < UTC_DATE() AND $m IN ('draft', 'ready', 'in_transit')";
+            case 'closed_30':    return "$m = 'closed' AND sh.closed_datetime >= UTC_TIMESTAMP() - INTERVAL 30 DAY";
+        }
+        return '1 = 0';
+    }
+
+    /** The Dashboard: every tile's count, for the active company, in one query. */
+```
+
+`dashboard()` puts every condition in one `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` query over the active company; `listShipments()` adds `AND (tileSql($tile))` when `tile` is one of `TILES` (anything else is ignored). In `logistics.js` the list reads `?tile=`, unticks **Open only** (Closed in the last 30 days would otherwise always be empty), and shows **Showing: <tile> - Show all**; Show all drops the parameter with `history.replaceState`. Endpoint: `GET api/logistics/shipments.php?action=dashboard`.
+
+## 8. The settings page and the help page
+
+Settings follows the house settings layout (UI-Style-Guide, "Layout of a settings page"): `renderSettingsTabBar()`, a `.tab-content` per tab, a table with edit and up/down arrows, and Add/Edit in the shared `.modal`. The tab bar's buttons call `window.switchTab()` - the page must define it:
+
+```js
+    window.switchTab = function (tab) {
+        document.querySelectorAll('.tabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === tab + '-tab'));
+        history.replaceState(null, '', '?tab=' + tab);
+    };
+```
+
+**TRAP:** without `window.switchTab` the first tab shows and the others never open - the first build of this page had none, and Purposes and States looked broken. Order is swapped with the neighbour and both rows saved with `display_order` `(i+1)*10`. Nothing is deleted - **In use** is unticked instead.
+
+`logistics/help.php` is built like `purchase-orders/help.php` (wiki Help-Page-House-Style): `$groups` of sections with their `data-cap`, every word in `lang/en/logistics.php` `help.*`, drawn by key prefix through `helpRich()` / `helpBody()`. The accent comes from `--lgx-accent` (theme.css, light and dark).
+
+## 9. Company scope
 
 A shipment carries `tenant_id` (the analyst's active company when created). `load()` refuses one in a company the analyst cannot see; `addAssets()` refuses an asset of another company; each end is checked by `endOf()` - a Location through `recordLocationCheck()`, a person through `analystCanAccessUser()`.
 
-## 8. Permissions
+## 10. Permissions
 
 | Capability | What |
 |---|---|
@@ -123,14 +165,14 @@ A shipment carries `tenant_id` (the analyst's active company when created). `loa
 | `logistics.services`, `.purposes`, `.states` | the three settings tabs |
 | `logistics.manage` | the umbrella |
 
-## 9. Tests
+## 11. Tests
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics.php
 ```
 
-37 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search.
+42 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search; the Dashboard (every tile counted, each tile's number equals the rows its list shows, an unknown tile ignored).
 
-## 10. Design decisions
+## 12. Design decisions
 
 On the design page: [Asset logistics - Design → Decisions](Asset-Logistics-Design#decisions).
