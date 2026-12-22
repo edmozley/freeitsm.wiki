@@ -116,6 +116,36 @@ Per-tab upsert, exactly like the UI — only the tabs you send are touched. Retu
 
 ---
 
+## 📎 Documents *(next release, [#606](https://github.com/edmozley/freeitsm/issues/606))*
+
+A contract's documents - the signed agreement, a schedule, a renewal quote - are the same documents as on the contract's **Documents** panel in the app, with the same rules. The routes match a project's ([REST API: Projects → Documents](REST-API-Projects#documents-510)).
+
+| Route | Permission | What it does |
+|---|---|---|
+| 🟢 `GET /contracts/{id}/documents` | `contracts.read` | Metadata only, newest first, paged. `?client_reference=` finds an upload you are not sure arrived |
+| 🔵 `POST /contracts/{id}/documents` | `contracts.update` | A file (multipart, part named `file`) or a link (JSON `external_url`); optional `title`, `description`, `client_reference` |
+| 🔵 `POST /contracts/{id}/documents/{document_id}/link` | `contracts.update` | Attach a document already in FreeITSM (on a project, another contract...) |
+| 🟢 `GET /contracts/{id}/documents/{document_id}/content` | `contracts.read` **and** `documents.download` | The file - or, for a link, its URL as JSON. Logged, and counted by the key's download limits |
+| 🔴 `DELETE /contracts/{id}/documents/{document_id}` | `contracts.update` | Takes it off this contract; the last link deletes it, as in the app |
+
+Upload a signed agreement:
+
+```bash
+curl -X POST "https://itsm.example.com/api/v1/contracts/14/documents" \
+  -H "Authorization: Bearer fitsm_..." \
+  -F "file=@support-agreement-2027.pdf" \
+  -F "title=Signed support agreement 2027" \
+  -F "client_reference=erp:contract-doc:2207"
+```
+
+- **201** with the document; **200** if the same `client_reference` and the same file were sent before (safe to retry); **409** if that reference already names something else.
+- The install's allowed file types and size limit apply (System → Attachments), as for the panel. PHP's `upload_max_filesize` / `post_max_size` and any proxy limit apply to the request.
+- A contract the key cannot reach - another company, or a customer contract for a company outside the key's - is **404**, and so is a document that is not on that contract.
+- A new document belongs to the **contract's** company.
+- Downloading needs `documents.download`, which no key has until an administrator ticks it, and goes through the [threat protection](API-Threat-Protection-Developer-Guide) (download limits, the access log).
+
+---
+
 ## 🏭 Suppliers
 
 ### 🟢 `GET /suppliers/{id}` &nbsp; `🔑 suppliers.read`

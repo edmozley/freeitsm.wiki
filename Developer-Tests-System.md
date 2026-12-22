@@ -44,6 +44,7 @@ purpose.
 | [`project-income-lines.php`](#testsproject-income-linesphp) | Database (+ HTTP) |
 | [`project-account-breakdown.php`](#testsproject-account-breakdownphp) | Database (+ HTTP) |
 | [`project-documents-api.php`](#testsproject-documents-apiphp) | Database + HTTP |
+| [`contract-documents-api.php`](#testscontract-documents-apiphp) | Database + HTTP |
 | [`config-not-load-bearing.php`](#testsconfig-not-load-bearingphp) | Nothing |
 | [`container-detection.php`](#testscontainer-detectionphp) | Nothing |
 | [`docker-php-extensions.php`](#testsdocker-php-extensionsphp) | Nothing - CI runs it |
@@ -1199,6 +1200,14 @@ Costs and income by account ([#282](https://github.com/edmozley/freeitsm/issues/
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/project-account-breakdown.php
+```
+
+## `tests/contract-documents-api.php`
+
+A contract's documents in REST v1 ([#606](https://github.com/edmozley/freeitsm/issues/606), [developer guide](Project-Documents-API-Developer-Guide#-contract-documents-606)), over HTTP with real keys: upload (and the document takes the contract's company), the same upload again (200) and a different one with the same `client_reference` (409), a link, a `javascript:` link refused, a read-only key refused; the list and `?client_reference=`; content refused without `documents.download`, the exact bytes with it, the access-log row, a link's URL as JSON, the download guard (429); another contract's document, an unknown contract and a contract in a company the key is not limited to all 404; attach (201, then 200) and remove (lives on / last link / again 404). Adds a temporary ZZCD company so the company check runs on a single-company install. 26 checks; everything named ZZCD removed in `finally`.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/contract-documents-api.php
 ```
 
 ## `tests/project-documents-api.php`
