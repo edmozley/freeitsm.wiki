@@ -106,6 +106,23 @@ The AI's answers are shown **formatted**: headings, bold and italic, numbered an
 
 Only plain web links are made clickable (http and https) - never anything that could run a script - and anything that looks like HTML in an answer is shown as text.
 
+### Pictures from the articles *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+
+| Control | What it does | Default |
+|---|---|---|
+| **Show pictures from the articles in answers** (in the widget's AI section) | The AI may show up to **three pictures** from the **public** articles its answer is built from - a screenshot of the right button, the router's lights - and the visitor can **click a picture to enlarge it**, and click again to zoom in (Esc or the x closes it). | Off |
+
+![An AI answer with a picture from the article](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-picture.png)
+
+![The picture enlarged](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-lightbox.png)
+
+How it stays safe - the visitor is not signed in to FreeITSM:
+- A picture is shown **only in the chat it was chosen for**, using that chat's private key - nobody else can fetch it, not even another chat on the same widget, and no picture can be reached by guessing its number.
+- Only pictures from articles marked **public** (the same rule as the AI's answers), and only while they stay public: make an article internal and its pictures stop showing.
+- Switch the setting off and pictures stop at once, in old chats too (each shows its description instead).
+- The ticket the analyst reads says *[picture: description]* where the visitor saw the picture.
+- Everywhere else, Knowledge pictures are still only for people who are signed in.
+
 ### Ending the chat *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
 
 | Control | What it does | Default |

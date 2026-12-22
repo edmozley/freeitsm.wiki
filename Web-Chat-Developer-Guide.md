@@ -184,7 +184,39 @@ $personInvolved = !empty($conv['handoff_datetime']) || !empty($conv['agent_joine
 | The ticket when the chat ends | always close / **a status setting, default leave it** | setting | teams differ: some close, some resolve, some leave for review | me (configurable where opinions differ) |
 | Status with a person involved | apply anyway / **never** | never | the analyst's ticket is theirs to close | me |
 | How the AI offers | words the widget spots / **a token the code acts on** | token | language-proof, like the hand-off | me |
-| Knowledge images in the chat | - | **not built** | the image endpoint serves nobody who is not signed in (decision of 19 Nov 2026); put to Ed | Ed (pending) |
+| Knowledge images in the chat | chat-only pictures / a link to the help centre / no pictures | **chat-only pictures**, a widget setting, off by default - see below | the one exception to "nothing for anyone not signed in" (19 Nov 2026): the chat's token is the visitor's credential, and they see nothing they could not already read as the answer's text | Ed (22 Dec 2026) |
+| How the widget fetches a picture | `<img src>` with the token in the address / **POST with the token in the body, shown from a blob** | POST + blob | an address with the token in it ends up in server logs and browser history | me |
+| Pictures per answer | any / **at most three** | three | a chat window is small | me |
+
+## Pictures from the articles (#605)
+
+`includes/webchat/images.php`; endpoint `api/webchat/image.php`; table `webchat_answer_images` (conversation_id, image_id - unique together); widget column `show_article_images`.
+
+1. **What the AI is offered.** `webchatArticlePictures()` finds the `<img>` tags in each retrieved article that point at `api/knowledge/image.php?id=N` **and** whose `knowledge_images.article_id` is that article - a picture pasted into another article does not count. `webchatContextWithPictures()` builds the context like `kbBuildContext()`, with each such picture as ` [picture N: description] ` (its alt text, else its file name). `webchatPicturesPrompt()` tells the AI it may write `![description](picture:N)`, at most three.
+2. **What survives.** `webchatFilterAnswerPictures($answer, $offered)` runs on **every** answer: a reference to anything not offered for this answer is removed, and only the first three are kept. With the setting off nothing is offered, so nothing survives.
+3. **Remembered per conversation.** `send.php` calls `webchatRememberAnswerPictures()`; the ticket copy goes through `webchatAnswerForTicket()` (`[picture: description]`).
+4. **Served.** `image.php` takes `POST {key, token, id}` and serves only when every check passes - otherwise the same plain 404:
+
+```php
+$conv = webchatLoadConversation($conn, $token, (int) $widget['channel_id']);
+if (!$conv || !webchatConversationMayView($conn, (int) $conv['id'], $imageId)) {
+    throw new RuntimeException('Unavailable');
+}
+$tenantId = ($widget['tenant_id'] ?? null) !== null ? (int) $widget['tenant_id'] : null;
+$row = KnowledgeImageService::load($conn, KnowledgeViewer::forWebChat($conn, $tenantId), $imageId, 'live');
+KnowledgeImageService::serve($row);
+```
+
+   `KnowledgeImageService::load()` with the web chat viewer is the same check the AI's articles pass (live, public, the widget's company), so an article made internal stops its pictures at once.
+5. **In the widget.** `inlineMd()` turns `![description](picture:N)` in an AI answer into a slot; `loadPictures()` fetches each through `image.php` (token in the body) and shows it from `URL.createObjectURL()`; `openLightbox()` shows it fitted to the screen, a click toggles natural size (scroll to move around), Esc / x / the backdrop closes it. A picture that is not available keeps its description, in italics.
+
+```js
+// TRAP: fetched with the chat token in the request BODY and shown from a blob - never an
+// address with the token in it (it would land in logs and history). image.php serves a
+// picture only to the conversation it was chosen for.
+```
+
+`api/knowledge/image.php` is unchanged - still signed-in only - and its `TRAP:` comment names this endpoint as the one exception, so it is not "fixed" back by mistake.
 
 ## Handing over to a person (after 5.19.0, #525)
 
@@ -301,9 +333,10 @@ includes/webchat/webchat.php    core helpers: key gen, embed snippet, origin par
 includes/webchat/public.php     the public guard: resolve, origin (+Referer), token load, rate limits
 includes/webchat/ai.php         webchatAiReply() + webchatAiSummarise()
 includes/webchat/end_chat.php   #605: ending the chat - the offer token, webchatEndChat()
+includes/webchat/images.php     #605: pictures from the articles - offered, filtered, remembered
 includes/knowledge/kb_ai.php    shared KB retrieval (embedding search + context)
 includes/messaging/FreeitsmProvider.php   no-op provider for the shared reply path
-api/webchat/config|start|send|poll|escalate|end.php   public endpoints
+api/webchat/config|start|send|poll|escalate|end|image.php   public endpoints
 api/webchat/widget.js           the embeddable widget (Shadow DOM)
 api/webchat/get_widgets|save_widget|delete_widget.php   authed settings API (Cap::TICKETS_WEBCHAT)
 tickets/settings/index.php       the Web chat settings tab + modal

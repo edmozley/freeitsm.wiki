@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`webchat-formatting.php`](#testswebchat-formattingphp) | HTTP + Chrome (a one-off page, removed) |
+| [`webchat-article-images.php`](#testswebchat-article-imagesphp) | Database (ZZ605P articles, pictures, widget and chats, removed) + HTTP + the mock AI server |
 | [`webchat-end-chat.php`](#testswebchat-end-chatphp) | Database (ZZ605 widget, chats and tickets, removed) + HTTP + the mock AI server |
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`new-ticket-pictures.php`](#testsnew-ticket-picturesphp) | Database (ZZ tickets, files removed) + HTTP |
@@ -698,7 +699,7 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/ticket-portal-origin.php
 
 ## `tests/webchat-formatting.php`
 
-The web chat widget's formatting ([#605](https://github.com/edmozley/freeitsm/issues/605), [Web Chat developer guide](Web-Chat-Developer-Guide#formatting-ai-answers-605)), in a real browser: writes a one-off page that fetches `api/webchat/widget.js`, cuts the widget's own formatting functions out between their section markers and runs them - the issue's nested Citrix steps, HTML in an answer shown as text, a `javascript:` link refused, quotes that cannot break out of a link, bare addresses without the full stop after them, bold/italic/code, a heading with a numbered list, arithmetic stars left alone, a blank line inside a list, and a person's reply (links only). 13 checks, read back through `--dump-dom`; the page is deleted.
+The web chat widget's formatting ([#605](https://github.com/edmozley/freeitsm/issues/605), [Web Chat developer guide](Web-Chat-Developer-Guide#formatting-ai-answers-605)), in a real browser: writes a one-off page that fetches `api/webchat/widget.js`, cuts the widget's own formatting functions out between their section markers and runs them - the issue's nested Citrix steps, HTML in an answer shown as text, a `javascript:` link refused, quotes that cannot break out of a link, bare addresses without the full stop after them, bold/italic/code, a heading with a numbered list, arithmetic stars left alone, a blank line inside a list, and a person's reply (links only), and picture references (a slot in an AI answer, never in a person's reply, never an outside image). 15 checks, read back through `--dump-dom`; the page is deleted.
 
 ```
 FREEITSM_TEST_URL=http://localhost/<a test install> php tests/webchat-formatting.php
@@ -710,4 +711,12 @@ Ending a web chat ([#605](https://github.com/edmozley/freeitsm/issues/605), [Web
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/webchat-end-chat.php
+```
+
+## `tests/webchat-article-images.php`
+
+Pictures from Knowledge articles in web chat answers ([#605](https://github.com/edmozley/freeitsm/issues/605), [Web Chat developer guide](Web-Chat-Developer-Guide#pictures-from-the-articles-605)): which pictures the AI is offered (only the article's own, never one pasted from another article or an outside address), what survives in an answer (only offered ones, at most three, none when the setting is off), the ticket copy's `[picture: ...]`; then `api/webchat/image.php` - the chat it was chosen for gets it (positive control), and a wrong token, another chat, a picture never chosen, the setting off and the article no longer public are all 404; then end to end through `send.php` with the stand-in model (skipped, not failed, if an install's embeddings never pick the new article). 18 checks; everything named ZZ605P removed.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/webchat-article-images.php
 ```
