@@ -11,7 +11,7 @@ Logistics keeps track of assets while they travel - kit sent to a new starter, r
 
 | Tab | What | Starts with |
 |---|---|---|
-| **Couriers' services** | Each courier is a supplier from **Contracts → Suppliers**. Give each of its services (Express, Surface...) the address of its **public tracking page**, with `{ref}` where the tracking reference goes, e.g. `https://www.courier.example/track?awb={ref}`. No courier account or API. One service can be the default for new shipments | none |
+| **Couriers' services** | Each courier is a supplier from **Contracts → Suppliers** with a courier Supplier type: **Which suppliers are couriers** (ticks under the table) says which types count - Database Verification adds a **Courier** type and ticks it. Until a supplier has one of those types, every supplier is offered. Give each of its services (Express, Surface...) the address of its **public tracking page**, with `{ref}` where the tracking reference goes, e.g. `https://www.courier.example/track?awb={ref}`. No courier account or API. One service can be the default for new shipments | none |
 | **Purposes** | Why something is shipped, per direction - New joiner, Repair, Employee exit, Purchase, Between offices... Tick **Acknowledgement** when the person must confirm receipt before the shipment can close | eleven, acknowledgement off |
 | **States** | Draft, Ready for dispatch, Dispatched, In transit, Out for delivery, Delivered, Received, Delivery exception, Closed, Cancelled. Rename them and add your own: each has a **meaning** the module acts on, a colour, and can set the **status** of the assets in the shipment | ten |
 

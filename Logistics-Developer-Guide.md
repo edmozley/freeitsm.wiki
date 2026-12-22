@@ -151,6 +151,8 @@ Settings follows the house settings layout (UI-Style-Guide, "Layout of a setting
 
 `logistics/help.php` is built like `purchase-orders/help.php` (wiki Help-Page-House-Style): `$groups` of sections with their `data-cap`, every word in `lang/en/logistics.php` `help.*`, drawn by key prefix through `helpRich()` / `helpBody()`. The accent comes from `--lgx-accent` (theme.css, light and dark).
 
+**Which suppliers are couriers (22 Dec 2026).** The service dialog's Courier list is `LogisticsService::courierSuppliers()`: active suppliers whose `supplier_type_id` is in the setting `logistics_courier_supplier_types` (system_settings, a JSON list of ids, ticked under the Couriers' services table and saved by `save_courier_types` under `logistics.services`), plus any supplier that already has a service. If no active supplier has one of those types, it returns every active supplier with `filtered: false` and the dialog says so - the list is never empty. Database Verification writes the setting once (only while it has never been written): it reuses a type called Courier/Couriers or adds one, and ticks it. **TRAP:** by type id, never by name - teams rename their types.
+
 ## 9. Company scope
 
 A shipment carries `tenant_id` (the analyst's active company when created). `load()` refuses one in a company the analyst cannot see; `addAssets()` refuses an asset of another company; each end is checked by `endOf()` - a Location through `recordLocationCheck()`, a person through `analystCanAccessUser()`.
@@ -171,7 +173,7 @@ A shipment carries `tenant_id` (the analyst's active company when created). `loa
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics.php
 ```
 
-42 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search; the Dashboard (every tile counted, each tile's number equals the rows its list shows, an unknown tile ignored).
+46 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search; which suppliers are couriers (only real types kept, the list filtered, an existing service's courier kept, never empty); the Dashboard (every tile counted, each tile's number equals the rows its list shows, an unknown tile ignored).
 
 ## 12. Design decisions
 
