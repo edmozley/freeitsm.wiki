@@ -1,6 +1,6 @@
 # Asset logistics - dispatch, tracking and returns - Design
 
-**Status: AGREED - stage 1 building** (22 Dec 2026; @srinivasansanthosh answered every question on 21 Dec - see [Decisions](#decisions)). Was PROPOSAL (21 Dec 2026). For [#554](https://github.com/edmozley/freeitsm/issues/554), raised by @srinivasansanthosh.
+**Status: stage 1 BUILT** (22 Dec 2026, in the next release after 7.3.0 - [user guide](Logistics), [developer guide](Logistics-Developer-Guide)); stages 2-5 to come. AGREED 22 Dec 2026 ( @srinivasansanthosh answered every question on 21 Dec - see [Decisions](#decisions)). Was PROPOSAL (21 Dec 2026). For [#554](https://github.com/edmozley/freeitsm/issues/554), raised by @srinivasansanthosh.
 
 ## The request
 
@@ -79,7 +79,7 @@ A **module of its own - Logistics** - starting with assets only. It leaves room 
 
 ## Stages
 
-1. **(building)** The Logistics module: shipments (In / Out / Transfer) with assets, couriers and services with tracking URLs, purposes, states and what each means for the assets, history; the in-transit lock; the asset's Location / person changed on receipt.
+1. **(BUILT 22 Dec 2026)** The Logistics module: shipments (In / Out / Transfer) with assets, couriers and services with tracking URLs, purposes, states and what each means for the assets, history; the in-transit lock; the asset's Location / person changed on receipt.
 2. From Starters & leavers (Send kit / Collect kit); the case shows its shipments.
 3. Scanning the tracking reference; Quick Track.
 4. The portal: acknowledgement and exceptions with photos; disputes.
@@ -107,3 +107,7 @@ Courier APIs, automatic tracking updates, booking pickups, printing labels (all 
 | 21 Dec 2026 | Q3: when the asset's Location changes | on dispatch / **on receipt** | on receipt, and only when the shipment's To is a Location | ITIL: the record matches where the asset physically is; In transit in between | @srinivasansanthosh, agreeing the ITIL option |
 | 21 Dec 2026 | Q4: employee acknowledgement | always for starters / **a choice per purpose** | per purpose, off by default | teams differ - a setting, not a rule | @srinivasansanthosh, agreed |
 | 22 Dec 2026 | To a person: on receipt the asset is assigned to them | assign / leave alone | assign | a starter's kit is theirs once received; it is the point of Send kit | me (from the design; can become a setting if teams differ) |
+| 22 Dec 2026 | The lock covers status, Location, holder and company, from dispatch until closed | lock on dispatch only / **until closed** | until closed | the request: restrictions stay until the transaction is closed | the requester's text |
+| 22 Dec 2026 | An administrator passes the lock, recorded | refuse everyone / **override permission, audited** | override (Change an asset while it is in transit), recorded on the shipment | the request: an override restricted to authorised people and recorded | the requester's text |
+| 22 Dec 2026 | Closing rules | free / **received (to a Location), acknowledged (purpose), not in exception** | as listed | courier-delivered is not received, nor acknowledged (the request) | me, from the request |
+| 22 Dec 2026 | Tracking pages http(s) only | any address / **http(s)** | http(s) | the address is opened from FreeITSM; javascript: would run here | me, security house rule |
