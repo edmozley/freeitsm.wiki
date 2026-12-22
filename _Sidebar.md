@@ -566,6 +566,7 @@
     - [↳ 🛠️ Cloud apps & renewals — Developer Guide](Cloud-Applications-and-Renewals-Developer-Guide)
   - [↳ 🛠️ Inventory count columns - review (#300)](Software-Count-Columns-PR-Review)
 - [Forms](Forms)
+  - [↳ 📐 Attachments on forms - design (discussion #600, proposal)](Form-Attachments-Design)
   - [↳ 🎨 The form designer — Developer Guide](Form-Designer-Developer-Guide)
   - [↳ 📐 Layout & the grid — Developer Guide](Form-Layout-and-Grid-Developer-Guide)
   - [↳ 🗂️ Collections — grouping submissions](Form-Collections-Developer-Guide)
