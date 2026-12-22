@@ -78,6 +78,7 @@ Workflows can test `data_protection_open` / `data_protection_open_items` on a co
 Supplier register with:
 - Legal / trading names
 - Registration number / VAT / tax ID
+- **Our customer number** *(after 7.2.0)* - the number this supplier knows you by; see [Our customer number](#our-customer-number) ([#601](https://github.com/edmozley/freeitsm/issues/601))
 - **Service desk address** *(5.2.0)* - the address their service desk takes tickets on; offered first in To and Cc when you email from a ticket, as *Acme service desk* ([#307](https://github.com/edmozley/freeitsm/issues/307)). Also `ticket_email` in the REST API
 - Address (line 1 / 2 / city / county / postcode / country)
 - Supplier type, supplier status (both configurable)
@@ -86,6 +87,30 @@ Supplier register with:
 - Active flag
 
 **Layout**: left sidebar with *Overview* totals broken down by supplier type and status; full-width section-card table on the right. Eye icon per row links to a dedicated **supplier view page** at `suppliers/view/?id=X` showing every field in the same grouping as the edit modal but rendered inline — with the edit modal embedded so the pencil icon opens it in place.
+
+## Our customer number
+
+> **Where:** Contracts → Suppliers → edit a supplier → **Our customer number** · ([#601](https://github.com/edmozley/freeitsm/issues/601), after 7.2.0)
+
+The number a supplier knows you by - your account number with them - so you can quote it on contracts, support requests and purchase orders. It is typed **once, on the supplier**, and shown wherever that supplier is used:
+
+| Where | What you see |
+|---|---|
+| The supplier's page, and the supplier in **People** | *Our customer number* with the other details |
+| A **contract** with that supplier | *Our customer number* beside the supplier |
+| A **purchase order** to that supplier | On the PO's page; under the supplier's name when you pick one (you can also type the number to find the supplier); and on the **PDF sent to the supplier** |
+| **Emailing them from a ticket** | Under their service desk address and their contacts in the To / Cc suggestions, ready to copy into the message |
+
+![A supplier with its customer number](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/supplier-customer-number.png)
+
+![A contract showing the supplier's customer number](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/contract-supplier-customer-number.png)
+
+- **Nothing keeps a copy.** A PO or contract reads the number from the supplier each time, so changing it on the supplier changes it everywhere - including POs already made. A PO sent as a PDF keeps the number it was sent with, in the PDF filed with the PO.
+- **Optional**, up to 100 characters. Empty shows nothing.
+- **REST API:** `customer_number` on a supplier (read and write); `supplier_customer_number` on a purchase order (read-only).
+- **Before Database Verification** the field is not saved and nothing shows; everything else works as before.
+
+How it works: [Purchase orders - Developer Guide → Our customer number](Purchase-Orders-Developer-Guide#our-customer-number-601).
 
 ## Contacts (`contacts/`)
 

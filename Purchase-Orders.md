@@ -208,11 +208,21 @@ Type the **Actual cost** once the invoice is in: the PO shows what it saved (or 
 
 ![A delivered PO with its actual cost](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-delivered.png)
 
+### Our customer number
+
+When a supplier has **Our customer number** set (Contracts → Suppliers - [how](Contracts#our-customer-number), [#601](https://github.com/edmozley/freeitsm/issues/601)), every PO to that supplier shows it: on the PO's page, under the supplier's name when you pick one - you can also type the number to find the supplier - and on the PDF the supplier receives, so they can match the order to your account.
+
+![The customer number on a PO](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-order-customer-number.png)
+
+![The supplier picker shows the number under the name](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-order-picker-customer-number.png)
+
+It is set on the supplier, not the PO: change it there and every PO shows the new one.
+
 ### Sending a PO to the supplier
 
 On an issued PO, **PDF** makes the purchase order as a PDF, and **Send** emails it:
 
-- **The PDF**: your company's name and logo (System -> Companies, else System -> Branding), the supplier's address, the PO number and dates, the lines or total with tax, and your **terms** (Settings -> General).
+- **The PDF**: your company's name and logo (System -> Companies, else System -> Branding), the supplier's address, the PO number and dates, **our customer number** with that supplier when it is set, the lines or total with tax, and your **terms** (Settings -> General).
 - **Send** goes from the mailbox chosen in **Settings -> General -> Send purchase orders from**. The supplier's contacts are suggested; add a message if you like.
 - The PDF sent is **filed with the PO**, the PO moves to **Ordered** (a budget on Block refuses first), and History says who it went to.
 - With approval chains set up, a PO is only sent once **fully approved**. If the email cannot be sent, the PO stays as it was and the failure is in the email send log.

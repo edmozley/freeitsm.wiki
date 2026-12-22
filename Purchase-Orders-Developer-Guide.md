@@ -291,6 +291,50 @@ A customer's row says "Company - the person on this PO", so the company names ar
 
 **The charts** follow the dataviz rules: bars by month with a legend only when both series are present, a `title` tooltip per bar, horizontal bars by status with the status's own colour as a dot beside its name (never as the bar), and **Show the figures** as the table view. The status names sit in a `minmax(0, 15em)` column and ellipsis past that; the full name is in the tooltip.
 
+## Our customer number (#601)
+
+[#601](https://github.com/edmozley/freeitsm/issues/601) - the number a supplier knows you by. **One column, `suppliers.customer_number VARCHAR(100) NULL`, and every screen reads it from there**; no PO, contract or email keeps a copy. User side: [Contracts → Our customer number](Contracts#our-customer-number).
+
+| File | What it does with it |
+|---|---|
+| `includes/services/contracts.php` | `saveSupplier()` saves it (trimmed, 100 characters); `supplierCustomerNumberReady()` / `supplierCustomerNumberSql()` |
+| `api/contracts/get_suppliers.php`, `contracts/suppliers/index.php`, `contracts/suppliers/view/index.php` | The field on both supplier pages |
+| `api/contracts/get_contract.php`, `contracts/view.php` | `supplier_customer_number` beside the supplier on a contract |
+| `includes/services/purchase_orders.php` | `baseSelect()` + `shape()` → `supplier_customer_number` on every PO |
+| `api/purchase-orders/po.php` (`suppliers`) | The picker: the number as `sub`, and searchable |
+| `assets/js/purchase-orders.js` | The PO page fact, and the supplier PDF's facts table |
+| `includes/services/address_suggest.php`, `assets/js/address-suggest.js` | Under a supplier's service desk and contacts when emailing from a ticket |
+| `includes/people.php`, `people/supplier.php` | People's supplier page |
+| `api/v1/resources/contracts.php`, `api/v1/resources/purchase_orders.php` | REST: `customer_number` (supplier), `supplier_customer_number` (PO, read-only) |
+
+The PO read joins the supplier already (`LEFT JOIN suppliers sp`), so the number is one more column - guarded, because before Database Verification it does not exist:
+
+```php
+    private static function supplierCustomerNumberCol(PDO $conn): string
+    {
+        require_once __DIR__ . '/../tenancy.php';
+        return tenancyColumnExists($conn, 'suppliers', 'customer_number') ? 'sp.customer_number' : 'NULL';
+    }
+```
+
+`shape()` only passes it on for a supplier PO, so a customer or one-off PO can never show a stale supplier's number:
+
+```php
+            // #601: only for a supplier PO - the number this supplier knows us by.
+            'supplier_customer_number' => $r['party_type'] === 'supplier' && ($r['supplier_customer_number'] ?? '') !== '' ? (string)$r['supplier_customer_number'] : null,
+```
+
+The PDF puts it straight after the PO number and date (`facts` drops empty rows, so a supplier without one shows nothing):
+
+```js
+        const facts = [[S('pdf_number'), po.number], [S('pdf_date'), date(po.po_date)], [S('pdf_customer_number'), po.supplier_customer_number || ''], [S('pdf_their_ref'), po.their_reference || ''],
+                       [S('pdf_delivery'), date(po.expected_delivery_date)]].filter(f => f[1]);
+```
+
+**Why not a field on the PO?** Daniel's ask was a number to *reference* on POs, contracts and support requests - one fact about the supplier. A copy per PO would drift the day the supplier renumbers your account, and would need its own edit. A PO already sent keeps the number it went with inside the filed PDF, which is the record that matters. *(Decided 22 Dec 2026, me - stored once, like the service desk address.)*
+
+`tests/supplier-customer-number.php` - 17 checks: saved and trimmed, 100 characters, kept when other fields are saved, the supplier list and REST shape, a contract, a PO (and that `purchase_orders` has no copy), changing it on the supplier changes an existing PO, a one-off PO has none, the picker shows and finds it, the service desk suggestion carries it, clearing it.
+
 ## Tests
 
 | Test | What | Run |
@@ -300,6 +344,7 @@ A customer's row says "Company - the person on this PO", so the company names ar
 | `tests/purchase-orders-settings.php` | 19 over HTTP: the settings page's API | as above |
 | `tests/purchase-order-party.php` | 23: one organisation's summary (counts, open, waiting, per-currency money, this year and last, the 12 months, statuses, the People link), the list filtered by supplier / customer / one-off, the Dashboard's `overview()` (every PO, the busiest organisations), module access refused | `FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/purchase-order-party.php` from the test install |
 | `tests/purchase-order-link-search.php` | 20: `linkSearch()` for each record type - by number, name, make/model; the ones already linked left out; scope | as above |
+| `tests/supplier-customer-number.php` | 17 (#601): our customer number saved on the supplier and read by the supplier list, REST, a contract, a PO, the picker and the ticket email suggestions; no copy on the PO; cleared | `+ FREEITSM_TEST_URL=http://localhost/freeitsm-prtest`, from the test install |
 
 ## Traps
 

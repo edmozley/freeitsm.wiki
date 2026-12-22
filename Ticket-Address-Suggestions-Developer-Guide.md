@@ -40,7 +40,7 @@ public static function search(PDO $conn, int $analystId, int $ticketId, string $
 | 3 | `person` | `users` of the **ticket's company**, active | `tenantScopeSqlFor($conn, $tenantId, 'u.tenant_id')` |
 | 4 | `recent` | `emails` To / Cc, outbound, last 180 days, on the **ticket's company's** tickets | company + the analyst's **departments**, never confidential |
 
-Each result is `{email, name, source, detail}` (`detail` = the contact's supplier, the person's job title). A shared `$add()` keeps the **first** source to offer an address - so a supplier contact who is also a person shows as the contact - drops anything that is not a valid address, and the whole list stops at `LIMIT` (12).
+Each result is `{email, name, source, detail, customer_number}` (`detail` = the contact's supplier, the person's job title; `customer_number` = for a supplier's service desk or contact, the number that supplier knows you by - [#601](Purchase-Orders-Developer-Guide#our-customer-number-601) - shown in the dropdown as *Our customer number: ...*, empty otherwise). A shared `$add()` keeps the **first** source to offer an address - so a supplier contact who is also a person shows as the contact - drops anything that is not a valid address, and the whole list stops at `LIMIT` (12).
 
 **Why suppliers are not company-scoped:** in FreeITSM a supplier and its contacts belong to Contracts, not to a company - one supplier list for the install. So they are gated on the module instead: an analyst without Contracts is not shown its address book.
 
