@@ -652,6 +652,14 @@ MCP expansion Wave 2 - `asset_summary` and `warranty_expiring` (`AssetsService::
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-asset-tools.php
 ```
 
+## `tests/report-packs-logistics.php`
+
+Report Packs: the Logistics blocks (22 Dec 2026, #554). Needs `FREEITSM_TEST_DATABASE`. 28 checks. A ZZ courier service, a ZZ purpose and six ZZ shipments in **March 2001** (no real shipment falls in the period), every expected figure worked out by hand in the file: created / dispatched / arrived / closed, late of judged (*2 / 3*), average days to arrive, in exception now (a before/after difference, as it ignores the period); courier performance for the service and for "no courier"; by purpose with its direction and by direction; the trend's series adding up per direction; delivery times newest first, on time / late / not judged; the list for created in the period, exception, overdue and open now; each toolbox item in the Logistics area with a title; and a **guard** that every toolbox area is in the designer's `AREAS` list (control: fails naming the area when its line is taken out). One transaction, rolled back.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/report-packs-logistics.php
+```
+
 ## `tests/logistics-ai-tools.php`
 
 Logistics' AI tools (22 Dec 2026, #554) - `search_shipments`, `get_shipment`, `logistics_attention` and `asset_lookup`'s shipment line, through `LogisticsService::companyWhere()`. Needs `FREEITSM_TEST_DATABASE`. 13 checks. A second ZZ company is made **first** (before `tenantCount()` caches), a ZZ draft shipment in each company and a ZZ asset; all in one transaction, rolled back. Covers: a key for every company sees both shipments; a key for one company sees only its own, and `get_shipment` refuses the other (positive control: reads its own); an empty company scope sees nothing and the attention counts are nought; the **screen** list still shows only the company being worked in; `asset_lookup` says nothing for an asset in no shipment, names the shipment once it is added, and says "locked" only once it is under way. The tools on a single-company install are in `tests/logistics.php`.

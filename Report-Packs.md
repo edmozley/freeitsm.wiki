@@ -55,6 +55,8 @@ Right-click any block for cut, copy, paste, duplicate, move, width and delete.
 | **Starters & leavers** *(5.2.0)* | Starters & leavers summary · a chart of the period's cases by starter / mover / leaver, status or template · a list of the period's cases with their progress · overdue steps now - see [below](#the-starters--leavers-blocks-520) |
 | **Morning Checks** *(5.11.0)* | Morning Checks summary (per check, days at each status and days not checked) · the days that need a look, with their notes · a chart by status - see [below](#the-morning-checks-blocks-5110) |
 | **LMS** *(6.5.0)* | **Policy acceptance** - each [policy](LMS#policies): the version in force and how many have accepted it, must accept again, have not yet and are overdue · **Who has not accepted** - everyone outstanding on each policy, with their deadline. Today, not the period; the same figures as the policy's own page |
+| **Purchase orders** *(7.0.0)* | Purchase order summary · spend by supplier, cost centre or month (one currency per chart) · how long approvals take · the period's purchase orders - see [below](#the-purchase-orders-blocks-71-cost-centres) |
+| **Logistics** *(22 Dec 2026)* | Logistics summary · courier performance · shipments by purpose or direction · shipments over time · delivery times · a list of shipments - see [below](#the-logistics-blocks) |
 | **Layout** | Heading · text box · line · space · page break |
 
 A block can be turned into its neighbour without starting again: *Tickets by status* becomes *by priority* by changing **Group by**, and a doughnut becomes a bar chart by changing **Chart type**.
@@ -159,6 +161,26 @@ The Purchase orders blocks - the period's figures, spend by supplier, cost centr
 So a team can be sent a pack of **only its own** orders - Research its cost centres, Controlling the orders with no cost centre. *Only the ticked cost centres* with nothing ticked shows **nothing**, never everything, so a team's pack can never widen by accident. See [Cost centres - Observers](Cost-Centres#observers-71).
 
 ![A pack limited to two cost centres](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/report-pack-po-cost-centres.png)
+
+### The Logistics blocks
+
+For anyone with the [Logistics](Logistics) module. Every block counts the same way, so two blocks in one pack never disagree:
+
+- **Created** and **Closed** in the period go by when it happened; **Dispatched** and **Arrived** by their dates.
+- **Arrived** = the date the courier delivered it, or the date it was received when it was handed over in person (never delivered).
+- **Late** = arrived after its **Expected** date. Only shipments that had an Expected date are judged, shown as *2 / 3* (2 late of 3 judged) - so fill in Expected if courier performance matters to you.
+- **Days to arrive** = calendar days from dispatched to arrived (couriers work weekends).
+
+| Block | Shows | Counted |
+|---|---|---|
+| **Logistics summary** | Created · dispatched · arrived · closed · late · average days to arrive · **in exception now** | in the period, except *in exception now* |
+| **Courier performance** | One row per courier service: shipments dispatched, how many have arrived, late, in exception now, average days | shipments dispatched in the period |
+| **Shipments by purpose** | Each purpose with its direction (*New joiner (Out)*), or **Group by** Direction | created in the period |
+| **Shipments over time** | Per day, week or month, one series each for Out, In and Transfer | created in the period |
+| **Delivery times** | Each shipment that arrived: courier, dispatched, arrived, days, Expected, on time or late | arrived in the period |
+| **Shipments** | A list - **Which shipments**: created in the period, or what stands **now** (open, in delivery exception, past the expected date) | as chosen |
+
+How they work: [Logistics - Developer Guide](Logistics-Developer-Guide#10-report-pack-blocks).
 
 ## Writing and formatting
 

@@ -253,6 +253,7 @@ Tests: [`tests/mcp-report-pack-tools.php`](Developer-Tests-Integrations#testsmcp
 
 ## Traps for the next person
 
+- **A new block AREA needs a line in `AREAS` in `assets/js/report-packs/designer.js`** (and its label `packs.designer.area.<area>`). The designer draws only the areas it lists, so blocks in an unlisted area are silently missing from the toolbox - the catalogue, the API and every PHP test still look fine. Caught for Logistics (22 Dec 2026) by opening the designer; `tests/report-packs-logistics.php` now checks every toolbox area is listed (control: fails naming the area when its line is taken out).
 - **Chart.js with `responsive: false` reads `canvas.width` as its CSS size.** Hand it the backing size and every chart lays out `scale` times bigger with the same fonts — legible on screen, a third the size in the 3× PDF. Give it the layout size and let `devicePixelRatio` scale.
 - **`replaceChildren()` and `append()` write a missing element as the text "null".** It appeared under the ribbon, in the status bar, and beside every colour picker. Filter before appending.
 - **An editor's zero-width space is a real character.** The one `editor.js` puts after a field (so the caret has somewhere to sit) is not in the PDF fonts and printed as `?`. Both sides strip it now.

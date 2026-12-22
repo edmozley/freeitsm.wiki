@@ -12,6 +12,7 @@ How the Logistics module works (stage 1 of [#554](https://github.com/edmozley/fr
 | `api/logistics/shipments.php` | list, get, meta, quick, assets, people; save, state, add_assets, remove_asset, acknowledge (`Cap::LOGISTICS_SHIP`) |
 | `api/logistics/settings.php` | services, purposes, states - each under its tab's capability |
 | `includes/mcp/tools.php` (Logistics section), `tests/logistics-ai-tools.php` | the AI tools (section 9) |
+| `includes/report_packs/blocks_logistics.php`, `tests/report-packs-logistics.php` | the Report Pack blocks (section 10) |
 | `logistics/index.php`, `dashboard.php`, `view.php`, `help.php`, `settings/index.php`, `settings/manifest.php`, `includes/header.php` | the module's pages; the manifest declares the tabs and permissions |
 | `assets/js/logistics.js`, `logistics-settings.js`, `assets/css/logistics.css` | the screens |
 | `lang/en/logistics.php` | strings |
@@ -181,11 +182,37 @@ The handlers build the reader with `mcpLogisticsReader()`: an `ActorContext` wit
 
 Tests: `tests/logistics-ai-tools.php` makes a second ZZ company **before** anything counts companies (`tenantCount()` caches), then proves a key for every company sees both, a key for one company sees only its own (with a positive control), an empty scope sees nothing, the screen list still shows only the active company, and `asset_lookup` names the shipment (locked only once under way). `tests/logistics.php` checks the three tools on a single-company install.
 
-## 10. Company scope
+## 10. Report Pack blocks
+
+*(22 Dec 2026)* `includes/report_packs/blocks_logistics.php`, registered in `includes/report_packs/blocks.php` (handlers `lgx.*`, module `logistics`; toolbox items `lgx_*` in the **logistics** area) - and the area in `AREAS` in `assets/js/report-packs/designer.js` (**TRAP**, [Report Packs - Developer Guide](Report-Packs-Developer-Guide#traps-for-the-next-person)).
+
+| Handler | Function | Counts |
+|---|---|---|
+| `lgx.kpis` | `rpLgxKpis()` | created / closed by timestamp, dispatched / arrived by date, late of judged, average days, in exception now |
+| `lgx.couriers` | `rpLgxCouriers()` | shipments dispatched in the period, per courier service |
+| `lgx.breakdown` | `rpLgxBreakdown()` | created in the period, by purpose (with direction) or direction |
+| `lgx.trend` | `rpLgxTrend()` | created in the period, bucketed by `rpTimeBuckets()`, one series per direction |
+| `lgx.delivery_times` | `rpLgxDeliveryTimes()` | arrived in the period |
+| `lgx.list` | `rpLgxList()` | created in the period, or now: open / exception / overdue (the Dashboard's conditions) |
+
+One definition of **arrived** and **late** is shared by every block, as SQL:
+
+```php
+const RP_LGX_ARRIVED = 'COALESCE(sh.delivered_date, sh.received_date)';
+            SUM($A BETWEEN ? AND ? AND sh.expected_date IS NOT NULL AND $A > sh.expected_date) AS late,
+            SUM($A BETWEEN ? AND ? AND sh.expected_date IS NOT NULL) AS judged,
+            AVG(CASE WHEN $A BETWEEN ? AND ? AND sh.dispatched_date IS NOT NULL AND $A >= sh.dispatched_date THEN DATEDIFF($A, sh.dispatched_date) END) AS avg_days,
+```
+
+Arrived falls back to the received date because a shipment handed over in person is received without ever being "delivered". The pack's company is `rpTenantClause()` on `sh.tenant_id`, as for every block. Labels live under `reporting.packs.lgx.*` (not `logistics.*`, which a pack does not load).
+
+Tests: `tests/report-packs-logistics.php` - six ZZ shipments in March 2001 with every figure worked out by hand (27 + the area guard); `tests/report-packs-blocks.php` runs every handler and variant and checks the module gate.
+
+## 11. Company scope
 
 A shipment carries `tenant_id` (the analyst's active company when created). `load()` refuses one in a company the analyst cannot see; `addAssets()` refuses an asset of another company; each end is checked by `endOf()` - a Location through `recordLocationCheck()`, a person through `analystCanAccessUser()`.
 
-## 11. Permissions
+## 12. Permissions
 
 | Capability | What |
 |---|---|
@@ -195,7 +222,7 @@ A shipment carries `tenant_id` (the analyst's active company when created). `loa
 | `logistics.services`, `.purposes`, `.states` | the three settings tabs |
 | `logistics.manage` | the umbrella |
 
-## 12. Tests
+## 13. Tests
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics.php
@@ -203,6 +230,6 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics.php
 
 46 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search; which suppliers are couriers (only real types kept, the list filtered, an existing service's courier kept, never empty); the Dashboard (every tile counted, each tile's number equals the rows its list shows, an unknown tile ignored).
 
-## 13. Design decisions
+## 14. Design decisions
 
 On the design page: [Asset logistics - Design → Decisions](Asset-Logistics-Design#decisions).
