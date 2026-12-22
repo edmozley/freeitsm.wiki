@@ -1,6 +1,6 @@
 # 📦 Consumables: a store per office - Design
 
-**Status: PROPOSAL** (2026-12-20) - waiting for answers to the two questions at the end. Issue [#594](https://github.com/edmozley/freeitsm/issues/594).
+**Status: BUILT** (2026-12-22, in the next release after 7.2.0 - [user guide](Consumables#a-store-per-office-594), [developer guide](Consumables-Developer-Guide#11--stores-and-transfers-594)). Agreed by @bigtrodat on 2026-12-20. Issue [#594](https://github.com/edmozley/freeitsm/issues/594).
 
 ## The request
 
@@ -71,7 +71,16 @@ Nothing until a second store is added: one store per company, the screens as the
 | Date | Decision | Who |
 |---|---|---|
 | 2026-11-21 | One store per company to start, with a store on every row so more stores need no migration | Ed ([Consumables - design](Consumables-Design)) |
-| 2026-12-20 | A store sits at a System → Locations location; several stores per office allowed; per-store low stock; the ticket's location chooses the store by default (a setting) | proposed |
+| 2026-12-20 | A store sits at a System → Locations location; per-store low stock; the ticket's location chooses the store by default (a setting) | proposed, then agreed |
+| 2026-12-20 | **One store per location** (the proposal allowed several) | @bigtrodat: "One store per office location is sufficient" - enforced by `saveStore()` and a unique key |
+| 2026-12-20 | Q1: **transfers in the first build** | @bigtrodat: "items arrive in HQ office and then get spread to other offices" |
+| 2026-12-20 | Q2: **everyone with Assets access works with every store** | @bigtrodat: keep it simple; per-store access may come later - it would be a setting |
+| 2026-12-22 | Stages 1-3 built together (stores, transfers, the report per store) | me - transfers were the reason for stores, and the report filter was small |
+| 2026-12-22 | A transfer is two `transfer` movements linked by `transfer_id`, at the item's value; undoing one undoes both | me - append-only ledger; the total never changes; stock is never in two stores or none |
+| 2026-12-22 | "No store named" = the first store, everywhere | me - every existing caller and an install with one store behave exactly as before |
+| 2026-12-22 | A ticket's store: its location, then up the tree, else the first; the flyout says which | me, as designed; "always ask" was not built - the analyst picks another store on the Consumables page |
+| 2026-12-22 | A store is switched off only when empty, with no open stock take, and never the last | me - stock must not be stranded in a store nobody sees |
+| 2026-12-22 | Who hears about low stock stays one list for the company; the alert names the store | me - Daniel asked to keep it simple; per-store recipients would be a setting if asked |
 
 ## Related
 

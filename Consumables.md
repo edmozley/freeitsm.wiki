@@ -103,11 +103,44 @@ At or below **Reorder at**, an item is marked **Low** (or **Out** at zero):
 | **Adjust consumable stock** (administrators, or a role given it) | Adjust stock, undo an adjustment, and finish a stock take |
 | **Set up consumables** (administrators, or a role given it) | Types, who hears about low stock, the reorder form |
 
-## One store per company, for now
+## A store per office (#594)
 
-*A store per office is proposed: [Consumables - a store per office](Consumable-Stores-Per-Office-Design) ([#594](https://github.com/edmozley/freeitsm/issues/594)).*
+> **Where:** Assets → Settings → Consumables → **Stores** · ([#594](https://github.com/edmozley/freeitsm/issues/594), after 7.2.0)
 
-Stock belongs to the company you are working in (the company switcher), in one store per company. More stores - one per site - can come later without changing anything already recorded.
+Stock belongs to the company you are working in (the company switcher). With one store - how every install starts - nothing below shows. Keep stock at more than one office? Add a **store** for each:
+
+![Stores in Assets -> Settings -> Consumables](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/consumables-stores-settings.png)
+
+- **A store is at a location** from **System → Locations**, and a location has **one store**. Your stock until now stays in the **first store** - give it its office too.
+- **A store is switched off, never deleted** - and only once its stock has been transferred elsewhere, no stock take is open there, and it is not the last one.
+
+Once there are two stores:
+
+| Where | What changes |
+|---|---|
+| The list | A **Store** filter. *All stores* adds them up; an item is *Low* when any store is low. The address keeps it (`?store=`), so one office's shelves can be bookmarked |
+| An item | What **each store** holds, with its own **reorder point** and **minimum** (set per store in Edit), and a **Transfer** button |
+| Receive, Issue, Return, Adjust | Each asks which **store** |
+| Deliveries | A delivery arrives at a store; the list shows which |
+| Stock takes | One store at a time; several stores can each have one open |
+| Low stock | The bell says which store - *3 left in Cottbus* |
+| Differences | A store filter |
+
+![An item's stock per store](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/consumables-stores-item.png)
+
+**Transfer** moves stock from one store to another: out of one, into the other, at the item's value, so the company's total never changes and the history says where it went. **Undo** on either half undoes both.
+
+![Transferring between stores](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/consumables-stores-transfer.png)
+
+**A ticket's consumables** (right-click → *Use a consumable*, and the ticket's pills) come from **the store at the ticket's location**, or the nearest one above it in the location tree (Floor 2 → Building A → Cottbus), else the first store. The flyout says which store. Prefer one place? **Where a ticket's consumables come from** → *Always the first store*. Either way, a different store can be chosen when issuing from the Consumables page.
+
+| Setting | Where | Default |
+|---|---|---|
+| Stores | Assets → Settings → Consumables → Stores | One (the first store) |
+| Where a ticket's consumables come from | Assets → Settings → Consumables | The store at the ticket's location, or the nearest above it |
+| Reorder point and minimum | Per item, per store (Edit) | Empty - never low |
+
+Why it works this way: [Consumables - a store per office (design)](Consumable-Stores-Per-Office-Design#decisions). How it works: [Consumables - Developer Guide → Stores](Consumables-Developer-Guide#11--stores-and-transfers-594).
 
 ## Related pages
 

@@ -162,11 +162,92 @@ location.href = '../../forms/fill.php?id=' + formId;
 
 `RecordFieldsService::ENTITIES['consumable']` with `scope_col => 'consumable_type_id'` (NULL = every type). `fieldsFor($conn, 'consumable', $typeId)` returns the shared fields plus that type's; `saveItem()` drops answers for fields the item's type does not have, and `write()` records each change in `consumable_audit`. The person entity's company scope works as before (`scope_col => 'tenant_id'`); `tests/record-fields.php` still passes.
 
+## 11. 🏬 Stores and transfers (#594)
+
+A company has a **first store** (`storeFor()` makes it, as it always has) and, since [#594](https://github.com/edmozley/freeitsm/issues/594), one more per office. Nothing new was needed in the ledger's shape - every stock row, movement, delivery and stock take already named its store. What was added:
+
+| Piece | Where |
+|---|---|
+| `consumable_stores.location_id` (was unused), `UNIQUE (tenant_id, location_id)` | one store per System → Locations location |
+| `consumable_movements.transfer_id` + kind `transfer` | the other half of a transfer, both ways |
+| `storesReady()`, `stores()`, `storesFor()`, `multiStore()`, `pickStore()`, `saveStore()` | the stores, and the one check every store id goes through |
+| `transfer()`, `reverseTransfer()` | moving stock between stores, and undoing it |
+| `ticketStore()`, `ticketStoreMode()` | which store a ticket's items come from (`system_settings.consumables_ticket_store`: `location` default, or `first`) |
+| `store_id` on `move()`, `receiveDelivery()`, `startCount()`, `issueToTicket()`, `saveItem()` (`levels[]`) | where it happens; **none = the first store**, which is what every caller got before |
+| `store` filter on `listItems()`, `deliveries()`, `counts()`, `differences()` | 0 = every store of the company |
+
+### Every store id goes through `pickStore()`
+
+```php
+    public static function pickStore(PDO $conn, int $tenantId, $storeId): int
+    {
+        $id = is_numeric($storeId) ? (int)$storeId : 0;
+        if ($id <= 0) return self::storeFor($conn, $tenantId);
+        $st = $conn->prepare("SELECT id FROM consumable_stores WHERE id = ? AND tenant_id = ? AND is_active = 1");
+        $st->execute([$id, $tenantId]);
+        if (!$st->fetchColumn()) throw new ServiceError('validation', 'invalid_field', 'That store does not exist, or is switched off.');
+        return $id;
+    }
+```
+
+The tenant is the **item's** (or the ticket's), never the analyst's - so a store of another company, or one switched off, is refused whatever a screen sends. "Nothing" means the first store, which is why an install with one store - and every existing caller (the PO line items into stock, demo data, the API without `store_id`) - behaves exactly as before.
+
+### "All stores" adds up, and is low when any store is
+
+```php
+               LEFT JOIN " . ($all
+                   // #594: every store of the company, added up; the item is low when ANY store is.
+                   ? "(SELECT k.item_id, SUM(k.on_hand) AS on_hand, NULL AS min_level, NULL AS reorder_point,
+                              SUM(CASE WHEN k.reorder_point IS NOT NULL AND k.on_hand <= k.reorder_point THEN 1 ELSE 0 END) AS low_stores
+                         FROM consumable_stock k JOIN consumable_stores ks ON ks.id = k.store_id AND ks.tenant_id = ?
+                        GROUP BY k.item_id) s ON s.item_id = i.id"
+                   : "consumable_stock s ON s.item_id = i.id AND s.store_id = ?") . "
+```
+
+A total compared with one store's reorder point would mean nothing, so the aggregate carries `low_stores` instead and `itemRow()` reads it. `$all` is only true when the company has more than one active store - with one, the old single-store join runs.
+
+### A transfer is two movements that point at each other
+
+```php
+            // TRAP: lock in id order whichever way the stock goes, or A->B and B->A at the same moment deadlock.
+            $rows = [];
+            foreach ([min($from, $to), max($from, $to)] as $sid) $rows[$sid] = self::lockStock($conn, $itemId, $sid);
+            ...
+            $outId = self::insertMovement($conn, $ctx, ['item_id' => $itemId, 'store_id' => $from, 'kind' => 'transfer', 'quantity' => -$qty, ...]);
+            $inId = self::insertMovement($conn, $ctx, ['item_id' => $itemId, 'store_id' => $to, 'kind' => 'transfer', 'quantity' => $qty, ..., 'transfer_id' => $outId]);
+            $conn->prepare("UPDATE consumable_movements SET transfer_id = ? WHERE id = ?")->execute([$inId, $outId]);   // the pair, both ways
+```
+
+Both at the item's unit cost, so the value leaves one store and arrives in the other and the company's figures do not move. The ledger stays append-only: setting `transfer_id` on the first half is the only update, inside the same transaction, before anything else can read it.
+
+**Undo:** `reverse()` hands a `transfer` to `reverseTransfer()`, which writes a `reverse` for **both** halves in one transaction (locked in id order again) - refusing if the destination no longer holds what arrived. Undoing one half alone would leave stock in two places or none.
+
+### A ticket's store: up the location tree
+
+`ticketStore()` reads the ticket's `location_id` and walks `asset_locations.parent_id` until it meets a location that has an active store - Floor 2 → Building A → Cottbus - else the first store. With `consumables_ticket_store = first`, or one store, it returns the first store straight away. The right-click flyout (`assets/js/inbox.js`) shows *From Cottbus* and sends that store with the issue, so the item comes from the store that was listed.
+
+### Screens mention stores only when there are several
+
+`meta` carries `stores`, `multi_store` and every open stock take; the list's filter, the dialogs' Store field, the per-store table and level inputs, the Deliveries column, the Stock take picker and the Report filter all hide while `multi_store` is false. Levels are saved as `levels: [{store_id, min_level, reorder_point}]`; the history names the store (`reorder_point (Cottbus)`) once there is more than one.
+
+### Traps
+
+- **Lock two stock rows in id order** (transfer and its undo) - see above.
+- **A comment on the same line as an index in `freeitsm.sql` becomes part of the index** - the generator reads to the end of the line, and Database Verification then reported "duplicate rows" for an index that could not be built. See [Code Traps](Code-Traps).
+- **A store is never deleted** - movements, deliveries and stock takes point at it for ever.
+
+### Decisions
+
+On the design page: [Consumables - a store per office → Decisions](Consumable-Stores-Per-Office-Design#decisions).
+
 ## 10. 🧪 Tests
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/consumables.php
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/consumable-stores.php
 ```
+
+`tests/consumable-stores.php` (#594) - 43 checks, also always rolled back: one store changes nothing; a store needs a name and a location and a location has one; every action names its store and an issue is limited to that store's stock; All stores adds up; levels and Low per store, the alert and the history naming the store; transfers (two linked movements, the total unchanged, refused beyond the store's stock or to itself, undone together and once); a store holding stock cannot be switched off and a switched-off one takes nothing in; a ticket's store by location, up the tree, or the first (the setting); stock takes per store; a delivery at a store and the lists per store; the report per store; the ledger adds up at the end.
 
 57 checks, in a transaction that is always rolled back - including using one on a ticket (to its requester, listed as used, another company's item refused) and a form's lookup asking for one (listed, no stock moved, marked used once used), and deliveries: three lines booked in as one delivery with its order number and value, the order number from the item's side, all or nothing, a single Receive making its own delivery, the order number optional, a header change recorded, documents registered, the list finding a delivery by an item on it, and undoing a whole delivery once: fields per type and their history; receive, issue, the new price; too many refused; 0 and negatives refused; adjust needs the permission and a reason; undo once, an undo cannot be undone, the original never changes; the bell once per dip and again after recovering; one stock take at a time, expected/counted/difference/value, finishing posts the difference with stock issued in between, a stock take's posting cannot be undone, the report; on hand equals the ledger, `verify()` is clean, and `balance_after` adds up line by line.
 
