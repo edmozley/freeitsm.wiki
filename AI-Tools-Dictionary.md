@@ -41,13 +41,14 @@ Sorted so the gaps come first. **Shared** = MCP and Talk; **Room** = Warbot also
 | Software | 2 | - | - |  |
 | Starters | 2 | - | - |  |
 | Assets | 3 | 1 | - |  |
+| Logistics | 3 | - | - |  |
 | Knowledge | 3 | 1 | - |  |
 | Changes | 4 | 1 | - |  |
 | Tasks | 4 | - | - |  |
 | Projects | 6 | 5 | 19 |  |
 | Tickets | 8 | 4 | - |  |
 
-**2 of 27 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
+**2 of 28 modules have no shared tool at all**, so MCP and Talk cannot answer anything about them.
 
 Two gaps are deliberate: **War Room** stays out of MCP and Talk because its search covers private messages (see `mcpWarbotToolMap()`); **Wiki** is the old System Wiki module, due to be retired - the Engineering wiki that replaces it is searched by `search_wiki` (administrators only).
 
@@ -59,7 +60,7 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
-| `asset_lookup` | Find a machine by hostname, asset tag or service tag, and return its operating system, status, location and warranty date. | per company | - | yes |
+| `asset_lookup` | Find a machine by hostname, asset tag or service tag, and return its operating system, status, location and warranty date - and, for a reader with Logistics, the open shipment it is in and whether it is locked (22 Dec 2026). | per company | - | yes |
 | `asset_summary` | One asset in full, found by hostname, asset tag or service tag: type, status, company, location, make and model, operating system, who holds it, last seen and last user, purchase, warranty and lease dates, supplier, its configuration item and the software found on it. Use it for "tell me about LAPTOP-042", "who has asset LT0001", "is that machine still under warranty". | install-wide | - | - |
 | `warranty_expiring` | Assets still in service whose warranty or lease ends in the next N days, soonest first, with who holds each. Use it for "what warranties run out this quarter", "which leased laptops are due back". | install-wide | - | - |
 
@@ -124,6 +125,16 @@ Each is offered only to a caller with access to its module. **Per company** = sc
 | Tool | What it answers | Scope | Extra permission | Warbot |
 |---|---|---|---|---|
 | `training_due` | Training (LMS courses) due in the next N days or overdue and not yet finished - your own by default; your teams' only if you manage the LMS. Use it for "what training do I have to do", "is anyone in my team behind on training". | install-wide | - | - |
+
+### Logistics
+
+*(22 Dec 2026, #554)* Read only, through `LogisticsService`: every company the reader may see, narrowed by the key's companies - not the company last chosen on screen. [Logistics](Logistics) · [developer guide](Logistics-Developer-Guide#9-ai-tools-mcp-and-talk).
+
+| Tool | What it answers | Scope | Extra permission | Warbot |
+|---|---|---|---|---|
+| `search_shipments` | Shipments by words (reference, tracking reference, what is in it, a person at either end, an asset), direction, or one of the Dashboard's filters - open, being prepared, in transit, delivered but not received, exception, waiting for acknowledgement, overdue, closed in 30 days. | per company | - | - |
+| `get_shipment` | One shipment by its reference (SHP-00012) or courier tracking reference: from and to, courier and tracking link, state, dates, acknowledgement, whether its assets are locked, the assets and the history. | per company | - | - |
+| `logistics_attention` | What needs chasing: the Dashboard counts, then the shipments in exception, past their expected date, delivered but not received, and waiting for acknowledgement. | per company | - | - |
 
 ### Morning Checks
 

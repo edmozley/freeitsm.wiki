@@ -11,6 +11,7 @@ How the Logistics module works (stage 1 of [#554](https://github.com/edmozley/fr
 | `includes/services/asset_merge.php` | `logistics_shipment_assets` in `REFERENCES` - a merged asset's shipments follow it |
 | `api/logistics/shipments.php` | list, get, meta, quick, assets, people; save, state, add_assets, remove_asset, acknowledge (`Cap::LOGISTICS_SHIP`) |
 | `api/logistics/settings.php` | services, purposes, states - each under its tab's capability |
+| `includes/mcp/tools.php` (Logistics section), `tests/logistics-ai-tools.php` | the AI tools (section 9) |
 | `logistics/index.php`, `dashboard.php`, `view.php`, `help.php`, `settings/index.php`, `settings/manifest.php`, `includes/header.php` | the module's pages; the manifest declares the tabs and permissions |
 | `assets/js/logistics.js`, `logistics-settings.js`, `assets/css/logistics.css` | the screens |
 | `lang/en/logistics.php` | strings |
@@ -153,11 +154,38 @@ Settings follows the house settings layout (UI-Style-Guide, "Layout of a setting
 
 **Which suppliers are couriers (22 Dec 2026).** The service dialog's Courier list is `LogisticsService::courierSuppliers()`: active suppliers whose `supplier_type_id` is in the setting `logistics_courier_supplier_types` (system_settings, a JSON list of ids, ticked under the Couriers' services table and saved by `save_courier_types` under `logistics.services`), plus any supplier that already has a service. If no active supplier has one of those types, it returns every active supplier with `filtered: false` and the dialog says so - the list is never empty. Database Verification writes the setting once (only while it has never been written): it reuses a type called Courier/Couriers or adds one, and ticks it. **TRAP:** by type id, never by name - teams rename their types.
 
-## 9. Company scope
+## 9. AI tools (MCP and Talk)
+
+*(22 Dec 2026)* Three read-only tools in `includes/mcp/tools.php`, so an MCP client and Talk (the microphone in the header) can answer about shipments:
+
+| Tool | Handler | Reads through |
+|---|---|---|
+| `search_shipments` | `mcpToolSearchShipments()` | `listShipments()` - `q`, `direction`, and `filter` = one of `TILES` (default `open`) or `all` |
+| `get_shipment` | `mcpToolGetShipment()` | a reference or number (through the scoped list), else `quickTrack()` by tracking reference, then `getShipment()` |
+| `logistics_attention` | `mcpToolLogisticsAttention()` | `dashboard()`, then `listShipments()` for exception, overdue, arrived, awaiting_ack |
+
+Each is `'module' => 'logistics'` (offered only with the module) and `company_safe` - because the service scopes a non-screen read itself:
+
+```php
+    private static function companyWhere(PDO $conn, ActorContext $ctx): array
+    {
+        if ($ctx->source === 'ui') return ["COALESCE(sh.tenant_id, ?) = ?", [getDefaultTenantId($conn), self::tenantFor($conn, $ctx)]];
+        [$sql, $args] = readerCompanySql($conn, ['analyst_id' => $ctx->actorId, 'company_scope' => $ctx->companyScope], 'sh.tenant_id');
+        return ['1 = 1' . $sql, $args];
+    }
+```
+
+The handlers build the reader with `mcpLogisticsReader()`: an `ActorContext` with source `'api'` and the key's company scope. **TRAP:** the screens use the company the analyst is working in, but that is a session choice - a tool falling back to it would answer a company-limited key from whatever company its analyst last switched to. `load()` checks the same scope for one shipment.
+
+`asset_lookup` (shared with Warbot, `includes/warbot/tools.php`) adds `, in shipment SHP-00012 (In transit, locked while under way)` from `openShipmentFor()` for a reader with the Logistics module. Talk's "checking ..." labels are `lang/*/talk.php` `tools.search_shipments` / `get_shipment` / `logistics_attention`, in every locale.
+
+Tests: `tests/logistics-ai-tools.php` makes a second ZZ company **before** anything counts companies (`tenantCount()` caches), then proves a key for every company sees both, a key for one company sees only its own (with a positive control), an empty scope sees nothing, the screen list still shows only the active company, and `asset_lookup` names the shipment (locked only once under way). `tests/logistics.php` checks the three tools on a single-company install.
+
+## 10. Company scope
 
 A shipment carries `tenant_id` (the analyst's active company when created). `load()` refuses one in a company the analyst cannot see; `addAssets()` refuses an asset of another company; each end is checked by `endOf()` - a Location through `recordLocationCheck()`, a person through `analystCanAccessUser()`.
 
-## 10. Permissions
+## 11. Permissions
 
 | Capability | What |
 |---|---|
@@ -167,7 +195,7 @@ A shipment carries `tenant_id` (the analyst's active company when created). `loa
 | `logistics.services`, `.purposes`, `.states` | the three settings tabs |
 | `logistics.manage` | the umbrella |
 
-## 11. Tests
+## 12. Tests
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics.php
@@ -175,6 +203,6 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics.php
 
 46 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search; which suppliers are couriers (only real types kept, the list filtered, an existing service's courier kept, never empty); the Dashboard (every tile counted, each tile's number equals the rows its list shows, an unknown tile ignored).
 
-## 12. Design decisions
+## 13. Design decisions
 
 On the design page: [Asset logistics - Design → Decisions](Asset-Logistics-Design#decisions).

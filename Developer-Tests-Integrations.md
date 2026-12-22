@@ -652,6 +652,14 @@ MCP expansion Wave 2 - `asset_summary` and `warranty_expiring` (`AssetsService::
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-asset-tools.php
 ```
 
+## `tests/logistics-ai-tools.php`
+
+Logistics' AI tools (22 Dec 2026, #554) - `search_shipments`, `get_shipment`, `logistics_attention` and `asset_lookup`'s shipment line, through `LogisticsService::companyWhere()`. Needs `FREEITSM_TEST_DATABASE`. 13 checks. A second ZZ company is made **first** (before `tenantCount()` caches), a ZZ draft shipment in each company and a ZZ asset; all in one transaction, rolled back. Covers: a key for every company sees both shipments; a key for one company sees only its own, and `get_shipment` refuses the other (positive control: reads its own); an empty company scope sees nothing and the attention counts are nought; the **screen** list still shows only the company being worked in; `asset_lookup` says nothing for an asset in no shipment, names the shipment once it is added, and says "locked" only once it is under way. The tools on a single-company install are in `tests/logistics.php`.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics-ai-tools.php
+```
+
 ## `tests/mcp-history-tools.php`
 
 MCP expansion Wave 2 - `morning_check_history` (`MorningChecksService::historyFor()`) and `status_history` (`ServiceUptime::historyAll()`), plus a **guard**. 18 checks. The guard needs no database: it scans every PHP file for a lower-case `morningchecks_<table>` after `FROM`/`JOIN`/`INTO`/`UPDATE`/`TABLE` - the spelling that works on Windows and fails on Linux. With `FREEITSM_TEST_DATABASE`: ZZ checks (Backups: four clear days, one not clear with an instruction-like note, one 20 days ago; Disk space: three clear; one never recorded), a ZZ service with a two-hour outage, an hour of maintenance and a 60-day-old outage, and a second ZZ service with nothing. Covers: worst first, counts by status in Settings' order, days recorded, the last not-clear day with its note fenced and the instruction taken out, the 7-day window and `days`; the War Room's `morning_checks` still answering after the table-case fix; the **same uptime figure as `ServiceUptime::summaryFor()`** (the page), worst first, durations, maintenance not counted, the 30-day window and `days`; both offered.

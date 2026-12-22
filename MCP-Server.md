@@ -68,7 +68,7 @@ Instead of copying a key into an AI app, a person can connect the app by **signi
 | `on_call` | Who is on call | Tickets |
 | `service_status` | Services and open service incidents | Service Status |
 | `recent_changes` | Changes in the last few days | Changes |
-| `asset_lookup` | An asset by name, tag or serial | Assets |
+| `asset_lookup` | An asset by name, tag or serial - and the open shipment it is in, for a reader with Logistics | Assets |
 | `impact_of` | What depends on a configuration item | CMDB |
 | `known_errors` | Problems with a known workaround | Problems |
 | `supplier_contact` | Who to call at a supplier | Contracts |
@@ -110,6 +110,9 @@ Instead of copying a key into an AI app, a person can connect the app by **signi
 | `global_search` *(after 6.1.0)* | One search across tickets, tasks, changes, problems, contracts, projects, knowledge and documents: references, titles, companies and links (never the text) - only while [Global Search](Global-Search) is on. What it searches follows the key's ticket text level, and **confidential tickets are left out** under Tickets → Settings' default *block*. **Sensitive**: starts off for Talk and Warbot until ticked on System → AI tools | Several |
 | `request_status` *(after 6.0.2)* | Where one request has got to: approved or rejected (by whom, when, the comment) or waiting (on whom, how many approvals so far, stuck) and the ticket it raised. Never the answers | Forms |
 | `job_run` *(after 6.3.0)* | One **background job run** - by number, a job's latest, or the run before: outcome, failed sources and items, exact line counts, every distinct error and warning with how often and when, the last lines and the job's recent runs, worked out from its log ([Background jobs](Background-Jobs#problems-and-ask-ai-about-a-run-640)). **Needs View background job health; not offered to a key limited to some companies**; sensitive - off for Talk and Warbot until ticked | Reporting |
+| `search_shipments` *(22 Dec 2026)* | **Logistics shipments** by words, direction or a Dashboard filter (in transit, delivered but not received, exception, waiting for acknowledgement, overdue...) | Logistics |
+| `get_shipment` *(22 Dec 2026)* | One shipment by SHP- reference or courier tracking reference: from and to, courier and tracking link, state, dates, its assets and history | Logistics |
+| `logistics_attention` *(22 Dec 2026)* | What needs chasing in Logistics: the Dashboard counts and the shipments behind exceptions, overdue, delivered-not-received and waiting for acknowledgement | Logistics |
 
 Tickets are referred to by number - the full one (TICKET-000146) or just the number people say (146), *after 5.19.0* - and projects by code (PRJ-0042); `project_*` tools also accept a project's id or a unique part of its name. Ticket answers carry operational facts - numbers, states, subjects (a confidential ticket by number only) - not ticket bodies or requester details, **unless the key has `ticket_text`** (below).
 
