@@ -47,6 +47,8 @@
   - [↳ 🧰 System → AI tools - which tools Talk and Warbot may use](AI-Tools-Settings)
   - [↳ 📜 System → AI activity - every AI call recorded](AI-Activity)
     - [↳ 🛠️ AI activity log - developer guide](AI-Activity-Developer-Guide)
+  - [↳ 🛡️ System → Trust Center - facts for auditors](Trust-Center)
+    - [↳ 🛠️ Trust Center - developer guide](Trust-Center-Developer-Guide)
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 💬 The help assistant](Help-Assistant)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)

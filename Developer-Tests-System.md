@@ -13,6 +13,7 @@ purpose.
 
 | Test | Needs |
 |---|---|
+| [`trust-center.php`](#teststrust-centerphp) | A TEST install (`FREEITSM_TEST_DATABASE`) |
 | [`db-verify-indexes/run.php`](#testsdb-verify-indexesrunphp) | Nothing — **this is the one CI runs** |
 | [`corner-spacing-guard.php`](#testscorner-spacing-guardphp) | Nothing (files only) - in CI |
 | [`import-log.php`](#testsimport-logphp) | Nothing (no database) - in CI |
@@ -1326,3 +1327,11 @@ php tests/import-log.php
 | `tests/domains-accept-findings.php` | owner-only by default, reason required, a past review date refused, only a finding on the last check, never the fatal ones; points back, kept visible, history; a changed finding and a passed review date count again, the owner told once; withdraw; the "editors" setting (23) | test database, two non-admin analysts |
 | `tests/domains-ct-kinds.php` | names and issuer families; the router's bell (none for renewals); first / renewal / same / new_name / new_issuer; serial backfill (13) | test database, no crt.sh |
 | `tests/domains-registrar-expiry.php` | lookups never move the date while the registrar's is set; registry date kept; in grace; clearing goes back; reg_grace vs reg_expired (13) | test database; internet for the last part |
+
+## `tests/trust-center.php`
+
+System -> Trust Center (roadmap item 5): who may open it (never saved = administrators only; named people; every analyst; administrators always; an unknown stored value = administrators only; a page with no grant still refuses a non-admin) and what it shows (every registered AI feature, no API key anywhere in the facts, providers and hosts for set-up features, the no-telemetry line). 14 checks; both settings put back in `finally`. See [Trust Center - developer guide](Trust-Center-Developer-Guide).
+
+```
+php tests/trust-center.php
+```
