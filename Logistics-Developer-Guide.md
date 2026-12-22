@@ -13,6 +13,10 @@ How the Logistics module works (stage 1 of [#554](https://github.com/edmozley/fr
 | `api/logistics/settings.php` | services, purposes, states - each under its tab's capability |
 | `includes/mcp/tools.php` (Logistics section), `tests/logistics-ai-tools.php` | the AI tools (section 9) |
 | `includes/report_packs/blocks_logistics.php`, `tests/report-packs-logistics.php` | the Report Pack blocks (section 10) |
+| `api/v1/resources/logistics.php`, `tests/api-logistics.php` | the REST API (section 11) |
+| `assets/js/shipment-links.js` | the Shipments panel on the asset, PO and case pages (sections 12-13) |
+| `tests/logistics-workflows.php` | workflow triggers and the action (section 15) |
+| `database/demo-data/logistics.json` | demo data (section 17) |
 | `logistics/index.php`, `dashboard.php`, `view.php`, `help.php`, `settings/index.php`, `settings/manifest.php`, `includes/header.php` | the module's pages; the manifest declares the tabs and permissions |
 | `assets/js/logistics.js`, `logistics-settings.js`, `assets/css/logistics.css` | the screens |
 | `lang/en/logistics.php` | strings |
@@ -208,11 +212,115 @@ Arrived falls back to the received date because a shipment handed over in person
 
 Tests: `tests/report-packs-logistics.php` - six ZZ shipments in March 2001 with every figure worked out by hand (27 + the area guard); `tests/report-packs-blocks.php` runs every handler and variant and checks the module gate.
 
-## 11. Company scope
+## 11. REST API
+
+*(22 Dec 2026)* `api/v1/resources/logistics.php` - 14 endpoints, user guide [REST API: Logistics](REST-API-Logistics). Routes in `api/v1/lib/routes.php` (permission area `logistics`: read / create / update - nothing is deleted in Logistics), the area in `lib/permissions.php`, module gating in `lib/modules.php`, catalogue entries in `api/v1/spec.json` (section *Logistics*) and typed schemas `Shipment`, `ShipmentTrack`, `ShipmentState`, `ShipmentPurpose`, `CourierService` in `lib/openapi_schemas.php`. Every handler goes through `LogisticsService` with `ActorContext::fromApiKey()` (source `api`, the key's company scope - see section 18), and writes also need `Cap::LOGISTICS_SHIP` on the key's analyst. A new shipment may name `company_id` (checked in `saveShipment()` against the analyst and the key).
+
+**TRAP - PATCH:** `saveShipment()` saves the whole form, as the screen sends it, so PATCH lays the body over the current values:
+
+```php
+/**
+ * The shipment's current values in the shape saveShipment() takes. TRAP: saveShipment() saves the
+ * WHOLE form (as the screen sends it) - a PATCH that passed only the fields it names would wipe
+ * the rest (the tracking reference, the To end...). PATCH sends this, with the body laid over it.
+ */
+function apiShipmentCurrentInput(array $s): array {
+    $in = ['direction' => $s['direction'], 'purpose_id' => $s['purpose_id'], 'mode' => $s['mode'], 'title' => $s['title'],
+           'service_id' => $s['service_id'], 'tracking_ref' => $s['tracking_ref'], 'notes' => $s['notes'],
+           'dispatched_date' => $s['dispatched_date'], 'expected_date' => $s['expected_date'],
+           'delivered_date' => $s['delivered_date'], 'received_date' => $s['received_date']];
+    foreach (['from', 'to'] as $side) {
+        $e = $s[$side] ?? [];
+```
+
+The first version passed only the body; a PATCH of `notes` wiped the tracking reference and the To end. `tests/api-logistics.php` caught it (search then found nothing, and receipt moved nothing) and now checks it directly. After any route change: `php api/v1/lib/openapi_check.php` must PASS; the OAS meta-schema check (`api/v1/dev/jsonschema4.php`) reported 0 errors.
+
+## 12. On other records' pages, search, preview, recently viewed
+
+`LogisticsService::involving($conn, $ctx, $kind, $id)` - the shipments a person is at either end of, a supplier carried as the courier, or an asset was in (every journey):
+
+```php
+            case 'person':
+                $where .= " AND ((sh.from_type = 'person' AND sh.from_user_id = ?) OR (sh.to_type = 'person' AND sh.to_user_id = ?))";
+                array_push($args, $id, $id);
+                break;
+            case 'supplier':
+                $where .= " AND COALESCE(sh.supplier_id, sv.supplier_id) = ?";
+                $args[] = $id;
+                break;
+            case 'asset':
+                $where .= " AND EXISTS (SELECT 1 FROM logistics_shipment_assets xa WHERE xa.shipment_id = sh.id AND xa.asset_id = ?)";
+                $args[] = $id;
+                break;
+```
+
+| Where | Code |
+|---|---|
+| Person page, supplier page | `peopleShipments()` in `includes/people.php`, `pplSectionShipments()` in `people/includes/render.php` |
+| Asset page's Shipments tab | `assets/js/shipment-links.js` (`ShipmentLinks.mount()`, the PO panel's classes), `api/logistics/shipments.php?action=involving` |
+| Command palette | the Logistics block in `api/system/global_search.php`; type, group and parcel icon in `assets/js/command-palette.js` |
+| Recently viewed | `'shipment' => 'logistics'` and its `case` in `includes/recent_trail.php`; `entityVisit()` in `logistics/view.php` |
+| Hover preview | `recordPreviewShipment()` in `includes/record_preview.php` |
+| Deep link | `entityLink('shipment', $id)` in `includes/entity_links.php` |
+
+`LogisticsService::canSee($conn, $analystId, $id)` gates the trail and the preview (it exists, and its company is one the analyst can open). These read every company the analyst may see (a non-ui context), as the pages they sit on do.
+
+## 13. Linked records
+
+Table `logistics_shipment_links` (shipment, `entity_type`, `entity_id`, unique per pair, cascade on the shipment). What can be linked:
+
+```php
+    public const LINK_TYPES = [
+        'ticket'         => ['module' => 'tickets',         'table' => 'tickets',         'label' => "CONCAT(ticket_number, ' - ', COALESCE(subject, ''))", 'find' => 'ticket_number'],
+        'purchase_order' => ['module' => 'purchase-orders', 'table' => 'purchase_orders', 'label' => "CONCAT(COALESCE(number, CONCAT('PO #', id)), ' - ', COALESCE(title, ''))", 'find' => 'number'],
+        'jml_case'       => ['module' => 'starters',        'table' => 'jml_cases',       'label' => "CONCAT(COALESCE(NULLIF(person_name, ''), 'Case'), ' (', kind, ', ', COALESCE(effective_date, ''), ')')", 'find' => null],
+    ];
+```
+
+`linkLabel()` is the gate: the module, then the record's own rule (a ticket's department/company scope through `analystCanAccessTicket()`, a PO's `PurchaseOrdersService::canSee()`, a case's company) - a record the reader cannot see is left out, not named. `linkSearch()` uses the same visibility, so it never offers something `addLink()` would refuse. `linkedTo($type, $id)` gives the other side: the ticket's Links strip (`loadTicketShipments()` in `assets/js/inbox.js`, `TICKETS_SHOW_SHIPMENTS`) and the **Shipments** card on `purchase-orders/view.php` and `starters/view.php` (`ShipmentLinks.mount(..., {hideEmpty: true})`). The card on the shipment is `linksCard()` / `wireLinks()` in `assets/js/logistics.js`; the types offered come from `meta.link_types` (the ones whose module the analyst can open).
+
+## 14. Notifications
+
+```php
+    private static function tellCreator(PDO $conn, ActorContext $ctx, array $s, string $meaning, string $stateName): void
+    {
+        $creator = (int)($s['created_by_analyst_id'] ?? 0);
+        if ($creator <= 0 || $creator === $ctx->actorId) return;
+        try {
+```
+
+Types `shipment.delivered` and `shipment.exception` (on by default, in Preferences) in `NotificationsService::types()`, `'shipment' => 'logistics'` in its module map; labels `common.notifications.event/pref.shipment.*` in English and the eight locales `tests/notification-labels.php` requires. Called at the end of `setState()`, outside its transaction, and never throws.
+
+## 15. Workflows
+
+Triggers `shipment.created`, `shipment.state_changed` (with `old_state`, `old_meaning`), `shipment.dispatched`, `.delivered`, `.received`, `.exception`, `.closed` - listed in `workflow/includes/engine.php` (labels, `TRIGGER_MODULES` `'shipment' => 'logistics'`, `$shipFields` in `availableFields()`), fired by `LogisticsService::fireWorkflow()` after the change is saved:
+
+```php
+        // Workflows: every move, and the named one when the MEANING changed (so Dispatched ->
+        // In transit -> Out for delivery fires "dispatched" once).
+        self::fireWorkflow($conn, 'shipment.state_changed', $id, ['old_state' => $s['state_name'], 'old_meaning' => $from]);
+        $named = ['in_transit' => 'shipment.dispatched', 'delivered' => 'shipment.delivered', 'received' => 'shipment.received',
+                  'exception' => 'shipment.exception', 'closed' => 'shipment.closed'];
+        if ($m !== $from && isset($named[$m])) self::fireWorkflow($conn, $named[$m], $id);
+```
+
+The payload is the shipment as it is now, including `to_person.email` (for "email the new starter their tracking link"). The action `set_shipment_state` (`action_set_shipment_state()`) goes through `setState()` with the workflow's context, after `assertRecordInRunCompany()`; a refusal fails the step with the service's reason. `shipment.state_id` is a condition/action lookup (`logistics_states`).
+
+**TRAP (tests):** a workflow condition with an operator the engine does not know (`starts_with`) fails, and the run is still logged - as `skipped`. Count only `status <> 'skipped'` runs, or a test passes for the wrong reason. `tests/logistics-workflows.php` (no transaction: the engine writes through its own connection).
+
+## 16. Watchtower
+
+`LogisticsService::watchtowerSummary()` (the Dashboard counts, every company the analyst may see) → `'logistics'` in `includes/watchtower_queries.php` → `renderLogistics()` in `watchtower/index.php`, mirrored by `wtExtLogistics()` in `includes/watchtower_extension_cards.php` for the browser extension; registered in `wtCardRegistry()` (`includes/watchtower_settings.php`) and not narrowed to "mine" (a stuck shipment is the team's). Red: exceptions, overdue. Amber: delivered not received, waiting for acknowledgement.
+
+## 17. Demo data
+
+`database/demo-data/logistics.json`, `'logistics'` in `DEMO_MODULES`, the state and purpose name lookups in `includes/demo_import.php`, a card on `system/demo-data/index.php`. `is_demo` on `logistics_services`, `logistics_shipments`, `logistics_shipment_assets`, `logistics_audit`. **One demo module per table** (`tests/demo-data-ownership.php`): the courier is a supplier, so it lives in `contracts.json` (Northline Couriers Ltd, given the seeded Courier type) and Logistics finds it by name; its service and the shipments' courier are optional (`_optional` / `_optional_fields`), and so are the assets (from the Assets demo).
+
+## 18. Company scope
 
 A shipment carries `tenant_id` (the analyst's active company when created). `load()` refuses one in a company the analyst cannot see; `addAssets()` refuses an asset of another company; each end is checked by `endOf()` - a Location through `recordLocationCheck()`, a person through `analystCanAccessUser()`.
 
-## 12. Permissions
+## 19. Permissions
 
 | Capability | What |
 |---|---|
@@ -222,14 +330,16 @@ A shipment carries `tenant_id` (the analyst's active company when created). `loa
 | `logistics.services`, `.purposes`, `.states` | the three settings tabs |
 | `logistics.manage` | the umbrella |
 
-## 13. Tests
+## 20. Tests
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics.php
 ```
 
-46 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search; which suppliers are couriers (only real types kept, the list filtered, an existing service's courier kept, never empty); the Dashboard (every tile counted, each tile's number equals the rows its list shows, an unknown tile ignored).
+84 checks: http(s)-only tracking pages and `{ref}`; a Transfer is Location to Location (and two different ones); a purpose fits its direction; nothing empty is dispatched; one open shipment per asset; assets only before dispatch; dispatch stamps the date and leaves the Location; THE LOCK (Location and holder refused, other fields allowed, the override recorded); no cancelling after dispatch; delivered changes nothing; no closing before receipt; on receipt the Location moves and it is recorded; the destination is then fixed; closed releases the lock and is final; to a person the asset is assigned and the Location left; acknowledgement when the purpose needs it; no closing in exception; a draft can be cancelled; Quick Track and the list's search; which suppliers are couriers (only real types kept, the list filtered, an existing service's courier kept, never empty); the Dashboard (every tile counted, each tile's number equals the rows its list shows, an unknown tile ignored); the person, courier and asset pages (`involving()`), `canSee()`, the hover preview and the deep link; linked records (search, link by pick and by number, both sides, again changes nothing, removal, history, a starter's case, refusals); notifications to the creator (delivered, exception, never their own move); Watchtower (the summary and the extension card's colours and links); the AI tools.
 
-## 14. Design decisions
+Also: `tests/logistics-ai-tools.php` (13, company scope for MCP/Talk), `tests/report-packs-logistics.php` (28), `tests/logistics-workflows.php` (12, no transaction), `tests/api-logistics.php` (26, over HTTP: `FREEITSM_TEST_URL` too).
+
+## 21. Design decisions
 
 On the design page: [Asset logistics - Design → Decisions](Asset-Logistics-Design#decisions).

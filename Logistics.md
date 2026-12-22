@@ -76,9 +76,40 @@ The Shipments list itself uses the whole screen: search, state, direction and **
 
 On the **Dashboard**, type or paste a tracking reference into **Quick Track**: it lists the shipments with that reference, and offers each courier service's tracking page for it - for a parcel that arrives before anyone has recorded it.
 
+## Linking a shipment to a ticket, a purchase order or a starter
+
+Under **Linked records** on a shipment, choose **Ticket**, **Purchase order** or **Starter or leaver**, click in the box to see the latest ones (or type a number or a few words) and pick one. The ticket then shows the shipment as a 📦 pill in its **Links** strip, and the purchase order and the Starters & leavers case show a **Shipments** card. The **x** takes a link off both sides; both are in the shipment's history. Only records you can see are offered or shown, and linking needs the permission to create and edit shipments.
+
+## Notifications
+
+Whoever **created** a shipment is told - in the bell, and by email if their Preferences say so - when someone else moves it to **Delivered** (so they can confirm it was received, which is what moves the assets) or to an **Exception**. Both are on by default and can be switched off in **Preferences**. Nobody is told about their own move.
+
+## Workflows
+
+In **Workflows**, these triggers start a workflow: a shipment is **created**, **moves to another state**, is **dispatched**, **delivered**, **received**, has a **delivery exception**, or is **closed**. *Dispatched* fires once even when a shipment passes through several states that mean In transit (Dispatched, In transit, Out for delivery).
+
+A workflow can use the shipment's reference, what is in it, from and to, **the person it goes to (name and email)**, the courier, the tracking reference and its link, the expected date and the number of assets - for example, to email a new starter their tracking link when the laptop is dispatched, or to raise a ticket on an exception.
+
+The action **Move a shipment to a state** moves it as on screen, so the rules still hold - a workflow can close a shipment once it is received, but cannot close one that has not arrived (the step fails saying why).
+
+## Everywhere else in FreeITSM
+
+| Where | What you see |
+|---|---|
+| **An asset** (Assets) | A **Shipments** tab with every journey it has made |
+| **A person's page** (People) | The shipments sent to them or collected from them |
+| **A courier's supplier page** (People → the supplier) | The shipments it carried |
+| **Search** (Ctrl+K) | Shipments by reference, tracking reference, what is in it, a person or an asset - and they appear under **Recently viewed** |
+| **Hovering** over a shipment's reference | Its state, route, courier, tracking reference, expected date and number of assets |
+| **Watchtower** | A Logistics card: exceptions and shipments past their expected date (red), delivered but not yet received (amber), each opening the filtered Shipments list - also in the browser extension |
+| **Report Packs** | Logistics summary, courier performance, shipments by purpose and over time, delivery times and a list of shipments - see [Report Packs](Report-Packs#the-logistics-blocks) |
+| **Talk** and AI assistants (MCP) | *"Anything I need to chase in Logistics?"*, *"what's in SHP-00012?"*, *"where is LAPTOP-042?"* - read only, see [MCP Server](MCP-Server) |
+| **The REST API** | Everything on the screens, with the same rules - see [REST API: Logistics](REST-API-Logistics) |
+| **Demo data** | **System → Demo Data → Logistics**: six shipments in the common states, a courier with an example tracking page (from the Contracts demo) and laptops (from the Assets demo) |
+
 ## Not yet (later stages)
 
-From Starters & leavers (**Send kit** / **Collect kit**), scanning the tracking barcode, the person acknowledging on the portal and reporting a problem with photos, consumables in a shipment, reporting and REST - see the [design](Asset-Logistics-Design#stages).
+From Starters & leavers (**Send kit** / **Collect kit** buttons on the case - a case can already be *linked* to a shipment), scanning the tracking barcode, the person acknowledging on the portal and reporting a problem with photos, and consumables in a shipment - see the [design](Asset-Logistics-Design#stages).
 
 ## Why it works this way
 

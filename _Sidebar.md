@@ -227,6 +227,7 @@
   - [↳ 🗄️ REST API: CMDB](REST-API-CMDB)
   - [↳ 📜 REST API: Contracts](REST-API-Contracts)
   - [↳ 📜 REST API: Purchase orders](REST-API-Purchase-Orders)
+  - [↳ 🚚 REST API: Logistics](REST-API-Logistics)
   - [↳ 🗓️ REST API: Calendar](REST-API-Calendar)
   - [↳ 💿 REST API: Software](REST-API-Software)
   - [↳ 🌐 REST API: Domains](REST-API-Domains)

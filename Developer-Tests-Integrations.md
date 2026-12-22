@@ -652,6 +652,22 @@ MCP expansion Wave 2 - `asset_summary` and `warranty_expiring` (`AssetsService::
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/mcp-asset-tools.php
 ```
 
+## `tests/api-logistics.php`
+
+Logistics through the REST API (22 Dec 2026, #554), over the real web server. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 26 checks. ZZ API keys (full, read-only, none), a ZZ Location and asset. Covers: the three lists; create (201, Draft, its reference), a made-up direction refused; read with To, assets, links and history; 404 for an unknown id; PATCH changes what it names **and keeps what it does not** (the whole-form TRAP); not its company; search by tracking reference, an unknown filter refused (400); track; add an asset, dispatch, then no removing the asset and no cancelling (409 with the reason); received moves the asset to the To Location; acknowledge; link and unlink a ticket, an unlinkable type refused; a key without logistics (403) and a read-only key moving it (403). Removes everything in `finally`.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/api-logistics.php
+```
+
+## `tests/logistics-workflows.php`
+
+Logistics in Workflows (22 Dec 2026, #554). Needs `FREEITSM_TEST_DATABASE`. 12 checks. **No transaction** - the engine writes through its own connection - so ZZ workflows and shipments, deleted in `finally`. Covers: `shipment.created` with the shipment and its company in the payload; `dispatched` once across two states that both mean In transit; `state_changed` for every move, with the old state; delivered and exception; `set_shipment_state` closing a shipment once it is received (which fires `shipment.closed` in turn); the module's rules still holding (a draft is not closed) and the step failing saying why. Counts only runs that matched (`status <> 'skipped'`).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/logistics-workflows.php
+```
+
 ## `tests/report-packs-logistics.php`
 
 Report Packs: the Logistics blocks (22 Dec 2026, #554). Needs `FREEITSM_TEST_DATABASE`. 28 checks. A ZZ courier service, a ZZ purpose and six ZZ shipments in **March 2001** (no real shipment falls in the period), every expected figure worked out by hand in the file: created / dispatched / arrived / closed, late of judged (*2 / 3*), average days to arrive, in exception now (a before/after difference, as it ignores the period); courier performance for the service and for "no courier"; by purpose with its direction and by direction; the trend's series adding up per direction; delivery times newest first, on time / late / not judged; the list for created in the period, exception, overdue and open now; each toolbox item in the Logistics area with a title; and a **guard** that every toolbox area is in the designer's `AREAS` list (control: fails naming the area when its line is taken out). One transaction, rolled back.

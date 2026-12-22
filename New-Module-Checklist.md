@@ -44,9 +44,14 @@
 | Row | State |
 |---|---|
 | 1-4, 23, 25 | done in 7.3.0 / 7.4.0 |
-| 5, 6, 7, 8, 9, 10 | fixed 22 Dec 2026 (Dashboard, settings, record page, help, phone, dark) |
-| 11, 12 | added 22 Dec 2026 |
-| 13-22, 24 | **missing** - see the Logistics design page for the plan |
+| 5-10 | fixed 22 Dec 2026 (Dashboard, settings, record page, help, phone, dark) |
+| 11 MCP / Talk, 12 Report Packs | added 22 Dec 2026 |
+| 13 search, 15 palette, 16 recent + preview, 21 person / asset / supplier pages | added 22 Dec 2026 |
+| 17 linked records | added 22 Dec 2026 - a ticket, a purchase order, a Starters & leavers case (the design's "Linked to") |
+| 18 workflow, 19 notifications, 20 Watchtower | added 22 Dec 2026 |
+| 14 REST API | added 22 Dec 2026 - [REST API: Logistics](REST-API-Logistics) |
+| 22 demo data | added 22 Dec 2026 |
+| 24 translations | **owed**: the Logistics screens (403 strings) and the strings added for the rows above, in 22 locales |
 
 ## Related
 
