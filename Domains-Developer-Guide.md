@@ -206,7 +206,25 @@ function domainFindingMatch(array $f): string
 - Who may: `domainMayAcceptFindings()` - setting `domain_accept_findings_by` (`owners` default: `owner_analyst_id`, `tech_analyst_id`, or `analystIsAdmin`; `editors`). Checked by `DomainsService::acceptFinding()` / `withdrawAcceptance()`, and given to the screen as `can_accept_findings`.
 - Endpoint `api/domains/findings.php` (POST `accept` / `withdraw`). History rows `finding_accepted`, `finding_acceptance_withdrawn`.
 
-Tests: `tests/domains-accept-findings.php` (23).
+**Across the register (follow-up, next release).** Two readers of the *stored* check, never of the acceptance rows:
+
+```php
+function domainAcceptedInForce(?array $checkResults): array
+{
+    $out = [];
+    foreach (($checkResults['findings'] ?? []) as $f) {
+        $state = $f['acceptance']['state'] ?? null;
+        if ($state === 'accepted' || $state === 'review_due') $out[] = $f;
+    }
+    return $out;
+}
+```
+
+- Why the stored markers: a row in `domain_finding_acceptances` may no longer fit its finding (`changed`) or the finding may have gone. Counting rows would show a changed finding as accepted - the one thing the requester asked never to happen (a `TRAP:` comment says so).
+- `api/domains/dashboard.php` already decodes each domain's `check_results` for the email card; the same loop collects `accepted` (review due first, then newest; 50 max, with `accepted_total`). The card (`#dAccepted` in `domains/dashboard/index.php`) renders each title with `T('check.' + key + '.title', params)`, like the Security tab.
+- `domainAcceptedCounts($conn, $ids)` - one query (`check_results LIKE '%"acceptance"%'` narrows it) - counts state **`accepted` only**: the marker explains the grade, and a `review_due` finding's points already count again. `domainListRows()` puts it on every row as `accepted_count`; the register shows `<sup class="dom-accepted-mark">*</sup>` beside the grade and has the view `accepted`.
+
+Tests: `tests/domains-accept-findings.php` (29).
 
 ### 8.6 Certificate Transparency kinds (#551)
 
@@ -223,7 +241,19 @@ else                                                     $kind = 'renewal';
 - Rows are processed **oldest crt.sh id first**, so a precertificate is stored before its certificate and the certificate becomes `same`.
 - The issuer **family** is the organisation without the intermediate (`domainCtIssuerFamily()`): Let's Encrypt R10 → R11 is still a renewal.
 - `renewal` and `same` are stored `acknowledged = 1` - a routine renewal is history, not news, so it does not count in the tab badge or the register.
-- Entries stored before #551 get their serial on the next scan (the `UPDATE ... WHERE serial_number IS NULL`), then group on screen (`ctGroups()` in `domains-view.js`, by serial).
+- Entries stored before #551 get their serial on the next scan (the `UPDATE ... WHERE serial_number IS NULL`) - but only the ones crt.sh still returns, and it is asked with `exclude=expired`. An expired pre-#551 pair never gets one, so `ctGroups()` in `domains-view.js` (display only) pairs serial-less entries by a **look** key: names (lower case, sorted), issuer, `not_before`, `not_after`. Serial rows are grouped first and claim their look, so a serial-less twin joins them:
+
+```js
+rows.forEach(r => {
+    if (r.serial_number) return;
+    const l = look(r);
+    const k = byLook.get(l) || l;
+    byLook.set(l, k);
+    add(k, r);
+});
+```
+
+  The validity dates to the second are what keep renewals apart - names + issuer alone would fold every renewal into one row (`TRAP:` in the code). No extra crt.sh call, nothing stored.
 - `domain.certificate_issued` carries `kind` (the most notable of the batch), `new_names` and the owner; it is now also a bell type, and `notificationsEntityFor()` returns null for `renewal` - no bell; workflows still get every one.
 
 Tests: `tests/domains-ct-kinds.php` (13).

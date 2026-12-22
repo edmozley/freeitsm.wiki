@@ -62,6 +62,9 @@ With the watch on (Domains -> Settings -> Monitoring), FreeITSM asks crt.sh week
 - Each new certificate is labelled **Renewal** (the same names from the same issuer family - routine, recorded as already seen, so it is not "New"), **New name** (a host name never seen on the domain) or **New issuer** (known names, an issuer never seen).
 - The domain's owner gets a **notification for New name and New issuer only** - never for renewals (switchable in Preferences -> Notifications). Workflows still receive every new certificate, with its label in `kind`.
 - The list shows **Current** certificates by default; **All** brings back the expired ones (remembered in your browser).
+- **Older history too** *(next release)* - entries recorded before this grouping existed have no serial number, and crt.sh is not asked about expired certificates again, so their serial would never arrive. They are paired by what a precertificate and its certificate always share - the same names, issuer and validity dates - so the old history also shows once per certificate. A renewal (other dates) stays its own row. Nothing extra is asked of crt.sh.
+
+![Five log entries shown as three certificates: an old pair with no serial numbers, its renewal on its own row, and a current pair](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/domains-ct-old-pairs.png)
 
 ## Recorded certificates
 
@@ -109,6 +112,16 @@ Some warnings describe something you chose: a domain classed as **Redirect** tha
 - An expired, lapsed or non-existent registration can **never** be accepted.
 - **Who may accept** - Domains -> Settings -> Monitoring -> *Who may accept a finding*: the domain's owner or its technical contact when that is one of your analysts, and administrators (**default**), or anyone who can edit the domain.
 - Every accept and withdraw is in the domain's History.
+
+**Seeing them across the register** *(next release)*:
+
+- The **Dashboard** has a card, *Findings accepted on purpose*, listing every one across the register - those whose review date has passed first, marked **Review due** - with the domain, the finding, who accepted it, when, the review date and the reason. *See all* opens the register's view.
+- On the **register**, a grade with an asterisk (\*) has accepted findings among its points; hover it for how many. The **Accepted findings** view lists those domains.
+- Only findings accepted **now** are shown. One that has changed since it was accepted counts again and is not listed; one whose review date has passed is on the Dashboard card (marked Review due) but no longer earns its asterisk, because its points count against the grade again.
+
+![The Dashboard card listing accepted findings, one marked Review due](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/domains-accepted-dashboard.png)
+
+![The register's Accepted findings view, with an asterisk beside the grade](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/domains-accepted-register.png)
 
 ### DKIM: not published, or waiting for its key (#551)
 
