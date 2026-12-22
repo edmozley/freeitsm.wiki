@@ -2,6 +2,15 @@
 
 - [Home](Home)
   - [↳ 🗺️ Enterprise readiness roadmap (proposal)](Enterprise-Readiness-Roadmap)
+    - [↳ 📐 AI triage suggestion - design (proposal)](AI-Triage-Design)
+    - [↳ 📐 AI change review - design (proposal)](AI-Change-Review-Design)
+    - [↳ 📐 Privacy requests - design (proposal)](Privacy-Requests-Design)
+    - [↳ 📐 Retention policies - design (proposal)](Retention-Policies-Design)
+    - [↳ 📐 Entra tokens and Graph certificates - design (proposal)](Entra-Tokens-And-Graph-Certificates-Design)
+    - [↳ 📐 Power BI template - design (proposal)](Power-BI-Template-Design)
+    - [↳ 📐 SAML 2.0 and SCIM - design (proposal)](SAML-And-SCIM-Design)
+    - [↳ 📐 Accessibility (WCAG 2.2) - design (proposal)](Accessibility-Design)
+    - [↳ 📐 CMDB discovery for every hypervisor - design (proposal)](CMDB-Discovery-All-Hypervisors-Design)
 
 ### Getting Started
 

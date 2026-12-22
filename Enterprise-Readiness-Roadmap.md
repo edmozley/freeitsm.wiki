@@ -21,34 +21,36 @@ These areas met the enterprise bar today, and the roadmap should protect them:
 
 ## Phase 1 - quick wins (partial to full)
 
+*22 Dec 2026: every phase 1 item not yet built, and three phase 2 items, now have a design page (PROPOSAL) - linked as **design** below. Each page ends with its open questions.*
+
 Small or medium pieces of work, mostly built on things that already exist. Together they would move about 20 typical requirements from partial to full.
 
 | # | Proposal | Builds on | Effort | What an RFI asks that it answers |
 |---|---|---|---|---|
 | 1 | ✅ **Migration fields on the API** - **built** (after 7.3.0): with the new key permission tickets.import, POST /tickets takes the original created and closed dates, and POST /tickets/{id}/attachments takes files. See [REST API - Tickets](REST-API-Tickets), section *Migrating tickets in* | [REST API - Tickets](REST-API-Tickets), uploads | S-M | Migrating open and historical tickets and requests with their dates and attachments |
-| 2 | **AI triage suggestion** - on a new ticket, the AI suggests category, type, priority and team, with its reasons; one click to accept. A Tickets setting decides between "suggest only" (default) and "apply automatically" | The shared AI engine | M | AI classification, categorisation, routing and priority recommendations |
+| 2 | **AI triage suggestion** ([design](AI-Triage-Design)) - on a new ticket, the AI suggests category, type, priority and team, with its reasons; one click to accept. A Tickets setting decides between "suggest only" (default) and "apply automatically" | The shared AI engine | M | AI classification, categorisation, routing and priority recommendations |
 | 3 | ✅ **Translate a ticket message** - **built** (after 7.2.0): a Translate button on each message, into the reader's language, under the untouched original, stored once per language. See [Tickets - Translate a message](Tickets#translate-a-message) | [War Room](War-Room) translation | S | Automatic translation of ticket content |
 | 4 | ✅ **One AI activity log** - **built** (after 7.2.0): every AI call recorded - feature, provider, model, tokens, person, record - on System -> AI activity, with export, an optional SIEM file, and prompts kept only if chosen. See [AI activity](AI-Activity) | `aiProviderChat()` | S | Auditability of AI; retention of prompts and outputs |
 | 5 | ◐ **AI transparency** - **stage 1 built** (after 7.3.0): [System -> Trust Center](Trust-Center), facts about AI and security read live from the settings, printable as a PDF, opened by administrators or the people they name. Stage 2: the "AI" label on web chat answers, an optional portal page, the general statement on this wiki and the website privacy page | [Web chat](Web-Chat), [AI activity](AI-Activity) | M | AI regulatory approach |
 | 6 | ✅ **SLA compliance reporting** - **built** (after 7.3.0): a Report Pack block (by priority, team or month) and a ticket dashboard widget, counted exactly as each ticket's own SLA. See [SLA Management - Reporting SLA compliance](SLA-Management#reporting-sla-compliance) | [Report Packs](Report-Packs), [SLA Management](SLA-Management) | S-M | Service level reporting |
-| 7 | **Retention policies** - per record type (closed tickets, login log, email send log, system log), "keep for N years", with a preview of what would go and a log of what went | Existing log-tidy jobs | M | Data retention and standard log retention |
-| 8 | **Requester privacy requests** - export everything held about a person (subject access), and anonymise a requester across all their tickets | [Delete records](Delete-Records), [Analysts leaving](Analysts-Leaving) | M | GDPR support and deletion |
-| 9 | **AI change review** - "Ask AI to assess this change": risks and gaps from the plan, the CIs' impact and similar past changes, as advice for the CAB | Change Management, CMDB impact | S-M | Change risk intelligence |
-| 10 | **Entra-issued tokens on the REST API and certificate credentials for Graph** - an Entra app (client credentials) can call the API without an API key; Graph connections can use a certificate instead of a secret | [REST API](REST-API), [Microsoft Entra ID](Microsoft-Entra-ID) | M | Authentication: OAuth 2.0, certificates, service principals |
-| 11 | **Power BI template** - a published template file and guide reading the REST API | REST API | S | Power BI integration |
+| 7 | **Retention policies** ([design](Retention-Policies-Design)) - per record type (closed tickets, login log, email send log, system log), "keep for N years", with a preview of what would go and a log of what went | Existing log-tidy jobs | M | Data retention and standard log retention |
+| 8 | **Requester privacy requests** ([design](Privacy-Requests-Design)) - export everything held about a person (subject access), and anonymise a requester across all their tickets | [Delete records](Delete-Records), [Analysts leaving](Analysts-Leaving) | M | GDPR support and deletion |
+| 9 | **AI change review** ([design](AI-Change-Review-Design)) - "Ask AI to assess this change": risks and gaps from the plan, the CIs' impact and similar past changes, as advice for the CAB | Change Management, CMDB impact | S-M | Change risk intelligence |
+| 10 | **Entra-issued tokens on the REST API and certificate credentials for Graph** ([design](Entra-Tokens-And-Graph-Certificates-Design)) - an Entra app (client credentials) can call the API without an API key; Graph connections can use a certificate instead of a secret | [REST API](REST-API), [Microsoft Entra ID](Microsoft-Entra-ID) | M | Authentication: OAuth 2.0, certificates, service principals |
+| 11 | **Power BI template** ([design](Power-BI-Template-Design)) - a published template file and guide reading the REST API | REST API | S | Power BI integration |
 
 ## Phase 2 - larger pieces
 
 | Proposal | Notes |
 |---|---|
 | **Major incident mode** | Already designed: [Major incidents - design](Major-Incidents-Design) |
-| **CMDB discovery beyond Hyper-V** | Bring vCenter, Proxmox and Cloud Director onto the CMDB discovery model ([Hyper-V discovery](Hyper-V-Discovery)); source-precedence rules for when two sources disagree |
+| **CMDB discovery beyond Hyper-V** ([design](CMDB-Discovery-All-Hypervisors-Design)) | Bring vCenter, Proxmox and Cloud Director onto the CMDB discovery model ([Hyper-V discovery](Hyper-V-Discovery)); source-precedence rules for when two sources disagree |
 | **Knowledge translation** | Language versions of an article, drafted by AI and approved by a person |
 | **Continual improvement register** | Improvement ideas with owner, benefit, status and link to problems, changes or projects |
-| **SAML 2.0 and SCIM** | For identity providers and provisioning tools that need them (Entra ID already works through OIDC and Graph import) |
+| **SAML 2.0 and SCIM** ([design](SAML-And-SCIM-Design)) | For identity providers and provisioning tools that need them (Entra ID already works through OIDC and Graph import) |
 | **Teams approvals and a Teams virtual agent** | Approve or reject from the Teams card; the web chat agent inside Teams |
 | **Installable app (PWA)** | Add to home screen, notifications on phones |
-| **Accessibility review** | A WCAG 2.2 review, a high-contrast theme and a published conformance report |
+| **Accessibility review** ([design](Accessibility-Design)) | A WCAG 2.2 review, a high-contrast theme and a published conformance report |
 | **Ad-hoc report builder** | Choose fields, filters and grouping without SQL |
 
 ## What this does not change
