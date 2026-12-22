@@ -40,6 +40,7 @@
   - [↳ 🛠️ Database Verification — Developer Guide](Database-Verification-Developer-Guide)
   - [↳ 🧩 Service Layer (UI + API share code)](Service-Layer-Architecture)
   - [↳ 🪤 Code traps (the TRAP: comments)](Code-Traps)
+  - [↳ ✅ New module checklist (every place a module plugs in)](New-Module-Checklist)
   - [↳ 📝 Commenting for the Engineering wiki](Engineering-Wiki-Commenting-Guide)
   - [↳ 🛠️ Engineering wiki scanner - Developer Guide](Engineering-Wiki-Scanner-Developer-Guide)
   - [↳ 📊 Service-Layer progress](Service-Layer-Progress)
