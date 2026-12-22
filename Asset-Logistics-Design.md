@@ -1,6 +1,6 @@
 # Asset logistics - dispatch, tracking and returns - Design
 
-**Status: PROPOSAL** (21 Dec 2026) - for [#554](https://github.com/edmozley/freeitsm/issues/554), raised by @srinivasansanthosh. Nothing is built yet. This is a large addition; whether and when it is built is my decision after the questions below are answered.
+**Status: AGREED - stage 1 building** (22 Dec 2026; @srinivasansanthosh answered every question on 21 Dec - see [Decisions](#decisions)). Was PROPOSAL (21 Dec 2026). For [#554](https://github.com/edmozley/freeitsm/issues/554), raised by @srinivasansanthosh.
 
 ## The request
 
@@ -23,9 +23,9 @@ One **shipment** = one consignment with one tracking reference (as the request s
 
 | Part | What |
 |---|---|
-| Direction and purpose | Out / In; a purpose from a list you manage (New joiner, Transfer, Repair, Lease return, Employee exit, Purchase, Other) |
+| Direction and purpose | **In** (coming into the organisation), **Out** (leaving it - to an employee, a supplier, a repairer) or **Transfer** (between two FreeITSM Locations); a purpose from a list you manage, per direction (New joiner, Repair, Lease return, Employee exit, Purchase, Transfer, Other) |
 | What is in it | Assets (one or many); later consumables (#594) |
-| From / to | A location, a person, or an address typed in |
+| From / to | A **Location** (System -> Locations), a **person**, or an **address** typed in. A Transfer is Location to Location |
 | How | Mode: courier pickup, courier drop-off, office/reception, internal handover - each asking only for what it needs |
 | Courier | A Supplier + one of its **services**, each service with a tracking URL pattern (`https://.../track?awb={ref}`) |
 | Tracking reference | Typed or **scanned** (phone or laptop camera); **Track** opens the courier's public tracking page |
@@ -38,7 +38,15 @@ One **shipment** = one consignment with one tracking reference (as the request s
 
 A list of states you manage (Draft, Ready, Dispatched, In transit, Delivered, Receipt confirmed, Exception, Closed...), each mapped to what it means: *in transit*, *delivered*, *closed*. The request is clear that **courier-delivered, employee-acknowledged and physically-received are three different things** - the states keep them apart.
 
-While a shipment is **in transit**, its assets show **In transit** and cannot be checked out, reassigned or put in another shipment; an administrator's override is recorded. On **closing**, each asset moves to its new location or person, and its status follows the mapping you set.
+While a shipment is **in transit**, its assets show **In transit** and cannot be checked out, reassigned or put in another shipment; an administrator's override is recorded.
+
+**Where the asset is, on receipt - never on dispatch** (agreed 21 Dec, question 3). The asset record changes when the shipment reaches a state that means **received** (physically received by your staff, or receipt confirmed) - not when the courier says *delivered*:
+
+- **To a Location** -> the asset's **Location** becomes that Location. Only then - a shipment to a person or an address leaves the Location alone (@srinivasansanthosh: "only where the Shipment's To field is populated with the 'Location' field value").
+- **To a person** -> the asset is **assigned** to that person (their kit), as a starter's shipment needs.
+- **To an address** (a repairer, a supplier) -> neither changes; the asset's status follows the mapping you set (e.g. *At repair*).
+
+Each state's asset status (e.g. *In transit* while moving, *In use* once received) is part of the state's settings.
 
 ### From Starters & leavers
 
@@ -62,16 +70,16 @@ A box in Logistics (and on a phone): scan or type a tracking reference - it find
 | Default courier service | Module settings | none |
 | Purposes, by direction | Module settings | the list above |
 | States and what each means for the assets | Module settings | the list above |
-| Receipt rule: acknowledgement needed before closing? | Per purpose | No (staff close) |
+| Receipt rule: acknowledgement needed before closing? | Per purpose | No (staff close) - agreed 21 Dec |
 | Who may create, receive, close, override | Roles (RBAC) | Assets editors |
 
-## Where it lives (question 1)
+## Where it lives (question 1 - agreed)
 
-Either a **Logistics section in Assets** (first version: assets only), or a **module of its own**, which the request points out is better for the later non-asset uses (HR documents, mailroom, Facilities). A module of its own can still start with assets only.
+A **module of its own - Logistics** - starting with assets only. It leaves room for the mailroom, HR documents and Facilities later without moving anything, and has its own permissions and settings.
 
-## Stages (if built)
+## Stages
 
-1. Shipments with assets, couriers and services with tracking URLs, purposes, states, history; in-transit lock on assets.
+1. **(building)** The Logistics module: shipments (In / Out / Transfer) with assets, couriers and services with tracking URLs, purposes, states and what each means for the assets, history; the in-transit lock; the asset's Location / person changed on receipt.
 2. From Starters & leavers (Send kit / Collect kit); the case shows its shipments.
 3. Scanning the tracking reference; Quick Track.
 4. The portal: acknowledgement and exceptions with photos; disputes.
@@ -93,3 +101,9 @@ Courier APIs, automatic tracking updates, booking pickups, printing labels (all 
 | Date | Decision | Options | Picked | Why | Who |
 |---|---|---|---|---|---|
 | 21 Dec 2026 | Couriers are Suppliers, with services and tracking URL patterns; no courier APIs | a courier list / Suppliers | Suppliers | the request asks for it; one place for every company you deal with | the requester, agreed |
+| 21 Dec 2026 | Q1: where it lives | a section of Assets / **a module of its own** | Logistics, a module of its own, assets only at first | room for mailroom, HR and Facilities later without moving anything | @srinivasansanthosh, agreeing my recommendation |
+| 21 Dec 2026 | Q2: a shipment | **one consignment = one tracking reference** / several parcels per record | one = one; several parcels are several shipments, linked by their case | simple to track; a parent movement can come later if real use needs it | @srinivasansanthosh, agreed |
+| 21 Dec 2026 | Directions | In / Out / **In, Out and Transfer** | In, Out and Transfer (between two FreeITSM Locations) | lines up with consumables transfers between stores (#594) for a shared journey later | @srinivasansanthosh |
+| 21 Dec 2026 | Q3: when the asset's Location changes | on dispatch / **on receipt** | on receipt, and only when the shipment's To is a Location | ITIL: the record matches where the asset physically is; In transit in between | @srinivasansanthosh, agreeing the ITIL option |
+| 21 Dec 2026 | Q4: employee acknowledgement | always for starters / **a choice per purpose** | per purpose, off by default | teams differ - a setting, not a rule | @srinivasansanthosh, agreed |
+| 22 Dec 2026 | To a person: on receipt the asset is assigned to them | assign / leave alone | assign | a starter's kit is theirs once received; it is the point of Send kit | me (from the design; can become a setting if teams differ) |
