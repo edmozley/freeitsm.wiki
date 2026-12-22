@@ -6,6 +6,8 @@ a calendar.
 
 | Test | Needs |
 |---|---|
+| [`webchat-formatting.php`](#testswebchat-formattingphp) | HTTP + Chrome (a one-off page, removed) |
+| [`webchat-end-chat.php`](#testswebchat-end-chatphp) | Database (ZZ605 widget, chats and tickets, removed) + HTTP + the mock AI server |
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`new-ticket-pictures.php`](#testsnew-ticket-picturesphp) | Database (ZZ tickets, files removed) + HTTP |
 | [`ticket-close-button.php`](#teststicket-close-buttonphp) | Database (setting and a ZZ status, put back) + Files |
@@ -692,4 +694,20 @@ The origin a portal ticket gets, and the workflow action that sets one ([discuss
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/ticket-portal-origin.php
+```
+
+## `tests/webchat-formatting.php`
+
+The web chat widget's formatting ([#605](https://github.com/edmozley/freeitsm/issues/605), [Web Chat developer guide](Web-Chat-Developer-Guide#formatting-ai-answers-605)), in a real browser: writes a one-off page that fetches `api/webchat/widget.js`, cuts the widget's own formatting functions out between their section markers and runs them - the issue's nested Citrix steps, HTML in an answer shown as text, a `javascript:` link refused, quotes that cannot break out of a link, bare addresses without the full stop after them, bold/italic/code, a heading with a numbered list, arithmetic stars left alone, a blank line inside a list, and a person's reply (links only). 13 checks, read back through `--dump-dom`; the page is deleted.
+
+```
+FREEITSM_TEST_URL=http://localhost/<a test install> php tests/webchat-formatting.php
+```
+
+## `tests/webchat-end-chat.php`
+
+Ending a web chat ([#605](https://github.com/edmozley/freeitsm/issues/605), [Web Chat developer guide](Web-Chat-Developer-Guide#ending-the-chat-605)), through the real public endpoints with the Knowledge AI on the stand-in model server (`tests/ai-compatible/mock.php`, model `webchat-end`; the AI settings are put back): off by default (no End chat, `end.php` refused, the AI never told it may offer); on - the offer token stripped and never stored, shown or put on the ticket; ending (no more messages or escalation, 409; poll closed and ended; the ticket's history and chosen status; ending twice changes nothing); a new chat is a new ticket; with a person asked for, the status is left alone. 22 checks; the ZZ605 widget, chats and tickets removed.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/webchat-end-chat.php
 ```

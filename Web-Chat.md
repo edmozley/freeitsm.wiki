@@ -96,6 +96,36 @@ Managed under **Tickets → Settings → Web chat** (its own `tickets.webchat` p
 
 ![The widget's AI settings: AI answers before offering a person, and whose name an analyst's reply shows](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/525-widget-settings.png)
 
+### Formatted answers and clickable links *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+
+The AI's answers are shown **formatted**: headings, bold and italic, numbered and bulleted lists (nested steps too) and code. **Web addresses are clickable** in every message - the AI's and a person's - and open in a **new tab**, so the visitor's chat stays open. A person's reply is shown exactly as typed, with only its links made clickable. Nothing to switch on.
+
+| Before | After |
+|---|---|
+| ![The AI's answer showing raw Markdown characters](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-before.png) | ![The same answer as a formatted list with a clickable link](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-after.png) |
+
+Only plain web links are made clickable (http and https) - never anything that could run a script - and anything that looks like HTML in an answer is shown as text.
+
+### Ending the chat *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+
+| Control | What it does | Default |
+|---|---|---|
+| **Let the visitor end the chat** | An **End chat** button beside *Talk to a person*. The AI also offers to end the chat - a button under its answer - once the problem is solved or the visitor says thanks or goodbye. | Off |
+| **When the visitor ends the chat, set the ticket to** | *Leave it as it is*, or a status of your choice (for example *Closed*). Applied **only while nobody from the team has been asked for or has joined** - a ticket a person is working on is never changed. | Leave it as it is |
+
+When the visitor ends the chat:
+- it takes **no more messages**, and the visitor sees *You ended the chat.* and **Start a new chat**;
+- the ticket's **history** says the visitor ended the chat (whatever the status setting);
+- **Start a new chat** begins a new conversation - and so a **new ticket**, in the usual way.
+
+The same *Start a new chat* appears when the service desk closes the chat's ticket.
+
+| The AI offers to end the chat | Ended |
+|---|---|
+| ![After "thanks", an End chat button under the AI's answer](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-end-offer.png) | ![You ended the chat, and Start a new chat](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-ended.png) |
+
+![The widget's Ending the chat settings](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-settings.png)
+
 ### Handing over to a person *(after 5.19.0, [#525](https://github.com/edmozley/freeitsm/issues/525))*
 
 - **When a person is asked for** - **Talk to a person**, the visitor saying so (the AI recognises "can I speak to someone?" and "yes" to its offer), or writing again after the AI's last allowed answer - the chat becomes a ticket (deflect mode) and **the AI says nothing more**, in assist mode too. The visitor is told *"I'm asking someone from our team to take over. Please stay on this chat - they'll reply here, and you'll see when they join."* - not that they are already through.
@@ -144,6 +174,7 @@ A widget is pinned to a company, so its conversations are isolated to that compa
 | Visitor → ticket in the right company, analyst replies back to the visitor | ✅ Live |
 | Settings: appearance, origins, availability, email, AI toggles (save/read) | ✅ Live |
 | **AI answers** (assist/deflect), **office-hours** gating, **escalation** (agent / email) | ✅ Live |
+| Formatted AI answers, clickable links, **End chat** ([#605](https://github.com/edmozley/freeitsm/issues/605)) | ✅ Next release |
 | **Email-when-away** — actually *sending* the reply out from the company mailbox | 🚧 Next build — toggle present, delivery not yet wired |
 
 For the engineering detail — tables, endpoints, the channel reuse, and the resume plan — see the **[Web Chat: Developer Guide](Web-Chat-Developer-Guide)**.

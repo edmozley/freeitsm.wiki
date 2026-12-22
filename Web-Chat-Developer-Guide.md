@@ -23,6 +23,8 @@ One row per widget, joined 1:1 to its `messaging_channels` row (`channel_id`, un
 | `business_calendar_id` | FK → `sla_calendars` (`ON DELETE SET NULL`). NULL = always open. Evaluated by `webchatIsOpenNow()`. |
 | `email_when_away` | Email a reply to the visitor if they've left. *(offline-email delivery still pending — see below)* |
 | `ai_enabled`, `ai_mode` (`assist`\|`deflect`), `ai_offer_agent`, `ai_offer_email` | AI answers + escalation. **Live.** |
+| `allow_end_chat` | *(#605)* The visitor may end the chat - End chat button, and the AI may offer it. Default 0. |
+| `end_chat_status_id` | *(#605)* The ticket's status when the visitor ends the chat; NULL = leave it. Applied only while no person is involved. |
 
 ### `webchat_conversations` — one chat = one browser token
 | Column | Purpose |
@@ -36,6 +38,8 @@ One row per widget, joined 1:1 to its `messaging_channels` row (`channel_id`, un
 | `handoff_offered_datetime` | *(#525)* The AI gave its last allowed answer and offered a person. |
 | `handoff_datetime` | *(#525)* A person was asked for - from here the AI is never called. |
 | `agent_joined_datetime` | *(#525)* The first analyst reply was mirrored in ("<name> has joined the chat"). |
+| `end_offered_datetime` | *(#605)* The AI offered to end the chat - the poll's `end_offered`. |
+| `ended_datetime` | *(#605)* The visitor ended it - no more messages; the poll says `closed` and `ended`. |
 
 ### `webchat_messages` — pre-ticket transcript *(AI runtime only)*
 The chat held **before (and if)** a conversation becomes a ticket — used in AI *deflect* mode, where the AI can answer without ever raising a ticket. `sender` ∈ `visitor|ai|agent|system`. `source_email_id` is the dedup key when an analyst reply (in `emails`) is mirrored in so the widget can show it. Not written for plain AI-off widgets (those go straight to the ticket's `emails` thread).
@@ -65,6 +69,7 @@ All under `api/webchat/`, **unauthenticated** (a website visitor hits them), and
 | `send.php` | POST | Handles a visitor message: plain widgets ingest → ticket; AI widgets branch open/closed then assist/deflect (see below). |
 | `poll.php` | GET | Returns messages since `after` id — the delivery mechanism. For AI widgets, mirrors analyst replies then reads `webchat_messages`. |
 | `escalate.php` | POST | "Talk to a person" / "email me back" — promotes a deflect chat to a ticket via `webchatPromoteToTicket()`. |
+| `end.php` | POST | *(#605)* The visitor ends the chat - only when the widget allows it; idempotent. |
 
 `widget.js` is a static, dependency-free file served from the same directory; it reads its own key + API base from its `<script>` tag and renders the launcher + panel in a Shadow DOM.
 
@@ -128,6 +133,58 @@ SSE is the obvious later upgrade; the widget funnels all *incoming* rendering th
 ### Which articles an answer came from (after 5.19.0)
 
 While Knowledge's *Suggest articles from web chats* is on, `send.php` calls `webchatAiRecordArticles()` after every real AI answer: the three closest articles (embedding search only) go into `webchat_ai_articles`, ranked. The Knowledge assistant uses it to count hand-offs saved - [Knowledge Assistant Developer Guide, stage 3](Knowledge-Assistant-Developer-Guide#stage-3---hand-offs-saved). A failure is logged and the visitor still gets their answer.
+
+## Formatting AI answers (#605)
+
+`widget.js` draws a message with `kind === 'ai'` through `markdownHtml()`, and every other message through `plainWithLinks()`. Both start by **escaping the whole text** (`esc()`), then add back only their own tags:
+
+```js
+// TRAP: everything is ESCAPED FIRST (esc), and only the tags below are added back -
+// never the visitor's or the AI's own markup. Links are http/https only (no
+// javascript:, data:, relative paths) and open in a new tab, so the chat stays open.
+function linkHtml(href, text) {
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer nofollow">' + text + '</a>';
+}
+```
+
+- `inlineMd()` sets code spans and links aside as placeholders first (`\u0000N\u0000`), so nothing inside them is formatted again; a bare address loses a trailing `.`, `,`, `)` and the like, which belong to the sentence.
+- `markdownHtml()` reads line by line: `#` headings, `-` / `*` / `+` / `1.` items with a stack of open lists keyed by indentation (the AI indents nested steps by 4 or 8 spaces), blank lines and paragraphs. Stars between spaces (`2 * 3`) are not italics.
+- An analyst's reply is never Markdown-formatted - only its links - because a person typing `*` meant a star.
+- The AI is told it may use simple Markdown for steps (`webchatAiReply()` in `includes/webchat/ai.php`); no tables, images or HTML.
+- The widget is **ES5** (it runs on any website); no library is loaded.
+
+Tested in a real browser by `tests/webchat-formatting.php`: it writes a one-off page that fetches `widget.js`, cuts the functions out between their two section markers, runs them against the issue's example and hostile input (an `<img onerror>`, a `javascript:` link, quotes breaking out of a link, arithmetic stars) and reads the results through `--dump-dom`.
+
+## Ending the chat (#605)
+
+`includes/webchat/end_chat.php`; endpoint `api/webchat/end.php`.
+
+```php
+const WEBCHAT_END_OFFER_TOKEN = '[[END_OFFER]]';
+```
+
+- **The AI's offer is a token**, like the hand-off (#525). `webchatAiReply(..., $endAllowed)` adds `webchatEndOfferPrompt()` only when the widget allows ending; `send.php` runs `webchatStripEndOffer()` on every answer, so the token is never stored, shown or posted to the ticket, then `webchatMarkEndOffered()` sets `end_offered_datetime`. The poll returns `end_offered`, and the widget puts an **End chat** button under the answer, once.
+- **`webchatEndChat($conn, $widget, $conv)`** sets `ended_datetime` (with `AND ended_datetime IS NULL`, so a double click ends it once), adds the transcript note *You ended the chat.*, writes a `ticket_audit` row **Web chat - The visitor ended the chat** through `TicketsService::auditWriteBy()` as `ActorContext::system('Web chat')`, and, if `end_chat_status_id` is set **and no person is involved**, calls `TicketsService::updateTicket()` with the status - so SLA, closing time, history and workflows behave as for any status change. A checklist that blocks closing, or a deleted status, leaves the status alone and logs why; the chat still ends.
+
+```php
+// TRAP: only while no person is involved - ending must never close a ticket an
+// analyst has been asked to take, or is working on.
+$personInvolved = !empty($conv['handoff_datetime']) || !empty($conv['agent_joined_datetime']);
+```
+
+- After ending: `send.php` and `escalate.php` answer **409** *This chat has ended*; `poll.php` returns `closed: true, ended: true`. The widget forgets the token (`sessionStorage`), and **Start a new chat** runs the usual start - a new conversation, so a new ticket.
+- The visitor-facing sentences are English, like the widget's other messages.
+
+### Decisions (#605, 22 Dec 2026)
+
+| Decision | Options | Chosen | Why | Who |
+|---|---|---|---|---|
+| Format whose messages | everything / **the AI's** | the AI's (links in all) | a person typing `*` meant a star | me |
+| End chat on upgrade | on / **off, a setting per widget** | off | a new button on a public website is the install's choice | me (house rule: today's behaviour is the default) |
+| The ticket when the chat ends | always close / **a status setting, default leave it** | setting | teams differ: some close, some resolve, some leave for review | me (configurable where opinions differ) |
+| Status with a person involved | apply anyway / **never** | never | the analyst's ticket is theirs to close | me |
+| How the AI offers | words the widget spots / **a token the code acts on** | token | language-proof, like the hand-off | me |
+| Knowledge images in the chat | - | **not built** | the image endpoint serves nobody who is not signed in (decision of 19 Nov 2026); put to Ed | Ed (pending) |
 
 ## Handing over to a person (after 5.19.0, #525)
 
@@ -243,9 +300,10 @@ includes/webchat/webchat.php    core helpers: key gen, embed snippet, origin par
                                 load-by-key/channel, get-or-create user, webchatIngestMessage
 includes/webchat/public.php     the public guard: resolve, origin (+Referer), token load, rate limits
 includes/webchat/ai.php         webchatAiReply() + webchatAiSummarise()
+includes/webchat/end_chat.php   #605: ending the chat - the offer token, webchatEndChat()
 includes/knowledge/kb_ai.php    shared KB retrieval (embedding search + context)
 includes/messaging/FreeitsmProvider.php   no-op provider for the shared reply path
-api/webchat/config|start|send|poll|escalate.php   public endpoints
+api/webchat/config|start|send|poll|escalate|end.php   public endpoints
 api/webchat/widget.js           the embeddable widget (Shadow DOM)
 api/webchat/get_widgets|save_widget|delete_widget.php   authed settings API (Cap::TICKETS_WEBCHAT)
 tickets/settings/index.php       the Web chat settings tab + modal
