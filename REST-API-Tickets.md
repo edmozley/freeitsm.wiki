@@ -121,6 +121,36 @@ Creates a ticket exactly like the UI: the requester is **found or created by ema
 | `mailbox_id` | | Send-from mailbox for later replies (validated against the company) |
 | `sensitivity` | | `normal` or `confidential`. A confidential department or mailbox makes it confidential whatever is sent. See [Confidential tickets](Confidential-Tickets) |
 
+### 📦 Migrating tickets in &nbsp; `🔑 tickets.import` *(after 7.3.0)*
+
+For bringing tickets over from another service desk. **tickets.import** is a separate permission - no key has it until you tick it in **System -> API** - because back-dating a ticket changes SLA figures and reports.
+
+**Original dates on `POST /tickets`.** With `tickets.import`, a create may also send:
+
+| Field | Rule |
+|---|---|
+| `created_at` | ISO 8601, e.g. `2024-03-01T09:30:00Z` or with an offset; not in the future. The ticket, its opening message and its *Ticket Created* history row take this date |
+| `closed_at` | Not before `created_at`, not in the future, and only with a **closed** status (`status` / `status_id`) - a ticket is never "closed" while open |
+
+Without the permission either field is a `403`, and a bad date a `422` - checked before the ticket exists, so a refusal leaves nothing behind. Every migrated ticket gets one **Imported** history row naming the key and the dates.
+
+```json
+POST /tickets
+{ "subject": "Printer jam on floor 2", "requester_email": "sam@example.com",
+  "description": "Imported from the old desk", "status_id": 5,
+  "created_at": "2024-03-01T09:30:00Z", "closed_at": "2024-03-04T16:00:00Z" }
+```
+
+**`POST /tickets/{id}/attachments`** - one file, base64-encoded, on the ticket's opening message:
+
+```json
+{ "filename": "invoice.pdf", "content_base64": "JVBERi0xLjQK..." }
+```
+
+The file goes through the same checks as every upload: its extension **and** its content, the install's blocked types and its quarantine policy (**System -> Settings**). A blocked type is refused (`422`) or, when the install keeps blocked files, stored **quarantined** under a name of FreeITSM's own that can never run - the answer says `"quarantined": true`. The answer: `id`, `filename`, `content_type`, `size`, `quarantined`. Read them back with `GET /tickets/{id}/attachments`.
+
+Test: `tests/api-ticket-import.php` (21 checks, through the web server). Code: `includes/ticket_import.php`.
+
 ### 🟢 `GET /tickets/{id}` — get one &nbsp; `🔑 tickets.read`
 
 Everything in the list shape **plus** `description_html` — the original request body. Every ticket also carries `sensitivity`: `normal` or `confidential`, and `workspace`: `true` when someone has turned it into a [workspace](Ticket-Workspace) (`false` before Database Verification has added the column).
