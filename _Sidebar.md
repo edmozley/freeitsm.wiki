@@ -79,6 +79,7 @@
   - [↳ 📘 Help page house style](Help-Page-House-Style)
   - [↳ 📐 System page layout — Developer Guide](System-Page-Layout)
   - [↳ 🔗 System → Links - the app launcher's Links tab](App-Launcher-Links-Developer-Guide)
+    - [↳ 📐 Shared links for everyone - design (discussion #599, proposal)](Shared-Links-Design)
   - [↳ 🧱 The page shell - every new page scrolls](Page-Shell)
 - [🗂️ Recent — getting back to what you were doing](Recent-Trail)
   - [↳ 🛠️ Recent trail — Developer Guide](Recent-Trail-Developer-Guide)
