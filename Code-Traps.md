@@ -23,6 +23,12 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **Every "open purchase order" asks `isOpenStage()`** *(2026-12-23, [discussion #603](Purchase-Orders-Stage-3-Developer-Guide#after-ordered-partially-delivered-and-completed-discussion-603))*. The dashboard counted Delivered as finished and the AI tools as open until #603; one function and the `po_finished_at` setting now decide it. A new count of open POs calls it, never its own list of stages.
+
+- **Completed stamps the delivered date** *(2026-12-23, same page)*. Budgets count a PO as spent by `delivered_date`, not by its status. A PO moved straight to Completed without the stamp would be neither committed nor spent - it would vanish from its budget.
+
+- **One list of file types the viewer gets as themselves** *(2026-12-23, `includes/files/view_types.php`)*. Files and Purchase orders both serve documents into the shared viewer; the allowlist is one constant both include. Never add SVG or HTML to it - they can carry script.
+
 - **A VM's key: the connection is the first number after the prefix** *(2026-12-23, [VM assets - Developer Guide](VM-Assets-Developer-Guide#one-key-for-every-source))*. `serversParseKey()` reads `vcloud-7-998fc793-...` as connection 7 and the rest as the id. A Cloud Director uuid and a Hyper-V VM Id contain dashes, so splitting the whole key on `-` gives the wrong VM.
 
 - **The asset page reads its VM as the system, not as the analyst** *(2026-12-23, [VM assets](VM-Assets-Developer-Guide#reading-a-vm-servers_listphp))*. `serversCollect($conn, null, $key)` in `VmAssetsService::forAsset()`: Hyper-V VMs are scoped to the reader's companies, so a reader working in another company would see their own asset's VM as "gone" and be offered Retire.

@@ -34,6 +34,8 @@ purpose.
 | [`purchase-order-budgets.php`](#testspurchase-order-budgetsphp) | Database (ZZ rows, removed) |
 | [`purchase-order-send.php`](#testspurchase-order-sendphp) | Database + a local SMTP catcher |
 | [`purchase-order-lines.php`](#testspurchase-order-linesphp) | Database (ZZ rows, removed) |
+| [`purchase-order-lifecycle.php`](#testspurchase-order-lifecyclephp) | Database (ZZ rows, removed) |
+| [`purchase-order-document-view.php`](#testspurchase-order-document-viewphp) | Database (ZZ rows, removed) + HTTP |
 | [`purchase-order-companies.php`](#testspurchase-order-companiesphp) | Database (a ZZ second company, removed) |
 | [`purchase-order-assistant.php`](#testspurchase-order-assistantphp) | Database (ZZ rows, removed); optional stand-in AI |
 | [`purchase-order-assistant-chat.php`](#testspurchase-order-assistant-chatphp) | Database + the stand-in AI server it starts |
@@ -1100,10 +1102,26 @@ FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-send.php
 
 ## `tests/purchase-order-lines.php`
 
-Line items into assets and stock ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#into-assets-and-stock-and-what-arrived)): lines saved in place (an edited line keeps its id); assets from a line - PO number, supplier, cost centre, net cost, serial, linked to the PO and line; hostnames in use or repeated refused; a received PO refused; a line into consumable stock (on hand up, the delivery naming the PO); a removed line's assets staying on the PO; received quantities - refused with the setting off, part delivered, more than ordered refused, everything in = Delivered. 25 checks; assets, deliveries, stock and items removed.
+Line items into assets and stock ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#into-assets-and-stock-and-what-arrived)): lines saved in place (an edited line keeps its id); assets from a line - PO number, supplier, cost centre, net cost, serial, linked to the PO and line; hostnames in use or repeated refused; a received PO refused; a line into consumable stock (on hand up, the delivery naming the PO); a removed line's assets staying on the PO; received quantities - refused with the setting off, part delivered (Partially delivered when the install has that status, since #603), more than ordered refused, everything in = Delivered. 25 checks; assets, deliveries, stock and items removed.
 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-lines.php
+```
+
+## `tests/purchase-order-lifecycle.php`
+
+Discussion #603 ([developer guide](Purchase-Orders-Stage-3-Developer-Guide#after-ordered-partially-delivered-and-completed-discussion-603)): the meanings in order; Database Verification's Partially delivered and Completed, placed after Ordered and Delivered; the open rule (Delivered finished by default, open until Completed with the setting; Rejected, Completed, Archived never); the Open, Awaiting delivery, Delivered and Completed tiles and the list behind Open; Completed stamping the delivered date, Archived keeping it, going back clearing it; Partially delivered committed on a budget; receiving some lines then all of them, and never backwards; the AI tools using the same rule. 24 checks.
+
+```
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-lifecycle.php
+```
+
+## `tests/purchase-order-document-view.php`
+
+Discussion #603: a PO's documents in the shared viewer, over HTTP (`FREEITSM_TEST_URL`, `FREEITSM_SESS_DIR`). PDF and PNG go out as themselves, inline, under the sandbox CSP; Word and SVG as attachments (SVG can carry script); nosniff everywhere; the plain download unchanged; audited as a view; signed-out refused; Files and Purchase orders share one allowlist (`includes/files/view_types.php`). 15 checks.
+
+```
+FREEITSM_TEST_URL=<url> FREEITSM_SESS_DIR=<dir> php tests/purchase-order-document-view.php
 ```
 
 ## `tests/purchase-order-companies.php`

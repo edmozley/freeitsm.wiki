@@ -663,6 +663,7 @@
   - [↳ 🛠️ Purchase orders stage 3 - Developer Guide](Purchase-Orders-Stage-3-Developer-Guide)
   - [↳ 🛠️ Purchase orders stage 4 - Developer Guide](Purchase-Orders-Stage-4-Developer-Guide)
   - [↳ 📐 Purchase orders - design (discussion #559)](Purchase-Orders-Design)
+  - [↳ 📐 Several organisations, contacts, workflow per company - design (discussion #603)](Purchase-Orders-Parties-And-Workflow-Design)
 - [🚚 Logistics](Logistics)
   - [↳ 🛠️ Logistics - Developer Guide](Logistics-Developer-Guide)
   - [↳ 📝 Asset logistics - dispatch, tracking and returns - design (#554)](Asset-Logistics-Design)

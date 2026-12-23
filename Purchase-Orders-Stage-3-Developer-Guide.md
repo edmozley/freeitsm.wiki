@@ -528,6 +528,44 @@ Company is also an approval condition: `approvalFieldLabels()` lists it and `app
 
 ---
 
+## After Ordered: Partially delivered and Completed (discussion #603)
+
+[Discussion #603](https://github.com/edmozley/freeitsm/discussions/603) asked for the rest of a PO's life. Two meanings joined `PurchaseOrdersService::STAGES`, in the order a PO lives them:
+
+```php
+    public const STAGES = ['new', 'documents', 'approval', 'returned', 'rejected', 'approved', 'ordered', 'part_delivered', 'delivered', 'closed', 'archived'];
+    /** Awaiting delivery: sent to the supplier, not all of it here yet (#603). */
+    public const DELIVERY_STAGES = ['ordered', 'part_delivered'];
+```
+
+**One rule for "open".** Before #603 the dashboard counted Delivered as finished and the AI tools counted it as open. Every "open" now asks one function, and a setting decides Delivered:
+
+```php
+    public static function isOpenStage(?string $stage, string $finishedAt): bool
+    {
+        if (in_array($stage, ['rejected', 'closed', 'archived'], true)) return false;
+        return !($stage === 'delivered' && $finishedAt !== 'closed');
+    }
+```
+
+Callers: `dashboard()` (the Open tile), `inTile()` (the list behind it), `summarise()` (the *still open* figure) and `search_purchase_orders` in `includes/mcp/tools.php`.
+
+**The delivered date** is what budgets count as spent. Completed stamps it when a PO skipped Delivered, or the PO would leave its budget altogether: Completed is neither committed nor, undated, spent.
+
+```php
+            $delivered = $before['delivered_date'] ?? null;
+            if (in_array($newStage, ['delivered', 'closed'], true) && !$delivered) $delivered = gmdate('Y-m-d');
+            elseif (!in_array($newStage, ['delivered', 'closed', 'archived'], true)) $delivered = null;
+```
+
+**Budgets:** `PurchaseOrderBudgets::COMMIT_STAGES` counts `part_delivered` as committed, like `ordered`.
+
+**Receiving** (`receiveLines()`, with *Move its status along* ticked): all lines in means Delivered (unless already Delivered, Completed or Archived); some lines in on an Ordered PO means Partially delivered. A missing status of that meaning means no move, as before. Nothing moves backwards.
+
+**Seeding** (`api/system/db_verify.php`): one status per missing meaning, as stage 3 did. Partially delivered is placed straight after the last Ordered status and Completed straight after the last Delivered one; the statuses after them move down one place.
+
+**Also:** Send moves a PO to Ordered only from before Ordered. The delivery calendar drops Completed POs. The REST schema and the AI tool's `status` enum list the two new meanings.
+
 ## Settings
 
 | Setting | Key | Default | Read by |
@@ -541,6 +579,7 @@ Company is also an approval condition: `approvalFieldLabels()` lists it and `app
 | Send purchase orders from | `po_send_mailbox_id` (+ per company) | none | `sendSettingsFor()` |
 | Your logo / terms | `po_send_logo`, `po_send_terms` (+ per company) | on, none | `supplierSendInfo()` |
 | Received quantity per line | `po_received_qty` | off | `receiveLines()`, the PO page |
+| A purchase order is finished when it is (#603) | `po_finished_at` | delivered | `isOpenStage()` - the Open tile, *still open*, the AI tools |
 
 Permissions: `purchase_orders.tax`, `purchase_orders.budget_settings` (tabs), `purchase_orders.budgets` (add and change budgets - sensitive).
 
@@ -552,6 +591,8 @@ Permissions: `purchase_orders.tax`, `purchase_orders.budget_settings` (tabs), `p
 | `tests/purchase-order-budgets.php` | the year, ids with and without a counter, which POs count, committed/spent, warn/block, Ordered/Delivered, actual cost |
 | `tests/purchase-order-send.php` + `tests/helpers/smtp-sink.php` | sending through a local SMTP catcher - the attachment, Ordered, filing, failure puts the status back, Block stops it first |
 | `tests/purchase-order-lines.php` | lines in place, assets and stock from a line, received quantities |
+| `tests/purchase-order-lifecycle.php` | #603: the meanings in order, the seeds, the open rule and its setting, the tiles, the delivered date, receiving moving it along |
+| `tests/purchase-order-document-view.php` | #603: documents in the viewer - inline types, SVG never inline, sandbox CSP, audited as a view |
 | `tests/purchase-order-companies.php` | from its own company, rates kept to companies, the Company condition, per-company mailbox and terms |
 | `tests/purchase-orders-api.php` | REST: tax, budget, actual cost, budgets endpoints, received |
 

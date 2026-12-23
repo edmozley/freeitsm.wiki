@@ -67,6 +67,9 @@ Add the **original** PO first and tick **This is the original**.
 - The original is **locked**: a later file - even one with the same name - is kept beside it and never replaces it.
 - Every document is kept in **Files** with its SHA-256 fingerprint and its versions, and every download is recorded. Your backups include them.
 - **Only people who can see the PO can open its documents.** Its folder in Files follows the PO's own permissions and cannot be shared by hand, so nothing leaks around them.
+- **Click a document's name to open it on the page** ([discussion #603](https://github.com/edmozley/freeitsm/discussions/603)) - PDFs, Word documents, spreadsheets, pictures and text files open in a window you can move and resize, without downloading. Open several side by side to compare a quote with an invoice. **Download** (beside the document, and in the window) still saves a copy. It is the same viewer tickets and the Files module use; opening one is recorded on the Files audit trail as a *view*.
+
+![A supplier's quotation opened on the PO's page](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-po-document-pdf.png)
 
 ### Linked records
 
@@ -202,7 +205,24 @@ A **budget** is a named pool of money for a **budget year** - *Software licences
 
 ### Ordered, delivered and the actual cost
 
-Two status meanings follow approval: **Ordered** (sent to the supplier) and **Delivered** (it arrived). Database Verification adds one status for each to an existing install, at the end of its list. Reaching Delivered **stamps the day** - and that is what budgets count as spent, so archiving the PO later keeps it spent.
+Four status meanings follow approval:
+
+| Meaning | What it means | Counts on its budget as |
+|---|---|---|
+| **Ordered** | Sent to the supplier | committed |
+| **Partially delivered** ([#603](https://github.com/edmozley/freeitsm/discussions/603)) | Some of it has arrived | committed |
+| **Delivered** | It has all arrived | spent |
+| **Completed** ([#603](https://github.com/edmozley/freeitsm/discussions/603)) | Nothing more to do - the invoice is paid, say | spent |
+
+then **Archived**, kept for reference and still found by search. Database Verification adds one status for each meaning an existing install does not have yet: Ordered and Delivered at the end of its list, Partially delivered straight after Ordered, Completed straight after Delivered. Rename them, colour them or take them out of use under Settings -> Statuses.
+
+Reaching Delivered **stamps the day** - and that is what budgets count as spent, so archiving the PO later keeps it spent. A PO marked **Completed** without going through Delivered is stamped then, so it still counts as spent.
+
+With **Received quantity per line** on, **Receive** moves the status along when **Move its status along** is ticked: some lines in - **Partially delivered**; everything in - **Delivered**. It never moves a PO backwards.
+
+**When is a PO finished?** Settings -> General -> **A purchase order is finished when it is**: **Delivered** (the default, as before) or **Completed** - choose Completed if you close POs yourself after delivery, so a delivered PO stays on the Open tile until then. Rejected and Archived are always finished.
+
+![The setting](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-po-finished-setting.png)
 
 Type the **Actual cost** once the invoice is in: the PO shows what it saved (or cost more), and its budget counts the actual cost. The dashboard has an **Ordered, awaiting delivery** tile.
 
@@ -427,11 +447,11 @@ A PO belongs to the period by its PO date (or the day it was registered), and re
 
 **Dashboard** is the first button in the module's menu bar (since 7.0.0 the tiles have their own page; **Purchase orders** is the list, and still the page the module opens on).
 
-The first tile, **Waiting for me**, counts the POs whose approval step you can decide now. The others count POs **received**, **awaiting registration or documents**, in **each approval status** (so *Awaiting supervisor approval* and *Awaiting manager approval* each have their own), **returned for corrections**, **overdue**, **fully approved** and **ordered, awaiting delivery**. Click a tile and the list opens showing just those POs; **Show all** beside *Showing:* goes back to every PO.
+The first tile, **Waiting for me**, counts the POs whose approval step you can decide now. **Open** counts every PO not finished yet (see *When is a PO finished?* above). The others count POs **received**, **awaiting registration or documents**, in **each approval status** (so *Awaiting supervisor approval* and *Awaiting manager approval* each have their own), **returned for corrections**, **overdue**, **fully approved**, **ordered, awaiting delivery** (Ordered and Partially delivered), **Delivered** and **Completed** - so what is waiting for approval, what is on its way and what is finished are told apart ([#603](https://github.com/edmozley/freeitsm/discussions/603)). Click a tile and the list opens showing just those POs; **Show all** beside *Showing:* goes back to every PO.
 
 Under the tiles, **every PO at a glance**:
 
-- how many POs there are, how many are **still open** (not delivered, archived or rejected) and how many are **waiting**;
+- how many POs there are, how many are **still open** (the same rule as the Open tile) and how many are **waiting**;
 - the value **issued** and **received** this year, with last year's figure underneath;
 - a chart **by month** for the last 12 months (issued and received side by side), and one **by status**;
 - the **busiest organisations** of the last 12 months - click one to see all its POs;
@@ -439,7 +459,7 @@ Under the tiles, **every PO at a glance**:
 
 Rejected POs never count as value, and money in different currencies is never added together: with more than one, pick the currency from **Currency**. You only ever see the POs of the companies you can see.
 
-![The Dashboard](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-dashboard.png)
+![The Dashboard](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-po-dashboard.png)
 
 ### One organisation at a glance
 
@@ -486,7 +506,9 @@ Build the number from parts: **fixed text**, the **direction** (your RCV/ISS cod
 
 ### Statuses
 
-Rename them, add your own and put them in your order. Each has a **meaning** the module acts on - new, waiting for documents, in approval, returned, rejected, approved, ordered, delivered or archived - so the dashboard, *overdue* and the totals keep working whatever you call them. Two statuses can share a meaning: *Awaiting supervisor approval* and *Awaiting manager approval* are both *In approval*.
+Rename them, add your own and put them in your order. Each has a **meaning** the module acts on - new, waiting for documents, in approval, returned, rejected, approved, ordered, partially delivered, delivered, completed or archived - so the dashboard, *overdue* and the totals keep working whatever you call them. Two statuses can share a meaning: *Awaiting supervisor approval* and *Awaiting manager approval* are both *In approval*.
+
+**Use only the stages you need** ([#603](https://github.com/edmozley/freeitsm/discussions/603)): untick **In use** on any status you do not want - a team that only registers, approves and completes POs can switch off Ordered, Partially delivered and Delivered. Nothing is lost; POs already in a status keep it. FreeITSM refuses to switch off (or re-mean, or delete) a status an **active approval chain** uses for one of its steps - the message names the chain - or the **last status in use** that approvals need (in approval, approved, returned or rejected). Choosing dashboard tiles and per-company status lists are a design in progress: [Purchase orders: several organisations, contacts, and a workflow per company](Purchase-Orders-Parties-And-Workflow-Design).
 
 ![Settings - Statuses](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-settings-statuses.png)
 
