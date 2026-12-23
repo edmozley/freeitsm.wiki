@@ -116,6 +116,8 @@ Only plain web links are made clickable (http and https) - never anything that c
 
 ![The picture enlarged](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-lightbox.png)
 
+📘 **Guide with screenshots:** [Pictures in web chat answers - switching it on, writing articles that get the right picture, and picture descriptions step by step (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Web-Chat-Pictures-Guide.pdf)
+
 How it stays safe - the visitor is not signed in to FreeITSM:
 - A picture is shown **only in the chat it was chosen for**, using that chat's private key - nobody else can fetch it, not even another chat on the same widget, and no picture can be reached by guessing its number.
 - Only pictures from articles marked **public** (the same rule as the AI's answers), and only while they stay public: make an article internal and its pictures stop showing.
