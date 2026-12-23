@@ -1,6 +1,9 @@
 # Purchase orders: several organisations, contacts, and a workflow per company - design
 
-**Status: PROPOSAL** (23 December 2026). Asked for in [discussion #603](https://github.com/edmozley/freeitsm/discussions/603) by @acelr22. Two questions at the end; building starts once they are answered.
+**Status: AGREED and BUILT** (23 December 2026). Asked for in [discussion #603](https://github.com/edmozley/freeitsm/discussions/603) by @acelr22, who answered both questions the same day (as @acelr1322): **1a** and **2a**. Built the same evening - in the next release.
+
+- How to use it: [Purchase orders](Purchase-Orders#contacts-and-other-organisations) · [Contracts -> Contact roles](Contracts#contact-roles)
+- How it is built: [Purchase orders: organisations, contacts and statuses per company - developer guide](Purchase-Orders-Parties-Developer-Guide)
 
 Two other parts of #603 are already built (next release): documents open on the page without downloading, and the life of a PO after Ordered (Partially delivered, Completed, the Open / Delivered / Completed tiles, and statuses the approvals need protected). See [Purchase orders](Purchase-Orders#ordered-delivered-and-the-actual-cost).
 
@@ -88,5 +91,17 @@ Two other parts of #603 are already built (next release): documents open on the 
 | 23 Dec 2026 | Is a Delivered PO finished? | always · never · a setting | **A setting, default Delivered** (as the dashboard always counted); teams that close a PO after the invoice choose Completed | Me (configurable where opinions differ) |
 | 23 Dec 2026 | Which statuses can be switched off | any · none · not those approvals need | **Not those approvals need** (an active chain's step status, or the last of an approval meaning); the stages after approval stay optional | Me, from @acelr22's "prevent disabling stages required for an active workflow" |
 | 23 Dec 2026 | Contact roles and organisation roles | fixed words · lists you keep | **Lists you keep, with a starter list** (no typed config) | House rule |
+| 23 Dec 2026 | Q1: does one PO ever pay more than one supplier? | a) no - the others are involved, not paid (*closest to ITIL*) · b) each line names who it is paid to | **a)** - "One supplier being paid per PO makes the most sense." The other organisations carry no money: totals, tax, budgets and supplier spend never read them | @acelr22 |
+| 23 Dec 2026 | Q2: statuses per company | a) one shared list, each company hides and adds (*closest to ITIL*) · b) a separate list per company | **a)** - "keeps things flexible without making configuration unnecessarily complicated" | @acelr22 |
+| 23 Dec 2026 | Where a company tailors its statuses | the active company (as Assets -> Settings does) · a Company picker on the Statuses tab | **A picker on the tab** - Purchase orders -> Settings already sets per-company things in place (tax rates, the send mailbox) without switching company; the hide layer is the same `tenant_config_hidden` table | Me (consistency with the module) |
+| 23 Dec 2026 | Can a company edit a shared status? | yes · only hide it | **Only hide it** - editing a shared status from one company would change it for every company; a company adds its own instead | Me (as asset statuses) |
+| 23 Dec 2026 | A PO already in a status its company then hides | moved · kept | **Kept** - hiding never strands a PO; it just stops being offered (`statusesFor()` keeps the PO's own) | Me (nothing is lost) |
+| 23 Dec 2026 | A company's own status as the default | allowed · shared ones only | **Shared ones only** - the default is one flag for the install; a company that hides it starts new POs in its first status | Me |
+| 23 Dec 2026 | Hiding a status the approvals need | allowed · refused | **Refused** - the same rule as switching one off, counted in that company's list | @acelr22's "prevent disabling stages required for an active workflow" |
+| 23 Dec 2026 | Dashboard tiles | fixed · install-wide choice · per company | **A choice for the install, each company following it or having its own**, every tile by default (today's dashboard); the dashboard follows the company being worked in. A tile also hides itself when no status in use has its meaning and nothing is in it | Me (configurable where opinions differ) |
+| 23 Dec 2026 | A one-off organisation into the directory when a supplier of that name exists | a second supplier · reuse it | **Reuse it** - the same name match the PO form already uses (`matchSupplier()`), so the directory does not fill with duplicates | Me |
+| 23 Dec 2026 | Add to suppliers on an approved, locked PO | refused (lock) · allowed | **Allowed, written to the history** - it is the same organisation, so nothing the PO was approved on changes | Me |
+| 23 Dec 2026 | Send's limit | 5 addresses · 10 | **10** - the supplier's own plus the other organisations' contacts copied in | Me |
+| 23 Dec 2026 | A supplier's page | no PO panel · its own POs · its own and those it is involved in | **Both**, an involved one saying as what ("As Manufacturer"), and **no totals** - an organisation involved in a PO is not paid on it | Me, from the design ("involved in N POs") |
 
 Related: [Purchase orders](Purchase-Orders) · [Purchase orders design](Purchase-Orders-Design) · [Stage 3 developer guide](Purchase-Orders-Stage-3-Developer-Guide)

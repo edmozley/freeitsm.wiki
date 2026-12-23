@@ -71,6 +71,43 @@ Add the **original** PO first and tick **This is the original**.
 
 ![A supplier's quotation opened on the PO's page](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-po-document-pdf.png)
 
+### Contacts and other organisations
+
+*Discussion [#603](https://github.com/edmozley/freeitsm/discussions/603), from @acelr22.* Who to talk to at the supplier, and who else is involved in the purchase.
+
+**Contacts.** A PO with a supplier from your list has a **Contacts** card: that supplier's contacts (kept in **Contracts -> Contacts**), each with their **roles** - *Account manager*, *Sales*, *Service and support*, *Accounts and billing*, or your own ([Contact roles](Contracts#contact-roles)) - an email link and a phone number.
+
+- **Make main** picks the PO's **main contact**. **Send** fills them in first, and the PDF is addressed *For the attention of* them. **Clear** takes it off.
+- Change the PO's supplier and the main contact is cleared - they were the old supplier's.
+
+![The Contacts card on a PO](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-contacts-card.png)
+
+**Other organisations.** The **Other organisations** card lists everyone else involved - the reseller, the manufacturer, an installer, a service provider, a finance company - each with **what it does on this PO** and a **contact**. Press **Add**:
+
+1. Choose **what it does** (the list is **Settings -> Organisation roles**).
+2. Choose **one of your suppliers** (start typing) and, if you like, one of its contacts - or choose **a one-off organisation** and type its name and its contact's name, email and phone.
+3. **Save**. It is on the PO's History.
+
+![Other organisations on a PO](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-parties-card.png)
+
+![Adding an organisation from your suppliers](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-party-dialog-edit.png) ![Or a one-off](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-party-dialog-oneoff.png)
+
+> **Only the supplier is paid on a purchase order.** The other organisations carry no amount and never count towards a supplier's spend or a budget. When a second supplier is paid, raise a second PO. (@acelr22's answer to the design's [question 1](Purchase-Orders-Parties-And-Workflow-Design#questions).)
+
+**Add to suppliers** saves a one-off organisation in **Contracts -> Suppliers**, with its contact in Contacts, so it is never typed again - on the Other organisations card, and beside the PO's own organisation when the PO is with a one-off. If a supplier of that name is already there (*Brightline IT Ltd* and *Brightline IT Limited* count as the same), the PO is linked to that one instead.
+
+![Add to suppliers on a PO with a one-off organisation](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-own-to-supplier.png)
+
+Where they show up:
+
+- **Send**: tick any of their contacts under **Copy to** (up to ten addresses in all).
+- **Search**: the list's search and **Ctrl+K** find a PO by an organisation on it.
+- **A supplier's page** in Contracts lists its purchase orders - its own, and those it is involved in, saying as what (*As Manufacturer*). No totals there: being involved is not being paid.
+
+![A supplier's page: a PO it is involved in](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-supplier-pos.png)
+
+**Settings -> General -> Other organisations on a PO** (on to start with) switches the card off; one already on a PO still shows and can still be changed.
+
 ### Linked records
 
 Link the PO to the **ticket** that asked for the purchase, the **asset** it bought, or a **change**, **project** or **software licence**. People only see links to records they could open anyway.
@@ -243,13 +280,16 @@ It is set on the supplier, not the PO: change it there and every PO shows the ne
 On an issued PO, **PDF** makes the purchase order as a PDF, and **Send** emails it:
 
 - **The PDF**: your company's name and logo (System -> Companies, else System -> Branding), the supplier's address, the PO number and dates, **our customer number** with that supplier when it is set, the lines or total with tax, and your **terms** (Settings -> General).
-- **Send** goes from the mailbox chosen in **Settings -> General -> Send purchase orders from**. The supplier's contacts are suggested; add a message if you like.
+- **Send** goes from the mailbox chosen in **Settings -> General -> Send purchase orders from**. The supplier's contacts are suggested, the PO's **main contact** first; tick the other organisations' contacts under **Copy to**; up to ten addresses. Add a message if you like.
+- The PDF is addressed *For the attention of* the main contact, when the PO has one.
 - The PDF sent is **filed with the PO**, the PO moves to **Ordered** (a budget on Block refuses first), and History says who it went to.
 - With approval chains set up, a PO is only sent once **fully approved**. If the email cannot be sent, the PO stays as it was and the failure is in the email send log.
 
 ![Sending a PO](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-send.png)
 
 ![The PDF the supplier receives](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-supplier-pdf.png)
+
+![Send: the main contact first, and Copy to](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-send-copy.png)
 
 ### Line items into assets and stock
 
@@ -273,8 +313,10 @@ Each PO and budget belongs to one company, and people see only the companies the
 - A **tax rate can be kept to some companies** (tick them in the rate; none ticked = every company).
 - **Company** is a condition in approval chains, beside Total, Category and the rest.
 - **Settings -> General -> Each company's own**: a company can send from its own mailbox, with its own terms; left as they are, the install's are used.
+- **Statuses**: one shared list, which each company can tailor - hide a shared status it does not use, or add its own ([Statuses](#statuses)).
+- **Dashboard tiles**: each company follows the install's choice or has its own ([The Dashboard](#the-dashboard)).
 
-Statuses, categories, numbering and the budget settings are shared.
+Categories, numbering and the budget settings are shared.
 
 ![Each company's own mailbox and terms](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-companies.png)
 
@@ -461,6 +503,10 @@ Rejected POs never count as value, and money in different currencies is never ad
 
 ![The Dashboard](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-po-dashboard.png)
 
+**Choose the tiles** ([#603](https://github.com/edmozley/freeitsm/discussions/603)): **Settings -> General -> Dashboard tiles** - untick the ones your team does not use; every tile shows to start with. With several companies, choose a company under **For** and untick **The same as every company** to give it its own choice; the dashboard follows the company you are working in (in the all-companies view, the install's choice). A tile also hides itself when no status in use has its meaning and nothing is in it - no *Partially delivered* status, say.
+
+![Choosing the tiles - for every company, or one](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-tiles.png)
+
 ### One organisation at a glance
 
 In the list, a supplier, customer or one-off organisation in the **From / to** column is a link. Click it and the list shows only that organisation's POs, with a panel above them: its count, still open and waiting, the value **issued to them** and **received from them** this year and last, the same two charts and, for a supplier or customer, **Open in People** to go to its record. The address of the page includes the organisation, so you can bookmark it or send it to someone. **Show all** clears it.
@@ -482,8 +528,12 @@ In the list, a supplier, customer or one-off organisation in the **From / to** c
 | Codes for the direction | Settings -> General | RCV and ISS |
 | Overdue after | Settings -> General | 5 working days |
 | Show expected deliveries on the Calendar | Settings -> General | Off - the Calendar is open to everybody ([why](#deliveries-on-the-calendar)) |
+| Dashboard tiles | Settings -> General | Every tile - with several companies, each company the same as every company, or its own |
+| Other organisations on a PO | Settings -> General | On - nothing shows on a PO until one is added |
+| Organisation roles | Settings -> Organisation roles | Reseller, Manufacturer, Service provider, Installer, Finance company |
+| Contact roles | Contracts -> Settings -> Contact roles | Account manager, Sales, Service and support, Accounts and billing |
 | The number format | Settings -> Numbering | `PO-2026-0042`: fixed text, the year and a four-digit counter that starts again each year |
-| Statuses | Settings -> Statuses | Received, Registered, Awaiting documentation, Awaiting supervisor approval, Awaiting manager approval, Returned for corrections, Rejected, Fully approved, Archived |
+| Statuses | Settings -> Statuses | Received, Registered, Awaiting documentation, Awaiting supervisor approval, Awaiting manager approval, Returned for corrections, Rejected, Fully approved, Archived, Ordered, Partially delivered, Delivered, Completed - one list every company shares; each can hide some and add its own |
 | Approval chains | Settings -> Approvals | None - add one to start using approvals |
 | When a returned PO is resubmitted | Settings -> Approvals | Carry on from the step that returned it (or: start again from the first step) |
 | After a PO is fully approved | Settings -> Approvals | Lock what it was approved on (or: allow changes, with a "changed since it was approved" warning) |
@@ -508,9 +558,19 @@ Build the number from parts: **fixed text**, the **direction** (your RCV/ISS cod
 
 Rename them, add your own and put them in your order. Each has a **meaning** the module acts on - new, waiting for documents, in approval, returned, rejected, approved, ordered, partially delivered, delivered, completed or archived - so the dashboard, *overdue* and the totals keep working whatever you call them. Two statuses can share a meaning: *Awaiting supervisor approval* and *Awaiting manager approval* are both *In approval*.
 
-**Use only the stages you need** ([#603](https://github.com/edmozley/freeitsm/discussions/603)): untick **In use** on any status you do not want - a team that only registers, approves and completes POs can switch off Ordered, Partially delivered and Delivered. Nothing is lost; POs already in a status keep it. FreeITSM refuses to switch off (or re-mean, or delete) a status an **active approval chain** uses for one of its steps - the message names the chain - or the **last status in use** that approvals need (in approval, approved, returned or rejected). Choosing dashboard tiles and per-company status lists are a design in progress: [Purchase orders: several organisations, contacts, and a workflow per company](Purchase-Orders-Parties-And-Workflow-Design).
+**Use only the stages you need** ([#603](https://github.com/edmozley/freeitsm/discussions/603)): untick **In use** on any status you do not want - a team that only registers, approves and completes POs can switch off Ordered, Partially delivered and Delivered. Nothing is lost; POs already in a status keep it. FreeITSM refuses to switch off (or re-mean, or delete) a status an **active approval chain** uses for one of its steps - the message names the chain - or the **last status in use** that approvals need (in approval, approved, returned or rejected).
 
 ![Settings - Statuses](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-settings-statuses.png)
+
+**Several companies** ([#603](https://github.com/edmozley/freeitsm/discussions/603)): every company uses the one shared list. Choose a company under **Company** above the list to tailor it for that company:
+
+- **Hide** a shared status it does not use (**Show** brings it back). Its POs already in that status keep it; the status just stops being offered. Hiding is refused while that company's approvals depend on the status.
+- **Add** a status of its own, with one of the same meanings - so reports and the dashboard still compare like with like. Only that company sees it.
+- A shared status is renamed, moved or deleted only from **Every company (the shared list)**, so one company never changes another's.
+
+Every status a PO is moved to - by Send (Ordered), receiving (Partially delivered, Delivered), the approvals and a new PO's starting status - is one its own company uses. The design and the answers behind it: [Purchase orders: several organisations, contacts, and a workflow per company](Purchase-Orders-Parties-And-Workflow-Design).
+
+![A company's statuses: two shared ones hidden, one of its own](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-statuses-company-2.png)
 
 ---
 

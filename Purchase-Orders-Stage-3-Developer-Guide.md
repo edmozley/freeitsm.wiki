@@ -530,6 +530,8 @@ Company is also an approval condition: `approvalFieldLabels()` lists it and `app
 
 ## After Ordered: Partially delivered and Completed (discussion #603)
 
+> The rest of #603 - statuses per company, the dashboard tile choice, contacts and other organisations - has its own guide: [Purchase orders: organisations, contacts and statuses per company](Purchase-Orders-Parties-Developer-Guide).
+
 [Discussion #603](https://github.com/edmozley/freeitsm/discussions/603) asked for the rest of a PO's life. Two meanings joined `PurchaseOrdersService::STAGES`, in the order a PO lives them:
 
 ```php

@@ -36,6 +36,8 @@ purpose.
 | [`purchase-order-lines.php`](#testspurchase-order-linesphp) | Database (ZZ rows, removed) |
 | [`purchase-order-lifecycle.php`](#testspurchase-order-lifecyclephp) | Database (ZZ rows, removed) |
 | [`purchase-order-document-view.php`](#testspurchase-order-document-viewphp) | Database (ZZ rows, removed) + HTTP |
+| [`purchase-order-company-workflow.php`](#testspurchase-order-company-workflowphp) | Database (a ZZ second company, removed) + HTTP |
+| [`purchase-order-parties.php`](#testspurchase-order-partiesphp) | Database (ZZ suppliers, contacts, POs, removed) + HTTP |
 | [`purchase-order-companies.php`](#testspurchase-order-companiesphp) | Database (a ZZ second company, removed) |
 | [`purchase-order-assistant.php`](#testspurchase-order-assistantphp) | Database (ZZ rows, removed); optional stand-in AI |
 | [`purchase-order-assistant-chat.php`](#testspurchase-order-assistant-chatphp) | Database + the stand-in AI server it starts |
@@ -1122,6 +1124,22 @@ Discussion #603: a PO's documents in the shared viewer, over HTTP (`FREEITSM_TES
 
 ```
 FREEITSM_TEST_URL=<url> FREEITSM_SESS_DIR=<dir> php tests/purchase-order-document-view.php
+```
+
+## `tests/purchase-order-company-workflow.php`
+
+Discussion #603 part 4 ([developer guide](Purchase-Orders-Parties-Developer-Guide#1-statuses-per-company)), with a ZZ second company added first: a company hides a shared status and adds its own, the other company unaffected; `statusIdFor()` / the default / the approvals move a PO into ITS company's status; a status the company does not use refused on save, the one a PO already has kept; hiding refused for a company's own status, a status an active chain uses (naming it) and the company's last In approval status; deleting a status forgets its hides; the dashboard tile choice - install, company, follow, unknown keys dropped, approval tiles per company, a meaningless empty tile hidden; and Settings over HTTP (`FREEITSM_TEST_URL`, `FREEITSM_SESS_DIR`). 40 checks.
+
+```
+FREEITSM_TEST_URL=<url> FREEITSM_SESS_DIR=<dir> php tests/purchase-order-company-workflow.php
+```
+
+## `tests/purchase-order-parties.php`
+
+Discussion #603 part 1 ([developer guide](Purchase-Orders-Parties-Developer-Guide#3-contacts-and-other-organisations)): the seeded role lists; contact roles (several, a retired one kept not given, an unknown one refused); a PO's contacts and main contact (another supplier's refused, Send's order and the PDF's attention line, cleared when the supplier changes); other organisations - directory and one-off, the PO's own supplier / another supplier's contact / no role / a duplicate / a bad email refused, the setting stopping new ones only; search, the supplier's page (*As Manufacturer*), Send's Copy to; Add to suppliers for a row and for the PO's own one-off (an existing supplier reused); the role list; and the endpoints over HTTP, including a contact saved with and without `role_ids`. 49 checks.
+
+```
+FREEITSM_TEST_URL=<url> FREEITSM_SESS_DIR=<dir> php tests/purchase-order-parties.php
 ```
 
 ## `tests/purchase-order-companies.php`

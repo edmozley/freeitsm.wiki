@@ -120,9 +120,24 @@ Supplier contacts with:
 - Email (clickable `mailto:` link)
 - Mobile, direct dial, switchboard
 - Linked supplier (clickable through to the supplier view)
+- **Roles** - what they do for you (see [Contact roles](#contact-roles) below)
 - Active flag
 
 Same sidebar pattern as Suppliers — *Overview* groups contacts by supplier with Active / Inactive counts per supplier.
+
+### Contact roles
+
+*Discussion [#603](https://github.com/edmozley/freeitsm/discussions/603).* What a supplier's contact does for you: **Account manager**, **Sales**, **Service and support**, **Accounts and billing** - or your own, in **Contracts -> Settings -> Contact roles** (a list you keep: name, description, order, In use). Tick a contact's roles in their dialog; they show as small labels under the name.
+
+- A contact can have several roles, or none.
+- A role switched off (not **In use**) stays on the contacts who already have it, but is no longer offered.
+- A **purchase order** shows its supplier's contacts by role on its Contacts card, and one can be the PO's main contact - see [Purchase orders: contacts and other organisations](Purchase-Orders#contacts-and-other-organisations).
+
+![A contact's roles](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-contact-dialog.png)
+
+![Contracts -> Settings -> Contact roles](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-contracts-contact-roles.png)
+
+A supplier's page also lists its **purchase orders** - its own, and those it is involved in as a reseller, manufacturer or the like (*As Manufacturer*) - for anyone who can open Purchase orders.
 
 ## Settings (`settings/`)
 
@@ -132,6 +147,7 @@ Tabbed management of:
 - **Contract statuses**
 - **Payment schedules** (e.g. *Monthly*, *Quarterly*, *Annual upfront*)
 - **Contract term tabs** — the tab set that appears in the contract editor's Terms Detail section
+- **Contact roles** — what a supplier's contact does for you ([above](#contact-roles))
 
 ## RFP Builder (`rfp-builder/`)
 
