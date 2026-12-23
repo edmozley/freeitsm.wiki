@@ -24,6 +24,7 @@
   - [↳ 🐳 Docker behind a reverse proxy](Installation#behind-a-reverse-proxy-580)
     - [↳ 🛠️ Trusted proxies - review (#410)](Trusted-Proxies-PR-Review)
     - [↳ 🛠️ Trusted proxies — Developer Guide](Trusted-Proxies-Developer-Guide)
+  - [↳ 🛠️ Security fixes - review (#609)](PR-609-Security-Fixes-Review)
   - [↳ 🐘 Upgrading PHP](Upgrading-PHP)
   - [↳ 🟩 Running on nginx](Running-on-nginx)
   - [↳ 🔀 Running behind a reverse proxy](Running-Behind-A-Reverse-Proxy)
