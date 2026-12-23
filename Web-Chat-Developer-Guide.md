@@ -190,25 +190,56 @@ $personInvolved = !empty($conv['handoff_datetime']) || !empty($conv['agent_joine
 
 ## Pictures from the articles (#605)
 
-`includes/webchat/images.php`; endpoint `api/webchat/image.php`; table `webchat_answer_images` (conversation_id, image_id - unique together); widget column `show_article_images`.
+`includes/webchat/images.php`; endpoint `api/webchat/image.php`; tables `webchat_answer_images` (conversation_id, image_id) and `webchat_answer_embedded_images` (conversation_id, article_id, picture_hash); widget column `show_article_images`.
 
-1. **What the AI is offered.** `webchatArticlePictures()` finds the `<img>` tags in each retrieved article that point at `api/knowledge/image.php?id=N` **and** whose `knowledge_images.article_id` is that article - a picture pasted into another article does not count. `webchatContextWithPictures()` builds the context like `kbBuildContext()`, with each such picture as ` [picture N: description] ` (its alt text, else its file name). `webchatPicturesPrompt()` tells the AI it may write `![description](picture:N)`, at most three.
+### Two kinds of picture *(fixed after 7.5.0 - [write-up](Issue-605-Web-Chat-Editor-Pictures))*
+
+| Kind | In the article | Made by | Reference | Remembered in |
+|---|---|---|---|---|
+| Embedded | `<img src="data:image/png;base64,...">` | **every** picture added in the editor (Upload, paste, drag, Insert picture from Files - `kbEmbedImage()`) | `e<article id>-<sha1 of the base64>` | `webchat_answer_embedded_images` |
+| Stored | `<img src=".../api/knowledge/image.php?id=N">` | the REST API only | `N` | `webchat_answer_images` |
+
+7.4.0 read only the stored kind, so pictures added in the editor were never offered. `webchatPictureRef()` names either kind:
+
+```php
+function webchatPictureRef(string $tag, int $articleId): ?string
+{
+    if (preg_match('~\bsrc\s*=\s*["\']?[^"\'\s>]*api/knowledge/image\.php\?id=(\d{1,10})~i', $tag, $m)) {
+        return (string)(int)$m[1];
+    }
+    $embedded = webchatEmbeddedFromTag($tag);
+    return $embedded ? 'e' . $articleId . '-' . $embedded['hash'] : null;
+}
+```
+
+An embedded picture is offered only as PNG, JPEG, GIF or WebP whose first bytes are that format's signature (`webchatEmbeddedFromTag()`), and served by decoding it from the article **as it is now** (`webchatEmbeddedPicture()`, which also checks the whole picture with `getimagesizefromstring()`). The AI never sees references: `webchatNumberPictures()` numbers this answer's pictures 1, 2, 3, the context says `[picture 1: ...]`, and `webchatFilterAnswerPictures($answer, $offered)` swaps the number for the reference.
+
+1. **What the AI is offered.** `webchatArticlePictures()` finds the `<img>` tags in each retrieved article that are embedded pictures, or that point at `api/knowledge/image.php?id=N` **and** whose `knowledge_images.article_id` is that article - a stored picture pasted into another article does not count. `webchatContextWithPictures($articles, $pictures, $offered)` builds the context like `kbBuildContext()`, with each such picture as ` [picture N: description] ` (its alt text; else its file name, or "a picture in <title>" for a pasted one). `webchatPicturesPrompt()` tells the AI it may write `![description](picture:N)`, at most three.
 2. **What survives.** `webchatFilterAnswerPictures($answer, $offered)` runs on **every** answer: a reference to anything not offered for this answer is removed, and only the first three are kept. With the setting off nothing is offered, so nothing survives.
 3. **Remembered per conversation.** `send.php` calls `webchatRememberAnswerPictures()`; the ticket copy goes through `webchatAnswerForTicket()` (`[picture: description]`).
 4. **Served.** `image.php` takes `POST {key, token, id}` and serves only when every check passes - otherwise the same plain 404:
 
 ```php
 $conv = webchatLoadConversation($conn, $token, (int) $widget['channel_id']);
-if (!$conv || !webchatConversationMayView($conn, (int) $conv['id'], $imageId)) {
-    throw new RuntimeException('Unavailable');
-}
+if (!$conv) throw new RuntimeException('Unavailable');
 $tenantId = ($widget['tenant_id'] ?? null) !== null ? (int) $widget['tenant_id'] : null;
-$row = KnowledgeImageService::load($conn, KnowledgeViewer::forWebChat($conn, $tenantId), $imageId, 'live');
-KnowledgeImageService::serve($row);
+$viewer   = KnowledgeViewer::forWebChat($conn, $tenantId);
+if ($ref[0] === 'stored') {
+    if (!webchatConversationMayView($conn, (int) $conv['id'], $ref[1])) throw new RuntimeException('Unavailable');
+    $row = KnowledgeImageService::load($conn, $viewer, $ref[1], 'live');
+    KnowledgeImageService::serve($row);
+} else {
+    [, $articleId, $hash] = $ref;
+    if (!webchatConversationMayViewEmbedded($conn, (int) $conv['id'], $articleId, $hash)
+        || !knowledgeCanRead($conn, $viewer, $articleId, ['lifecycle' => 'live'])) {
+        throw new RuntimeException('Unavailable');
+    }
+    $pic = webchatEmbeddedPicture($conn, $articleId, $hash);
+    if (!$pic) throw new RuntimeException('Unavailable');
 ```
 
-   `KnowledgeImageService::load()` with the web chat viewer is the same check the AI's articles pass (live, public, the widget's company), so an article made internal stops its pictures at once.
-5. **In the widget.** `inlineMd()` turns `![description](picture:N)` in an AI answer into a slot; `loadPictures()` fetches each through `image.php` (token in the body) and shows it from `URL.createObjectURL()`; `openLightbox()` shows it fitted to the screen, a click toggles natural size (scroll to move around), Esc / x / the backdrop closes it. A picture that is not available keeps its description, in italics.
+   `KnowledgeImageService::load()` / `knowledgeCanRead()` with the web chat viewer is the same check the AI's articles pass (live, public, the widget's company), so an article made internal stops its pictures at once.
+5. **In the widget.** `inlineMd()` turns `![description](picture:REF)` (`N` or `eA-HASH`) in an AI answer into a slot; `loadPictures()` fetches each through `image.php` (token in the body) and shows it from `URL.createObjectURL()`; `openLightbox()` shows it fitted to the screen, a click toggles natural size (scroll to move around), Esc / x / the backdrop closes it. A picture that is not available keeps its description, in italics.
 
 ```js
 // TRAP: fetched with the chat token in the request BODY and shown from a blob - never an

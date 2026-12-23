@@ -123,6 +123,8 @@ How it stays safe - the visitor is not signed in to FreeITSM:
 - The ticket the analyst reads says *[picture: description]* where the visitor saw the picture.
 - Everywhere else, Knowledge pictures are still only for people who are signed in.
 
+Which pictures: PNG, JPEG, GIF or WebP pictures **in the article's text** - uploaded, pasted, dragged in or inserted from Files in the editor. Files attached to the article as documents (a PDF, for example) are not shown. *(Before the release after 7.5.0, only pictures added through the REST API worked - [write-up](Issue-605-Web-Chat-Editor-Pictures).)*
+
 ### Ending the chat *(7.4.0, [#605](https://github.com/edmozley/freeitsm/issues/605))*
 
 | Control | What it does | Default |

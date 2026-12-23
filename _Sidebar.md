@@ -851,6 +851,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📝 #605 Web chat never showed pictures added in the editor](Issue-605-Web-Chat-Editor-Pictures)
   - [↳ 📝 #611 A contract's description lost its line breaks](Issue-611-Contract-Description-Line-Breaks)
   - [↳ 📁 #587 New folder in Files showed an error](Issue-587-New-Folder-Error)
   - [↳ 🕐 #581 A reminder showed the date unformatted](Issue-581-Waiting-Since-Date-Unformatted)
