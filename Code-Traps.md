@@ -23,6 +23,12 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **A VM's key: the connection is the first number after the prefix** *(2026-12-23, [VM assets - Developer Guide](VM-Assets-Developer-Guide#one-key-for-every-source))*. `serversParseKey()` reads `vcloud-7-998fc793-...` as connection 7 and the rest as the id. A Cloud Director uuid and a Hyper-V VM Id contain dashes, so splitting the whole key on `-` gives the wrong VM.
+
+- **The asset page reads its VM as the system, not as the analyst** *(2026-12-23, [VM assets](VM-Assets-Developer-Guide#reading-a-vm-servers_listphp))*. `serversCollect($conn, null, $key)` in `VmAssetsService::forAsset()`: Hyper-V VMs are scoped to the reader's companies, so a reader working in another company would see their own asset's VM as "gone" and be offered Retire.
+
+- **`display: flex` beats the `hidden` attribute** *(2026-12-23, [VM assets](VM-Assets-Developer-Guide#the-screens-assetsjsvm-assetsjs))*. An element whose class sets `display` stays on screen with `hidden` on it - the Servers selection bar said "0 selected" after the dialog, and Cancel stayed beside Close. Give such a class its own `[hidden] { display: none; }`.
+
 - **Knowledge pictures for someone not signed in: only `api/webchat/image.php`, never `api/knowledge/image.php`** *(2026-12-22, [Web Chat developer guide](Web-Chat-Developer-Guide#pictures-from-the-articles-605))*. The Knowledge image endpoint serves nobody who is not signed in (Ed, 19 Nov 2026). The one exception (Ed, 22 Dec 2026) is a separate endpoint: a picture the web chat AI chose for an answer, to that conversation only, with its token sent in the request body. Widening the Knowledge endpoint instead would let anyone walk the picture ids.
 
 - **No comment on the same line as an index in `freeitsm.sql`** *(2026-12-22, [Consumables - Developer Guide](Consumables-Developer-Guide#11--stores-and-transfers-594))*. `scripts/gen_db_verify_indexes.php` reads an index's columns to the end of the line, so `UNIQUE KEY uq_x (a, b)   -- why` put the comment into the generated definition, and Database Verification could not build it and said "duplicate rows exist" on a table with none. Put the comment on its own line above.

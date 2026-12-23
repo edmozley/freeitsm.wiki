@@ -17,7 +17,7 @@ How the virtual estate ([#199](https://github.com/edmozley/freeitsm/issues/199) 
 | 🩺 | `cron/virt_watch.php`, `includes/job_registry.php` (`virt_watch`), `includes/services/notifications.php` (`hyperv.collector`), `includes/entity_links.php` (`virt_connection`) | The collector watch (§9) |
 | 🔌 | `api/v1/resources/virtual_estate.php`, `api/v1/lib/routes.php`, `api/v1/lib/permissions.php`, `api/v1/spec.json` | `POST /virtual-estate/{id}/reports` (only the connection's `api_key_id`), `GET /virtual-estate/{id}`; permission `virtual_estate` |
 | 🖥️ | `api/assets/hyperv_connections.php`, `asset-management/settings/hyperv.js`, `asset-management/settings/index.php`, `asset-management/settings/manifest.php` | Assets → Settings → Hyper-V (`Cap::ASSETS_HYPERV`, sensitive: it mints keys) |
-| 🖥️ | `api/assets/get_servers.php`, `asset-management/servers/index.php` | Hyper-V rows (scoped to the analyst's companies), the reports panel, hosts and clusters |
+| 🖥️ | `includes/servers_list.php` (`serversCollect()`, since #607), `api/assets/get_servers.php`, `asset-management/servers/index.php` | Hyper-V rows (scoped to the analyst's companies; each carries its `tenant_id` for [VM assets](VM-Assets-Developer-Guide)), the reports panel, hosts and clusters |
 | 🩺 | `includes/job_registry.php` (`jobRegistryAll()`), `includes/job_health.php`, `includes/job_runs.php`, `api/reporting/job_health.php` | One `virt_push_<id>` entry per active connection; trigger `push` |
 | 🪟 | `scripts/Invoke-HyperVInventory.ps1` | The collector |
 | 🧪 | `tests/virtual-estate.php` | 47 checks - every scenario in criterion 7, REST key gating, job health |

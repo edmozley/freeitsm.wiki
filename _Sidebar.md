@@ -512,6 +512,8 @@
   - [↳ 🗄️ Proxmox VE servers](Proxmox-VE)
   - [↳ ☁️ VMware Cloud Director servers](VMware-Cloud-Director)
     - [↳ 🛠️ Proxmox and Cloud Director — Developer Guide](Proxmox-and-Cloud-Director-Developer-Guide)
+  - [↳ 🖥️ Virtual machines as assets (#607)](Virtual-Machines-As-Assets)
+    - [↳ 🛠️ VM assets - Developer Guide](VM-Assets-Developer-Guide)
   - [↳ 🪟 Hyper-V and Failover Clusters](Hyper-V-Discovery)
     - [↳ 🛠️ Hyper-V discovery - Developer Guide](Hyper-V-Discovery-Developer-Guide)
     - [↳ 📐 Hyper-V and cluster discovery - design (#199)](Hyper-V-and-Cluster-Discovery-Design)

@@ -119,7 +119,7 @@ All filtering / sorting / searching happens in JS against the data loaded once f
 
 Virtual machine inventory synced from the VMware vCenter REST API and, since 3.1.0, from any number of **[Proxmox VE](Proxmox-VE)** and **[VMware Cloud Director](VMware-Cloud-Director)** servers ([PR #167](https://github.com/edmozley/freeitsm/pull/167)). A **Source** column says which; **Sync hypervisors** syncs them all. How it works: [Proxmox and Cloud Director — Developer Guide](Proxmox-and-Cloud-Director-Developer-Guide).
 
-- Displays VM name, guest OS, IP, host, cluster, CPU, memory, disk
+- Displays VM name, guest OS, IP, host, cluster, CPU, memory, disk, and the VM's **asset**
 - Clickable rows open a detail modal with the **raw vCenter JSON** for that VM
 - Stores all API response data in `servers.raw_data` so future fields can be surfaced without re-syncing
 
@@ -130,6 +130,10 @@ Virtual machine inventory synced from the VMware vCenter REST API and, since 3.1
 3. Fetches hosts, clusters, and VMs — including guest identity and filesystems
 4. Builds host / cluster maps by querying the VMs per host and per cluster
 5. Stores everything, including the raw JSON, in the `servers` table
+
+### Virtual machines as assets (#607)
+
+Tick VMs on the Servers page and press **Create assets** to turn them into assets, or link them to the asset that already has their name. The asset gets a **Virtual machine** tab read live from its source, and when a VM disappears from its source the asset says so and offers **Retire** - never automatically. **Assets → Settings → Virtual machines** can do it for every new VM after each sync (off by default). Full guide: [Virtual machines as assets](Virtual-Machines-As-Assets) · how it is built: [VM assets - Developer Guide](VM-Assets-Developer-Guide).
 
 ### Testing the vCenter connection (5.12.0)
 

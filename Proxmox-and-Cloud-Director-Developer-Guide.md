@@ -36,7 +36,7 @@ This is Andrew's third contribution, after [Telegram](Telegram-Channel-Developer
 | 🔌 | `api/assets/proxmox_sync.php`, `vcloud_sync.php` | Test and Sync now for one server. Same capabilities |
 | 🔌 | `api/assets/proxmox_vms.php`, `vcloud_vms.php` | Show VMs (and edge gateways). Same capabilities |
 | 🔌 | `api/assets/sync_hypervisors.php` | **New at merge.** The Servers page's sync: every active server, on module access |
-| 🔌 | `api/assets/get_servers.php` | Servers list: vCenter, Proxmox and Director rows in one shape |
+| 🔌 | `includes/servers_list.php`, `api/assets/get_servers.php` | Servers list: vCenter, Proxmox and Director rows in one shape - built by `serversCollect()` since #607 ([VM assets](VM-Assets-Developer-Guide)), so the asset page and the sync hooks read a VM as the page does. Each sync ends with `VmAssetsService::afterSync()` |
 | ⏰ | `cron/proxmox_sync.php`, `cron/vcloud_sync.php` | Scheduled; CLI only; each server on its own interval |
 | 🖥️ | `asset-management/settings/index.php`, `assets/js/proxmox-settings.js`, `vcloud-settings.js` | The two settings tabs |
 | 🧪 | `tests/hypervisor-sync.php` | **New at merge.** 48 checks against a stand-in of each API, rolled back |

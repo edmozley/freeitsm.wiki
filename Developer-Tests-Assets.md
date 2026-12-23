@@ -31,6 +31,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-tag-numbering.php`](#testsasset-tag-numberingphp) | `ZZTAG-` | Database (rolled back) |
 | [`asset-labels.php`](#testsasset-labelsphp) | — | Database (read-only) |
 | [`hypervisor-sync.php`](#testshypervisor-syncphp) | `ZZHV` | Database (rolled back) |
+| [`vm-assets.php`](#testsvm-assetsphp) | `ZZVM` | Database (removed) + HTTP |
 | [`leases.php`](#testsleasesphp) | `ZZLEASE` | Database (rolled back) |
 | [`contract-description-lines.php`](#testscontract-description-linesphp) | `ZZ611` | Database (removed) + HTTP + Chrome (a one-off page, removed) |
 | [`contract-customer-party.php`](#testscontract-customer-partyphp) | `ZZ` | Database (rolled back) |
@@ -438,6 +439,30 @@ php tests/asset-labels.php
 
 ```
 php tests/hypervisor-sync.php
+```
+
+---
+
+## `tests/vm-assets.php`
+
+**#607.** Virtual machines as assets (`VmAssetsService`, `api/assets/vm_assets.php`), 38 checks on a throwaway ZZ Proxmox connection with ZZ VMs; no hypervisor is called. It covers:
+
+- the preview's outcomes (create, link to an asset of the same name, a name over 50 characters, two VMs of one name, an unknown VM) and that it writes nothing;
+- what a created asset is given, the links, the History lines;
+- that running it again changes nothing;
+- the Servers rows naming their asset;
+- a VM that goes: the asset view and the gone list;
+- Retire refusing a status that is not ticked Retired, then retiring with the reason;
+- Unlink, and linking again;
+- the after-sync setting off and on, and its sentence for the sync message;
+- merging two assets keeping one VM link;
+- the endpoint over HTTP with a forged session and CSRF token;
+- a removed connection being "source missing", never gone.
+
+Everything is removed in `finally`. Set `FREEITSM_TEST_URL` and `FREEITSM_SESS_DIR` for the HTTP part. See [VM assets - Developer Guide](VM-Assets-Developer-Guide#tests).
+
+```
+php tests/vm-assets.php
 ```
 
 ---
