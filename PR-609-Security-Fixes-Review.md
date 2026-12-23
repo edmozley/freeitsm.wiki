@@ -21,12 +21,13 @@ A set of hardening fixes from a security audit:
 - `database/freeitsm.sql` downloaded with HTTP 200;
 - a lesson containing `<img onerror>` ran its script in the course player.
 
-But four of the changes would have broken working installs exactly as written, and a fifth left its own goal half done:
+But five of the changes would have broken working installs exactly as written, and a sixth left its own goal half done:
 1. `.dockerignore` dropped `database/` from the image, which **Database Verification needs at run time**.
 2. The Dockerfile's new write list missed three folders the app writes to.
 3. `web.config` could take an IIS site down with a duplicate-entry error.
 4. `.gitignore` would have hidden the `.env.example` the PR's own instructions tell people to copy.
-5. The Docker image's web root folder stayed writable by the web server, so new PHP files could still be dropped in. This was found only by building the image and trying.
+5. On a host that allows rewrites but not access rules in `.htaccess`, the new root rule turned **every page into a 500**.
+6. The Docker image's web root folder stayed writable by the web server, so new PHP files could still be dropped in. This was found only by building the image and trying.
 
 The PR also says `.env.example` was created, but it is not in the PR. So I merged it, keeping the author's commit, and fixed those on top.
 
@@ -144,12 +145,12 @@ let html = `<article class="lms-lesson-body"><h1>${esc(l.title)}</h1>${safeLesso
 
 **Added on top:** the PR did not bump the script's cache-buster, so browsers would have kept the old file. `tickets/calendar.php` now loads `calendar.js?v=13`.
 
-### `.htaccess` - accepted as is
+### `.htaccess` - accepted, rule rewritten
 
 **Problem:** on Apache - and so in the official Docker image - files that should never be served were downloadable. On the test install `database/freeitsm.sql` answered **200**. The schema is public on GitHub anyway; the real danger is a stray `config.php.bak`, `.swp` or `.orig` copy, which hands out the database password as plain text.
 
 ```apache
-# After (added)
+# PR
 <IfModule mod_authz_core.c>
     <FilesMatch "\.(sql|bak|orig|swp|dist|sample|log|ini|ldif|mso)$">
         Require all denied
@@ -163,11 +164,29 @@ let html = `<article class="lms-lesson-body"><h1>${esc(l.title)}</h1>${safeLesso
 </IfModule>
 ```
 
+**What had to change:** this was the first `Require` / `Order` directive in the **root** `.htaccess`. `Require` is only allowed in `.htaccess` where the server's `AllowOverride` includes `AuthConfig`. Some hosts allow rewrites in `.htaccess` but not access rules, and there Apache refuses the directive - and the whole site answers **500**, not just these files. The rule is now a redirect, which needs only the permission the file's rewrites already need:
+
+```apache
+# After
+<IfModule mod_alias.c>
+    RedirectMatch 404 "(?i)\.(sql|bak|orig|swp|dist|sample|log|ini|ldif|mso)$"
+</IfModule>
+```
+
+It is `RedirectMatch` (mod_alias) rather than a `RewriteRule` for a second reason: a folder with its own rewrite rules (`auth/`, `api/v1/`) does not inherit the root file's rewrites, but it does inherit this.
+
+**Proved in the `php:8.4-apache` image**, the same file under two server settings:
+
+| The server allows in `.htaccess` | The PR's rule | The rule now |
+|---|---|---|
+| everything except access rules (no `AuthConfig` / `Limit`) | **every page 500** - *"Require not allowed in &lt;FilesMatch&gt; context"* | pages 200, `x.bak` 404 |
+| everything (`AllowOverride All`) | pages 200, `x.bak` 403 | pages 200, `x.bak` 404 |
+
 **Checked:**
 - Ticket attachments are **not** affected - someone attaching a `.log` file can still download it. Every upload folder already denies the web, and files are served by PHP reading them from disk.
 - No file the app serves on purpose has these extensions (`db_config.sample.php` ends in `.php`).
 - The guards `htaccess-php-guard` (64) and `web-exposure-guard` (35) pass.
-- On the test install a stray `.bak`, a `.log` and the schema all answer **403**; normal pages and scripts still load.
+- On the test install a stray `.bak` (root) and a `.log` (inside `api/v1/`, which has its own rewrites) answer **404**, the schema **403** (`database/.htaccess`); normal pages, the API, logout and the portal still load.
 
 ### `web.config` - accepted, made safe
 
@@ -419,7 +438,8 @@ Titles sent to the website's archived Updates feed now have HTML entities decode
 | File | |
 |---|---|
 | 🔴 `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.gitignore`, `web.config` | PR + my fixes |
-| 🟡 `.htaccess`, `deploy/nginx/freeitsm.conf`, `auth/logout.php`, `api/tickets/get_email_detail.php`, `assets/js/lms-native-player.js`, `lms/native-player.php`, `self-service/course.php`, `scripts/sync_updates_website.php`, `.github/workflows/docker-publish.yml` | PR as is |
+| 🔴 `.htaccess` | PR's rule replaced by a redirect (whole-site 500 risk) |
+| 🟡 `deploy/nginx/freeitsm.conf`, `auth/logout.php`, `api/tickets/get_email_detail.php`, `assets/js/lms-native-player.js`, `lms/native-player.php`, `self-service/course.php`, `scripts/sync_updates_website.php`, `.github/workflows/docker-publish.yml` | PR as is |
 | 🟡 `assets/js/calendar.js` + `tickets/calendar.php` | PR + cache-buster |
 | 🟡 the five check workflows | PR + cancel on pull requests only |
 | 🟢 `database/.htaccess`, `database/web.config`, `.env.example`, `tests/docker-writable-dirs.php` | new |
