@@ -32,6 +32,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`asset-labels.php`](#testsasset-labelsphp) | — | Database (read-only) |
 | [`hypervisor-sync.php`](#testshypervisor-syncphp) | `ZZHV` | Database (rolled back) |
 | [`leases.php`](#testsleasesphp) | `ZZLEASE` | Database (rolled back) |
+| [`contract-description-lines.php`](#testscontract-description-linesphp) | `ZZ611` | Database (removed) + HTTP + Chrome (a one-off page, removed) |
 | [`contract-customer-party.php`](#testscontract-customer-partyphp) | `ZZ` | Database (rolled back) |
 | [`contracts-data-protection.php`](#testscontracts-data-protectionphp) | `ZZ569` | Database (deleted in finally) |
 | [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
@@ -464,6 +465,14 @@ php tests/leases.php
 ```
 
 ---
+
+## `tests/contract-description-lines.php`
+
+A contract's description keeps its line breaks on the contract page ([#611](Issue-611-Contract-Description-Line-Breaks)). Opens the real `contracts/view.php` in headless Chrome (a forged administrator session, removed after) for a ZZ611 contract with a seven-line description, and checks the lines drawn and `white-space: pre-wrap`. 3 of its checks fail on the code before the fix.
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/contract-description-lines.php
+```
 
 ## `tests/contract-customer-party.php`
 

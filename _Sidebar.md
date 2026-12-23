@@ -845,6 +845,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 📝 #611 A contract's description lost its line breaks](Issue-611-Contract-Description-Line-Breaks)
   - [↳ 📁 #587 New folder in Files showed an error](Issue-587-New-Folder-Error)
   - [↳ 🕐 #581 A reminder showed the date unformatted](Issue-581-Waiting-Since-Date-Unformatted)
   - [↳ 📥 #557 Fixing an import file did not take](Issue-557-Import-Kept-The-Old-File)
