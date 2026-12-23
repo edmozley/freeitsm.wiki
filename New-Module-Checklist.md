@@ -51,7 +51,7 @@
 | 18 workflow, 19 notifications, 20 Watchtower | added 22 Dec 2026 |
 | 14 REST API | added 22 Dec 2026 - [REST API: Logistics](REST-API-Logistics) |
 | 22 demo data | added 22 Dec 2026 |
-| 24 translations | **owed**: the Logistics screens (403 strings) and the strings added for the rows above, in 22 locales |
+| 24 translations | done 23 Dec 2026 - all 22 locales, through the gated pipeline (i18n gate 100%) |
 
 ## Related
 
