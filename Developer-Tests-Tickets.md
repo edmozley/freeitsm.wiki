@@ -8,6 +8,7 @@ a calendar.
 |---|---|
 | [`webchat-formatting.php`](#testswebchat-formattingphp) | HTTP + Chrome (a one-off page, removed) |
 | [`webchat-article-images.php`](#testswebchat-article-imagesphp) | Database (ZZ605P articles, pictures, widget and chats, removed) + HTTP + the mock AI server |
+| [`ai-transparency.php`](#testsai-transparencyphp) | Database (ZZAIT widgets and chats, the setting put back) + HTTP + Chrome (a one-off page, removed) |
 | [`webchat-end-chat.php`](#testswebchat-end-chatphp) | Database (ZZ605 widget, chats and tickets, removed) + HTTP + the mock AI server |
 | [`ticket-numbering.php`](#teststicket-numberingphp) | Database |
 | [`new-ticket-pictures.php`](#testsnew-ticket-picturesphp) | Database (ZZ tickets, files removed) + HTTP |
@@ -703,6 +704,18 @@ The web chat widget's formatting ([#605](https://github.com/edmozley/freeitsm/is
 
 ```
 FREEITSM_TEST_URL=http://localhost/<a test install> php tests/webchat-formatting.php
+```
+
+## `tests/ai-transparency.php`
+
+AI transparency, stage 2 ([AI transparency developer guide](AI-Transparency-Developer-Guide)), 25 checks:
+- `config.php` sends `ai_label` true for an AI widget by default, false when switched off, false for a widget with no AI;
+- **the screen**: the real `widget.js` in headless Chrome picks up a real chat (started through `start.php`, an AI answer and a person's reply added) - the opening line and the AI tag on the AI's answer only; neither when off; never on a person's reply;
+- the portal page is off by default, on when switched on, lists only features that are on, never a security fact, checks access before the header; and opens over HTTP for a portal person (forged session, removed) with its facts list - the check that would have caught the first build's `t()` failure;
+- the Trust Center rows: a **Look** line for unlabelled AI widgets, the portal page on and off.
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/ai-transparency.php
 ```
 
 ## `tests/webchat-end-chat.php`

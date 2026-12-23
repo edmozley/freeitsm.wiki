@@ -1,6 +1,6 @@
 # Trust Center - developer guide
 
-User page: [Trust Center](Trust-Center). Roadmap: [Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), item 5 (stage 1).
+User page: [Trust Center](Trust-Center). Roadmap: [Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), item 5 (stage 1). Stage 2 - the web chat AI label, the portal's How AI is used page and the two Trust Center rows about them (`trustCenterAiFacts()`) - is in [AI transparency - developer guide](AI-Transparency-Developer-Guide#the-trust-center-rows).
 
 ## Files
 

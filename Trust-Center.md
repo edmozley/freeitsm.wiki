@@ -1,6 +1,6 @@
 # Trust Center
 
-**System -> Trust Center** is one page of facts about your install for the people who have to vouch for it: an auditor, a data protection officer, a security lead. It answers the questions a DPIA, a supplier questionnaire or an EU AI Act review asks every time - which AI features are on, where each one sends, what is kept, who can read it - straight from your settings. *In the next release ([Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), item 5).*
+**System -> Trust Center** is one page of facts about your install for the people who have to vouch for it: an auditor, a data protection officer, a security lead. It answers the questions a DPIA, a supplier questionnaire or an EU AI Act review asks every time - which AI features are on, where each one sends, what is kept, who can read it - straight from your settings. *Since 7.4.0 ([Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), item 5); how FreeITSM approaches AI in general is on [AI transparency](AI-Transparency).*
 
 ![The Trust Center](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/trust-center.png)
 
@@ -12,6 +12,8 @@ Every line is read from the settings at the moment the page opens, so it can nev
 - That FreeITSM has **no telemetry**: nothing about your install or its records is sent to the FreeITSM project.
 - How many AI features are set up, and a table of **every AI feature** - whether it is set up, its provider and model, and the host it **sends to** (for example `api.anthropic.com`, or your own server for a custom endpoint).
 - Whether **confidential tickets** are kept from AI (Tickets -> Settings -> General).
+- *(next release)* Whether every **web chat** widget that answers with AI tells visitors so - a **Look** line counts any that do not ([AI transparency](AI-Transparency#web-chat-telling-visitors-it-is-ai)).
+- *(next release)* Whether the self-service portal shows its **How AI is used** page ([AI transparency](AI-Transparency#the-portals-how-ai-is-used-page)).
 - What the **[AI activity](AI-Activity)** log keeps: how long calls are recorded, whether prompts and responses are kept and by how many named readers, and whether a SIEM file is written.
 
 **Security**

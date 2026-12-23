@@ -59,6 +59,8 @@
     - [↳ 🛠️ AI activity log - developer guide](AI-Activity-Developer-Guide)
   - [↳ 🛡️ System → Trust Center - facts for auditors](Trust-Center)
     - [↳ 🛠️ Trust Center - developer guide](Trust-Center-Developer-Guide)
+  - [↳ 🤖 AI transparency - how FreeITSM uses AI, and telling people](AI-Transparency)
+    - [↳ 🛠️ AI transparency - developer guide](AI-Transparency-Developer-Guide)
   - [↳ 🛠️ Embeddings - Developer Guide](Embeddings-Developer-Guide)
   - [↳ 💬 The help assistant](Help-Assistant)
   - [↳ 📐 The help assistant - design](Help-Assistant-Design)

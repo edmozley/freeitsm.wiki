@@ -96,7 +96,7 @@ Managed under **Tickets → Settings → Web chat** (its own `tickets.webchat` p
 
 ![The widget's AI settings: AI answers before offering a person, and whose name an analyst's reply shows](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/525-widget-settings.png)
 
-### Formatted answers and clickable links *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+### Formatted answers and clickable links *(7.4.0, [#605](https://github.com/edmozley/freeitsm/issues/605))*
 
 The AI's answers are shown **formatted**: headings, bold and italic, numbered and bulleted lists (nested steps too) and code. **Web addresses are clickable** in every message - the AI's and a person's - and open in a **new tab**, so the visitor's chat stays open. A person's reply is shown exactly as typed, with only its links made clickable. Nothing to switch on.
 
@@ -106,7 +106,7 @@ The AI's answers are shown **formatted**: headings, bold and italic, numbered an
 
 Only plain web links are made clickable (http and https) - never anything that could run a script - and anything that looks like HTML in an answer is shown as text.
 
-### Pictures from the articles *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+### Pictures from the articles *(7.4.0, [#605](https://github.com/edmozley/freeitsm/issues/605))*
 
 | Control | What it does | Default |
 |---|---|---|
@@ -123,7 +123,7 @@ How it stays safe - the visitor is not signed in to FreeITSM:
 - The ticket the analyst reads says *[picture: description]* where the visitor saw the picture.
 - Everywhere else, Knowledge pictures are still only for people who are signed in.
 
-### Ending the chat *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+### Ending the chat *(7.4.0, [#605](https://github.com/edmozley/freeitsm/issues/605))*
 
 | Control | What it does | Default |
 |---|---|---|
@@ -142,6 +142,16 @@ The same *Start a new chat* appears when the service desk closes the chat's tick
 | ![After "thanks", an End chat button under the AI's answer](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-end-offer.png) | ![You ended the chat, and Start a new chat](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-ended.png) |
 
 ![The widget's Ending the chat settings](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-settings.png)
+
+### Telling visitors it is AI *(next release, [AI transparency](AI-Transparency))*
+
+| Control | What it does | Default |
+|---|---|---|
+| **Tell visitors when an answer comes from AI** (in the widget's AI section) | Each AI answer carries a small **AI** tag beside the widget's name - never a reply from someone on your team - and the chat opens with *"Answers here come from an AI assistant. You can ask for a person at any time."* | **On**, existing widgets included |
+
+On by default because many laws, the EU AI Act among them, require people to be told when they are talking to an AI. Switch it off only if your own page already says so - the [Trust Center](Trust-Center) then shows a **Look** line for each widget that does not tell visitors.
+
+![A web chat answer with the AI tag, and the opening line](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/ai-transparency/webchat.png)
 
 ### Handing over to a person *(after 5.19.0, [#525](https://github.com/edmozley/freeitsm/issues/525))*
 
