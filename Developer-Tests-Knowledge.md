@@ -13,6 +13,7 @@ still can"*. Without the second half the first proves nothing.
 | Test | Needs |
 |---|---|
 | [`knowledge-visibility/run.php`](#testsknowledge-visibilityrunphp) | Database, some parts local HTTP |
+| [`knowledge-picture-descriptions.php`](#testsknowledge-picture-descriptionsphp) | Database (ZZ605D articles, removed) + HTTP + the mock AI server |
 | [`knowledge-gaps/run.php`](#testsknowledge-gapsrunphp) | Database (rolled back) |
 | [`search/run.php`](#testssearchrunphp) | Database |
 | [`search-extract/run.php`](#testssearch-extractrunphp) | Nothing |
@@ -552,3 +553,12 @@ Learning from web chats, stages 1-3 (Ed's idea). Needs `FREEITSM_TEST_DATABASE` 
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/knowledge-chat-learn.php
 ```
+
+## `tests/knowledge-picture-descriptions.php`
+
+The optional picture-description model ([#605](https://github.com/edmozley/freeitsm/issues/605), [Web Chat developer guide](Web-Chat-Developer-Guide#picture-descriptions---optional-after-750-ed-23-dec-2026)), with the stand-in model server (`tests/ai-compatible/mock.php`: `vision-describe` reads the picture back - its size and format - and adds a forged picture marker; `vision-fail` refuses as a model that cannot see does). Without a model: off, nothing described, and the chat still offers every picture by its caption. The picture's shape for Anthropic and for the OpenAI format (and a plain string without one); a real PNG, JPEG and a stored picture reach the model intact; an internal article's picture is never sent; the description is cleaned (no brackets) and recorded with its model; the same picture in two articles described once; the chat's label is `<caption> - <description>` or just the description; the context has exactly the real markers. Not redone; a changed picture waits. A failure keeps the provider's reason, three tries then left alone, counted on the status; the settings endpoint's GET and Describe (with retry); the background job describes what waits and records an `ok` run. 27 checks; the ZZ605D articles, the stored picture, the new description rows and the AI settings put back.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> FREEITSM_SESS_DIR=<session dir> php tests/knowledge-picture-descriptions.php
+```
+

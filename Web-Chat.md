@@ -123,6 +123,25 @@ How it stays safe - the visitor is not signed in to FreeITSM:
 - The ticket the analyst reads says *[picture: description]* where the visitor saw the picture.
 - Everywhere else, Knowledge pictures are still only for people who are signed in.
 
+#### Picture descriptions - optional *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+
+On its own the chat chooses a picture by its **caption** (its alt text) - and a pasted screenshot usually has none. In **Knowledge -> Settings -> AI -> Picture descriptions** you can set up a separate AI model **that can see pictures**. It describes each picture in your public articles **once** - the screen, the buttons and menus by name, anything highlighted - and the chat then chooses by that, so *"where is the Rota menu?"* finds the screenshot of the menu bar even though nobody captioned it. It reads any screen, your own in-house systems included: it describes what is visible, so it needs no prior knowledge of the system.
+
+| Control | What it does | Default |
+|---|---|---|
+| **Provider / Model / API key** (the usual AI panel) | The model that describes pictures. Choose one that can see pictures - Claude Haiku, GPT-4o mini, Gemini Flash, Llama 4 and many more on OpenRouter. Its own key, so its cost shows on its own line. | Not set up - nothing is described, and the chat works exactly as before |
+| **Pictures in public articles** | How many are described, waiting, or could not be described (with the reason - for example a model that cannot see pictures). | - |
+| **Describe** | Describes the waiting pictures now (and tries again any that failed). | - |
+
+- New and changed pictures are described in the background every 30 minutes - the **Knowledge picture descriptions** job on **Reporting -> System logs -> Background jobs**, where a failing run shows like any other job.
+- **Only pictures in public articles** are sent to the model - the only ones the chat can show. Internal articles' pictures never leave your install for this.
+- The chat **never waits** for a description: a picture not described yet is chosen by its caption.
+- Each picture is described once; a changed picture is described again. Every call appears in the AI activity log.
+
+![The Picture descriptions section after Describe](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-desc-settings.png)
+
+![The chat finding the menu bar screenshot - which has no caption - from its description](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/605-desc-chat.png)
+
 Which pictures: PNG, JPEG, GIF or WebP pictures **in the article's text** - uploaded, pasted, dragged in or inserted from Files in the editor. Files attached to the article as documents (a PDF, for example) are not shown. *(Before the release after 7.5.0, only pictures added through the REST API worked - [write-up](Issue-605-Web-Chat-Editor-Pictures).)*
 
 ### Ending the chat *(7.4.0, [#605](https://github.com/edmozley/freeitsm/issues/605))*

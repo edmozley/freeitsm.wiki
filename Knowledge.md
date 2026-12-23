@@ -282,6 +282,10 @@ Rules **ask** the AI; a model can still slip. What must never happen is enforced
 
 ![Knowledge -> Settings -> AI: Rules the assistant must follow](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/525-ai-rules.png)
 
+### Picture descriptions *(next release, [#605](https://github.com/edmozley/freeitsm/issues/605))*
+
+Optional, in **Knowledge -> Settings -> AI**: a separate model that can see pictures describes each picture in your **public** articles once, so the website chat can choose the right picture to show by what it shows, not only by its caption. Without it the chat still shows pictures. Details and settings: [Web Chat - picture descriptions](Web-Chat#picture-descriptions---optional-next-release-605).
+
 ## Assistant
 
 Reads your closed tickets and reports what the knowledge base is missing — *"I read 340 closed tickets from the last 90 days. Your knowledge base is missing six things."* Each finding is a question the desk has answered repeatedly with no article covering it (*"Cannot open shared mailbox in Outlook — asked 14 times"*), with the tickets attached as evidence.
