@@ -1,6 +1,6 @@
 # Virtual machines as assets
 
-> **New in the next release** ([#607](https://github.com/edmozley/freeitsm/issues/607)). How it is built: [VM assets - Developer Guide](VM-Assets-Developer-Guide).
+> **New in the next release** ([#607](https://github.com/edmozley/freeitsm/issues/607)). How it is built: [VM assets - Developer Guide](VM-Assets-Developer-Guide). Step-by-step guide with screenshots (PDF): [Turning virtual machines into assets](https://github.com/edmozley/freeitsm/wiki/guides/Virtual-Machines-As-Assets-Guide.pdf).
 
 **Assets → Servers** lists every virtual machine that vCenter, Proxmox VE, VMware Cloud Director and Hyper-V report. Each of those VMs can now become an **asset**: one at a time, or a hundred at once. Once it is an asset it can be given an owner, a contract, a cost centre and tickets like any other asset. The asset shows its VM live, and when the VM disappears from its source the asset says so and offers to retire it.
 
