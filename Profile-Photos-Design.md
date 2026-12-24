@@ -19,7 +19,7 @@
 **One photo per person and per analyst**, shown wherever FreeITSM now draws their initials - and the initials stay wherever there is no photo.
 
 1. **Where a photo comes from**
-   - **Microsoft 365**: a tick on the Entra directory source, *Import profile photos*. Each sync fetches the photo of every person it imports (Graph `/users/{id}/photos/96x96/$value` - small, so a 2,000-person sync stays quick), and only when it changed (Graph gives each photo an ETag). A photo removed in M365 is removed here.
+   - **Microsoft 365**: a tick on the Entra import (System -> Authentication -> the Microsoft provider), *Import profile photos*. Each sync fetches the photo of every person it imports (Graph `/users/{id}/photos/96x96/$value` - small, so a 2,000-person sync stays quick), and only when it changed (Graph gives each photo an ETag). A photo removed in M365 is removed here.
    - **By hand**: an **Upload** on the person's page (and on an analyst's), and **Remove**. A photo set by hand is not replaced by the sync until it is removed.
    - **In bulk** (stage 2): a zip of pictures named by email address (`jo.smith@example.com.jpg`), matched to people.
 2. **How it is stored**: re-drawn by the server to a small square (96 px and 32 px), as PNG/JPEG only - a photo is never served as it was uploaded (no SVG, nothing that can carry a script) - in the database, like Files' thumbnails, so backups and moving servers take it along.
@@ -31,7 +31,7 @@
 | Setting | Where | Default | Why a setting |
 |---|---|---|---|
 | **Show profile photos** | System -> Settings -> People | **Off** - initials as today | Some organisations do not want staff photos in a service desk at all |
-| **Import profile photos** | each Entra directory source | Off | Only where M365 holds photos the organisation is happy to copy |
+| **Import profile photos** | the Entra import (System -> Authentication -> the Microsoft provider) | Off | Only where M365 holds photos the organisation is happy to copy |
 | **Analysts can set their own photo** | System -> Settings -> People | On (when photos are shown) | Some want only the directory's official photo |
 | **Show photos in the portal** | Portal settings | Off | Requesters seeing analysts' faces is a culture choice |
 | Who may upload or remove another person's photo | System -> Roles (a capability) | People managers | As every other change to a person |
@@ -50,7 +50,7 @@
 
 1. **Whose photos matter most to you?** (a) requesters / staff in People, (b) analysts, (c) both - *my recommendation: (c), both from the same store.*
 2. **Where do you most want to see them first?** (a) the person's page and the ticket (requester and assignee), (b) everywhere initials appear today, from the start - *my recommendation: (a) first, the rest in stage 2.*
-3. **Do you bring people in from Microsoft 365 today** with the Entra directory source (People -> Directory sources), or another way? If another way, which - that decides whether the M365 photos come through the directory source or need their own import.
+3. **Do you bring people in from Microsoft 365 today** with the Entra import (System -> Authentication -> your Microsoft provider -> importing people), or another way? If another way, which - that decides whether the M365 photos come through the directory source or need their own import.
 4. **Besides M365, how would you load photos by hand?** (a) one at a time on the person's page, (b) a zip of pictures named by email, (c) both - *my recommendation: (a) in stage 1, (b) in stage 2.*
 
 ## Decisions
