@@ -186,6 +186,7 @@ Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That
 | 24 Dec 2026 | Paging (Q6) | **out of scope, a webhook step** / basic SMS | out of scope | paging is a product of its own | Ed |
 | 24 Dec 2026 | Post-incident review (Q7) | **required, due in 5 working days** (Closest to ITIL) / optional | required, 5 working days (the playbook can change both) | a review of every major incident is expected | Ed |
 | 24 Dec 2026 | Stage 1 in a release before the New-Module-Checklist is done | hide it until done / **ship it as a preview** / hold the release | shipped in 7.7.0 as a preview: visible, and the release notes say it is stage 1 and not yet in Global Search, Report Packs, the REST API or the AI assistant | the release also carried security fixes that should not wait; the checklist rows follow in the next releases | Ed |
+| 24 Dec 2026 | When the playbook designer comes (people designing their own major incident process) | bring it forward, before stages 2-4 / **keep the agreed order** | keep the order: stages 2-4 first with the one sensible procedure, the playbook designer (stage 5, with the ITIL starter playbook) after | "as long as it comes in due course that's fine" - something useful ships early, and the designer is built once the real procedure has been used | Ed |
 
 ## Related pages
 
