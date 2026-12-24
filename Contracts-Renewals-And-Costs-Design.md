@@ -1,6 +1,6 @@
 # Contracts: notice deadlines, renewals and costs - Design
 
-**Status: AGREED** (18 Dec 2026 - @Dr4inder answered every question; build next, Part A first). Was **PROPOSAL** (17 Dec 2026) - for [#570](https://github.com/edmozley/freeitsm/issues/570) and [#576](https://github.com/edmozley/freeitsm/issues/576), both raised by @Dr4inder. #576 builds on #570's renewal dates, so they share one page in two parts. Nothing is built yet.
+**Status: Part A BUILT** (24 Dec 2026, after 7.6.0 - all three stages, see [Notice deadlines - Developer Guide](Contracts-Notice-Developer-Guide)); **Part B AGREED**, next. Was **AGREED** (18 Dec 2026 - @Dr4inder answered every question; build next, Part A first). Was **PROPOSAL** (17 Dec 2026) - for [#570](https://github.com/edmozley/freeitsm/issues/570) and [#576](https://github.com/edmozley/freeitsm/issues/576), both raised by @Dr4inder. #576 builds on #570's renewal dates, so they share one page in two parts. Nothing is built yet.
 
 ## The requests
 
@@ -74,3 +74,8 @@ Nothing until used: no contract has a term, cost items or a decision; `notice_da
 | 18 Dec 2026 | B Q1: the headline value once a contract has cost items | editable with a warning / **read-only, worked out from the items** | read-only | nothing counted twice, one source of truth | @Dr4inder |
 | 18 Dec 2026 | B Q2: tax | a rate per item / **named rates in Contracts -> Settings** | named rates - **with effective dates**, like the price changes, so earlier periods keep the rate they were billed at | @Dr4inder's example: Germany's VAT cut from 19 % to 16 % in 2020 lasted six months | @Dr4inder |
 | 18 Dec 2026 | B Q3: financial year | **a start month in Contracts -> Settings** (January by default) | a start month is enough | | @Dr4inder |
+| 24 Dec 2026 | Where the worked-out date lives | a new column / **the existing notice_date** | notice_date, with notice_date_override (default 1) | every reader of notice_date (Watchtower, REST, MCP, people pages, task defaults) follows with no change, and every existing date is "set by hand" - nothing moves on upgrade | me, house rule |
+| 24 Dec 2026 | The lead times | a setting / **the workflow's own condition** | 90 / 30 / 7 / 1 plus any Notice · Days before a workflow names | the ticket.waiting pattern: nothing configured twice, and the request's "configurable lead times" is a condition | me |
+| 24 Dec 2026 | The decision task | a new action / **Create a task, linked** | Create a task gains a due date and links the contract the event is about | "create a linked decision task" with the action people already know | me |
+| 24 Dec 2026 | Watchtower | a new card / **a red line on the Contracts card** | undecided, within 30 days, opening that list; a switch on Contract statuses (on) | the card already counts notice dates; Contracts -> Settings has no general tab | me |
+| 24 Dec 2026 | A renewing contract past its deadline | keep the passed date / **the next chance** | the next term's last day | the date someone can still act on; the passed one is in Earlier terms after the roll | me |

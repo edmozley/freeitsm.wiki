@@ -20,7 +20,7 @@ Main pane is a full-width contracts table with column sorting. **New** is at the
 
 Sectioned form covering:
 - Contract details (number, title, status, description, owner, and **Contract with** — a supplier, or a customer: a company, a person from Users, or both)
-- Dates (start, end, notice period, notice date)
+- Dates (start, end), and the **term and notice period** the last day to give notice is worked out from - see [Notice deadlines and renewals](#notice-deadlines-and-renewals-after-760-570)
 - Financial (value, currency - any currency in use, see [Currencies](Currencies) - payment schedule, cost centre)
 - Documents (DMS link)
 - Terms & data protection (terms status, personal data transferred, DPIA required + completed date + DPIA DMS link)
@@ -44,6 +44,69 @@ Below the contract details: an **Equipment** panel, plus **Related Tasks** and *
 **Equipment** lists the assets this contract covers — phones and SIMs on a mobile agreement, a router on an internet agreement, machines on a maintenance contract. Add them with a search picker; each link carries an optional reference such as a phone number, and an asset gains a **Contracts** tab showing the supplier, the end date and the notice date. See [Equipment covered by a contract](Linking-Equipment-to-Contracts).
 
 > ⚠️ Since 3.5.0 a contract belongs to a company and covers only that company's equipment — the picker offers only its assets, and linking another company's is refused. The equipment list is still filtered to what the reader can reach, and reports no count of what was withheld.
+
+## Notice deadlines and renewals *(after 7.6.0, [#570](https://github.com/edmozley/freeitsm/issues/570))*
+
+Many contracts renew by themselves unless you give notice - often months before they end. A broadband contract ends on 31 December 2027, but notice must reach the supplier by 30 June: a reminder from the end date comes too late. The date that matters is the **last day to give notice**, and FreeITSM now works it out, reminds you before it, records what you decided, and moves the contract on when it renews.
+
+### The term and the notice period
+
+On the contract's form, **Term** is one of:
+
+| Term | Means |
+|---|---|
+| **Fixed term** | It ends on its end date (as before) |
+| **Renews automatically** | For **Renews for (months)**, unless notice is given |
+| **Open-ended** | It runs until someone gives notice |
+
+**Notice period** is a number of **days, weeks or months**, and **Ending at the end of** can say *a month*, *a quarter* or *a year* ("three months to the end of a quarter"), or *Any day*.
+
+![The term and notice period on the edit form](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/570-edit-notice.png)
+
+### The last day to give notice
+
+Worked out as you type, with its working underneath - *31 Dec 2027 - 6 months = 30 Jun 2027*:
+
+- **Months count back from a month's end**: 31 December less six months is 30 June; 31 March less one month is 28 (or 29) February.
+- **Ending at the end of a quarter**: an end date of 15 November moves to 31 December first, then the notice is counted back.
+- **Renews automatically, and the day has gone**: the next chance is shown, a term later (*Too late for this term - the next chance is 30 Jun 2028*).
+- **Open-ended**: the earliest end of a month / quarter / year that notice given today can still reach. With *Any day*, notice can be given whenever, and the contract ends the notice period later.
+- **Set the date by hand** for an unusual clause: the date you type is kept, even if the end date changes.
+
+> Contracts from before this keep their notice date exactly as it was - they count as **set by hand** until you untick it. Nothing moves on upgrade.
+
+The worked-out date is stored as the contract's notice date, so everything that already used it - Watchtower's notice count, the contracts list's notice filter, a task's default due date, the REST API, people and asset pages, AI tools - follows without a change.
+
+### The decision, and notice sent
+
+On the contract's page, record the **Decision** - *Not decided*, *Renew*, *Renegotiate*, *Terminate* - and, once it has really gone, **Notice sent on**. Who recorded each and when is shown under it. Anyone who can change contracts may record them. **FreeITSM never sends a notice to a supplier** - it records what people did.
+
+![The decision on the contract page](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/570-view-decision.png)
+
+**Watchtower** shows, in red on the Contracts card, the contracts whose last day is within 30 days with no decision and no notice sent; the line opens exactly those contracts. **Contracts -> Settings -> Contract statuses -> Show contracts with an undecided notice deadline on Watchtower** switches it off (on by default).
+
+![Undecided deadlines on Watchtower](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/570-watchtower-undecided.png)
+
+### Reminders before the deadline
+
+A new workflow trigger, **A contract's last day to give notice is approaching** (`contract.notice_due`), fires **90, 30, 7 and 1 days** before the last day - and on any other day a workflow names with the condition **Notice · Days before**. So a workflow with *Days before equals 30* can email the owner, or **Create a task** due on `{{notice.deadline}}`; a task made from a contract's event is **linked to the contract** (it shows on the contract's Tasks). It fires once per contract per lead time, never twice for the same deadline, and not at all once notice has been sent. The end-date trigger (*A contract is approaching its end date*) is unchanged. More: [Time-based triggers](Time-Based-Triggers).
+
+| Field | What it holds |
+|---|---|
+| `notice.deadline` | The last day to give notice |
+| `notice.days_before` | The lead time that fired (90, 30, 7, 1 or one a workflow named) |
+| `notice.days_left` | Days actually left |
+| `notice.termination` | When the contract can end |
+| `notice.term_type` | fixed, auto or open |
+| `notice.decision` | undecided, renew, renegotiate or terminate |
+
+### When a contract renews
+
+Overnight, a contract that **renews automatically** and has passed its end date moves on by its renewal period - unless it was decided **Terminate** and notice was sent, when it simply ends. The new end date and the next last day to give notice are set (a date set by hand moves on by the same months), and the decision goes back to *Not decided* for the new term. The term that ended - its dates, its decision and notice sent - is kept under **Earlier terms** on the contract.
+
+![Earlier terms](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/enhancements/570-earlier-terms.png)
+
+*Why it works this way:* [Notice deadlines - Developer Guide](Contracts-Notice-Developer-Guide#design-decisions) and the [design](Contracts-Renewals-And-Costs-Design).
 
 ## Data protection *(7.2.0, [#569](https://github.com/edmozley/freeitsm/issues/569))*
 

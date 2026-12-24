@@ -36,6 +36,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`contract-description-lines.php`](#testscontract-description-linesphp) | `ZZ611` | Database (removed) + HTTP + Chrome (a one-off page, removed) |
 | [`contract-customer-party.php`](#testscontract-customer-partyphp) | `ZZ` | Database (rolled back) |
 | [`contracts-data-protection.php`](#testscontracts-data-protectionphp) | `ZZ569` | Database (deleted in finally) |
+| [`contract-notice.php`](#testscontract-noticephp) | `ZZ-NT` | Nothing for the arithmetic; the database (deleted in finally) |
 | [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
 | [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
 | [`intune-primary-user.php`](#testsintune-primary-userphp) | `ZZ` | Database (rolled back) |
@@ -364,6 +365,21 @@ php tests/cmdb-typed-fields.php
 A wrong column means data is being written where nothing will read it. A changed
 error message means an API consumer that matched on the old text has broken —
 change it back, or treat it as a deliberate API change and document it.
+
+---
+
+## `tests/contract-notice.php`
+
+### What it tests
+
+Notice deadlines (#570), 59 checks. **The arithmetic** (no database): the request's example (31 Dec 2027, six months -> 30 Jun 2027; renewed 12 months -> 30 Jun 2028), month ends and leap years, ending at the end of a quarter or year, a renewing contract past its deadline, open-ended contracts, days and weeks, bad values. **Saving**: worked out on save, follows the end date, a typed date kept, an older caller's fields untouched, nothing moves for an existing contract. **Stage 2**: the decision with who and when; `contract.notice_due` - nothing recorded with nobody listening, one decision task 30 days before (due on the deadline, linked to the contract), no duplicates, never after notice sent, catch-up fires once, a moved deadline fires again; Watchtower's undecided count. **Stage 3**: roll-forward on the day after the end date, the ended term kept with its own deadline, terminated + sent does not roll, a by-hand date moves on, a long-off job catches up, a second run rolls nothing. See [Notice deadlines - Developer Guide](Contracts-Notice-Developer-Guide).
+
+### Run it
+
+```
+php tests/contract-notice.php
+FREEITSM_TEST_DATABASE=freeitsm_prtest php tests/contract-notice.php
+```
 
 ---
 

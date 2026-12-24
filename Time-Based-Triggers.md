@@ -25,6 +25,7 @@ There is no save, no request, no actor — so there is nothing to hang a `dispat
 | `sla.warning` | `cron/sla_breach_check.php` | every 5 min |
 | `sla.breached` | `cron/sla_breach_check.php` | every 5 min |
 | `contract.expiring` | `cron/workflow_scheduled.php` | hourly |
+| `contract.notice_due` | `cron/workflow_scheduled.php` - [#570](https://github.com/edmozley/freeitsm/issues/570), the last day to give notice, at 90 / 30 / 7 / 1 days and any `notice.days_before` a workflow names; see [Notice deadlines](Contracts-Notice-Developer-Guide) | hourly |
 | `asset.warranty_expiring` | `cron/workflow_scheduled.php` | hourly |
 | `ticket.waiting` | `cron/workflow_scheduled.php` - [#504](https://github.com/edmozley/freeitsm/issues/504), on the days the workflows' `waiting.days` conditions name; see [Reminders](Workflows#reminders-a-ticket-that-has-waited-a-number-of-days-504) | every 5 min |
 | `project.stage_due` | `cron/workflow_scheduled.php` (and opening the Projects portfolio) | hourly |
