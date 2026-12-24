@@ -1,6 +1,6 @@
 # 🚨 Major incidents - design
 
-**Status: PROPOSAL** (11 December 2026), **question 1 decided 24 December 2026**: a Major incidents module on top of a ticket (see [The shape](#the-shape) and [Decisions](#decisions)). Nothing is built. Questions 2-7 at the end.
+**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)); building starts with stage 1. Was **PROPOSAL** (11 December 2026).
 
 ## The request
 
@@ -179,6 +179,12 @@ Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That
 |---|---|---|---|---|---|
 | 24 Dec 2026 | Where a major incident lives (Q1) | a ticket declared major (Closest to ITIL) / a separate module and record / **a module on top of a ticket** | a module on top of a ticket | the procedure (lifecycle, roles, comms, playbooks, review) gets its own place and prominence, while the incident stays a ticket so SLAs, emails, permissions, audit and reporting are not rebuilt; declaring can create the ticket, so monitoring can declare | Ed |
 | 24 Dec 2026 | Incident bridges | host calls / **a meeting link on the incident** | a Teams / Zoom link shown in the panel | FreeITSM does not host calls | me, with Ed |
+| 24 Dec 2026 | Who may declare (Q2) | **a capability** (Closest to ITIL) / any analyst / admins only | the *Declare major incidents* capability, given through roles | ITIL expects defined authority | Ed |
+| 24 Dec 2026 | May a signal declare by itself (Q3) | **suggest only** (Closest to ITIL) / allow, opt-in per signal | suggest by default; declaring automatically is an opt-in setting per signal | declaring is a judgement; a false alarm at 3am wakes everyone | Ed |
+| 24 Dec 2026 | Children when resolved (Q4) | always / **ask** / never | ask, set per playbook | some teams confirm each child | Ed |
+| 24 Dec 2026 | The designer (Q5) | **a playbook designer, steps from Workflows** / a fixed procedure / a free-form designer | the playbook designer | the documented procedure and the one FreeITSM runs are the same; no third engine | Ed |
+| 24 Dec 2026 | Paging (Q6) | **out of scope, a webhook step** / basic SMS | out of scope | paging is a product of its own | Ed |
+| 24 Dec 2026 | Post-incident review (Q7) | **required, due in 5 working days** (Closest to ITIL) / optional | required, 5 working days (the playbook can change both) | a review of every major incident is expected | Ed |
 
 ## Related pages
 
