@@ -1509,6 +1509,29 @@ Untick what you do not want and press **Apply**, or **Dismiss** the lot. Apply m
 
 What it can and cannot do is the same as for the briefing below: project text reaches the AI as data, never as instructions; it is told never to invent facts and to ask instead; it writes in the language you use FreeITSM in.
 
+## A project on paper - the project report *(after 7.6.0)*
+
+Press **Print** at the top of a project. The **project report** opens in a new tab - one page with the whole project on it, for managers, stakeholders and suppliers ([discussion #394](https://github.com/edmozley/freeitsm/discussions/394)):
+
+| Section | What is in it |
+|---|---|
+| **Overview** | Status, health, priority, how it is run, the project manager, the start, target and finish dates, and how far it has got (tasks done, overdue) - then the summary and the goal |
+| **Plan and milestones** | Each phase, stage or sprint with its dates, status and tasks done; then the milestones with their stage, date and whether they were met |
+| **Timeline** | Every stage and task as a bar against the calendar - green is finished, red is overdue - the milestones as diamonds and a dashed line for today |
+| **People** | Everyone on the project with their role, and the organisation of a contractor |
+| **Tasks** | Under each stage: the task, who has it, its status (and when it was finished), its start and due dates - overdue ones in red |
+| **Open risks, assumptions, issues and dependencies** | *Off until ticked.* Type, title, score, owner and how it will be handled - the decision log and lessons stay on the project |
+
+![The project report](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/project-report.png)
+
+Tick on the left what goes in - the page changes as you tick. **Finished tasks too** can be unticked to send only the work still to do. Press **Print**, then **Save as PDF** in the print window for the file. Each print is a line in the project's **History** - *printed a project report*, with what was in it.
+
+![The timeline in the report](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/project-report-timeline.png)
+
+**What a report never holds**, whatever is ticked, because it may go outside the organisation: **email addresses**, **money** (the budget), the **business case** and the **stakeholder scores** (power, interest, stance). It shows exactly what the project page shows the person printing it - a project you cannot open cannot be printed either.
+
+*Why it works this way:* [Project report - Developer Guide](Project-Report-Developer-Guide#design-decisions).
+
 ## The AI project manager: briefings and reports
 
 Optional, and off until an AI provider is set up in **Projects → Settings → AI** (Anthropic, OpenAI, Azure OpenAI or OpenRouter - the same choice as the other AI features, with your own key).

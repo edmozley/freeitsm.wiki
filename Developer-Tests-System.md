@@ -21,6 +21,7 @@ purpose.
 | [`files-rename-redraw.php`](#testsfiles-rename-redrawphp) | Nothing (reads files-desktop.js) - in CI |
 | [`sso-login-log.php`](#testssso-login-logphp) | Database (a ZZ provider, removed) + HTTP |
 | [`project-task-visibility.php`](#testsproject-task-visibilityphp) | Database (ZZPTV analysts, project and tasks, removed) |
+| [`project-report.php`](#testsproject-reportphp) | Database and the web address (a ZZREP project, two analysts, removed) |
 | [`lms-policies.php`](#testslms-policiesphp) | Database (ZZ rows, removed) + HTTP |
 | [`lms-policies-stage2.php`](#testslms-policies-stage2php) | Database (ZZ rows, removed) |
 | [`bug-fixes-5-1.php`](#testsbug-fixes-5-1php) | Nothing |
@@ -1322,6 +1323,16 @@ php tests/corner-spacing-guard.php --update   # after a conversion lowers a coun
 ```
 
 Runs in CI (*Web exposure* job), next to the font-size guard.
+
+## `tests/project-report.php`
+
+**After 7.6.0, discussion #394.** The project report, 19 checks: the default choices leave risks out and a ticked set is taken literally; a members-only project gives an outsider nothing (not found); over HTTP the page has the project, stage, tasks and people - and never an email address; risks only when ticked and never a decision; "Finished tasks too" unticked drops the finished task; viewing records nothing and `print=1` records one history line by the reader; an unknown id is a 404. See [Project report - Developer Guide](Project-Report-Developer-Guide).
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_URL=http://localhost/freeitsm-prtest/ php tests/project-report.php
+```
+
+---
 
 ## `tests/project-task-visibility.php`
 
