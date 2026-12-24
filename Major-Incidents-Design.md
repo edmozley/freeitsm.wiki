@@ -1,6 +1,6 @@
 # 🚨 Major incidents - design
 
-**Status: PROPOSAL** (11 December 2026). Nothing is built. Questions at the end.
+**Status: PROPOSAL** (11 December 2026), **question 1 decided 24 December 2026**: a Major incidents module on top of a ticket (see [The shape](#the-shape) and [Decisions](#decisions)). Nothing is built. Questions 2-7 at the end.
 
 ## The request
 
@@ -32,7 +32,15 @@ FreeITSM has most of the pieces. What it does not have is **a major incident as 
 
 ## The shape
 
-**A major incident is a ticket that has been declared major** - not a new module, and not a separate kind of record. ITIL calls it an incident with its own procedure; keeping it a ticket means every existing screen, report, SLA, permission, company and department rule, workflow and API keeps working on it unchanged.
+**Decided 24 Dec 2026: a Major incidents module that sits on top of a ticket** - the way Problem management sits beside tickets.
+
+- **The module** owns everything that is about the major incident as a procedure: declaring, the criteria, the roles, the timeline, communication and its cadence, the playbooks, the post-incident review, its own menu entry, dashboard and full-width pages, its own permissions and settings (**Major incidents -> Settings**), and the links to things that are not tickets (changes, CMDB objects, Service Status incidents, the War Room channel, a meeting link). It can be switched off like any module.
+- **The incident itself stays a ticket.** Assignment, SLAs and their clock, priority, email threading with the people affected, notes, attachments, company and department visibility, the confidential-ticket AI rule, the audit history, workflows, reports, search, the REST API and mobile all keep working on it unchanged. The ticket gains a **red banner and a Major incident panel** linking to the module's page; nothing else in Tickets changes.
+- **Declared from anywhere.** From a ticket (Declare major incident), or from the module itself - including a monitoring signal - when **declaring creates the ticket** if there is none yet. So "how many incidents last month" and "time to resolve" still count the major ones, and engineers write in one place.
+
+Why not a separate record: it would still begin as a ticket (users report by email and the portal), so one event would be two records with a split timeline; every ticket feature and visibility rule would be rebuilt (the 25-point New-Module-Checklist); and incident reporting would need two sources. Why not only a ticket flag: the lifecycle, roles, comms, playbooks and review would make the ticket screen ever more complicated, and major incidents would sit buried among ordinary ones.
+
+Wherever this page below says *Tickets -> Settings -> Major incidents*, read **Major incidents -> Settings**.
 
 ### 1. Declaring
 
@@ -87,7 +95,7 @@ But a blank canvas that can draw any process is the wrong tool, for three reason
 - **During a major incident nobody reads a flowchart.** People need *the next thing to do*, ticked off in order.
 - **An empty designer gets left empty.** The teams that most need a procedure are the ones without one written down.
 
-So the proposal is a **Major incident playbook** - Tickets -> Settings -> Major incidents:
+So the proposal is a **Major incident playbook** - Major incidents -> Settings:
 
 | Part of the playbook | What you choose | Default (the ITIL starter) |
 |---|---|---|
@@ -113,9 +121,9 @@ Nothing until someone declares a major incident. The playbook ships with the def
 
 | Setting | Level | Default |
 |---|---|---|
-| The playbook(s) - criteria, roles, stages, steps, cadence, review | Tickets -> Settings -> Major incidents (per company where companies differ) | The ITIL starter |
+| The playbook(s) - criteria, roles, stages, steps, cadence, review | Major incidents -> Settings (per company where companies differ) | The ITIL starter |
 | Who may declare | Capability *Declare major incidents*, through roles | Administrators, plus any role it is given to |
-| Signals that suggest | Tickets -> Settings -> Major incidents | Service Status major outage only |
+| Signals that suggest | Major incidents -> Settings | Service Status major outage only |
 | Whether a signal may declare by itself | Same page, per signal | Off |
 | Children resolve with the parent | Per playbook | Ask |
 | Whether I get the "update due" banner when I'm not in a role | User preferences | Off |
@@ -139,7 +147,7 @@ Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That
 
 ## Questions
 
-1. **Where does a major incident live?**
+1. ~~**Where does a major incident live?**~~ **Decided 24 Dec 2026: a module on top of a ticket** - see [The shape](#the-shape).
    - **A - a ticket declared major** (recommended, **Closest to ITIL**: ITIL treats it as an incident with its own procedure, not a different record).
    - B - a separate Major Incidents module that links tickets.
 2. **Who may declare?**
@@ -164,6 +172,13 @@ Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That
 7. **Is the post-incident review required by default?**
    - **A - required, due in 5 working days** (recommended, **Closest to ITIL**: a review of every major incident is expected).
    - B - optional.
+
+## Decisions
+
+| Date | Decision | Options | Picked | Why | Who |
+|---|---|---|---|---|---|
+| 24 Dec 2026 | Where a major incident lives (Q1) | a ticket declared major (Closest to ITIL) / a separate module and record / **a module on top of a ticket** | a module on top of a ticket | the procedure (lifecycle, roles, comms, playbooks, review) gets its own place and prominence, while the incident stays a ticket so SLAs, emails, permissions, audit and reporting are not rebuilt; declaring can create the ticket, so monitoring can declare | Ed |
+| 24 Dec 2026 | Incident bridges | host calls / **a meeting link on the incident** | a Teams / Zoom link shown in the panel | FreeITSM does not host calls | me, with Ed |
 
 ## Related pages
 
