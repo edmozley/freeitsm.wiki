@@ -68,6 +68,36 @@ On a successful sign-in, FreeITSM resolves the analyst in this order:
 
 If none apply, the provider's **non-analyst sign-in action** decides what happens next.
 
+### Adding a single sign-on analyst by hand
+
+*(After 7.6.0, discussion #602, asked for by @guardioo.)* In **System -> Analysts -> Add**, choose the provider as their **Sign-in method** and leave **Password** blank - it says *Not needed - they sign in with single sign-on*. They get an unusable local password, like a JIT-created analyst. A password is still asked for with **Local password** and with **Follow team**: a new analyst has no team yet, and their team may sign in with a password.
+
+`api/tickets/save_analyst.php` applies the rule; the form only mirrors it:
+
+```php
+$ssoOnly = $authProviderId !== null && !($hasFollowTeam && $followTeam);
+if (empty($id) && empty($password) && !$ssoOnly) {
+    echo json_encode(['success' => false, 'error' => 'Password is required for new analysts who sign in with a password or follow their team']);
+    exit;
+}
+```
+
+The provider must exist (a typed id would otherwise make an analyst with no password and no way in), and the hash is the same random one LDAP and JIT use:
+
+```php
+$passwordHash = !empty($password)
+    ? password_hash($password, PASSWORD_DEFAULT)
+    : password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
+```
+
+| Decision (24 Dec 2026) | Why |
+|---|---|
+| Follow team still needs a password | The team's method is applied after the save, and a team may use a local password - an analyst created with no way in would be worse than one extra box |
+| An unusable hash, not NULL | `analysts.password_hash` is NOT NULL, and strict isolation already refuses a password sign-in for an SSO analyst - the same as JIT and LDAP |
+| A password typed anyway is kept | Harmless, and it is there if the analyst is later moved to local sign-in |
+
+Proved by `tests/analyst-sso-no-password.php` through the real endpoint (7 checks; the SSO ones fail on the old code).
+
 ### Someone with no analyst account signs in on the analyst login
 
 With one company sign-in for everybody, customers end up on the analyst login all the time. For an OIDC provider with *Auto-create IT analysts* off, choose:

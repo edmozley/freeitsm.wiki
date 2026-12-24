@@ -26,6 +26,7 @@ Manage the analyst accounts that staff sign in with. Promoted out of Tickets →
 - **Create / edit / deactivate** an analyst (username, full name, email, active flag)
 - **When someone leaves** (3.7.0) — the bin icon opens a window that moves their open work to another analyst (or nobody), lists what is set up for them, and offers **Deactivate**, **Anonymise** or **Delete** (only for an account with no history). See [When an analyst leaves](Analysts-Leaving)
 - **Password reset**
+- **Password for a new analyst** - needed when they sign in with a local password or **Follow team**; **not needed** when you pick a single sign-on provider as their sign-in method (the box says so and loses its star). Added 24 Dec 2026, discussion #602 - see [Single Sign-On](Single-Sign-On#adding-a-single-sign-on-analyst-by-hand)
 - **Sign-in method** — **Follow team** (the default for new analysts), local password, or a specific single sign-on provider; this is how existing analysts are migrated to SSO (see [Single Sign-On](Single-Sign-On#setting-the-method-on-a-team)). An analyst who follows their team but whose teams set different methods shows a **Sign-in conflict** badge; clicking it explains which team says what and the three ways to resolve it
 - **Team membership** — pick which teams the analyst belongs to
 - **Per-company access** (multi-company installs only) — an *"Access all companies"* toggle, or tick specific companies; the control is hidden at N=1 (see [Staff access](Multi-Tenancy-Staff-Access))

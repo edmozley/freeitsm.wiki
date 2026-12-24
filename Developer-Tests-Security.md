@@ -31,6 +31,7 @@ half failed before deciding how worried to be.
 | [`oidc-discovery.php`](#testsoidc-discoveryphp) | Nothing |
 | [`directory-sync-scopes.php`](#testsdirectory-sync-scopesphp) | Nothing |
 | [`analysts-provisioning.php`](#testsanalysts-provisioningphp) | Database (rolled back) |
+| [`analyst-sso-no-password.php`](#testsanalyst-sso-no-passwordphp) | The throwaway database and its web address (ZZ analysts and a ZZ provider, removed) |
 | [`sso-claim-mapping.php`](#testssso-claim-mappingphp) | Database (rolled back) |
 | [`workflow-company-scope.php`](#testsworkflow-company-scopephp) | A scratch database it creates and drops; the mysql client |
 | [`workflow-full-record.php`](#testsworkflow-full-recordphp) | The throwaway database config.php uses (a ZZ task, removed) |
@@ -474,6 +475,24 @@ Every refusal has a control. The REST key rule (an administrator key for all com
 
 ```
 php tests/analysts-provisioning.php
+```
+
+---
+
+## `tests/analyst-sso-no-password.php`
+
+**After 7.6.0, discussion #602.** A new single sign-on analyst needs no password - 7 checks through the real `api/tickets/save_analyst.php` as a forged admin:
+
+- single sign-on with no password is created, with a random password nobody knows;
+- local sign-in with no password is still refused (the control);
+- Follow team with no password is refused;
+- a sign-in method that does not exist is refused;
+- single sign-on with a password keeps it.
+
+The two SSO checks fail on the old code. See [Single Sign-On](Single-Sign-On#adding-a-single-sign-on-analyst-by-hand).
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_URL=http://localhost/freeitsm-prtest/ php tests/analyst-sso-no-password.php
 ```
 
 ---
