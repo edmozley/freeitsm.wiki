@@ -32,7 +32,7 @@ Everything else is borrowed:
 | The handover form | Assets | `asset-management/handover.php?user_id=` |
 | Switching a leaver off | Users | `userActiveSets(false)` in `includes/users.php` - extracted from the person screen so both make the identical change |
 | Documents on a case | Documents | one entry in the `includes/documents.php` registry + `FreeITSMDocuments.mount()` |
-| Automation | Workflows | `WorkflowEngine::dispatch('jml.case_created' / 'jml.case_completed')` |
+| Automation | Workflows | `WorkflowEngine::dispatch('jml.case_created' / 'jml.case_completed' / 'jml.steps_finished')` |
 | The person's page | People | `StartersService::casesForPerson()`, rendered by `pplSectionStarters()` |
 | Links to anything | Deep links | `entityLink('task' / 'person' / 'asset' / 'jml_case', $id)` |
 | An analyst leaving | Analyst lifecycle | `analystReferenceRegistry()` + a `starters` live group moved by `StartersService::setOwner()` |
@@ -239,3 +239,60 @@ Both list functions call one private `casesQuery($conn, $tSql, $tArgs, $f, $limi
 > ⚠️ **TRAP:** `getCase()` / `loadForActor()` scope by the session's **active** company. An MCP or Talk call has no session, so `case_status` checks `canReadCase()` with the reader first and only then loads with `ActorContext::system()`. Never call `getCase()` for an AI door without that check first.
 
 Both tools are **sensitive** and need the API key's `people_details` tick (decided with Ed, 6 December 2026: joining and leaving are HR facts about named people). Test: `tests/mcp-starters-tools.php` (23).
+
+## When every step is finished (discussion #548, after 7.6.0)
+
+Asked for by @Shadowtech87: close a case by itself once its tasks and tickets are all done, and send an email.
+
+| Piece | Where |
+|---|---|
+| The tick | `jml_templates.auto_done` (default 0), the template dialog's **Mark the case done when every step is finished** |
+| Fire once | `jml_cases.steps_finished_datetime` - set when the case is seen finished, cleared when a step reopens |
+| The check | `StartersService::checkFinished($conn, $caseId)` |
+| Instant route | `WorkflowEngine::dispatch()` calls `StartersService::stepEvent()` for `ticket.status_changed`, `task.status_changed`, `task.completed` |
+| Catch-all | `cron/starters_finished.php` -> `StartersService::sweepFinished()`, job `starters_finished`, every 15 minutes |
+| Test | `tests/starters-finished.php` (18 checks) |
+
+**Why a subscriber in `dispatch()` and not a call where tickets close.** A ticket's status changes in about fifteen places (the ticket screen, bulk update, merge, email replies, integrations, workflows...). `dispatch()` already has subscribers for exactly this reason - the bell notifications and the search index - so every path that fires the event is covered with one hook. It sits **before** the "Workflows is switched off" return: a template's tick is not a workflow.
+
+```php
+if ($event === 'ticket.status_changed' || $event === 'task.status_changed' || $event === 'task.completed') {
+    try {
+        require_once __DIR__ . '/../../includes/starters/service.php';
+        StartersService::stepEvent(connectToDatabase(), $event, $payload);
+    } catch (Throwable $jEx) {
+        error_log('[WorkflowEngine::dispatch] starters finished: ' . $jEx->getMessage());
+    }
+}
+```
+
+**Why a background job too.** Some ways of closing a step fire no event at all (a merge, an import). The sweep finds open cases whose `steps_done = steps_total` that have not said so yet - progress comes from the same `progressSql()` the list uses, so the two can never disagree:
+
+```php
+WHERE (x.steps_total > 0 AND x.steps_done = x.steps_total AND (x.steps_finished_datetime IS NULL OR x.auto_done = 1))
+   OR (x.steps_finished_datetime IS NOT NULL AND x.steps_done < x.steps_total)
+```
+
+**Firing once.** The screen and the job can look at the same case at the same moment, so the flag is *claimed*, not read then written:
+
+```php
+$claim = $conn->prepare("UPDATE jml_cases SET steps_finished_datetime = UTC_TIMESTAMP() WHERE id = ? AND steps_finished_datetime IS NULL");
+$claim->execute([$caseId]);
+if ($claim->rowCount() === 1) {
+    self::audit($conn, $caseId, $system, 'steps_finished', null, (string)$total);
+    WorkflowEngine::dispatch('jml.steps_finished', ['jml_case' => self::eventPayload($conn, $caseId)]);
+}
+```
+
+Marking done goes through `setStatus()` with `ActorContext::system('Starters & leavers')`, so it is the same as pressing **Done** - `completed_datetime`, the history line (by nobody, shown as *System*) and `jml.case_completed`.
+
+### Design decisions
+
+| Date | Decision | Options | Why |
+|---|---|---|---|
+| 2026-12-24 | The choice is **per template**, off by default | A module setting; per template | A starter can close by itself while a leaver still waits for HR to sign it off - the answer differs inside one module |
+| 2026-12-24 | A new trigger as well as the tick | Only the tick (then *marked done* fires) | A team that keeps closing by hand can still be told "everything is done" - the email the request asked for |
+| 2026-12-24 | Event subscriber + a 15-minute job | Hooks at each close; only a job | One hook covers every path that announces itself, at once; the job catches the rest |
+| 2026-12-24 | A case with no steps never finishes by itself | Treat 0 of 0 as finished | Nothing was done - closing it would hide that it has no work |
+| 2026-12-24 | A reopened step unflags the case | Fire once for ever | If the work was not finished after all, finishing it again is news |
+

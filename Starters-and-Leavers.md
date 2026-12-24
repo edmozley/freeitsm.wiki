@@ -149,12 +149,19 @@ Anyone working on a case can mark it done. Cancelling and reopening are for the 
 
 ## Workflows
 
-Two [Workflow](Workflows) triggers:
+Three [Workflow](Workflows) triggers:
 
 | Trigger | Fires when |
 |---|---|
 | **A starter, mover or leaver case is opened** (`jml.case_created`) | A case is created - after its steps are in Tasks. |
-| **A starter, mover or leaver case is marked done** (`jml.case_completed`) | **Done** is chosen. |
+| **A starter, mover or leaver case is marked done** (`jml.case_completed`) | **Done** is chosen - by someone, or by the template (below). |
+| **Every step of a starter, mover or leaver case is finished** (`jml.steps_finished`) | The last open step (task or ticket) of an open case is closed. Once per finish - a step reopened and closed again fires it again. *(After 7.6.0, discussion #548.)* |
+
+### A case that closes itself *(after 7.6.0, discussion #548)*
+
+On a template, tick **Mark the case done when every step is finished** (off by default - the case waits for someone to press **Done**, as before). Its cases are then marked done the moment their last step is closed, which fires **marked done** too: a workflow on that trigger can email HR *"Jo Smith is all set"*. The history says **System - All 4 steps were finished**, then the status change.
+
+Most cases finish the moment the step is closed on the screen. A step closed in a way that tells nobody - a ticket merged into another, an import - is caught by the background job **Starters & leavers: cases with every step finished** (every 15 minutes; **Not needed** until a template has the tick or a workflow listens for the trigger). A case with no steps never finishes by itself.
 
 Both carry `jml_case.id`, `kind`, `person_name`, `person_email`, `user_id`, `effective_date`, `status`, `template_name` and `parent_task_id`, so a workflow can check the kind or the template first - *"if a leaver, email HR and post in #it-ops"*. Each step is an ordinary task, so the **task** triggers fire for them too.
 
