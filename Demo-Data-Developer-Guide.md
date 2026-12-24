@@ -62,6 +62,7 @@ These are stripped before insert — they control the importer, they are not col
 |---|---|
 | `_ref` | Name this row so others can reference it. Becomes `@<table>.<ref>` (see §4). |
 | `_skip_insert` + `_match_by` + `_match_value` | **Don't insert — match an existing row and map its id.** Used for the admin account: `{ "_ref": "admin", "_skip_insert": true, "_match_by": "username", "_match_value": "admin" }`. The row is looked up, its id recorded under `@<table>.<ref>`, and it is **preserved** when the table is cleared. |
+| `_match_demo` *(24 Dec 2026)* | **Only another module's demo row will do.** Added to a `_skip_insert` lookup, it adds `AND is_demo = 1`: `{ "_ref": "email", "_skip_insert": true, "_match_demo": true, "_match_by": "subject", "_match_value": "Email delivery delays to external recipients" }`. Use it whenever the match is on something a real row could share - a ticket's subject above all - so a demo never hangs its rows off real data. Major incidents uses it; older packs that match demo tickets by subject (Problems) predate it. |
 
 ---
 

@@ -89,6 +89,12 @@ From 7.0.0 every module has demo data. These four were added together:
 - **Files** - four folders (*IT policies*, *Network diagrams*, *Suppliers*, *Projects / Office move 2027*) with nine real documents - policies, a network diagram, a VLAN plan, supplier contacts, a project plan - one of them with **two versions**. The administrator has full control, the Service Desk may download from three folders, and *Suppliers* is for the Escalation Team, so you can see a folder someone is not given.
 - **War Room** - a major incident room about email delays, from the first call to resolved, with a pinned status update and reactions, and a room planning a network upgrade weekend. Team channels and direct messages are never seeded, so a demo can never clash with one a real person has opened.
 
+## Major incidents *(24 Dec 2026)*
+
+- **Major incidents** - three major incidents on the Tickets demo's own tickets: one **active now** (the server room's air conditioning has failed) with a manager, a communications lead and a technical lead, a meeting link and a running timeline; one **resolved** three days ago (email to customers delayed - the same story, people and times as the War Room demo's *Major incident: email delays* room); and one **stood down** (network timeouts that turned out to affect one floor). Open the server room ticket to see the red banner.
+
+This is the one pack that **needs Tickets as well as Core**: a major incident always sits on a ticket. Without the Tickets demo the import stops and says so. It only ever uses the Tickets demo's own tickets - never a real ticket that happens to have the same subject.
+
 ### Which demo data needs which
 
 Every pack needs **Core** (the demo analysts, teams and people). Some also link to another module's demo data **when it is there** - without it they still import, just without those links:
@@ -98,6 +104,7 @@ Every pack needs **Core** (the demo analysts, teams and people). Some also link 
 | Problems | Core | Tickets (each problem's incidents) |
 | Purchase orders | Core | Contracts (six POs are issued to its suppliers - without Contracts those six are left out, the other four import), Tickets and Assets (a PO linked to a ticket and a laptop) |
 | Files, War Room | Core | - |
+| Major incidents | Core **and Tickets** | - (the criteria and roles are the ones Database Verification sets up, found by name) |
 
 **Import all** (and `php scripts/demo_data_cli.php --all --apply`) already imports everything in an order that satisfies this.
 
