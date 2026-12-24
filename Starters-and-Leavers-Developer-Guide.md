@@ -76,7 +76,19 @@ A step closed on the Tasks board is ticked on the case with no code in between -
 
 ### Questions from Forms
 
-A template may name a form (`jml_templates.form_id`), a rule that picks it (`match_rule`) and an "only if" per step (`jml_template_steps.condition_rule`). Rules are JSON `{match: all|any, rules: [{question, op, value}]}`, tested by `StartersService::ruleMet()`, which hands each comparison to the Forms module's own `formLogicTestRule()` (plus `any_of`, which is `equals` for each comma-separated value).
+A template may name a form (`jml_templates.form_id`), a rule that picks it (`match_rule`) and an "only if" per step (`jml_template_steps.condition_rule`). Rules are JSON `{match: all|any, rules: [{question, op, value}]}`, tested by `StartersService::ruleMet()`, which hands each comparison to the Forms module's own `formLogicTestRule()` (plus `any_of`, which is `equals` for each comma-separated value, and `none_of`, its opposite - discussion #546).
+
+```php
+if ($op === 'any_of' || $op === 'none_of') {
+    $hit = false;
+    foreach (array_map('trim', explode(',', (string)($r['value'] ?? ''))) as $v) {
+        if ($v !== '' && formLogicTestRule(['field' => 1, 'op' => 'equals', 'value' => $v], [1 => $answer])) { $hit = true; break; }
+    }
+    $results[] = $op === 'any_of' ? $hit : !$hit;
+}
+```
+
+`none_of` is true for a blank answer (a blank is none of them), and like `equals` it matches exactly, capitals included. Why an operator and not several "is not" rows under *all*: the editor holds **one** rule per step (`rules[0]`), so "not Receptionist and not Front desk" could not be written (decided 2026-12-24, discussion #546).
 
 > 🔑 **Rules are kept by question LABEL, not field id.** Every form version is a new `forms` row with new `form_fields` ids, so a rule written against an id would silently stop matching the day someone edits the form. `rawAnswers()` keys the stored answers by lower-cased label; `formRoot()` walks `parent_form_id` so "the same form" means any version of it.
 
