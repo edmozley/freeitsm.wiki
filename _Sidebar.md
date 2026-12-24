@@ -182,6 +182,7 @@
     - [↳ 🛠️ Directory sources and Imported people - review (#264)](Directory-Maintenance-PR-Review)
 - [🟦 Microsoft Entra ID](Microsoft-Entra-ID)
   - [↳ 📥 Importing people and groups](Importing-People-from-Entra-ID)
+  - [↳ 📐 Profile photos - design (discussion #545, proposal)](Profile-Photos-Design)
   - [↳ 💻 Intune: assets to their primary user](Assets#intune-integration)
   - [↳ 🏢 Organisation chart](Organisation-Chart)
   - [↳ 🛠️ Entra directory sync — Developer Guide](Entra-Directory-Sync-Developer-Guide)
