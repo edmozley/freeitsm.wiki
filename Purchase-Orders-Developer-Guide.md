@@ -291,6 +291,104 @@ A customer's row says "Company - the person on this PO", so the company names ar
 
 **The charts** follow the dataviz rules: bars by month with a legend only when both series are present, a `title` tooltip per bar, horizontal bars by status with the status's own colour as a dot beside its name (never as the bar), and **Show the figures** as the table view. The status names sit in a `minmax(0, 15em)` column and ellipsis past that; the full name is in the tooltip.
 
+## Complete, Bill to and the Dashboard by cost centre (#614)
+
+[#614](https://github.com/edmozley/freeitsm/issues/614) (@acelr22) asked three things: how to close a PO, cost centres as billing locations, and the Dashboard by cost centre. Cost centres and the list's cost centre filter existed already; this added the missing parts.
+
+### Complete - `completeStatus()` and `complete()`
+
+The page asks the server where Complete would go (`complete_status` on `action=get`) and only shows the button when there is an answer. `complete()` goes through `save()`, so History, the delivered-date stamp, budgets and workflows see an ordinary status change:
+
+```php
+    public const COMPLETABLE_STAGES = ['approved', 'ordered', 'part_delivered', 'delivered'];
+
+    /**
+     * The status Complete would move this PO to - its company's first status meaning Completed -
+     * or null when the PO cannot be completed now (not yet approved, already finished) or the
+     * company has no such status. The PO page offers Complete only when this is not null.
+     *
+     * @return ?array{id: int, name: string}
+     */
+    public static function completeStatus(PDO $conn, int $id): ?array
+    {
+        $po = self::summaryRow($conn, $id);
+        if (!$po || !in_array($po['stage'], self::COMPLETABLE_STAGES, true)) return null;
+        foreach (self::statusesFor($conn, $po['tenant_id'] !== null ? (int)$po['tenant_id'] : null) as $s) {
+            if ($s['stage'] === 'closed') return ['id' => (int)$s['id'], 'name' => (string)$s['name']];
+        }
+        return null;
+    }
+
+    /**
+     * Marks a PO Completed (GH #614: "how do we close a PO once the purchasing is finished?").
+     * One click on the PO page instead of Edit -> Status. Goes through save(), so the history,
+     * the delivered date, budgets and workflows see an ordinary status change.
+     */
+    public static function complete(PDO $conn, ActorContext $ctx, int $id): void
+    {
+        self::mustSee($conn, $ctx, $id);
+        $to = self::completeStatus($conn, $id);
+        if (!$to) {
+            $po = self::summaryRow($conn, $id);
+            throw new ServiceError('validation', 'invalid_field', $po && in_array($po['stage'], self::COMPLETABLE_STAGES, true)
+                ? 'There is no status meaning Completed for this company - add one in Purchase orders -> Settings -> Statuses.'
+                : 'Only an approved, ordered or delivered purchase order can be marked completed.');
+        }
+        self::save($conn, $ctx, ['status_id' => $to['id']], $id);
+    }
+```
+
+`statusesFor()` is the PO's company's statuses (#603), so a company with its own Completed status gets its own. The endpoint's `case 'complete'` sits after `requireCapabilityJson(Cap::PURCHASE_ORDERS_REGISTER)`, like every other write.
+
+### Bill to - `CostCentresService::billTo()`
+
+`get()` adds `bill_to`; the PO page shows it beside Cost centre and `supplierPdf()` prints it under From. See [Cost centres - Developer Guide](Cost-Centres-Developer-Guide#billing-details-billto-614) for the walk up the hierarchy.
+
+```js
+        // GH #614: Bill to - the cost centre's billing details (or its parent's), so the supplier
+        // invoices the right site. Nothing is printed when the cost centre has none.
+        const bill = po.bill_to ? [po.bill_to.name].concat(String(po.bill_to.address || '').split('\n')).filter(v => v && v.trim()) : [];
+        if (bill.length) {
+            doc.setFont('helvetica', 'bold'); doc.text(S('pdf_bill_to'), 15, y);
+            doc.setFont('helvetica', 'normal');
+            const billText = doc.splitTextToSize(bill.join('\n'), 85);
+            doc.text(billText, 15, y + 5);
+            y += 9 + 5 * billText.length;
+        }
+```
+
+### The Dashboard by cost centre
+
+`dashboard()` and `overview()` take an optional `cost_centre_id` (an id, or `none`); `costCentreFilter()` turns it into `list()` filters. A site **includes the cost centres under it** - `cc_children`, which only the screens send, so the REST API's `cost_centre_id` still means that one cost centre alone:
+
+```php
+        // GH #614: cc_children - a cost centre AND the ones under it (a site with its departments), as the
+        // list and the Dashboard ask. Without it (the REST API, reports) cost_centre_id means that one alone.
+        if (!empty($f['cc_children']) && (int)($f['cost_centre_id'] ?? 0) > 0) {
+            $ids = self::costCentreTree($conn, (int)$f['cost_centre_id']);
+            $where .= ' AND po.cost_centre_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            array_push($args, ...$ids);
+            unset($f['cost_centre_id']);
+        }
+```
+
+`byCostCentre()` groups every PO this reader can see (through `allRows()`, so the 500-row page of `list()` never cuts it short) by its own cost centre - each counted on its own, **No cost centre** last.
+
+### TRAP: `PO_ROOT`
+
+The list's cost centre filter (7.1) never offered a cost centre: `index.php` and `dashboard.php` did not set `window.PO_ROOT`, so the options came from `undefinedapi/cost-centres/options.php`, failed, and the `catch` kept the box at All / No cost centre - silently. Both pages set it now, and the script defaults it:
+
+```js
+    // TRAP: PO_ROOT was only set on some pages - on the list and the Dashboard the cost centre
+    // options went to 'undefinedapi/...' and the filter silently offered nothing (GH #614). Every page
+    // lives one folder down, so '../' is always right.
+    if (!window.PO_ROOT) window.PO_ROOT = '../';
+```
+
+### Tests
+
+`tests/purchase-order-cost-centre-billing.php` - 34 checks: billing details cleaned and inherited (name and address from the same cost centre), a PO's `bill_to`, Complete (offered, refused before approval and once finished, history), the Dashboard narrowed to a department, to a site (its departments included) and to no cost centre, `list()` with and without `cc_children`, By cost centre, and the endpoints and pages over HTTP.
+
 ## Our customer number (#601)
 
 [#601](https://github.com/edmozley/freeitsm/issues/601) - the number a supplier knows you by. **One column, `suppliers.customer_number VARCHAR(100) NULL`, and every screen reads it from there**; no PO, contract or email keeps a copy. User side: [Contracts → Our customer number](Contracts#our-customer-number).

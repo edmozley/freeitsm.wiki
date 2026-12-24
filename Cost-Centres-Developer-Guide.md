@@ -104,6 +104,32 @@ TRAP: *chosen* with nothing ticked returns `1 = 0` - nothing, never everything. 
 
 **Tests:** `tests/cost-centre-observers.php` (17) - several groups per cost centre, a parent's observer sees its child, AND as well as OR, analysts and portal users, a switched-off group counts for nothing and cannot be added, observe-all = every cost centre, removing, deleting a group cascades, the endpoint lists and saves. `tests/report-packs-po-cost-centres.php` (10) - every PO by default, ticked = it and those beneath, no cost centre, nothing ticked = nothing, the spend chart and figures follow, the choices. `tests/purchase-order-party.php` - the list's *none* filter.
 
+## Billing details: `billTo()` (#614)
+
+Two columns, `billing_name` VARCHAR(150) and `billing_address` VARCHAR(1000), both NULL; saved through `resolveBillingInput()` from the screen (`api/system/cost_centres.php`) and the REST API (POST / PATCH). Read by a purchase order (`PurchaseOrdersService::get()` -> `bill_to`):
+
+```php
+    public static function billTo(PDO $conn, ?int $costCentreId): ?array
+    {
+        if (!$costCentreId || !self::billingReady($conn)) return null;
+        $st = $conn->prepare("SELECT id, code, name, parent_id, billing_name, billing_address FROM cost_centres WHERE id = ?");
+        $seen = [];
+        for ($id = $costCentreId; $id && !isset($seen[$id]) && count($seen) < 20; ) {
+            $seen[$id] = true;
+            $st->execute([$id]);
+            $r = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$r) return null;
+            if (trim((string)$r['billing_name']) !== '' || trim((string)$r['billing_address']) !== '') {
+                return ['name' => $r['billing_name'], 'address' => $r['billing_address'], 'from_code' => (string)$r['code'], 'from_name' => (string)$r['name']];
+            }
+            $id = $r['parent_id'] !== null ? (int)$r['parent_id'] : 0;
+        }
+        return null;
+    }
+```
+
+**TRAP: name and address come from the same cost centre.** Taking a child's name and its parent's address would print a bill-to that exists nowhere, so the walk stops at the first cost centre with either.
+
 ## Traps
 
 - **`api/v1/lib/openapi_schemas.php` has hand-written comments.** Never round-trip it through `var_export` (`api/v1/dev/openapi_fix.php` does exactly that on write) — add schemas by text insertion. The same for `api/v1/spec.json`: a JSON re-encode isn't byte-identical.

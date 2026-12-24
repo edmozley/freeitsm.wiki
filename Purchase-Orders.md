@@ -257,6 +257,10 @@ Reaching Delivered **stamps the day** - and that is what budgets count as spent,
 
 With **Received quantity per line** on, **Receive** moves the status along when **Move its status along** is ticked: some lines in - **Partially delivered**; everything in - **Delivered**. It never moves a PO backwards.
 
+**Complete** *([#614](https://github.com/edmozley/freeitsm/issues/614))*: when the purchasing is finished, press **Complete** at the top of the PO and confirm. It moves to your status meaning *completed* (**Completed** to start with) and stops counting as open. It is offered from **Fully approved** through **Ordered**, **Partially delivered** and **Delivered**, to anyone allowed to register POs; with several companies, a company with its own statuses uses its own. It is an ordinary status change - History records it and budgets count the PO as spent - and **Edit** can still move it elsewhere.
+
+![Complete asks first](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/614-complete.png)
+
 **When is a PO finished?** Settings -> General -> **A purchase order is finished when it is**: **Delivered** (the default, as before) or **Completed** - choose Completed if you close POs yourself after delivery, so a delivered PO stays on the Open tile until then. Rejected and Archived are always finished.
 
 ![The setting](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-po-finished-setting.png)
@@ -288,6 +292,12 @@ On an issued PO, **PDF** makes the purchase order as a PDF, and **Send** emails 
 ![Sending a PO](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-send.png)
 
 ![The PDF the supplier receives](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/purchase-orders-supplier-pdf.png)
+
+**Bill to** *([#614](https://github.com/edmozley/freeitsm/issues/614))*: when the PO's cost centre has **billing details** - an organisation or site name and a billing address, set in [System -> Cost centres](Cost-Centres#billing-details-bill-to-614) - the PO page shows **Bill to** and the PDF prints it under **From**, so the supplier invoices the right site. A department under a site uses the site's details unless it has its own. No billing details anywhere up the chain: nothing is printed, as before.
+
+![Bill to on the PO](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/614-bill-to-po.png)
+
+![Bill to on the PDF](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/614-bill-to-pdf.png)
 
 ![Send: the main contact first, and Copy to](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-send-copy.png)
 
@@ -506,6 +516,18 @@ Rejected POs never count as value, and money in different currencies is never ad
 **Choose the tiles** ([#603](https://github.com/edmozley/freeitsm/discussions/603)): **Settings -> General -> Dashboard tiles** - untick the ones your team does not use; every tile shows to start with. With several companies, choose a company under **For** and untick **The same as every company** to give it its own choice; the dashboard follows the company you are working in (in the all-companies view, the install's choice). A tile also hides itself when no status in use has its meaning and nothing is in it - no *Partially delivered* status, say.
 
 ![Choosing the tiles - for every company, or one](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/603-tiles.png)
+
+### One site or department at a time *([#614](https://github.com/edmozley/freeitsm/issues/614))*
+
+The **Cost centre** box above the tiles narrows the whole Dashboard - tiles, totals and charts - to one cost centre: a site, say, or a department. **Choosing a cost centre includes the ones under it**, so a site shows its departments' POs too. A tile then opens the list of those POs; **No cost centre** shows the ones nobody has charged yet; **All cost centres** goes back to everything. The choice is in the page address (`?cost_centre_id=`), so a site's dashboard can be bookmarked or sent. The list's own cost centre filter works the same way.
+
+![The Dashboard for one site](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/614-dashboard-site.png)
+
+**By cost centre**, at the bottom of the Dashboard: every cost centre with POs - how many, open, waiting for approval, fully approved, completed, and their value in each currency (rejected POs never counted), busiest first and **No cost centre** last. Each cost centre is counted on its own here. Choose a name to see the Dashboard for it; a number opens the list.
+
+![By cost centre](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/614-by-cost-centre.png)
+
+Setting your sites up as cost centres, step by step with pictures: [Purchase orders by site - how to use it (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Purchase-Orders-By-Site-Guide.pdf).
 
 ### One organisation at a glance
 

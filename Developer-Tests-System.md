@@ -29,6 +29,7 @@ purpose.
 | [`accounts-http.php`](#testsaccounts-httpphp) | Database + HTTP + Chrome |
 | [`purchase-orders.php`](#testspurchase-ordersphp) | Database |
 | [`purchase-orders-api.php`](#testspurchase-orders-apiphp) | Database + HTTP |
+| [`purchase-order-cost-centre-billing.php`](#testspurchase-order-cost-centre-billingphp) | Database (ZZ rows, removed) + HTTP |
 | [`purchase-order-approvals.php`](#testspurchase-order-approvalsphp) | Database (ZZ rows, removed) |
 | [`purchase-orders-settings.php`](#testspurchase-orders-settingsphp) | Database + HTTP |
 | [`purchase-order-tax.php`](#testspurchase-order-taxphp) | Database (ZZ rows, removed) |
@@ -1182,6 +1183,16 @@ The search behind Link on a PO's Linked records card: each record type found by 
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/purchase-order-link-search.php
 ```
+
+## `tests/purchase-order-cost-centre-billing.php`
+
+[#614](https://github.com/edmozley/freeitsm/issues/614): Complete, cost centre billing details (Bill to) and the Dashboard by cost centre - 34 checks. See [Purchase orders - Developer Guide](Purchase-Orders-Developer-Guide#complete-bill-to-and-the-dashboard-by-cost-centre-614).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/purchase-order-cost-centre-billing.php
+```
+
+ZZ cost centres and purchase orders, removed in `finally`. Without `FREEITSM_TEST_URL` the HTTP checks are skipped.
 
 ## `tests/purchase-orders-api.php`
 

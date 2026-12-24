@@ -65,6 +65,21 @@ This records **who may see what**. The observers' own view of their orders is th
 
 ![Observers in the Edit window of a cost centre](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/cost-centre-observers.png)
 
+## Billing details (Bill to) *([#614](https://github.com/edmozley/freeitsm/issues/614))*
+
+Where a purchase order charged to a cost centre is billed - so a main site that orders for several smaller ones can tell each supplier which site to invoice.
+
+- **Bill to (organisation or site)** - the name the invoice should be made out to.
+- **Billing address** - one line per line of the address.
+
+Both are in the cost centre's **Edit** window and both are optional. A cost centre with none uses its **parent's**: give a site its billing details once and every department under it bills there too; a department billed elsewhere gets its own. The name and the address always come from the same cost centre, never one from each. The list shows each cost centre's **Bill to** under its description - in italics when it is the parent's.
+
+![Billing details](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/614-cost-centre-billing.png)
+
+![The list, with Bill to](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/614-cost-centres-list.png)
+
+On a purchase order charged to the cost centre, **Bill to** shows on the PO page and is printed on the PDF sent to the supplier ([Purchase orders](Purchase-Orders#sending-a-po-to-the-supplier)). The REST API takes `billing_name` and `billing_address` too ([REST API - Cost centres](REST-API-Cost-Centres)). Step by step with pictures: [Purchase orders by site - how to use it (PDF)](https://github.com/edmozley/freeitsm/wiki/guides/Purchase-Orders-By-Site-Guide.pdf).
+
 ## Importing and exporting
 
 - **Export** downloads the list as an **Excel workbook (.xlsx)** or **CSV**: Code, Name, Description, Parent code, Active. The easiest way to prepare an import is to export, edit, and import again.

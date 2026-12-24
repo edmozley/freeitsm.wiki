@@ -162,6 +162,9 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 - **A subtask's project is often its parent's** *(20 December 2026, #585)*: subtasks frequently carry no `project_id`. Any rule about a task's project must read `COALESCE(t.project_id, parent's project_id)` - `taskVisibleSql()` does - or every subtask of a hidden task leaks. See [Projects internals 8.1](Projects-Internals-1-Architecture).
 
+- **Purchase orders: every page sets `window.PO_ROOT`** *(24 December 2026, [#614](Purchase-Orders-Developer-Guide#trap-po_root))*: the list and the Dashboard did not, so their cost centre options were fetched from `undefinedapi/...` and the filter silently offered nothing for a release. `purchase-orders.js` now defaults it to `'../'`.
+- **A cost centre's Bill to: name and address from the same cost centre** *(24 December 2026, [#614](Cost-Centres-Developer-Guide#billing-details-billto-614))*: `CostCentresService::billTo()` stops at the first cost centre up the chain with either, never mixing a child's name with a parent's address.
+
 ## Writing one
 
 Add a `TRAP:` when you fix something that a sensible-looking change would bring back — and a test that fails if it does. Keep it short: a trap that runs to a paragraph is a design note, and belongs in the wiki.

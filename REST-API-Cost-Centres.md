@@ -61,6 +61,8 @@ curl -s -H "$K" -H "Content-Type: application/json" -X POST "$B/cost-centres/syn
   "owner": { "id": 30, "name": "Alice Johnson", "email": "alice.johnson@example.com", "active": true },
   "owner_group": null,
   "deputy": { "id": 31, "name": "Bob Taylor", "email": "bob.taylor@example.com", "active": true },
+  "billing_name": "Acme Ohio Plant LLC",
+  "billing_address": "1 Factory Road\nColumbus, OH 43004\nUnited States",
   "created_at": "2026-10-03T09:12:00Z", "updated_at": "2026-10-03T09:12:00Z"
 }
 ```
@@ -68,6 +70,8 @@ curl -s -H "$K" -H "Content-Type: application/json" -X POST "$B/cost-centres/syn
 Writes take `code`, `name`, `description`, `parent_id` (same company; never itself or anything below it), `is_active`, and on create `company_id`.
 
 **Owner and deputy** *(5.10.0, [#160](Financial-Approvals-Design))*: `owner_user_id` or `owner_email` (a person), `owner_group_id` or `owner_group` (a people group, by exact name), `deputy_user_id` or `deputy_email`. A person must be active and in the cost centre's company; setting a person clears the group and the reverse; the deputy cannot be the owner; `null` or `""` clears. `owner.active` / `deputy.active` false means the person has since left. `POST /cost-centres/sync` items take `owner_email`, `owner_group` and `deputy_email` the same way - absent leaves them alone, which matters for a nightly sync that only knows codes.
+
+**Billing details** *([#614](Cost-Centres#billing-details-bill-to-614))*: `billing_name` (up to 150 characters) and `billing_address` (up to 1000, lines separated by `\n`) on POST and PATCH - whom a purchase order charged to this cost centre is billed to. `null` on both means the parent cost centre's are used; `null` or `""` clears. Not taken by `/cost-centres/sync`.
 
 ## The sync
 
