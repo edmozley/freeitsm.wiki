@@ -108,6 +108,14 @@ Every pack needs **Core** (the demo analysts, teams and people). Some also link 
 
 **Import all** (and `php scripts/demo_data_cli.php --all --apply`) already imports everything in an order that satisfies this.
 
+### Removing a pack, and refreshing one others depend on *(24 Dec 2026)*
+
+Every pack except Core has a **Remove** button once it is imported. It removes only the sample records that pack created - never your own - and if another pack's demo data still depends on it, nothing is removed and you are told which pack to remove first.
+
+That is how you refresh a pack others depend on. For example, to get the latest **Tickets** demo when other packs hang off it: remove the packs the message names, import **Tickets** again, then import them again.
+
+When something that is *not* demo data points at the demo - time you logged on a demo ticket, a real ticket linked to a demo one - the message names the table and how many rows, so you can delete or move them. A demo ticket's own **history** is the exception: it goes with the ticket, as it does when any ticket is deleted for good.
+
 ## Tips
 
 - On a throwaway **Docker** instance (`docker compose up`), import Core Data and you can log straight in as `admin` / `freeitsm`, or as a demo analyst with `demo1234`.
