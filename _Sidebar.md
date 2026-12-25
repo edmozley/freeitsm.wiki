@@ -243,6 +243,8 @@
   - [↳ ⚙️ REST API: Workflow](REST-API-Workflow)
   - [↳ 🏷️ REST API: Cost centres](REST-API-Cost-Centres)
   - [↳ 🏢 REST API: Companies](REST-API-Companies)
+  - [↳ 🏛️ REST API: Departments, teams and locations](REST-API-Organisation)
+    - [↳ 🛠️ Organisational data API - Developer Guide](Organisational-Data-API-Developer-Guide)
   - [↳ 📒 REST API: Chart of accounts](REST-API-Accounts)
   - [↳ 📁 REST API: Projects](REST-API-Projects)
   - [↳ 🔎 REST API: Search](REST-API-Search)

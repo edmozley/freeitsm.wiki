@@ -73,7 +73,7 @@ Why so strict: marking something confidential by mistake costs nothing, but unma
 
 ## Turning a department confidential
 
-`api/tickets/save_department.php` marks the tickets **already** in the department when the setting goes from normal to confidential ("every ticket in, or moved into"). It returns `raised`, which the settings page shows as a message. Turning it off changes nothing.
+`DepartmentsService::save()` (`includes/services/departments.php`, called by `api/tickets/save_department.php` and by `POST` / `PATCH /departments` on the REST API) marks the tickets **already** in the department when the setting goes from normal to confidential ("every ticket in, or moved into"). It returns `raised`, which the settings page shows as a message (REST: `tickets_made_confidential`). Turning it off changes nothing.
 
 ⚠️ **A trap found while testing:** `PDO::lastInsertId()` reports on the *last query run*. The first version read it after `ticketSensitivityReady()` had run its own `SELECT`s, got `0`, and so saved a **new** department's setting against no row at all: HR, created as confidential, came out normal. The ID is now read immediately after the `INSERT`.
 

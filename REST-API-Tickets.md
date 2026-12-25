@@ -460,7 +460,7 @@ Everything an integration needs to build valid writes — grab these once and ca
 | 🟢 `GET /priorities` | `🔑 reference.read` | Priorities with SLA response/resolution targets (minutes) |
 | 🟢 `GET /ticket-types` | `🔑 reference.read` | Ticket types — pass `?company_id=` to apply that company's add/hide overrides |
 | 🟢 `GET /origins` | `🔑 reference.read` | Ticket origins — `?company_id=` as above |
-| 🟢 `GET /departments` | `🔑 reference.read` | Departments |
+| 🟢 `GET /departments` | `🔑 reference.read` | Departments (`?name=`). Create and change them: [Departments, teams and locations](REST-API-Organisation) |
 
 ---
 

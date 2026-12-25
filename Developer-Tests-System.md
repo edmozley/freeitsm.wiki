@@ -1489,3 +1489,25 @@ php tests/trust-center.php
 ## `tests/report-pack-note-wrap.php`
 
 Report Packs (#618): a table footnote, a block's snapshot note and the uptime and timeline blocks' empty messages wrap inside the block. Loads the real layout engine (`assets/js/report-packs/engine.js`) in headless Chrome and measures each at 120 mm - every line must end inside the block, and the long footnote must break onto several lines. `RP_ENGINE=<path>` points it at another engine: the old one fails all 5. See [Issue 618](Issue-618-Report-Pack-Notes-Wrap).
+
+---
+
+## `tests/api-org-data.php`
+
+### What it tests
+
+The REST routes for departments, teams and locations ([developer guide](Organisational-Data-API-Developer-Guide)), over HTTP, and the three screen endpoints that now share their services. 64 checks, each refusal beside a positive control: departments and teams refused for a key for one company and for an analyst without the right; a taken name 409 with `existing_id`; PATCH changes only what is sent; `PUT /departments/{id}/teams` replaces the list and refuses an unknown team without changing it; locations made in the key's company or `company_id`, another company's location 404 and unchangeable and refused as a parent, a move into its own subtree 422, `company_id` on PATCH 422; shared locations only for an all-companies key, seen and built under by a second company but not changeable by it, unsharing with a shared child 409; `?name=` / `?parent_id=` / `?active=`; and `save_department.php`, `save_department_teams.php`, `save_team.php`, `save_asset_location.php` answering with their old sentences.
+
+### How it works
+
+A ZZ second company is added so the install is multi-company for the run; throwaway API keys (all companies, company B only, and one for an analyst without the departments or locations right, when the install has one); a forged administrator session for the screen endpoints. Everything ZZ is removed in `finally`, children first.
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=<test db> FREEITSM_TEST_URL=http://localhost/<test install> FREEITSM_SESS_DIR=<session folder> php tests/api-org-data.php
+```
+
+### If it fails
+
+A key for one company changing a department or team, or reaching another company's location, is a scope hole - treat as blocking. A screen endpoint answering differently means the move into the services changed behaviour.

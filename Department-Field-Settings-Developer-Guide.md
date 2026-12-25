@@ -375,20 +375,20 @@ function ticketDepartmentDefaultUses(PDO $conn, int $departmentId): array
 }
 ```
 
-`save_department.php` calls it only when an existing department is being saved as inactive:
+`DepartmentsService::save()` (`includes/services/departments.php`) calls it only when an existing department is being saved as inactive. Since the REST API gained department writes (25 Dec 2026), the rule lives in the service, so the Departments tab (`save_department.php`) and `PATCH /departments/{id}` refuse the same way:
 
 ```php
-    if ($id && !(int) $is_active) {
-        // GH #218: never retire a department that is a default for new tickets - new
-        // tickets would silently start with none. Replace or clear the default first.
-        require_once '../../includes/ticket_department_rules.php';
-        $usedBy = ticketDepartmentDefaultUses($conn, (int) $id);
-        if ($usedBy) {
-            throw new Exception('This department is the default for new tickets for ' . ticketDepartmentPlaceList($usedBy)
-                . '. Choose another default, or No default, on Tickets -> Settings -> Custom fields -> Department field, then deactivate it.');
+        if ($id !== null && !$active) {
+            // GH #218: never retire a department that new tickets start in.
+            $usedBy = ticketDepartmentDefaultUses($conn, $id);
+            if ($usedBy) {
+                throw new ServiceError('conflict', 'conflict', 'This department is the default for new tickets for ' . ticketDepartmentPlaceList($usedBy)
+                    . '. Choose another default, or No default, on Tickets -> Settings -> Custom fields -> Department field, then deactivate it.');
+            }
         }
-    }
 ```
+
+The screen shows the message; REST answers 409 `conflict` with it.
 
 `delete_department.php` makes the same check before its `DELETE`. The design had the Departments tab offer a replacement in its own dialog; the build points at the Department field panel instead (recorded in [Form fields design](Form-Fields-Design) 2.2 *Built*).
 

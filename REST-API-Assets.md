@@ -374,7 +374,7 @@ All under the shared `🔑 reference.read` permission:
 |----------|---------|
 | 🟢 `GET /asset-types` | Asset types (`id`, `name`, `description`, `is_active`) |
 | 🟢 `GET /asset-statuses` | Asset statuses |
-| 🟢 `GET /asset-locations` | All locations, flat, each with `parent_id` **and** its full path (`"UK › London › Office 1"`) |
+| 🟢 `GET /asset-locations` | All locations, flat, each with `parent_id` **and** its full path (`"UK › London › Office 1"`); `?name=`, `?parent_id=`. Create and change them: [Departments, teams and locations](REST-API-Organisation) |
 | 🟢 `GET /suppliers` | Suppliers with display name and a `supplies_assets` flag |
 
 ---

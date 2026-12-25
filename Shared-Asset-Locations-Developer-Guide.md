@@ -25,7 +25,7 @@ A shared row is stored with **`tenant_id` NULL**. A company-owned shared locatio
 ## The rules, enforced in the endpoints
 
 - **`get_asset_locations.php`** uses `assetLocationScope()` and returns `is_shared` per row plus `can_share`, which Settings uses to show the tick. The settings tree and every picker build from this one endpoint, so scoping it scopes them all.
-- **`save_asset_location.php`**:
+- **`save_asset_location.php`** - since 25 Dec 2026 the rules below live in `AssetLocationsService::save()` (`includes/services/asset_locations.php`), which this endpoint and the REST API (`POST` / `PATCH /asset-locations`, [REST API - organisation](REST-API-Organisation)) both call. The screen passes its active company and `analystHasAllTenantAccess()`; REST passes `company_id` (or the key's default company) and whether the key is for all companies:
   - only `analystHasAllTenantAccess()` may set `is_shared` or edit a shared row, from any company context;
   - a shared location's **parent must be shared**, or another company's tree would show an orphan;
   - **unsharing is refused while another company's assets use it**, or they would point at a location their company cannot see; and refused while shared children sit inside it;
