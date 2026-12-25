@@ -144,7 +144,7 @@ Twenty ideas, sorted by what FreeITSM already has. Suggested order: 10, 3, 11, t
 | 19 | IT news | Strong | the News module, being designed |
 | 4 | Ask IT | Good | Knowledge search; an AI answer with sources could reuse Web Chat's AI, which already follows the portal AI rules |
 | 5 | My applications | Good | Access knows what each person has; each service needs a "sign in at" address |
-| 13 | Satisfaction pulse | Good | small, but FreeITSM has no survey store yet - the answers need a home and a report |
+| 13 | Satisfaction pulse | Good | FreeITSM already has satisfaction surveys after tickets (CSAT, `includes/csat.php`, with reports) - a weekly pulse question can sit beside them *(corrected 25 Dec: I first said there was no survey store)* |
 | 14 | Report something suspicious | Good | one prominent button raising a security ticket; forwarding the email works through an existing mailbox |
 | 15 | Tip of the day | Good | knowledge articles tagged as tips, one a day |
 | 7 | Software updates | Parked | needs device management data (Intune and the like) FreeITSM does not have |

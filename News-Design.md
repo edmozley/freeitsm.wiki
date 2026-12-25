@@ -1,6 +1,6 @@
 # News - design
 
-**Status: PROPOSAL, scope widened** (25 Dec 2026). Mock-ups below for a first look; nothing is built. Follows the [portal designer](Portal-Designer-Design), which gives News its home on the portal.
+**Status: AGREED** (25 Dec 2026 - scope widened, all questions answered). Mock-ups below for a first look; nothing is built. Follows the [portal designer](Portal-Designer-Design), which gives News its home on the portal.
 
 > **The bar (Ed, 25 Dec 2026):** *"we need to be careful it's not a very lightweight module that feels like we are adding modules for its own sake. It should be extensive, integrated with other modules, have an API, maybe offer email digest, AI features, templates and maybe even integrated external news feeds."* Everything below is measured against that.
 
@@ -103,7 +103,7 @@ A draft made by another module always waits for a person to publish it: nothing 
 ### Email: a story, and a digest
 
 - **Send a story by email** to the people it is for, at publishing or later.
-- **A digest**: daily or weekly, only the stories that person has not yet read, each with its summary. Each person chooses in the portal's preferences (off, daily, weekly); the default is a setting; every email has an unsubscribe link.
+- **A digest**: daily or weekly, only the stories that person has not yet read, each with its summary. Each person chooses in the portal's preferences (off, daily, weekly); the default is a setting; every email has an unsubscribe link. The full design: [News - the email digest](News-Email-Digest-Design).
 
 ### AI
 
@@ -176,8 +176,10 @@ Every row, at stage 1 unless said:
 Only what no setting can decide:
 
 1. ~~Its own module?~~ **Yes** - Ed, 25 Dec 2026 ("News module sounds good"), on condition it is extensive and integrated (above).
-2. **Read confirmation in stage 1?** *Recommended: yes - it sets News apart, and it is small.*
-3. **Email in stage 1 or stage 2?** *Recommended: stage 2, with the digest - stage 1 is the portal; sending to everyone deserves its own care (who receives it, how often, unsubscribing).*
+2. ~~Read confirmation in stage 1?~~ **Yes** - Ed, 25 Dec 2026.
+3. ~~Email in stage 1 or stage 2?~~ **Stage 2** - Ed, 25 Dec 2026. The digest is designed already: [News - the email digest](News-Email-Digest-Design).
+
+All questions answered: the design is **AGREED**; building waits for the go-ahead.
 
 ITIL has little to say about news; the nearest practice is **relationship management** - keeping the people a service is for informed. The read confirmation also supports **information security management** (a policy everyone has acknowledged).
 
@@ -192,6 +194,7 @@ ITIL has little to say about news; the nearest practice is **relationship manage
 | 25 Dec 2026 | Drafts from other modules and from feeds always wait for a person to publish | me | nothing should announce itself to the whole organisation |
 | 25 Dec 2026 | External feeds only from addresses an administrator adds, http(s) only, never internal addresses, cleaned, attributed | me | a feed address must not become a way into the network or a way to put script on the portal |
 | 25 Dec 2026 | Five stages, each a release: the module, email, AI, the other modules, external feeds | me | every stage useful on its own; the biggest wins (the module, then email) first |
+| 25 Dec 2026 | The read confirmation in stage 1; email in stage 2; the digest designed now | Ed | "Yes and yes. But for email digest do wiki design while it's fresh in our mind" |
 
 ## Related
 
