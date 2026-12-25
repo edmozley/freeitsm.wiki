@@ -1,6 +1,6 @@
 # Portal designer - design ([#604](https://github.com/edmozley/freeitsm/issues/604))
 
-**Status: PROPOSAL** (25 Dec 2026). Nothing here is built yet except stage 0, the Cards layout from [PR #619](PR-619-Portal-Cards-Home-Page-Review).
+**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stage 0, the Cards layout from [PR #619](PR-619-Portal-Cards-Home-Page-Review), is built; stage 1 is next.
 
 ---
 
@@ -82,16 +82,38 @@ Each style is a set of theme tokens (`--radius-*`, `--shadow-*`, `--space-*`, th
 
 Choosing a template fills the page, which can then be changed. A **Reset to template** puts it back.
 
+### Your own words
+
+Different organisations use different words - one says *tickets*, another *requests*, *cases* or *calls*; one has a *Help Centre*, another a *Knowledge base*. So the designer lets you **rename what people see**:
+
+- **The menu across the top** (Dashboard, My tickets, Knowledge, Help...) - rename an item, or hide it. A module switched off for the portal still hides its item whatever you call it.
+- **Each widget's heading** (Recent tickets, Your requests, System status...), and its button words where it has them (Show more, Request a service, Get IT help).
+
+Every name is **empty by default, which means the translated default** in each person's own language - the rule #619 already uses for the two button labels. Type a name and everyone sees your words. Names are plain text, at most 60 characters, shown escaped.
+
+Renaming changes what the **portal** shows. It does not rename the module on the analyst side, in emails or in the REST API.
+
+### A design per company
+
+On a multi-company install each company can have **its own design** - its own page, its own style and its own names - because two companies served from one install are often two different brands.
+
+- There is always one **default design**, used by everyone whose company has none of its own, and by people whose company is not known.
+- A company's design starts as a copy of the default (or of a template), and can be **removed** to fall back to the default again.
+- Which design a person sees comes from **their** company (`users.tenant_id`), worked out on the server for every page. A person never chooses it, and never sees another company's.
+- An install with one company sees none of this: there is only the default design.
+
 ### Where
 
-**System -> Self-service portal -> Home page** (a new tab beside Appearance), with a live preview beside the page being designed, as Appearance already has. Who can use it is the same as who can change the portal's appearance today.
+**System -> Self-service portal -> Home page** (a new tab beside Appearance), with a live preview beside the page being designed, as Appearance already has. On a multi-company install a company picker at the top chooses which design you are editing - the default, or a company's. Who can use it is the same as who can change the portal's appearance today.
 
 ## Settings
 
 | Setting | Level | Default | Why it is a setting |
 |---|---|---|---|
 | The home page (sections, layouts, widgets, each widget's own options) | System -> Self-service portal -> Home page | the Classic template | a matter of taste |
-| Page width, corners, shadows, spacing, colour scheme | System -> Self-service portal -> Appearance | today's look | a matter of taste |
+| Page width, corners, shadows, spacing, colour scheme | per design (Appearance for the default) | today's look | a matter of taste |
+| Names of the menu items, widget headings and buttons; hiding a menu item | per design | empty = the translated default | organisations use different terminology |
+| A company's own design | per company | none - the default design applies | two companies on one install are often two brands |
 | Each widget's options (for example how many recent tickets, a label) | per widget | today's numbers | differs by organisation |
 
 ## Stages
@@ -99,25 +121,24 @@ Choosing a template fills the page, which can then be changed. A **Reset to temp
 | Stage | What | |
 |---|---|---|
 | 0 | The Cards layout (#619) | **Done** - merged 25 Dec 2026 |
-| 1 | The page model (sections, layouts, widgets) stored as rows; the home page drawn from it; Classic and Cards as templates; today's blocks as widgets with their widths | |
-| 2 | The designer: drag widgets in and between columns, add / move / remove sections, live preview, reset to template | |
-| 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme | |
+| 1 | The page model (designs, sections, layouts, widgets) stored as rows, a design per company with the default for everyone else; the home page drawn from it; Classic and Cards as templates; today's blocks as widgets with their widths | |
+| 2 | The designer: drag widgets in and between columns, add / move / remove sections, live preview, reset to template; the company picker; widget headings and button names | |
+| 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme; renaming and hiding the menu items | |
 | 4 | More widgets (text, quick links, my equipment, most-used catalogue items); count cards that filter when clicked | |
 
 ## Not in this
 
 - **Free placement** (dragging to any x and y). Fixed layouts only - see above.
 - **Other portal pages arranged by the designer.** Only the home page is designed; the other pages take the style.
-- **A different design per company** on a multi-company install. The page model leaves room for it (a design can later belong to a company), but stage 1 is one design per install - the portal settings are install-wide today.
 - **Custom HTML or CSS typed by an administrator.** No typed config; and typed HTML on the portal would be the easiest way to put script in front of every user.
 
 ## Questions
 
-Only what a setting cannot decide:
+All answered on 25 Dec 2026 (see Decisions):
 
-1. **Should the designer also let an administrator rename or hide the menu items across the top** (Dashboard, My tickets, Knowledge...)? *Recommended: no, not in this - the menu follows the modules switched on, and renaming it is a separate request.*
-2. **Is a different design per company wanted in the first version**, or is one per install enough to start? *Recommended: one per install first; per company as its own stage once someone asks.*
-3. **Should Classic stay available for ever as a template**, or become just "the starting point" once the designer exists? *Recommended: keep it for ever - it is what every existing install shows, and Reset to Classic must always bring that back.*
+1. ~~Should the designer let an administrator rename or hide the menu items?~~ **Yes** - and widget headings and buttons too: different organisations use different terminology.
+2. ~~A design per company in the first version?~~ **Yes.**
+3. ~~Should Classic stay available for ever as a template?~~ **Yes.**
 
 ITIL has nothing to say about how a portal home page is arranged; the closest practice is **service request management**, which asks that the common requests be easy to find - which both templates already do by putting the two actions first.
 
@@ -133,6 +154,11 @@ ITIL has nothing to say about how a portal home page is arranged; the closest pr
 | 25 Dec 2026 | Style settings apply to the whole portal, not just the home page | Ed agreed my proposal | the home page must not look like a different product from the next page |
 | 25 Dec 2026 | A maximum page width is a style setting, full width the default | Ed | some prefer margins; the style guide's full width stays the default |
 | 25 Dec 2026 | The Cards page uses the full width (the 1500px cap removed in the merge) | me, following the UI style guide | pages use the whole width of the screen |
+| 25 Dec 2026 | The designer can rename the menu items, widget headings and buttons, and hide menu items; an empty name means the translated default | Ed (question 1 - my recommendation was no) | "different organisations will use different terminology" |
+| 25 Dec 2026 | A design per company in the first version, with one default design for everyone else | Ed (question 2 - my recommendation was later) | two companies on one install are often two brands |
+| 25 Dec 2026 | Classic stays a template for ever | Ed (question 3) | it is what every existing install shows; Reset to Classic must always bring it back |
+| 25 Dec 2026 | Which design a person sees comes from their company (`users.tenant_id`), on the server, never chosen by them | me, following the house rule that departments and companies are access | a person must never see another company's design |
+| 25 Dec 2026 | A renamed item changes the portal only - not the analyst side, emails or the REST API | me | the portal is what the organisation's own people meet; everything else keeps one vocabulary |
 
 ## Related
 
