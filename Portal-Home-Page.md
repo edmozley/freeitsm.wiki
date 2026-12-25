@@ -67,9 +67,43 @@ On a multi-company system each company can have its own design - its own page an
 
 ![The portal with a saved design](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/portal-designer-result.png)
 
-## Coming next
+## Style
 
-The style for the whole portal - colour schemes, the header, cards, corners, shadows, spacing, fonts and buttons - chosen in the designer and shown in the preview ([stage 3](Portal-Designer-Design#stages)).
+![The Style tab, with the preview](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/portal-designer-style.png)
+
+**Style**, beside Blocks, chooses how the **whole portal** looks - every page, not only the home page - so the home page never looks like a different product from the page people click into next. Opening it switches to the preview, which shows each change straight away; nothing changes for people until you press **Save**.
+
+| Group | Option | Choices |
+|---|---|---|
+| Colour | Colour scheme | Portal (your portal's own colours), Ocean, Forest, Sunset, Berry, Violet, Slate, Graphite, or **Your own** colour from a colour picker |
+| Header | Header style | Standard, Gradient, Glass (see-through), Light |
+| | Header height | Standard, Compact, Tall |
+| | Menu buttons | Pills, Underlined, Plain text |
+| Page | Background | Plain, Soft wash, Colour mesh, Dusk |
+| | Page width | Full width, or Narrow (1200), Medium (1400), Wide (1600) - centred with margins |
+| | Spacing | Compact, Roomy |
+| Cards | Card style | Flat, Outlined, Raised, Glass, Tinted headings |
+| | Corners | Sharp, Soft, Rounded, Extra round |
+| | Shadows | None, Subtle, Soft, Floating |
+| Text | Font | Modern, Friendly, Rounded, Classic serif, Elegant serif |
+| | Text size | Smaller, Larger |
+| | Headings | Light, Bold, Heavy |
+| Buttons | Button shape | Square, Rounded, Pill |
+| | Button fill | Filled, Outlined, Soft tint |
+| | Button size | Small, Large |
+| Tables and badges | Tables | Lined, Striped, Plain, Boxed |
+| | Status badges | Solid, Outlined, Square corners |
+| Footer | Footer | None, At the end of the page, Always at the bottom of the window - with your own text (up to 200 characters, for example *IT service desk - call 0123 456 789*) |
+
+- **Every option starts at "as the look draws it"**, which changes nothing; **Reset** puts them all back.
+- **Every scheme has a light and a dark version**, each checked to stay readable. With **your own** colour, FreeITSM picks dark or white text on it by how light it is, and lightens it for dark mode.
+- **The fonts are ones already on people's computers.** FreeITSM never downloads a font from another website - that would make every visitor's browser contact it. Where a computer lacks the font, it shows the nearest one it has (the rounded font, for example, is rounded on a Mac and close to standard on Windows).
+- **A template** picked with **Use** replaces the layout and keeps your style.
+- On the full-height pages (a ticket's conversation, a course), the colours, corners and fonts apply but no footer is drawn - they have no room below.
+
+![The style on another portal page](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/portal-designer-style-help-centre.png)
+
+![The same style in dark mode](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/portal-designer-style-dark.png)
 
 ## See also
 

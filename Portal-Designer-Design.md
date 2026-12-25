@@ -1,6 +1,6 @@
 # Portal designer - design ([#604](https://github.com/edmozley/freeitsm/issues/604))
 
-**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stages 0 (the Cards layout, [PR #619](PR-619-Portal-Cards-Home-Page-Review)) and 1 (the page model - [developer guide](Portal-Designer-Developer-Guide)) are built; stage 2, the designer screen, is built too; stage 3, the style, is next.
+**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stages 0 (the Cards layout, [PR #619](PR-619-Portal-Cards-Home-Page-Review)) and 1 (the page model - [developer guide](Portal-Designer-Developer-Guide)) are built; stage 2, the designer screen, and stage 3's style are built too; renaming the menu items and stage 4's widgets are next.
 
 ---
 
@@ -123,7 +123,7 @@ On a multi-company install each company can have **its own design** - its own pa
 | 0 | The Cards layout (#619) | **Done** - merged 25 Dec 2026 |
 | 1 | The page model (designs, sections, layouts, widgets) stored as rows, a design per company with the default for everyone else; the home page drawn from it; Classic and Cards as templates; today's blocks as widgets with their widths | **Done** - 25 Dec 2026 ([developer guide](Portal-Designer-Developer-Guide)) |
 | 2 | The designer: drag widgets in and between columns, add / move / remove sections, live preview, reset to template; the company picker; widget headings and button names | **Done** - 25 Dec 2026 ([Portal home page](Portal-Home-Page)) |
-| 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme; renaming and hiding the menu items | |
+| 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme; renaming and hiding the menu items | **Style done** - 25 Dec 2026 ([Style](Portal-Home-Page#style)); renaming and hiding the menu items still to do |
 | 4 | More widgets (text, quick links, my equipment, most-used catalogue items); count cards that filter when clicked | |
 
 ## Not in this
@@ -164,6 +164,10 @@ ITIL has nothing to say about how a portal home page is arranged; the closest pr
 | 25 Dec 2026 | The preview shows sample content, never real records | me | the designer is an analyst, not a portal user; a preview must not show someone's real tickets |
 | 25 Dec 2026 | The style (stage 3) gets a wide set of options - colour schemes, header, background, cards, corners, shadows, spacing, fonts, buttons, page width - all live in the preview | Ed ("get super creative") | a matter of taste, so as much choice as can stay readable in light and dark |
 | 25 Dec 2026 | No downloaded web fonts - the font choices are families already on people's computers | me | a font fetched from another site would make every portal visitor's browser contact it |
+| 25 Dec 2026 | Styling options for buttons, the background and a sticky footer as well - plus tables, badges, header height and menu buttons | Ed ("styling options for other things like buttons, background, sticky footer etc") | the same reason: a matter of taste |
+| 25 Dec 2026 | Every style option starts at "as the look draws it", and a design with no choices loads no style sheet | me | nothing changes for an install until someone chooses |
+| 25 Dec 2026 | The colour schemes are checked for readability in light and dark; your own colour gets dark or white text by its luminance | me | a style option must never make the portal unreadable |
+| 25 Dec 2026 | No footer on the full-height app pages (a ticket's conversation, a course) | me | they size themselves to the window and have no room below |
 
 ## Related
 

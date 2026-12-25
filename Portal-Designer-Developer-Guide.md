@@ -2,7 +2,7 @@
 
 The page model behind the portal home page: designs, sections, column layouts and widgets. Design and decisions: [Portal designer - design](Portal-Designer-Design) (GH #604). The first template, Cards, came from [PR #619](PR-619-Portal-Cards-Home-Page-Review).
 
-**Built so far: stages 1 and 2** - the model, storage per company, the page drawn from it, Classic and Cards as templates; and the designer screen with its live preview. The whole-portal style (stage 3) and more widgets (stage 4) come next.
+**Built so far: stages 1 to 3** - the model, storage per company, the page drawn from it, Classic and Cards as templates; the designer screen with its live preview; and the style for the whole portal. More widgets (stage 4) come next.
 
 ## Files
 
@@ -221,6 +221,82 @@ Two blocks keep their styles in `self-service/index.php` itself rather than in `
 ### Found while building it
 
 The Ticket overview widget's styles were all scoped to the Cards look (`body.ss-dashboard-cards .resolution-donut`...), so a design that placed it under Classic drew it as plain text. They now apply in every look; only its accent colours stay with Cards. Every widget must be checked in every look, not only in the template it came from.
+
+## Stage 3: the style
+
+How the **whole portal** looks, chosen per design. Users: [Portal home page - Style](Portal-Home-Page#style).
+
+| File | What it does |
+|---|---|
+| 🟡 `includes/portal_designer.php` | `PORTAL_DESIGN_STYLE` (every option and its choices), `portalDesignStyle()`, `portalDesignStyleClasses()`, `portalDesignStyleVars()`; validated and stored with the design |
+| 🟢 `assets/css/portal-styles.css` | every choice's rules |
+| 🟡 `assets/css/theme.css` | the colour schemes' tokens, light and dark |
+| 🟡 `self-service/includes/header.php` | resolves the design on EVERY portal page; the style's classes and the style sheet |
+| 🟡 `self-service/includes/footer.php` | the footer, when chosen |
+| 🟡 `assets/js/portal-designer.js` | the Style tab; the same classes in the preview |
+| 🟡 `portal_designs.style` | TEXT, JSON - NULL when every option is at its default |
+
+### Choices, not values
+
+```php
+const PORTAL_DESIGN_STYLE = [
+    'scheme'      => ['portal', 'ocean', 'forest', 'sunset', 'berry', 'violet', 'slate', 'graphite', 'custom'],
+    'header'      => ['standard', 'gradient', 'glass', 'light'],
+    ...
+    'footer'      => ['none', 'plain', 'sticky'],
+];
+```
+
+The **first choice of each option is the default** and means "as the look draws it". Every other choice becomes one class on `<body>`, `pds-<option>-<choice>` (underscores as hyphens), on every portal page:
+
+```php
+foreach (PORTAL_DESIGN_STYLE as $k => $choices) {
+    if ($style[$k] !== $choices[0]) $classes[] = 'pds-' . str_replace('_', '-', $k) . '-' . $style[$k];
+}
+```
+
+A design with no choices adds no class, and `portal-styles.css` is not even fetched - an install that never touches the style draws exactly what it drew before (Classic: compared with 7.8.0 again after stage 3, 0 pixels differ). The only typed values are the custom accent (a `#rrggbb` from a colour picker) and the footer text (one line, 200 characters, escaped).
+
+> 🔴 **TRAP: the preview builds the same class list in JavaScript** (`styleClasses()` in `portal-designer.js`), and `inkFor()` mirrors the server's ink rule. Change one, change the other - or the preview stops being what the portal draws.
+
+### Tokens, not rules per element
+
+Most options change the theme's own **tokens** for the portal, so every rule that already reads one follows, in light and dark:
+
+```css
+body.pds-corners-rounded { --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 18px; }
+body.pds-spacing-roomy .portal-layout { --space-1: 5px; --space-2: 10px; ... }
+body.pds-text-larger { --font-size-xs: 12px; ... --font-size-4xl: 28px; }
+```
+
+The **colour schemes** are tokens in `theme.css`, one set per theme, so dark mode picks its own set without a dark rule here:
+
+```css
+body.pds-scheme-ocean { --ss-accent: var(--pds-ocean-accent); --ss-accent-hover: var(--pds-ocean-hover); --ss-accent-soft: var(--pds-ocean-soft); }
+```
+
+Every light accent carries white text at 4.5:1 or better and every dark one dark ink at 4.5:1 or better (checked with a script: 5.0 to 15.1, and 6.9 to 12.7). **Your own colour** gets its ink from the server by relative luminance - white or near-black, whichever contrasts more - and dark mode lifts it with `color-mix()`:
+
+```php
+$ink = (1.05 / ($l + 0.05)) >= (($l + 0.05) / 0.0556) ? '#ffffff' : '#111111';
+return '--pds-accent:' . $style['accent'] . ';--pds-ink:' . $ink . ';';
+```
+
+> 🔴 **TRAP: a scheme must override the Appearance header colour**, which is set on `<body>` and would otherwise win - so a scheme adds `pds-schemed`, and one rule recolours `.portal-header` and the Cards look's `--ss-dashboard-accent`.
+
+**Solid status badges** take their colour from the status (an inline style from the database). The badge is painted in that colour with an inset shadow, and the text with `-webkit-text-fill-color`, which leaves `currentColor` alone:
+
+```css
+box-shadow: inset 0 0 0 999px currentColor; -webkit-text-fill-color: var(--surface, white);
+```
+
+### The footer
+
+Drawn by `footer.php` only when chosen, never on the full-height app pages (`body.portal-app`). A page with a footer fills the window (`display: flex; min-height: 100vh`, the content taking the slack), so the footer sits at the bottom of a short page; **Always at the bottom of the window** is `position: sticky; bottom: 0`.
+
+### No downloaded fonts
+
+The font choices are families already on people's computers. A font fetched from another site would make every portal visitor's browser contact it - so it is not an option, and must not become one.
 
 ## Tests
 
