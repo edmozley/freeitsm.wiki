@@ -315,6 +315,17 @@ if ($ssHeight !== 'auto' && in_array($ssHeight, PORTAL_DESIGN_HEIGHTS, true)) {
 
 `auto` draws no frame at all, so Classic is unchanged. In the frame the panel fills it, its heading stays put and the rest scrolls (`.pd-h > .portal-section > :not(.section-header) { overflow: auto }`). A block that is hidden until it has something to show takes its frame with it (`.pd-h:has(> .portal-section[style*="display:none"])`).
 
+**Fill the column** (`fill`, Ed, 25 Dec 2026: "I love the layouts just not the gaps") stretches the block so its column ends level with the tallest column in the section:
+
+```css
+.pd-section:has(.pd-h-fill) { align-items: stretch; }
+.pd-col:has(> .pd-h-fill) { display: flex; flex-direction: column; }
+body.ss-dashboard-cards .pd-col:has(> .pd-h-fill) { display: flex; flex-direction: column; gap: var(--space-5, 20px); }
+.pd-h-fill { flex: 1 1 auto; min-height: 0; }
+```
+
+> 🔴 **TRAP: the Cards look makes every column a grid** (`body.ss-dashboard-cards .pd-col`), which outranks `.pd-col:has()`, so the flex stack is restated at the Cards look's weight - without it a filler kept its own height under Cards (found making the six-portals guide). And in that stack the Cards look's centred action buttons shrank to their content, so its children are set back to `align-self: stretch` at the same weight. On a phone there are no neighbours: a filler is Automatic there.
+
 In the preview a handle along a block's bottom edge (`[data-resize]`) is dragged with pointer events; on release the height snaps to the nearest size, and dragging back to about its own height gives Automatic again.
 
 ## The menu: your own names
