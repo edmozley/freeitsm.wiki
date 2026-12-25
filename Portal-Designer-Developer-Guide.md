@@ -1,0 +1,177 @@
+# Portal designer - developer guide
+
+The page model behind the portal home page: designs, sections, column layouts and widgets. Design and decisions: [Portal designer - design](Portal-Designer-Design) (GH #604). The first template, Cards, came from [PR #619](PR-619-Portal-Cards-Home-Page-Review).
+
+**Built so far: stage 1** - the model, storage per company, the page drawn from it, Classic and Cards as templates. The designer screen (stage 2), the whole-portal style (stage 3) and more widgets (stage 4) come next.
+
+## Files
+
+| File | What it does |
+|---|---|
+| 🟢 `includes/portal_designer.php` | the model: layouts, looks, widgets, templates; load, resolve, check, save, delete |
+| 🟡 `self-service/includes/header.php` | resolves the person's design once and sets the look's body class |
+| 🟡 `self-service/index.php` | one function per widget; the loop that draws the design |
+| 🟡 `assets/css/self-service.css` | *Portal designer layouts* (the Classic look) and the Cards look's section rules |
+| 🟢 `portal_designs`, `portal_design_sections`, `portal_design_widgets` | storage (`database/freeitsm.sql`, `includes/db_verify_schema.php`) |
+| 🟢 `tests/portal-designer.php` | the model, 36 checks |
+| 🟡 `tests/portal-home-layout.php` | the page over HTTP, 22 checks |
+
+## The model
+
+A design is plain PHP arrays - the same shape whether it came from the database or from a template:
+
+```php
+design = ['tenant_id' => 0, 'look' => 'cards', 'template' => 'cards', 'stored' => false,
+          'sections' => [ ['layout' => 'two_one', 'columns' => [ [widget, ...], [widget, ...] ]], ... ]]
+widget = ['widget' => 'tickets', 'title' => '', 'options' => ['limit' => 6, ...]]
+```
+
+The column layouts are a fixed set; each names the width of its columns, left to right:
+
+```php
+const PORTAL_DESIGN_LAYOUTS = [
+    'one'     => ['full'],
+    'halves'  => ['half', 'half'],
+    'two_one' => ['two_thirds', 'one_third'],
+    'one_two' => ['one_third', 'two_thirds'],
+    'thirds'  => ['one_third', 'one_third', 'one_third'],
+];
+```
+
+Each widget in `portalDesignWidgets()` declares the widths it fits, the module it belongs to (shown in the designer as *hidden for people who cannot use X*; the widget itself still decides whether to draw), and its options with their defaults:
+
+```php
+'tickets'   => ['widths' => ['full', 'two_thirds'], 'module' => null, 'options' => ['limit' => 0, 'show_more' => false]],
+'overview'  => ['widths' => ['two_thirds', 'half', 'one_third'], 'module' => null, 'options' => []],
+```
+
+`portalDesignWidget($type, $options, $title)` builds one entry, filling options from the defaults and dropping any it does not know.
+
+### Templates
+
+`portalDesignTemplate('classic' | 'cards', $settings)` builds a template in the same shape. The Cards template takes the button labels and the highlighted button from Appearance (`cards_service_label`, `cards_help_label`, `cards_primary_action`), so the settings #619 added keep working until a design is stored.
+
+> 🔴 **TRAP: Classic must draw exactly the 7.8.0 page.** It is `one[welcome, approvals, actions, training, counts, requests] two_one[tickets | status] one[articles]` with every recent ticket the API returns and no Show more. `tests/portal-designer.php` checks the shape, and a full-height Classic screenshot compared pixel by pixel with 7.8.0's differs by 0 pixels. Classic is kept for ever (Ed, 25 Dec 2026).
+
+## Which design a person sees
+
+```php
+function portalDesignFor(PDO $conn, int $tenantId, ?array $settings = null): array
+{
+    try {
+        if ($tenantId > 0 && ($d = portalDesignLoad($conn, $tenantId))) return $d;
+        if ($d = portalDesignLoad($conn, 0)) return $d;
+    } catch (Throwable $e) {
+        // fall through to the template - the portal must render
+    }
+    $settings = $settings ?? selfServicePortalSettings($conn);
+    return portalDesignTemplate(($settings['home_layout'] ?? 'classic') === 'cards' ? 'cards' : 'classic', $settings);
+}
+```
+
+Their company's stored design, else the stored default (`tenant_id` 0), else the template Appearance names. `portalDesignForUser()` reads the company from the person's own `users.tenant_id`.
+
+> 🔴 **TRAP: the company comes from the person's row, on the server** - never from a request parameter - so nobody can see another company's design. `tests/portal-home-layout.php` stores a design for one company and checks a person in another company never gets it.
+
+The header resolves it once, because the body class depends on the look:
+
+```php
+$ssHomeDesign = null;
+if (($activeNav ?? '') === 'dashboard') {
+    try {
+        require_once __DIR__ . '/../../includes/portal_designer.php';
+        $ssHomeDesign = portalDesignForUser(connectToDatabase(), (int)$ss_user_id, $ssAppearance);
+    } catch (Throwable $e) {
+        $ssHomeDesign = null;   // index.php falls back to Classic - the portal must render
+    }
+    if ($ssHomeDesign && $ssHomeDesign['look'] === 'cards') {
+        $ssBodyClass = trim($ssBodyClass . ' ss-dashboard-cards');
+    }
+}
+```
+
+## Drawing it
+
+Each widget is one closure in `$ssWidgets`, taking its entry. A heading comes from `$ssHeading($w, $key)`: the design's own `title`, else the translated default - the rule Ed set for renaming (25 Dec 2026). The loop draws the sections:
+
+```php
+$ssDrawn = [];
+foreach ($ssDesign['sections'] as $ssSection) {
+    $ssWidths = PORTAL_DESIGN_LAYOUTS[$ssSection['layout']] ?? ['full'];
+    echo '<div class="pd-section pd-' . htmlspecialchars($ssSection['layout']) . '">';
+    foreach ($ssWidths as $ssCi => $ssWidth) {
+        echo '<div class="pd-col pd-w-' . $ssWidth . '">';
+        foreach ($ssSection['columns'][$ssCi] ?? [] as $ssW) {
+            $ssType = $ssW['widget'] ?? '';
+            if (isset($ssDrawn[$ssType]) || !isset($ssWidgets[$ssType])) continue;   // once each - see the TRAP above
+            $ssDrawn[$ssType] = true;
+            $ssWidgets[$ssType]($ssW);
+        }
+        echo '</div>';
+    }
+    echo '</div>';
+}
+```
+
+> 🔴 **TRAP: each widget at most once.** The page's script finds a widget's containers by id, and `getElementById` finds only the first, so a second copy would be drawn and never filled. `portalDesignValidate()` refuses a design that repeats one, and the loop skips a repeat that somehow got stored. Never copy a widget's markup into a second place either - `tests/duplicate-element-ids.php` (CI) fails the file.
+
+A widget's options reach the script through its container: `#ticketsContainer` and `#requestsContainer` carry `data-limit` (0 = all), and the script slices there.
+
+> 🔴 **TRAP: the status colours and the ticket overview are worked out before the counts widget's early return** in `renderSummaryCards()`. A design may leave the counts widget out - Cards does - and the ticket badges still need their colours, the ring its numbers.
+
+## The CSS
+
+The **Classic look** draws the layouts as the page always did: `.pd-one` is a plain block (so its widgets' own margins collapse as before), and `.pd-two_one` is exactly the old portal grid:
+
+```css
+.pd-two_one, .pd-one_two, .pd-halves, .pd-thirds {
+    display: grid;
+    gap: var(--space-6, 24px);
+    align-items: start;
+    margin-bottom: var(--pd-stack, 22px);
+}
+.pd-two_one { grid-template-columns: 1fr 350px; }
+```
+
+> 🔴 **TRAP: never give `.pd-one` or `.pd-col` padding, a border or `display: grid` in the Classic look** - that stops the margins collapsing and moves Classic.
+
+The **Cards look** (`body.ss-dashboard-cards`) makes every section a grid with #619's proportions, and every column an independent stack, so the side column never moves with the number of rows in the main one:
+
+```css
+body.ss-dashboard-cards .pd-two_one { grid-template-columns: minmax(0, 1.7fr) minmax(300px, .9fr); }
+body.ss-dashboard-cards .pd-col {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5, 20px);
+    min-width: 0;
+}
+```
+
+A section whose widgets are all hidden - no training, nothing to approve - takes no room, and comes back when the script shows a block by clearing its inline `display`:
+
+```css
+.pd-section:not(:has(> .pd-col > :not(style, dialog, [hidden], [style*="display:none"], [style*="display: none"]))) { display: none; }
+```
+
+On a phone (900 pixels and narrower) every section is one column, its columns stacked in order.
+
+## Storage
+
+| Table | Columns |
+|---|---|
+| `portal_designs` | `tenant_id` (0 = the default; UNIQUE - one design per company), `look`, `template`, `updated_by`, dates |
+| `portal_design_sections` | `design_id` (FK, cascade), `sort_order`, `layout` |
+| `portal_design_widgets` | `section_id` (FK, cascade), `col` (0-based), `sort_order`, `widget`, `title` (NULL = the translated default), `options` (JSON) |
+
+`portalDesignSave()` checks the design first (`portalDesignValidate()` - known look, layouts and widgets, the right number of columns, each widget once and in a column it fits, headings and labels at most 60 characters with no control characters, options of the right kind), then replaces the company's design in one transaction. `portalDesignDelete()` removes it, so the company falls back to the default.
+
+> While adding these tables, Database Verification turned out never to restore an index whose line in `freeitsm.sql` ends in a comment - the shared parser ignored it. Fixed the same day (changelog 3752); see [Code traps](Code-Traps).
+
+## Tests
+
+- [`tests/portal-designer.php`](Developer-Tests-System#testsportal-designerphp) - 36 checks: the templates, every refusal, storing and reading back, who sees which design, the foreign keys.
+- [`tests/portal-home-layout.php`](Developer-Tests-System#testsportal-home-layoutphp) - 22 checks over HTTP, including a company's own design reaching only that company's people.
+
+## Related
+
+- [Portal designer - design](Portal-Designer-Design) · [PR #619 - review](PR-619-Portal-Cards-Home-Page-Review) · [Branding the portal - developer guide](Branding-the-Self-Service-Portal-Developer-Guide)

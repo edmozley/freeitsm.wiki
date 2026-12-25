@@ -65,6 +65,7 @@ purpose.
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
 | [`portal-home-layout.php`](#testsportal-home-layoutphp) | Database (a ZZ portal user and seven tickets, removed; the layout settings put back) + HTTP |
+| [`portal-designer.php`](#testsportal-designerphp) | Database (designs for two made-up companies and a ZZ portal user, removed; a stored default design put back) |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
 | [`cost-centre-observers.php`](#testscost-centre-observersphp) | Database (ZZ rows, removed) + HTTP |
 | [`report-packs-po-cost-centres.php`](#testsreport-packs-po-cost-centresphp) | Database (rolled back) |
@@ -295,16 +296,45 @@ If the run dies part-way, **check the portal settings by hand** before doing
 anything else; the restore may not have run.
 ---
 
+## `tests/portal-designer.php`
+
+### What it tests
+
+The portal designer's page model (`includes/portal_designer.php`, [developer guide](Portal-Designer-Developer-Guide)). 36 checks:
+
+- the **Classic template is the 7.8.0 page**, block for block, and Cards is #619's arrangement with the Appearance button settings;
+- `portalDesignValidate()` refuses an unknown look, layout or widget, the wrong number of columns, **a widget twice** (its ids would repeat), a widget in a column it does not fit, a heading over 60 characters or with a control character, and options of the wrong kind;
+- **who sees which design**: their company's, else the default, else the template - never another company's; removing a company's design falls back; saving again replaces;
+- a portal user's company comes from their own row (`users.tenant_id`);
+- deleting a design takes its sections and widgets with it (the foreign keys).
+
+### How it works
+
+Designs for made-up companies 990001 and 990002 and one ZZ portal user, all removed in `finally`. A stored default design that was there before is put back exactly.
+
+### Run it
+
+```
+php tests/portal-designer.php
+```
+
+### If it fails
+
+The Classic shape failing means an install that never touched the designer would see its home page change - treat as blocking. A design seen by the wrong company is a disclosure between companies - treat as blocking.
+
+---
+
 ## `tests/portal-home-layout.php`
 
 ### What it tests
 
-The portal home page layout - Classic or Cards ([PR #619](PR-619-Portal-Cards-Home-Page-Review), GH #604). 17 checks:
+The portal home page layout - Classic or Cards ([PR #619](PR-619-Portal-Cards-Home-Page-Review), GH #604) - and, since the [portal designer](Portal-Designer-Developer-Guide)'s stage 1, a company's own design. 22 checks:
 
 - no layout chosen, or an unknown stored one, is **Classic**;
 - **System -> Self-service portal** (`api/system/self_service_portal.php`, over HTTP as an administrator) refuses an unknown layout, a button label over 60 characters and an unknown highlighted button, and stores good ones;
 - the dashboard API returns **all seven** of a ZZ requester's tickets - not six - and how many are resolved (two closed of seven);
-- each layout's page draws its blocks with **every element id at most once**, Cards shows the stored label and the highlighted button.
+- each layout's page draws its blocks with **every element id at most once**, Cards shows the stored label and the highlighted button;
+- a design stored for one company reaches its people - its layout, its order, a heading in its own words - and **never someone in another company**.
 
 ### How it works
 

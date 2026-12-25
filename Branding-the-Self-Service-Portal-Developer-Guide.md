@@ -88,43 +88,24 @@ if (($activeNav ?? '') === 'dashboard' && ($ssAppearance['home_layout'] ?? 'clas
 
 Every Cards rule in `self-service.css` starts `body.ss-dashboard-cards`, and the page's script asks the same class (`document.body.classList.contains('ss-dashboard-cards')`), so no other portal page - and no Classic page - can be changed by it.
 
-### Each block written once
+### Drawn from a design
 
-The page's blocks are PHP closures - `$ssBlockRecentTickets(bool $cards)`, `$ssBlockRequests(bool $cards)`, `$ssBlockStatus(string $class)`, `$ssBlockArticles(string $class)`, `$ssBlockOverview()` - and each layout calls them in its own order:
+Since the [portal designer](Portal-Designer-Design)'s stage 1, the home page is drawn from a design: Classic and Cards are its two templates, and each block is a widget - one closure in `$ssWidgets`, drawn by a loop over the design's sections. How it works, with the code: [Portal designer - developer guide](Portal-Designer-Developer-Guide).
 
-```php
-<?php if ($ssCardsLayout): ?>
-<div class="ss-dashboard-content">
-    <div class="dashboard-main-column">
-        <?php $ssBlockRecentTickets(true); $ssBlockRequests(true); ?>
-    </div>
-    <div class="dashboard-sidebar">
-        <?php $ssBlockOverview(); $ssBlockStatus('dashboard-system-status'); $ssBlockArticles('dashboard-popular'); ?>
-    </div>
-</div>
-<?php else: ?>
-<?php $ssBlockRequests(false); ?>
-<div class="portal-grid">
-    <?php $ssBlockRecentTickets(false); $ssBlockStatus(''); ?>
-</div>
-<?php $ssBlockArticles(''); ?>
-<?php endif; ?>
-```
+> 🔴 **TRAP: never copy a widget's markup into a second place.** The page's script finds its containers by id, and `getElementById` finds only the first. The first version of #619 wrote four blocks twice; `tests/duplicate-element-ids.php` (CI) failed seven ids, and the copies had already lost their comments. The design model now also refuses a widget used twice.
 
-> 🔴 **TRAP: never copy a block's markup into a second layout.** The page's script finds its containers by id, and `getElementById` finds only the first. The first version of #619 wrote four blocks twice; `tests/duplicate-element-ids.php` (CI) failed seven ids, and the copies had already lost their comments. A block that should look different in a layout takes a parameter.
-
-`$ssBlockStatus` and `$ssBlockArticles` return early when Service Status or Knowledge is switched off for the portal (`portalModuleOn()`, GH #217); the **Request a service** button is drawn only with Forms on, and the highlighted button falls back to **Get IT help** without it.
+The status and articles widgets return early when Service Status or Knowledge is switched off for the portal (`portalModuleOn()`, GH #217); the **Request a service** button is drawn only with Forms on, and the highlighted button falls back to **Get IT help** without it.
 
 ### Classic must not change
 
-> 🔴 **TRAP: Cards shows six recent tickets; the API returns ten.** `api/self-service/get_dashboard.php` keeps `LIMIT 10` (Classic shows them all) and `renderRecentTickets()` takes the first six on Cards. Shortening the API for Cards changed Classic in the PR as first sent; `tests/portal-home-layout.php` fails if it comes back.
+> 🔴 **TRAP: a widget's limit is applied in the browser; the API returns ten.** `api/self-service/get_dashboard.php` keeps `LIMIT 10` (Classic shows them all) and `renderRecentTickets()` slices to the widget's `data-limit` (Cards: 6). Shortening the API for Cards changed Classic in the PR as first sent; `tests/portal-home-layout.php` fails if it comes back.
 
 ```js
-const cardsLayout = document.body.classList.contains('ss-dashboard-cards');
-if (cardsLayout) tickets = tickets.slice(0, 6);
+const limit = parseInt(container.dataset.limit || '0', 10) || 0;
+if (limit) tickets = tickets.slice(0, limit);
 ```
 
-The proof is a Classic screenshot compared pixel by pixel with 7.8.0's: 0 pixels differ.
+The proof is a full-height Classic screenshot compared pixel by pixel with 7.8.0's: 0 pixels differ - checked again after the page moved onto the design model.
 
 ### The ticket overview
 

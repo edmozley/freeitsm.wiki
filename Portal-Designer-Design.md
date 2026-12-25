@@ -1,6 +1,6 @@
 # Portal designer - design ([#604](https://github.com/edmozley/freeitsm/issues/604))
 
-**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stage 0, the Cards layout from [PR #619](PR-619-Portal-Cards-Home-Page-Review), is built; stage 1 is next.
+**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stages 0 (the Cards layout, [PR #619](PR-619-Portal-Cards-Home-Page-Review)) and 1 (the page model - [developer guide](Portal-Designer-Developer-Guide)) are built; stage 2, the designer screen, is next.
 
 ---
 
@@ -121,7 +121,7 @@ On a multi-company install each company can have **its own design** - its own pa
 | Stage | What | |
 |---|---|---|
 | 0 | The Cards layout (#619) | **Done** - merged 25 Dec 2026 |
-| 1 | The page model (designs, sections, layouts, widgets) stored as rows, a design per company with the default for everyone else; the home page drawn from it; Classic and Cards as templates; today's blocks as widgets with their widths | |
+| 1 | The page model (designs, sections, layouts, widgets) stored as rows, a design per company with the default for everyone else; the home page drawn from it; Classic and Cards as templates; today's blocks as widgets with their widths | **Done** - 25 Dec 2026 ([developer guide](Portal-Designer-Developer-Guide)) |
 | 2 | The designer: drag widgets in and between columns, add / move / remove sections, live preview, reset to template; the company picker; widget headings and button names | |
 | 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme; renaming and hiding the menu items | |
 | 4 | More widgets (text, quick links, my equipment, most-used catalogue items); count cards that filter when clicked | |

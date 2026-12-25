@@ -23,6 +23,10 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **A key line in `database/freeitsm.sql` that ends in a comment** *(2026-12-25, changelog 3752)*. The index parser (`includes/db_verify_index_parse.php`) was anchored to the end of the line, so a `-- comment` after a key made it match nothing: the index was never in `includes/db_verify_indexes.php` and never restored on an upgraded install (`uq_consumable_movements_reverses` was lost this way). The parser now drops a trailing comment first; `tests/db-verify-indexes/run.php` has a commented key in its sample. After regenerating, check the new index is in the list.
+
+- **Each portal widget once per design** *(2026-12-25, [Portal designer - developer guide](Portal-Designer-Developer-Guide#drawing-it))*. The page's script finds a widget's containers by id; a second copy is drawn and never filled. The model refuses it and the page skips it.
+
 - **Every "open purchase order" asks `isOpenStage()`** *(2026-12-23, [discussion #603](Purchase-Orders-Stage-3-Developer-Guide#after-ordered-partially-delivered-and-completed-discussion-603))*. The dashboard counted Delivered as finished and the AI tools as open until #603; one function and the `po_finished_at` setting now decide it. A new count of open POs calls it, never its own list of stages.
 
 - **Completed stamps the delivered date** *(2026-12-23, same page)*. Budgets count a PO as spent by `delivered_date`, not by its status. A PO moved straight to Completed without the stamp would be neither committed nor spent - it would vanish from its budget.
