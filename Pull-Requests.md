@@ -20,6 +20,7 @@ Newest first. "Write-up" is the review page where there is one; otherwise the pa
 
 | Merged | Pull request | What it did | By | Verdict | Write-up |
 |---|---|---|---|---|---|
+| 25 Dec 2026 | [#613](https://github.com/edmozley/freeitsm/pull/613) | Purchase order tiles and lists filtered before paging; no guessed GBP for a blank currency; contract values keep their currency's precision; recording upload cleanup; nginx / IIS / Docker hardening | @cyber-nexus-75 | Merge + fix | [PO filtering, currency and hardening - review](PR-613-PO-Filtering-Currency-Hardening-Review) |
 | 23 Dec 2026 | [#609](https://github.com/edmozley/freeitsm/pull/609) | Security hardening: logout crash, lesson HTML sanitised, backup/dump/log files and database/ never served, Docker code no longer writable by the web server, MySQL port on localhost, CI shell-injection pattern | @cyber-nexus-75 | Merge + fix | [Security fixes - review](PR-609-Security-Fixes-Review) |
 | 18 Dec 2026 | [#583](https://github.com/edmozley/freeitsm/pull/583) | Reporting: long card titles wrap inside the card | @Dr4inder | Merge | [Checklist badge and report card titles - review](Checklist-Badge-And-Report-Card-Titles-PR-Review#583---long-card-titles-wrap-inside-the-card) |
 | 18 Dec 2026 | [#582](https://github.com/edmozley/freeitsm/pull/582) | Checklists: TICKET & TASK instead of BOTH on the template badge, and the badge escaped | @Dr4inder | Merge | [Checklist badge and report card titles - review](Checklist-Badge-And-Report-Card-Titles-PR-Review#582---ticket--task-instead-of-both) |
