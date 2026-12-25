@@ -1,6 +1,6 @@
 # Power BI template - design
 
-**Status: PROPOSAL** (22 December 2026). Nothing is built. [Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), phase 1, item 11. Questions at the end.
+**Status: AGREED** (25 December 2026) - building. The template reads the **[reporting views](Reporting-On-Your-Data)**, not the REST API (see Decisions). The API sections below are kept as the record of the first proposal. [Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), phase 1, item 11. Questions at the end.
 
 ---
 
@@ -82,3 +82,6 @@ The template itself has to be built and saved in **Power BI Desktop** (Windows).
 | 22 Dec 2026 | SLA in the API | Power BI works it out / **the API returns FreeITSM's own answer** | API, via `sla_ticket_outcome()` | Power BI and FreeITSM must never disagree about a breach | me |
 | 22 Dec 2026 | Refresh | full / **incremental by `updated_since`** | incremental | large installs | me |
 | 22 Dec 2026 | Credentials | in the file / **Power BI's credential store** | store | a template is shared; a key must not be | me |
+| 25 Dec 2026 | Where the template reads from | the REST API / **the reporting views** | reporting views, through the MySQL ODBC driver | fast and simple, columns kept from release to release, and a reporting account can be given the views and nothing else; the REST API stays for installs where nothing can reach the database | me |
+| 25 Dec 2026 | Who builds the .pbit (question 1) | wait / **build it here** | built here as a Power BI project (text in the repo), checked in Power BI Desktop, saved as .pbit | Power BI Desktop is now installed on the build machine, and a text project shows every change in git | me |
+| 25 Dec 2026 | SLA (question 2) | in the API first / **a stored SLA-results table next, read by a view** | stored table, after the first template | FreeITSM works SLA out from business calendars and does not store it, so no view can show it yet | me |
