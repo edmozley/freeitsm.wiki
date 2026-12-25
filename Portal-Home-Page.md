@@ -2,7 +2,7 @@
 
 *From the release after 7.8.0. Design and decisions: [Portal designer - design](Portal-Designer-Design) ([#604](https://github.com/edmozley/freeitsm/issues/604)).*
 
-> **See it first:** [Six portals, one designer (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Six-Portals-One-Designer.pdf) - Classic, Cards and four portals made in the designer, each with exactly how it was made.
+> **See it first:** [Seven portals, one designer (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Seven-Portals-One-Designer.pdf) - Classic, Cards, four portals made in the designer and the PR #619 picture recreated, each with exactly how it was made.
 
 **System -> Portal home page** arranges the page people land on when they sign in to the self-service portal. How a home page should look is a matter of taste - one organisation wants the request catalogue front and centre, another the knowledge base, another the service status at the top - so rather than one fixed page, you build it from **blocks** in **sections**.
 
@@ -46,7 +46,7 @@ The page is a list of **sections**, top to bottom. Each has a **column layout**:
 | Show more | Recent tickets, Your requests | A link to all their tickets, or a button that shows the rest of their requests |
 | Height | every panel block | Automatic (as tall as what is in it), Small, Medium, Tall, Extra tall - what does not fit scrolls inside the block - or **Fill the column**: the block stretches so its column ends level with the columns beside it, with no gaps. In the preview, drag a block's bottom edge and it snaps to the nearest size. |
 
-> **Tidy rows:** set the **last block in each column** of a section to **Fill the column**, and every column ends level - the tallest one sets the height. The [six-portals guide](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Six-Portals-One-Designer.pdf) does this on all four made portals.
+> **Tidy rows:** set the **last block in each column** of a section to **Fill the column**, and every column ends level - the tallest one sets the height. The [seven-portals guide](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Seven-Portals-One-Designer.pdf) does this on all four made portals.
 | Request a service button / Get IT help button | Action buttons | Your own words; empty = the usual words in each person's language |
 | Highlighted button | Action buttons | Which one is filled in the portal's colour, or neither |
 
