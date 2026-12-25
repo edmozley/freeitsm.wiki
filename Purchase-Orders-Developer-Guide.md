@@ -248,25 +248,28 @@ Two screens, one set of figures. `purchase-orders/dashboard.php` (`PO_PAGE = 'da
 | `PurchaseOrdersService::partySummary($conn, $ctx, $party)` | one organisation: `supplier_id`, `customer_tenant_id` or `party_name` (a one-off, exact match) |
 | `PurchaseOrdersService::overview($conn, $ctx)` | every PO the reader can see, plus `top` per currency |
 | `summarise()` (private) | the shared figures: count, open, waiting, `years`, `months`, `money[]`, `statuses[]` |
-| `allRows()` (private) | pages through `list()` so nothing stops at 500 |
+| `allRows()` (private) | pages through `listPage()` (the raw SQL pages) so nothing stops at 500, then applies the tile / overdue / mine filters once |
 | `po.php?action=party_summary` / `overview` / `dashboard` | the endpoints (the last is the tiles) |
 | `--chart-series-1` / `--chart-series-2` in `theme.css` | issued / received, validated for both themes |
 
-**Every row, not the latest 500.** `list()` caps a page at 500, which made the tiles and any total quietly wrong on a busy install. `allRows()` pages through it and says when it gave up:
+**Every row, not the latest 500.** A SQL page holds at most 500, which made the tiles and any total quietly wrong on a busy install. `allRows()` reads the raw pages through `listPage()`, then filters once, and says when it gave up:
 
 ```php
 private const ROWS_CAP = 20000;
 private static function allRows(PDO $conn, ActorContext $ctx, array $f): array
 {
     $rows = [];
+    $capped = true;
     for ($offset = 0; $offset < self::ROWS_CAP; $offset += 500) {
-        $page = self::list($conn, $ctx, $f + ['limit' => 500, 'offset' => $offset]);
+        $page = self::listPage($conn, $ctx, array_merge($f, ['limit' => 500, 'offset' => $offset]));
         $rows = array_merge($rows, $page);
-        if (count($page) < 500) return [$rows, false];
+        if (count($page) < 500) { $capped = false; break; }
     }
-    return [$rows, true];
+    return [self::filterListRows($conn, $ctx, $rows, $f), $capped];
 }
 ```
+
+> **TRAP (PR #613, 25 Dec 2026):** the tile, *overdue* and *mine* filters need the shaped row, so they cannot go in the SQL `WHERE` - and they must run on the WHOLE result, never on one page. Filtering a page made older matches unreachable (a tile counted them, its list showed none), and stopped this loop early whenever a filtered page held fewer than 500 rows. `list()` sends a filtered request through `allRows()` and slices afterwards. See [the review](PR-613-PO-Filtering-Currency-Hardening-Review).
 
 Because it goes through `list()`, company scope (`scopeSql()`) applies with no extra code - the Dashboard can never count a PO the reader could not open. `overview()` returns `capped` and the page says so.
 
