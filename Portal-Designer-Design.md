@@ -152,6 +152,7 @@ Twenty ideas, sorted by what FreeITSM already has. Suggested order: 10, 3, 11, t
 | 12 | Connection tester | Drop | a browser can only measure the link to the FreeITSM server, not the internet - it would mislead |
 | 16 | Office availability | Out of scope | room and desk booking is a module of its own |
 | 20 | IT achievements | Leave | a leaderboard of who reported phishing or read articles can feel like surveillance |
+| 21 | Web chat (Ed, 25 Dec) | Strong | Web Chat exists; a tall chat block on the home page - the reason for block heights |
 
 ## Not in this
 
@@ -197,6 +198,7 @@ ITIL has nothing to say about how a portal home page is arranged; the closest pr
 | 25 Dec 2026 | No footer on the full-height app pages (a ticket's conversation, a course) | me | they size themselves to the window and have no room below |
 | 25 Dec 2026 | The menu: your own names (empty = the translated default) and hidden items, per design; hiding is not a permission and the home page cannot be hidden | Ed (question 1) and me | different organisations use different words; a hidden tab must never become a way round a permission |
 | 25 Dec 2026 | The 20 widget ideas sorted Strong / Good / Parked / Drop (table above) | me, for Ed | build what the data already supports first |
+| 25 Dec 2026 | Block heights: Automatic (default), Small, Medium, Tall, Extra tall, set in a block's options or by dragging its edge in the preview; content scrolls inside | Ed ("some things are more useful if they are taller eg web chat") | fixed sizes, not typed pixels: no typed config, and a page of consistent heights lines up |
 
 ## Related
 

@@ -298,6 +298,25 @@ Drawn by `footer.php` only when chosen, never on the full-height app pages (`bod
 
 The font choices are families already on people's computers. A font fetched from another site would make every portal visitor's browser contact it - so it is not an option, and must not become one.
 
+## Block heights
+
+A panel block (`PORTAL_DESIGN_TALL`: training, overview, tickets, requests, status, articles) takes a `height` option from `PORTAL_DESIGN_HEIGHTS` - `auto` (the default), `small`, `medium`, `tall`, `xtall` (240, 360, 520, 720 pixels). Ed, 25 Dec 2026: "some things are more useful if they are taller".
+
+```php
+$ssHeight = $ssW['options']['height'] ?? 'auto';
+if ($ssHeight !== 'auto' && in_array($ssHeight, PORTAL_DESIGN_HEIGHTS, true)) {
+    echo '<div class="pd-h pd-h-' . $ssHeight . '">';
+    $ssWidgets[$ssType]($ssW);
+    echo '</div>';
+} else {
+    $ssWidgets[$ssType]($ssW);
+}
+```
+
+`auto` draws no frame at all, so Classic is unchanged. In the frame the panel fills it, its heading stays put and the rest scrolls (`.pd-h > .portal-section > :not(.section-header) { overflow: auto }`). A block that is hidden until it has something to show takes its frame with it (`.pd-h:has(> .portal-section[style*="display:none"])`).
+
+In the preview a handle along a block's bottom edge (`[data-resize]`) is dragged with pointer events; on release the height snaps to the nearest size, and dragging back to about its own height gives Automatic again.
+
 ## The menu: your own names
 
 `PORTAL_DESIGN_MENU` lists the portal menu's items - the keys of `$portalNav` in `self-service/includes/header.php` - and a design stores, per item, its own name (40 characters, one line; empty = the translated default) and whether it is hidden, in `portal_designs.menu` (JSON; NULL when nothing changes). The header applies it as it draws the menu, after every rule that decides whether an item appears at all:

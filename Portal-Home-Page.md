@@ -42,6 +42,7 @@ The page is a list of **sections**, top to bottom. Each has a **column layout**:
 | Heading | every block with one | Your own words - *Your calls* instead of *Recent tickets*. Empty = the usual heading, in each person's own language. |
 | How many to show | Recent tickets, Your requests | All, or a number |
 | Show more | Recent tickets, Your requests | A link to all their tickets, or a button that shows the rest of their requests |
+| Height | every panel block | Automatic (as tall as what is in it), Small, Medium, Tall, Extra tall - what does not fit scrolls inside the block. In the preview, drag a block's bottom edge and it snaps to the nearest size. |
 | Request a service button / Get IT help button | Action buttons | Your own words; empty = the usual words in each person's language |
 | Highlighted button | Action buttons | Which one is filled in the portal's colour, or neither |
 
