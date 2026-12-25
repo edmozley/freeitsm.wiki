@@ -1,6 +1,6 @@
 # 🚨 Major incidents
 
-> **Preview (7.7.0), growing.** 7.7.0 shipped the first stage: declaring, roles, one timeline, resolving and standing down. The next release adds **child tickets**, **updates on a clock** (the status page, the people affected, stakeholders, the War Room) and the **post-incident review**. The playbook designer follows - see [Not yet](#not-yet-later-stages).
+> **Preview (7.7.0), growing.** 7.7.0 shipped the first stage: declaring, roles, one timeline, resolving and standing down. The next release adds **child tickets**, **updates on a clock** (the status page, the people affected, stakeholders, the War Room), the **post-incident review** and **your own playbooks** (stages, checklists, steps). Signals and more reporting follow - see [Not yet](#not-yet-later-stages).
 
 When something big breaks, a major incident gives the response a shape: **one person in charge, clear roles, one timeline everyone can follow, a meeting link, and a clean ending**. The incident itself stays a ticket, so nothing about tickets changes - emails with the people affected, notes, assignment, SLAs and reports all work as normal. The major incident adds the procedure around it.
 
@@ -21,7 +21,7 @@ Two lists in **Major incidents -> Settings**, both ready to use from the start:
 
 **General** (after 7.7.0) holds how it behaves: what happens to the [child tickets](#child-tickets) on Resolve (ask each time, always, never) and the status they move to; how often a major incident should be **updated** (every 30 minutes unless you change it) and the **stakeholders** each new one starts with. A role's **Reminded when an update is due** tick (Roles) decides who gets the bell besides the manager - the Communications lead, to begin with.
 
-**Review** (after 7.7.0) holds the questions every [post-incident review](#the-post-incident-review) asks - five to start with. General says whether a review is required (the default) and how many working days it is due in (five).
+**Playbooks** (after 7.7.0) holds your major incident procedure - see [Playbooks](#playbooks-your-own-procedure). **Review** (after 7.7.0) holds the questions every [post-incident review](#the-post-incident-review) asks - five to start with. General says whether a review is required (the default) and how many working days it is due in (five).
 
 Then give **Declare major incidents** to the people who may call one - service desk leads, duty managers - through a role in **System -> Roles**. Administrators have it already.
 
@@ -44,6 +44,28 @@ A ticket can have only one live major incident at a time.
 **Roles:** each has a list - choose who holds it, or **Nobody** to take it away. The manager role always has someone: give it to another person to hand over.
 
 **The timeline:** FreeITSM writes the big moments itself - declared, roles given, summary and meeting link changed, resolved or stood down. Add your own lines with the box at the top: a short sentence on what was found or decided. Newest at the top.
+
+## Playbooks: your own procedure
+
+*(after 7.7.0)* Every major incident follows a **playbook** - the procedure your organisation agreed. One ships, as the ITIL starter: **Service outage**, with four stages (*Declared, Investigating, Fix applied, Monitoring*) and a short checklist each, opening a War Room channel when it is declared.
+
+**While it runs**, the **Playbook** card shows the stages and the checklist of the stage it is in. Tick items as they are done - who ticked and when is kept. **Next** moves on; anything not ticked is named and you are asked, never stopped: at 3am the next step matters more than the box.
+
+![The Playbook card](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-playbook-card.png)
+
+**Designing one** - **Major incidents -> Settings -> Playbooks**:
+
+![Settings -> Playbooks](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-settings-playbooks.png)
+
+- **Add** a playbook, or edit one: its name, whether it is the default (there is always one) and in use, **what happens when it is declared** - open a War Room channel, open a Service Status incident (titled as the ticket, nothing public yet - whoever runs it writes what people read), set the ticket's priority - and **its own settings** where this playbook differs from Settings -> General: the update interval, the child tickets on Resolve, the review.
+
+  ![A playbook](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-playbook-dialog.png)
+- **Stage** adds a stage, with its checklist one item per line. The arrows put stages in order; untick **In use** to retire one (a stage is never deleted - major incidents point at it). Editing a checklist keeps a tick while an item's words stay the same.
+
+  ![A stage](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-stage-dialog.png)
+- **Step** on a stage adds a step: a new workflow on *A major incident enters a stage of its playbook*, already set to that stage, opened in [Workflows](Workflows) where you choose what it does - send an email, post to Teams or Slack, create a task, call a webhook. **Everything Workflows can do, a stage can do**, and the steps are listed under the stage.
+
+Several playbooks can exist - *Cyber incident* beside *Service outage* - and **Declare** offers the choice when there is more than one. Major incidents declared before playbooks run under the default one.
 
 ## Child tickets
 
@@ -137,7 +159,7 @@ Never to the person who made the change. Each can be switched off in **Preferenc
 
 ## Workflows
 
-Five triggers in **Workflows**: *A major incident is declared*, *is resolved*, *is stood down*, *A major incident update is sent* and *A major incident review is completed* - post to the Teams or Slack channel, text the duty manager, email the leadership team, the moment someone declares; and take every update to the same channel as it is sent (`{{major_incident.update.message}}`).
+Six triggers in **Workflows**: *A major incident is declared*, *is resolved*, *is stood down*, *A major incident update is sent*, *A major incident review is completed* and *A major incident enters a stage of its playbook* (a playbook's steps). Every one carries the playbook and the stage, so a workflow can act on one playbook only - post to the Teams or Slack channel, text the duty manager, email the leadership team, the moment someone declares; and take every update to the same channel as it is sent (`{{major_incident.update.message}}`).
 
 ## Everywhere else in FreeITSM
 
@@ -168,7 +190,7 @@ The [design](Major-Incidents-Design) builds the rest in stages, in this order:
 2. ✅ **Children** - linking the other tickets the outage caused, one reply to all of them, resolving them together - **next release**
 3. ✅ **Communication** - updates to chosen audiences on an interval, the two-way link with Service Status, a War Room channel - **next release**
 4. ✅ **The review** - the post-incident review with its template, actions to tasks and problems - **next release**
-5. **The playbook designer** - your own major incident procedure: stages, a checklist in each, steps from Workflows, several playbooks (a cyber incident beside a service outage). One ships as the ITIL starter.
+5. ✅ **The playbook designer** - your own major incident procedure: stages, a checklist in each, steps from Workflows, several playbooks (a cyber incident beside a service outage). One ships as the ITIL starter - **next release**
 6. **Signals and reporting** - suggestions to declare, widgets, more for the AI.
 
 ## Why it works this way

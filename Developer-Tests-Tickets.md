@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`major-incidents.php`](#testsmajor-incidentsphp) | Database (ZZ tickets, analysts, departments, major incidents, removed) + HTTP |
+| [`major-incidents-playbooks.php`](#testsmajor-incidents-playbooksphp) | Database (ZZ tickets, analysts, major incidents, a playbook, workflows, a Service Status incident, removed; the default playbook put back) + HTTP |
 | [`major-incidents-review.php`](#testsmajor-incidents-reviewphp) | Database (ZZ tickets, analysts, major incidents, reviews, a task, a problem, removed; settings put back) + HTTP |
 | [`major-incidents-comms.php`](#testsmajor-incidents-commsphp) | Database (ZZ tickets, analysts, major incidents, a Service Status incident, a War Room channel, removed; settings put back) + HTTP + the cron job |
 | [`major-incidents-ai-tools.php`](#testsmajor-incidents-ai-toolsphp) | Database (rolled back) |
@@ -743,6 +744,14 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ## `tests/major-incidents.php`
 
 [Major incidents](Major-Incidents) end to end (90 checks): declaring (on a ticket, or creating it), one live per ticket, who may declare and run one, the roles (the manager cannot be emptied, required roles before Resolve), the meeting link (http(s) only), Resolve and Stand down, the ticket notes, the workflow triggers, the notifications (and their coalescing), never more visible than its ticket, Global Search, the hover preview, links, the person and asset pages, the Watchtower card, then the endpoints and pages over HTTP. The workflow engine writes through its own connection, so it cannot be a transaction: ZZ rows, removed in `finally`.
+
+## `tests/major-incidents-playbooks.php`
+
+Stage 5, playbooks (44 checks): the ITIL starter (four stages with checklists, the War Room channel on declare, no Service Status incident); a playbook saved with its on-declare steps and own settings (a name required, an interval not offered refused); stages added at the end with their checklist (blank lines and repeats dropped) and moved; exactly one default, which cannot be switched off; declaring under it - its first stage, the Service Status incident opened with nothing public, the priority set, the playbook in `major_incident.declared`, the first stage's step run; a retired playbook refused; its settings winning (the interval, the "update due" bell after 20 minutes, children always, review optional in 3 days), the list naming it; the checklist (no role, no tick; who and when kept; a tick kept through an edit while the words stay; untick), another playbook's stage refused, moving on naming what was left and running the next stage's step with the stage in its payload; Step creating the workflow (active, the stage's condition, no actions) and listed under the stage, refused without Workflows; an older major incident under the default playbook; the endpoints and pages over HTTP. Every major incident test now also removes the War Room channel a playbook opens on declare.
+
+```bash
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/major-incidents-playbooks.php
+```
 
 ## `tests/major-incidents-review.php`
 

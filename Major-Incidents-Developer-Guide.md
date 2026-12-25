@@ -34,6 +34,10 @@ How the [Major incidents](Major-Incidents) module is built: a major incident is 
 | `major_incident_review_answers` | The questions COPIED onto a review when it starts (`question`, `hint`, `question_id` where it came from) and their `answer` |
 | `major_incident_review_questions` | The template (Settings -> Review, `Cap::MAJOR_INCIDENTS_REVIEW`); five seeded by Database Verification |
 | `major_incident_review_actions` | `review_id` -> `task_id`: the tasks its actions became |
+| `major_incident_playbooks` | Stage 5: name, `is_default` (exactly one), `is_active`, on-declare ticks (`on_declare_channel`, `on_declare_status`, `on_declare_priority_id`) and overrides (`update_every_minutes`, `children_on_resolve`, `review_mode`, `review_due_days`; NULL = General's) |
+| `major_incident_playbook_stages` | A playbook's stages, ordered; never deleted (switched off) |
+| `major_incident_stage_items` | A stage's checklist |
+| `major_incident_stage_checks` | What was ticked on a major incident - the item's words COPIED, who, when; UNIQUE (major incident, item) |
 | `major_incident_comms` | Stage 3: every update sent - `message`, `audiences` (comma separated), `wording` (JSON, own text per audience), `results` (JSON, how each went), `sent_by` |
 
 Stage 3 columns on `major_incidents`: `status_incident_id`, `warroom_channel_id`, `update_every_minutes` (NULL = Settings' default, 0 = none), `last_comms_datetime` (the update clock), `update_due_told_datetime` (the bell, once per due time), `stakeholder_emails` (one per line). On `major_incident_roles`: `gets_update_reminders`. Database Verification sets it ONCE for the role named *Communications lead* (flag `mi_reminder_roles_seeded`), so an administrator who unticks it is never overruled. Until it has run, `MajorIncidentsService::commsReady()` is false and `get()` returns `comms: null` - the card says what to run.
@@ -261,11 +265,40 @@ foreach (self::reviewQuestions($conn, true) as $q) $ins->execute([$rid, $q['id']
 
 Who may write it: `canReview()` = `canRun()` or the review's owner. `review()` (in `get()`) adds the facts drawn from the timeline - declared, resolved, minutes, `comms` + `update_sent` events, `update_due` reminders, child links. `reviewsOutstanding()` feeds the Dashboard tile (`reviews_open`) and Watchtower (`reviews_overdue`, amber); `listFor()` filters `review_open` / `review_overdue` and returns `review_status`, `review_due`, `review_overdue` per row. The AI tool gives the state only (open / overdue / completed, root cause known or not, the number of actions) - the answers are people's words and stay on the page.
 
+## 12d. Stage 5: playbooks
+
+Columns on `major_incidents`: `playbook_id` (NULL = from before playbooks: the default runs it), `stage_id`, `stage_datetime`. `declare()` validates the playbook first (an unknown or retired one is refused before any ticket is made), sets the playbook and its first stage, fires `major_incident.declared` (with the playbook in the payload), then `runOnDeclare()`: the War Room channel (a person only), the Service Status incident (`openStatusIncident()` with no services or message - its opening entry stays internal), the priority (`TicketsService::updateTicket()`), and `major_incident.stage_entered` for the first stage. Each step that fails goes on the timeline as `playbook_step_failed`; none stops the declaration.
+
+**The playbook's settings win** wherever a General setting is read for ONE major incident - `effectiveSettings()`:
+
+```php
+public static function effectiveSettings(PDO $conn, array $mi): array
+{
+    $s = self::settings($conn);
+    $p = self::playbooksReady($conn) ? self::playbook($conn, !empty($mi['playbook_id']) ? (int)$mi['playbook_id'] : null) : null;
+    if ($p) foreach (self::PLAYBOOK_OVERRIDES as $k) if ($p[$k] !== null) $s[$k] = $p[$k];
+    return $s;
+}
+```
+
+The SQL that must work over many major incidents at once (the "update due" bell, the list) uses `playbookIntervalSql()`: a join to the playbook (`COALESCE(m.playbook_id, the default's id)`) and `COALESCE(m.update_every_minutes, pb.update_every_minutes, ?)`.
+
+> **TRAP:** the interval expression holds ONE `?` (the General default) and `remindDue()` uses it three times - so it binds the default three times, in order. Adding a fourth use means a fourth bind.
+
+**Stages:** `stageFor()` (in `get()` as `stage`) gives the stages in use, the current one with its items and ticks, and `next`. `checkItem()` and `moveToStage()` are for anyone who `canSend()` (a role on it, its manager, the declare permission); `moveToStage()` returns the items left unticked and never refuses because of them. `saveStage()` replaces a checklist from one-item-per-line text, **matching by words**: an unchanged item keeps its id (and so its ticks), a reworded one is a new item.
+
+**Steps are workflows.** Nothing about steps is stored in the playbook tables: a stage's steps are the workflows on `major_incident.stage_entered` with a condition `major_incident.stage.id equals <id>`. `stageSteps()` finds them; `addStageStep()` creates one (active, no actions) for the Workflows editor to finish. `dispatch()` adds `major_incident.playbook {id, name}` and `major_incident.stage {id, name}` to every major incident trigger (`stage_entered` passes the stage it entered, which wins).
+
+**The ITIL starter** is seeded by Database Verification when the table is empty: *Service outage*, four stages with checklists, the War Room channel on declare - and NOT the Service Status incident (what the public reads is a person's decision).
+
+The trigger family `major_incident` is in `WorkflowEngine::TRIGGER_MODULES` (`major-incidents`), so its workflows stop while the module is off - missing since 7.7.0, found by `tests/module-availability.php` on 25 Dec 2026.
+
 ## 12. Tests
 
 | Test | Checks |
 |---|---|
 | `tests/major-incidents.php` | 90 - declare, roles, resolve / stand down, visibility, search, preview, links, person / asset, Watchtower, notifications, stage 2 children (link, suggestions, one update, resolve together), the endpoints and pages over HTTP |
+| `tests/major-incidents-playbooks.php` | 44 - stage 5: the starter seeded, a playbook with its steps and settings, one default, stages and checklists (ticks kept by words), declaring under it (first stage, Service Status incident, priority, the triggers), its settings winning (interval, the bell, children, review), ticking and moving on, steps as workflows, an older major incident under the default, HTTP |
 | `tests/major-incidents-review.php` | 51 - stage 4: settings, working days, started on Resolve (required / optional / not on Stand down), the template copied, who may write it, Complete's rules, actions as tasks on the ticket, the problem linked, outstanding / overdue on the Dashboard, Watchtower, the list and the AI tool, the trigger, HTTP |
 | `tests/major-incidents-comms.php` | 67 - stage 3: the interval (settings and per major incident), the due time, who may send, one update to several audiences with own wording (a failure named, the others sent), Service Status open / public updates / link back / resolved with it, the War Room channel, stakeholders, the bell once per due time, the reminded roles, the endpoints, page and cron job |
 | `tests/major-incidents-ai-tools.php` | 17 - company scope, the confidential block and allow policies, status |
@@ -278,4 +311,4 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 
 ## 13. Design decisions
 
-On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5; stage 2's children as ticket links with Ask by default; stage 3's audiences, the 30-minute default interval, who is reminded and who may send; stage 4's review on every resolved major incident, the copied questions and working days.
+On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5; stage 2's children as ticket links with Ask by default; stage 3's audiences, the 30-minute default interval, who is reminded and who may send; stage 4's review on every resolved major incident, the copied questions and working days; stage 5's playbooks, steps as workflows and the starter without a public status incident.

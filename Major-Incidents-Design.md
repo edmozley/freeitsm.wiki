@@ -1,6 +1,6 @@
 # 🚨 Major incidents - design
 
-**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)). **Stage 1 BUILT** - shipped in 7.7.0 as a preview; the New-Module-Checklist rows done 25 Dec 2026 ([user page](Major-Incidents), [developer guide](Major-Incidents-Developer-Guide)). **Stage 2 BUILT** (children, 25 Dec 2026), **Stage 3 BUILT** (communication, 25 Dec 2026) and **Stage 4 BUILT** (the review, 25 Dec 2026). Stages 5-6 being built in order. Was **PROPOSAL** (11 December 2026).
+**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)). **Stage 1 BUILT** - shipped in 7.7.0 as a preview; the New-Module-Checklist rows done 25 Dec 2026 ([user page](Major-Incidents), [developer guide](Major-Incidents-Developer-Guide)). **Stage 2 BUILT** (children, 25 Dec 2026), **Stage 3 BUILT** (communication, 25 Dec 2026) **Stage 4 BUILT** (the review, 25 Dec 2026) and **Stage 5 BUILT** (playbooks, 25 Dec 2026). Stage 6 being built. Was **PROPOSAL** (11 December 2026).
 
 ## The request
 
@@ -202,6 +202,12 @@ Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That
 | 25 Dec 2026 | Stage 4: actions and the unknown root cause | a list on the review / **tasks and a problem** | tasks on the major incident's ticket; a problem linked to it | the design: "actions become tasks, root cause not known becomes a problem" - followed up where the work is done | me, following the design |
 | 25 Dec 2026 | Stage 4: who may write it | the manager only / **its owner, the manager, anyone allowed to declare** | those three | the owner can be handed on (a new owner gets the bell) | me |
 | 25 Dec 2026 | Stage 4: overdue reviews | an email every day / **Watchtower and the list** | Watchtower (amber) and the Review overdue filter; the bell only when it starts or is handed on | a daily nag teaches people to ignore it; Watchtower is where the team looks | me |
+| 25 Dec 2026 | Stage 5: how a stage's steps are stored | a new action list in the playbook / **ordinary workflows on a "enters a stage" trigger, conditioned on the stage** | workflows: Step creates one and opens it in the Workflows editor | Q5: "steps from Workflows" - no second action editor, and anything new in Workflows is in playbooks for free | me, following Q5 |
+| 25 Dec 2026 | Stage 5: the starter's on-declare steps | the design's "channel + status incident + notify the manager" / **channel + notify the manager** | the War Room channel on; the Service Status incident OFF (one tick to switch on) | a status incident is public the moment it exists; what the public reads is a person's decision - the Communication card prompts for it | me (deviates from the design table; said here) |
+| 25 Dec 2026 | Stage 5: "Resolved" as a stage | five stages ending in Resolved / **four stages; Resolve ends it** | Declared, Investigating, Fix applied, Monitoring - then Resolve | Resolve already exists with its own rules (required roles, children, review); a "Resolved" stage would be a second way to say it | me |
+| 25 Dec 2026 | Stage 5: an unticked checklist | blocks Next / **asked, never blocked** | Next names what is left and asks | at 3am the next step matters more than the box; the timeline keeps what was left | me |
+| 25 Dec 2026 | Stage 5: criteria, roles and review questions per playbook | per playbook now / **shared by all playbooks for now** | shared; per playbook when someone needs it | the interval, children and review settings are what differ most between procedures; the lists stay one place to keep | me |
+| 25 Dec 2026 | Stage 5: per-company playbooks and the Process Mapper export | in this stage / **later** | not yet - one install-wide list; the Process Mapper drawing later | keep stage 5 to what runs the procedure; both are additions, nothing to undo | me |
 
 ## Related pages
 
