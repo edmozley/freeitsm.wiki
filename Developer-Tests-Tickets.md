@@ -6,6 +6,10 @@ a calendar.
 
 | Test | Needs |
 |---|---|
+| [`major-incidents.php`](#testsmajor-incidentsphp) | Database (ZZ tickets, analysts, departments, major incidents, removed) + HTTP |
+| [`major-incidents-ai-tools.php`](#testsmajor-incidents-ai-toolsphp) | Database (rolled back) |
+| [`report-packs-major-incidents.php`](#testsreport-packs-major-incidentsphp) | Database (rolled back) |
+| [`api-major-incidents.php`](#testsapi-major-incidentsphp) | Database (ZZ keys, tickets, major incidents, removed) + HTTP |
 | [`webchat-formatting.php`](#testswebchat-formattingphp) | HTTP + Chrome (a one-off page, removed) |
 | [`webchat-article-images.php`](#testswebchat-article-imagesphp) | Database (ZZ605P articles, pictures, widget and chats, removed) + HTTP + the mock AI server |
 | [`ai-transparency.php`](#testsai-transparencyphp) | Database (ZZAIT widgets and chats, the setting put back) + HTTP + Chrome (a one-off page, removed) |
@@ -733,3 +737,19 @@ Pictures from Knowledge articles in web chat answers ([#605](https://github.com/
 ```
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/webchat-article-images.php
 ```
+
+## `tests/major-incidents.php`
+
+[Major incidents](Major-Incidents) end to end (74 checks): declaring (on a ticket, or creating it), one live per ticket, who may declare and run one, the roles (the manager cannot be emptied, required roles before Resolve), the meeting link (http(s) only), Resolve and Stand down, the ticket notes, the workflow triggers, the notifications (and their coalescing), never more visible than its ticket, Global Search, the hover preview, links, the person and asset pages, the Watchtower card, then the endpoints and pages over HTTP. The workflow engine writes through its own connection, so it cannot be a transaction: ZZ rows, removed in `finally`.
+
+## `tests/major-incidents-ai-tools.php`
+
+The MCP / Talk tools `search_major_incidents` and `get_major_incident` (17 checks): a second company made first, the key's company scope, a confidential ticket under the block policy (subject, summary, meeting link and timeline kept home, its words not searchable) and the allow policy, status filters, the timeline fenced as outsider text. One transaction, rolled back.
+
+## `tests/report-packs-major-incidents.php`
+
+The three Report Pack blocks on fixed March 2001 data (14 checks): declared / resolved / stood down in the period, the average time to resolve (stood down left out), live now, the trend, the list (newest first, how long each ran), and the toolbox (the area in the designer's `AREAS`). Rolled back.
+
+## `tests/api-major-incidents.php`
+
+The REST API over HTTP (29 checks): the lookup lists, declare (new ticket, existing ticket, `409 already_major`), list and search, read, PATCH (a non-http link refused), updates, roles (the manager cannot be emptied), resolve (`422 roles_missing` first) and stand down (a reason required), and the permissions: read-only key, a key without the module, another company's key (404s).

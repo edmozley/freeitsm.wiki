@@ -53,6 +53,25 @@
 | 22 demo data | added 22 Dec 2026 |
 | 24 translations | done 23 Dec 2026 - all 22 locales, through the gated pipeline (i18n gate 100%) |
 
+## Major incidents against this list (24-25 Dec 2026)
+
+Stage 1 shipped in 7.7.0 as a **preview**, with rows 1-4, 18, 22 and 24 done (Ed's choice: the release also carried security fixes). The rest followed on 25 Dec:
+
+| Rows | State |
+|---|---|
+| 1-4, 18, 22, 24 | done in stage 1 (24 Dec) - schema, service, capability + manifest, launcher and `--mi-*` tokens, three workflow triggers, demo data, 22 locales |
+| 5-10 | checked 25 Dec: every screen in light, dark and at 390 px, every tab, button and dialog clicked; one fault found and fixed - the module was missing from `MODULE_ACCENT_PREFIX`, so dark mode used the header red as the accent (Logistics had the same gap; `tests/module-accent.php` now catches it) |
+| 11 MCP / Talk | `search_major_incidents`, `get_major_incident` - as visible as the ticket, confidential ones kept home |
+| 12 Report Packs | `mi.kpis`, `mi.trend`, `mi.list`, area `major_incidents` in `AREAS` |
+| 13 search, 15 palette, 16 recent + preview | `listFor()` (MI-0007 too), type `major_incident`, `canSee()` gates |
+| 14 REST API | [REST API: Major incidents](REST-API-Major-Incidents) - openapi_check PASS |
+| 17 linked records | `major_incident` in `entityLinkTypes()` |
+| 19 notifications | `major_incident.role`, `major_incident.ended` |
+| 20 Watchtower | live now, roles to fill, ended in 30 days - page and extension |
+| 21 person / asset pages | the person's page card; the asset Tickets tab pill |
+| 23 Bingo | four cards |
+| 25 wiki | [Major incidents](Major-Incidents), [Developer Guide](Major-Incidents-Developer-Guide), REST page, [test catalogue](Developer-Tests-Tickets) |
+
 ## Related
 
 - [UI Style Guide](UI-Style-Guide) · [Help page house style](Help-Page-House-Style) · [Code traps](Code-Traps)

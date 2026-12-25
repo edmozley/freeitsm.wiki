@@ -1,6 +1,6 @@
 # 🚨 Major incidents - design
 
-**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)); building starts with stage 1. Was **PROPOSAL** (11 December 2026).
+**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)). **Stage 1 BUILT** - shipped in 7.7.0 as a preview; the New-Module-Checklist rows done 25 Dec 2026 ([user page](Major-Incidents), [developer guide](Major-Incidents-Developer-Guide)). Stages 2-6 being built in order. Was **PROPOSAL** (11 December 2026).
 
 ## The request
 
