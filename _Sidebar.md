@@ -858,6 +858,7 @@
 ### Bugs resolved
 
 - [🐞 Bugs resolved](Bugs-Resolved)
+  - [↳ 🗑️ #615 There was no way to delete a contract](Issue-615-Contracts-No-Delete)
   - [↳ 📝 #618 A Report Pack note ran off a 16:9 slide](Issue-618-Report-Pack-Notes-Wrap)
   - [↳ 📝 #605 Web chat never showed pictures added in the editor](Issue-605-Web-Chat-Editor-Pictures)
   - [↳ 📝 #611 A contract's description lost its line breaks](Issue-611-Contract-Description-Line-Breaks)

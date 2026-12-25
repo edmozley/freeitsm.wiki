@@ -34,6 +34,7 @@ Save / Cancel pinned in a sticky footer at the bottom of the scrolling main pane
 Read-only detail view with all fields organised into sections. Contract-terms content displayed in read-only tabs. Header buttons:
 - **Task** — opens an inline modal that prefills sensible defaults (title, description, due date = notice date or end date, assignee = contract owner) and links the new [task](Tasks) back via `contract_id`
 - **Calendar** — same pattern for a new [calendar event](Calendar)
+- **Delete** *(after 7.7.0, [#615](https://github.com/edmozley/freeitsm/issues/615))* — outlined, beside Edit. A confirmation says what goes (the contract, its terms, its earlier terms and its equipment links) and what is kept and only loses its link (tasks, calendar events, purchase orders, domains, projects, documents). It cannot be undone: for a contract that has simply ended, give it an inactive status instead, which keeps its history. See [#615 write-up](Issue-615-Contracts-No-Delete).
 
 Below the contract details: an **Equipment** panel, plus **Related Tasks** and **Related Calendar Events** sections listing everything currently linked.
 

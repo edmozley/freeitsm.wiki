@@ -162,7 +162,7 @@ $contractCols = ", l.contract_id,
 - `saveLicence()` writes `contract_id` on update **only when it is sent** - the form sends it only when it offered the field (`licenceContracts !== null`), so an analyst without Contracts cannot clear a link by saving.
 - A licence linked to a contract the reader cannot see gets the option *A contract you cannot see* with that id, so saving keeps it.
 - `get_licences.php?with=contracts` adds the picker list (null without Contracts access); `?contract_id=N` lists one contract's licences for `contracts/view.php` (`loadRelatedLicences()`, behind `CT_SHOW_SOFTWARE`).
-- TRAP: Database Verification creates no foreign keys, so `ContractsService::deleteContract()` clears `software_licences.contract_id` itself, beside tasks, calendar events and RFPs.
+- TRAP: Database Verification creates no foreign keys, so `ContractsService::deleteContract()` clears `software_licences.contract_id` itself, beside tasks, calendar events, RFPs and (since #615) purchase orders; it also detaches the contract's documents with `documentsDetachParent()`.
 - `contractLinkReady()` guards every use - before Database Verification the field is hidden and nothing is written.
 
 Tests: `tests/software-licence-contract.php` (9 checks, including the list endpoint over HTTP).

@@ -36,6 +36,7 @@ never a broad pattern like `COMP%` that could match a real machine.
 | [`contract-description-lines.php`](#testscontract-description-linesphp) | `ZZ611` | Database (removed) + HTTP + Chrome (a one-off page, removed) |
 | [`contract-customer-party.php`](#testscontract-customer-partyphp) | `ZZ` | Database (rolled back) |
 | [`contracts-data-protection.php`](#testscontracts-data-protectionphp) | `ZZ569` | Database (deleted in finally) |
+| [`contract-delete.php`](#testscontract-deletephp) | `ZZCD` | Database (deleted in finally) + HTTP (the page and the real endpoint) |
 | [`contract-notice.php`](#testscontract-noticephp) | `ZZ-NT` | Nothing for the arithmetic; the database (deleted in finally) |
 | [`rfp-companies.php`](#testsrfp-companiesphp) | `ZZ` | Database (rolled back) |
 | [`asset-label-designs.php`](#testsasset-label-designsphp) | test company `987654` | Nothing; part 2 the database |
@@ -365,6 +366,20 @@ php tests/cmdb-typed-fields.php
 A wrong column means data is being written where nothing will read it. A changed
 error message means an API consumer that matched on the old text has broken —
 change it back, or treat it as a deliberate API change and document it.
+
+---
+
+## `tests/contract-delete.php`
+
+### What it tests
+
+Deleting a contract (#615), 7 checks. A ZZ contract with a purchase order and a document linked to it: the contract page carries the Delete button; the real `api/contracts/delete_contract.php` endpoint deletes it; the contract is gone; the purchase order and the document still exist and neither points at the contract any more. On the old code 3 fail (no button, the purchase order still linked, the document still linked). See [#615 write-up](Issue-615-Contracts-No-Delete).
+
+### Run it
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/contract-delete.php
+```
 
 ---
 
