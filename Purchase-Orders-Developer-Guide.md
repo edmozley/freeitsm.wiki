@@ -271,7 +271,7 @@ private static function allRows(PDO $conn, ActorContext $ctx, array $f): array
 
 > **TRAP (PR #613, 25 Dec 2026):** the tile, *overdue* and *mine* filters need the shaped row, so they cannot go in the SQL `WHERE` - and they must run on the WHOLE result, never on one page. Filtering a page made older matches unreachable (a tile counted them, its list showed none), and stopped this loop early whenever a filtered page held fewer than 500 rows. `list()` sends a filtered request through `allRows()` and slices afterwards. See [the review](PR-613-PO-Filtering-Currency-Hardening-Review).
 
-Because it goes through `list()`, company scope (`scopeSql()`) applies with no extra code - the Dashboard can never count a PO the reader could not open. `overview()` returns `capped` and the page says so.
+Because it goes through `listPage()`, company scope (`scopeSql()`) applies with no extra code - the Dashboard can never count a PO the reader could not open. `overview()` returns `capped` and the page says so.
 
 **The month list is arithmetic, not dates.** The first version built it with `strtotime("-N months")` (local time) and `gmdate()` (UTC); across the October clock change one month came out twice and October vanished. The test caught it:
 
