@@ -1,6 +1,6 @@
 # 🚨 Major incidents
 
-> **Preview (7.7.0).** This is the first stage of the module: declaring, roles, one timeline, resolving and standing down, and everywhere else in FreeITSM that shows it. Children, communication, the review and the playbook designer come in later releases - see [Not yet](#not-yet-later-stages).
+> **Preview (7.7.0), growing.** 7.7.0 shipped the first stage: declaring, roles, one timeline, resolving and standing down. The next release adds **child tickets** and **updates on a clock** (the status page, the people affected, stakeholders, the War Room). The review and the playbook designer follow - see [Not yet](#not-yet-later-stages).
 
 When something big breaks, a major incident gives the response a shape: **one person in charge, clear roles, one timeline everyone can follow, a meeting link, and a clean ending**. The incident itself stays a ticket, so nothing about tickets changes - emails with the people affected, notes, assignment, SLAs and reports all work as normal. The major incident adds the procedure around it.
 
@@ -18,6 +18,8 @@ Two lists in **Major incidents -> Settings**, both ready to use from the start:
 
 - **Criteria** - what makes an incident major for *your* organisation. Four to start with: many people or more than one site affected, a business-critical service down or badly degraded, customers or the public affected, security or personal data at risk. Whoever declares ticks the ones it meets, so later you can see why each was declared. Rename, reorder, add your own; untick **In use** to retire one (major incidents already declared keep it).
 - **Roles** - who does what while it runs. Three to start with: **Major incident manager** (always held, cannot be removed, can be renamed), **Communications lead** and **Technical lead**. Tick **Required** on a role that must be held before a major incident can be resolved.
+
+**General** (after 7.7.0) holds how it behaves: what happens to the [child tickets](#child-tickets) on Resolve (ask each time, always, never) and the status they move to; how often a major incident should be **updated** (every 30 minutes unless you change it) and the **stakeholders** each new one starts with. A role's **Reminded when an update is due** tick (Roles) decides who gets the bell besides the manager - the Communications lead, to begin with.
 
 Then give **Declare major incidents** to the people who may call one - service desk leads, duty managers - through a role in **System -> Roles**. Administrators have it already.
 
@@ -41,6 +43,55 @@ A ticket can have only one live major incident at a time.
 
 **The timeline:** FreeITSM writes the big moments itself - declared, roles given, summary and meeting link changed, resolved or stood down. Add your own lines with the box at the top: a short sentence on what was found or decided. Newest at the top.
 
+## Child tickets
+
+*(after 7.7.0)* When twenty people report the same outage, link their tickets to the major incident as **child tickets** instead of working each one separately.
+
+![Child tickets on a major incident](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-children.png)
+
+- **Add** in Child tickets: search, tick the tickets, **Link**. They are ordinary parent / child [ticket links](Linking-Tickets), so each ticket shows its parent too. **Unlink** takes the link away and leaves the ticket alone.
+- **Might be about the same outage** suggests open tickets raised since just before it was declared that share a CMDB object, or words in the subject, with it - in the same company. Nothing is linked until you press **Add**.
+- **Update everyone** sends one update to the person who raised each open child ticket - by email, **on their own ticket**, from its mailbox, so a reply comes back to it.
+- **Resolve** can move the open child tickets to a closed status with it, each with an internal note naming the major incident and what fixed it. Ask each time (the default), always or never: **Settings -> General**.
+
+## Updates and communication
+
+*(after 7.7.0)* ITIL asks for regular updates while a major incident runs - to the people affected, to the business, on the status page. The **Communication** card puts that on a clock.
+
+![The Communication card](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-comms-card.png)
+
+**The update interval.** Every 30 minutes unless you change it - for every major incident in Settings -> General, or for this one in its card. The card says when the next update is due; when it is late, the card and a banner at the top turn red:
+
+![The overdue banner](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-overdue.png)
+
+When an update is due, the **manager** and whoever holds a role marked **Reminded when an update is due** get a bell - once for each due time, and the reminder goes on the timeline, so a late update shows in the review.
+
+**Update** writes it once and sends it where you tick:
+
+![Send an update](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-send-update.png)
+
+| Audience | What happens |
+|---|---|
+| (always) | It is written on the timeline, and the update clock starts again |
+| **Status page** | A **public** update on the linked Service Status incident - it shows on the status page and the self-service portal |
+| **People affected** | An email to whoever raised each open child ticket, on their own ticket |
+| **Stakeholders** | An email to each address listed on the major incident, from its ticket - so a reply comes back to it |
+| **War Room channel** | A message in its War Room channel, with its reference |
+
+**Own wording** under an audience gives it a different text - plain words for the status page, more detail for the team. If one audience fails (no mailbox, say), the others still go, the toast names the one that failed and so does the timeline. Teams, Slack or a webhook: a [workflow](#workflows) on *A major incident update is sent* takes every update there.
+
+**Service Status.** **New** opens a Service Status incident for it - the services affected, how badly, and the first message people see - and links the two; **Link** chooses one already open. The [Service Status](Service-Status) board shows the major incident beside its incident:
+
+![New Service Status incident](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-status-new.png)
+
+![The Service Status board, with the major incident beside it](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-status-board.png)
+
+**War Room.** **New** opens a public [War Room](War-Room) channel named after it; **Link** chooses a channel you can post in. **Unlink** (either) takes the link away and leaves the incident or channel exactly as it is.
+
+**Stakeholders** - managers, service owners, the business - are listed on each major incident (**Edit**, one address per line). A new one starts with the list in Settings -> General.
+
+**Who may send updates:** anyone holding a role on it (the Communications lead writes most of them), its manager, and anyone allowed to declare. Linking the status page or the War Room, and the interval and stakeholders, are for whoever may run it.
+
 ## Ending it
 
 | | When | What it asks |
@@ -48,18 +99,23 @@ A ticket can have only one live major incident at a time.
 | **Resolve** | The service is back | Optionally what fixed it. Refused while a required role is held by nobody - the message names them. |
 | **Stand down** | It turned out not to be major | Why - required, and kept. |
 
+When it has a Service Status incident, **Resolve** offers to resolve that too (ticked), with what fixed it as the public message:
+
+![Resolve, with the status page too](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-resolve-status.png)
+
 Both go on the timeline and as an internal note on the ticket. **The ticket stays open** so it is closed in the usual way. An ended major incident stays in the list and on the Dashboard as history.
 
 ## Notifications
 
 - **Given a role** on a major incident (the manager when one is declared) - you are told in the bell, and by email if you choose.
 - **One you hold a role on has ended** - resolved or stood down.
+- **The next update is due** on one you manage, or hold a role reminded about updates on *(after 7.7.0)*.
 
 Never to the person who made the change. Each can be switched off in **Preferences**.
 
 ## Workflows
 
-Three triggers in **Workflows**: *Major incident declared*, *Major incident resolved* and *Major incident stood down* - post to the Teams or Slack channel, text the duty manager, open a Service Status incident, email the leadership team, the moment someone declares.
+Four triggers in **Workflows**: *A major incident is declared*, *is resolved*, *is stood down* and *A major incident update is sent* - post to the Teams or Slack channel, text the duty manager, email the leadership team, the moment someone declares; and take every update to the same channel as it is sent (`{{major_incident.update.message}}`).
 
 ## Everywhere else in FreeITSM
 
@@ -87,8 +143,8 @@ Three triggers in **Workflows**: *Major incident declared*, *Major incident reso
 The [design](Major-Incidents-Design) builds the rest in stages, in this order:
 
 1. ✅ Declare, roles, the timeline, resolve and stand down - **this release**
-2. **Children** - linking the other tickets the outage caused, one reply to all of them, resolving them together.
-3. **Communication** - updates to chosen audiences on a cadence, the two-way link with Service Status, a War Room channel.
+2. ✅ **Children** - linking the other tickets the outage caused, one reply to all of them, resolving them together - **next release**
+3. ✅ **Communication** - updates to chosen audiences on an interval, the two-way link with Service Status, a War Room channel - **next release**
 4. **The review** - the post-incident review with its template, actions to tasks and problems.
 5. **The playbook designer** - your own major incident procedure: stages, a checklist in each, steps from Workflows, several playbooks (a cyber incident beside a service outage). One ships as the ITIL starter.
 6. **Signals and reporting** - suggestions to declare, widgets, more for the AI.

@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`major-incidents.php`](#testsmajor-incidentsphp) | Database (ZZ tickets, analysts, departments, major incidents, removed) + HTTP |
+| [`major-incidents-comms.php`](#testsmajor-incidents-commsphp) | Database (ZZ tickets, analysts, major incidents, a Service Status incident, a War Room channel, removed; settings put back) + HTTP + the cron job |
 | [`major-incidents-ai-tools.php`](#testsmajor-incidents-ai-toolsphp) | Database (rolled back) |
 | [`report-packs-major-incidents.php`](#testsreport-packs-major-incidentsphp) | Database (rolled back) |
 | [`api-major-incidents.php`](#testsapi-major-incidentsphp) | Database (ZZ keys, tickets, major incidents, removed) + HTTP |
@@ -740,7 +741,15 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 
 ## `tests/major-incidents.php`
 
-[Major incidents](Major-Incidents) end to end (74 checks): declaring (on a ticket, or creating it), one live per ticket, who may declare and run one, the roles (the manager cannot be emptied, required roles before Resolve), the meeting link (http(s) only), Resolve and Stand down, the ticket notes, the workflow triggers, the notifications (and their coalescing), never more visible than its ticket, Global Search, the hover preview, links, the person and asset pages, the Watchtower card, then the endpoints and pages over HTTP. The workflow engine writes through its own connection, so it cannot be a transaction: ZZ rows, removed in `finally`.
+[Major incidents](Major-Incidents) end to end (90 checks): declaring (on a ticket, or creating it), one live per ticket, who may declare and run one, the roles (the manager cannot be emptied, required roles before Resolve), the meeting link (http(s) only), Resolve and Stand down, the ticket notes, the workflow triggers, the notifications (and their coalescing), never more visible than its ticket, Global Search, the hover preview, links, the person and asset pages, the Watchtower card, then the endpoints and pages over HTTP. The workflow engine writes through its own connection, so it cannot be a transaction: ZZ rows, removed in `finally`.
+
+## `tests/major-incidents-comms.php`
+
+Stage 3, communication (67 checks): the update interval in Settings -> General (only the choices offered) and per major incident, the default stakeholders (lower-cased, each once, a bad address named), the due time 30 minutes after it was declared, who may send (a role on it, not a bystander), one update to several audiences - the status page in its own wording as a PUBLIC update, a War Room channel not linked failing on its own while the status page still went, an unknown audience ignored, the row kept with its results - and the `major_incident.update_sent` trigger; Service Status opened, linked, the link back for the board, a second refused; the War Room channel opened (public, named after it), an update posted there, unlink keeps it; the bell to the manager and the communications lead only, once per due time, none with no interval, the clock reset by an update; the reminded roles; the endpoints, the page, Settings and the Service Status board over HTTP; `cron/major_incident_updates.php` runs and is registered; Resolve resolving the Service Status incident with the note as its public message. ZZ rows removed in `finally`, the General settings put back.
+
+```bash
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/major-incidents-comms.php
+```
 
 ## `tests/major-incidents-ai-tools.php`
 

@@ -17,6 +17,8 @@ How the [Major incidents](Major-Incidents) module is built: a major incident is 
 | `includes/feature_bingo/cards/major-incidents.php` | Feature Bingo |
 | `database/demo-data/major-incidents.json` | Demo pack (needs Core + Tickets) |
 | `lang/*/major-incidents.php` | Strings, 22 locales |
+| `cron/major_incident_updates.php` | Stage 3: the "update due" bell (job `major_incident_updates`, every 5 minutes while one is active) |
+| `api/service-status/get_dashboard.php`, `service-status/index.php` | Stage 3: the link back - the major incident beside its Service Status incident |
 
 ## 2. Tables
 
@@ -28,6 +30,9 @@ How the [Major incidents](Major-Incidents) module is built: a major incident is 
 | `major_incident_roles` | The roles list; `is_manager` (exactly one, cannot be removed), `is_required` |
 | `major_incident_role_holders` | Who holds which role on which major incident |
 | `major_incident_events` | The timeline |
+| `major_incident_comms` | Stage 3: every update sent - `message`, `audiences` (comma separated), `wording` (JSON, own text per audience), `results` (JSON, how each went), `sent_by` |
+
+Stage 3 columns on `major_incidents`: `status_incident_id`, `warroom_channel_id`, `update_every_minutes` (NULL = Settings' default, 0 = none), `last_comms_datetime` (the update clock), `update_due_told_datetime` (the bell, once per due time), `stakeholder_emails` (one per line). On `major_incident_roles`: `gets_update_reminders`. Database Verification sets it ONCE for the role named *Communications lead* (flag `mi_reminder_roles_seeded`), so an administrator who unticks it is never overruled. Until it has run, `MajorIncidentsService::commsReady()` is false and `get()` returns `comms: null` - the card says what to run.
 
 Every table has `is_demo` (Ed: demo data uses `is_demo` columns in new tables).
 
@@ -106,7 +111,7 @@ foreach (array_unique(array_map('intval', $analystIds)) as $to) {
 
 ## 6. Workflows
 
-Three triggers in `workflow/includes/engine.php`: `major_incident.declared`, `.resolved`, `.stood_down`, with `major_incident.*` fields (reference, status, summary, bridge_url, manager...). The service calls `self::dispatch()` after the change and its ticket note.
+Four triggers in `workflow/includes/engine.php`: `major_incident.declared`, `.resolved`, `.stood_down` and (stage 3) `.update_sent`, with `major_incident.*` fields (reference, status, summary, bridge_url, manager...; `update_sent` adds `major_incident.update.message` and `.audiences`). The service calls `self::dispatch($conn, $event, $miId, $extra)` after the change and its ticket note; `$extra` is merged into the `major_incident` payload.
 
 > **TRAP:** the workflow engine writes through its **own** connection, so the tests that declare cannot run in a transaction - they make ZZ rows and delete them in `finally`.
 
@@ -170,11 +175,76 @@ Routes in `api/v1/lib/routes.php`, the section in `spec.json`, schemas `MajorInc
 
 `includes/module_accent.php` points a module's `--accent` at its own hand-tuned set only if the module is in `MODULE_ACCENT_PREFIX`. Major incidents (`mi`) and Logistics (`lgx`) were missing, so their pages used the header colour as the accent - too dark to read as text in dark mode. Fixed 25 Dec 2026; `tests/module-accent.php` now fails if any `--<x>-accent` set in `theme.css` is unmapped.
 
+## 12a. Stage 2: child tickets
+
+The children are the major incident ticket's **parent / child links** (`ticket_links`, relation `parent`, source = the parent) - the Linking Tickets cascade, built once. `addChildren()` goes through `ticketLinkCreate()` so the same rules apply as on the ticket, plus the analyst's own ticket access:
+
+```php
+foreach (array_unique(array_map('intval', $ticketIds)) as $tid) {
+    if ($tid <= 0) continue;
+    $num = ticketLinkNum($conn, $tid);
+    if ($ctx->actorId > 0 && !analystCanAccessTicket($conn, $ctx->actorId, $tid)) { $refused[] = [$num ?: '#' . $tid, 'Ticket not found.']; continue; }
+    $r = ticketLinkCreate($conn, $ctx->actorId, (int)$mi['ticket_id'], $tid, 'parent_of');
+    if (!empty($r['success'])) $added[] = $num; else $refused[] = [$num, (string)($r['error'] ?? 'Could not link it.')];
+}
+```
+
+`suggestions()` offers open tickets raised since just before it was declared, not already a child of anything, in the **same company** - shared CMDB objects first, then significant words in the subject:
+
+```php
+// The same company - and a NULL company IS the Default one (the link picker's own rule).
+$def = (int)getDefaultTenantId($conn);
+$tid = $mt['tenant_id'] === null ? $def : (int)$mt['tenant_id'];
+$where .= $tid === $def ? ' AND (t.tenant_id IS NULL OR t.tenant_id = ?)' : ' AND t.tenant_id = ?';
+```
+
+> **TRAP:** a ticket's `tenant_id` NULL means the Default company. Comparing `t.tenant_id = ?` with the Default id found nothing on a single-company install, and the suggestions were always empty.
+
+`api/major-incidents/incidents.php?action=linkable` uses `ticketLinkableList()` (the link picker's own search) and then drops what the analyst cannot open - `ticketLinkableList()` does not check departments. Settings -> General (`Cap::MAJOR_INCIDENTS_GENERAL`): `mi_children_on_resolve` (`ask` / `always` / `never`, default `ask`) and `mi_children_status_id` (default: the first closed status).
+
+## 12b. Stage 3: communication
+
+**One update, several audiences** - `sendUpdate()`. Each audience is tried on its own, so one failing never stops the others; every result is kept and a failure named on the timeline:
+
+```php
+foreach ($audiences as $a) {
+    try {
+        $results[$a] = self::sendTo($conn, $ctx, $mi, $a, $textFor($a));
+    } catch (Throwable $e) {
+        $results[$a] = ['error' => $e instanceof ServiceError ? $e->getMessage() : 'It could not be sent.'];
+        if (!$e instanceof ServiceError) error_log('major incidents: send to ' . $a . ': ' . $e->getMessage());
+    }
+}
+```
+
+`sendTo()`: `status` -> `ServiceStatusService::saveIncident(['id' => ..., 'comment' => $text, 'is_internal' => false])` (public); `people` -> the stage 2 emails (`emailChildren()`); `stakeholders` -> `mailboxSendSimple()` from the major incident ticket's mailbox with its `[SDREF:...]`, filed with `templateSaveSentEmail()`; `channel` -> `warRoomSend()` as the sender, after `warRoomCanPostChannel()`. `recordComms()` writes the `major_incident_comms` row, the `comms` timeline line, and resets the clock (`last_comms_datetime = now`, `update_due_told_datetime = NULL`).
+
+> **TRAP:** `ServiceStatusService::saveIncident()` begins its OWN transaction, unconditionally. Nothing that calls it (`openStatusIncident()`, `sendTo('status')`, `resolveStatusIncident()`) may run inside one - PDO refuses a second `beginTransaction()`.
+
+**The bell** - `remindDue()`, from `cron/major_incident_updates.php` (job `major_incident_updates`, every 5 minutes, needed only while a major incident is active). A major incident is due when `COALESCE(last_comms_datetime, declared_datetime) + interval <= now`; it is told **once per due time**, claimed by one UPDATE so two runs never tell twice:
+
+```php
+$claim = $conn->prepare("UPDATE major_incidents SET update_due_told_datetime = UTC_TIMESTAMP() WHERE id = ? AND (update_due_told_datetime IS NULL OR update_due_told_datetime = ?)");
+$claim->execute([$miId, $m['update_due_told_datetime']]);
+if ($claim->rowCount() !== 1) continue;
+```
+
+The people: the manager and the holders of every role with `gets_update_reminders` - notification type `major_incident.update_due` (on by default), and an `update_due` line on the timeline.
+
+**Service Status, both ways.** `openStatusIncident()` (services, impact, a first PUBLIC message; with no message the opening entry stays internal) or `linkStatusIncident()`; `forStatusIncidents()` gives the Service Status board its link back (only what the analyst may see: Major incidents access and the ticket). `close(..., $resolveStatus)` resolves it into the first status marked resolved, with the resolve note as the public message - a failure goes on the timeline and never stops the Resolve. Service Status access (`analystCanAccessModule(..., 'service-status')`) is checked for every one of these; the War Room ones check `war-room` and `warRoomCanPostChannel()`.
+
+**Who may send:** `canSend()` = `canRun()` (declare permission or the manager) **or** any role on it - the Communications lead must be able to. Links, the interval and the stakeholders stay with `canRun()`.
+
+**Settings** (Settings -> General): `mi_update_every_minutes` (one of `CADENCE_CHOICES` = 0, 15, 30, 45, 60, 90, 120, 240; default 30), `mi_stakeholder_emails` (copied onto each new major incident at declare). Per major incident: `update_every_minutes` (NULL = the default).
+
+**AI:** `get_major_incident` adds when the last update went out and whether the next is overdue, and whether it is on the status page / has a War Room channel - facts, no text.
+
 ## 12. Tests
 
 | Test | Checks |
 |---|---|
-| `tests/major-incidents.php` | 74 - declare, roles, resolve / stand down, visibility, search, preview, links, person / asset, Watchtower, notifications, the endpoints and pages over HTTP |
+| `tests/major-incidents.php` | 90 - declare, roles, resolve / stand down, visibility, search, preview, links, person / asset, Watchtower, notifications, stage 2 children (link, suggestions, one update, resolve together), the endpoints and pages over HTTP |
+| `tests/major-incidents-comms.php` | 67 - stage 3: the interval (settings and per major incident), the due time, who may send, one update to several audiences with own wording (a failure named, the others sent), Service Status open / public updates / link back / resolved with it, the War Room channel, stakeholders, the bell once per due time, the reminded roles, the endpoints, page and cron job |
 | `tests/major-incidents-ai-tools.php` | 17 - company scope, the confidential block and allow policies, status |
 | `tests/report-packs-major-incidents.php` | 14 - the three blocks on fixed March 2001 data, the toolbox |
 | `tests/api-major-incidents.php` | 29 - REST over HTTP: read-only key, no-module key, another company's key |
@@ -185,4 +255,4 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 
 ## 13. Design decisions
 
-On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5.
+On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5; stage 2's children as ticket links with Ask by default; stage 3's audiences, the 30-minute default interval, who is reminded and who may send.
