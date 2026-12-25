@@ -56,6 +56,94 @@ Hex validated **both ways** — on save and on read — because the value is wri
 
 > 🔴 **Bump `self-service-patterns.css?v=` whenever the patterns change.** Softening them from 7% to 3% once reached *nobody*, because the version was set in an earlier commit and never moved. The change looked done and was not.
 
+## Home page layout
+
+*PR #619 by @azmix2000 - review: [PR-619-Portal-Cards-Home-Page-Review](PR-619-Portal-Cards-Home-Page-Review). The next step is the [portal designer](Portal-Designer-Design).*
+
+### The settings
+
+Four `system_settings` rows, read through `selfServicePortalSettings()` like the rest of Appearance:
+
+| Key | Values | Default | Read by |
+|---|---|---|---|
+| `self_service_home_layout` | `SELF_SERVICE_HOME_LAYOUTS` = `classic`, `cards` | `classic` | `self-service/includes/header.php` (the body class), `self-service/index.php` |
+| `self_service_cards_service_label` | up to 60 characters, no control characters; empty = the translated default | empty | `self-service/index.php` |
+| `self_service_cards_help_label` | the same | empty | `self-service/index.php` |
+| `self_service_cards_primary_action` | `SELF_SERVICE_PRIMARY_ACTIONS` = `service`, `help` | `service` | `self-service/index.php` |
+
+Like the colours, they are checked **both ways**: `api/system/self_service_portal.php` refuses an unknown layout, label or button, and `selfServicePortalSettings()` turns an unknown stored layout or button back into the default:
+
+```php
+'home_layout'         => in_array($get('self_service_home_layout'), SELF_SERVICE_HOME_LAYOUTS, true)
+                         ? $get('self_service_home_layout') : 'classic',
+```
+
+### One body class, scoped to the dashboard
+
+```php
+if (($activeNav ?? '') === 'dashboard' && ($ssAppearance['home_layout'] ?? 'classic') === 'cards') {
+    $ssBodyClass = trim($ssBodyClass . ' ss-dashboard-cards');
+}
+```
+
+Every Cards rule in `self-service.css` starts `body.ss-dashboard-cards`, and the page's script asks the same class (`document.body.classList.contains('ss-dashboard-cards')`), so no other portal page - and no Classic page - can be changed by it.
+
+### Each block written once
+
+The page's blocks are PHP closures - `$ssBlockRecentTickets(bool $cards)`, `$ssBlockRequests(bool $cards)`, `$ssBlockStatus(string $class)`, `$ssBlockArticles(string $class)`, `$ssBlockOverview()` - and each layout calls them in its own order:
+
+```php
+<?php if ($ssCardsLayout): ?>
+<div class="ss-dashboard-content">
+    <div class="dashboard-main-column">
+        <?php $ssBlockRecentTickets(true); $ssBlockRequests(true); ?>
+    </div>
+    <div class="dashboard-sidebar">
+        <?php $ssBlockOverview(); $ssBlockStatus('dashboard-system-status'); $ssBlockArticles('dashboard-popular'); ?>
+    </div>
+</div>
+<?php else: ?>
+<?php $ssBlockRequests(false); ?>
+<div class="portal-grid">
+    <?php $ssBlockRecentTickets(false); $ssBlockStatus(''); ?>
+</div>
+<?php $ssBlockArticles(''); ?>
+<?php endif; ?>
+```
+
+> 🔴 **TRAP: never copy a block's markup into a second layout.** The page's script finds its containers by id, and `getElementById` finds only the first. The first version of #619 wrote four blocks twice; `tests/duplicate-element-ids.php` (CI) failed seven ids, and the copies had already lost their comments. A block that should look different in a layout takes a parameter.
+
+`$ssBlockStatus` and `$ssBlockArticles` return early when Service Status or Knowledge is switched off for the portal (`portalModuleOn()`, GH #217); the **Request a service** button is drawn only with Forms on, and the highlighted button falls back to **Get IT help** without it.
+
+### Classic must not change
+
+> 🔴 **TRAP: Cards shows six recent tickets; the API returns ten.** `api/self-service/get_dashboard.php` keeps `LIMIT 10` (Classic shows them all) and `renderRecentTickets()` takes the first six on Cards. Shortening the API for Cards changed Classic in the PR as first sent; `tests/portal-home-layout.php` fails if it comes back.
+
+```js
+const cardsLayout = document.body.classList.contains('ss-dashboard-cards');
+if (cardsLayout) tickets = tickets.slice(0, 6);
+```
+
+The proof is a Classic screenshot compared pixel by pixel with 7.8.0's: 0 pixels differ.
+
+### The ticket overview
+
+`get_dashboard.php` adds `ticket_summary.resolved` - the person's tickets in a status with `is_closed = 1` - beside `total` and the per-status counts. `renderTicketOverview()` draws the ring as a CSS `conic-gradient` from `--resolved-pct`, in the portal's accent:
+
+```css
+background: conic-gradient(var(--ss-dashboard-accent) 0 var(--resolved-pct, 0%), var(--surface-3, #e9eff3) var(--resolved-pct, 0%) 100%);
+```
+
+`--ss-dashboard-accent` is the header colour when one is set, else the portal accent, so the page follows the branding.
+
+### Dark mode
+
+> 🔴 The filled button uses **`--on-accent`**, never `--ss-on-accent`. Inside `.portal-layout`, `--on-accent` turns dark in dark mode because the dark-mode portal accent is a light green; `--ss-on-accent` stays white for the header bar. White on that green was unreadable on the first version of #619.
+
+### Tests
+
+[`tests/portal-home-layout.php`](Developer-Tests-System#testsportal-home-layoutphp) - 17 checks.
+
 ---
 
 ## See also

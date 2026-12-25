@@ -64,6 +64,7 @@ purpose.
 | [`ticket-link-relation.php`](#teststicket-link-relationphp) | Database (one transaction, rolled back) |
 | [`utc-connection.php`](#testsutc-connectionphp) | Database (temporary table only) |
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
+| [`portal-home-layout.php`](#testsportal-home-layoutphp) | Database (a ZZ portal user and seven tickets, removed; the layout settings put back) + HTTP |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
 | [`cost-centre-observers.php`](#testscost-centre-observersphp) | Database (ZZ rows, removed) + HTTP |
 | [`report-packs-po-cost-centres.php`](#testsreport-packs-po-cost-centresphp) | Database (rolled back) |
@@ -292,6 +293,34 @@ blocking.
 
 If the run dies part-way, **check the portal settings by hand** before doing
 anything else; the restore may not have run.
+---
+
+## `tests/portal-home-layout.php`
+
+### What it tests
+
+The portal home page layout - Classic or Cards ([PR #619](PR-619-Portal-Cards-Home-Page-Review), GH #604). 17 checks:
+
+- no layout chosen, or an unknown stored one, is **Classic**;
+- **System -> Self-service portal** (`api/system/self_service_portal.php`, over HTTP as an administrator) refuses an unknown layout, a button label over 60 characters and an unknown highlighted button, and stores good ones;
+- the dashboard API returns **all seven** of a ZZ requester's tickets - not six - and how many are resolved (two closed of seven);
+- each layout's page draws its blocks with **every element id at most once**, Cards shows the stored label and the highlighted button.
+
+### How it works
+
+It creates `zz-home-layout@example.invalid` with seven tickets `ZZ home layout N`, and removes them in `finally`; the four layout settings are read first and **put back exactly as they were**. The page is fetched over HTTP with a session file written for the call. The `<body>` tag's class is read, not the whole page - the page's own script names the Cards class.
+
+**Control:** with the PR's own `get_dashboard.php` (`LIMIT 6`) the seven-tickets check fails with 6.
+
+### Run it
+
+```
+FREEITSM_TEST_URL=http://localhost/<test install> php tests/portal-home-layout.php
+```
+
+### If it fails
+
+The seven-tickets check failing means the API was shortened for Cards, which changes Classic for every install that never chose Cards - put `LIMIT 10` back and slice in the browser. A repeated id means a block's markup was copied into a second layout instead of called. If the run dies part-way, check `system_settings` for `self_service_home_layout` by hand.
 ---
 
 ## `tests/module-availability.php`

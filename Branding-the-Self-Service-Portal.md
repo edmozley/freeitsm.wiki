@@ -46,6 +46,31 @@ All are drawn faintly enough to sit behind a page of text without competing with
 
 > If a pattern ever looks stronger than it should, **hard-refresh** (Ctrl-F5). The browser caches the stylesheet, and a change to how faint they are does not reach you until it reloads.
 
+## Home page layout
+
+*From the release after 7.8.0. Contributed by @azmix2000 ([PR #619](PR-619-Portal-Cards-Home-Page-Review)).*
+
+Two layouts for the page people land on:
+
+- **Classic (as today)** - the default. Nothing changes unless you pick the other one.
+- **Cards** - **Request a service** and **Get IT help** as large buttons beside the welcome; **Recent tickets** and **Your requests** (six of each, with **Show more**) in the main column; a **Ticket overview** - a ring showing how many of the person's tickets are resolved, and how many are in each open status - then **System status** and **Popular articles** beside them.
+
+![The Cards home page](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/pr619-cards-full-width.png)
+
+When you pick **Cards**, three more settings appear:
+
+| Setting | What it does | Default |
+|---|---|---|
+| Service request button label | the words on the button that opens the request catalogue, up to 60 characters | empty - *Request a service* in the person's own language |
+| Get IT help button label | the words on the button that raises a ticket | empty - *Get IT help* in the person's own language |
+| Highlighted button | which of the two is filled in the portal's accent colour | Request a service |
+
+Leave a label empty and everyone sees it in their own language; type one and everyone sees your words. **Request a service** is not shown while Forms is switched off for the portal, and **Get IT help** is then the highlighted one.
+
+Cards follows your header colour and works in dark mode and on a phone, where everything stacks into one column.
+
+**What comes next:** the [portal designer](Portal-Designer-Design) - arrange the home page yourself from these blocks, with Classic and Cards as the templates you start from.
+
 ---
 
 ## See also
