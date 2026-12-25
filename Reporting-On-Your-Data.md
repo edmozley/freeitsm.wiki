@@ -64,9 +64,17 @@ Replace `freeitsm` with your database's name, and `'%'` with the address the rep
 1. Install the free **MySQL ODBC driver** ("Connector/ODBC") from mysql.com - 64-bit if your Office is 64-bit. (It works with MariaDB too.)
 2. In Excel: **Data -> Get Data -> From Other Sources -> From ODBC**.
 3. Choose **(None)** for the data source name, open **Advanced options**, and give a connection string such as
-   `Driver={MySQL ODBC 9.0 Unicode Driver};Server=your-db-server;Database=freeitsm;` - the exact driver name is shown in Windows' *ODBC Data Sources* app.
+   `Driver={MySQL ODBC 26.7 Unicode Driver};Server=your-db-server;Database=freeitsm;` - the exact driver name (it changes with the version) is shown in Windows' *ODBC Data Sources (64-bit)* app.
 4. Sign in with the **freeitsm_reports** account, pick a view (or paste one of the [worked queries](Reporting-Queries) into **Advanced options -> SQL statement**), and **Load**.
 5. **Data -> Refresh All** brings it up to date whenever you like.
+
+This is what you get - the open tickets from `reporting_tickets`, read through an account that can see only the reporting views (tested with Excel for Microsoft 365 and Connector/ODBC 26.7, on a test install with made-up data):
+
+![Open tickets loaded into Excel from reporting_tickets](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reporting-excel-open-tickets.png)
+
+And a worked query - [open tickets by status](Reporting-Queries#open-tickets-by-status) - with an ordinary Excel chart on top. Refresh, and the table and the chart both update:
+
+![Open tickets by status, with a chart, in Excel](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reporting-excel-by-status.png)
 
 **Power BI Desktop**
 1. Install the same MySQL ODBC driver, or use Power BI's own **MySQL database** connector (it asks for the MySQL Connector/NET the first time).
