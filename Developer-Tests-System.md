@@ -1511,3 +1511,22 @@ FREEITSM_TEST_DATABASE=<test db> FREEITSM_TEST_URL=http://localhost/<test instal
 ### If it fails
 
 A key for one company changing a department or team, or reaching another company's location, is a scope hole - treat as blocking. A screen endpoint answering differently means the move into the services changed behaviour.
+
+---
+
+## `tests/reporting-views.php`
+
+### What it tests
+
+The reporting views and worked queries ([developer guide](Reporting-Views-Developer-Guide)). **Files only** (54 checks, in CI): each view's SELECT gives exactly the columns its data dictionary lists, in order, every line aliased, every column described, no message bodies or descriptions, a positive control (an undocumented column is caught), and every worked query reads only the views. **With a database** (90): the views are created, a second run changes nothing, a dropped view comes back, the real columns match, row counts equal the tables', no row without a company, and ZZ tickets prove the rules - trash left out, a confidential subject NULL and flagged, the Default company filled in, owner_id over the stale assigned-analyst column, a closed status counted as closed, clock minutes to close; every worked query runs.
+
+### Run it
+
+```
+php tests/reporting-views.php                                        # files only
+FREEITSM_TEST_DATABASE=<test db> php tests/reporting-views.php       # also creates the views there and checks them
+```
+
+### If it fails
+
+A column mismatch means the data dictionary and the view disagree - fix the view's `columns` or its SELECT, then regenerate the wiki pages (`php scripts/gen_reporting_docs.php <wiki folder>`). A confidential subject showing is a privacy fault - treat as blocking.
