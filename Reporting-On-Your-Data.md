@@ -76,11 +76,25 @@ And a worked query - [open tickets by status](Reporting-Queries#open-tickets-by-
 
 ![Open tickets by status, with a chart, in Excel](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reporting-excel-by-status.png)
 
-**Power BI Desktop**
-1. Install the same MySQL ODBC driver, or use Power BI's own **MySQL database** connector (it asks for the MySQL Connector/NET the first time).
-2. **Get data -> MySQL database**, server and database name, then **Advanced options** to paste a [worked query](Reporting-Queries) - or leave it empty and tick the views you want.
-3. Sign in with **freeitsm_reports** (Database tab, not Windows).
-4. Build the report. To refresh it on a schedule in the Power BI service, the on-premises data gateway must be able to reach your database.
+**Power BI Desktop** (tested with Power BI Desktop from the Microsoft Store and Connector/ODBC 26.7)
+1. Install the same **MySQL ODBC driver** as for Excel.
+2. **Get data -> Get data from another source**, search for **ODBC** and choose **Odbc**.
+3. Set **Data source name** to **(None)**, open **Advanced options**, and give the connection string - driver, server and database only, never the password. Leave **SQL statement** empty to pick views, or paste a [worked query](Reporting-Queries) there. **OK**.
+
+   ![Power BI's From ODBC dialog with the connection string](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reporting-powerbi-odbc.png)
+
+4. On the **Database** tab, sign in with the **freeitsm_reports** account, then **Connect**.
+
+   ![Signing in with the reporting account](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reporting-powerbi-signin.png)
+
+5. The **Navigator** lists what the account can see - with an account set up as in step 2 above, the four reporting views and nothing else. Tick the ones you want and **Load** (or **Transform Data** to shape them first).
+
+   ![The Navigator showing only the reporting views, with a preview of reporting_tickets](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/reporting-powerbi-navigator.png)
+
+6. Build the report. To refresh it on a schedule in the Power BI service, the on-premises data gateway must be able to reach your database.
+
+> [!NOTE]
+> Power BI also has its own **MySQL database** connector, but it needs another driver from Oracle (MySQL Connector/NET) - without it you get *"unable to find a database provider with invariant name 'MySql.Data.MySqlClient'"*. The ODBC route above needs only the driver you already installed for Excel.
 
 **Any SQL tool** (DBeaver, HeidiSQL, MySQL Workbench, phpMyAdmin...) - connect with the same account and query the views like tables.
 
