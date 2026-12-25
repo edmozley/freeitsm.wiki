@@ -69,7 +69,7 @@ Leave a label empty and everyone sees it in their own language; type one and eve
 
 Cards follows your header colour and works in dark mode and on a phone, where everything stacks into one column.
 
-**What comes next:** the [portal designer](Portal-Designer-Design) - arrange the home page yourself from these blocks, with Classic and Cards as the templates you start from.
+**Or arrange it yourself:** [System -> Portal home page](Portal-Home-Page) - sections, columns and blocks, a live preview, and a design for each company, with Classic and Cards as the templates you start from.
 
 ---
 

@@ -1,6 +1,6 @@
 # Portal designer - design ([#604](https://github.com/edmozley/freeitsm/issues/604))
 
-**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stages 0 (the Cards layout, [PR #619](PR-619-Portal-Cards-Home-Page-Review)) and 1 (the page model - [developer guide](Portal-Designer-Developer-Guide)) are built; stage 2, the designer screen, is next.
+**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stages 0 (the Cards layout, [PR #619](PR-619-Portal-Cards-Home-Page-Review)) and 1 (the page model - [developer guide](Portal-Designer-Developer-Guide)) are built; stage 2, the designer screen, is built too; stage 3, the style, is next.
 
 ---
 
@@ -122,7 +122,7 @@ On a multi-company install each company can have **its own design** - its own pa
 |---|---|---|
 | 0 | The Cards layout (#619) | **Done** - merged 25 Dec 2026 |
 | 1 | The page model (designs, sections, layouts, widgets) stored as rows, a design per company with the default for everyone else; the home page drawn from it; Classic and Cards as templates; today's blocks as widgets with their widths | **Done** - 25 Dec 2026 ([developer guide](Portal-Designer-Developer-Guide)) |
-| 2 | The designer: drag widgets in and between columns, add / move / remove sections, live preview, reset to template; the company picker; widget headings and button names | |
+| 2 | The designer: drag widgets in and between columns, add / move / remove sections, live preview, reset to template; the company picker; widget headings and button names | **Done** - 25 Dec 2026 ([Portal home page](Portal-Home-Page)) |
 | 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme; renaming and hiding the menu items | |
 | 4 | More widgets (text, quick links, my equipment, most-used catalogue items); count cards that filter when clicked | |
 
@@ -159,6 +159,11 @@ ITIL has nothing to say about how a portal home page is arranged; the closest pr
 | 25 Dec 2026 | Classic stays a template for ever | Ed (question 3) | it is what every existing install shows; Reset to Classic must always bring it back |
 | 25 Dec 2026 | Which design a person sees comes from their company (`users.tenant_id`), on the server, never chosen by them | me, following the house rule that departments and companies are access | a person must never see another company's design |
 | 25 Dec 2026 | A renamed item changes the portal only - not the analyst side, emails or the REST API | me | the portal is what the organisation's own people meet; everything else keeps one vocabulary |
+| 25 Dec 2026 | The designer is its own System page, System -> Portal home page, beside Self-service portal (not a tab on it), linked from Appearance | me | that page is one long form of settings; a drag-and-drop canvas needs the whole width |
+| 25 Dec 2026 | Two views: Arrange (the structure) and Preview (the page in the chosen look), both drag-and-drop and always in step | Ed | "this interface you have made and then also something with drag and drop with live preview" |
+| 25 Dec 2026 | The preview shows sample content, never real records | me | the designer is an analyst, not a portal user; a preview must not show someone's real tickets |
+| 25 Dec 2026 | The style (stage 3) gets a wide set of options - colour schemes, header, background, cards, corners, shadows, spacing, fonts, buttons, page width - all live in the preview | Ed ("get super creative") | a matter of taste, so as much choice as can stay readable in light and dark |
+| 25 Dec 2026 | No downloaded web fonts - the font choices are families already on people's computers | me | a font fetched from another site would make every portal visitor's browser contact it |
 
 ## Related
 

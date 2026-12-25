@@ -2,7 +2,7 @@
 
 The page model behind the portal home page: designs, sections, column layouts and widgets. Design and decisions: [Portal designer - design](Portal-Designer-Design) (GH #604). The first template, Cards, came from [PR #619](PR-619-Portal-Cards-Home-Page-Review).
 
-**Built so far: stage 1** - the model, storage per company, the page drawn from it, Classic and Cards as templates. The designer screen (stage 2), the whole-portal style (stage 3) and more widgets (stage 4) come next.
+**Built so far: stages 1 and 2** - the model, storage per company, the page drawn from it, Classic and Cards as templates; and the designer screen with its live preview. The whole-portal style (stage 3) and more widgets (stage 4) come next.
 
 ## Files
 
@@ -167,10 +167,66 @@ On a phone (900 pixels and narrower) every section is one column, its columns st
 
 > While adding these tables, Database Verification turned out never to restore an index whose line in `freeitsm.sql` ends in a comment - the shared parser ignored it. Fixed the same day (changelog 3752); see [Code traps](Code-Traps).
 
+## Stage 2: the designer screen
+
+**System -> Portal home page** (`system/portal-designer/`) - its own System page rather than a tab on System -> Self-service portal, because that page is one long form and a drag-and-drop canvas needs the whole width. Users: [Portal home page](Portal-Home-Page).
+
+| File | What it does |
+|---|---|
+| 🟢 `system/portal-designer/index.php` | the page: the bar, Arrange / Preview, the Blocks tray, the preview frame |
+| 🟢 `assets/js/portal-designer.js` | edits the design as plain data and redraws after every change |
+| 🟢 `assets/css/portal-designer.css` | the designer's own look (tokens only) |
+| 🟢 `assets/css/portal-designer-preview.css` | loaded inside the preview frame: outlines, drop targets |
+| 🟢 `api/system/portal_design.php` | GET the design to edit; POST save / remove |
+| 🟢 `system/help/portal-designer.php` | in-app help |
+| 🟢 `tests/api-portal-design.php` | the endpoint and the page over HTTP, 16 checks |
+
+### The endpoint
+
+`GET ?tenant=N` returns the design to edit - the company's own, else what it sees today (`inherits`: `default` or `template`) - with the layouts, looks, widgets (widths and option defaults), both templates, the companies (only when there are two or more) and the portal's header and table colours for the preview. `POST {action: 'save' | 'remove', tenant, design}` stores or removes it.
+
+> 🔴 **TRAP: the company is checked against `tenants` before anything is stored.** A design saved for an id that does not exist would be invisible, and would quietly apply if a company with that id were made later.
+
+Everything a design may hold is still decided by `portalDesignValidate()` - the screen offers only what fits, but the endpoint is not trusting it.
+
+### One set of drag handlers, two documents
+
+The Arrange view and the preview frame share the same five handlers, bound to each document:
+
+```js
+function bindDrag(d) {
+    d.addEventListener('dragstart', onDragStart);
+    d.addEventListener('dragend', onDragEnd);
+    d.addEventListener('dragover', onDragOver);
+    d.addEventListener('dragleave', onDragLeave);
+    d.addEventListener('drop', onDrop);
+}
+bindDrag(document);
+```
+
+and `bindDrag(frame.contentDocument)` once the frame has loaded. The frame is `srcdoc`, so it is the same origin: a block dragged from the Blocks tray in the page drops into a column in the frame, because `dragging` is one variable both sides read. `onDragOver` only calls `preventDefault()` - which is what allows a drop - when `fits(widget, column width)`; otherwise the column is marked red.
+
+> 🔴 **TRAP: a drop MOVES a block, it never copies one.** The tray holds exactly the blocks not yet placed (`placed()`), and `moveWidget()` takes the block out of its old column before putting it in the new one. A copy would be a widget twice - refused on save, and on the portal its ids would clash.
+
+### The preview
+
+A picture of the portal home page in the chosen look: a `srcdoc` frame that loads the portal's own `theme.css`, `inbox.css` and `self-service.css`, the body class of the look (`ss-dashboard-cards` for Cards), the portal's header and table colours as `--ss-header-bg` / `--ss-table-header-bg`, and each block drawn by `mockWidget()` with the portal's own markup and classes. It is redrawn (the body only - the stylesheets stay loaded) after every change.
+
+> 🔴 **TRAP: the preview uses SAMPLE content (`system.portal_designer.sample_*`), never real records.** The person designing is an analyst, not a portal user, and a preview must never show a real person's tickets.
+
+Two blocks keep their styles in `self-service/index.php` itself rather than in `self-service.css` - the approvals banner and the request pills - so `portal-designer-preview.css` carries a copy. Change one, change the other.
+
+**Phone** sets the frame to 390 pixels, so the portal's own phone rules (900 pixels and narrower: every section one column) take over - the same rules the real page uses.
+
+### Found while building it
+
+The Ticket overview widget's styles were all scoped to the Cards look (`body.ss-dashboard-cards .resolution-donut`...), so a design that placed it under Classic drew it as plain text. They now apply in every look; only its accent colours stay with Cards. Every widget must be checked in every look, not only in the template it came from.
+
 ## Tests
 
 - [`tests/portal-designer.php`](Developer-Tests-System#testsportal-designerphp) - 36 checks: the templates, every refusal, storing and reading back, who sees which design, the foreign keys.
 - [`tests/portal-home-layout.php`](Developer-Tests-System#testsportal-home-layoutphp) - 22 checks over HTTP, including a company's own design reaching only that company's people.
+- [`tests/api-portal-design.php`](Developer-Tests-System#testsapi-portal-designphp) - 16 checks: administrators only, an unknown company refused, a bad design refused with its reasons, save / read back / inherit / remove, and the page itself.
 
 ## Related
 

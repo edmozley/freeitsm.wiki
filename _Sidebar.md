@@ -689,6 +689,7 @@
   - [↳ 🎨 Branding the portal](Branding-the-Self-Service-Portal)
     - [↳ 🛠️ Branding the portal — Developer Guide](Branding-the-Self-Service-Portal-Developer-Guide)
     - [↳ 🛠️ Portal Cards home page - review (#619)](PR-619-Portal-Cards-Home-Page-Review)
+    - [↳ 🎨 Portal home page (the designer)](Portal-Home-Page)
     - [↳ 📐 Portal designer - design (#604)](Portal-Designer-Design)
       - [↳ 🛠️ Portal designer - Developer Guide](Portal-Designer-Developer-Guide)
   - [↳ 🙋 What people can do](Self-Service-Portal-Actions)

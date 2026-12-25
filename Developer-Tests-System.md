@@ -66,6 +66,7 @@ purpose.
 | [`service-status-portal.php`](#testsservice-status-portalphp) | Database |
 | [`portal-home-layout.php`](#testsportal-home-layoutphp) | Database (a ZZ portal user and seven tickets, removed; the layout settings put back) + HTTP |
 | [`portal-designer.php`](#testsportal-designerphp) | Database (designs for two made-up companies and a ZZ portal user, removed; a stored default design put back) |
+| [`api-portal-design.php`](#testsapi-portal-designphp) | Database (the default and one company's design, put back; a ZZ non-administrator analyst, removed) + HTTP |
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
 | [`cost-centre-observers.php`](#testscost-centre-observersphp) | Database (ZZ rows, removed) + HTTP |
 | [`report-packs-po-cost-centres.php`](#testsreport-packs-po-cost-centresphp) | Database (rolled back) |
@@ -294,6 +295,28 @@ blocking.
 
 If the run dies part-way, **check the portal settings by hand** before doing
 anything else; the restore may not have run.
+---
+
+## `tests/api-portal-design.php`
+
+### What it tests
+
+System -> Portal home page's endpoint and page ([developer guide](Portal-Designer-Developer-Guide#stage-2-the-designer-screen)), over HTTP. 16 checks: a non-administrator gets 403 reading or saving, and is sent away from the page; a company that does not exist is refused and nothing is stored for it; a design with a widget twice comes back with the reason and nothing is stored; save, read back (the heading kept), what a company without its own inherits (the default once one is stored), its own design, remove, an unknown action refused; the page loads for an administrator.
+
+### How it works
+
+The default design and one real company's design are read first and put back exactly; a ZZ non-administrator analyst is added and removed. Sessions are written per call.
+
+### Run it
+
+```
+FREEITSM_TEST_URL=http://localhost/<test install> php tests/api-portal-design.php
+```
+
+### If it fails
+
+A non-administrator reaching the endpoint is a permissions hole - treat as blocking. A design stored for a company that does not exist would quietly apply to a company made later with that id.
+
 ---
 
 ## `tests/portal-designer.php`
