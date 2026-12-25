@@ -207,7 +207,7 @@ Both are checked with and without `.htaccess`, so a future change cannot fix one
 
 **`try_files` in the PHP block.** Debian's `snippets/fastcgi-php.conf` already contains `try_files $fastcgi_script_name =404;`. Adding another one in the `location ~ \.php$` block is a duplicate-directive error and nginx will refuse to start. The shipped config leaves it out for that reason.
 
-**`client_max_body_size`.** nginx defaults to 1 MB and returns `413` on anything larger. FreeITSM accepts attachments up to 20 MB, so the config sets 25 MB. Symptom if you miss it: uploads fail silently in the browser for larger files only.
+**`client_max_body_size`.** nginx defaults to 1 MB and returns `413` on anything larger. The largest single upload is a self-service portal **screen recording** (50 MB), so the config sets **55m** - above PHP's `post_max_size` of 54M in the shipped `.user.ini` (PHP-FPM) and `docker/php.ini`, so that a recording one byte over 50 MB still reaches FreeITSM for its own clear "too large" message (since 7.9.0, [PR #620](PR-620-623-Upload-Limits-PO-Lists-Contract-Rounding-Review); it was 25m). Keep nginx above PHP's limit if you change either. Symptom if you miss it: uploads fail silently in the browser for larger files only.
 
 **PHP-FPM version.** `fastcgi_pass unix:/run/php/php8.2-fpm.sock` matches Debian/Ubuntu PHP 8.2. Check `ls /run/php/` and adjust.
 

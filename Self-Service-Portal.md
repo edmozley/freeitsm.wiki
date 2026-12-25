@@ -277,7 +277,7 @@ Forgetting *Use this* used to drop the recording without a word (it lived in JS 
 
 ### Storage and lifecycle
 
-Files live on disk under `recordings/{ticket_id}/` — **never as DB blobs**; `ticket_recordings` holds metadata only. 50MB cap, MIME whitelist with a magic-byte sniff.
+Files live on disk under `recordings/{ticket_id}/` — **never as DB blobs**; `ticket_recordings` holds metadata only. 50MB cap, MIME whitelist with a magic-byte sniff. The web server and PHP must let a 50 MB upload through: the shipped Docker image and the nginx / PHP-FPM config do since 7.9.0 ([PR #620](PR-620-623-Upload-Limits-PO-Lists-Contract-Rounding-Review)); on Apache with mod_php raise `upload_max_filesize` / `post_max_size` in php.ini, and on IIS `maxAllowedContentLength` (30 MB by default), or larger recordings are refused before FreeITSM sees them.
 
 A recording must be uploaded *before* the thing it belongs to exists — people record, watch it back, and re-record until happy, and every attempt has to leave the browser. So uploads are **pending → claimed**:
 

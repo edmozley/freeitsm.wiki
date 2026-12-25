@@ -218,7 +218,7 @@ Over the limit you get **413** `image_too_large`, with the numbers in `error.det
 > **The server has its own limits, and FreeITSM never changes them.** A picture of `max_bytes` travels as about 1.33 × that in base64, and PHP holds it in memory about five times over while it is checked and stored. So for the larger choices:
 > - **`memory_limit`** must be at least about 5 × the image + 32 MB (PHP's 128 MB default covers 10 and 20 MiB).
 > - **`post_max_size`** should be at least the request size. PHP still reads a JSON body above it, but warns on every one - and with `display_errors` on, that warning lands in front of the reply and spoils it.
-> - **A web server or proxy in front of PHP** can refuse the request first with its own 413 - nginx's `client_max_body_size` defaults to **1 MB**. FreeITSM cannot see this one. (The Docker image is Apache with `post_max_size = 14M`, which fits 10 MiB.)
+> - **A web server or proxy in front of PHP** can refuse the request first with its own 413 - nginx's `client_max_body_size` defaults to **1 MB**. FreeITSM cannot see this one. (The Docker image is Apache with `post_max_size = 54M` since 7.9.0 - it was 14M - so it fits every size an administrator can choose.)
 >
 > The Images settings tab shows, for each choice, whether *this* server's PHP can take it and what to raise.
 

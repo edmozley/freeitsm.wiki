@@ -256,18 +256,32 @@ Two screens, one set of figures. `purchase-orders/dashboard.php` (`PO_PAGE = 'da
 
 ```php
 private const ROWS_CAP = 20000;
-private static function allRows(PDO $conn, ActorContext $ctx, array $f): array
+private static function allRows(PDO $conn, ActorContext $ctx, array $f, int $rowCap = self::ROWS_CAP): array
 {
+    $cap = max(1, $rowCap);
     $rows = [];
     $capped = true;
-    for ($offset = 0; $offset < self::ROWS_CAP; $offset += 500) {
-        $page = self::listPage($conn, $ctx, array_merge($f, ['limit' => 500, 'offset' => $offset]));
+    for ($offset = 0; $offset < $cap; $offset += 500) {
+        $limit = min(500, $cap - $offset);
+        $page = self::listPage($conn, $ctx, array_merge($f, ['limit' => $limit, 'offset' => $offset]));
         $rows = array_merge($rows, $page);
-        if (count($page) < 500) { $capped = false; break; }
+        if (count($page) < $limit) { $capped = false; break; }
+    }
+    if ($capped) {
+        // A full final page is not proof of another row: probe once so an
+        // exactly-at-the-cap result is not reported as truncated.
+        $probe = self::listPage($conn, $ctx, array_merge($f, ['limit' => 1, 'offset' => $cap]));
+        $capped = count($probe) > 0;
     }
     return [self::filterListRows($conn, $ctx, $rows, $f), $capped];
 }
 ```
+
+`$rowCap` is a test seam (PR #623): production callers always use `ROWS_CAP`.
+
+**`list()` and `listWithMeta()` (PR #623).** `list()` returns `listWithMeta($f)['rows']`, unchanged for its many callers. `listWithMeta()` adds `capped` (the 20,000-row fetch found more) and `has_more` (known on the filtered path; `null` on the plain SQL window, which `GET /purchase-orders` probes with one extra row only when it holds exactly 500). The REST list sends `meta.capped`. `dashboard()`, `partySummary()` and `byCostCentre()` return `capped` too.
+
+**Tile keys fail closed (PR #621).** `inTile()` matches `status:<digits>` exactly and ends `return false;` - an unknown or malformed key shows no rows, never every row - and "is there a tile?" is `array_key_exists` + not null + not `''`, because `empty()` reads the string `'0'` as no filter. Every key the Dashboard can send is handled (`DASHBOARD_TILES`, the `status:` tiles, the cost-centre table's links). See [the review](PR-620-623-Upload-Limits-PO-Lists-Contract-Rounding-Review).
 
 > **TRAP (PR #613, 25 Dec 2026):** the tile, *overdue* and *mine* filters need the shaped row, so they cannot go in the SQL `WHERE` - and they must run on the WHOLE result, never on one page. Filtering a page made older matches unreachable (a tile counted them, its list showed none), and stopped this loop early whenever a filtered page held fewer than 500 rows. `list()` sends a filtered request through `allRows()` and slices afterwards. See [the review](PR-613-PO-Filtering-Currency-Hardening-Review).
 
