@@ -1,6 +1,8 @@
 # News - design
 
-**Status: PROPOSAL** (25 Dec 2026). Mock-ups below for a first look; nothing is built. Follows the [portal designer](Portal-Designer-Design), which gives News its home on the portal.
+**Status: PROPOSAL, scope widened** (25 Dec 2026). Mock-ups below for a first look; nothing is built. Follows the [portal designer](Portal-Designer-Design), which gives News its home on the portal.
+
+> **The bar (Ed, 25 Dec 2026):** *"we need to be careful it's not a very lightweight module that feels like we are adding modules for its own sake. It should be extensive, integrated with other modules, have an API, maybe offer email digest, AI features, templates and maybe even integrated external news feeds."* Everything below is measured against that.
 
 ---
 
@@ -64,6 +66,67 @@ A **News** module in the main app (its own tile and colour): a list of stories w
 
 Who may write: a **News** permission (Cap), with **Publish** separate from **Write** so a department can draft and IT approve - both through roles, like every other module.
 
+### Templates
+
+A template is a starting arrangement of blocks, with its publishing settings: you pick one, then change anything. Shipped, and editable in News -> Settings -> Templates (add your own):
+
+| Template | Blocks | Settings it sets |
+|---|---|---|
+| Announcement | headline image, text, call to action | - |
+| Planned maintenance | headline, key facts (when, how long, what is affected), steps, call to action | comes down when the work ends |
+| Policy change | headline, text, key facts, call to action | **read confirmation on**, with a date |
+| Welcome our new starters | headline, people spotlight (several) | - |
+| Event | headline image, event, text, call to action | comes down after the event |
+| Newsletter | several short items, each a heading, a line and a link | - |
+| Security alert | headline, text, steps, call to action (report something suspicious) | pinned |
+
+### Wired into the other modules
+
+What makes News more than a list of posts - it draws on what FreeITSM already knows:
+
+| Module | What News does with it |
+|---|---|
+| **Service Status** | planned maintenance **drafts a story** from its own details, with a countdown; a resolved major outage drafts a "what happened" story |
+| **Changes** | an approved change that affects people drafts an announcement for **exactly those people** |
+| **Major incidents** | the post-incident review becomes a plain-English summary story |
+| **CMDB, Software, Assets** | **targeted audiences**: everyone who uses the VPN, everyone with a given application installed, everyone at a site - reaching people more precisely than any intranet can |
+| **People** | audiences by group, department, site or manager; the people spotlight block |
+| **Knowledge, request catalogue, LMS** | blocks that link straight to an article, a request form or a course |
+| **Calendar** | an event block puts itself in the IT calendar |
+| **Workflows** | an action "Publish a news story"; triggers when a story is published and when a confirmation is overdue |
+| **Teams and Slack** | post a story to a channel, through the existing workflow actions |
+| **Report Packs, Watchtower** | reach and read rates; confirmations overdue |
+| **MCP and Talk** | the AI can search and read stories, and draft one |
+
+A draft made by another module always waits for a person to publish it: nothing announces itself.
+
+### Email: a story, and a digest
+
+- **Send a story by email** to the people it is for, at publishing or later.
+- **A digest**: daily or weekly, only the stories that person has not yet read, each with its summary. Each person chooses in the portal's preferences (off, daily, weekly); the default is a setting; every email has an unsubscribe link.
+
+### AI
+
+Always a draft: the AI fills or changes blocks and a person publishes. It follows the portal AI rules already in FreeITSM (which provider, what it may see).
+
+- **Draft a story** from a description, filling the blocks of a template in the portal's style.
+- **Rewrite** in a tone (plain, friendly, formal), or shorter.
+- **Summarise**: the line used in the digest, the headline lists and the featured story.
+- **Suggest headlines.**
+- **Describe images** for screen readers.
+- **Translate a story** into the portal's other languages, so each person reads it in their own - FreeITSM already speaks 22. A translated version can be checked and edited before it goes out.
+
+### The API
+
+- **REST API v1**: stories, topics, templates, audiences and read receipts - list, read, create, update, publish, withdraw - so other systems can publish into News.
+- **An RSS feed** of the stories that are for everyone, for people who follow news in a feed reader.
+
+### External feeds
+
+- **Microsoft 365**: FreeITSM already connects to Microsoft through Entra and Graph. The **Message Center** (upcoming changes to Microsoft 365) and **Service health** arrive as a **review queue** for IT: pick an item, rewrite it in plain English with the AI, choose who it is for, publish. Turning vendor notices into something staff understand is work IT teams do by hand today.
+- **Any RSS or Atom feed**: vendor status pages, security advisories, the organisation's own blog - into the same review queue, or (a setting per feed) straight into a "From elsewhere" list.
+- **Safely**: only feeds an administrator adds; http and https only, never an internal address (no reaching inside the network through a feed address); fetched by the background scheduler with a time limit; the text cleaned by the HTML sanitiser and shown as "from X" with a link back; a failed fetch logged and shown on Watchtower, never silent.
+
 ## Settings
 
 | Setting | Level | Default |
@@ -78,10 +141,12 @@ Who may write: a **News** permission (Cap), with **Publish** separate from **Wri
 
 | Stage | What |
 |---|---|
-| 1 | The module: stories from blocks, topics, draft / scheduled / published / expired, audiences, pinned; the editor; the News page on the portal; the Featured story and Latest news blocks in the designer; read confirmation |
-| 2 | Email and Teams / Slack; reminders for unread confirmations |
-| 3 | AI drafting: describe the news, the AI fills the blocks in the portal's style; the writer edits before anything is published |
-| 4 | Comments, reactions, an approval step before publishing |
+| 1 | **The module**: stories from blocks, templates, topics, draft / scheduled / published / expired, audiences (companies, People groups), pinned, read confirmation; the editor; the News page on the portal; the Featured story and Latest news blocks in the designer; the REST API and RSS; every row of the New-Module-Checklist |
+| 2 | **Email**: send a story, the digest (daily / weekly, per person, unsubscribe); Teams and Slack; workflow action and triggers; reminders for unread confirmations |
+| 3 | **AI**: draft, rewrite, summarise, headlines, image descriptions, translation |
+| 4 | **From the other modules**: drafts from Service Status, Changes and Major incidents; audiences from the CMDB, Software, Assets and People; the knowledge, catalogue, course and calendar blocks |
+| 5 | **External feeds**: Microsoft 365 Message Center and Service health, RSS / Atom, the review queue |
+| later | comments, reactions, an approval step before publishing |
 
 ## The New-Module-Checklist
 
@@ -110,9 +175,9 @@ Every row, at stage 1 unless said:
 
 Only what no setting can decide:
 
-1. **Is News its own module** (its own tile, permissions and Dashboard), or part of Knowledge? *Recommended: its own module - news is pushed and dated, knowledge is looked up and kept; and departments beyond IT can be given News without Knowledge.*
-2. **Should stage 1 include the read confirmation**, or leave it for stage 2? *Recommended: stage 1 - it is the feature that sets it apart, and it is small.*
-3. **Email in stage 1 or stage 2?** *Recommended: stage 2 - stage 1 is the portal; sending to everyone is a step worth its own care (who receives it, how often, unsubscribing).*
+1. ~~Its own module?~~ **Yes** - Ed, 25 Dec 2026 ("News module sounds good"), on condition it is extensive and integrated (above).
+2. **Read confirmation in stage 1?** *Recommended: yes - it sets News apart, and it is small.*
+3. **Email in stage 1 or stage 2?** *Recommended: stage 2, with the digest - stage 1 is the portal; sending to everyone deserves its own care (who receives it, how often, unsubscribing).*
 
 ITIL has little to say about news; the nearest practice is **relationship management** - keeping the people a service is for informed. The read confirmation also supports **information security management** (a policy everyone has acknowledged).
 
@@ -123,6 +188,10 @@ ITIL has little to say about news; the nearest practice is **relationship manage
 | 28 Oct 2026 | News on the portal, not an intranet; stories from polished blocks, not HTML; AI fills blocks | Ed's idea, my recommendation | the portal already has every employee; blocks keep it beautiful and safe |
 | 25 Dec 2026 | Brought back with the portal designer: News blocks on the home page, and a News page | Ed | "it would be good to have a news widget for the portal" |
 | 25 Dec 2026 | Mock-ups before building | me (October's note: the risk is the design, not the code) | Ed's eye on it early |
+| 25 Dec 2026 | Its own module - and extensive: integrated with the other modules, an API, an email digest, AI features, templates, external feeds | Ed | "not a very lightweight module that feels like we are adding modules for its own sake" |
+| 25 Dec 2026 | Drafts from other modules and from feeds always wait for a person to publish | me | nothing should announce itself to the whole organisation |
+| 25 Dec 2026 | External feeds only from addresses an administrator adds, http(s) only, never internal addresses, cleaned, attributed | me | a feed address must not become a way into the network or a way to put script on the portal |
+| 25 Dec 2026 | Five stages, each a release: the module, email, AI, the other modules, external feeds | me | every stage useful on its own; the biggest wins (the module, then email) first |
 
 ## Related
 
