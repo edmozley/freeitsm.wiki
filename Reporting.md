@@ -11,6 +11,12 @@ Multi-page reports designed once — cover, headings, charts, tables and your ow
 
 👉 **[Report Packs](Report-Packs)** · 🛠️ **[Developer Guide](Report-Packs-Developer-Guide)**
 
+## Reporting on your own data (Excel, Power BI, SQL)
+
+*(7.9.0)* When Report Packs don't do what you need, report straight from the database through read-only **reporting views** - tickets, changes, problems and assets so far, more added over time. They settle the traps in the raw tables for you, keep message text and confidential subjects out, and keep their columns from one release to the next. A reporting account can be given the views and nothing else.
+
+👉 **[Reporting on your data](Reporting-On-Your-Data)** (setting up, connecting Excel and Power BI) · 📖 **[Data dictionary](Reporting-Data-Dictionary)** · 🧮 **[Worked queries](Reporting-Queries)** · 🛠️ **[Developer Guide](Reporting-Views-Developer-Guide)**
+
 ## System Logs
 
 *(6.3.0)* **Reporting → Logs** opens with a **card for each log**; each opens full screen at its own address:

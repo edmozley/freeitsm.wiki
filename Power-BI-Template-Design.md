@@ -4,6 +4,9 @@
 
 ---
 
+> [!NOTE]
+> **25 December 2026:** the [reporting views](Reporting-On-Your-Data) now exist (tickets, changes, problems, assets), with a [data dictionary](Reporting-Data-Dictionary) and [worked queries](Reporting-Queries). A template built later should read those views rather than the REST API or the raw tables.
+
 ## The need
 
 Many organisations report on everything in **Power BI**. They want FreeITSM's tickets, changes, problems and assets in their own dashboards, refreshed on a schedule, beside data from their other systems - without writing a connector themselves. Evaluations ask: "is there a Power BI integration?"

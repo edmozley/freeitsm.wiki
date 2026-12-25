@@ -346,4 +346,5 @@ Through [Talk](Talk) or an AI assistant connected through MCP *(after 6.1.0)*: *
 
 - [Report Packs — Developer Guide](Report-Packs-Developer-Guide)
 - [Reporting](Reporting)
+- [Reporting on your own data](Reporting-On-Your-Data) - Excel, Power BI or SQL over read-only reporting views, for what Report Packs don't cover
 - [Service Status](Service-Status)
