@@ -328,6 +328,24 @@ body.ss-dashboard-cards .pd-col:has(> .pd-h-fill) { display: flex; flex-directio
 
 In the preview a handle along a block's bottom edge (`[data-resize]`) is dragged with pointer events; on release the height snaps to the nearest size, and dragging back to about its own height gives Automatic again.
 
+## Ticket counts as tiles
+
+The counts widget has `display` (`bars`, as always, or `tiles`) and `captions` (status id => one line, 40 characters; `portalDesignValidate()` checks every key is a status id and every line). Tiles came from the first #604 mockup.
+
+The page hands both to the script on the container, escaped:
+
+```php
+<div class="summary-cards ss-tiles" id="summaryCards" data-display="tiles" data-captions="<?php echo htmlspecialchars(json_encode((object)($o['captions'] ?? [])), ENT_QUOTES); ?>"></div>
+```
+
+and `renderSummaryCards()` draws a tile per open status plus *All tickets*. The line under a tile is the design's caption, else worked out from how the status behaves - which is why `get_dashboard.php` now returns each status's `id`, `is_default` and `pauses_sla`:
+
+```js
+const line = s => captions[s.id] || window.t('self-service.dashboard.' + (s.is_default ? 'tile_needs_attention' : (s.pauses_sla ? 'tile_waiting' : 'tile_working')));
+```
+
+The designer's `tileLine()` is the same rule (the caption boxes' placeholders and the preview) - change one, change the other. Two statuses that both pause the SLA (On hold, Awaiting response) read alike until someone gives one its own caption.
+
 ## The menu: your own names
 
 `PORTAL_DESIGN_MENU` lists the portal menu's items - the keys of `$portalNav` in `self-service/includes/header.php` - and a design stores, per item, its own name (40 characters, one line; empty = the translated default) and whether it is hidden, in `portal_designs.menu` (JSON; NULL when nothing changes). The header applies it as it draws the menu, after every rule that decides whether an item appears at all:

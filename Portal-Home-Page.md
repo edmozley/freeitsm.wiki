@@ -44,6 +44,7 @@ The page is a list of **sections**, top to bottom. Each has a **column layout**:
 | Heading | every block with one | Your own words - *Your calls* instead of *Recent tickets*. Empty = the usual heading, in each person's own language. |
 | How many to show | Recent tickets, Your requests | All, or a number |
 | Show more | Recent tickets, Your requests | A link to all their tickets, or a button that shows the rest of their requests |
+| Show as | Ticket counts | **Bars** (as always) or **Tiles**: each status a tile with its name, the number and a line under it, plus **All tickets**. The line is worked out from the status - *Needs attention* (the status new tickets start in), *Waiting on something* (a status that pauses the SLA), *Being worked on* - or your own words per status, up to 40 characters (*Reply requested* for Awaiting response, say). The starting status is tinted while it has tickets. |
 | Height | every panel block | Automatic (as tall as what is in it), Small, Medium, Tall, Extra tall - what does not fit scrolls inside the block - or **Fill the column**: the block stretches so its column ends level with the columns beside it, with no gaps. In the preview, drag a block's bottom edge and it snaps to the nearest size. |
 
 > **Tidy rows:** set the **last block in each column** of a section to **Fill the column**, and every column ends level - the tallest one sets the height. The [seven-portals guide](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Seven-Portals-One-Designer.pdf) does this on all four made portals.
