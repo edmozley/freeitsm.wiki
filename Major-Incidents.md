@@ -1,6 +1,6 @@
 # 🚨 Major incidents
 
-> **Preview (7.7.0), growing.** 7.7.0 shipped the first stage: declaring, roles, one timeline, resolving and standing down. The next release adds **child tickets**, **updates on a clock** (the status page, the people affected, stakeholders, the War Room), the **post-incident review** and **your own playbooks** (stages, checklists, steps). Signals and more reporting follow - see [Not yet](#not-yet-later-stages).
+> **Preview (7.7.0), growing.** 7.7.0 shipped the first stage: declaring, roles, one timeline, resolving and standing down. The next release adds **child tickets**, **updates on a clock** (the status page, the people affected, stakeholders, the War Room), the **post-incident review**, **your own playbooks** (stages, checklists, steps) and **signals** that suggest a major incident - see [Not yet](#not-yet-later-stages) for what comes after.
 
 When something big breaks, a major incident gives the response a shape: **one person in charge, clear roles, one timeline everyone can follow, a meeting link, and a clean ending**. The incident itself stays a ticket, so nothing about tickets changes - emails with the people affected, notes, assignment, SLAs and reports all work as normal. The major incident adds the procedure around it.
 
@@ -44,6 +44,25 @@ A ticket can have only one live major incident at a time.
 **Roles:** each has a list - choose who holds it, or **Nobody** to take it away. The manager role always has someone: give it to another person to hand over.
 
 **The timeline:** FreeITSM writes the big moments itself - declared, roles given, summary and meeting link changed, resolved or stood down. Add your own lines with the box at the top: a short sentence on what was found or decided. Newest at the top.
+
+## Signals: suggested major incidents
+
+*(after 7.7.0)* FreeITSM can notice something big - **a person decides**. Two signals can *suggest* a major incident (Settings -> General -> **Signals**):
+
+| Signal | What it looks for | Default |
+|---|---|---|
+| **A Service Status major outage** | An open Service Status incident with a service at the worst impact level, not already a major incident | Suggest |
+| **Many tickets about one CMDB object** | Open tickets naming the same CMDB object, raised in a short time (5 in 30 minutes unless you change it) | Off |
+
+A suggestion reaches everyone allowed to declare who can see it: the bell, the **Suggested** list on the Dashboard, Watchtower, and an amber banner on the ticket:
+
+![Suggested on the Dashboard](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-suggested.png)
+
+![The suggestion banner on a ticket](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-suggest-banner.png)
+
+**Declare** opens the declare form already filled in - on the ticket, or (for an outage) with the Service Status incident linked. **Dismiss** says it is not one; the same thing is not suggested again. Every suggestion is kept with what became of it.
+
+A signal can also be set to **declare one by itself**, with the manager you choose. That is off by default: declaring is a judgement, and a false alarm at 3am wakes everyone.
 
 ## Playbooks: your own procedure
 
@@ -152,6 +171,7 @@ Who may write it: its owner, the major incident manager, and anyone allowed to d
 
 - **Given a role** on a major incident (the manager when one is declared) - you are told in the bell, and by email if you choose.
 - **One you hold a role on has ended** - resolved or stood down.
+- **Something may be a major incident** - a signal suggests one, and you are allowed to declare *(after 7.7.0)*.
 - **The next update is due** on one you manage, or hold a role reminded about updates on *(after 7.7.0)*.
 - **A post-incident review is yours** - it started (you managed it) or was handed to you *(after 7.7.0)*.
 
@@ -175,7 +195,7 @@ Six triggers in **Workflows**: *A major incident is declared*, *is resolved*, *i
 - **Watchtower** has a Major incidents card - live now, roles to fill, ended in the last 30 days - on the page and in the browser extension. It never narrows to one person or team: a live major incident is everybody's.
 
   ![The Watchtower card](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-watchtower-card.png)
-- **Report Packs** have three blocks under *Major incidents*: a summary (declared, resolved, stood down, average time to resolve, live now), major incidents over time, and the list.
+- **Report Packs** have four blocks under *Major incidents*: a summary (declared, resolved, stood down, average time to resolve, live now), major incidents over time, the list, and *(after 7.7.0)* **Post-incident reviews** (completed, on time, root cause known, actions raised and still open, outstanding).
 - **The AI assistant** (MCP and Talk) can find major incidents and read one - who holds each role, the latest of the timeline. A major incident on a **confidential** ticket keeps its summary and timeline at home, under the policy in Tickets -> Settings -> General.
 - **The REST API** can list, declare, update, give roles, resolve and stand down - [REST API: Major incidents](REST-API-Major-Incidents).
 - **Demo data:** System -> Demo data has a Major incidents pack (it needs Core and Tickets).
@@ -191,7 +211,9 @@ The [design](Major-Incidents-Design) builds the rest in stages, in this order:
 3. ✅ **Communication** - updates to chosen audiences on an interval, the two-way link with Service Status, a War Room channel - **next release**
 4. ✅ **The review** - the post-incident review with its template, actions to tasks and problems - **next release**
 5. ✅ **The playbook designer** - your own major incident procedure: stages, a checklist in each, steps from Workflows, several playbooks (a cyber incident beside a service outage). One ships as the ITIL starter - **next release**
-6. **Signals and reporting** - suggestions to declare, widgets, more for the AI.
+6. ✅ **Signals and reporting** - suggestions to declare, the reviews Report Pack block - **next release**
+
+Still to come after that: the REST API for the stage 2-6 features, a playbook per company, a Process Mapper drawing of a playbook, and an "out of hours top-priority ticket" signal.
 
 ## Why it works this way
 

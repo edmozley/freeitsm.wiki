@@ -1,6 +1,6 @@
 # 🚨 Major incidents - design
 
-**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)). **Stage 1 BUILT** - shipped in 7.7.0 as a preview; the New-Module-Checklist rows done 25 Dec 2026 ([user page](Major-Incidents), [developer guide](Major-Incidents-Developer-Guide)). **Stage 2 BUILT** (children, 25 Dec 2026), **Stage 3 BUILT** (communication, 25 Dec 2026) **Stage 4 BUILT** (the review, 25 Dec 2026) and **Stage 5 BUILT** (playbooks, 25 Dec 2026). Stage 6 being built. Was **PROPOSAL** (11 December 2026).
+**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)). **Stage 1 BUILT** - shipped in 7.7.0 as a preview; the New-Module-Checklist rows done 25 Dec 2026 ([user page](Major-Incidents), [developer guide](Major-Incidents-Developer-Guide)). **Stage 2 BUILT** (children, 25 Dec 2026), **Stage 3 BUILT** (communication, 25 Dec 2026) **Stage 4 BUILT** (the review, 25 Dec 2026) **Stage 5 BUILT** (playbooks, 25 Dec 2026) and **Stage 6 BUILT** (signals and the reviews block, 25 Dec 2026) - every stage of the design is built, for the next release. Was **PROPOSAL** (11 December 2026).
 
 ## The request
 
@@ -208,6 +208,10 @@ Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That
 | 25 Dec 2026 | Stage 5: an unticked checklist | blocks Next / **asked, never blocked** | Next names what is left and asks | at 3am the next step matters more than the box; the timeline keeps what was left | me |
 | 25 Dec 2026 | Stage 5: criteria, roles and review questions per playbook | per playbook now / **shared by all playbooks for now** | shared; per playbook when someone needs it | the interval, children and review settings are what differ most between procedures; the lists stay one place to keep | me |
 | 25 Dec 2026 | Stage 5: per-company playbooks and the Process Mapper export | in this stage / **later** | not yet - one install-wide list; the Process Mapper drawing later | keep stage 5 to what runs the procedure; both are additions, nothing to undo | me |
+| 25 Dec 2026 | Stage 6: which signals | the three in the design (Service Status major outage, many tickets about one CMDB object, a P1 out of hours) / **the first two** | the first two; "a P1 out of hours" later | "out of hours" needs the SLA calendars' business hours per company - its own small piece of work | me |
+| 25 Dec 2026 | Stage 6: defaults | **outage suggests, CMDB off** / both on / both off | the outage suggests; the CMDB signal is off; neither declares by itself | the design's settings table ("Service Status major outage only"); Q3: suggest only (**Closest to ITIL**) | Ed (Q3), the design |
+| 25 Dec 2026 | Stage 6: a dismissed suggestion | can come back / **never suggested again** (an outage: that status incident; CMDB: that object for a day) | never again for the same thing | a dismissal is a person's judgement; a nag teaches people to ignore the bell | me |
+| 25 Dec 2026 | Stage 6: "widgets" and more for the AI | build them now / **a Report Pack block now, the rest later** | the Post-incident reviews block; the AI tool already reads the review state and the stage (stage 4-5) | Report Packs are FreeITSM's reporting; the Dashboard and Watchtower already carry the live numbers | me |
 
 ## Related pages
 

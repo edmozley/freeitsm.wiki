@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`major-incidents.php`](#testsmajor-incidentsphp) | Database (ZZ tickets, analysts, departments, major incidents, removed) + HTTP |
+| [`major-incidents-signals.php`](#testsmajor-incidents-signalsphp) | Database (ZZ tickets, analysts, a CMDB object, Service Status incidents, major incidents and suggestions, removed; settings put back) + HTTP + the cron job |
 | [`major-incidents-playbooks.php`](#testsmajor-incidents-playbooksphp) | Database (ZZ tickets, analysts, major incidents, a playbook, workflows, a Service Status incident, removed; the default playbook put back) + HTTP |
 | [`major-incidents-review.php`](#testsmajor-incidents-reviewphp) | Database (ZZ tickets, analysts, major incidents, reviews, a task, a problem, removed; settings put back) + HTTP |
 | [`major-incidents-comms.php`](#testsmajor-incidents-commsphp) | Database (ZZ tickets, analysts, major incidents, a Service Status incident, a War Room channel, removed; settings put back) + HTTP + the cron job |
@@ -744,6 +745,14 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ## `tests/major-incidents.php`
 
 [Major incidents](Major-Incidents) end to end (90 checks): declaring (on a ticket, or creating it), one live per ticket, who may declare and run one, the roles (the manager cannot be emptied, required roles before Resolve), the meeting link (http(s) only), Resolve and Stand down, the ticket notes, the workflow triggers, the notifications (and their coalescing), never more visible than its ticket, Global Search, the hover preview, links, the person and asset pages, the Watchtower card, then the endpoints and pages over HTTP. The workflow engine writes through its own connection, so it cannot be a transaction: ZZ rows, removed in `finally`.
+
+## `tests/major-incidents-signals.php`
+
+Stage 6, signals and reporting (34 checks): the signal settings (outage suggests, CMDB off; a mode not offered refused; "declare by itself" with no manager refused); a Service Status major outage suggested once, a lesser level not, the bell to the administrator (who may declare) and not to someone who may not, on the Dashboard and Watchtower; declaring from it (the status incident linked, the suggestion declared with its major incident and who, the timeline's `from_signal`, a second declare refused); many tickets about one CMDB object - off: nothing; on with 3 in 30 minutes: suggested on the newest ticket, its banner, Dismiss refused to someone who may not declare, dismissed, not suggested again, a second dismiss refused; a signal set to declare by itself declaring one linked to its status incident with the chosen manager; the Post-incident reviews block and its toolbox entry; the cron job; the endpoints and pages over HTTP. Only the suggestions it made are counted and removed.
+
+```bash
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/major-incidents-signals.php
+```
 
 ## `tests/major-incidents-playbooks.php`
 

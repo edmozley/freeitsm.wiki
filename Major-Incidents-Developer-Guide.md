@@ -17,6 +17,7 @@ How the [Major incidents](Major-Incidents) module is built: a major incident is 
 | `includes/feature_bingo/cards/major-incidents.php` | Feature Bingo |
 | `database/demo-data/major-incidents.json` | Demo pack (needs Core + Tickets) |
 | `lang/*/major-incidents.php` | Strings, 22 locales |
+| `cron/major_incident_signals.php` | Stage 6: the signals (job `major_incident_signals`, every 5 minutes while a signal is on) |
 | `cron/major_incident_updates.php` | Stage 3: the "update due" bell (job `major_incident_updates`, every 5 minutes while one is active) |
 | `api/service-status/get_dashboard.php`, `service-status/index.php` | Stage 3: the link back - the major incident beside its Service Status incident |
 
@@ -38,6 +39,7 @@ How the [Major incidents](Major-Incidents) module is built: a major incident is 
 | `major_incident_playbook_stages` | A playbook's stages, ordered; never deleted (switched off) |
 | `major_incident_stage_items` | A stage's checklist |
 | `major_incident_stage_checks` | What was ticked on a major incident - the item's words COPIED, who, when; UNIQUE (major incident, item) |
+| `major_incident_suggestions` | Stage 6: one per suggestion - `signal_type` (`status_outage` / `cmdb_cluster`; TRAP: `SIGNAL` is a reserved word), `status` (`open` / `declared` / `dismissed`), what it is about (`ticket_id`, `status_incident_id`, `cmdb_object_id`, `ticket_count`, `detail`), who decided and which major incident it became |
 | `major_incident_comms` | Stage 3: every update sent - `message`, `audiences` (comma separated), `wording` (JSON, own text per audience), `results` (JSON, how each went), `sent_by` |
 
 Stage 3 columns on `major_incidents`: `status_incident_id`, `warroom_channel_id`, `update_every_minutes` (NULL = Settings' default, 0 = none), `last_comms_datetime` (the update clock), `update_due_told_datetime` (the bell, once per due time), `stakeholder_emails` (one per line). On `major_incident_roles`: `gets_update_reminders`. Database Verification sets it ONCE for the role named *Communications lead* (flag `mi_reminder_roles_seeded`), so an administrator who unticks it is never overruled. Until it has run, `MajorIncidentsService::commsReady()` is false and `get()` returns `comms: null` - the card says what to run.
@@ -293,11 +295,39 @@ The SQL that must work over many major incidents at once (the "update due" bell,
 
 The trigger family `major_incident` is in `WorkflowEngine::TRIGGER_MODULES` (`major-incidents`), so its workflows stop while the module is off - missing since 7.7.0, found by `tests/module-availability.php` on 25 Dec 2026.
 
+## 12e. Stage 6: signals and the reviews block
+
+`scanSignals()` (the cron job) looks for:
+
+- **status_outage** - an open Service Status incident created in the last day with a service at the worst impact level (`severity_order` = the lowest of the active levels), with no major incident linked and no suggestion yet - once per status incident;
+- **cmdb_cluster** - `signal_cmdb_count` open tickets naming one CMDB object (`ticket_cmdb_objects`) raised in the last `signal_cmdb_minutes`, none of them a live major incident or its child, and no suggestion for that object in the last day:
+
+```php
+$st = $conn->prepare("SELECT tco.cmdb_object_id, COUNT(DISTINCT t.id) AS n, MAX(t.id) AS newest, MAX(o.name) AS name
+                        FROM ticket_cmdb_objects tco JOIN tickets t ON t.id = tco.ticket_id
+                   LEFT JOIN ticket_statuses ts ON ts.id = t.status_id
+                   LEFT JOIN cmdb_objects o ON o.id = tco.cmdb_object_id
+                       WHERE t.created_datetime >= UTC_TIMESTAMP() - INTERVAL ? MINUTE AND t.deleted_datetime IS NULL AND COALESCE(ts.is_closed, 0) = 0
+                         AND NOT EXISTS (SELECT 1 FROM major_incidents m WHERE m.ticket_id = t.id AND m.status = 'active')
+                         AND NOT EXISTS (SELECT 1 FROM ticket_links tl JOIN major_incidents m ON m.ticket_id = tl.source_ticket_id AND m.status = 'active'
+                                          WHERE tl.relation_type = 'parent' AND tl.target_ticket_id = t.id)
+                    GROUP BY tco.cmdb_object_id HAVING n >= ?");
+```
+
+Each new one is written as a suggestion, then - by the signal's mode (`mi_signal_status_outage`, default `suggest`; `mi_signal_cmdb_cluster`, default `off`) - either the bell `major_incident.suggested` (entity `major_incident_suggestion`, linking to the Dashboard) for every active analyst who `canDeclare()`, can open the module and, for a ticket, can see it; or `autoDeclare()` with `ActorContext::system()` and `mi_signal_manager_id` (an outage becomes a new ticket raised in the manager's name). A failed auto-declare falls back to a suggestion and says why in its detail. `saveSettings()` refuses "declare" with no manager - it would never declare.
+
+`declare()` takes `suggestion_id`: the suggestion must be open; its ticket is declared on (a CMDB signal) and its Service Status incident linked inside the transaction (an outage), so `runOnDeclare()` does not open a second one; after the commit the suggestion becomes `declared` with the major incident's id, and the timeline says `from_signal`. `dismissSuggestion()` needs the declare permission. `signalSuggestions()` (the Dashboard, Watchtower's amber `suggested`) and `suggestionForTicket()` (the ticket banner, through `for_ticket`, only to someone who may declare) show what the analyst may see.
+
+> **TRAP:** the stage 2 child-ticket function is already called `suggestions()` - the signal list is `signalSuggestions()`. Re-using the name is a fatal "cannot redeclare".
+
+**The reviews block** - `rpMiReviews()` in `includes/report_packs/blocks_major_incidents.php`, handler `mi.reviews`, toolbox `mi_reviews`: reviews completed in the period, on time (`DATE(completed_datetime) <= due_date`), root cause known, actions raised in the period and still open (their task not closed), and outstanding as the pack is built - over the pack's company and the reader's departments through each review's ticket.
+
 ## 12. Tests
 
 | Test | Checks |
 |---|---|
 | `tests/major-incidents.php` | 90 - declare, roles, resolve / stand down, visibility, search, preview, links, person / asset, Watchtower, notifications, stage 2 children (link, suggestions, one update, resolve together), the endpoints and pages over HTTP |
+| `tests/major-incidents-signals.php` | 34 - stage 6: the signal settings, a major outage suggested once (and a lesser level not), the bell to whoever may declare, declaring from a suggestion (the status incident linked, the suggestion closed), the CMDB signal (off, then on: on the newest ticket, its banner), Dismiss, a signal that declares by itself, Watchtower, the reviews Report Pack block, the cron job, HTTP |
 | `tests/major-incidents-playbooks.php` | 44 - stage 5: the starter seeded, a playbook with its steps and settings, one default, stages and checklists (ticks kept by words), declaring under it (first stage, Service Status incident, priority, the triggers), its settings winning (interval, the bell, children, review), ticking and moving on, steps as workflows, an older major incident under the default, HTTP |
 | `tests/major-incidents-review.php` | 51 - stage 4: settings, working days, started on Resolve (required / optional / not on Stand down), the template copied, who may write it, Complete's rules, actions as tasks on the ticket, the problem linked, outstanding / overdue on the Dashboard, Watchtower, the list and the AI tool, the trigger, HTTP |
 | `tests/major-incidents-comms.php` | 67 - stage 3: the interval (settings and per major incident), the due time, who may send, one update to several audiences with own wording (a failure named, the others sent), Service Status open / public updates / link back / resolved with it, the War Room channel, stakeholders, the bell once per due time, the reminded roles, the endpoints, page and cron job |
@@ -311,4 +341,4 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 
 ## 13. Design decisions
 
-On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5; stage 2's children as ticket links with Ask by default; stage 3's audiences, the 30-minute default interval, who is reminded and who may send; stage 4's review on every resolved major incident, the copied questions and working days; stage 5's playbooks, steps as workflows and the starter without a public status incident.
+On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5; stage 2's children as ticket links with Ask by default; stage 3's audiences, the 30-minute default interval, who is reminded and who may send; stage 4's review on every resolved major incident, the copied questions and working days; stage 5's playbooks, steps as workflows and the starter without a public status incident; stage 6's suggest-by-default signals.
