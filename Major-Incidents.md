@@ -1,6 +1,6 @@
 # 🚨 Major incidents
 
-> **Preview (7.7.0), growing.** 7.7.0 shipped the first stage: declaring, roles, one timeline, resolving and standing down. The next release adds **child tickets** and **updates on a clock** (the status page, the people affected, stakeholders, the War Room). The review and the playbook designer follow - see [Not yet](#not-yet-later-stages).
+> **Preview (7.7.0), growing.** 7.7.0 shipped the first stage: declaring, roles, one timeline, resolving and standing down. The next release adds **child tickets**, **updates on a clock** (the status page, the people affected, stakeholders, the War Room) and the **post-incident review**. The playbook designer follows - see [Not yet](#not-yet-later-stages).
 
 When something big breaks, a major incident gives the response a shape: **one person in charge, clear roles, one timeline everyone can follow, a meeting link, and a clean ending**. The incident itself stays a ticket, so nothing about tickets changes - emails with the people affected, notes, assignment, SLAs and reports all work as normal. The major incident adds the procedure around it.
 
@@ -20,6 +20,8 @@ Two lists in **Major incidents -> Settings**, both ready to use from the start:
 - **Roles** - who does what while it runs. Three to start with: **Major incident manager** (always held, cannot be removed, can be renamed), **Communications lead** and **Technical lead**. Tick **Required** on a role that must be held before a major incident can be resolved.
 
 **General** (after 7.7.0) holds how it behaves: what happens to the [child tickets](#child-tickets) on Resolve (ask each time, always, never) and the status they move to; how often a major incident should be **updated** (every 30 minutes unless you change it) and the **stakeholders** each new one starts with. A role's **Reminded when an update is due** tick (Roles) decides who gets the bell besides the manager - the Communications lead, to begin with.
+
+**Review** (after 7.7.0) holds the questions every [post-incident review](#the-post-incident-review) asks - five to start with. General says whether a review is required (the default) and how many working days it is due in (five).
 
 Then give **Declare major incidents** to the people who may call one - service desk leads, duty managers - through a role in **System -> Roles**. Administrators have it already.
 
@@ -105,17 +107,37 @@ When it has a Service Status incident, **Resolve** offers to resolve that too (t
 
 Both go on the timeline and as an internal note on the ticket. **The ticket stays open** so it is closed in the usual way. An ended major incident stays in the list and on the Dashboard as history.
 
+## The post-incident review
+
+*(after 7.7.0)* ITIL expects every major incident to be reviewed, so resolving one **starts its review**: owned by its manager (who gets a bell), due in five working days (Monday to Friday). Standing one down never starts a review. If your install makes reviews optional (Settings -> General), Resolve offers one with a tick, and a resolved major incident has **Start**.
+
+![The post-incident review](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-review.png)
+
+- **What the timeline says** - when it was declared and resolved, how long it ran, how many updates went out and how many reminders said one was late, how many child tickets - is worked out for you.
+- **The questions** come from **Settings -> Review**. A review copies them when it starts, so changing the template never rewrites a review already written.
+- **Root cause:** *Known* - write what it was. *Not known yet* - press **New** to open a [problem](Problem-Management) linked to the major incident's ticket, so problem management finds it.
+- **Actions:** each one becomes a [task](Tasks) on the major incident's ticket, with a person and a date, so it is followed up in Tasks - and its status shows on the review.
+- **Owner and due date** can be changed on the review; a new owner gets the bell.
+- **Complete** when every question is answered and the root cause is decided. After that it cannot be changed.
+
+Who may write it: its owner, the major incident manager, and anyone allowed to declare. The Dashboard counts the **Reviews outstanding**, the list filters on *Review outstanding* and *Review overdue*, and Watchtower says when one is past its due date:
+
+![A review due, in the list](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-review-list.png)
+
+![Settings -> Review](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-settings-review.png)
+
 ## Notifications
 
 - **Given a role** on a major incident (the manager when one is declared) - you are told in the bell, and by email if you choose.
 - **One you hold a role on has ended** - resolved or stood down.
 - **The next update is due** on one you manage, or hold a role reminded about updates on *(after 7.7.0)*.
+- **A post-incident review is yours** - it started (you managed it) or was handed to you *(after 7.7.0)*.
 
 Never to the person who made the change. Each can be switched off in **Preferences**.
 
 ## Workflows
 
-Four triggers in **Workflows**: *A major incident is declared*, *is resolved*, *is stood down* and *A major incident update is sent* - post to the Teams or Slack channel, text the duty manager, email the leadership team, the moment someone declares; and take every update to the same channel as it is sent (`{{major_incident.update.message}}`).
+Five triggers in **Workflows**: *A major incident is declared*, *is resolved*, *is stood down*, *A major incident update is sent* and *A major incident review is completed* - post to the Teams or Slack channel, text the duty manager, email the leadership team, the moment someone declares; and take every update to the same channel as it is sent (`{{major_incident.update.message}}`).
 
 ## Everywhere else in FreeITSM
 
@@ -145,7 +167,7 @@ The [design](Major-Incidents-Design) builds the rest in stages, in this order:
 1. ✅ Declare, roles, the timeline, resolve and stand down - **this release**
 2. ✅ **Children** - linking the other tickets the outage caused, one reply to all of them, resolving them together - **next release**
 3. ✅ **Communication** - updates to chosen audiences on an interval, the two-way link with Service Status, a War Room channel - **next release**
-4. **The review** - the post-incident review with its template, actions to tasks and problems.
+4. ✅ **The review** - the post-incident review with its template, actions to tasks and problems - **next release**
 5. **The playbook designer** - your own major incident procedure: stages, a checklist in each, steps from Workflows, several playbooks (a cyber incident beside a service outage). One ships as the ITIL starter.
 6. **Signals and reporting** - suggestions to declare, widgets, more for the AI.
 

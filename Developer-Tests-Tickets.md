@@ -7,6 +7,7 @@ a calendar.
 | Test | Needs |
 |---|---|
 | [`major-incidents.php`](#testsmajor-incidentsphp) | Database (ZZ tickets, analysts, departments, major incidents, removed) + HTTP |
+| [`major-incidents-review.php`](#testsmajor-incidents-reviewphp) | Database (ZZ tickets, analysts, major incidents, reviews, a task, a problem, removed; settings put back) + HTTP |
 | [`major-incidents-comms.php`](#testsmajor-incidents-commsphp) | Database (ZZ tickets, analysts, major incidents, a Service Status incident, a War Room channel, removed; settings put back) + HTTP + the cron job |
 | [`major-incidents-ai-tools.php`](#testsmajor-incidents-ai-toolsphp) | Database (rolled back) |
 | [`report-packs-major-incidents.php`](#testsreport-packs-major-incidentsphp) | Database (rolled back) |
@@ -742,6 +743,14 @@ FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that i
 ## `tests/major-incidents.php`
 
 [Major incidents](Major-Incidents) end to end (90 checks): declaring (on a ticket, or creating it), one live per ticket, who may declare and run one, the roles (the manager cannot be emptied, required roles before Resolve), the meeting link (http(s) only), Resolve and Stand down, the ticket notes, the workflow triggers, the notifications (and their coalescing), never more visible than its ticket, Global Search, the hover preview, links, the person and asset pages, the Watchtower card, then the endpoints and pages over HTTP. The workflow engine writes through its own connection, so it cannot be a transaction: ZZ rows, removed in `finally`.
+
+## `tests/major-incidents-review.php`
+
+Stage 4, the post-incident review (51 checks): the review settings (only required / optional, 1-60 working days), working days (Friday + 5 = the next Friday, Saturday + 1 = Monday); no review while active; Resolve starts it, owned by the manager, due in 5 working days, with the questions in use copied (not a retired one), the owner told, on the timeline; starting again returns the same one; a template change never rewrites it; none for a stood-down one; optional mode (none unless the tick asks); who may write it; Complete's refusals (an unanswered question, root cause not decided, known but not written); a bad due date; handing it over tells the new owner; an action becomes a task on the ticket and shows its status; "not known" opens a problem linked to the ticket, a second refused; overdue counted on the Dashboard, Watchtower, the list filters and the AI tool; Complete, read-only afterwards, the `major_incident.review_completed` trigger; the endpoints and pages over HTTP. ZZ rows removed in `finally`.
+
+```bash
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/major-incidents-review.php
+```
 
 ## `tests/major-incidents-comms.php`
 

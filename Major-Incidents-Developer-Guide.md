@@ -30,6 +30,10 @@ How the [Major incidents](Major-Incidents) module is built: a major incident is 
 | `major_incident_roles` | The roles list; `is_manager` (exactly one, cannot be removed), `is_required` |
 | `major_incident_role_holders` | Who holds which role on which major incident |
 | `major_incident_events` | The timeline |
+| `major_incident_reviews` | Stage 4: one per major incident - `status` (`open` / `completed`), `owner_analyst_id`, `due_date`, `root_cause_known` (NULL / 1 / 0), `root_cause`, `problem_id`, completed by / when |
+| `major_incident_review_answers` | The questions COPIED onto a review when it starts (`question`, `hint`, `question_id` where it came from) and their `answer` |
+| `major_incident_review_questions` | The template (Settings -> Review, `Cap::MAJOR_INCIDENTS_REVIEW`); five seeded by Database Verification |
+| `major_incident_review_actions` | `review_id` -> `task_id`: the tasks its actions became |
 | `major_incident_comms` | Stage 3: every update sent - `message`, `audiences` (comma separated), `wording` (JSON, own text per audience), `results` (JSON, how each went), `sent_by` |
 
 Stage 3 columns on `major_incidents`: `status_incident_id`, `warroom_channel_id`, `update_every_minutes` (NULL = Settings' default, 0 = none), `last_comms_datetime` (the update clock), `update_due_told_datetime` (the bell, once per due time), `stakeholder_emails` (one per line). On `major_incident_roles`: `gets_update_reminders`. Database Verification sets it ONCE for the role named *Communications lead* (flag `mi_reminder_roles_seeded`), so an administrator who unticks it is never overruled. Until it has run, `MajorIncidentsService::commsReady()` is false and `get()` returns `comms: null` - the card says what to run.
@@ -239,11 +243,30 @@ The people: the manager and the holders of every role with `gets_update_reminder
 
 **AI:** `get_major_incident` adds when the last update went out and whether the next is overdue, and whether it is on the status page / has a War Room channel - facts, no text.
 
+## 12c. Stage 4: the post-incident review
+
+`close()` starts it after the Resolve - always when `mi_review_mode` is `required` (the default, Q7), when the Resolve tick asked for it when `optional`; never on Stand down. A failure to start never stops the Resolve (`review_not_started` on the timeline). `startReview()` returns the one there is if called again, and copies the template:
+
+```php
+$due = self::addWorkingDays(date('Y-m-d'), self::settings($conn)['review_due_days']);
+$conn->prepare("INSERT INTO major_incident_reviews (major_incident_id, status, owner_analyst_id, due_date, created_datetime) VALUES (?, 'open', ?, ?, UTC_TIMESTAMP())")
+     ->execute([$miId, $ownerId, $due]);
+$rid = (int)$conn->lastInsertId();
+$ins = $conn->prepare("INSERT INTO major_incident_review_answers (review_id, question_id, question, hint, display_order) VALUES (?, ?, ?, ?, ?)");
+$n = 0;
+foreach (self::reviewQuestions($conn, true) as $q) $ins->execute([$rid, $q['id'], $q['question'], $q['hint'], $n += 10]);
+```
+
+`addWorkingDays()` counts Monday to Friday; bank holidays are not known, so a review due on one is due that day. **Actions** go through `TasksService::saveTask()` with `ticket_id` = the major incident's ticket (Tasks' own rules and company scope apply); **the problem** through `ProblemsService::createProblem()` in the ticket's company, then `linkTicket()`. Both check the module (`analystCanAccessModule(..., 'tasks' / 'problems')`). `completeReview()` refuses until every answer is filled and the root cause is decided (known with text, or not known with its problem), then fires `major_incident.review_completed` with `major_incident.review.due_date`.
+
+Who may write it: `canReview()` = `canRun()` or the review's owner. `review()` (in `get()`) adds the facts drawn from the timeline - declared, resolved, minutes, `comms` + `update_sent` events, `update_due` reminders, child links. `reviewsOutstanding()` feeds the Dashboard tile (`reviews_open`) and Watchtower (`reviews_overdue`, amber); `listFor()` filters `review_open` / `review_overdue` and returns `review_status`, `review_due`, `review_overdue` per row. The AI tool gives the state only (open / overdue / completed, root cause known or not, the number of actions) - the answers are people's words and stay on the page.
+
 ## 12. Tests
 
 | Test | Checks |
 |---|---|
 | `tests/major-incidents.php` | 90 - declare, roles, resolve / stand down, visibility, search, preview, links, person / asset, Watchtower, notifications, stage 2 children (link, suggestions, one update, resolve together), the endpoints and pages over HTTP |
+| `tests/major-incidents-review.php` | 51 - stage 4: settings, working days, started on Resolve (required / optional / not on Stand down), the template copied, who may write it, Complete's rules, actions as tasks on the ticket, the problem linked, outstanding / overdue on the Dashboard, Watchtower, the list and the AI tool, the trigger, HTTP |
 | `tests/major-incidents-comms.php` | 67 - stage 3: the interval (settings and per major incident), the due time, who may send, one update to several audiences with own wording (a failure named, the others sent), Service Status open / public updates / link back / resolved with it, the War Room channel, stakeholders, the bell once per due time, the reminded roles, the endpoints, page and cron job |
 | `tests/major-incidents-ai-tools.php` | 17 - company scope, the confidential block and allow policies, status |
 | `tests/report-packs-major-incidents.php` | 14 - the three blocks on fixed March 2001 data, the toolbox |
@@ -255,4 +278,4 @@ FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeit
 
 ## 13. Design decisions
 
-On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5; stage 2's children as ticket links with Ask by default; stage 3's audiences, the 30-minute default interval, who is reminded and who may send.
+On the [design page](Major-Incidents-Design#decisions), dated: a module on top of a ticket; a capability to declare; suggest-only signals; a playbook designer, not a blank process designer; stage 1 shipped as a preview in 7.7.0; the playbook designer kept as stage 5; stage 2's children as ticket links with Ask by default; stage 3's audiences, the 30-minute default interval, who is reminded and who may send; stage 4's review on every resolved major incident, the copied questions and working days.

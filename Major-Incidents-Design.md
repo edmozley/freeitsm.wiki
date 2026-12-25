@@ -1,6 +1,6 @@
 # 🚨 Major incidents - design
 
-**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)). **Stage 1 BUILT** - shipped in 7.7.0 as a preview; the New-Module-Checklist rows done 25 Dec 2026 ([user page](Major-Incidents), [developer guide](Major-Incidents-Developer-Guide)). **Stage 2 BUILT** (children, 25 Dec 2026) and **Stage 3 BUILT** (communication, 25 Dec 2026). Stages 4-6 being built in order. Was **PROPOSAL** (11 December 2026).
+**Status: AGREED** (24 December 2026 - every question answered, see [Decisions](#decisions)). **Stage 1 BUILT** - shipped in 7.7.0 as a preview; the New-Module-Checklist rows done 25 Dec 2026 ([user page](Major-Incidents), [developer guide](Major-Incidents-Developer-Guide)). **Stage 2 BUILT** (children, 25 Dec 2026), **Stage 3 BUILT** (communication, 25 Dec 2026) and **Stage 4 BUILT** (the review, 25 Dec 2026). Stages 5-6 being built in order. Was **PROPOSAL** (11 December 2026).
 
 ## The request
 
@@ -196,6 +196,12 @@ Stages 1-4 work with one fixed, sensible procedure; stage 5 makes it yours. That
 | 25 Dec 2026 | Stage 3: the "update due" banner when I am not in a role (the design's user preference) | a preference / **the banner shows to everyone who opens it** | no preference: the banner is on the page for anyone looking; only the bell is limited to the roles | nothing to switch off - it is not sent anywhere | me |
 | 25 Dec 2026 | Stage 3: opening the status page incident on Declare | a tick in the Declare form / **a prompt on the major incident until one is linked** | the prompt (*Tell users: open a Service Status incident*) with New and Link | Declare stays short at the worst moment; the services affected are often known only minutes later | me |
 | 25 Dec 2026 | Stage 3: resolving the status page incident | always / **offered, ticked** / never | the Resolve dialog offers it, ticked, with what fixed it as the public message | the design: "resolving the major incident offers to resolve it" | me, following the design |
+| 25 Dec 2026 | Stage 4: when the review starts | **on Resolve, by itself** / a button only | on Resolve when required (the default); a tick on Resolve when optional; never on Stand down | Q7: a review of every major incident is expected (**Closest to ITIL**); a declaration made in error has nothing to learn from | Ed (Q7), me for Stand down |
+| 25 Dec 2026 | Stage 4: the questions | fixed / **a template in Settings, copied onto each review** | a template (Settings -> Review), five ITIL questions seeded, copied when a review starts | teams ask different questions; a review already written must never change under its author | me, house rule "configurable where opinions differ" |
+| 25 Dec 2026 | Stage 4: "working days" | Monday to Friday / the SLA calendar with bank holidays | Monday to Friday | the SLA calendars are per company and per priority; a review is a team's own deadline - the owner can move the date | me |
+| 25 Dec 2026 | Stage 4: actions and the unknown root cause | a list on the review / **tasks and a problem** | tasks on the major incident's ticket; a problem linked to it | the design: "actions become tasks, root cause not known becomes a problem" - followed up where the work is done | me, following the design |
+| 25 Dec 2026 | Stage 4: who may write it | the manager only / **its owner, the manager, anyone allowed to declare** | those three | the owner can be handed on (a new owner gets the bell) | me |
+| 25 Dec 2026 | Stage 4: overdue reviews | an email every day / **Watchtower and the list** | Watchtower (amber) and the Review overdue filter; the bell only when it starts or is handed on | a daily nag teaches people to ignore it; Watchtower is where the team looks | me |
 
 ## Related pages
 
