@@ -2,6 +2,8 @@
 
 *From the release after 7.8.0. Design and decisions: [Portal designer - design](Portal-Designer-Design) ([#604](https://github.com/edmozley/freeitsm/issues/604)).*
 
+> **See it first:** [Six portals, one designer (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Six-Portals-One-Designer.pdf) - Classic, Cards and four portals made in the designer, each with exactly how it was made.
+
 **System -> Portal home page** arranges the page people land on when they sign in to the self-service portal. How a home page should look is a matter of taste - one organisation wants the request catalogue front and centre, another the knowledge base, another the service status at the top - so rather than one fixed page, you build it from **blocks** in **sections**.
 
 > **Nothing changes until you press Save.** Until a design is saved, the portal shows the template chosen in **System -> Self-service portal -> Appearance -> Home page layout** - Classic, as it has always looked, unless you chose [Cards](Branding-the-Self-Service-Portal#home-page-layout).
