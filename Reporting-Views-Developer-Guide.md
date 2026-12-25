@@ -15,6 +15,7 @@ How the reporting views are built, kept in step with their documentation, and ex
 | 🟡 | `api/system/db_verify.php` | Calls `reportingViewsApply()` last, after tables, columns and indexes |
 | 🟡 | `includes/db_verify_preview.php` | `reporting_views`: which views a run would create or refresh (read only) |
 | 🟡 | `.github/workflows/schema-drift.yml` | Runs the files-only half of the test |
+| 🟡 | `reporting/help.php`, `lang/*/reporting.php` (`help.own_*`) | Reporting -> Help, section 5: *Your own reports: Excel, Power BI and SQL*, linking the wiki front page |
 
 ## One file, three readers
 
