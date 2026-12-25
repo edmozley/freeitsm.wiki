@@ -1,6 +1,6 @@
 # Power BI template - design
 
-**Status: AGREED** (25 December 2026) - building. The template reads the **[reporting views](Reporting-On-Your-Data)**, not the REST API (see Decisions). The API sections below are kept as the record of the first proposal. [Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), phase 1, item 11. Questions at the end.
+**Status: BUILT** (25 December 2026) - [Power BI template](Power-BI-Template) · [Developer Guide](Power-BI-Template-Developer-Guide). SLA page still to come (needs stored SLA results). The template reads the **[reporting views](Reporting-On-Your-Data)**, not the REST API (see Decisions). The API sections below are kept as the record of the first proposal. [Enterprise readiness roadmap](Enterprise-Readiness-Roadmap), phase 1, item 11. Questions at the end.
 
 ---
 

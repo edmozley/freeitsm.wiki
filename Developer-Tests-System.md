@@ -1530,3 +1530,22 @@ FREEITSM_TEST_DATABASE=<test db> php tests/reporting-views.php       # also crea
 ### If it fails
 
 A column mismatch means the data dictionary and the view disagree - fix the view's `columns` or its SELECT, then regenerate the wiki pages (`php scripts/gen_reporting_docs.php <wiki folder>`). A confidential subject showing is a privacy fault - treat as blocking.
+
+---
+
+## `tests/powerbi-template.php`
+
+### What it tests
+
+The Power BI template ([developer guide](Power-BI-Template-Developer-Guide)). **Files only** (30 checks, in CI): the committed project is what `scripts/gen_powerbi_template.php` writes; every reporting-view column is in the model with a type; every query is one `Odbc.Query` SELECT with the demo filter; the measures table is Metrics; every measure has its card twin; every measure and column a visual uses exists; no table column is `active`; the `.pbit` holds every table and the generated measures, five parameters with no values, and nothing from a test install. **With `FREEITSM_TEST_URL`** (34): the download is refused without a session, the file is never served directly, a signed-in analyst gets it byte for byte, and an analyst without Reporting is refused.
+
+### Run it
+
+```
+php tests/powerbi-template.php
+FREEITSM_TEST_URL=http://localhost/<test install> FREEITSM_SESS_DIR=<session folder> php tests/powerbi-template.php
+```
+
+### If it fails
+
+"Not what the generator writes": run `php scripts/gen_powerbi_template.php` and commit both. "Measures are not the generated ones": the `.pbit` was not saved again after a change - open `database/powerbi/FreeITSM/FreeITSM.pbip` in Power BI Desktop and Save as template (without refreshing).

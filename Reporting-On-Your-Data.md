@@ -8,6 +8,7 @@ You report from **reporting views**: ready-made, read-only tables in your FreeIT
 |---|---|
 | 📖 **[Data dictionary](Reporting-Data-Dictionary)** | Every view and every column, in plain English |
 | 🧮 **[Reporting queries](Reporting-Queries)** | Worked SQL for the questions people ask most - tickets per month, open backlog, time to close, change success, warranties ending - with sample results |
+| 📊 **[Power BI template](Power-BI-Template)** | A ready-made Power BI report on the views - four pages of dashboards, downloaded from Reporting -> Help |
 | 🛠️ **[Developer guide](Reporting-Views-Developer-Guide)** | How the views are built and how to add one |
 
 **Available now:** tickets, changes, problems and assets. More modules are added over time; each appears in the data dictionary when it arrives.

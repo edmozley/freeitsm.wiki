@@ -15,7 +15,7 @@ Multi-page reports designed once — cover, headings, charts, tables and your ow
 
 *(7.9.0)* When Report Packs don't do what you need, report straight from the database through read-only **reporting views** - tickets, changes, problems and assets so far, more added over time. They settle the traps in the raw tables for you, keep message text and confidential subjects out, and keep their columns from one release to the next. A reporting account can be given the views and nothing else.
 
-👉 **[Reporting on your data](Reporting-On-Your-Data)** (setting up, connecting Excel and Power BI) · 📖 **[Data dictionary](Reporting-Data-Dictionary)** · 🧮 **[Worked queries](Reporting-Queries)** · 🛠️ **[Developer Guide](Reporting-Views-Developer-Guide)**
+👉 **[Reporting on your data](Reporting-On-Your-Data)** (setting up, connecting Excel and Power BI) · 📖 **[Data dictionary](Reporting-Data-Dictionary)** · 🧮 **[Worked queries](Reporting-Queries)** · 📊 **[Power BI template](Power-BI-Template)** (Reporting -> Help -> Download) · 🛠️ **[Developer Guide](Reporting-Views-Developer-Guide)**
 
 ## System Logs
 

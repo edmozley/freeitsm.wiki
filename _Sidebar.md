@@ -574,6 +574,8 @@
     - [↳ 📖 Data dictionary](Reporting-Data-Dictionary)
     - [↳ 🧮 Reporting queries](Reporting-Queries)
     - [↳ 🛠️ Reporting views - Developer Guide](Reporting-Views-Developer-Guide)
+    - [↳ 📊 Power BI template](Power-BI-Template)
+      - [↳ 🛠️ Power BI template - Developer Guide](Power-BI-Template-Developer-Guide)
   - [↳ 🛠️ Long card titles wrap - review (#583)](Checklist-Badge-And-Report-Card-Titles-PR-Review)
   - [↳ 📥 Import logs](Import-Logs)
     - [↳ 🛠️ Import logs — Developer Guide](Import-Logs-Developer-Guide)
