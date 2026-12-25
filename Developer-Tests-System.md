@@ -67,6 +67,7 @@ purpose.
 | [`cost-centres.php`](#testscost-centresphp) | Database (rolled back) |
 | [`cost-centre-observers.php`](#testscost-centre-observersphp) | Database (ZZ rows, removed) + HTTP |
 | [`report-packs-po-cost-centres.php`](#testsreport-packs-po-cost-centresphp) | Database (rolled back) |
+| [`report-pack-note-wrap.php`](#testsreport-pack-note-wrapphp) | Chrome (a one-off page, removed) - no database |
 | [`cost-centre-assign.php`](#testscost-centre-assignphp) | Database (rolled back) |
 | [`system-settings-search/run.php`](#testssystem-settings-searchrunphp) | Nothing |
 | [`analyst-lifecycle.php`](#testsanalyst-lifecyclephp) | Database |
@@ -1402,3 +1403,7 @@ System -> Trust Center (roadmap item 5): who may open it (never saved = administ
 ```
 php tests/trust-center.php
 ```
+
+## `tests/report-pack-note-wrap.php`
+
+Report Packs (#618): a table footnote, a block's snapshot note and the uptime and timeline blocks' empty messages wrap inside the block. Loads the real layout engine (`assets/js/report-packs/engine.js`) in headless Chrome and measures each at 120 mm - every line must end inside the block, and the long footnote must break onto several lines. `RP_ENGINE=<path>` points it at another engine: the old one fails all 5. See [Issue 618](Issue-618-Report-Pack-Notes-Wrap).
