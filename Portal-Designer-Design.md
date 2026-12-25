@@ -1,6 +1,6 @@
 # Portal designer - design ([#604](https://github.com/edmozley/freeitsm/issues/604))
 
-**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stages 0 (the Cards layout, [PR #619](PR-619-Portal-Cards-Home-Page-Review)) and 1 (the page model - [developer guide](Portal-Designer-Developer-Guide)) are built; stage 2, the designer screen, and stage 3's style are built too; renaming the menu items and stage 4's widgets are next.
+**Status: AGREED** (25 Dec 2026 - the three questions answered the same day; see Decisions). Stages 0 (the Cards layout, [PR #619](PR-619-Portal-Cards-Home-Page-Review)) and 1 (the page model - [developer guide](Portal-Designer-Developer-Guide)) are built; stage 2, the designer screen, and stage 3 - the style and the menu - are built too; stage 4's widgets are next, and a News module is being designed.
 
 ---
 
@@ -123,8 +123,35 @@ On a multi-company install each company can have **its own design** - its own pa
 | 0 | The Cards layout (#619) | **Done** - merged 25 Dec 2026 |
 | 1 | The page model (designs, sections, layouts, widgets) stored as rows, a design per company with the default for everyone else; the home page drawn from it; Classic and Cards as templates; today's blocks as widgets with their widths | **Done** - 25 Dec 2026 ([developer guide](Portal-Designer-Developer-Guide)) |
 | 2 | The designer: drag widgets in and between columns, add / move / remove sections, live preview, reset to template; the company picker; widget headings and button names | **Done** - 25 Dec 2026 ([Portal home page](Portal-Home-Page)) |
-| 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme; renaming and hiding the menu items | **Style done** - 25 Dec 2026 ([Style](Portal-Home-Page#style)); renaming and hiding the menu items still to do |
+| 3 | Style for the whole portal: page width, corners, shadows, spacing, colour scheme; renaming and hiding the menu items | **Done** - 25 Dec 2026 ([Style](Portal-Home-Page#style), [Menu](Portal-Home-Page#menu)) |
 | 4 | More widgets (text, quick links, my equipment, most-used catalogue items); count cards that filter when clicked | |
+
+## Widget ideas (Ed, 25 Dec 2026) - the stage 4 list
+
+Twenty ideas, sorted by what FreeITSM already has. Suggested order: 10, 3, 11, then 14 and 15.
+
+| # | Idea | Verdict | Why |
+|---|---|---|---|
+| 1 | IT service health | Strong | Service Status - already a widget; add a compact traffic-light version for a one-third column |
+| 2 | Upcoming maintenance | Strong | Service Status planned maintenance as its own widget, with a countdown |
+| 3 | My outstanding actions | Strong | tickets waiting on the person, approvals, Starters & leavers steps - one list |
+| 6 | My equipment | Strong | the My equipment page exists; a widget, with "report a problem" raising a ticket about the asset |
+| 8 | IT calendar | Strong | the Calendar module and portal training sessions, filtered to the person |
+| 10 | Quick request buttons | Strong | catalogue forms chosen as buttons - probably the single most useful widget |
+| 11 | Where's my ticket? | Strong | a visual tracker of open tickets: stage, who has it, the last update |
+| 17 | New starter progress | Strong | Starters & leavers already shows managers their cases on the portal |
+| 18 | IT at a glance | Strong | simple sums from their own tickets; the ticket overview is half of it |
+| 19 | IT news | Strong | the News module, being designed |
+| 4 | Ask IT | Good | Knowledge search; an AI answer with sources could reuse Web Chat's AI, which already follows the portal AI rules |
+| 5 | My applications | Good | Access knows what each person has; each service needs a "sign in at" address |
+| 13 | Satisfaction pulse | Good | small, but FreeITSM has no survey store yet - the answers need a home and a report |
+| 14 | Report something suspicious | Good | one prominent button raising a security ticket; forwarding the email works through an existing mailbox |
+| 15 | Tip of the day | Good | knowledge articles tagged as tips, one a day |
+| 7 | Software updates | Parked | needs device management data (Intune and the like) FreeITSM does not have |
+| 9 | Security score | Parked | MFA and device compliance need the same data; training completion is the only part available |
+| 12 | Connection tester | Drop | a browser can only measure the link to the FreeITSM server, not the internet - it would mislead |
+| 16 | Office availability | Out of scope | room and desk booking is a module of its own |
+| 20 | IT achievements | Leave | a leaderboard of who reported phishing or read articles can feel like surveillance |
 
 ## Not in this
 
@@ -168,6 +195,8 @@ ITIL has nothing to say about how a portal home page is arranged; the closest pr
 | 25 Dec 2026 | Every style option starts at "as the look draws it", and a design with no choices loads no style sheet | me | nothing changes for an install until someone chooses |
 | 25 Dec 2026 | The colour schemes are checked for readability in light and dark; your own colour gets dark or white text by its luminance | me | a style option must never make the portal unreadable |
 | 25 Dec 2026 | No footer on the full-height app pages (a ticket's conversation, a course) | me | they size themselves to the window and have no room below |
+| 25 Dec 2026 | The menu: your own names (empty = the translated default) and hidden items, per design; hiding is not a permission and the home page cannot be hidden | Ed (question 1) and me | different organisations use different words; a hidden tab must never become a way round a permission |
+| 25 Dec 2026 | The 20 widget ideas sorted Strong / Good / Parked / Drop (table above) | me, for Ed | build what the data already supports first |
 
 ## Related
 

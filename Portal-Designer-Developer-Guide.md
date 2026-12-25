@@ -298,6 +298,19 @@ Drawn by `footer.php` only when chosen, never on the full-height app pages (`bod
 
 The font choices are families already on people's computers. A font fetched from another site would make every portal visitor's browser contact it - so it is not an option, and must not become one.
 
+## The menu: your own names
+
+`PORTAL_DESIGN_MENU` lists the portal menu's items - the keys of `$portalNav` in `self-service/includes/header.php` - and a design stores, per item, its own name (40 characters, one line; empty = the translated default) and whether it is hidden, in `portal_designs.menu` (JSON; NULL when nothing changes). The header applies it as it draws the menu, after every rule that decides whether an item appears at all:
+
+```php
+$ssMenu = function_exists('portalDesignMenu') ? portalDesignMenu($ssHomeDesign['menu'] ?? []) : [];
+foreach ($portalNav as $key => $item):
+    if (!empty($ssMenu[$key]['hidden'])) continue;
+    $ssLabel = ($ssMenu[$key]['label'] ?? '') !== '' ? $ssMenu[$key]['label'] : $item['label']; ?>
+```
+
+> 🔴 **TRAP: hiding is not a permission.** It takes an item off the menu; every page still asks who may open it. And it can only ever REMOVE an item: one the person may not use (a manager's tab, a switched-off module) was already taken out of `$portalNav` above and stays out whatever the design says. The home page cannot be hidden - `portalDesignMenu()` forces it, and `portalDesignValidate()` refuses it.
+
 ## Tests
 
 - [`tests/portal-designer.php`](Developer-Tests-System#testsportal-designerphp) - 36 checks: the templates, every refusal, storing and reading back, who sees which design, the foreign keys.

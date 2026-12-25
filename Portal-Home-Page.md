@@ -105,6 +105,18 @@ On a multi-company system each company can have its own design - its own page an
 
 ![The same style in dark mode](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/portal-designer-style-dark.png)
 
+## Menu
+
+**Menu**, beside Blocks and Style, renames the menu across the top of **every** portal page and chooses which items show - because different organisations use different words: *My calls* rather than *My tickets*, *Guides* rather than *Knowledge*.
+
+- Type a name to use it; leave it empty and everyone sees the usual name in their own language (up to 40 characters).
+- Untick **Show in the menu** to take an item off the menu. The home page is always there.
+- Items marked *only for some people* - a manager's tab, Approvals, Training, My equipment, My access and the others that appear only when they apply - still appear only for the people they apply to, whatever you name them.
+
+> **Hiding an item is not a permission.** It takes the item off the menu; the page itself still decides who may open it, as it always has.
+
+The preview's header follows the menu as you type.
+
 ## See also
 
 - [Portal designer - design](Portal-Designer-Design) · [Developer guide](Portal-Designer-Developer-Guide)
