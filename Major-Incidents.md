@@ -8,6 +8,7 @@ It is ITIL's *major incident procedure*: a separate, shorter path for the incide
 
 - **Where:** the app launcher -> **Major incidents** (Dashboard, Major incidents, Settings, Help)
 - **Who:** anyone who can open the ticket can see its major incident and add to its timeline; declaring needs the **Declare major incidents** permission (System -> Roles); its manager can run it without that permission.
+- **Guide with screenshots:** [Major incidents - how to use it (PDF)](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/guides/Major-Incidents-Guide.pdf)
 - **Developers:** [Major incidents - Developer Guide](Major-Incidents-Developer-Guide) · [REST API: Major incidents](REST-API-Major-Incidents) · [design and decisions](Major-Incidents-Design)
 
 ![The Major incidents Dashboard](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/mi-dashboard.png)
