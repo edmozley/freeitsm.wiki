@@ -265,6 +265,20 @@ All notes, oldest first — `is_internal: true` marks private analyst notes.
 
 The note is attributed to the analyst the key acts as. Returns **201**.
 
+`GET /tickets/{id}/notes` also gives `edited_at` / `edited_by` and `deleted_at` / `deleted_by` (a deleted note's `text` is empty) *(after 7.9.0, #626)*.
+
+### 🟠 `PATCH /tickets/{id}/notes/{note_id}` &nbsp; `🔑 ticket_notes.update` *(after 7.9.0, #626)*
+
+| Field | Required | Description |
+|-------|:--------:|-------------|
+| `text` | ✅ | The new text |
+
+The key's analyst must also hold the Tickets permission *Edit and delete the notes and replies you wrote* (for their own note) or *Edit and delete anyone's notes and replies* - otherwise **403**. A deleted note answers **409**. Returns `{ "id", "ticket_id", "edited_at" }`.
+
+### 🔴 `DELETE /tickets/{id}/notes/{note_id}` &nbsp; `🔑 ticket_notes.delete` *(after 7.9.0, #626)*
+
+Removes the note's text and deletes its files; it stays in `GET /notes` with `deleted_at` and `deleted_by`. The same Tickets permissions as PATCH. Already deleted: **404**. Returns `{ "id", "ticket_id", "deleted": true }`. How it works: [Ticket notes - developer guide, 8](Ticket-Notes-Developer-Guide#8-editing-and-deleting-a-note-or-a-sent-reply-gh-626).
+
 ### 🟢 `GET /tickets/{id}/thread` &nbsp; `🔑 ticket_thread.read`
 
 The full conversation — inbound emails / channel messages (`channel` is `email`, `whatsapp`, …) and outbound replies — oldest first, with HTML bodies:

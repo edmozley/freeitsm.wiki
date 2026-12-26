@@ -6,6 +6,7 @@ a calendar.
 
 | Test | Needs |
 |---|---|
+| [`ticket-entries.php`](#teststicket-entriesphp) | Database (ZZ analysts, roles, tickets, notes, messages, files, API keys, removed) + HTTP |
 | [`major-incidents.php`](#testsmajor-incidentsphp) | Database (ZZ tickets, analysts, departments, major incidents, removed) + HTTP |
 | [`major-incidents-signals.php`](#testsmajor-incidents-signalsphp) | Database (ZZ tickets, analysts, a CMDB object, Service Status incidents, major incidents and suggestions, removed; settings put back) + HTTP + the cron job |
 | [`major-incidents-playbooks.php`](#testsmajor-incidents-playbooksphp) | Database (ZZ tickets, analysts, major incidents, a playbook, workflows, a Service Status incident, removed; the default playbook put back) + HTTP |
@@ -789,3 +790,15 @@ The three Report Pack blocks on fixed March 2001 data (14 checks): declared / re
 ## `tests/api-major-incidents.php`
 
 The REST API over HTTP (29 checks): the lookup lists, declare (new ticket, existing ticket, `409 already_major`), list and search, read, PATCH (a non-http link refused), updates, roles (the manager cannot be emptied), resolve (`422 roles_missing` first) and stand down (a reason required), and the permissions: read-only key, a key without the module, another company's key (404s).
+
+---
+
+### `tests/ticket-entries.php`
+
+Editing and deleting notes and sent replies ([#626](https://github.com/edmozley/freeitsm/issues/626), [developer guide 8](Ticket-Notes-Developer-Guide#8-editing-and-deleting-a-note-or-a-sent-reply-gh-626)). 45 checks: who may (no grant, own only, any, an administrator, no Tickets access); a note edited (text, mark, a history line with no earlier wording), refused on someone else's or the System's for "own", empty refused; a note deleted (kept blank with who and when, its picture's file gone from disk, out of search, a second delete 404, an edit 409); an inbound message refused, a sent reply's HTML sanitised and its attachments removed; the screens over HTTP (`can_change`, the marks, the stored text, a 403); the portal leaving a deleted shared note and reply out; REST PATCH / DELETE. All analysts are made before the first check - capabilities and module levels are cached per process.
+
+```
+FREEITSM_TEST_DATABASE=freeitsm_prtest FREEITSM_TEST_URL=http://localhost/freeitsm-prtest FREEITSM_SESS_DIR=C:/wamp64/tmp php tests/ticket-entries.php
+```
+
+Control: with `searchCorpusDelete()` taken out of the note delete, "... and out of search" fails - a blank note is skipped by the indexer, so its old row would stay.

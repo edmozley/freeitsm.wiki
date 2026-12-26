@@ -253,6 +253,183 @@ $fullBody = buildTemplateEmailBody($body, $ticketNumber, $bodyIsHtml);
 
 ---
 
+## 8. Editing and deleting a note or a sent reply (GH #626)
+
+[#626](https://github.com/edmozley/freeitsm/issues/626) asked for Edit and Delete on individual notes and replies, behind permissions, with a confirmation, an audit record and an "edited" mark. Everything lives in one class, `TicketEntries` in `includes/ticket_entries.php`; the Tickets screen (`api/tickets/ticket_entry.php`) and the REST API (`PATCH` / `DELETE /tickets/{id}/notes/{note_id}`) are thin adapters over it.
+
+"Entry" means two kinds: `note` (a `ticket_notes` row) and `reply` (an **outbound** `emails` row - a reply, forward or channel message sent from the ticket).
+
+### 8.1 Who may - two everyday-work permissions
+
+```php
+    public static function rights(PDO $conn, int $analystId): array
+    {
+        if ($analystId <= 0 || !self::ready($conn) || !analystCanWriteModule($conn, $analystId, 'tickets')) {
+            return ['own' => false, 'any' => false];
+        }
+        $any = analystHasCapability($conn, $analystId, Cap::TICKETS_ENTRIES_ANY);
+        $own = $any || analystHasCapability($conn, $analystId, Cap::TICKETS_ENTRIES_OWN);
+        return ['own' => $own, 'any' => $any];
+    }
+
+```
+
+`Cap::TICKETS_ENTRIES_OWN` and `Cap::TICKETS_ENTRIES_ANY` are manifest **actions** (`tickets/settings/manifest.php`) with `'restrict' => null` - module access alone is never enough, so an install upgrading sees nothing new until a role grants one. `analystHasCapability()` is true for administrators, so they hold both. `analystCanWriteModule()` keeps the door shut to anyone without full Tickets access (Tickets has no Read only level today, but the rule is there for the day it does).
+
+Whose entry it is decides between the two:
+
+```php
+    public static function mayChange(array $rights, int $analystId, ?int $authorId): bool
+    {
+        if ($rights['any']) return true;
+        return $rights['own'] && $authorId !== null && $authorId === $analystId;
+    }
+
+```
+
+The author is `ticket_notes.analyst_id` or `emails.sent_by_analyst_id`. NULL - the System, a workflow, an imported tracker comment - belongs to nobody, so only "any" reaches it.
+
+### 8.2 Only what was sent from the ticket
+
+```php
+        if ($kind === 'note') {
+            $st = $conn->prepare("SELECT analyst_id AS author_id, deleted_datetime, NULL AS body_type
+                                    FROM ticket_notes WHERE id = ? AND ticket_id = ?");
+        } else {
+            // TRAP: Outbound only - a message the requester or anyone else sent in is theirs, not ours to rewrite.
+            $st = $conn->prepare("SELECT sent_by_analyst_id AS author_id, deleted_datetime, body_type
+                                    FROM emails WHERE id = ? AND ticket_id = ? AND direction = 'Outbound'");
+        }
+```
+
+**TRAP:** the `direction = 'Outbound'` is what stops anyone rewriting what the requester (or a supplier, or an auto-reply) actually sent. A message nobody here wrote answers 404, not 403 - it is simply not an entry.
+
+### 8.3 Delete blanks the text and keeps the row
+
+```php
+        require_once __DIR__ . '/search/corpus.php';
+        if ($kind === 'note') {
+            $conn->prepare("UPDATE ticket_notes SET note_text = '', deleted_datetime = UTC_TIMESTAMP(), deleted_by_analyst_id = ? WHERE id = ?")
+                 ->execute([$ctx->actorId, $entryId]);
+            self::removeNoteFiles($conn, $entryId);
+            if (searchCorpusReady($conn)) searchCorpusDelete($conn, SEARCH_SOURCE_NOTE, $entryId);
+        } else {
+            $conn->prepare("UPDATE emails SET body_content = '', body_preview = '', has_attachments = 0,
+                                   deleted_datetime = UTC_TIMESTAMP(), deleted_by_analyst_id = ? WHERE id = ?")
+                 ->execute([$ctx->actorId, $entryId]);
+            self::removeReplyFiles($conn, $entryId);
+            if (searchCorpusReady($conn)) searchCorpusDelete($conn, SEARCH_SOURCE_EMAIL, $entryId);
+        }
+
+```
+
+**Why blank, not DELETE.** Some forty places read `ticket_notes` and `emails`: search, the AI summaries, the case report, merges, report packs, the REST API. Blanking the text means none of them can show the removed words - the whole reason somebody deletes - without each learning a new rule. The row stays so the ticket can say who removed it and when.
+
+**TRAP: the search rows are removed by name.** `searchIndexTicket()` skips a note whose text is blank (`if ($body === '') { $counts['skipped']++; continue; }`), so re-indexing the ticket would leave the OLD corpus row - and the deleted words findable in Global Search. `searchCorpusDelete()` takes it out explicitly. The test's control proved it: with that line removed, "out of search" fails.
+
+**The files go too.** A pasted screenshot is often the very thing that had to go. `removeNoteFiles()` detaches the note's documents and deletes each one no other record still links to - the same steps as `documentsCollectOrphans()`, for these ids only (the install-wide sweep could catch a picture uploaded a moment before its note is saved). `removeReplyFiles()` deletes the reply's `email_attachments` rows, their extracted text and index rows, then the files - contained by `realpath` inside `tickets/attachments`.
+
+### 8.4 The edit box gets the stored text, not the screen's
+
+```php
+    public static function text(PDO $conn, ActorContext $ctx, int $ticketId, string $kind, int $entryId): array
+    {
+        $row = self::load($conn, $ctx, $ticketId, $kind, $entryId);
+        if ($row['deleted_datetime'] !== null) {
+            throw new ServiceError('conflict', 'entry_deleted', 'This entry has been deleted.');
+        }
+        $st = $conn->prepare($kind === 'note' ? "SELECT note_text FROM ticket_notes WHERE id = ?" : "SELECT body_content FROM emails WHERE id = ?");
+        $st->execute([$entryId]);
+        return ['text' => (string)$st->fetchColumn(), 'html' => $kind === 'reply' && strtolower((string)$row['body_type']) === 'html'];
+    }
+
+```
+
+**TRAP:** the conversation shows each reply after `stripQuotedThread()`. Editing that copy and saving it would cut the quoted history out of the stored reply. So the dialog asks `ticket_entry.php` for `action: 'get'` first. A note is plain text (its `[image:N]` markers keep their pictures); an HTML reply is edited in TinyMCE and saved through `sanitiseUserHtml()`.
+
+### 8.5 How the readers show it
+
+`get_notes.php`, `get_ticket_thread.php` and REST `GET /tickets/{id}/notes` add the marks with one helper, which gives NULLs before Database Verification so a reader never names a column that is not there yet:
+
+```php
+    public static function marksSql(PDO $conn, string $alias): string
+    {
+        if (!self::ready($conn)) {
+            return ", NULL AS edited_datetime, NULL AS edited_by_name, NULL AS deleted_datetime, NULL AS deleted_by_name";
+        }
+        return ", $alias.edited_datetime, (SELECT ea.full_name FROM analysts ea WHERE ea.id = $alias.edited_by_analyst_id) AS edited_by_name"
+             . ", $alias.deleted_datetime, (SELECT da.full_name FROM analysts da WHERE da.id = $alias.deleted_by_analyst_id) AS deleted_by_name";
+    }
+
+```
+
+`TicketEntries::shape()` turns them into `edited_at`, `edited_by`, `deleted_at`, `deleted_by` and `can_change` (the Edit / Delete buttons show only where it is true; the server checks again on every call). In `inbox.js` a deleted note keeps its place:
+
+```js
+        // GH #626: a deleted note keeps its place - who removed it and when, nothing more.
+        if (note.deleted_at) {
+            html += `
+            <div class="note-item note-item-deleted">
+                <div class="note-header">
+                    <span class="note-author">${escapeHtml(author)}</span>
+                    <span>${formatDateTime(note.created_datetime)}</span>
+                </div>
+                ${entryDeletedHtml(note)}
+            </div>`;
+            return;
+        }
+```
+
+The portal does not show a deleted entry at all:
+
+```php
+    // GH #626: a note or reply deleted on the ticket is not shown here at all - the
+    // requester never saw "deleted" placeholders, and the words are gone anyway.
+    require_once __DIR__ . '/../../includes/ticket_entries.php';
+    $entriesReady = TicketEntries::ready($conn);$entriesReady = TicketEntries::ready($conn);
+```
+
+### 8.6 The history
+
+Each edit and delete writes one `ticket_audit` line through `TicketsService::auditWriteBy()` - `Note edited`, `Note deleted`, `Reply edited`, `Reply deleted` - with the entry's id in `detail_json` and **NULL old and new values**. `get_ticket_audit.php` files them under Notes and Replies; `ticketAuditText()` in `inbox.js` words them.
+
+### 8.7 Files
+
+| File | What |
+|---|---|
+| 🟢 `includes/ticket_entries.php` | `TicketEntries` - rights, edit, delete, text, marks |
+| 🟢 `api/tickets/ticket_entry.php` | the Tickets screen's endpoint: `get`, `edit`, `delete` |
+| 🟡 `api/tickets/get_notes.php`, `api/tickets/get_ticket_thread.php` | the marks and `can_change` |
+| 🟡 `api/self-service/get_ticket_detail.php` | a deleted shared note or reply left out |
+| 🟡 `api/v1/resources/tickets.php`, `routes.php`, `permissions.php`, `spec.json`, `openapi_schemas.php` | REST PATCH / DELETE and the marks on GET |
+| 🟡 `assets/js/inbox.js`, `tickets/index.php`, `assets/css/inbox.css` | the buttons, the marks, the edit dialog |
+| 🟡 `includes/capabilities.php`, `tickets/settings/manifest.php` | the two permissions |
+| 🟡 `api/tickets/get_ticket_audit.php` | the history lines' categories |
+| 🟡 `database/freeitsm.sql`, `includes/db_verify_schema.php` | `edited_datetime`, `edited_by_analyst_id`, `deleted_datetime`, `deleted_by_analyst_id` on `ticket_notes` and `emails` |
+| 🟢 `tests/ticket-entries.php` | 45 checks |
+
+### Design decisions (#626)
+
+| Date | Decision | Options | Why | Who |
+|---|---|---|---|---|
+| 26 Dec 2026 | Two permissions: own, and anyone's | one permission; a setting for "own only" | Teams differ on whether people may correct only their own words - two grants in Roles answer it per role without a setting | me, house rule (configurable where opinions differ) |
+| 26 Dec 2026 | Off until granted (`restrict => null`), administrators always | on for everyone with Tickets access | Rewriting the record is not something an upgrade should hand everybody | me |
+| 26 Dec 2026 | The history keeps who and when, never the earlier wording | keep the old text; a setting | Closest to ITIL: the record is accurate and accountable. Keeping the old text would leave an accidental disclosure in the ticket after it was "deleted" - the request named that case. If a team needs the wording kept, it can become a setting later | me |
+| 26 Dec 2026 | Delete blanks the row and keeps it | hard DELETE | Every reader stays safe without learning a rule; the ticket can still say who removed it and when | me |
+| 26 Dec 2026 | Delete removes the entry's files from disk | keep them | A screenshot is often what had to go | me |
+| 26 Dec 2026 | Only outbound messages | any message | What the requester sent is theirs; the request was for the desk's own notes and replies | the request |
+| 26 Dec 2026 | The portal hides a deleted entry; an edited one shows its new text without a mark | a "deleted" line for the requester | The requester never needs to know an internal correction happened; the words are gone either way | me |
+| 26 Dec 2026 | The subject of a deleted reply is kept | blank it too | It is the thread's key and rarely what was mistyped | me |
+| 26 Dec 2026 | REST covers notes; replies only on the screen | both | A reply's edit needs the HTML editor and the sanitiser in the loop; notes are what integrations write | me |
+
+**Not in this:** editing or removing messages that came in (a requester who emails a password - a later, separate decision); a time limit on editing; a copy of the earlier wording; removing an imported note from the tracker it came from.
+
+### 8.8 Tests
+
+`tests/ticket-entries.php` (45 checks): who may (none, own, any, administrator, no Tickets access); edit (text, mark, a history line with no wording, someone else's and the System's refused for "own", empty refused, the wrong ticket 404); delete (the row kept blank with who and when, the picture's file gone, out of search, a second delete 404, editing it 409); replies (an inbound message 404, HTML sanitised, preview follows, the stored text for the box, attachments and file gone); over HTTP the screens' `can_change` and marks, the portal leaving both out, a 403 without the grant; REST PATCH / DELETE and the marks on GET. Control: without `searchCorpusDelete()` the "out of search" check fails.
+
+---
+
 ## Related pages
 
 - [Ticket notes: internal or shared](Ticket-Notes)

@@ -23,6 +23,10 @@ git grep -n "TRAP:" -- includes/messaging   # the ones in one area
 
 ## A trap that applies everywhere
 
+- **Removing text from a ticket? Remove its search row by name** *(2026-12-26, [Ticket notes - developer guide 8.3](Ticket-Notes-Developer-Guide#83-delete-blanks-the-text-and-keeps-the-row))*. `searchIndexTicket()` skips a note or message whose text is blank, so re-indexing after blanking it leaves the OLD row in `search_documents` - the deleted words stay findable in Global Search. Call `searchCorpusDelete()` for that source. The same goes for a reply's attachments (`SEARCH_SOURCE_ATTACHMENT` and `attachment_text`).
+
+- **Editing a reply? Fetch the stored body, never the screen's** *(2026-12-26, same page, 8.4)*. The conversation shows each message after `stripQuotedThread()`; saving that copy back cuts the quoted history out of the record.
+
 - **A key line in `database/freeitsm.sql` that ends in a comment** *(2026-12-25, changelog 3752)*. The index parser (`includes/db_verify_index_parse.php`) was anchored to the end of the line, so a `-- comment` after a key made it match nothing: the index was never in `includes/db_verify_indexes.php` and never restored on an upgraded install (`uq_consumable_movements_reverses` was lost this way). The parser now drops a trailing comment first; `tests/db-verify-indexes/run.php` has a commented key in its sample. After regenerating, check the new index is in the list.
 
 - **Each portal widget once per design** *(2026-12-25, [Portal designer - developer guide](Portal-Designer-Developer-Guide#drawing-it))*. The page's script finds a widget's containers by id; a second copy is drawn and never filled. The model refuses it and the page skips it.

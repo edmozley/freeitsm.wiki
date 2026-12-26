@@ -81,6 +81,39 @@ To change that, go to **Tickets → Settings → Email templates** and add a tem
 
 ---
 
+## Correcting or removing a note or reply *(after 7.9.0, [#626](https://github.com/edmozley/freeitsm/issues/626))*
+
+A note saved by mistake - a password pasted in, a note on the wrong ticket, something simply wrong - can be corrected or removed, by the people a role allows.
+
+![A note marked "Edited by", a deleted note, and Edit / Delete under the others](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/626-notes.png)
+
+**Who can.** Two permissions in **System -> Roles**, under Tickets:
+
+| Permission | Lets someone |
+|---|---|
+| *Edit and delete the notes and replies you wrote* | change or remove their own notes, and the replies they sent from a ticket |
+| *Edit and delete anyone's notes and replies* (marked sensitive) | the same for everyone's, including the System's |
+
+Nobody has either until a role grants it - an existing install sees no change at all. Administrators have both. Both need full access to Tickets.
+
+**Edit** sits under a note, and beside Reply and Forward on a message you sent. It opens the text as it was saved; a note's pictures show as `[image:N]` - leave the marker where it is to keep the picture. Save, and the entry says **Edited by** who (point at it to see when).
+
+**Delete** asks first. Then the text and its files are removed for good. The entry stays where it was as one line - *Deleted by Sam Rivera, 14:02* - so the ticket still shows that something was there and who took it away.
+
+![Delete asks first](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/626-confirm.png)
+
+**What the requester sees.** A shared note or a reply that is edited shows its new text in the portal; one that is deleted is not shown there at all.
+
+**A reply already sent is not changed in anyone's mailbox.** Editing or deleting a reply changes the ticket's record of it - the email (or WhatsApp message) that was delivered stays as it was. The edit box says so.
+
+![Editing a sent reply](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/626-editreply.png)
+
+**What cannot be edited:** messages the requester or anyone else sent in - they are theirs, not the desk's.
+
+**The ticket's history.** **Audit** gets a line for every edit and every delete - *Edited a note*, *Deleted a reply* - with who and when. It never keeps the earlier wording: if a note was deleted because it should never have been written down, a copy in the history would undo the point of deleting it. Why it works this way: [Ticket notes - developer guide, Design decisions](Ticket-Notes-Developer-Guide#design-decisions-626).
+
+---
+
 ## Related pages
 
 - [Tickets](Tickets)
