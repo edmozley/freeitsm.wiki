@@ -821,3 +821,59 @@ Talk's OpenAI live voice (stage 2b). Needs `FREEITSM_TEST_DATABASE` and `FREEITS
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<install> php tests/talk-live.php
 ```
+
+## `tests/news.php`
+
+News, the service (26 Dec 2026, wiki News-Design stage 1). Needs `FREEITSM_TEST_DATABASE`. 55 checks. A second ZZ company made **first**, ZZ analysts (writer only, publisher, limited to one company), ZZ portal people, a ZZ People group, topics and templates; deleted in `finally`. Covers: every block cleaned to its shape (script and bad links dropped, limits); Write and Publish separate (a live story changed only with Publish); a limited analyst aiming only at their own companies and never at everyone; audiences (companies, groups, both); state from UTC times; a picture belonging to its story; reads and confirmations; templates. Control: `canAim` and the picture check broken give 5 FAIL.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/news.php
+```
+
+## `tests/api-news.php`
+
+News through the REST API, over the real web server. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 49 checks. ZZ API keys (full, draft-only, read-only, none, one limited to a ZZ second company) and ZZ stories. Covers: topics and templates; write from a template (201); a bad time and an unknown template refused (422); read; 404; PATCH changes what it names and keeps the rest; pictures (multipart upload, the bytes, never through another story, never into another story's blocks); a key without `news.publish` cannot publish (403); publish, reads, delete refused while live (409), withdraw, delete with the picture file; the **RSS feed** (404 while off or with a wrong key, only stories for everyone, no blocks, Change stops the old address, the key never in `settings()`); a key limited to one company - 404 for a story aimed elsewhere, missing from its list, cannot write for everyone or another company, can for its own. Control: the key narrowing removed gives 4 FAIL. Puts the install's feed setting back.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/api-news.php
+```
+
+## `tests/news-ai-tools.php`
+
+News' AI tools - `search_news`, `get_news_story`, `news_attention`. Needs `FREEITSM_TEST_DATABASE`. 13 checks. A second ZZ company made **first**, ZZ stories (a live policy asking for confirmation, overdue; one for the other company only; a draft); deleted in `finally` (`NewsService::save()` opens its own transactions). Covers: the tools and their Talk labels; a key for one company never finding or opening the other company's story; live by default, drafts on request; a story as plain text block by block; several matches ask which; the attention summary with the overdue policy.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/news-ai-tools.php
+```
+
+## `tests/report-packs-news.php`
+
+Report Packs: the News blocks. Needs `FREEITSM_TEST_DATABASE`. 18 checks. A second ZZ company made **first**, ZZ stories put live on fixed **March 2001** dates (one scheduled in February that went up in March), ZZ people and reads; deleted in `finally`. Covers: the summary (published by when it went up, reads and confirmations in the period); the pack's company (stories for everyone and the company's own, the other company's only in "all companies"); the stories list; confirmations outstanding, overdue; the trend's two series; the toolbox items and the `news` area in the designer's `AREAS`.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/report-packs-news.php
+```
+
+## `tests/news-links.php`
+
+News in the rest of FreeITSM: `entityLink`, the hover preview, recently viewed, the person page and Global Search / the command palette (over HTTP with a forged session). Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 16 checks. A second ZZ company made **first**, a ZZ analyst who reaches only it, ZZ stories and a ZZ person. Covers: the link; the preview, and none for an analyst who cannot see the story; the trail dropping a story no longer visible; the person page's News to confirm card - waiting, drawn with its count, confirmed; search finding stories, and not one the analyst cannot see; the palette's icon, label and group. This test found the Major incidents search fault (row 3770).
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/news-links.php
+```
+
+## `tests/news-wiring.php`
+
+News' workflow triggers, notifications and Watchtower card. Needs `FREEITSM_TEST_DATABASE`. 14 checks. **No transaction** - the workflow engine writes through its own connection - so a ZZ second administrator, a ZZ workflow and ZZ stories, deleted in `finally`. Covers: the triggers belong to News and offer the story's fields; a ZZ workflow on `news_story.published` runs with the story in its payload, filed under no company; the writer told when someone else publishes or withdraws, never about their own; the Watchtower figures equal the Dashboard's, the card is carried and mirrored for the browser extension, and is impersonal.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/news-wiring.php
+```
+
+## `tests/demo-news.php`
+
+The News demo pack (System -> Demo data). Needs `FREEITSM_TEST_DATABASE` and the Core demo imported. 18 checks. A real ZZ story and topic the demo must never touch. Covers: import - eight stories in their states, one pinned, one asking for confirmation, one for one company; every block exactly what the editor would save; event dates from the day of the import; no fixed calendar dates; the 14 photos stored as pictures of their own stories with their files, credited "Photo by ... on Unsplash", CREDITS.md complete; the policy's confirmations; topics merged with the install's own by name. Remove - everything it made gone, the photo files and a picture someone added to a demo story too, the real story and topic untouched. Puts the pack back the way it found it.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/demo-news.php
+```

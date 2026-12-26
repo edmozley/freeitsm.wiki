@@ -1,6 +1,6 @@
 # News - design
 
-**Status: AGREED** (25 Dec 2026 - scope widened, all questions answered). Mock-ups below for a first look; nothing is built. Follows the [portal designer](Portal-Designer-Design), which gives News its home on the portal.
+**Status: STAGE 1 BUILT** (26 Dec 2026, in the next release). Agreed 25 Dec 2026. How to use it: **[News](News)**; how it is built: **[News - Developer Guide](News-Developer-Guide)** and **[page 2](News-Developer-Guide-2)**; the API: **[REST API: News](REST-API-News)**. Stages 2-5 below are still to build. Follows the [portal designer](Portal-Designer-Design), which gives News its home on the portal.
 
 > **The bar (Ed, 25 Dec 2026):** *"we need to be careful it's not a very lightweight module that feels like we are adding modules for its own sake. It should be extensive, integrated with other modules, have an API, maybe offer email digest, AI features, templates and maybe even integrated external news feeds."* Everything below is measured against that.
 
@@ -165,6 +165,21 @@ Every row, at stage 1 unless said:
 | 21 | the person page: stories they have not confirmed |
 | 22-25 | demo data, Feature Bingo cards, translations, the wiki |
 
+**How stage 1 met it (26 Dec 2026):**
+
+| Row | State |
+|---|---|
+| 1-8 | done: seven tables, `NewsService`, `Cap::NEWS_*` + manifest, tile / colour / accent, Dashboard, Settings (General, Topics, Templates; full width in the house layout), the editor, Help |
+| 9-10 | phone (no sideways scroll at 390 px on every page) and dark mode (theme tokens); every tab and dialog clicked |
+| 11 | MCP / Talk: `search_news`, `get_news_story`, `news_attention` |
+| 12 | Report Packs: News summary, reads over time, stories, confirmations outstanding |
+| 13-16 | Global Search, the REST API (13 routes), the command palette, recently viewed and the hover preview |
+| 17 | `entityLink('news_story')` - a story can be linked to and previewed anywhere. Linking a story **from** a ticket, change or project ("announced in...") is stage 4, with the drafts from those modules |
+| 18-19 | workflow triggers published / withdrawn; notifications to the writer. "Confirmation overdue" is on Watchtower and the Dashboard rather than a workflow trigger - there is no scheduler event for a date passing yet, and stage 2's reminders are where it belongs |
+| 20 | Watchtower: a News card |
+| 21 | the person page: News to confirm |
+| 22-25 | demo data (with credited photos), six Bingo cards, all 22 locales, the wiki |
+
 ## Not in this
 
 - **An intranet**: no document libraries, site trees or page permissions. News competes on beautiful stories and getting them read, not on replacing SharePoint sites.
@@ -195,6 +210,22 @@ ITIL has little to say about news; the nearest practice is **relationship manage
 | 25 Dec 2026 | External feeds only from addresses an administrator adds, http(s) only, never internal addresses, cleaned, attributed | me | a feed address must not become a way into the network or a way to put script on the portal |
 | 25 Dec 2026 | Five stages, each a release: the module, email, AI, the other modules, external feeds | me | every stage useful on its own; the biggest wins (the module, then email) first |
 | 25 Dec 2026 | The read confirmation in stage 1; email in stage 2; the digest designed now | Ed | "Yes and yes. But for email digest do wiki design while it's fresh in our mind" |
+| 26 Dec 2026 | Who a story is for: everyone, or companies and/or People groups; with both, a person must match both; no company = the Default company's | me | the two ways organisations already divide people; "both" lets a story reach one team in one company |
+| 26 Dec 2026 | An analyst limited to some companies may aim only at them, must name one, never "everyone" or a group alone | me (security) | everyone or a group would reach people in companies they cannot see |
+| 26 Dec 2026 | Changing a live story needs Publish, not only Write | me | otherwise Write could change what is already in front of everyone, around the publisher |
+| 26 Dec 2026 | State worked out from UTC times, nothing stored for scheduled or expired | me | no job has to run for a story to go up or come down, so it cannot be late |
+| 26 Dec 2026 | A tenth block, Short items, for the Newsletter template; a colour palette on the headline (portal, topic, seven palettes) | Ed asked for distinct looks per organisation | a newsletter is several short items; organisations want their own look |
+| 26 Dec 2026 | A picture belongs to its story and is served only by id after a check | me (security) | a picture must never reach someone its story is not for |
+| 26 Dec 2026 | REST: publishing is its own key permission (`news.publish`) | me | a key made to draft stories must never put one live |
+| 26 Dec 2026 | The RSS feed off by default; its address carries a secret key with Change; only stories for everyone; never their blocks; the key never sent to writers | me (security) | a feed reader cannot sign in, so the feed is open to anyone with its address |
+| 26 Dec 2026 | Settings full width in the Purchase orders house layout | Ed | "please make news->settings use full width of screen" |
+| 26 Dec 2026 | Workflow runs for a story filed under no company: shared workflows run for it | me | a story can reach several companies or everyone; picking one would be wrong |
+| 26 Dec 2026 | The writer is told when SOMEONE ELSE publishes or withdraws their story - never about their own | me | the Write / Publish split's missing step: the department hears its draft went out |
+| 26 Dec 2026 | "Confirmation overdue" on Watchtower and the Dashboard, not a workflow trigger, in stage 1 | me | no scheduler event for a date passing yet; stage 2's reminders are its home |
+| 26 Dec 2026 | Report Packs: a story is in a company's pack when it is for everyone or aimed at that company; reads counted across all its readers | me | one rule, so two blocks in one pack never disagree |
+| 26 Dec 2026 | The person page's card only when a story asks them to confirm | me | an empty card on every person would be noise |
+| 26 Dec 2026 | The demo pack with stock photos, credited | Ed: "I think yes... make sure we meet licensing" | Unsplash License: free to redistribute; credit appreciated, so every story credits its photographers and CREDITS.md lists them |
+| 26 Dec 2026 | Demo topics merge into an install's own of the same name | me | two "Security" topics in the filter would be wrong |
 
 ## Related
 
