@@ -419,3 +419,11 @@ A form's *Raise a ticket* step taking its priority from an answer (#624). Needs 
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/workflow-form-priority.php
 ```
+
+## `tests/catalogue-categories.php`
+
+Catalogue categories (#628): the portal request catalogue in sections. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 17 checks. Takes the install's own categories out of use for the run and puts them back; ZZ categories, forms (one with a new version) and a catalogue item, deleted in `finally`. Covers: a duplicate name (any case) refused; a new one goes last; Move up; an unknown category refused; `groupCatalogue()` - no grouping with nothing in a category in use, sections in their order, the empty one left out, by place then name, the uncategorised and a category not in use as Other; a form's category saved with its card and **carried to the new version**; an item's category saved and kept when not sent; `get_catalogue.php` over HTTP (a forged portal session) - sections once a category holds something, the flat list still sent, and none at all once no category is in use.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/catalogue-categories.php
+```

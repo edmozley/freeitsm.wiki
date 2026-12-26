@@ -131,7 +131,9 @@ Note what is **not** there: `is_portal_visible`. The item offers the form, so th
     $forms = array_values(array_filter($forms, fn($f) => !isset($hidden[(int)$f['id']])));
     ...
     foreach (CatalogueItemsService::portalItems($conn, (int)$_SESSION['ss_user_id']) as $it) {
-        $out[] = ['id' => (int)$it['leaf_form_id'], 'item_id' => (int)$it['id'], 'title' => $it['name'], 'description' => '']
+        $out[] = ['id' => (int)$it['leaf_form_id'], 'item_id' => (int)$it['id'], 'title' => $it['name'], 'description' => '',
+                  'category_id' => $catReady && ($it['category_id'] ?? null) !== null ? (int)$it['category_id'] : null,   // #628
+                  'sort_order' => (int)($it['sort_order'] ?? 0)]
                + CatalogueItemsService::cardForPortal($it);
     }
     // One list, alphabetical, items and forms together - the person sees things to ask for, not how they are stored.
@@ -229,6 +231,27 @@ An item has no *Save draft*: a draft is stored against a form, and restoring one
 `save()` validates the name (150 characters), resolves the form to its leaf (a form that does not exist is refused; a switched-off form is allowed, and the list marks it *form switched off*), builds the card with the same `catalogueCardFromInput()` a form's Catalogue tab uses (so the picture must have been uploaded for that form or a version of it - `catalogueImageBelongs()`), checks the fill label is one of that form's text questions, refuses any group that is not a real, active group (`checkedGroups()` - an unknown id is an error, never silently dropped), and rewrites the audience rows in one transaction.
 
 `copyForm()` - behind both `createVersion()` and `duplicateForm()` - carries `catalogue_show_with_items` to the new row via `copyFormSetting()`, so saving a new version of the form keeps the setting. Items are **not** copied: they follow a new version by themselves (they resolve the leaf), and a duplicate is a new form for new items.
+
+## 8. Sections and order (#628)
+
+The portal catalogue in sections - [#628](https://github.com/edmozley/freeitsm/issues/628). `includes/services/catalogue_categories.php` (`CatalogueCategoriesService`), one table and three columns:
+
+| Where | What |
+|---|---|
+| `catalogue_categories` | `name` (unique), `sort_order`, `is_active`. Nothing is deleted - untick In use |
+| `forms.catalogue_category_id`, `forms.catalogue_sort_order` | a form's card: its section and place. Saved by `catalogueCategoryFromInput()` beside the card in `catalogueCardSave()`, and **carried to a new version by `catalogueCardCopy()`** - the trap every per-form setting has (one left out of the copy is one Save deletes; the test proves it through `createVersion()`) |
+| `catalogue_items.category_id` | an item's section; its existing `sort_order` is its place. Saved only when the key is sent, so a caller that predates it keeps the item's |
+
+`get_catalogue.php` sends the flat alphabetical list as before **and** `groups` - null until a category in use holds something offered:
+
+```php
+$groups = $catReady ? CatalogueCategoriesService::groupCatalogue($conn, $out) : null;
+echo json_encode(['success' => true, 'forms' => $out, 'groups' => $groups]);
+```
+
+`groupCatalogue()` puts each card in its category (in use), drops categories holding nothing, sorts each by `sort_order` then title, and puts the uncategorised - and a category not in use - last as Other (`name` null). It runs **after** every gate, so it only ever arranges what the person may already see; `catalogue.php` draws a `<section>` per group, or the one grid when `groups` is null. The tab (`forms/settings/index.php`, `api/forms/catalogue_categories.php`) needs `Cap::FORMS_CATALOGUE`; reading the list needs only the module, because the form editor and the item dialog offer it. Tested by `tests/catalogue-categories.php` (17 checks).
+
+**Design decisions (26 Dec 2026):** a table of categories rather than a free-text group per form, so a section is named once and ordered once; the default is today's (alphabetical until a category in use holds something); arrows and a number for order, no drag and drop, as in every Settings list; a category is not deleted but taken out of use, so its forms keep it; its own permission because it changes what every portal user sees, though never who may see a form.
 
 ## Settings
 

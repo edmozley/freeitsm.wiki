@@ -253,6 +253,27 @@ A fourth tab beside **Fields**, **Preview** and **What happens next** ([#348](ht
 
 The whole of it for the people who run the catalogue: [Portal Request Catalogue → The catalogue card](Portal-Request-Catalogue#the-catalogue-card-540). How it works: [Catalogue approvals - Developer Guide §9](Catalogue-Request-Approvals-Developer-Guide#9-the-catalogue-card-and-cancelling-gh-348-540).
 
+## Sections and order in the portal catalogue (#628)
+
+> **Where:** Forms → Settings → **Catalogue categories** · needs *Arrange the portal catalogue in categories* · ([#628](https://github.com/edmozley/freeitsm/issues/628), after 7.9.0)
+
+As the catalogue grows, group related requests - *Access & Permissions*, *Hardware*, *Software*, *Onboarding*. **Add** a category, and use the arrows to set the order of the sections. Then put each request in one: a **form** on its **Catalogue** tab (*Category on the portal*, and its *Place in its section*), a **catalogue item** in its dialog (*Category on the portal*; its existing *Order* is its place).
+
+![Forms -> Settings -> Catalogue categories](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/catalogue-categories-settings.png)
+
+The portal shows a heading per category, in that order, each holding its requests by their place and then by name; anything not in a category comes last under **Other**.
+
+![The portal catalogue in sections](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/catalogue-categories-portal.png)
+
+| | |
+|---|---|
+| **Default** | Nothing changes: until a category in use holds something on the portal, the catalogue is the one alphabetical list it always was |
+| **Not in use** | Untick *In use* and its requests move to *Other*. Nothing is deleted - they keep the category, so ticking it again puts everything back |
+| **Who sees what** | Unchanged: a section only arranges what a person may already see (visible on the portal, the audience, a closed collection, an item's audience all apply first) |
+| **New versions** | A form keeps its category and place when it is edited (carried by `createVersion()`) |
+
+Ordering is by the arrows and a number - no drag and drop, as everywhere else in Settings. ([How it works](Catalogue-Items-Developer-Guide#8-sections-and-order-628))
+
 ## Catalogue items: many items, one form
 
 > **Where:** Forms → **Catalogue items** · needs *Design forms* · ([#598](https://github.com/edmozley/freeitsm/issues/598), after 7.2.0)
