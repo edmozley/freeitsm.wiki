@@ -178,7 +178,39 @@ Tickets have no Documents panel - files on a ticket live on its notes - which is
 
 A document of kind `files` (a link to a file in the [Files](Files) module, [#303](https://github.com/edmozley/freeitsm/issues/303)) is listed **without its name**: in the app the name is shown only to someone who can open the file's folder, and the API does not check Files permissions. It says *there is a file here*, nothing about it.
 
-It lists; it does not download. Downloading over the API would need its own design (streaming, storage drivers, Files permissions) and was not asked for.
+### 7a. Downloading one (#627)
+
+Asked for on [#627](https://github.com/edmozley/freeitsm/issues/627): `GET /tickets/{id}/attachments/{attachment_id}/content?source=message|note`, in `apiTicketAttachmentContent()` (`api/v1/resources/ticket_related.php`). It needs `ticket_attachments.read` **and** `documents.download`, like every route that hands out a file's bytes.
+
+`source` is required, not guessed, because the two kinds are numbered separately:
+
+```php
+$source = (string)($_GET['source'] ?? '');
+if ($source !== 'message' && $source !== 'note') {
+    apiError(400, 'invalid_parameter', "'source' is required: message or note, as GET /tickets/{id}/attachments gives it.");
+}
+```
+
+A **note** document is found through its link to a note on this ticket, checked with `documentCanView()` and sent by `apiStreamDocument()` - the one copy shared with projects and contracts, which runs the download guard and records the download.
+
+A **message** file is served only if it is on this ticket and not inline, and only from inside `tickets/attachments` - the same containment the screens' `api/tickets/get_attachment.php` uses:
+
+```php
+$base = realpath(dirname(__DIR__, 3) . '/tickets/attachments');
+$path = $base ? realpath($base . '/' . $a['file_path']) : false;
+if (!$path || strncmp($path, $base . DIRECTORY_SEPARATOR, strlen($base) + 1) !== 0 || !is_file($path)) {
+```
+
+Its control: with the `strncmp` taken out, a row whose `file_path` is `../../config.php` was served - the source of `config.php`, 200. It always goes out as `application/octet-stream`, never the sender's content type.
+
+**TRAP - the download guard.** `document_access_log.document_id` was NOT NULL with a foreign key to `documents`, so a message file (an email attachment, not a document) could not be logged - and a route that skipped the guard would be a way round a key's download limits. So the column is now NULL-able (Database Verification relaxes it with the probe-then-MODIFY used elsewhere; no existing row changes) with a new `email_attachment_id`, and `apiDownloadGuard()` / `apiDownloadRecord()` take an optional message-file id:
+
+```php
+apiDownloadGuard($conn, $apiKey, $size, null, (int)$a['id']);   // refuses (429), or switches the key off, at the limit
+apiDownloadRecord($conn, $apiKey, null, 'download', $size, (int)$a['id']);
+```
+
+`apiDownloadUsage()` counts a key's downloads by key, not by document, so both kinds count alike. Tested by `tests/api-ticket-attachment-content.php` (13 checks over HTTP).
 
 ---
 

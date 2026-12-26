@@ -877,3 +877,11 @@ The News demo pack (System -> Demo data). Needs `FREEITSM_TEST_DATABASE` and the
 ```bash
 FREEITSM_TEST_DATABASE=<throwaway db> php tests/demo-news.php
 ```
+
+## `tests/api-ticket-attachment-content.php`
+
+Downloading a ticket's attachment through the REST API (#627), over the real web server. Needs `FREEITSM_TEST_DATABASE` and `FREEITSM_TEST_URL`. 13 checks. ZZ tickets, messages with real files under `tickets/attachments/ZZ627.../`, a note document in document storage, and three ZZ API keys (full; without `documents.download`; without ticket attachments read). Covers: a message file's bytes, as a download named after the file and never under the sender's content type (it claims `image/svg+xml`); the download recorded by `email_attachment_id` with its bytes; a note document's bytes; `source` required, the two kinds numbered apart; the two refused keys (403); an inline picture, another ticket's file and an unknown ticket (404); a stored path of `../../config.php` refused with nothing read, and a missing file (410). Control: the folder containment check taken out serves `config.php` (1 FAIL). Removes everything, files too, in `finally`.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> FREEITSM_TEST_URL=http://localhost/<that install> php tests/api-ticket-attachment-content.php
+```

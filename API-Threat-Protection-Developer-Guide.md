@@ -29,6 +29,7 @@ download_alert_files INT NULL, download_limit_files INT NULL, download_limit_mb 
 suspended_reason VARCHAR(255) NULL -- why the guard switched it off; cleared when switched back on
 
 -- document_access_log: api_key_id INT NULL (NULL = the app), bytes BIGINT NULL; KEY (api_key_id, created_datetime)
+-- #627: document_id NULL-able and email_attachment_id INT NULL - a ticket message's file is logged by email_attachment_id
 
 CREATE TABLE api_key_events (      -- the security log
     id INT AUTO_INCREMENT PRIMARY KEY, api_key_id INT NULL,   -- NULL = an address with no valid key
@@ -137,7 +138,7 @@ Endpoints: `api/system/api_keys/activity_log.php` (list, filters, today's totals
 
 - TRAP: **never trust a header for the address** - `REMOTE_ADDR` only.
 - TRAP: **`documents.download` must never be in a preset or ticked by Select all** - the key form skips `[data-sensitive]`.
-- TRAP: a new route that serves file bytes must call **`apiDownloadGuard()` before reading the file** and `apiDownloadRecord()` after - or it bypasses the limits.
+- TRAP: a new route that serves file bytes must call **`apiDownloadGuard()` before reading the file** and `apiDownloadRecord()` after - or it bypasses the limits. A file that is not a document (a ticket message's, #627) passes its id as the last argument of both - `apiDownloadGuard($conn, $key, $size, null, $attachmentId)` - see [REST API: ticket related, 7a](REST-API-Ticket-Related-Developer-Guide#7a-downloading-one-627).
 - TRAP: **don't call `apiError()` from inside `apiRefusalRecord()`** - it is called by `apiError()`.
 - TRAP: **dates in `apiLogTidy()` are UTC.** `gmdate('Y-m-d', strtotime($day . ' +1 day'))` - a LOCAL +1 day printed in UTC - is the same day during summer time, so every day's window was empty and nothing was ever tidied; the test caught it. Use `strtotime($day . ' 00:00:00 UTC +1 day')`.
 

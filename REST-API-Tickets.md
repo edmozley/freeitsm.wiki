@@ -290,7 +290,22 @@ Everything attached to the ticket: files on its messages and documents on its no
 ] }
 ```
 
-`source_id` is the message id from `/thread` or the note id from `/notes`. `kind` is `file`, `link` (with its `url`) or `files` - a link to a file in the [Files](Files) module, given without its name because the API does not check Files permissions. This lists what is there; it does not download it.
+`source_id` is the message id from `/thread` or the note id from `/notes`. `kind` is `file`, `link` (with its `url`) or `files` - a link to a file in the [Files](Files) module, given without its name because the API does not check Files permissions. Download one with the next route.
+
+### 🟢 `GET /tickets/{id}/attachments/{attachment_id}/content?source=message|note` &nbsp; `🔑 ticket_attachments.read` **+ `documents.download`** *(#627)*
+
+The file itself, for one row of the list above: its `id` and its `source`. **`source` is required** - a message's files and a note's documents are numbered separately, so the same number can be one of each.
+
+```bash
+curl -s -H "$K" "$B/tickets/42/attachments" | jq '.data[] | {source, id, name}'
+curl -s -H "$K" -o quote.xlsx "$B/tickets/42/attachments/88/content?source=message"
+curl -s -H "$K" -o diagram.pdf "$B/tickets/42/attachments/54/content?source=note"
+```
+
+- A **message** file always downloads as `application/octet-stream` with its filename - never under the content type its sender gave it (an email can claim anything, and a file opened as SVG could run script).
+- A **note** document downloads as it does from a project; a note's link document answers `{kind: "link", external_url}` as JSON, never a redirect.
+- `documents.download` is the permission no key has until an administrator ticks it. Every download is logged with the key, the address and the bytes, and counted against the key's download limits ([API threat protection](API-Threat-Protection)): `429 download_limit` at the limit, or the key is switched off.
+- `404` for a file not on this ticket (another ticket's, an inline picture in an email body), `410` for one recorded but missing from storage, `400` without `source`.
 
 ### 🟢 `GET /tickets/{id}/audit` &nbsp; `🔑 ticket_audit.read`
 
