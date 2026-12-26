@@ -302,6 +302,10 @@ A third tab beside **Fields** and **Preview**. Three sections — *when submitte
 
 The list renderer is deliberately *not* shared with `workflow-editor.js`: that one is bound to the canvas node model. Sharing the **data** is what matters; sharing the drawing code would have meant loading a canvas to render a list.
 
+**The priority from an answer** *(after 7.9.0, [#624](https://github.com/edmozley/freeitsm/issues/624))*: let the person asking say how urgent it is, in your own words. Add a dropdown or radio question - *How urgent is your request?* - then on **Raise a ticket** choose it under **Priority from the answer to**, and give each answer a priority. An answer left on **Use the priority above**, or left blank by the person, gives the step's **Priority** (or the default when none is set) - and so does an answer whose priority has since been deleted or taken out of use, so an old mapping never stops tickets being raised. Offered only here: a workflow has no form to read. ([How it works](Form-Submission-Actions-Developer-Guide#6c-the-priority-from-an-answer-624))
+
+![Priority from the answer to: each answer of Equipment Condition mapped to a priority](https://raw.githubusercontent.com/wiki/edmozley/freeitsm/images/form-priority-from-answer.png)
+
 **The way back to the request** *(after 5.19.0, [#426](https://github.com/edmozley/freeitsm/issues/426))*: a ticket raised from a request shows **Request: *form* #*N*** in its **Links**, and a task made by **Create a task** shows it under **Links** too. Analysts with Forms can click it to open that submission (`forms/submissions.php?sub=N`); everyone else sees which request it was. Nothing to set up. ([How, and why](Form-Submission-Actions-Developer-Guide#6b-the-way-back-to-the-request-gh-426))
 
 | On the ticket | On the task |

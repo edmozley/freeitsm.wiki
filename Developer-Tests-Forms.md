@@ -411,3 +411,11 @@ FREEITSM_TEST_DATABASE=<a throwaway database> FREEITSM_TEST_URL=http://localhost
 ```
 php tests/catalogue-group-approvals.php
 ```
+
+## `tests/workflow-form-priority.php`
+
+A form's *Raise a ticket* step taking its priority from an answer (#624). Needs `FREEITSM_TEST_DATABASE`. 10 checks. **No transaction** - the workflow engine writes through its own connection - so ZZ submissions of an existing form and ZZ tickets, deleted in `finally`, with the ticket number counters put back. Runs the step through `WorkflowEngine::runActionList()`. Covers: a mapped answer gives its priority (two answers, two priorities); an answer not mapped, or left blank, keeps the step's fixed Priority; with no fixed Priority, the default; a mapping to a priority that does not exist falls back to the default and the ticket is still raised (this check found the stale-mapping fault); a step with no mapping behaves as before; both settings are form-only; the editor's lookup and answer table are there.
+
+```bash
+FREEITSM_TEST_DATABASE=<throwaway db> php tests/workflow-form-priority.php
+```

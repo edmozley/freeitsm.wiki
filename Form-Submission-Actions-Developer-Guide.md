@@ -412,6 +412,42 @@ and opens that submission's detail, as the access services Members window alread
 | Who sees the link | Everyone; Forms users | **Everyone sees the name, Forms users get the link** - the submissions page is a Forms page | House rule (module access) |
 | The four workflow actions | Build now; later | **Later**, if asked - see "Not built" | Me |
 
+## 6c. The priority from an answer (#624)
+
+Asked for on [#624](https://github.com/edmozley/freeitsm/issues/624): a requester's answer decides the ticket's priority. Two more args on `create_ticket` in `WorkflowEngine::availableActions()`, both `forms_only` (the Workflows canvas has no form to read, so it skips them - the same rule as `requester_question`, GH #420):
+
+```php
+'priority_question'   => ['type' => 'lookup', 'label' => 'Priority from the answer to', 'lookup' => 'form_choice_question', 'forms_only' => true],
+'priority_map'        => ['type' => 'answer_map', 'label' => 'The priority each answer gives', 'lookup' => 'ticket_priority', 'question_arg' => 'priority_question', 'forms_only' => true],
+```
+
+- **The editor** (`forms/edit/index.php`): the `form_choice_question` lookup lists this form's dropdown and radio questions, read live (`faChoiceQuestions()`), saving the question's **label**; the new `answer_map` widget draws one row per option of the question named by `question_arg`, each a choice from `spec.lookup`, written by `faSetMap()` into an object `{answer: priority_id}`. Choosing another question clears the map and redraws (in `faSetArg()`). `encodeActionLists()` stores args as they are, so nothing changed server side for saving.
+- **Running it**: in `createTicketForRun()`'s form path, before the overrides are built, `$priorityId = self::priorityFromAnswer($args, $payload) ?? $priorityId;`. The answer is `submission.fields[<label>]` - the map the payload already carries, keyed by label.
+
+```php
+private static function priorityFromAnswer(array $args, array $payload): ?int
+{
+    $question = trim((string)($args['priority_question'] ?? ''));
+    $map = $args['priority_map'] ?? null;
+    if ($question === '' || !is_array($map)) return null;
+    $fields = self::dotGet($payload, 'submission.fields');
+    $answer = is_array($fields) ? trim((string)($fields[$question] ?? '')) : '';
+    if ($answer === '' || empty($map[$answer])) return null;
+    $id = (int)$map[$answer];
+    if ($id <= 0) return null;
+    // TRAP: a mapping outlives the priority it names ...
+    $ok = connectToDatabase()->prepare("SELECT 1 FROM ticket_priorities WHERE id = ? AND is_active = 1");
+    $ok->execute([$id]);
+    return $ok->fetchColumn() ? $id : null;
+}
+```
+
+Null means "keep the fixed Priority": an answer blank, not mapped, or mapped to a priority that is gone. **TRAP, found by the test:** without the `is_active` check, a mapping to a deleted priority reached the ticket INSERT and failed the request on an install without per-company priorities (`ticketPriorityForNewTicket()` only checks per company) - a stale mapping would have stopped every ticket from that form. The priority is still checked for the ticket's company afterwards, as any priority is.
+
+**Design decisions (26 Dec 2026):** the mapping lives on the step, not the question, because two steps of one form can route differently (an IT ticket and an HR one); the default is today's - no question chosen, nothing changes; an unmapped answer keeps the fixed Priority rather than failing, as #624 asked; and only dropdown and radio questions, which have a fixed set of answers to map (a checkbox list can give several).
+
+Tested by `tests/workflow-form-priority.php` (10 checks).
+
 ## 7. Sending an email with no ticket
 
 `send_email` took its mailbox *from the ticket*, so it could not acknowledge anything that was not yet a ticket — which is exactly the confirmation somebody expects the moment they submit a form.
